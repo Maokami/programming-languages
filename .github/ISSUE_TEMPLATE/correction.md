@@ -13,3 +13,5 @@ Passage link and manuscript revision:
 Current wording or mathematical statement:
 
 Suggested change and reason:
+
+<!-- Suggestions incorporated into the textbook are licensed under CC BY 4.0 (code: Apache-2.0), the same terms as the book. -->

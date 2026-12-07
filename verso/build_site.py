@@ -13,6 +13,20 @@ from lean_sources import write_lean_sources
 from study import finish_chapters
 
 ROOT = Path(__file__).resolve().parent
+LICENSE_URL = ("https://github.com/Maokami/programming-languages/blob/curriculum-v1.2/"
+               "README.md#%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4")
+LICENSE_NOTICE = {
+    "en": "Text and figures: CC BY 4.0 · Code: Apache-2.0 · Third-party material keeps"
+          " its own license. Contributions are accepted under the same terms.",
+    "ko": "본문·그림: CC BY 4.0 · 코드: Apache-2.0 · 제3자 자료는 원래 라이선스를 따릅니다."
+          " 정정과 기여도 같은 조건으로 받습니다.",
+}
+LICENSE_LINK = {"en": "License details", "ko": "라이선스 안내"}
+
+
+def license_footer(language):
+    return (f'<footer class="license-notice" lang="{language}"><p>{LICENSE_NOTICE[language]}'
+            f' <a href="{LICENSE_URL}">{LICENSE_LINK[language]}</a></p></footer>')
 
 
 def source_commit():
@@ -61,6 +75,10 @@ def build():
             else:
                 # Korean translation waiting pages omit the head tags.
                 html = html.replace("<title>", f"{meta}<title>", 1)
+            if "</main>" in html:
+                language = "ko" if page.relative_to(stage).parts[0] == "ko" else "en"
+                head, tail = html.rsplit("</main>", 1)
+                html = head + license_footer(language) + "</main>" + tail
             page.write_text(html, encoding="utf-8")
         destination = site / "html-multi"
         if destination.exists():

@@ -22,12 +22,16 @@ class BuildSiteReleaseTests(unittest.TestCase):
             if "--output" in command:
                 stage = Path(command[-1]) / "html-multi"
                 stage.mkdir()
-                (stage / "index.html").write_text("<html><head></head><body></body></html>")
+                (stage / "index.html").write_text(
+                    "<html><head></head><body><main><p>Book</p></main></body></html>"
+                )
 
         def publish_korean(stage, _work):
             chapter = stage / "ko" / "chapter-01"
             chapter.mkdir(parents=True)
-            (chapter / "index.html").write_text("<html><head></head><body></body></html>")
+            (chapter / "index.html").write_text(
+                "<html><head></head><body><main><p>장</p></main></body></html>"
+            )
             (chapter / "waiting.html").write_text(
                 '<!doctype html><html lang="ko"><meta charset="utf-8"><title>Waiting</title>'
                 '<h1>Waiting</h1></html>'
@@ -75,6 +79,17 @@ class BuildSiteReleaseTests(unittest.TestCase):
                     '<title>Waiting</title>',
                     (site / "ko/chapter-01/waiting.html").read_text(),
                 )
+                english = (site / "index.html").read_text()
+                korean = (site / "ko/chapter-01/index.html").read_text()
+                self.assertIn('<p>Book</p><footer class="license-notice" lang="en">', english)
+                self.assertIn("CC BY 4.0 · Code: Apache-2.0", english)
+                self.assertIn('<p>장</p><footer class="license-notice" lang="ko">', korean)
+                self.assertIn("코드: Apache-2.0", korean)
+                for page in (english, korean):
+                    self.assertTrue(page.endswith("</footer></main></body></html>"))
+                    self.assertIn(build_site.LICENSE_URL, page)
+                self.assertNotIn("license-notice",
+                                 (site / "ko/chapter-01/waiting.html").read_text())
                 if has_commit:
                     self.assertEqual(warnings.getvalue(), "")
                 else:

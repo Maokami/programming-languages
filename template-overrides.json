@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "entries": {
+    ".github/ISSUE_TEMPLATE/correction.md": {
+      "base_sha256": "d6a28c37a2efb2b2b5f86962276d632e4985160ceac60dc0b4f517c491496571",
+      "local_sha256": "ac4fe7954d50476a6b8da176474b62f167deb0c0c0e18a328015c7e9d5e553d3",
+      "reason": "Owner decision (2026-12): state that contributions are licensed CC BY 4.0 / Apache-2.0 (inbound = outbound)."
+    },
+    ".github/pull_request_template.md": {
+      "base_sha256": "e8506d86a82451e59e1223e84912c9dd74252e8465875d35b515e76ad3107406",
+      "local_sha256": "a9c8517d4ae60e2ee49a20d84c94c1e440fc226d3e3637c6c7a8f90460ad657e",
+      "reason": "Owner decision (2026-12): state that contributions are licensed CC BY 4.0 / Apache-2.0 (inbound = outbound)."
+    }
+  }
+}
