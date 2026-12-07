@@ -20,6 +20,11 @@ export const BOOKS = {
     unit: 'chapter', units: /^0[1-6]$/, title: 'Chapter', anchors: /^[^\s<>]{1,240}$/,
     publicIssues: false, format: 'correction-template', object: 'lean4-compiler-verification',
   },
+  'lean4-dependent-types': {
+    repository: 'Maokami/lean4-dependent-types', site: '/lean4-dependent-types',
+    unit: 'chapter', units: /^(0[1-9]|1[0-9]|2[01])$/, title: 'Chapter',
+    publicIssues: true, format: 'notes', object: 'lean4-dependent-types',
+  },
 };
 const DEFAULT_BOOK = 'programming-languages';
 const issuesAPI = book => API + '/repos/' + BOOKS[book].repository + '/issues';

@@ -19,6 +19,7 @@ const books = {
   'programming-languages': {repository, site: 'programming-languages'},
   'lean4-compiler-verification': {repository: 'Maokami/lean4-compiler-verification',
     site: 'lean4-compiler-verification-public'},
+  'lean4-dependent-types': {repository: 'Maokami/lean4-dependent-types', site: 'lean4-dependent-types'},
 };
 
 function setup({create, verify, rate = true, manifest, signingKey, mint = 201, runtime,
@@ -443,4 +444,21 @@ test('PL requests without a book name keep their Durable Object and response', a
   assert.deepEqual(await response.json(),
     {status: 'received', number: 1, url: 'https://github.com/' + repository + '/issues/1'});
   assert.deepEqual(names, ['textbook']);
+});
+
+test('the dependent types book files PL-style notes with chapters 01 to 21', async () => {
+  const manifest = url => Response.json({revision, anchors: ['ch21-s1']});
+  const {post, issues} = setup({book: 'lean4-dependent-types', manifest});
+  const payload = overrides => {
+    const {session: _session, ...rest} = submission({anchor: 'ch21-s1', edition: 'en', ...overrides});
+    return {book: 'lean4-dependent-types', chapter: '21', ...rest, ...overrides};
+  };
+  const response = await post(payload());
+  assert.deepEqual(await response.json(), {status: 'received', number: 1,
+    url: 'https://github.com/Maokami/lean4-dependent-types/issues/1'});
+  const [issue] = issues;
+  assert.equal(issue.title, '[Chapter 21] 표기 정정');
+  assert.ok(issue.body.includes('\n\n' + origin + '/lean4-dependent-types/chapter-21/#ch21-s1\n\nSession: 21\n\nEdition: en'
+    + '\n\nRevision: ' + revision + '\n\nKind: correction\n\n<!-- reader-intake: '));
+  for (const chapter of ['00', '22', '1']) assert.equal((await post(payload({chapter}))).status, 400, chapter);
 });
