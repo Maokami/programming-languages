@@ -88,32 +88,14 @@ decision, and publication is reported only after a successful GitHub Pages deplo
 
 ## 라이선스
 
-본문은 [CC BY 4.0](LICENSE-CONTENT), 코드는 [Apache-2.0](LICENSE)이다. 파일이나 절에 따로 적은 경우와 아래 제3자 자료는 예외다.
+- **글** (영어 원고와 한국어판의 산문·수식·연습문제·그림, 용어집, 언어 카드, 특강 슬라이드의 내용, `docs/`·`feedback/`·`curriculum.typ`·`README.md`·`AGENTS.md`·`verso/*.md` 같은 문서, `verso/term-evidence.json`·`verso/static/study-threads.json` 같은 원고 데이터): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 전문은 [`LICENSE-CONTENT`](LICENSE-CONTENT)에 있다.
+- **코드** (원고의 모든 Lean 코드 블록, `verso/PLBook/IMP/`의 Lean 모듈, `verso/`의 Python·Lean 실행 파일과 Verso 확장(`PLBook/Disclosure.lean` 등), 직접 작성한 `verso/static/`의 JS·CSS, `scripts/`, `tests/`, `reader-intake/` Worker, `.github/`의 workflow와 gh-aw 원본, `style.typ`): [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). 전문은 [`LICENSE`](LICENSE)에 있다.
+- **경계는 경로보다 구성 요소가 정한다.** `.lean` 원고 파일에는 글과 코드가 함께 있다. ```` ```lean ```` 블록은 연습문제 안에 있어도 Apache-2.0이고, 그 밖의 산문·수식은 CC BY 4.0이다. 원고 파일을 통째로 복제하거나 배포할 때는 두 고지를 함께 유지한다.
+- **제3자 자료**는 원래 라이선스를 유지하며, 위 두 라이선스가 적용되지 않는다.
+  - `verso/PLBook/IMP/Language.lean`과 사이트의 `lean/Language.html`: [Leroy 컴파일러 검증 강좌의 Lean 포트](https://github.com/leanprover/LeroyCompilerVerificationCourse/tree/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01)에서 옮긴 정의. LGPL-2.1이며 전문은 [`verso/PLBook/IMP/LICENSE.md`](verso/PLBook/IMP/LICENSE.md)에 있다.
+  - 사이트와 특강 슬라이드가 함께 배포하는 라이브러리와 글꼴: KaTeX(코드 MIT, 글꼴 SIL OFL 1.1), reveal.js(MIT), highlight.js(BSD-3-Clause), Marked(MIT), Popper·Tippy.js(MIT), elasticlunr·fuzzysort(MIT), W3C combobox 예제(W3C 라이선스), Verso·VersoSlides·illuminate·Lean 4 `Std.Format` 이식(Apache-2.0), reset.css(퍼블릭 도메인), Source Sans Pro·JuliaMono·Pretendard(SIL OFL 1.1). 파일별 저작권 고지와 라이선스 전문은 [`verso/static/THIRD-PARTY-NOTICES.txt`](verso/static/THIRD-PARTY-NOTICES.txt)에 있고, 사이트의 `static/THIRD-PARTY-NOTICES.txt`로 함께 배포된다. `python3 verso/check_licenses.py`가 빌드된 사이트의 모든 파일이 고지에 대응하는지 검사한다.
+  - 본문이 인용하는 교재와 강의 노트(Pierce _TAPL_, Nipkow·Klein _Concrete Semantics_, Reynolds, Winskel, Cambridge _Denotational Semantics_ 노트, Pfenning 강의 노트, _The Hitchhiker’s Guide to Logical Verification_ 등)는 서지 인용과 링크로만 참조하며 이 저장소에 포함하지 않는다.
+- **기여**: 정정 이슈·PR, Discussions 댓글, 사이트의 독자 제출(reader intake), 자동화·AI가 만든 PR 가운데 저장소에 반영되는 기여는 같은 조건으로 받는다(글은 CC BY 4.0, 코드는 Apache-2.0, inbound = outbound). 제출자는 그 조건으로 허락할 권리가 있는 내용만 제출하고, 인용한 제3자 자료는 출처와 원래 라이선스를 밝힌다. 제3자 자료는 반영되어도 원래 라이선스를 유지한다.
+- 재사용할 때의 표기 예: “Programming Languages”, HyperAccel PL Study Group, https://maokami.github.io/programming-languages/, CC BY 4.0. 바꾼 내용이 있으면 함께 밝힌다.
 
-| 라이선스 | 경로 |
-|---|---|
-| CC BY 4.0 (본문) | `verso/PLBook/` 원고의 산문·수식·연습문제·그림(영어 정본, `Translations/`와 `Ko/`의 한국어 번역, 용어집, 언어 카드), `verso/static/slides/s*/index.html`의 특강 슬라이드 내용, `docs/`, `feedback/`, `curriculum.typ`, `README.md`, `AGENTS.md`, `verso/*.md` 같은 문서, 원고와 함께 쓰는 데이터(`verso/term-evidence.json`, `verso/static/study-threads.json`) |
-| Apache-2.0 (코드) | 원고 안 Lean 코드 블록, `verso/PLBook/IMP/`의 Lean 모듈(아래 예외 제외), `verso/*.py`·`verso/*.lean`·Verso 확장, 직접 작성한 `verso/static/`의 JS·CSS, `scripts/`, `tests/`, `reader-intake/` Worker, `.github/`의 workflow·스크립트·템플릿, `style.typ` |
-
-제3자 자료는 원래 라이선스를 유지한다.
-
-| 경로 | 출처 | 라이선스 |
-|---|---|---|
-| `verso/PLBook/IMP/Language.lean` | [Leroy 컴파일러 검증 강좌의 Lean 포트](https://github.com/leanprover/LeroyCompilerVerificationCourse/tree/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01) `Imp.lean`·`Sequences.lean`의 정의 | LGPL-2.1, [`verso/PLBook/IMP/LICENSE.md`](verso/PLBook/IMP/LICENSE.md) |
-| `verso/static/marked.min.js`, `verso/static/slides/lib/marked.min.js` | [marked](https://github.com/markedjs/marked) 11.1.1 | MIT, [`verso/static/marked-LICENSE.md`](verso/static/marked-LICENSE.md) |
-| `verso/static/slides/lib/reveal.js/`(`plugin/highlight/`, `dist/theme/fonts/` 제외), `verso/static/slides/s*/talk-kit/theme.css` | [reveal.js](https://github.com/hakimel/reveal.js) 5.2.0 | MIT, `verso/static/slides/s*/talk-kit/licenses/revealjs-LICENSE.txt` |
-| `verso/static/slides/lib/reveal.js/plugin/highlight/`, `verso/static/slides/lib/github.css`, `monokai.css` | [highlight.js](https://github.com/highlightjs/highlight.js)와 그 테마 | BSD-3-Clause |
-| `verso/static/slides/lib/katex/` (글꼴 포함) | [KaTeX](https://github.com/KaTeX/KaTeX) | MIT |
-| `verso/static/slides/lib/tippy.js`, `tippy-border.css`, `popper.js` | [Tippy.js](https://github.com/atomiks/tippyjs), [Popper](https://github.com/floating-ui/floating-ui) 2.11.8 | MIT |
-| `verso/static/slides/lib/`의 나머지 JS·CSS | [Verso](https://github.com/leanprover/verso), [VersoSlides](https://github.com/leanprover/verso-slides), [illuminate](https://github.com/leanprover/illuminate)의 웹 자산 | Apache-2.0 |
-| `verso/static/slides/lib/reveal.js/dist/reset.css` | [Eric Meyer reset](http://meyerweb.com/eric/tools/css/reset/) | 퍼블릭 도메인 |
-| `verso/static/slides/lib/reveal.js/dist/theme/fonts/source-sans-pro/` | [Source Sans Pro](https://github.com/adobe-fonts/source-sans) | SIL OFL 1.1, 같은 폴더의 `LICENSE` |
-| `verso/static/slides/s*/talk-kit/fonts/` | [JuliaMono](https://github.com/cormullion/juliamono), [Pretendard](https://github.com/orioncactus/pretendard) | SIL OFL 1.1, `talk-kit/licenses/` |
-
-본문이 인용하는 교재와 강의 노트(Pierce _TAPL_, Nipkow·Klein _Concrete Semantics_, Reynolds, Winskel, Cambridge _Denotational Semantics_ 노트, Pfenning 강의 노트, _The Hitchhiker’s Guide to Logical Verification_ 등)는 서지 인용과 링크로만 참조하며 이 저장소에 포함하지 않는다. 각 저작권은 원저자에게 있다.
-
-**기여도 같은 조건으로 받는다(inbound = outbound).** 정정 이슈·PR, Discussions 댓글, 사이트의 독자 제출(reader intake), AI가 만든 PR을 포함해 이 저장소에 반영되는 기여는 본문이면 CC BY 4.0, 코드면 Apache-2.0으로 제공하는 것으로 본다.
-
-재사용할 때의 표기 예: “Programming Languages”, HyperAccel PL Study Group, https://maokami.github.io/programming-languages/, CC BY 4.0. 바꾼 내용이 있으면 함께 밝힌다.
-
-Text is licensed under CC BY 4.0 and code under Apache-2.0; third-party material keeps its own license. Contributions are accepted under the same terms.
+Text is licensed under CC BY 4.0 and code under Apache-2.0; third-party material keeps its own license (see `verso/static/THIRD-PARTY-NOTICES.txt`). Contributions incorporated into the repository are accepted under the same terms.

@@ -1,6 +1,7 @@
 """Build the English textbook and its navigation in site/html-multi."""
 import argparse
 import json
+import os
 import re
 import subprocess
 import sys
@@ -15,18 +16,47 @@ from study import finish_chapters
 ROOT = Path(__file__).resolve().parent
 LICENSE_URL = ("https://github.com/Maokami/programming-languages/blob/curriculum-v1.2/"
                "README.md#%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4")
-LICENSE_NOTICE = {
-    "en": "Text and figures: CC BY 4.0 · Code: Apache-2.0 · Third-party material keeps"
-          " its own license. Contributions are accepted under the same terms.",
-    "ko": "본문·그림: CC BY 4.0 · 코드: Apache-2.0 · 제3자 자료는 원래 라이선스를 따릅니다."
-          " 정정과 기여도 같은 조건으로 받습니다.",
+NOTICES = "static/THIRD-PARTY-NOTICES.txt"
+LGPL_PAGE = "lean/Language.html"
+FOOTER_TEXT = {
+    "en": ("Text and figures: CC BY 4.0 · Code: Apache-2.0 · Third-party material keeps its own"
+           " license ({notices}). Contributions incorporated into the repository are licensed"
+           " under the same terms. {details}"),
+    "ko": ("본문·그림: CC BY 4.0 · 코드: Apache-2.0 · 제3자 자료는 원래 라이선스를 따릅니다({notices})."
+           " 저장소에 반영되는 기여도 같은 조건입니다. {details}"),
+    "lgpl": ("Code on this page: LGPL-2.1, adapted from the Lean port of Xavier Leroy’s compiler"
+             " verification course ({lgpl}). Elsewhere in the textbook, text and figures are"
+             " CC BY 4.0 and code is Apache-2.0; third-party material keeps its own license"
+             " ({notices}). {details}"),
 }
-LICENSE_LINK = {"en": "License details", "ko": "라이선스 안내"}
+LINK_TEXT = {
+    "en": ("third-party notices", "License details"),
+    "ko": ("제3자 고지", "라이선스 안내"),
+    "lgpl": ("third-party notices", "License details"),
+}
 
 
-def license_footer(language):
-    return (f'<footer class="license-notice" lang="{language}"><p>{LICENSE_NOTICE[language]}'
-            f' <a href="{LICENSE_URL}">{LICENSE_LINK[language]}</a></p></footer>')
+def link_base(page, html):
+    """Directory that relative links on the page resolve against."""
+    base = re.search(r'<base href="([^"]*)"', html)
+    return (page.parent / base[1]).resolve() if base else page.parent.resolve()
+
+
+def site_link(page, html, site, target):
+    return os.path.relpath((site / target).resolve(), link_base(page, html)).replace(os.sep, "/")
+
+
+def license_footer(page, html, site):
+    path = page.relative_to(site).as_posix()
+    kind = "lgpl" if path == LGPL_PAGE else "ko" if path.startswith("ko/") else "en"
+    language = "ko" if kind == "ko" else "en"
+    notices, details = LINK_TEXT[kind]
+    text = FOOTER_TEXT[kind].format(
+        notices=f'<a href="{site_link(page, html, site, NOTICES)}">{notices}</a>',
+        lgpl=f'<a href="{site_link(page, html, site, "lean/LICENSE.txt")}">LGPL-2.1 text</a>',
+        details=f'<a href="{LICENSE_URL}">{details}</a>',
+    )
+    return f'<footer class="license-notice" lang="{language}"><p>{text}</p></footer>'
 
 
 def source_commit():
@@ -76,9 +106,8 @@ def build():
                 # Korean translation waiting pages omit the head tags.
                 html = html.replace("<title>", f"{meta}<title>", 1)
             if "</main>" in html:
-                language = "ko" if page.relative_to(stage).parts[0] == "ko" else "en"
                 head, tail = html.rsplit("</main>", 1)
-                html = head + license_footer(language) + "</main>" + tail
+                html = head + license_footer(page, html, stage) + "</main>" + tail
             page.write_text(html, encoding="utf-8")
         destination = site / "html-multi"
         if destination.exists():

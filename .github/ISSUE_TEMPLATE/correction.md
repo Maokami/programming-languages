@@ -14,4 +14,4 @@ Current wording or mathematical statement:
 
 Suggested change and reason:
 
-<!-- Suggestions incorporated into the textbook are licensed under CC BY 4.0 (code: Apache-2.0), the same terms as the book. -->
+License: if this suggestion is incorporated into the repository, it is licensed under CC BY 4.0 (code: Apache-2.0), the textbook's terms. Name the source and license of any third-party material you quote.

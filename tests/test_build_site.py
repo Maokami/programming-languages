@@ -1,15 +1,22 @@
 import contextlib
 import io
 import json
+import re
 import subprocess
 import sys
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+from urllib.parse import unquote
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "verso"))
 import build_site
+
+
+# Fixed independently of build_site: the default branch README and its license heading.
+README_LICENSE = ("https://github.com/Maokami/programming-languages/blob/curriculum-v1.2/"
+                  "README.md#%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4")
 
 
 class BuildSiteReleaseTests(unittest.TestCase):
@@ -23,18 +30,26 @@ class BuildSiteReleaseTests(unittest.TestCase):
                 stage = Path(command[-1]) / "html-multi"
                 stage.mkdir()
                 (stage / "index.html").write_text(
-                    "<html><head></head><body><main><p>Book</p></main></body></html>"
+                    '<html><head><base href="./"></head><body><main><p>Book</p></main>'
+                    "</body></html>"
                 )
 
         def publish_korean(stage, _work):
             chapter = stage / "ko" / "chapter-01"
             chapter.mkdir(parents=True)
             (chapter / "index.html").write_text(
-                "<html><head></head><body><main><p>장</p></main></body></html>"
+                '<html><head><base href="../../"></head><body><main><p>장</p></main>'
+                "</body></html>"
             )
             (chapter / "waiting.html").write_text(
                 '<!doctype html><html lang="ko"><meta charset="utf-8"><title>Waiting</title>'
                 '<h1>Waiting</h1></html>'
+            )
+
+        def lean_pages(stage):
+            (stage / "lean").mkdir()
+            (stage / "lean/Language.html").write_text(
+                "<html><head></head><body><main><pre>def aeval</pre></main></body></html>"
             )
 
         for has_commit in (True, False):
@@ -61,7 +76,7 @@ class BuildSiteReleaseTests(unittest.TestCase):
                     patch.object(build_site, "publish", side_effect=publish_korean),
                     patch.object(build_site, "titles"),
                     patch.object(build_site, "finish_chapters"),
-                    patch.object(build_site, "write_lean_sources"),
+                    patch.object(build_site, "write_lean_sources", side_effect=lean_pages),
                     contextlib.redirect_stderr(warnings),
                 ):
                     build_site.build()
@@ -81,16 +96,38 @@ class BuildSiteReleaseTests(unittest.TestCase):
                 )
                 english = (site / "index.html").read_text()
                 korean = (site / "ko/chapter-01/index.html").read_text()
+                lgpl = (site / "lean/Language.html").read_text()
                 self.assertIn('<p>Book</p><footer class="license-notice" lang="en">', english)
                 self.assertIn("CC BY 4.0 · Code: Apache-2.0", english)
+                self.assertIn("Contributions incorporated into the repository", english)
                 self.assertIn('<p>장</p><footer class="license-notice" lang="ko">', korean)
                 self.assertIn("코드: Apache-2.0", korean)
-                for page in (english, korean):
+                self.assertIn("저장소에 반영되는 기여", korean)
+                self.assertIn("Code on this page: LGPL-2.1", lgpl)
+                self.assertNotIn("Code: Apache-2.0", lgpl)
+                links = {
+                    "index.html": ["static/THIRD-PARTY-NOTICES.txt"],
+                    "ko/chapter-01/index.html": ["static/THIRD-PARTY-NOTICES.txt"],
+                    "lean/Language.html": ["LICENSE.txt", "../static/THIRD-PARTY-NOTICES.txt"],
+                }
+                for name, relative in links.items():
+                    page = (site / name).read_text()
                     self.assertTrue(page.endswith("</footer></main></body></html>"))
-                    self.assertIn(build_site.LICENSE_URL, page)
+                    footer = page[page.index('<footer class="license-notice"'):]
+                    self.assertEqual(
+                        re.findall(r'href="([^"]+)"', footer),
+                        relative + [README_LICENSE],
+                    )
                 self.assertNotIn("license-notice",
                                  (site / "ko/chapter-01/waiting.html").read_text())
                 if has_commit:
                     self.assertEqual(warnings.getvalue(), "")
                 else:
                     self.assertIn("unknown", warnings.getvalue())
+
+
+class LicenseAnchorTests(unittest.TestCase):
+    def test_readme_has_the_linked_heading(self):
+        readme = (Path(__file__).resolve().parents[1] / "README.md").read_text()
+        anchor = unquote(README_LICENSE.split("#", 1)[1])
+        self.assertIn(f"\n## {anchor}\n", readme)

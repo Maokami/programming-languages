@@ -8,24 +8,32 @@ https://creativecommons.org/licenses/by/4.0/legalcode.
 
 Content means the prose, mathematics, exercises and figures of the English
 manuscript and its Korean translation, the glossary and reference cards, the
-seminar syllabus and slides, and the documentation. Code, including Lean code
-blocks and modules, scripts, styles, workflows and the reader-intake Worker,
-is licensed under the Apache License 2.0 in LICENSE. The "라이선스" (License)
-section of README.md lists which paths fall under which license.
+seminar syllabus and slides, and the documentation. Code, including every
+Lean code block and module, scripts, styles, workflows and the reader-intake
+Worker, is licensed under the Apache License 2.0 in LICENSE. The boundary
+follows the component, not the path: a ```lean block in a manuscript file is
+code even inside an exercise, and the prose around it is content. Keep both
+notices when you copy or redistribute a whole manuscript file. The "라이선스"
+(License) section of README.md lists which paths fall under which license.
 
-Third-party material keeps its original license. This includes the IMP
-definitions adapted from the Lean port of Xavier Leroy's compiler
-verification course (verso/PLBook/IMP/Language.lean, LGPL-2.1) and the
-vendored libraries and fonts listed in README.md.
+Third-party material keeps its original license and is not covered by CC BY
+4.0 or Apache-2.0 here. This includes the IMP definitions adapted from the
+Lean port of Xavier Leroy's compiler verification course
+(verso/PLBook/IMP/Language.lean, LGPL-2.1) and the libraries and fonts the
+site and slides redistribute, whose copyright notices and license texts are in
+verso/static/THIRD-PARTY-NOTICES.txt.
 
 Suggested attribution: "Programming Languages" by HyperAccel PL Study Group,
 https://maokami.github.io/programming-languages/, licensed under CC BY 4.0.
 Indicate any changes you made.
 
-Contributions are accepted under the same terms (inbound = outbound). By
-submitting a correction, pull request, discussion comment or reader
-submission that is incorporated into this repository, you license it under
-CC BY 4.0 for content and Apache-2.0 for code.
+Contributions incorporated into the repository are accepted under the same
+terms (inbound = outbound): content under CC BY 4.0 and code under
+Apache-2.0. This covers corrections, pull requests, discussion comments,
+reader submissions and pull requests prepared by automation. Submit only
+material you have the right to license on these terms, and identify any
+third-party material you include together with its license; such material
+keeps its original license.
 
 -----------------------------------------------------------------------
 
@@ -424,4 +432,3 @@ the avoidance of doubt, this paragraph does not form part of the public
 licenses.
 
 Creative Commons may be contacted at creativecommons.org.
-
