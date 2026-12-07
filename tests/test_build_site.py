@@ -99,10 +99,11 @@ class BuildSiteReleaseTests(unittest.TestCase):
                 lgpl = (site / "lean/Language.html").read_text()
                 self.assertIn('<p>Book</p><footer class="license-notice" lang="en">', english)
                 self.assertIn("CC BY 4.0 · Code: Apache-2.0", english)
-                self.assertIn("Contributions incorporated into the repository", english)
+                self.assertIn("By submitting a contribution (a pull request, a correction issue, or a message"
+                              " from the site's feedback form), you agree", english)
                 self.assertIn('<p>장</p><footer class="license-notice" lang="ko">', korean)
                 self.assertIn("코드: Apache-2.0", korean)
-                self.assertIn("저장소에 반영되는 기여", korean)
+                self.assertIn("기여(PR, 정정 Issue, 사이트 의견 창 제출)를 제출하면 저장소 조건", korean)
                 self.assertIn("Code on this page: LGPL-2.1", lgpl)
                 self.assertNotIn("Code: Apache-2.0", lgpl)
                 links = {

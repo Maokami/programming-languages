@@ -20,4 +20,4 @@ include the review record from the [maintainer guide](https://github.com/Maokami
 
 ## License
 
-If this PR is merged, what it adds to the repository is licensed on the repository's terms: CC BY 4.0 for text and Apache-2.0 for code (README, “라이선스”). Submit only material you have the right to license this way, and name any third-party material and its license; that material keeps its original license.
+By submitting a contribution (a pull request, a correction issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code. Name any third-party material and its license; that material keeps its original license.

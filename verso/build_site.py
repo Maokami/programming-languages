@@ -18,16 +18,23 @@ LICENSE_URL = ("https://github.com/Maokami/programming-languages/blob/curriculum
                "README.md#%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4")
 NOTICES = "static/THIRD-PARTY-NOTICES.txt"
 LGPL_PAGE = "lean/Language.html"
+# Shared wording with the other textbooks: consent is given when a contribution is submitted.
+CONTRIBUTION = {
+    "en": ("By submitting a contribution (a pull request, a correction issue, or a message from"
+           " the site's feedback form), you agree that it may be used under this repository's"
+           " terms: CC BY 4.0 for textbook content and Apache-2.0 for code."),
+    "ko": ("기여(PR, 정정 Issue, 사이트 의견 창 제출)를 제출하면 저장소 조건(본문 CC BY 4.0,"
+           " 코드 Apache-2.0)으로 쓰이는 데 동의한 것으로 봅니다."),
+}
 FOOTER_TEXT = {
     "en": ("Text and figures: CC BY 4.0 · Code: Apache-2.0 · Third-party material keeps its own"
-           " license ({notices}). Contributions incorporated into the repository are licensed"
-           " under the same terms. {details}"),
+           " license ({notices}). " + CONTRIBUTION["en"] + " {details}"),
     "ko": ("본문·그림: CC BY 4.0 · 코드: Apache-2.0 · 제3자 자료는 원래 라이선스를 따릅니다({notices})."
-           " 저장소에 반영되는 기여도 같은 조건입니다. {details}"),
+           " " + CONTRIBUTION["ko"] + " {details}"),
     "lgpl": ("Code on this page: LGPL-2.1, adapted from the Lean port of Xavier Leroy’s compiler"
              " verification course ({lgpl}). Elsewhere in the textbook, text and figures are"
              " CC BY 4.0 and code is Apache-2.0; third-party material keeps its own license"
-             " ({notices}). {details}"),
+             " ({notices}). " + CONTRIBUTION["en"] + " {details}"),
 }
 LINK_TEXT = {
     "en": ("third-party notices", "License details"),
