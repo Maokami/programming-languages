@@ -1,10 +1,29 @@
 const SITE_ORIGIN = 'https://maokami.github.io';
-const SITE = SITE_ORIGIN + '/programming-languages';
-const REPOSITORY = 'Maokami/programming-languages';
 const API = 'https://api.github.com';
-const ISSUES = API + '/repos/' + REPOSITORY + '/issues';
-const ISSUE_URL = 'https://github.com/' + REPOSITORY + '/issues/';
 const LABEL = 'textbook feedback';
+
+// Textbooks that share this Worker, its Turnstile widget and the Issues-only App.
+// A request names its book; requests without one come from the PL site. To add a
+// book, install the App on its repository and add one row (docs/reader-intake.ko.md).
+//   unit: request field and pattern of the chapter number; title: Issue title label.
+//   publicIssues: whether the reader may see the Issue URL (false for private repos).
+//   format: Issue body layout read by that repository's feedback automation.
+//   object: Durable Object name; it keeps receipts and quotas per book.
+export const BOOKS = {
+  'programming-languages': {
+    repository: 'Maokami/programming-languages', site: '/programming-languages',
+    unit: 'session', units: /^(0[1-9]|[12][0-9]|3[0-8])$/, title: 'Session',
+    publicIssues: true, format: 'notes', object: 'textbook',
+  },
+  'lean4-compiler-verification': {
+    repository: 'Maokami/lean4-compiler-verification', site: '/lean4-compiler-verification-public',
+    unit: 'chapter', units: /^0[1-6]$/, title: 'Chapter', anchors: /^[^\s<>]{1,240}$/,
+    publicIssues: false, format: 'correction-template', object: 'lean4-compiler-verification',
+  },
+};
+const DEFAULT_BOOK = 'programming-languages';
+const issuesAPI = book => API + '/repos/' + BOOKS[book].repository + '/issues';
+const issueURL = book => 'https://github.com/' + BOOKS[book].repository + '/issues/';
 const MAX_BYTES = 32 * 1024;
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
@@ -15,7 +34,8 @@ function result(status, code, detail = {}) {
 const blocked = code => result('blocked', code);
 const unsent = (code, reason) => result('not_sent', code, {reason});
 const unknown = () => result('unknown', 503);
-const received = number => result('received', 200, {number, url: ISSUE_URL + number});
+const received = (book, number) => result('received', 200,
+  BOOKS[book].publicIssues ? {number, url: issueURL(book) + number} : {number});
 
 async function readSubmission(request) {
   if (request.headers.get('Content-Type') !== 'application/json' || !request.body) return null;
@@ -42,17 +62,24 @@ async function readSubmission(request) {
 
 function normalize(input) {
   if (!input || input.consent !== true) return null;
-  const {id, mode, edition, session, anchor, revision, title, text, quote, token} = input;
+  const book = input.book ?? DEFAULT_BOOK;
+  if (typeof book !== 'string' || !Object.hasOwn(BOOKS, book)) return null;
+  const config = BOOKS[book];
+  const unit = input[config.unit];
+  const {id, mode, edition, anchor, revision, title, text, quote, token} = input;
   if (typeof id !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id)
       || !['question', 'correction'].includes(mode) || !['en', 'ko'].includes(edition)
-      || typeof session !== 'string' || !/^(0[1-9]|[12][0-9]|3[0-8])$/.test(session)
+      || typeof unit !== 'string' || !config.units.test(unit)
       || typeof anchor !== 'string' || !anchor || anchor.length > 240
+      || (config.anchors && !config.anchors.test(anchor))
       || typeof revision !== 'string' || !/^[a-f0-9]{40}$/.test(revision)
       || typeof title !== 'string' || !title.trim() || /[\r\n]/.test(title) || [...title.trim()].length > 120
       || typeof text !== 'string' || !text.trim() || text.length > 4000
       || typeof quote !== 'string' || quote.length > 1500
       || typeof token !== 'string' || !token || token.length > 2048) return null;
-  return {id, mode, edition, session, anchor, revision, title: title.trim(), text: text.trim(), quote};
+  // The PL book keeps its original submission shape so existing receipts still match.
+  const located = book === DEFAULT_BOOK ? {session: unit} : {book, unit};
+  return {id, mode, edition, ...located, anchor, revision, title: title.trim(), text: text.trim(), quote};
 }
 
 async function verifyChallenge(fetcher, secret, token, ip) {
@@ -91,7 +118,7 @@ export default {
       } catch {
         return blocked(503);
       }
-      return env.INTAKE.getByName('textbook').fetch(new Request('https://intake.internal/', {
+      return env.INTAKE.getByName(BOOKS[submission.book ?? DEFAULT_BOOK].object).fetch(new Request('https://intake.internal/', {
         method: 'POST', body: JSON.stringify({...submission, retry: input.retry === true}),
       }));
     }
@@ -121,7 +148,7 @@ function github(token, options) {
   };
 }
 
-async function installationToken(env, fetcher) {
+async function installationToken(env, fetcher, book = DEFAULT_BOOK) {
   if (!env.GITHUB_APP_CLIENT_ID || !/^[0-9]+$/.test(env.GITHUB_INSTALLATION_ID ?? '')) throw new Error();
   const pem = env.GITHUB_APP_PRIVATE_KEY.match(/^\s*-----BEGIN PRIVATE KEY-----([\s\S]+)-----END PRIVATE KEY-----\s*$/);
   if (!pem) throw new Error();
@@ -134,7 +161,8 @@ async function installationToken(env, fetcher) {
   const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, encoder.encode(unsigned));
   const response = await fetcher(API + '/app/installations/' + env.GITHUB_INSTALLATION_ID + '/access_tokens',
     github(unsigned + '.' + base64url(new Uint8Array(signature)), {
-      method: 'POST', body: JSON.stringify({repositories: ['programming-languages'], permissions: {issues: 'write'}}),
+      method: 'POST', body: // Narrow every token to the one book's repository and Issues.
+      JSON.stringify({repositories: [BOOKS[book].repository.split('/')[1]], permissions: {issues: 'write'}}),
     }));
   if (response.status !== 201) throw new Error();
   const credentials = await response.json();
@@ -142,19 +170,34 @@ async function installationToken(env, fetcher) {
   return credentials.token;
 }
 
-function chapterURL({edition, session}) {
-  return new URL(SITE + (edition === 'ko' ? '/ko' : '') + '/chapter-' + session + '/');
+const bookOf = submission => submission.book ?? DEFAULT_BOOK;
+const unitOf = submission => submission.unit ?? submission.session;
+
+function chapterURL(submission) {
+  const site = SITE_ORIGIN + BOOKS[bookOf(submission)].site;
+  return new URL(site + (submission.edition === 'ko' ? '/ko' : '') + '/chapter-' + unitOf(submission) + '/');
 }
 
 function issuePayload(submission, marker) {
   const location = chapterURL(submission);
   location.hash = submission.anchor;
-  const {session, text, quote, edition, revision, mode, title} = submission;
+  const {text, quote, edition, anchor, revision, mode, title} = submission;
+  const config = BOOKS[bookOf(submission)];
+  const unit = unitOf(submission);
+  const quoted = quote && '> ' + quote.replaceAll('\n', '\n> ');
+  const body = config.format === 'correction-template'
+    // Follows that repository's .github/ISSUE_TEMPLATE/correction.md and ends with
+    // fixed lines its reader-feedback intake parses.
+    ? ['## 본문 위치', location.href, quoted,
+      mode === 'question' ? '## 질문' : '## 수정 제안과 근거', text,
+      '## 확인한 커밋', revision,
+      'Chapter: ' + unit, 'Edition: ' + edition, 'Passage: ' + anchor,
+      'Book-Source-Commit: ' + revision, 'Kind: ' + mode, marker]
+    : [text, quoted, location.href,
+      'Session: ' + unit, 'Edition: ' + edition, 'Revision: ' + revision, 'Kind: ' + mode, marker];
   return {
-    title: '[Session ' + session + '] ' + title,
-    body: [text, quote && '> ' + quote.replaceAll('\n', '\n> '), location.href,
-      'Session: ' + session, 'Edition: ' + edition, 'Revision: ' + revision, 'Kind: ' + mode, marker]
-      .filter(Boolean).join('\n\n'),
+    title: '[' + config.title + ' ' + unit + '] ' + title,
+    body: body.filter(Boolean).join('\n\n'),
     labels: [LABEL],
   };
 }
@@ -199,26 +242,26 @@ export class ReaderIntake {
       RETURNING kind`, Math.floor(now / MINUTE), Math.floor(now / DAY)).toArray().length > 0;
   }
 
-  confirmed(issue, marker) {
+  confirmed(book, issue, marker) {
     return issue && Number.isSafeInteger(issue.number) && issue.number > 0
-      && issue.html_url === ISSUE_URL + issue.number && !issue.pull_request
+      && issue.html_url === issueURL(book) + issue.number && !issue.pull_request
       && issue.user?.login === this.env.GITHUB_APP_SLUG + '[bot]' && issue.user?.type === 'Bot'
       && issue.labels?.some(label => label.name === LABEL)
       && issue.body?.endsWith('\n\n' + marker);
   }
 
-  async recover(row, id, marker) {
+  async recover(book, row, id, marker) {
     if (!this.takeQuota('lookup', DAY, 120)) return unknown();
-    const token = await this.authorize(this.env, this.fetcher);
+    const token = await this.authorize(this.env, this.fetcher, book);
     const since = new Date(row.started - MINUTE).toISOString();
-    const url = ISSUES + '?state=all&sort=created&direction=desc&per_page=100&since=' + encodeURIComponent(since);
+    const url = issuesAPI(book) + '?state=all&sort=created&direction=desc&per_page=100&since=' + encodeURIComponent(since);
     const response = await this.fetcher(url, github(token));
     if (!response.ok) return unknown();
-    const issue = (await response.json()).find(item => this.confirmed(item, marker));
+    const issue = (await response.json()).find(item => this.confirmed(book, item, marker));
     // Absence (including out-of-page results) never authorizes another create.
     if (!issue) return unknown();
     this.sql.exec('UPDATE submissions SET number = ? WHERE id = ?', issue.number, id);
-    return received(issue.number);
+    return received(book, issue.number);
   }
 
   rejectLocation(id) {
@@ -229,6 +272,7 @@ export class ReaderIntake {
 
   async fetch(request) {
     const {id, retry, ...submission} = await request.json();
+    const book = bookOf(submission);
     const fingerprint = await digest(JSON.stringify(submission));
     const marker = '<!-- reader-intake: ' + await digest(id + ':' + fingerprint) + ' -->';
     try {
@@ -236,7 +280,7 @@ export class ReaderIntake {
       if (row) {
         if (row.fingerprint !== fingerprint) return result('conflict', 409);
         if (row.number === LOCATION_REJECTED) return unsent(422, 'location');
-        return row.number ? received(row.number) : await this.recover(row, id, marker);
+        return row.number ? received(book, row.number) : await this.recover(book, row, id, marker);
       }
       // An earlier request can still be waiting at Siteverify when a recheck arrives.
       const declinedAttempt = (code, reason) => retry ? unknown() : unsent(code, reason);
@@ -258,13 +302,13 @@ export class ReaderIntake {
         const {revision, anchors} = await location.json();
         if (revision !== submission.revision || !anchors.includes(submission.anchor)) return this.rejectLocation(id);
         if (!this.env.GITHUB_APP_SLUG) return reject(503, 'github');
-        token = await this.authorize(this.env, this.fetcher);
+        token = await this.authorize(this.env, this.fetcher, book);
       } catch {
         return reject(503, 'service');
       }
       // The reservation must be durable before GitHub can create an Issue.
       await this.storage.sync();
-      const response = await this.fetcher(ISSUES, github(token, {
+      const response = await this.fetcher(issuesAPI(book), github(token, {
         method: 'POST', body: JSON.stringify(issuePayload(submission, marker)),
       }));
       if (declined.has(response.status)) {
@@ -274,9 +318,9 @@ export class ReaderIntake {
       }
       if (response.status !== 201) return unknown();
       const issue = await response.json();
-      if (!this.confirmed(issue, marker)) return unknown();
+      if (!this.confirmed(book, issue, marker)) return unknown();
       this.sql.exec('UPDATE submissions SET number = ? WHERE id = ?', issue.number, id);
-      return received(issue.number);
+      return received(book, issue.number);
     } catch {
       return unknown();
     }

@@ -18,6 +18,18 @@
 
 공개 폼을 중단하려면 Pages의 두 변수를 제거하고 다시 게시합니다. 이미 열린 탭이 결과를 재확인할 수 있도록 Worker와 SQLite Durable Object는 유지합니다. GitHub의 응답을 잃으면 같은 요청으로 재확인할 때 동일 앱이 작성한 Issue를 최근 목록에서 찾습니다. 조회 범위를 벗어나거나 확인할 수 없으면 결과 불명으로 남기며 운영자가 앱 작성자·제목·시간으로 확인합니다. 원문 위치 검사에서 접수가 거절됐으면 같은 ID에 미전송 결과를 보존합니다. 새 판의 같은 문단에서 재확인하면 초안을 편집하고 현재 인용과 위치를 확인해 새 요청으로 제출할 수 있습니다.
 
+## 다른 교재와 공유
+
+이 Worker, Turnstile 위젯, 접수 앱 `maokami-pl-reader-intake`는 `maokami.github.io`의 다른 교재와 함께 쓴다. 교재 목록은 `reader-intake/worker.mjs`의 `BOOKS`다. 요청에 `book`이 없으면 이 교재로 처리하므로 기존 화면과 영수증은 그대로다. 교재마다 Durable Object를 따로 써서 접수 기록과 분·일 상한이 섞이지 않는다. 설치 토큰은 요청한 교재의 저장소와 Issues 권한으로만 발급한다.
+
+새 교재를 추가할 때는 세 가지만 한다.
+
+1. GitHub **Settings → Applications → maokami-pl-reader-intake → Configure → Repository access**에서 그 교재 저장소를 추가한다. installation ID는 바뀌지 않는다.
+2. `BOOKS`에 한 줄을 넣는다: 저장소, Pages 경로, 장 번호 필드와 형식, Issue 제목 이름, Issue 주소 공개 여부(private 저장소는 `false`), 본문 형식, Durable Object 이름. 테스트에 그 교재의 접수 경로를 추가하고, 검토한 커밋에서 `npx --yes wrangler@4.171.0 deploy`로 다시 배포한다. 새 비밀값과 Turnstile 설정은 필요 없다(같은 호스트).
+3. 그 교재 저장소의 Actions 변수 `READER_INTAKE_ENDPOINT`와 `READER_INTAKE_SITEKEY`에 이 교재와 같은 값을 넣고 Pages를 다시 게시한다. 교재 사이트는 요청에 `book`과 장 번호 필드를 보내고, 장마다 `reader-location.json`을 게시해야 한다.
+
+현재 공유 교재: `Maokami/lean4-compiler-verification`(공개 사본 `lean4-compiler-verification-public`, 장 `chapter` 01–06, private 저장소라 접수 번호만 반환).
+
 ## 무료 한도와 관측
 
 | 기능 | 호출 또는 저장량 | 공개 무료 한도 |

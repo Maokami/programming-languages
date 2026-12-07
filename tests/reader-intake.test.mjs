@@ -14,7 +14,16 @@ const submission = overrides => ({
   quote: '원문의 식', consent: true, token: 'test-token', ...overrides,
 });
 
-function setup({create, verify, rate = true, manifest, signingKey, mint = 201, runtime} = {}) {
+// Repository and published path of each book that shares the Worker.
+const books = {
+  'programming-languages': {repository, site: 'programming-languages'},
+  'lean4-compiler-verification': {repository: 'Maokami/lean4-compiler-verification',
+    site: 'lean4-compiler-verification-public'},
+};
+
+function setup({create, verify, rate = true, manifest, signingKey, mint = 201, runtime,
+  book = 'programming-languages'} = {}) {
+  const target = books[book];
   const database = new DatabaseSync(':memory:');
   const sql = {exec(query, ...bindings) {
     const statement = database.prepare(query);
@@ -37,7 +46,7 @@ function setup({create, verify, rate = true, manifest, signingKey, mint = 201, r
       return typeof verify === 'function' ? verify(JSON.parse(options.body).response) : Response.json(verify ?? verified);
     }
     if (url.origin === origin) {
-      assert.match(url.pathname, /^\/programming-languages\/(ko\/)?chapter-\d{2}\/reader-location\.json$/);
+      assert.match(url.pathname, new RegExp('^/' + target.site + '/(ko/)?chapter-\\d{2}/reader-location\\.json$'));
       if (manifest) return manifest(url);
       return Response.json({revision, anchors: ['ch01-s4-p-example-1-2-equation-1', 'ch01']});
     }
@@ -47,18 +56,19 @@ function setup({create, verify, rate = true, manifest, signingKey, mint = 201, r
       assert.equal(JSON.parse(Buffer.from(body, 'base64url')).iss, 'test-client');
       assert.ok(await crypto.subtle.verify('RSASSA-PKCS1-v1_5', signingKey.publicKey,
         Buffer.from(signature, 'base64url'), Buffer.from(head + '.' + body)));
-      assert.deepEqual(JSON.parse(options.body), {repositories: ['programming-languages'], permissions: {issues: 'write'}});
+      assert.deepEqual(JSON.parse(options.body),
+        {repositories: [target.repository.split('/')[1]], permissions: {issues: 'write'}});
       return Response.json({token: 'test-installation'}, {status: mint});
     }
     assert.equal(options.headers.Authorization, 'Bearer test-installation');
-    assert.equal(url.pathname, '/repos/' + repository + '/issues');
+    assert.equal(url.pathname, '/repos/' + target.repository + '/issues');
     if (options.method !== 'POST') return Response.json(issues);
     const payload = JSON.parse(options.body);
     const issue = {
       ...payload, user: {login: app, type: 'Bot'},
       labels: payload.labels.map(name => ({name})), number: issues.length + 1,
     };
-    issue.html_url = 'https://github.com/' + repository + '/issues/' + issue.number;
+    issue.html_url = 'https://github.com/' + target.repository + '/issues/' + issue.number;
     return create ? create(issue, issues) : (issues.push(issue), Response.json(issue, {status: 201}));
   }
   if (runtime) {
@@ -367,4 +377,70 @@ test('the Durable Object calls the runtime fetch with its global receiver', asyn
   const {post, issues} = setup({runtime: t});
   assert.equal((await post(submission())).status, 200);
   assert.equal(issues.length, 1);
+});
+
+const lean4 = overrides => {
+  const {session: _session, ...rest} = submission({anchor: 'ch03-s2', ...overrides});
+  return {book: 'lean4-compiler-verification', chapter: '03', ...rest, ...overrides};
+};
+const lean4Manifest = () => Response.json({revision, anchors: ['ch03-s2', 'sol-C03-WRAP']});
+
+test('another book files into its own repository with its own Issue layout', async () => {
+  const {post, issues, calls} = setup({book: 'lean4-compiler-verification', manifest: lean4Manifest});
+  const response = await post(lean4({edition: 'en'}));
+  assert.equal(response.status, 200);
+  // The source repository is private, so the reader gets the receipt number only.
+  assert.deepEqual(await response.json(), {status: 'received', number: 1});
+  assert.ok(calls.includes('/lean4-compiler-verification-public/chapter-03/reader-location.json'));
+  const [issue] = issues;
+  assert.equal(issue.title, '[Chapter 03] 표기 정정');
+  assert.deepEqual(issue.labels.map(label => label.name), ['textbook feedback']);
+  assert.ok(issue.body.startsWith('## 본문 위치\n\n' + origin
+    + '/lean4-compiler-verification-public/chapter-03/#ch03-s2\n\n> 원문의 식\n\n## 수정 제안과 근거'));
+  assert.ok(issue.body.includes('\n\nChapter: 03\n\nEdition: en\n\nPassage: ch03-s2\n\nBook-Source-Commit: '
+    + revision + '\n\nKind: correction\n\n<!-- reader-intake: '));
+});
+
+test('each book accepts only its own chapters and anchors, and unknown books are refused', async () => {
+  const {post, issues, calls} = setup({book: 'lean4-compiler-verification', manifest: lean4Manifest});
+  for (const bad of [{chapter: '07'}, {chapter: '00'}, {chapter: undefined, session: '03'},
+    {anchor: 'ch03 s2'}, {anchor: '<b>'}, {book: 'unknown'}, {book: '__proto__'}, {book: 3}]) {
+    assert.equal((await post(lean4(bad))).status, 400, JSON.stringify(bad));
+  }
+  assert.equal(calls.length, 0);
+  // A PL session number names no chapter of this book.
+  assert.equal((await post(lean4({chapter: '38'}))).status, 400);
+  assert.equal(issues.length, 0);
+});
+
+test('books keep separate receipts, so the same ID in another book is a new request', async () => {
+  const {post, issues, env} = setup({book: 'lean4-compiler-verification', manifest: lean4Manifest});
+  const names = [];
+  const getByName = env.INTAKE.getByName;
+  env.INTAKE.getByName = name => (names.push(name), getByName(name));
+  assert.equal((await post(lean4())).status, 200);
+  assert.deepEqual(names, ['lean4-compiler-verification']);
+  assert.equal(issues.length, 1);
+});
+
+test('the shared App token for another book is scoped to that repository', async () => {
+  const {privateKey, publicKey} = await crypto.subtle.generateKey({
+    name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256', modulusLength: 2048, publicExponent: Uint8Array.of(1, 0, 1),
+  }, true, ['sign', 'verify']);
+  const key = Buffer.from(await crypto.subtle.exportKey('pkcs8', privateKey)).toString('base64');
+  const signingKey = {publicKey, pem: '-----BEGIN PRIVATE KEY-----\n' + key + '\n-----END PRIVATE KEY-----'};
+  const good = setup({signingKey, book: 'lean4-compiler-verification', manifest: lean4Manifest});
+  assert.equal((await good.post(lean4())).status, 200);
+  assert.equal(good.issues.length, 1);
+});
+
+test('PL requests without a book name keep their Durable Object and response', async () => {
+  const {post, env} = setup();
+  const names = [];
+  const getByName = env.INTAKE.getByName;
+  env.INTAKE.getByName = name => (names.push(name), getByName(name));
+  const response = await post(submission());
+  assert.deepEqual(await response.json(),
+    {status: 'received', number: 1, url: 'https://github.com/' + repository + '/issues/1'});
+  assert.deepEqual(names, ['textbook']);
 });
