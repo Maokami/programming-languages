@@ -28,6 +28,7 @@
     <div class="intake-challenge" ${intake ? '' : 'hidden'}></div>
     <p class="intake-status" role="status"></p>
     <p class="long-draft" hidden>${t('Copy this longer draft, then paste it into the GitHub form.', '긴 글은 복사해서 GitHub 입력란에 붙여 넣으세요.')} <button type="button" class="copy">${t('Copy draft', '초안 복사')}</button></p>
+    <p class="contribution-terms">${t("By submitting a contribution (a pull request, a correction issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code.", '기여(PR, 정정 Issue, 사이트 의견 창 제출)를 제출하면 저장소 조건(본문 CC BY 4.0, 코드 Apache-2.0)으로 쓰이는 데 동의한 것으로 봅니다.')}</p>
     <footer><button type="button" class="cancel">${t('Close', '닫기')}</button><button type="submit" class="primary">${t('Review on GitHub ↗', 'GitHub에서 확인')}</button></footer>
   </form>`;
   document.body.append(dialog);

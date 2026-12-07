@@ -35,6 +35,7 @@ body {max-width:80rem; margin:auto; padding:1.5rem; font:1rem/1.55 system-ui,san
 a {color:#1d567c} nav {margin-bottom:2rem} h1 {font-size:1.6rem}
 pre {background:#f5f7f8; padding:1rem; overflow-x:auto; tab-size:2; font:0.95rem/1.55 ui-monospace,monospace}
 code span:target {background:#fff1ac; outline:2px solid #c18b17; scroll-margin-top:3rem}
+.license-notice {margin-top:2rem; padding-top:.75rem; border-top:1px solid #d5dbe0; font-size:.85rem; color:#4a5866}
 """.lstrip())
     shutil.copyfile(imp / "LICENSE.md", out / "LICENSE.txt")
     entries = []

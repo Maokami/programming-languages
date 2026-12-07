@@ -164,6 +164,9 @@ window.addEventListener('load', async () => {
         fill('Clarify the terminology');
         check(dialog.querySelector('.public-consent').getBoundingClientRect().height > 0,
           'Public notice was hidden');
+        const terms = dialog.querySelector('.contribution-terms');
+        check(terms.getBoundingClientRect().height > 0 && terms.textContent.includes('CC BY 4.0') &&
+          terms.textContent.includes('Apache-2.0'), 'Contribution terms were hidden');
         consent.click();
         let confirm;
         const count = requests.length;

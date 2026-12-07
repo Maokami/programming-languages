@@ -15,6 +15,7 @@
 .reader-composer .handoff,.reader-composer .long-draft {font-size:.88rem;line-height:1.5}
 .reader-composer [hidden] {display:none}
 .reader-composer .public-consent {font-size:.9rem;font-weight:400}
+.reader-composer .contribution-terms {font-size:.85rem;line-height:1.5;color:#48626a;margin:.75rem 0 0}
 .reader-composer input[type=checkbox] {display:inline;width:auto;margin:0 .25rem 0 0}
 .reader-composer .intake-challenge:not([hidden]) {margin-block:.75rem}
 .reader-composer .intake-status:empty {margin:0}

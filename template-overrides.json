@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "entries": {
+    ".github/ISSUE_TEMPLATE/correction.md": {
+      "base_sha256": "d6a28c37a2efb2b2b5f86962276d632e4985160ceac60dc0b4f517c491496571",
+      "local_sha256": "864c28f9cf18467c2b44f6e4bf5577e730330c860ba723f4220e48fea0f6c60c",
+      "reason": "Owner decision (2026-12): state the contribution terms shared by the textbooks (CC BY 4.0 text, Apache-2.0 code, agreed on submission)."
+    },
+    ".github/pull_request_template.md": {
+      "base_sha256": "e8506d86a82451e59e1223e84912c9dd74252e8465875d35b515e76ad3107406",
+      "local_sha256": "26a11295160aaa660d01c465ad23b67fd0301595e0bc21a94d0a0520a996ff86",
+      "reason": "Owner decision (2026-12): state the contribution terms shared by the textbooks (CC BY 4.0 text, Apache-2.0 code, agreed on submission)."
+    }
+  }
+}

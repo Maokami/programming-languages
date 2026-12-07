@@ -17,3 +17,7 @@ label when an open issue should close only after a successful Pages deployment.
 
 Describe the change readers will see and the checks you ran. For a tracked correction,
 include the review record from the [maintainer guide](https://github.com/Maokami/programming-languages/blob/curriculum-v1.2/docs/feedback-maintenance.ko.md).
+
+## License
+
+By submitting a contribution (a pull request, a correction issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code. Name any third-party material and its license; that material keeps its original license.
