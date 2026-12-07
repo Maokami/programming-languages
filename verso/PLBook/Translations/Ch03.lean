@@ -1,5 +1,5 @@
--- English SHA-256: 6954582e5bcaade297a6370b8ffb1ac9d560bd57dcbc3b1f8ef13086451473be
--- Terminology SHA-256: 29908c57bd6d07c8f766a76cda3e27a4c608629090279a80d2cc33e72ed111ad
+-- English SHA-256: 2278a25753fc6a1eadae670fef47217e592590c5661a90f412af3d948d2455c0
+-- Terminology SHA-256: 580e4e50a57b4eb2178b5e87f3a10d11605a7876ca1e99c13206ffb472ebbec2
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
 
@@ -36,19 +36,19 @@ $$`E:\quad\frac{\dfrac{}{\sigma\vdash x:=1\Downarrow\sigma_2}\qquad\dfrac{}{\sig
 
 역전([1장 §1.3](chapter-01/index.html#ch01-s4))은 규칙을 적용하는 것과 반대 방향으로 작동한다. $`\sigma\vdash c_1;c_2\Downarrow\sigma'`이 유도 가능하면 그 마지막 규칙은 순차 규칙이어야 하므로, $`\sigma\vdash c_1\Downarrow\sigma_1`과 $`\sigma_1\vdash c_2\Downarrow\sigma'`의 유도를 갖는 상태 $`\sigma_1`이 존재한다. [2장 명제 2.2](chapter-02/index.html#ch02-s3)가 보이듯, 각 역전은 하나의 특정한 유도에서 중간 상태를 복원한다. 조건문에서는 [가드가 선택한 가지의 실행을 역전이 복원한다](chapter-02/index.html#ch02-s2).
 
-같은 상태에서 시작하는 두 번째 대입의 실행을 비교하려면 먼저 $`\sigma_1=\sigma_2`가 필요하다. 여기서는 왼쪽 두 잎이 모두 $`\sigma[x\mapsto1]`을 준다. 오른쪽 잎들은 $`\sigma'=\sigma_1[x\mapsto2]`와 $`\sigma''=\sigma_2[x\mapsto2]`를 준다. §3.2에서는 첫 번째 명령이 반복문일 수도 있으므로, 중간 상태를 같다고 보려면 귀납가정이 필요하다.
+두 왼쪽 잎은 모두 $`\sigma_1=\sigma_2=\sigma[x\mapsto1]`을 준다. 오른쪽 잎들은 그 같은 상태를 $`x`에서 갱신하므로 $`\sigma'=\sigma_1[x\mapsto2]=\sigma_2[x\mapsto2]=\sigma''`이다.
 
-[1장 §1.3](chapter-01/index.html#ch01-s4)의 유도와 [2장 §2.4](chapter-02/index.html#ch02-s4)의 높이를 쓴다. 위의 각 대입 잎은 높이가 0이고, 각 순차 뿌리는 높이가 1이다.
+첫 번째 명령이 본문을 실행하는 반복문이라면, 그 유도에는 자체의 전제들이 있을 것이다. 무엇이 그 두 실행을 비교하게 해 줄까? [2장 §2.4](chapter-02/index.html#ch02-s4)에서 정의한 트리의 높이를 보자. 위의 각 대입 잎은 높이가 0이고, 각 순차 뿌리는 높이가 1이다. 모든 순차 유도에서 두 전제 트리는 전체 트리보다 낮다.
 
-[1장 §1.4](chapter-01/index.html#ch01-s5)를 실행 트리에 적용하자. $`\forall D,\ P(D)`를 증명하려면, 귀납가정은 이제 2장 정의 2.1의 직접 실행 전제들에 관한 것이 된다. 반복 전제는 뿌리의 명령과 정확히 같은 명령에 관한 것일 수 있지만, 그 전제 트리의 높이는 더 작다. 구문만으로 귀납하면 본문에 대한 가정은 얻지만 반복문의 다음 실행에 대한 가정은 얻지 못한다.
+[1장 §1.4](chapter-01/index.html#ch01-s5)의 유도에 대한 귀납법은 실행 트리에 적용된다. $`\forall D,\ P(D)`를 증명하려면, $`D`의 직접 실행 하위 유도에 대해 $`P`를 가정한다. 아래의 반복 진행의 경우에는 한 전제가 결론과 같은 반복문을 실행하지만, 그 트리의 높이는 더 작다. 구문만으로 귀납하면 본문에 대한 가정은 얻지만 반복문의 그 실행에 대한 가정은 얻지 못한다.
 
 여섯 규칙마다 귀납의 경우가 하나씩 있다. skip, 대입, 반복 종료는 실행 전제가 없으므로 귀납가정을 주지 않는다. 조건 규칙은 선택된 가지에 대해 가정을 하나 준다. 순차 규칙과 반복 진행 규칙은 각각 둘을 준다.
 
-순차 규칙에서, $`D`를 아래에 보인 두 전제로 만들어진 유도라 하자. 귀납 단계는 다음과 같은 꼴이다.
+순차 규칙에서, $`D`를 아래에 보인 두 전제로 만들어진 유도라 하자. 막대 위의 첫째 줄은 전제 트리를 나타낸다. 둘째 줄은 귀납가정 $`P(D_1)`과 $`P(D_2)`다. 이들을 써서 막대 아래의 목표 $`P(D)`를 증명한다.
 
 $$`\frac{\begin{gathered}D_1:\sigma\vdash c_1\Downarrow\sigma_1\qquad D_2:\sigma_1\vdash c_2\Downarrow\sigma'\\P(D_1)\qquad P(D_2)\end{gathered}}{P(D)}\qquad(D:\sigma\vdash(c_1;c_2)\Downarrow\sigma')`
 
-$`B(b,\sigma)=\mathsf{true}`인 $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1`에 대해, $`D`가 반복 진행 규칙으로 끝난다고 하자. 그 마지막 전제 $`\sigma_1\vdash W\Downarrow\sigma'`은 $`W`의 또 다른 실행이다.
+$`B(b,\sigma)=\mathsf{true}`인 $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1`에 대해, $`D`가 반복 진행 규칙으로 끝난다고 하자. 막대는 순차의 경우와 같이 읽는다. 여기서 $`P(D_2)`는 $`\sigma_1`에서 시작하는 $`W`의 다음 실행에 대해 쓸 수 있다.
 
 $$`\frac{\begin{gathered}D_1:\sigma\vdash c_1\Downarrow\sigma_1\qquad D_2:\sigma_1\vdash W\Downarrow\sigma'\\P(D_1)\qquad P(D_2)\end{gathered}}{P(D)}\qquad(D:\sigma\vdash W\Downarrow\sigma')`
 
@@ -65,7 +65,7 @@ tag := "ch03-s2"
 
 *정리 3.2 (결정성).* 모든 $`c,\sigma,\sigma',\sigma''`에 대해, $`\sigma \vdash c \Downarrow \sigma'`이고 $`\sigma \vdash c \Downarrow \sigma''`이면 $`\sigma' = \sigma''`이다.
 
-§3.1의 두 트리를 다시 보자. 두 번째 트리 전체의 끝점, 곧 `x`가 2인 곳에 동그라미를 치고, 모든 비교가 그 동그라미에서 끝나야 한다고 요구한다고 하자. 첫 번째 대입에 이르면 우리 손에 있는 증거는 `x`가 1인 곳에서 끝난다. 지금은 두 *중간* 상태를 비교해야 한다. 나중에 두 번째 대입에서는 결국 동그라미 친 상태가 필요해진다. 두 트리의 왼쪽 잎을 각각 $`D_1`, $`E_1`이라 하고 첫 번째 명령을 $`c_1`이라 쓰자. 동그라미 친 상태는 $`\sigma''`이다.
+§3.1의 두 순차 트리로 돌아가자. $`D_1`과 $`E_1`을 두 트리의 왼쪽 잎이라 하자. 둘 다 첫 번째 명령 $`c_1`에 대한 것이다. $`E`의 오른쪽 부분 트리는 최종 상태 $`\sigma''`에서 끝난다. 왼쪽 잎들을 먼저 비교하려면, 중간 상태 $`\sigma_2`에서 끝나는 $`E_1`을 받아들이는 $`D_1`에 관한 가정이 필요하다.
 
 귀납 전에 $`\sigma''`을 고정하면 어떻게 될까? $`D:\sigma\vdash c\Downarrow\sigma'`에 대해 그 상태를 고정하면 더 약한 귀납 성질
 
@@ -90,8 +90,6 @@ P(D_2)&:\quad\forall \sigma''',\ (\sigma_1\vdash c_2\Downarrow\sigma''')\Rightar
 2. $`P(D_1)`을 $`\sigma'''=\sigma_2`로 $`E_1`에 적용한다. 그러면 $`\sigma_1=\sigma_2`를 얻는다.
 3. 이 등식으로 $`E_2`를 고쳐 쓴다. 이제 그것은 $`\sigma_1\vdash c_2\Downarrow\sigma''`을 증명한다.
 4. $`P(D_2)`를 $`\sigma'''=\sigma''`으로 고쳐 쓴 $`E_2`에 적용한다. 그러면 $`\sigma'=\sigma''`을 얻는다.
-
-3단계는 $`\sigma_1=\sigma_2`가 상태 전체의 등식이어야 한다. $`c_2`가 `y := z`이고 $`x,y,z`가 서로 다르다고 하자. $`\sigma_1(x)=\sigma_2(x)`만 안다고 해서 $`E_2:\sigma_2\vdash y:=z\Downarrow\sigma''`을 $`\sigma_1`에서 시작하는 유도로 바꿀 수는 없다. $`\sigma''(y)=\sigma_2(z)`가 $`\sigma_1(z)`와 다를 수 있기 때문이다. 가정 $`P(D_1)`은 $`\sigma_1=\sigma_2`를 함수로서(A.2) 주므로, $`E_2`는 이미 $`\sigma_1\vdash c_2\Downarrow\sigma''`의 유도다.
 
 *skip, 대입, 조건.* skip에서는 skip 규칙이 $`D`로부터 $`\sigma'=\sigma`를, $`E`로부터 $`\sigma''=\sigma`를 준다. 대입에서는 $`D`와 $`E`에 보조정리 3.1을 적용하면 $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]=\sigma''`을 얻는다. 조건문에서는 $`c=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`라 쓰자. $`k`는 $`B(b,\sigma)`가 참이면 $`c_1`, 그렇지 않으면 $`c_2`라 하자. $`D`의 전제는 $`D_1:\sigma\vdash k\Downarrow\sigma'`이고, $`P(D_1):\forall \sigma''',\ (\sigma\vdash k\Downarrow\sigma''')\Rightarrow \sigma'=\sigma'''`이다. 두 번째 유도 $`E`를 역전하면 같은 $`k`에 대해 $`E_1:\sigma\vdash k\Downarrow\sigma''`을 얻는다. $`B`는 가드와 공통 초기 상태의 함수이기 때문이다. $`P(D_1)`을 $`\sigma''`과 $`E_1`에 적용한다.
 
@@ -118,13 +116,13 @@ $`D_2`에 대한 가정은 바로 같은 명령 $`W`에 관한 것이다. 명령
 tag := "ch03-s3"
 %%%
 
-$`x\neq y`이고 명령 `x := y; y := x + 1`을 생각하자. $`\sigma(y)=\sigma'(y)=5`인 두 상태 $`\sigma`와 $`\sigma'`을 잡는다. 두 실행 모두 $`x`에 5, $`y`에 6을 갖고 끝난다. $`\sigma`와 $`\sigma'`이 세 번째 변수 $`z`에서 다르면 최종 상태도 $`z`에서 다르다. 따라서 정리 3.2의 “같은 초기 상태”는 함수 전체가 같다는 뜻이다.
+$`x\neq y`이고 명령 `x := y; y := x + 1`을 생각하자. $`\sigma(y)=\tau(y)=5`인 두 초기 상태 $`\sigma`와 $`\tau`를 잡는다. 두 실행 모두 $`x`에 5, $`y`에 6을 갖고 끝난다. 초기 상태가 세 번째 변수 $`z`에서 다르면 최종 상태도 $`z`에서 다르다. 정리 3.2는 상태 전체가, 곧 함수로서(A.2) 같을 것을 요구한다. 순차 증명의 3단계는 바로 이런 등식을 써서 한 중간 상태를 다른 것으로 바꿔 쓴다.
 
 결정성은 최종 상태가 *많아야 하나*라고 말한다. [1장 따름정리 1.2](chapter-01/index.html#ch01-s5)가 평가 판단을 결정적이라 불렀듯이, 각 초기 상태에서 최종 상태가 많아야 하나인 명령을 *결정적*이라 한다. 정리 3.2는 모든 IMP 명령이 결정적이라고 말한다. 예를 들어 $`\Omega=\mathsf{while\ true\ do\ skip}`이라 하자. [2장 §2.4](chapter-02/index.html#ch02-s4)의 최소 높이 논증은 이 반복문에 종료하는 유도가 없음을 증명한다. 각 초기 상태에서 그 최종 상태의 집합은 공집합이므로 최종 상태는 많아야 하나다. 이것이 따름정리 1.2가 예견한 구분이다. 명령 실행은 결정적이지만 전체적이지는 않다.
 
 상태에서 상태로 가는 *부분 함수*는 각 입력에 대해 출력을 많아야 하나 준다. 어떤 입력에서는 출력이 없을 수도 있다. 그 *그래프*는 입출력 쌍의 집합이다. 명령 $`c`를 고정하자. 정리 3.2에 의해, 각 상태 $`\sigma`에 대해 $`\sigma\vdash c\Downarrow\sigma'`인 상태 $`\sigma'`의 집합은 공집합이거나 원소가 하나다. 따라서 $`\sigma\vdash c\Downarrow\sigma'`인 쌍 $`(\sigma,\sigma')`은 어떤 부분 함수의 그래프를 이룬다. $`\sigma`에서는 유일한 $`\sigma'`이 있으면 그것을 취하고, 없으면 함수를 정의하지 않은 채로 둔다.
 
-정리 3.2는 종료하는 두 실행을 비교한다. 종료하는 실행이 같은 입력에서의 무한 실행을 배제하는지는 말해 주지 못한다. 예를 들어 연습문제 3.2의 선택 규칙으로는 `choose skip or (while true do skip)`이 종료할 수도 있고 영원히 실행될 수도 있지만, 유일한 최종 상태는 초기 상태이므로 이 명령에 대해서도 정리 3.2의 결론이 성립한다. 5장은 실행을 한 단계씩 따라간다. 구성은 남은 명령과 현재 상태를 기록한다. IMP에서는 [한 단계의 결정성 증명](chapter-05/index.html#ch05-s6)이 각 구성의 후속이 많아야 하나임을 보여 준다.
+정리 3.2는 종료하는 두 실행을 비교한다. 연습문제 3.2의 선택 규칙을 쓰면 `choose skip or (while true do skip)`의 가능한 최종 상태는 초기 상태 하나뿐이다. 반복문을 고르면 이 명령은 영원히 실행된다. 종료하는 실행이 같은 입력에서의 무한 실행을 배제하는지는 정리 3.2가 열어 둔 채로 남는다. [5장의 무한 경로 절](chapter-05/index.html#ch05-s3)은 한 단계씩의 무한 경로로 “영원히 실행된다”를 정밀하게 만든다. 각 단계는 남은 명령과 현재 상태를 기록하는 구성을 다음 구성으로 옮긴다. IMP에서는 [5장 보조정리 5.6](chapter-05/index.html#ch05-progress)이 각 구성의 후속이 많아야 하나임을 증명한다.
 
 증명을 재구성하려면 세 가지를 물어보라. 역전은 둘째 트리에서 어떤 전제를 복원하는가? 첫째 트리의 어떤 작은 트리들이 귀납가정을 주는가? 그 가정들은 어떤 상태를 우리가 고를 수 있게 해야 하는가? 마지막 질문은 컴파일된 코드가 의도대로 동작함을 증명할 때 다시 나온다. 15장에서는 귀납 성질 안에서 점프 거리와 코드 위치에 대해 한정한다. 16장에서도 위치에 대해 다시 한정하여, 각 가정이 코드의 해당 부분이 시작하는 곳에 적용되게 한다.
 
@@ -143,24 +141,24 @@ number := false
 *심화 문제.* 제안된 명령 `if b then c else d`에 규칙을 하나 더한다. $`B(b,\sigma)=\mathsf{false}`이면 그 규칙은 $`\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d\Downarrow\sigma`을 결론으로 삼는다. 가지를 어떻게 고르든 결정성이 보존되는가? 두 가지가 모두 결정적이라고 가정할 때, 확장된 조건문의 종료 결과가 많아야 하나이기 위한 거짓 가지에 대한 정확한 조건을 제시하라.
 
 ::::proofExercise
-$`c;d`의 두 실행이 $`\sigma`에서 시작해 각각 $`\tau`와 $`\upsilon`로 끝난다. 두 유도를 써서 $`\tau=\upsilon`임을 증명하라.
+순차 규칙의 경우에 대한 정리 3.2에서, $`D`와 $`E`를 $`\sigma`에서 시작하는 $`c_1;c_2`의 두 실행의 유도라 하고 각각 $`\sigma'`과 $`\sigma''`에서 끝난다고 하자. $`D`의 두 전제 트리에 대한 귀납가정을 가정한다. 이를 써서 $`\sigma'=\sigma''`임을 증명하라.
 
 :::disclosure
 힌트
 
-두 번째 순차 유도를 역전하라. 두 중간 상태를 μ와 ν라 부르자.
+$`D`의 중간 상태를 $`\sigma_1`이라 부르자. $`E`를 역전하고 그 중간 상태를 $`\sigma_2`라 부르자.
 :::
 
 :::disclosure
 전제
 
-σ에서 시작하는 c의 두 실행에 첫 번째 귀납가정을 적용하라. μ = ν를 얻는다.
+첫 번째 귀납가정을 $`\sigma_2`에서 구체화하여 $`E`의 왼쪽 전제에 적용하라. $`\sigma_1=\sigma_2`를 얻는다.
 :::
 
 :::disclosure
 결론
 
-이 등식으로 다시 쓰라. 이제 d의 두 실행은 같은 상태에서 시작하므로 두 번째 귀납가정이 τ = υ를 준다.
+이 등식으로 $`E`의 오른쪽 전제를 $`\sigma_1`에서 시작하는 $`c_2`의 실행으로 고쳐 써라. 두 번째 귀납가정을 $`\sigma''`에서 적용하면 $`\sigma'=\sigma''`을 얻는다.
 :::
 
 :::disclosure
