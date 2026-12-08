@@ -446,19 +446,35 @@ test('PL requests without a book name keep their Durable Object and response', a
   assert.deepEqual(names, ['textbook']);
 });
 
-test('the dependent types book files PL-style notes with chapters 01 to 21', async () => {
-  const manifest = url => Response.json({revision, anchors: ['ch21-s1']});
-  const {post, issues} = setup({book: 'lean4-dependent-types', manifest});
+test('the dependent types book files PL-style notes with second-edition chapters 01 to 09', async () => {
+  const manifest = url => Response.json({revision, anchors: ['ch09-s1']});
+  const verify = token => Response.json(token === 'declined' ? {success: false} : verified);
+  const {post, issues, calls} = setup({book: 'lean4-dependent-types', manifest, verify});
   const payload = overrides => {
-    const {session: _session, ...rest} = submission({anchor: 'ch21-s1', edition: 'en', ...overrides});
-    return {book: 'lean4-dependent-types', chapter: '21', ...rest, ...overrides};
+    const {session: _session, ...rest} = submission({anchor: 'ch09-s1', edition: 'en', ...overrides});
+    return {book: 'lean4-dependent-types', chapter: '09', ...rest, ...overrides};
   };
   const response = await post(payload());
   assert.deepEqual(await response.json(), {status: 'received', number: 1,
     url: 'https://github.com/Maokami/lean4-dependent-types/issues/1'});
   const [issue] = issues;
-  assert.equal(issue.title, '[Chapter 21] 표기 정정');
-  assert.ok(issue.body.includes('\n\n' + origin + '/lean4-dependent-types/chapter-21/#ch21-s1\n\nSession: 21\n\nEdition: en'
+  assert.equal(issue.title, '[Chapter 09] 표기 정정');
+  assert.ok(issue.body.includes('\n\n' + origin + '/lean4-dependent-types/chapter-09/#ch09-s1\n\nSession: 09\n\nEdition: en'
     + '\n\nRevision: ' + revision + '\n\nKind: correction\n\n<!-- reader-intake: '));
-  for (const chapter of ['00', '22', '1']) assert.equal((await post(payload({chapter}))).status, 400, chapter);
+  assert.equal((await post(payload({chapter: '01'}))).status, 200);
+  assert.equal(issues.length, 2);
+  // The chapters between pass the chapter check and stop at a declined challenge,
+  // which keeps the test under the per-minute GitHub quota.
+  for (const chapter of ['02', '03', '04', '05', '06', '07', '08']) {
+    const start = calls.length;
+    assert.equal((await post(payload({chapter, token: 'declined'}))).status, 403, chapter);
+    assert.deepEqual(calls.slice(start), ['/turnstile/v0/siteverify'], chapter);
+  }
+  // First-edition chapters 10 to 21 are notice pages without a form in the second edition.
+  const before = calls.length;
+  for (const chapter of ['10', '15', '21', '00', '22', '1']) {
+    assert.equal((await post(payload({chapter}))).status, 400, chapter);
+  }
+  assert.equal(calls.length, before);
+  assert.equal(issues.length, 2);
 });
