@@ -87,4 +87,4 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory verso/site/html-multi
 
 PR이 생기지 않거나 번역 병합·triage 요청이 중단됐다면 해당 job에서 토큰 발급 단계를 확인합니다. 생략됐다면 variable 또는 secret이 비어 기본 토큰을 사용합니다. 발급 단계가 실패했다면 repository variable의 Client ID, repository secret의 PEM 본문과 줄바꿈, App의 설치 저장소, 승인된 권한 순으로 확인합니다. 키를 교체하려면 새 키로 secret을 갱신하고 다음 발급 성공을 확인한 뒤 이전 키를 폐기합니다. 필요한 권한은 [GitHub App 설정](feedback-maintenance.ko.md#github-app-설정)에 있습니다.
 
-<!-- Smoke test for PR activity (#120). This PR is not merged. -->
+<!-- Smoke test for PR activity (#120). This PR is not merged; second commit checks synchronize. -->
