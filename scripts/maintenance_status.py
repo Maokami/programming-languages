@@ -17,6 +17,7 @@ MARKER = '<!-- maintenance-live-status -->'
 WORKFLOWS = ('reader-feedback.lock.yml', 'korean-translation.lock.yml', 'maintenance-triage.lock.yml')
 PRODUCERS = {'Publish textbook', 'Reader feedback checks and decisions',
              'Feedback automation tests', 'Continuous reader feedback', 'Continuous Korean translation', 'Continuous issue and PR triage'}
+PR_ACTIVITY = '.github/workflows/pr-activity.yml'
 HOLD_LABELS = {
     'human-author': '사람이 연 PR',
     'ready': 'Ready 상태',
@@ -38,11 +39,13 @@ def qualifies(name, event):
         return True
     if name == 'workflow_run':
         run = event.get('workflow_run', {})
+        if run.get('path') == PR_ACTIVITY and run.get('event') == 'pull_request':
+            return True  # Fork PRs too: the dashboard only reads the API.
         return (run.get('name') in PRODUCERS
                 and (run.get('head_repository') or {}).get('full_name') == REPO)
     if name in ('issues', 'issue_comment'):
         return event.get('issue', {}).get('number') != DASHBOARD
-    return name in ('pull_request_target', 'discussion', 'discussion_comment')
+    return name in ('discussion', 'discussion_comment')
 
 
 def cell(value):

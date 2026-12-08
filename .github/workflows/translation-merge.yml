@@ -1,25 +1,62 @@
 name: Merge reviewed Korean translation
 on:
   workflow_run:
-    workflows: [Korean translation review submitted, Reader feedback checks and decisions, Feedback automation tests]
+    workflows: [Korean translation review submitted, Reader feedback checks and decisions, Feedback automation tests, PR activity]
     types: [completed]
-  pull_request_target:
-    branches: [curriculum-v1.2]
-    types: [ready_for_review]
   workflow_dispatch:
 permissions: {}
 concurrency:
   group: merge-reviewed-translation
   cancel-in-progress: false
 jobs:
+  pr_event:
+    # GitHub records, not the PR's own run, identify the pull request.
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.path == '.github/workflows/pr-activity.yml' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      valid: ${{ steps.read.outputs.valid }}
+      number: ${{ steps.read.outputs.number }}
+      same_repo: ${{ steps.read.outputs.same_repo }}
+      state_change: ${{ steps.read.outputs.state_change }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: curriculum-v1.2
+          persist-credentials: false
+      - id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: python3 scripts/pr_event.py
   merge:
+    needs: pr_event
+    # Every wake-up must come from this repository: a same-repository PR state
+    # change, or a run whose head is this repository. Follow-ups qualify only by
+    # these run names: a same-repository PR activity, the open-PR verification
+    # recovery, or the default name. A closed-PR recovery (Recover PR #N) may
+    # stem from a fork and never wakes merging. merge_translation.py re-reads
+    # author, review and status.
     if: >-
+      !cancelled() &&
       github.ref == 'refs/heads/curriculum-v1.2' &&
-      (github.event_name != 'pull_request_target' ||
-        ((github.event.pull_request.user.login == 'github-actions[bot]' || github.event.pull_request.user.login == 'maokami-pl-textbook[bot]') && startsWith(github.event.pull_request.title, '[Korean translation]'))) &&
       (github.event_name != 'workflow_run' ||
-        (github.event.workflow_run.conclusion == 'success' &&
-         !(github.event.workflow_run.name == 'Feedback automation tests' && github.event.workflow_run.event == 'push')))
+        (github.event.workflow_run.path == '.github/workflows/pr-activity.yml' &&
+          needs.pr_event.outputs.valid == 'true' && needs.pr_event.outputs.same_repo == 'true' &&
+          needs.pr_event.outputs.state_change == 'true') ||
+        (github.event.workflow_run.path != '.github/workflows/pr-activity.yml' &&
+          github.event.workflow_run.conclusion == 'success' &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
+          !(github.event.workflow_run.name == 'Feedback automation tests' && github.event.workflow_run.event == 'push') &&
+          (github.event.workflow_run.name != 'Reader feedback checks and decisions' ||
+            github.event.workflow_run.display_title == 'Reader feedback checks and decisions' ||
+            github.event.workflow_run.display_title == 'Recover missing textbook verification' ||
+            startsWith(github.event.workflow_run.display_title, format('PR activity ({0}) - ', github.repository)))))
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -62,7 +99,8 @@ jobs:
         run: python3 scripts/merge_translation.py
   follow_up:
     needs: merge
-    if: needs.merge.outputs.merged == 'true' && needs.merge.outputs.token_source != 'app'
+    # pr_event is skipped for other events; a skipped ancestor would skip this job.
+    if: "!cancelled() && needs.merge.result == 'success' && needs.merge.outputs.merged == 'true' && needs.merge.outputs.token_source != 'app'"
     runs-on: ubuntu-latest
     permissions:
       actions: write

@@ -122,9 +122,11 @@ class AppTokenTests(unittest.TestCase):
                     self.assertEqual(data['state'], 'pending')
                 with self.subTest(login=login, running=running), TemporaryDirectory() as tmp:
                     event, out = Path(tmp)/'event', Path(tmp)/'out'
-                    event.write_text(json.dumps({'action': 'opened', 'number': 9}))
-                    with patch.object(feedback, 'notify'), patch.dict(os.environ, GITHUB_EVENT_NAME='pull_request_target', GITHUB_EVENT_PATH=str(event),
-                                    GITHUB_OUTPUT=str(out), GITHUB_RUN_ID='123'), patch.object(feedback, 'api', side_effect=api) as calls:
+                    # PR activity: pr_event names the PR; the event payload is the producer run.
+                    event.write_text(json.dumps({'workflow_run': {'name': 'PR activity', 'path': '.github/workflows/pr-activity.yml',
+                                                                  'event': 'pull_request', 'head_sha': 'head'}}))
+                    with patch.object(feedback, 'notify'), patch.dict(os.environ, GITHUB_EVENT_NAME='workflow_run', GITHUB_EVENT_PATH=str(event),
+                                    GITHUB_OUTPUT=str(out), GITHUB_RUN_ID='123', PR_NUMBER='9'), patch.object(feedback, 'api', side_effect=api) as calls:
                         feedback.main()
                     matrix = json.loads(out.read_text().splitlines()[0].removeprefix('matrix='))['include']
                     self.assertEqual(matrix, [{'number': 9, 'sha': 'head', 'base': 'base'}] if selected else [])
@@ -180,7 +182,8 @@ class AppTokenTests(unittest.TestCase):
                 'repositories': '${{ github.event.repository.name }}', f'permission-{permission}': 'write'})
             self.assertEqual(step['if'], "steps.app_config.outputs.configured == 'true'")
         jobs = workflow('translation-merge.yml')['jobs']
-        self.assertEqual(jobs['follow_up']['if'], "needs.merge.outputs.merged == 'true' && needs.merge.outputs.token_source != 'app'")
+        self.assertEqual(jobs['follow_up']['if'], "!cancelled() && needs.merge.result == 'success' && "
+                         "needs.merge.outputs.merged == 'true' && needs.merge.outputs.token_source != 'app'")
         self.assertEqual(jobs['merge']['outputs']['token_source'], '${{ steps.merge.outputs.token_source }}')
         self.assertEqual(jobs['merge']['steps'][-1]['env'], {'GH_TOKEN': '${{ github.token }}',
                          'MERGE_GH_TOKEN': '${{ steps.app.outputs.token }}'})
@@ -194,10 +197,12 @@ class AppTokenTests(unittest.TestCase):
         self.assertEqual(yaml.load(frontmatter, Loader=yaml.BaseLoader)['on']['bots'], [ACTIONS, APP])
         self.assertIn(f'authored by {ACTIONS} or {APP}', (directory / 'pr-revision.md').read_text())
         self.assertIn(f'`{APP}`', (ROOT / 'docs/feedback-maintenance.ko.md').read_text())
-        for file, job in [('translation-review.yml', 'notify'), ('translation-merge.yml', 'merge'),
-                          (reconcile.FOLLOWUP, 'plan')]:
-            expr = workflow(file)['jobs'][job]['if']
-            self.assertIn(f"(github.event.pull_request.user.login == '{ACTIONS}' || github.event.pull_request.user.login == '{APP}')", expr)
+        expr = workflow('translation-review.yml')['jobs']['notify']['if']
+        self.assertIn(f"(github.event.pull_request.user.login == '{ACTIONS}' || github.event.pull_request.user.login == '{APP}')", expr)
+        # Privileged PR follow-ups read no pull_request payload. The scripts re-read
+        # the author from the API (trusted_translation, merge_translation.py).
+        for file, job in [('translation-merge.yml', 'merge'), (reconcile.FOLLOWUP, 'plan')]:
+            self.assertNotIn('github.event.pull_request', workflow(file)['jobs'][job]['if'])
         for file in (reconcile.TRANSLATE, 'reader-feedback.lock.yml'):
             jobs = workflow(file)['jobs']
             steps = jobs['safe_outputs']['steps']
@@ -349,12 +354,8 @@ class WorkflowRecoveryTests(unittest.TestCase):
             'discussion_comment': {'types': ['created', 'edited', 'deleted']},
             'issues': {'types': ['opened', 'edited', 'reopened', 'closed', 'labeled', 'unlabeled']},
             'issue_comment': {'types': ['created', 'edited', 'deleted']},
-            'pull_request_target': {
-                'branches': [reconcile.BASE],
-                'types': ['opened', 'edited', 'reopened', 'closed', 'synchronize', 'ready_for_review', 'converted_to_draft'],
-            },
             'workflow_run': {
-                'workflows': ['Publish textbook', 'Reader feedback checks and decisions', 'Feedback automation tests',
+                'workflows': ['PR activity', 'Publish textbook', 'Reader feedback checks and decisions', 'Feedback automation tests',
                               'Continuous reader feedback', 'Continuous Korean translation', 'Continuous issue and PR triage',
                               seminar],
                 'types': ['completed'],
@@ -446,11 +447,14 @@ class WorkflowRecoveryTests(unittest.TestCase):
                     reconcile, 'iter_pages', side_effect=lambda path: [item] if '/issues?' in path else []):
                 self.assertEqual(reconcile.needs_translation(head, [], [run]), expected)
 
-    def test_followup_tracks_pr_branch_only_for_its_own_workflow(self):
-        run = {'head_branch': 'proposal', 'head_repository': {'full_name': reconcile.REPO}, 'event': 'pull_request_target'}
-        with patch.object(reconcile, 'api', return_value={'workflow_runs': [run]}):
-            self.assertEqual(reconcile.history(reconcile.FOLLOWUP), [run])
-            self.assertEqual(reconcile.history(reconcile.TRANSLATE), [])
+    def test_followup_history_keeps_only_base_branch_runs(self):
+        # PR activity follow-ups are workflow_run events on the base branch.
+        pr_activity = {'head_branch': reconcile.BASE, 'head_repository': {'full_name': reconcile.REPO}, 'event': 'workflow_run'}
+        pr_branch = dict(pr_activity, head_branch='proposal', event='pull_request')
+        fork = dict(pr_activity, head_repository={'full_name': 'other/fork'})
+        for workflow_name in (reconcile.FOLLOWUP, reconcile.TRANSLATE):
+            with patch.object(reconcile, 'api', return_value={'workflow_runs': [pr_activity, pr_branch, fork]}):
+                self.assertEqual(reconcile.history(workflow_name), [pr_activity])
 
     def test_delayed_publish_event_cannot_replace_current_notification(self):
         with TemporaryDirectory() as tmp, patch.object(feedback, 'published_head', return_value='deployed'), patch.object(feedback, 'pages') as reads:

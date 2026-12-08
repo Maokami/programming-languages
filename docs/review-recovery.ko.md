@@ -57,7 +57,7 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory verso/site/html-multi
 
 `curriculum-v1.2`에는 Settings → Branches의 classic branch protection이 적용됩니다. 필수 검사 **Textbook verification**은 non-strict로 설정되어 있어 병합 전에 PR 브랜치를 기본 브랜치의 최신 상태로 갱신할 의무는 없습니다. CODEOWNERS가 지정된 파일을 수정하면 코드 소유자의 승인이 필요하고, 승인 뒤 변경 내용을 갱신하면 오래된 승인은 무효화됩니다. 관리자에게는 보호 규칙을 강제하지 않습니다(`enforce_admins=false`). 현재 head의 검사 결과를 확인한 뒤 PR 유형에 맞는 승인 절차를 따릅니다. [사람 PR과 독자 제안](feedback-maintenance.ko.md#관리자의-승인거부) · [자동 번역 PR](korean-translation.ko.md) · [GitHub 보호 브랜치](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches)
 
-2026-12-03 기준 저장소의 브랜치 Rulesets 목록은 비어 있습니다. 현재 목록은 **Settings → Rules → Rulesets**에서 확인합니다. 별도의 Actions 정책 **Allow pull_request_target for trusted-base PR automation**은 지정된 워크플로에 허용할 트리거를 관리합니다.
+2026-12-03 기준 저장소의 브랜치 Rulesets 목록은 비어 있습니다. 현재 목록은 **Settings → Rules → Rulesets**에서 확인합니다. 워크플로는 `pull_request_target`을 쓰지 않으며, 템플릿 drift 검사(`check_template_drift.py --strict`)가 이 트리거를 거부합니다. PR 사건은 권한·비밀값이 없는 **PR activity**가 기록하고, 권한이 필요한 후속(**Queue maintenance after PR changes**, **Refresh repository status**, **Reader feedback checks and decisions**, **Merge reviewed Korean translation**)은 그 완료를 `workflow_run`으로 받아 기본 브랜치 정의로 실행합니다. 각 후속의 `pr_event` 작업은 PR activity가 만든 데이터를 읽지 않고, API로 실행과 PR을 다시 읽어 출처가 맞는 PR 하나만 넘깁니다. `PR activity`는 필수 검사로 지정하지 않습니다.
 
 ## 자동 보정 확인
 
@@ -65,11 +65,13 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory verso/site/html-multi
 
 번역 실행 이력이 없거나 마지막 번역 실행 이후 입력 지문이 바뀌면, push로 시작한 실행이 목록에 나타날 시간을 주기 위해 기본 브랜치 HEAD의 커밋 시각부터 10분을 기다립니다. 입력 지문이 같고 마지막 실행 이후 번역 차단 Issue나 번역 PR이 닫혔으면 유예 중에도 즉시 번역을 요청할 수 있습니다. 보류가 해소된 기존 초안의 대체 요청 시점은 기존 요청 상한과 용량 조건으로 판단합니다.
 
+기준 브랜치로 향하던 독자 제안 PR(같은 저장소 봇 제안, 병합된 포크 제안 등 신뢰 제안)이 닫힌 지 10분이 지나고 7일이 넘지 않았으면, 닫힌 뒤 성공한 **Recover PR #번호 follow-up** 실행이 없을 때 **Reader feedback checks and decisions**를 그 PR 번호로 한 번 요청합니다. PR activity 신호가 빠졌을 때(포크 실행 승인 대기, 병합 충돌, 신호 실패) 알림과 독자 의견 대기열 재개를 맞추기 위한 것입니다. 알림은 같은 댓글을 고치고 대기열 재개는 닫힌 뒤 독자 의견 실행이 없을 때만 하므로, 신호가 정상으로 왔어도 중복되지 않습니다. 같은 PR의 복구가 세 번 실패하면 멈춥니다. 이 복구 실행은 번역 병합을 깨우지 않습니다.
+
 현재 기본 브랜치 끝 SHA에서 Pages 봇 요청 또는 검증 보정 배치가 세 번 실패·취소되면 해당 자동 요청을 보류합니다. 검증 한도는 배치 전체에 적용되므로 같은 base에서 새 PR head도 보류될 수 있습니다. 원인을 확인한 관리자는 Pages 또는 후속 검증을 직접 실행할 수 있습니다. Ready 상태인 번역 봇 PR에서 현재 head의 관리자 승인과 최신 교재 검사 성공을 확인하고, 상태 목록의 작성자가 Actions 봇이면 누락된 병합 호출을 다시 요청합니다. 같은 base와 검토 상태에서는 10분 간격으로 최대 세 번입니다. 번역 workflow의 기본 역할 검사는 유지하고, 보정·병합 후속에 필요한 Actions 봇과 전용 App 로그인을 번역 활성화 목록에 둡니다.
 
 취소된 번역 실행은 대기열을 확인했다는 기록에서 제외합니다. 관리자 취소와 대기열 교체 취소 모두 다음 적격 사건에서 자동 요청이 다시 나갈 수 있습니다. 최근 조회 이력에서 현재 기본 브랜치 SHA의 봇 요청이 연속 취소 구간에 세 건 있으면 자동 재요청을 보류합니다.
 
-**Refresh repository status**를 깨우는 워크플로 완료 이벤트는 **Publish textbook**, **Reader feedback checks and decisions**, **Feedback automation tests**, **Continuous reader feedback**, **Continuous Korean translation**, **Continuous issue and PR triage**, **Seminar reading brief**에서 옵니다. **Continuous PR revision**과 **Reader correction review**는 이 완료 이벤트에는 포함되지 않습니다.
+**Refresh repository status**를 깨우는 워크플로 완료 이벤트는 **PR activity**(포크 PR 포함), **Publish textbook**, **Reader feedback checks and decisions**, **Feedback automation tests**, **Continuous reader feedback**, **Continuous Korean translation**, **Continuous issue and PR triage**, **Seminar reading brief**에서 옵니다. **Continuous PR revision**과 **Reader correction review**는 이 완료 이벤트에는 포함되지 않습니다.
 
 보정기가 실행되면 자동 모드에서 독자 의견·번역·현황 정리와 세미나의 기본 브랜치 실행 이력을 조회합니다. 자동 사건으로 현재 HEAD에서 시작한 6시간 이내 첫 시도가 인프라 준비 단계에서 실패했을 때만 전체 실행을 한 번 재시도합니다. `workflow_dispatch`로 시작한 실행은 `github-actions[bot]` 또는 전용 GitHub App `maokami-pl-textbook[bot]`이 요청한 경우에만 자동 재시도 대상입니다. 보정 요청 상한은 각 복구 조건을 충족하는 `github-actions[bot]`의 모든 `workflow_dispatch` 실행을 셉니다. 번역 병합 후속 작업과 검증 후 병합 요청처럼 다른 워크플로가 기본 Actions 토큰으로 보낸 요청도 포함됩니다. 용량·대기열·중복 검사를 처음부터 다시 거칩니다. 사람의 수동 실행이나 개별 수정 요청은 관리자가 재시도합니다. 러너를 배정받지 못해 실패 단계 자체가 없는 경우에는 관리자가 원인을 확인합니다.
 

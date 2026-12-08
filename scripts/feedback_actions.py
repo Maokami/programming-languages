@@ -5,6 +5,7 @@ import base64
 import re
 import subprocess
 import hashlib
+from urllib.parse import quote
 from collections import defaultdict
 from translation_intake import trusted_translation
 from reader_feedback import automation_author, api, iter_pages, pages, snapshot, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
@@ -156,11 +157,38 @@ def close_published_issue(pr, number, records):
                    text=True, check=True, capture_output=True)
 
 
-def decision_releases_queue(event_name, event, pr):
-    return (event_name == 'pull_request_target' and event.get('action') == 'closed'
-            and trusted_proposal(pr) and pr.get('state') == 'closed'
+def pr_number():
+    """The one pull request named by PR activity or a recovery dispatch, if any."""
+    value = os.environ.get('PR_NUMBER', '')
+    if not value:
+        return None
+    if not re.fullmatch(r'[1-9][0-9]*', value):
+        raise ValueError('PR_NUMBER must be a pull request number')
+    return int(value)
+
+
+def decision_releases_queue(pr):
+    """Resume the reader queue once after a same-repository bot proposal closes.
+
+    The decision comes from the current PR state, not from the event action, so
+    repeated signals for one closed PR resume the queue at most once.
+    """
+    if not (trusted_proposal(pr) and pr.get('state') == 'closed' and pr.get('closed_at')
             and pr.get('base', {}).get('ref') == 'curriculum-v1.2'
-            and (pr.get('head', {}).get('repo') or {}).get('full_name') == REPO)
+            and (pr.get('head', {}).get('repo') or {}).get('full_name') == REPO):
+        return False
+    since = quote('>=' + pr['closed_at'], safe='')
+    runs = api(f'repos/{REPO}/actions/workflows/reader-feedback.lock.yml/runs?created={since}&per_page=1')
+    return runs['total_count'] == 0
+
+
+def reopened_since_check(pr, existing):
+    """Whether the PR was reopened after its last verification status."""
+    if not existing or not existing.get('updated_at'):
+        return False
+    reopened = [event['created_at'] for event in pages(f'repos/{REPO}/issues/{pr["number"]}/events')
+                if event.get('event') == 'reopened']
+    return bool(reopened) and max(reopened) > existing['updated_at']
 
 
 def needs_book_check(existing, *, retry=False):
@@ -349,8 +377,9 @@ def main():
         if not re.fullmatch('[0-9a-f]{40}', revision) or revision != published_head():
             raise ValueError('Requested revision is not the current successful Pages deployment')
         is_publish = True
-    if event_name == 'pull_request_target':
-        proposals = [api(f'repos/{REPO}/pulls/{event["number"]}')]
+    number = pr_number()
+    if number is not None:
+        proposals = [api(f'repos/{REPO}/pulls/{number}')]
     else:
         proposals = pages(f'repos/{REPO}/pulls?state={"closed" if is_publish else "open"}')
     selected = []
@@ -370,12 +399,14 @@ def main():
             continue
         if not translation:
             notify(pr)
-        wake_queue = wake_queue or decision_releases_queue(event_name, event, pr)
+        wake_queue = wake_queue or decision_releases_queue(pr)
         if not automation_author(pr) or pr['state'] != 'open' or (pr['head'].get('repo') or {}).get('full_name') != REPO:
             continue
         statuses = api(f'repos/{REPO}/commits/{pr["head"]["sha"]}/status')['statuses']
         existing = next((s for s in statuses if s['context'] == CONTEXT), None)
-        retry = (event_name == 'workflow_dispatch' and inputs.get('retry_failed', 'true') == 'true') or (event_name == 'pull_request_target' and event.get('action') == 'reopened')
+        retry = ((event_name == 'workflow_dispatch' and inputs.get('retry_failed', 'true') == 'true')
+                 or (number is not None and existing is not None and existing['state'] not in ('success', 'pending')
+                     and reopened_since_check(pr, existing)))
         if not needs_book_check(existing, retry=retry):
             continue
         selected.append({'number': pr['number'], 'sha': pr['head']['sha'], 'base': pr['base']['sha']})

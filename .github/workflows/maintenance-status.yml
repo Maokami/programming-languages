@@ -8,11 +8,8 @@ on:
     types: [opened, edited, reopened, closed, labeled, unlabeled]
   issue_comment:
     types: [created, edited, deleted]
-  pull_request_target:
-    branches: [curriculum-v1.2]
-    types: [opened, edited, reopened, closed, synchronize, ready_for_review, converted_to_draft]
   workflow_run:
-    workflows: [Publish textbook, Reader feedback checks and decisions, Feedback automation tests, Continuous reader feedback, Continuous Korean translation, Continuous issue and PR triage, Seminar reading brief]
+    workflows: [PR activity, Publish textbook, Reader feedback checks and decisions, Feedback automation tests, Continuous reader feedback, Continuous Korean translation, Continuous issue and PR triage, Seminar reading brief]
     types: [completed]
   schedule:
     - cron: '43 * * * *'

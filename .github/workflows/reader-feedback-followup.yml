@@ -1,12 +1,9 @@
 name: Reader feedback checks and decisions
-run-name: ${{ github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && !github.event.inputs.published_sha && github.event.inputs.retry_failed == 'false' && 'Recover missing textbook verification' || github.event.pull_request.title || 'Reader feedback checks and decisions' }}
+run-name: "${{ github.event_name == 'workflow_dispatch' && github.event.inputs.pull_request && format('Recover PR #{0} follow-up', github.event.inputs.pull_request) || github.event_name == 'workflow_dispatch' && github.actor == 'github-actions[bot]' && !github.event.inputs.published_sha && github.event.inputs.retry_failed == 'false' && 'Recover missing textbook verification' || github.event.workflow_run.path == '.github/workflows/pr-activity.yml' && format('PR activity ({0}) - {1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.display_title) || 'Reader feedback checks and decisions' }}"
 on:
   workflow_run:
-    workflows: [Continuous reader feedback, Continuous Korean translation, Continuous PR revision, Publish textbook]
+    workflows: [Continuous reader feedback, Continuous Korean translation, Continuous PR revision, Publish textbook, PR activity]
     types: [completed]
-  pull_request_target:
-    types: [opened, labeled, closed, reopened, synchronize]
-    branches: [curriculum-v1.2]
   workflow_dispatch:
     inputs:
       published_sha:
@@ -16,20 +13,51 @@ on:
         description: Retry failed verification
         type: boolean
         default: true
+      pull_request:
+        description: Pull request number to follow up (recovery of a missed PR activity)
+        type: string
 permissions:
   contents: read
 concurrency:
-  group: reader-feedback-followup-${{ github.event.pull_request.number || github.event.workflow_run.id || github.run_id }}
+  group: reader-feedback-followup-${{ github.event.workflow_run.path == '.github/workflows/pr-activity.yml' && format('pr-{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) || github.event.inputs.pull_request && format('pr-{0}', github.event.inputs.pull_request) || github.event.workflow_run.id || github.run_id }}
   cancel-in-progress: false
 jobs:
+  pr_event:
+    # GitHub records, not the PR's own run, identify the pull request.
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.path == '.github/workflows/pr-activity.yml' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: read
+      pull-requests: read
+    outputs:
+      valid: ${{ steps.read.outputs.valid }}
+      number: ${{ steps.read.outputs.number }}
+      same_repo: ${{ steps.read.outputs.same_repo }}
+      state_change: ${{ steps.read.outputs.state_change }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: curriculum-v1.2
+          persist-credentials: false
+      - id: read
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: python3 scripts/pr_event.py
   plan:
+    needs: pr_event
+    # For PR activity, feedback_actions.py reads the pull request named by
+    # pr_event and decides from its current state, not from the event action.
     if: >-
-      (github.event_name != 'pull_request_target' ||
-        contains(github.event.pull_request.labels.*.name, 'reader proposal') ||
-        ((github.event.pull_request.user.login == 'github-actions[bot]' || github.event.pull_request.user.login == 'maokami-pl-textbook[bot]') && startsWith(github.event.pull_request.title, '[Korean translation]'))) &&
-      (github.event_name != 'workflow_run' || github.event.workflow_run.name == 'Continuous reader feedback' || github.event.workflow_run.name == 'Continuous PR revision' || github.event.workflow_run.conclusion == 'success') &&
+      !cancelled() &&
       (github.event_name != 'workflow_run' ||
-        (github.event.workflow_run.head_repository.full_name == github.repository &&
+        (github.event.workflow_run.path == '.github/workflows/pr-activity.yml' && needs.pr_event.outputs.valid == 'true') ||
+        (github.event.workflow_run.path != '.github/workflows/pr-activity.yml' &&
+          (github.event.workflow_run.name == 'Continuous reader feedback' || github.event.workflow_run.name == 'Continuous PR revision' || github.event.workflow_run.conclusion == 'success') &&
+          github.event.workflow_run.head_repository.full_name == github.repository &&
           (github.event.workflow_run.head_branch == 'curriculum-v1.2' || github.event.workflow_run.name == 'Continuous PR revision')))
     runs-on: ubuntu-latest
     permissions:
@@ -53,10 +81,12 @@ jobs:
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.pr_event.outputs.number || inputs.pull_request }}
         run: python3 scripts/feedback_actions.py
   resume_queue:
     needs: plan
-    if: needs.plan.outputs.wake_queue == 'true'
+    # pr_event is skipped for other events; a skipped ancestor would skip this job.
+    if: "!cancelled() && needs.plan.result == 'success' && needs.plan.outputs.wake_queue == 'true'"
     runs-on: ubuntu-latest
     permissions:
       actions: write
@@ -71,7 +101,7 @@ jobs:
             --method POST -f ref=curriculum-v1.2
   book:
     needs: plan
-    if: needs.plan.outputs.has_prs == 'true'
+    if: "!cancelled() && needs.plan.result == 'success' && needs.plan.outputs.has_prs == 'true'"
     strategy:
       fail-fast: false
       matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}

@@ -244,3 +244,64 @@ class ReconcileTests(unittest.TestCase):
             self.assertEqual(writes, [(f'{reconcile.ROOT}/actions/workflows/{reconcile.FOLLOWUP}/dispatches',
                                       {'ref': reconcile.BASE, 'inputs': {'retry_failed': 'false'}}),
                                       (f'{reconcile.ROOT}/actions/runs/46928217536/rerun', {})])
+
+    def closed_pr(self, number, closed, **change):
+        stamp = closed.strftime('%Y-%m-%dT%H:%M:%SZ')
+        return {'number': number, 'user': {'login': 'github-actions[bot]'}, 'labels': [{'name': 'reader proposal'}],
+                'state': 'closed', 'closed_at': stamp, 'updated_at': stamp, 'merged_at': None,
+                'base': {'ref': reconcile.BASE}, 'head': {'repo': {'full_name': reconcile.REPO}}} | change
+
+    def test_closed_pr_recovery_sweep(self):
+        now = datetime(2026, 12, 8, 12, tzinfo=timezone.utc)
+        hour_ago = now - timedelta(hours=1)
+        fork = {'repo': {'full_name': 'reader/fork'}}
+        prs = [
+            self.closed_pr(1, hour_ago),  # same repository, closed without merging
+            self.closed_pr(2, hour_ago, merged_at='2026-12-08T11:00:00Z'),  # same repository, merged
+            self.closed_pr(3, hour_ago, user={'login': 'reader'}, head=fork, merged_at='2026-12-08T11:00:00Z'),  # fork, merged
+            self.closed_pr(4, hour_ago, user={'login': 'reader'}, head=fork),  # untrusted: unmerged fork
+            self.closed_pr(5, now - timedelta(minutes=5)),  # within GRACE
+            self.closed_pr(6, now - timedelta(days=8)),  # older than seven days
+            self.closed_pr(7, hour_ago, labels=[]),  # not a reader proposal
+            self.closed_pr(8, hour_ago),  # recovered already
+            self.closed_pr(9, hour_ago),  # three failed recoveries
+            self.closed_pr(10, hour_ago),  # recovery running
+            self.closed_pr(11, hour_ago),  # recovery before a reopen and a new close
+            self.closed_pr(12, hour_ago, base={'ref': 'other'}),
+        ]
+        def receipt(number, conclusion='success', status='completed', created=now - timedelta(minutes=30)):
+            return {'event': 'workflow_dispatch', 'actor': {'login': 'github-actions[bot]'}, 'status': status,
+                    'conclusion': conclusion, 'display_title': f'Recover PR #{number} follow-up',
+                    'created_at': created.strftime('%Y-%m-%dT%H:%M:%SZ')}
+        runs = [receipt(8), *[receipt(9, 'failure')] * 3, receipt(10, None, 'in_progress'),
+                receipt(11, created=now - timedelta(hours=2)), *[receipt(1, 'failure')] * 2,
+                dict(receipt(2), actor={'login': 'Maokami'})]
+        with patch.object(reconcile, 'pages', return_value=prs) as pages:
+            self.assertEqual(list(reconcile.closed_followups(now, runs)), [1, 2, 3, 11])
+            pages.assert_called_once_with(f'{reconcile.ROOT}/pulls?state=closed&base={reconcile.BASE}&sort=updated&direction=desc')
+
+    def test_closed_pr_recovery_dispatches_one_followup_per_pr(self):
+        now = datetime.now(timezone.utc)
+        head = {'sha': 'head', 'commit': {'committer': {'date': now.isoformat()}}}
+        closed = self.closed_pr(42, now - timedelta(hours=1))
+        def pages(path):
+            return [closed] if 'state=closed' in path else []
+        with patch.dict(os.environ, {'RECONCILE_DRY_RUN': 'false', 'TEXTBOOK_AI_MODE': 'off'}), patch.object(
+                reconcile, 'api', return_value=head) as api, patch.object(reconcile, 'pages', side_effect=pages), patch.object(
+                reconcile, 'needs_pages', return_value=False), patch.object(reconcile, 'needs_translation', return_value=False), patch.object(
+                reconcile, 'history', return_value=[]) as history:
+            reconcile.main()
+            writes = [c.args for c in api.call_args_list if len(c.args) > 1]
+            self.assertEqual(writes, [(f'{reconcile.ROOT}/actions/workflows/{reconcile.FOLLOWUP}/dispatches',
+                                      {'ref': reconcile.BASE, 'inputs': {'pull_request': '42', 'retry_failed': 'false'}})])
+            since = [c.args[1] for c in history.call_args_list if c.args[0] == reconcile.FOLLOWUP][0]
+            self.assertEqual(since, (now - reconcile.CLOSED_WINDOW).strftime('%Y-%m-%dT%H:%M:%SZ'))
+
+    def test_followup_run_names_match_reconcile_titles(self):
+        import yaml
+        root = Path(__file__).resolve().parents[1]
+        follow = yaml.load((root / '.github/workflows' / reconcile.FOLLOWUP).read_text(), Loader=yaml.BaseLoader)
+        self.assertIn("format('Recover PR #{0} follow-up', github.event.inputs.pull_request)", follow['run-name'])
+        self.assertEqual(reconcile.CLOSED_TITLE.format(7), 'Recover PR #7 follow-up')
+        self.assertIn(reconcile.RECOVERY_TITLE, follow['run-name'])
+        self.assertEqual(follow['on']['workflow_dispatch']['inputs']['pull_request']['type'], 'string')

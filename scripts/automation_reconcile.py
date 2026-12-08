@@ -22,6 +22,8 @@ GRACE = timedelta(minutes=10)
 MAX_REQUESTS = 3  # 같은 기준 커밋에서 봇이 보내는 dispatch 수 상한
 MERGE = 'translation-merge.yml'
 RECOVERY_TITLE = 'Recover missing textbook verification'
+CLOSED_TITLE = 'Recover PR #{} follow-up'
+CLOSED_WINDOW = timedelta(days=7)
 
 
 class TranslationHistoryUnavailable(Exception):
@@ -57,8 +59,7 @@ def history(workflow, since=None):
     per_page = 100 if since else 10
     while True:
         runs = api(f'{ROOT}/actions/workflows/{workflow}/runs?per_page={per_page}&page={page}')['workflow_runs']
-        recent.extend(run for run in runs if (run['head_branch'] == BASE or
-                      (workflow == FOLLOWUP and run.get('event') == 'pull_request_target'))
+        recent.extend(run for run in runs if run['head_branch'] == BASE
                       and (run.get('head_repository') or {}).get('full_name') == REPO)
         if len(runs) < per_page or (since and runs[-1]['created_at'] < since) or (not since and recent):
             return recent
@@ -183,6 +184,27 @@ def needs_followup(opened, runs, now, base_sha, errors=None):
     return False
 
 
+def closed_followups(now, runs):
+    """Closed trusted proposals whose PR activity follow-up may have been missed.
+
+    Each one gets a single successful recovery run after it closed. Notices and
+    the queue resume are idempotent, so a recovery after a delivered signal only
+    repeats the same decision.
+    """
+    for pr in pages(f'{ROOT}/pulls?state=closed&base={BASE}&sort=updated&direction=desc'):
+        closed = pr.get('closed_at')
+        if (not closed or not trusted_proposal(pr) or pr['base']['ref'] != BASE
+                or not GRACE <= now - timestamp(closed) <= CLOSED_WINDOW):
+            continue
+        title = CLOSED_TITLE.format(pr['number'])
+        receipts = [r for r in runs if bot_dispatch(r) and r.get('display_title') == title
+                    and r['created_at'] >= closed]
+        if (any(r['status'] != 'completed' or r['conclusion'] == 'success' for r in receipts)
+                or len(receipts) >= MAX_REQUESTS):
+            continue
+        yield pr['number']
+
+
 def needs_merge(pr, head, runs, now):
     # Reuse the owner decision. The dispatched merger independently checks
     # chapter scope, live fingerprints, current verification and both revisions.
@@ -232,6 +254,10 @@ def plan(errors=None):
             bots.append(pr)
             if not pr.get('draft', True) and trusted_translation(pr):
                 candidates.append(pr)
+    with isolate('Closed PR follow-up', errors):
+        since_closed = (now - CLOSED_WINDOW).strftime('%Y-%m-%dT%H:%M:%SZ')
+        for number in list(closed_followups(now, history(FOLLOWUP, since_closed))):
+            yield FOLLOWUP, {'pull_request': str(number), 'retry_failed': 'false'}
     if bots:
         with isolate('Verification history', errors):
             if needs_followup(bots, history(FOLLOWUP, start), now, head['sha'], errors):
