@@ -21,6 +21,14 @@ class MaintenanceStatusTests(unittest.TestCase):
         self.assertTrue(status.qualifies('workflow_run', {'workflow_run': run}))
         run['head_repository']['full_name'] = 'outsider/fork'
         self.assertFalse(status.qualifies('workflow_run', {'workflow_run': run}))
+        # A PR activity producer refreshes the dashboard even for a fork PR,
+        # because the dashboard only reads the API.
+        producer = {'name': 'PR activity', 'path': '.github/workflows/pr-activity.yml', 'event': 'pull_request',
+                    'head_repository': {'full_name': 'outsider/fork'}}
+        self.assertTrue(status.qualifies('workflow_run', {'workflow_run': producer}))
+        for change in ({'event': 'push'}, {'path': '.github/workflows/other.yml'}):
+            self.assertFalse(status.qualifies('workflow_run', {'workflow_run': producer | change}))
+        self.assertFalse(status.qualifies('pull_request_target', {}))
 
     def test_snapshot_identifies_merged_links_without_claiming_resolution(self):
         issue = {'number': 13, 'title': '<script>@user | [link]</script>', 'labels': []}

@@ -40,7 +40,12 @@ class MaintenanceTests(unittest.TestCase):
         run = {'name': 'Publish textbook', 'conclusion': 'success',
                'head_branch': 'curriculum-v1.2', 'head_repository': {'full_name': m.REPO}}
         self.assertTrue(m.qualifies('workflow_run', {'workflow_run': run}, 99))
-        self.assertFalse(m.qualifies('workflow_run', {'workflow_run': run | {'name': 'Reader feedback checks and decisions', 'event': 'pull_request_target'}}, 99))
+        followup = run | {'name': 'Reader feedback checks and decisions', 'event': 'workflow_run'}
+        # PR activity follow-ups run on the base branch; their title tells them apart.
+        self.assertFalse(m.qualifies('workflow_run', {'workflow_run': followup | {
+            'display_title': f'PR activity ({m.REPO}) - Proposal'}}, 99))
+        for title in ('Reader feedback checks and decisions', 'Recover missing textbook verification'):
+            self.assertTrue(m.qualifies('workflow_run', {'workflow_run': followup | {'display_title': title}}, 99))
         for key, value in [('name', 'Continuous issue and PR triage'), ('conclusion', 'failure'),
                            ('head_branch', 'untrusted'), ('head_repository', {'full_name': 'other/repo'})]:
             self.assertFalse(m.qualifies('workflow_run', {'workflow_run': run | {key: value}}, 99))

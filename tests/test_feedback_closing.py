@@ -89,12 +89,13 @@ class ClosingIssuesTests(unittest.TestCase):
         self.pr['body'] = body  # Replay the new body on the next API read.
         return subprocess.CompletedProcess(command, 0)
 
-    def run_plan(self, *, synchronize=False):
-        name = 'pull_request_target' if synchronize else 'workflow_run'
-        event = ({'number': self.pr['number'], 'action': 'synchronize'} if synchronize
-                 else {'workflow_run': {'name': 'Continuous reader feedback'}})
-        self.event.write_text(json.dumps(event))
-        with patch.dict(os.environ, {'GITHUB_EVENT_NAME': name}):
+    def run_plan(self, *, pr_activity=False):
+        # PR activity names one PR through pr_event; other wake-ups list open PRs.
+        run = ({'name': 'PR activity', 'path': '.github/workflows/pr-activity.yml', 'event': 'pull_request'}
+               if pr_activity else {'name': 'Continuous reader feedback'})
+        self.event.write_text(json.dumps({'workflow_run': run}))
+        with patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'workflow_run',
+                                     'PR_NUMBER': str(self.pr['number']) if pr_activity else ''}):
             actions.main()
 
     def add_record(self, kind, number, disposition, *, key=None):
@@ -127,7 +128,7 @@ class ClosingIssuesTests(unittest.TestCase):
 
     def test_creates_one_block_for_pr_85_and_replay_is_idempotent(self):
         self.run_plan()
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(self.patches, [self.expected_body(82)])
 
     def test_only_unique_change_issues_are_sorted_for_app_pr(self):
@@ -140,17 +141,17 @@ class ClosingIssuesTests(unittest.TestCase):
         self.run_plan()
         self.assertEqual(self.patches, [self.expected_body(9, 82)])
 
-    def test_synchronize_updates_then_removes_block_when_records_change(self):
+    def test_pr_activity_updates_then_removes_block_when_records_change(self):
         other = self.add_record('issues', 9, 'change')
         self.run_plan()
         self.record['disposition'] = 'no-change'
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         other['disposition'] = 'no-change'
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.run_plan()
         self.assertEqual(self.patches, [self.expected_body(9, 82), self.expected_body(9), self.original])
         self.record['disposition'] = 'change'
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(self.patches[-1], self.expected_body(82))
 
     def test_does_not_duplicate_existing_keyword_in_original_pr_body(self):
@@ -159,7 +160,7 @@ class ClosingIssuesTests(unittest.TestCase):
         self.run_plan()
         self.assertEqual(self.patches, [prefix + self.expected_body(covered=(82,))])
         self.pr['body'] = self.pr['body'].removeprefix(prefix)
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(self.patches, [prefix + self.expected_body(covered=(82,))])
 
     def test_does_not_duplicate_case_insensitive_qualified_keyword_in_prose(self):
@@ -176,8 +177,8 @@ class ClosingIssuesTests(unittest.TestCase):
         self.run_plan()
         self.pr['body'] = self.pr['body'].removeprefix(prefix)
         other['disposition'] = 'change'
-        self.run_plan(synchronize=True)
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(self.patches, [prefix + self.expected_body(covered=(82,)),
                                         self.expected_body(9, covered=(82,))])
 
@@ -186,7 +187,7 @@ class ClosingIssuesTests(unittest.TestCase):
         self.pr['body'] = prefix + self.original
         self.run_plan()
         self.add_record('issues', 9, 'change')
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(self.patches, [prefix + self.expected_body(covered=(82,)),
                                         prefix + self.expected_body(9, covered=(82,))])
 
@@ -197,7 +198,7 @@ class ClosingIssuesTests(unittest.TestCase):
         self.run_plan()
         self.assertEqual(self.patches, [prefix + self.expected_body(9, covered=(82,))])
         self.pr['body'] = f'{prefix}{self.original}\n\n{MANAGED}'
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(self.patches, [prefix + self.expected_body(9, covered=(82,))])
 
     def test_owner_can_delete_managed_link_leaving_covered_marker(self):
@@ -205,12 +206,12 @@ class ClosingIssuesTests(unittest.TestCase):
         self.add_record('issues', 9, 'change')
         self.run_plan()
         self.pr['body'] = self.pr['body'].replace('Closes #9\n', '')
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(len(self.patches), 1)
 
         self.add_record('issues', 12, 'change')
-        self.run_plan(synchronize=True)
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(len(self.patches), 2)
         self.assertIn('Closes #12', self.patches[-1])
         self.assertNotIn('Closes #9', self.patches[-1])
@@ -221,7 +222,7 @@ class ClosingIssuesTests(unittest.TestCase):
         self.run_plan()
         self.assertIn('자동 연결에서 제외했습니다', self.pr['body'])
         self.pr['body'] = self.pr['body'].replace('Closes #9\n', '')
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(len(self.patches), 1)
 
     def test_changed_issue_with_prose_keyword_warns_that_merge_still_closes_it(self):
@@ -229,8 +230,8 @@ class ClosingIssuesTests(unittest.TestCase):
         self.pr['body'] = prefix + self.original
         self.run_plan()
         self.issues[82]['body'] += '\nMore details from the reader.'
-        self.run_plan(synchronize=True)
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(len(self.patches), 2)
         self.assertTrue(self.pr['body'].startswith(prefix))
         self.assertIn('본문의 다른 위치에 종료 키워드가 남아 있어 병합하면 이 Issue가 닫힙니다.', self.pr['body'])
@@ -247,7 +248,7 @@ class ClosingIssuesTests(unittest.TestCase):
         self.assertTrue(separator)
         self.pr['body'] = self.original
         self.run_plan()
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         expected = live_body.replace(f'{START}\nCloses #87',
                                      f'{START}\n<!-- reader-closes:linked 87 -->\n\nCloses #87')
         self.assertEqual(self.patches, [expected])
@@ -272,7 +273,7 @@ class ClosingIssuesTests(unittest.TestCase):
     def test_removes_existing_link_after_reader_edits_issue(self):
         self.run_plan()
         self.issues[82]['body'] += '\nMore details from the reader.'
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(self.patches, [self.expected_body(82), self.expected_body(changed=(82,))])
         # The existing opt-in publication path still checks the deployed record.
         self.issues[82]['labels'].append({'name': actions.CLOSE_LABEL})
@@ -285,11 +286,11 @@ class ClosingIssuesTests(unittest.TestCase):
         self.comments[82].append({
             'id': 42, 'user': {'login': 'Maokami', 'type': 'User'}, 'body': 'PR 확인 중입니다.',
         })
-        self.run_plan(synchronize=True)
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(self.patches, [self.expected_body(9, 82), self.expected_body(9, changed=(82,))])
         self.comments[82].pop()
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(self.patches[-1], self.expected_body(9, 82))
 
     def test_skips_issue_when_lookup_fails(self):
@@ -298,7 +299,7 @@ class ClosingIssuesTests(unittest.TestCase):
         self.run_plan()
         self.assertEqual(self.patches, [self.expected_body(82)])
         self.failed_routes.clear()
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(self.patches, [self.expected_body(82), self.expected_body(12, 82)])
 
     def test_excludes_issue_when_comment_lookup_fails(self):
@@ -306,7 +307,7 @@ class ClosingIssuesTests(unittest.TestCase):
         self.failed_routes.add('issues/82/comments')
         # The notification still reports its API failure, after the link is removed.
         with self.assertRaises(subprocess.CalledProcessError):
-            self.run_plan(synchronize=True)
+            self.run_plan(pr_activity=True)
         self.assertEqual(self.patches, [self.expected_body(82), self.original])
 
     def test_excludes_issue_when_a_review_record_has_a_different_disposition(self):
@@ -320,7 +321,7 @@ class ClosingIssuesTests(unittest.TestCase):
     def test_does_not_patch_when_only_line_endings_changed(self):
         self.run_plan()
         self.pr['body'] = self.pr['body'].replace('\n', '\r\n')
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(self.patches, [self.expected_body(82)])
 
     def test_keyword_examples_in_comments_and_code_do_not_prevent_linking(self):
@@ -349,13 +350,13 @@ class ClosingIssuesTests(unittest.TestCase):
         self.run_plan()
         self.assertEqual(self.patches, [self.expected_body(82)])
         self.pr['body'] = f'{self.original}\n\n{MANAGED}'
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(self.patches, [self.expected_body(82)])
 
     def test_owner_can_remove_all_closing_lines_in_the_block(self):
         self.run_plan()
         self.pr['body'] = f'{self.original}\n\n{MANAGED}\n\n{START}\n{END}'
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(self.patches, [self.expected_body(82)])
 
     def test_human_pr_is_not_edited(self):
@@ -380,7 +381,7 @@ class ClosingIssuesTests(unittest.TestCase):
 
     def test_closed_pr_is_not_edited(self):
         self.pr['state'] = 'closed'
-        self.run_plan(synchronize=True)
+        self.run_plan(pr_activity=True)
         self.assertEqual(self.patches, [])
 
     def test_smoke_pr_without_review_records_is_not_edited(self):

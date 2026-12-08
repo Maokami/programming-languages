@@ -23,7 +23,7 @@
 
 사람이 Issue를 만들거나 수정·재개·종료하거나 라벨을 변경할 때, Issue/PR 대화 댓글을 작성·수정·삭제할 때 실행합니다. 교재 게시나 독자 의견 후속 검사가 성공하면 최신 상태를 재확인합니다.
 
-PR 상태 변경에서는 **Queue maintenance after PR changes**가 사건을 일으킨 계정의 `sender.type`이 `User`일 때만 기본 브랜치의 **Continuous issue and PR triage**를 요청합니다. 봇이나 App이 일으킨 PR 사건은 이 요청을 건너뜁니다.
+PR 상태 변경에서는 **PR activity**(`pull_request`, 권한·비밀값 없음)가 끝난 뒤 **Queue maintenance after PR changes**가 기본 브랜치 정의로 실행됩니다. `pr_event` 작업이 API로 PR을 다시 찾아, 실행 직전에 PR이 열리거나 닫히거나 다시 열리거나 초안·검토 가능 상태가 바뀌었고 실행을 일으킨 계정이 `User`일 때만 기본 브랜치의 **Continuous issue and PR triage**를 요청합니다. 봇이나 App이 일으킨 PR 사건, 처음 기여하는 포크 PR의 승인 전 사건, 병합 충돌이 있는 PR의 사건은 이 요청을 건너뛰며 매일 예약 실행이 따라잡습니다.
 
 2026-12-03 기준 triage 요청에는 전용 GitHub App 토큰을 사용합니다. 현재 설정은 **Settings → Secrets and variables → Actions**의 Variables에서 `TEXTBOOK_APP_CLIENT_ID`, Secrets에서 `TEXTBOOK_APP_PRIVATE_KEY`가 등록됐는지 확인합니다. App 토큰이 요청한 triage가 끝나면 **Verify maintenance dashboard publication**이 이어집니다. 같은 저장소에서 성공한 triage의 AI 작업이 실제로 실행됐으면 #27에 해당 실행의 게시 기록이 있는지 확인합니다. [PR 사건](https://github.com/Maokami/programming-languages/actions/runs/47054231838) · [App의 triage 실행](https://github.com/Maokami/programming-languages/actions/runs/47054252757) · [후속 게시 확인](https://github.com/Maokami/programming-languages/actions/runs/47055030942)
 
