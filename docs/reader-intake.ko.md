@@ -28,7 +28,7 @@
 2. `BOOKS`에 한 줄을 넣는다: 저장소, Pages 경로, 장 번호 필드와 형식, Issue 제목 이름, Issue 주소 공개 여부(private 저장소는 `false`), 본문 형식, Durable Object 이름. 테스트에 그 교재의 접수 경로를 추가하고, 검토한 커밋에서 `npx --yes wrangler@4.171.0 deploy`로 다시 배포한다. 새 비밀값과 Turnstile 설정은 필요 없다(같은 호스트).
 3. 그 교재 저장소의 Actions 변수 `READER_INTAKE_ENDPOINT`와 `READER_INTAKE_SITEKEY`에 이 교재와 같은 값을 넣고 Pages를 다시 게시한다. 교재 사이트는 요청에 `book`과 장 번호 필드를 보내고, 장마다 `reader-location.json`을 게시해야 한다.
 
-현재 공유 교재: `Maokami/lean4-compiler-verification`(`/lean4-compiler-verification/`, 장 `chapter` 01–06, 접수 번호만 반환), `Maokami/lean4-dependent-types`(`/lean4-dependent-types/`, 장 `chapter` 01–21, 이 교재와 같은 본문 형식).
+현재 공유 교재: `Maokami/lean4-compiler-verification`(`/lean4-compiler-verification/`, 장 `chapter` 01–06, 접수 번호만 반환), `Maokami/lean4-dependent-types`(`/lean4-dependent-types/`, 2판 장 `chapter` 01–09, 이 교재와 같은 본문 형식. 옛 10–21장 안내 페이지는 접수하지 않음).
 
 ## 무료 한도와 관측
 
