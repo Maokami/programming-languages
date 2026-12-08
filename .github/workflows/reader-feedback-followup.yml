@@ -16,10 +16,16 @@ on:
       pull_request:
         description: Pull request number to follow up (recovery of a missed PR activity)
         type: string
+      pr_head:
+        description: Head repository and branch of that pull request (owner/name:branch); only a concurrency key
+        type: string
 permissions:
   contents: read
+# A PR activity follow-up and a closed-PR recovery of the same pull request share
+# one group (head repository and branch), so their notices and queue dispatch
+# run one after the other and the second sees what the first did.
 concurrency:
-  group: reader-feedback-followup-${{ github.event.workflow_run.path == '.github/workflows/pr-activity.yml' && format('pr-{0}-{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) || github.event.inputs.pull_request && format('pr-{0}', github.event.inputs.pull_request) || github.event.workflow_run.id || github.run_id }}
+  group: reader-feedback-followup-${{ github.event.workflow_run.path == '.github/workflows/pr-activity.yml' && format('pr-{0}:{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) || github.event.inputs.pr_head && format('pr-{0}', github.event.inputs.pr_head) || github.event.inputs.pull_request && format('pr-{0}', github.event.inputs.pull_request) || github.event.workflow_run.id || github.run_id }}
   cancel-in-progress: false
 jobs:
   pr_event:
@@ -97,8 +103,18 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reader-feedback.lock.yml/dispatches" \
             --method POST -f ref=curriculum-v1.2
+          # Hold the concurrency group until the new run is visible, so the next
+          # follow-up of this PR sees it and does not dispatch again.
+          for _ in $(seq 12); do
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reader-feedback.lock.yml/runs?per_page=1" \
+              --jq '.workflow_runs[0].created_at // ""')
+            if [[ "$latest" > "$since" || "$latest" == "$since" ]]; then exit 0; fi
+            sleep 5
+          done
+          echo "::notice::The dispatched reader feedback run is not listed yet."
   book:
     needs: plan
     if: "!cancelled() && needs.plan.result == 'success' && needs.plan.outputs.has_prs == 'true'"

@@ -65,6 +65,8 @@ def resolve(repo, run_id):
         if (pr['base']['ref'] == BASE
                 and (pr['base'].get('repo') or {}).get('full_name') == repo
                 and (pr['head'].get('repo') or {}).get('id') == head_repo
+                # A commit can sit on several branches; only the run's branch is its PR.
+                and pr['head'].get('ref') == run.get('head_branch')
                 and run['head_sha'] in (pr['head']['sha'], pr.get('merge_commit_sha'))):
             matches.append(pr)
     if len(matches) != 1:

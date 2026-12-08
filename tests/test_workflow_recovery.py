@@ -54,6 +54,12 @@ def reads_app_private_key(node):
 
 
 class AppTokenTests(unittest.TestCase):
+    def setUp(self):
+        # The hourly schedule may request merge recovery (test_automation_reconcile.MergeWakeupTests).
+        wakeup = patch.dict(os.environ, GITHUB_EVENT_NAME='schedule')
+        wakeup.start()
+        self.addCleanup(wakeup.stop)
+
     def test_app_identity_before_write(self):
         for file, name in [('translation-merge.yml', 'merge'), ('maintenance-dispatch.yml', 'dispatch')]:
             with self.subTest(workflow=file):
@@ -222,6 +228,12 @@ class AppTokenTests(unittest.TestCase):
 
 
 class WorkflowRecoveryTests(unittest.TestCase):
+    def setUp(self):
+        # The hourly schedule may request merge recovery (test_automation_reconcile.MergeWakeupTests).
+        wakeup = patch.dict(os.environ, GITHUB_EVENT_NAME='schedule')
+        wakeup.start()
+        self.addCleanup(wakeup.stop)
+
     def test_malformed_translation_history_holds_automatic_review(self):
         env = {'HAS_KEY': 'true', 'GITHUB_SHA': 'head', 'GITHUB_EVENT_NAME': 'workflow_dispatch',
                'GITHUB_ACTOR': 'github-actions[bot]'}

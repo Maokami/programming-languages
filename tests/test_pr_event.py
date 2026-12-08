@@ -26,7 +26,7 @@ def run(**changes):
 def pull(number=5, **changes):
     value = {
         'number': number, 'base': {'ref': BASE, 'repo': {'full_name': REPO}},
-        'head': {'sha': SHA, 'repo': {'id': 1, 'full_name': REPO}},
+        'head': {'sha': SHA, 'ref': 'proposal', 'repo': {'id': 1, 'full_name': REPO}},
         'merge_commit_sha': None, 'created_at': '2026-12-01T00:00:00Z', 'closed_at': None,
     }
     value.update(changes)
@@ -76,7 +76,7 @@ class PrEventTests(unittest.TestCase):
     def test_fork_found_by_head_label_only(self):
         fork = {'id': 2, 'full_name': 'reader/book', 'owner': {'login': 'reader'}}
         fake = Fake(run(head_repository=fork, pull_requests=[]),
-                    [pull(head={'sha': SHA, 'repo': {'id': 2, 'full_name': 'reader/book'}})], head_pulls=[5])
+                    [pull(head={'sha': SHA, 'ref': 'proposal', 'repo': {'id': 2, 'full_name': 'reader/book'}})], head_pulls=[5])
         result = outputs(fake)
         self.assertEqual((result['valid'], result['number'], result['same_repo']), ('true', '5', 'false'))
         self.assertTrue(any('head=reader%3Aproposal' in p for p in fake.paths))
@@ -94,7 +94,7 @@ class PrEventTests(unittest.TestCase):
             ('other repository', Fake(run(repository={'full_name': 'reader/book'}), [pull()])),
             ('failed producer', Fake(run(conclusion='failure'), [pull()])),
             ('deleted fork', Fake(run(head_repository=None), [pull()])),
-            ('moved head', Fake(run(), [pull(head={'sha': OTHER, 'repo': {'id': 1, 'full_name': REPO}})])),
+            ('moved head', Fake(run(), [pull(head={'sha': OTHER, 'ref': 'proposal', 'repo': {'id': 1, 'full_name': REPO}})])),
             ('other base', Fake(run(), [pull(base={'ref': 'other', 'repo': {'full_name': REPO}})])),
             ('fork claims base PR', Fake(run(head_repository=fork, pull_requests=[]), [pull()], commit_pulls=[5])),
             ('two matches', Fake(run(pull_requests=[{'number': 5}, {'number': 6}]), [pull(), pull(6)])),
@@ -102,6 +102,25 @@ class PrEventTests(unittest.TestCase):
         ]:
             with self.subTest(label=label):
                 self.assertEqual(outputs(fake)['valid'], 'false')
+
+    def test_other_branch_sharing_the_commit_is_not_the_run_pr(self):
+        # Review of DT #74: the run's own PR moved on, and the commit lookup still
+        # finds another branch's PR at the same SHA. It must not stand in.
+        moved = pull(head={'sha': OTHER, 'ref': 'proposal', 'repo': {'id': 1, 'full_name': REPO}})
+        other = pull(6, head={'sha': SHA, 'ref': 'copy', 'repo': {'id': 1, 'full_name': REPO}})
+        for label, fake in [
+            ('moved run PR', Fake(run(), [moved, other], commit_pulls=[6])),
+            ('no run PR', Fake(run(pull_requests=[]), [other], commit_pulls=[6])),
+            ('merge SHA only', Fake(run(pull_requests=[], head_sha=MERGE),
+                                    [pull(6, head={'sha': OTHER, 'ref': 'copy', 'repo': {'id': 1, 'full_name': REPO}},
+                                          merge_commit_sha=MERGE)], commit_pulls=[6])),
+        ]:
+            with self.subTest(label=label):
+                self.assertEqual(outputs(fake)['valid'], 'false')
+        # A squash-merged PR keeps its head ref after the branch is deleted.
+        merged = pull(merge_commit_sha=MERGE, closed_at='2026-12-08T00:00:58Z')
+        result = outputs(Fake(run(head_sha=MERGE, pull_requests=[]), [merged, other], commit_pulls=[5, 6]))
+        self.assertEqual((result['valid'], result['number']), ('true', '5'))
 
     def test_run_id_must_be_numeric(self):
         with self.assertRaises(ValueError):

@@ -48,6 +48,19 @@ def isolate(label, errors):
 
 
 
+def merge_wakeup(env=os.environ):
+    """Whether this run may request translation merging, directly or through verification recovery.
+
+    Only the hourly schedule and a manual run qualify. Every other wake-up can
+    start from a public event: an issue comment or Discussion, PR activity from
+    a fork, or a same-repository run that such an event started (triage,
+    reader feedback, their follow-ups). A run's own repository does not show
+    where its chain began, so those wake-ups never lead to the App-token merge
+    job. translation-merge.yml keeps its own direct triggers.
+    """
+    return env.get('GITHUB_EVENT_NAME') in ('schedule', 'workflow_dispatch')
+
+
 def timestamp(value):
     return datetime.fromisoformat(value.replace('Z', '+00:00'))
 
@@ -202,7 +215,13 @@ def closed_followups(now, runs):
         if (any(r['status'] != 'completed' or r['conclusion'] == 'success' for r in receipts)
                 or len(receipts) >= MAX_REQUESTS):
             continue
-        yield pr['number']
+        yield pr
+
+
+def pr_head(pr):
+    """The concurrency key that the PR activity follow-up of this PR uses."""
+    repo = (pr['head'].get('repo') or {}).get('full_name')
+    return f'{repo}:{pr["head"]["ref"]}' if repo else f'#{pr["number"]}'
 
 
 def needs_merge(pr, head, runs, now):
@@ -256,9 +275,9 @@ def plan(errors=None):
                 candidates.append(pr)
     with isolate('Closed PR follow-up', errors):
         since_closed = (now - CLOSED_WINDOW).strftime('%Y-%m-%dT%H:%M:%SZ')
-        for number in list(closed_followups(now, history(FOLLOWUP, since_closed))):
-            yield FOLLOWUP, {'pull_request': str(number), 'retry_failed': 'false'}
-    if bots:
+        for pr in list(closed_followups(now, history(FOLLOWUP, since_closed))):
+            yield FOLLOWUP, {'pull_request': str(pr['number']), 'retry_failed': 'false', 'pr_head': pr_head(pr)}
+    if bots and merge_wakeup():
         with isolate('Verification history', errors):
             if needs_followup(bots, history(FOLLOWUP, start), now, head['sha'], errors):
                 yield FOLLOWUP, {'retry_failed': 'false'}
