@@ -18,7 +18,7 @@ const submission = overrides => ({
 const books = {
   'programming-languages': {repository, site: 'programming-languages'},
   'lean4-compiler-verification': {repository: 'Maokami/lean4-compiler-verification',
-    site: 'lean4-compiler-verification-public'},
+    site: 'lean4-compiler-verification'},
   'lean4-dependent-types': {repository: 'Maokami/lean4-dependent-types', site: 'lean4-dependent-types'},
 };
 
@@ -392,12 +392,12 @@ test('another book files into its own repository with its own Issue layout', asy
   assert.equal(response.status, 200);
   // The source repository is private, so the reader gets the receipt number only.
   assert.deepEqual(await response.json(), {status: 'received', number: 1});
-  assert.ok(calls.includes('/lean4-compiler-verification-public/chapter-03/reader-location.json'));
+  assert.ok(calls.includes('/lean4-compiler-verification/chapter-03/reader-location.json'));
   const [issue] = issues;
   assert.equal(issue.title, '[Chapter 03] 표기 정정');
   assert.deepEqual(issue.labels.map(label => label.name), ['textbook feedback']);
   assert.ok(issue.body.startsWith('## 본문 위치\n\n' + origin
-    + '/lean4-compiler-verification-public/chapter-03/#ch03-s2\n\n> 원문의 식\n\n## 수정 제안과 근거'));
+    + '/lean4-compiler-verification/chapter-03/#ch03-s2\n\n> 원문의 식\n\n## 수정 제안과 근거'));
   assert.ok(issue.body.includes('\n\nChapter: 03\n\nEdition: en\n\nPassage: ch03-s2\n\nBook-Source-Commit: '
     + revision + '\n\nKind: correction\n\n<!-- reader-intake: '));
 });

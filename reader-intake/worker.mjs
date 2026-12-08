@@ -16,7 +16,7 @@ export const BOOKS = {
     publicIssues: true, format: 'notes', object: 'textbook',
   },
   'lean4-compiler-verification': {
-    repository: 'Maokami/lean4-compiler-verification', site: '/lean4-compiler-verification-public',
+    repository: 'Maokami/lean4-compiler-verification', site: '/lean4-compiler-verification',
     unit: 'chapter', units: /^0[1-6]$/, title: 'Chapter', anchors: /^[^\s<>]{1,240}$/,
     publicIssues: false, format: 'correction-template', object: 'lean4-compiler-verification',
   },
