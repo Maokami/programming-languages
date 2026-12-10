@@ -29,7 +29,7 @@ Now consider $`\mathsf{pred}\ (\mathsf{succ}\ \mathsf{false})`. The syntax still
 2. E-PredSucc needs $`\mathsf{succ}\ nv_1`, and $`\mathsf{false}` is not a numeric value.
 3. E-Pred needs a step $`\mathsf{succ}\ \mathsf{false}\to t_1'`. The only rule whose conclusion starts with succ is E-Succ, and it needs a step from $`\mathsf{false}`. No rule has a conclusion that starts with $`\mathsf{false}`.
 
-So the term is a normal form. It is not a value, because no value starts with pred. A closed term that is a normal form but not a value is *stuck* (C.2; compare stuck IMP configurations in [Session 5, §5.3](chapter-05/index.html#ch05-progress)). The opening term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` is stuck by the same kind of check. In both terms a value of one kind sits where every rule expects a value of the other kind.
+So the term is a normal form. It is not a value, because no value starts with pred. A closed term that is a normal form but not a value is *stuck* (C.2; compare stuck IMP configurations in [Session 5, §5.3](chapter-04/index.html#ch04-progress)). The opening term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` is stuck by the same kind of check. In both terms a value of one kind sits where every rule expects a value of the other kind.
 
 # Typing, inversion and canonical forms
 %%%
@@ -70,7 +70,7 @@ The hypothesis that $`v` is a value cannot be dropped: $`\vdash\mathsf{iszero}\ 
 tag := "ch24-s3"
 %%%
 
-Take $`t=\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0` with $`\vdash t:\mathsf{Nat}`. Its guard $`\mathsf{iszero}\ 0` steps to $`\mathsf{true}` by E-IszeroZero, and E-If lifts that step to $`t`. After the step the guard is $`\mathsf{true}`, a value of type Bool, and E-IfTrue applies. The proof of progress follows this pattern: ask the guard first. [Session 5](chapter-05/index.html#ch05-progress) used the word progress for IMP configurations. Here it is a property of well-typed terms.
+Take $`t=\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0` with $`\vdash t:\mathsf{Nat}`. Its guard $`\mathsf{iszero}\ 0` steps to $`\mathsf{true}` by E-IszeroZero, and E-If lifts that step to $`t`. After the step the guard is $`\mathsf{true}`, a value of type Bool, and E-IfTrue applies. The proof of progress follows this pattern: ask the guard first. [Session 5](chapter-04/index.html#ch04-progress) used the word progress for IMP configurations. Here it is a property of well-typed terms.
 
 *Theorem 24.3 (Progress).* For every term $`t` and type $`T`: if $`\vdash t:T`, then $`t` is a value or there is a term $`t'` with $`t\to t'`.
 

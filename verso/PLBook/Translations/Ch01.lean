@@ -1,4 +1,4 @@
--- English SHA-256: e82f7f60892986eb50419dbea174c61894648a251b43f2b4bdc9570ac1cd4efd
+-- English SHA-256: a08cb0bf382bd99974a1e1f0a440c721ea6d5b2e9ecfa1cbf7807344cb7596cb
 -- Terminology SHA-256: 697ebfedec84409f75043851c0c19f2d0102fde36e9f7e7ce1c59f78590b7677
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
@@ -86,7 +86,7 @@ $$`\begin{aligned}
 
 각 등식은 식이 만들어진 방식을 따른다. 덧셈식과 뺄셈식에서 $`\mathrm{eval}`은 뿌리 바로 아래에 있는 두 부분 트리, 곧 *직접 자식*에 대해 자기 자신을 호출한다. 잎에서는 재귀 호출 없이 값을 돌려준다. 이렇게 함수를 정의하는 방법을 *구조적 재귀*(structural recursion)라고 한다. 호출할 때마다 트리가 작아지므로 유한한 식을 계산하다 보면 결국 값이 정해진 잎에 이른다. 따라서 네 등식은 유일한 전함수를 정한다.
 
-구조적 재귀는 자식의 값으로 부모의 값을 정의한다. 구조적 귀납법은 자식에 대한 귀납가정으로 부모의 성질을 증명한다. 둘 다 귀납적 정의에 쓰인 생성자를 따른다. [접기와 초기 대수 장](chapter-04/index.html#ch04-s1)(v2.0의 32장)에서 이 재귀의 형태와 유일성을 더 일반적으로 다룬다.
+구조적 재귀는 자식의 값으로 부모의 값을 정의한다. 구조적 귀납법은 자식에 대한 귀납가정으로 부모의 성질을 증명한다. 둘 다 귀납적 정의에 쓰인 생성자를 따른다. [13장(접기와 초기 대수)](chapter-13/index.html#ch13-s1)(v2.0의 32장)에서 이 재귀의 형태와 유일성을 더 일반적으로 다룬다.
 
 *예 1.4.* $`\sigma(x) = 3`이면 다음과 같다.
 
@@ -130,7 +130,7 @@ $$`\frac{\sigma\vdash e_1\Downarrow n_1\quad \sigma\vdash e_2\Downarrow n_2}{\si
 
 $$`\dfrac{\dfrac{\vphantom{\sigma}}{\sigma \vdash x \Downarrow 3}\qquad\dfrac{\vphantom{\sigma}}{\sigma \vdash 4 \Downarrow 4}}{\sigma \vdash x+4 \Downarrow 7}`
 
-*운영적 의미론*(operational semantics)은 실행이 어떻게 진행되는지를 기술한다. 여기서는 네 추론 규칙으로 평가 관계를 정의한다. 각 판단은 $`x+4`의 뿌리 판단처럼 식 전체의 결과를 나타내므로 이 형식을 *큰걸음 운영적 의미론*(big-step operational semantics)이라고 한다. [작은걸음 장](chapter-05/index.html#ch05-s1)(v2.0의 4장)에서는 명령이 한 걸음 실행되는 규칙을 다룬다. 운영적 의미론과 표시적 의미론은 모두 함수나 관계를 쓸 수 있으며, 더 읽을거리 「구문과 의미」에서 이를 예시한다.
+*운영적 의미론*(operational semantics)은 실행이 어떻게 진행되는지를 기술한다. 여기서는 네 추론 규칙으로 평가 관계를 정의한다. 각 판단은 $`x+4`의 뿌리 판단처럼 식 전체의 결과를 나타내므로 이 형식을 *큰걸음 운영적 의미론*(big-step operational semantics)이라고 한다. [4장](chapter-04/index.html#ch04-s1)에서는 명령이 한 걸음 실행되는 규칙을 다룬다. 운영적 의미론과 표시적 의미론은 모두 함수나 관계를 쓸 수 있으며, 더 읽을거리 「구문과 의미」에서 이를 예시한다.
 
 $`8`도 정당화할 수 있을까? 트리를 만드는 과정을 거꾸로 읽어 보자. 이런 방식으로 만들어진 어떤 트리의 결론이 $`\sigma\vdash x+4\Downarrow n`라고 하자.
 
@@ -463,7 +463,7 @@ $$`\frac{\sigma \vdash e \Downarrow n_1}{\sigma \vdash \operatorname{neg}(e) \Do
 
 *Concrete Semantics의 평가 함수.* [_Concrete Semantics_, §§3.1.1–3.1.2, 27–29쪽](https://concrete-semantics.org/)에서 Nipkow와 Klein은 리터럴, 변수, 덧셈 생성자를 N, V, Plus로 쓴다. 함수 aval은 먼저 트리를, 그다음 상태를 받는다. 예를 들어 aval (Plus (V x) (N 4)) s는 상태 s에서 예 1.4의 트리를 평가하며 $`s(x)+4`를 계산한다. §1.2에서는 우리 문법의 네 생성자에 대해 같은 방식으로 평가 함수를 정의했다. [동반 자료 AExp의 aval 정의](https://isabelle.in.tum.de/library/HOL/HOL-IMP/AExp.html)
 
-*합성적 해석.* §1.3의 표 1.1은 평가 함수와 큰걸음 규칙의 대조를 요약했다. 여기서는 Reynolds(§§1.1–1.2)의 표시 표기 $`\llbracket e\rrbracket`를 조금 더 살핀다. 임의의 식 $`e`의 *표시*(denotation)는 $`\llbracket e\rrbracket(\sigma) = \operatorname{eval}\left( {e,\sigma} \right)`로 정의되는 함수 $`\llbracket e\rrbracket:\Sigma\to\mathbb Z`다. 리터럴은 상수 함수를, 변수는 상태 조회 함수를 표시하며, 덧셈은 두 함수 $`f,g:\Sigma\rightarrow{\mathbb{Z}}`의 점별 합 $`\sigma\mapsto f(\sigma)+g(\sigma)`을 취한다. 그 결과 $`x`와 $`x+0`은 서로 다른 구문 트리이지만 모든 상태 $`\sigma`에서 $`\sigma(x)+0=\sigma(x)`이므로 의미가 같다(한 상태에서의 일치만으로는 부족하다). 마찬가지로 $`x+y`와 $`y+x`도 정수 덧셈의 교환법칙에 의해 의미가 같지만 서로 다른 트리다. [명령의 표시적 의미론 장](chapter-08/index.html#ch08-s1)(v2.0의 7장)이 이 접근을 명령으로 확장한다.
+*합성적 해석.* §1.3의 표 1.1은 평가 함수와 큰걸음 규칙의 대조를 요약했다. 여기서는 Reynolds(§§1.1–1.2)의 표시 표기 $`\llbracket e\rrbracket`를 조금 더 살핀다. 임의의 식 $`e`의 *표시*(denotation)는 $`\llbracket e\rrbracket(\sigma) = \operatorname{eval}\left( {e,\sigma} \right)`로 정의되는 함수 $`\llbracket e\rrbracket:\Sigma\to\mathbb Z`다. 리터럴은 상수 함수를, 변수는 상태 조회 함수를 표시하며, 덧셈은 두 함수 $`f,g:\Sigma\rightarrow{\mathbb{Z}}`의 점별 합 $`\sigma\mapsto f(\sigma)+g(\sigma)`을 취한다. 그 결과 $`x`와 $`x+0`은 서로 다른 구문 트리이지만 모든 상태 $`\sigma`에서 $`\sigma(x)+0=\sigma(x)`이므로 의미가 같다(한 상태에서의 일치만으로는 부족하다). 마찬가지로 $`x+y`와 $`y+x`도 정수 덧셈의 교환법칙에 의해 의미가 같지만 서로 다른 트리다. [7장](chapter-07/index.html#ch07-s1)이 이 접근을 명령으로 확장한다.
 
 *함수와 관계.* 운영적 설명에는 환원 의미론, 정의적 해석기, 그리고 [스택 기계](machine-card/index.html#machine-b4) 같은 추상 기계가 있다. 예를 들어 결정적 기계의 다음 구성을 (있으면) 계산하는 함수는 운영적 기술이 된다. 추론 규칙은 그 유도 트리가 역전과 귀납을 지원하므로 여기서 편리하다. 관계도 표시가 될 수 있다. 예를 들어 비결정적 명령은 초기 상태와 가능한 최종 상태의 쌍으로 이루어진 집합 $`\llbracket c\rrbracket\subseteq\Sigma\times\Sigma`를 표시할 수 있다. 선택에 대한 합성적 절은 두 분기의 관계의 합집합을 취한다.
 
@@ -489,7 +489,7 @@ Glynn Winskel, [_The Formal Semantics of Programming Languages: An Introduction_
 
 Tobias Nipkow와 Gerwin Klein, [_Concrete Semantics with Isabelle/HOL_](https://concrete-semantics.org/), 3장 §§3.1.1–3.1.2, 27–29쪽. §1.2와 함께 산술식 자료형에서 aval의 등식까지 읽어 보자. [Isabelle 이론과 평가 예제](https://isabelle.in.tum.de/library/HOL/HOL-IMP/AExp.html)
 
-John C. Reynolds, [_Theories of Programming Languages_](https://www.cs.cmu.edu/~jcr/tpl-toc.html) (Cambridge University Press, 1998), 1장 §§1.1–1.2, 1–11쪽과 §1.4, 15쪽부터. §1.2 및 [11장 §11.1](chapter-11/index.html#ch11-s1)(v2.0의 10장)과 함께 읽는다. 생성자별로 해석을 어떻게 정하는지 따라가 보자. 바인딩을 살필 때는 치환 후에도 어느 변수 출현이 자유롭게 남는지 추적하자.
+John C. Reynolds, [_Theories of Programming Languages_](https://www.cs.cmu.edu/~jcr/tpl-toc.html) (Cambridge University Press, 1998), 1장 §§1.1–1.2, 1–11쪽과 §1.4, 15쪽부터. §1.2 및 [10장 §10.1](chapter-10/index.html#ch10-s1)과 함께 읽는다. 생성자별로 해석을 어떻게 정하는지 따라가 보자. 바인딩을 살필 때는 치환 후에도 어느 변수 출현이 자유롭게 남는지 추적하자.
 
 Benjamin C. Pierce, [_Types and Programming Languages_](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf) (MIT Press, 2002), 3장 §§3.2–3.3, 26–31쪽. §1.1의 선택 읽을거리다. Pierce의 문법에서 귀납법의 각 경우를 도출한 뒤 정의 1.1에도 같은 일을 해 보자.
 

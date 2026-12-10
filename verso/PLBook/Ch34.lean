@@ -17,7 +17,7 @@ tag := "ch34-s1"
 
 Session 8 ordered outcomes by definedness. The same construction works for natural numbers. Let $`\mathbb N_\bot=\mathbb N\cup\{\bot\}` and put $`d\sqsubseteq d'` when $`d=\bot` or $`d=d'`. Then $`\bot\sqsubseteq3` and $`\bot\sqsubseteq5`, while $`3` and $`5` are incomparable. The order does not compare numbers by size.
 
-Part 3 keeps the direction of [Session 8, Definition 8.7](chapter-08/index.html#ch08-s4). Read $`d\sqsubseteq d'` as “$`d` is less defined than or equal to $`d'`”. The less defined element is on the left, $`\bot` is the least element, and a least upper bound lies above every element of its sequence.
+Part 3 keeps the direction of [Session 8, Definition 8.7](chapter-07/index.html#ch07-s4). Read $`d\sqsubseteq d'` as “$`d` is less defined than or equal to $`d'`”. The less defined element is on the left, $`\bot` is the least element, and a least upper bound lies above every element of its sequence.
 
 *Definition 34.1 (Domain).* A *domain* is a set $`D` with a relation $`\sqsubseteq` such that
 
@@ -33,13 +33,13 @@ A program cannot test whether its argument is $`\bot`, because a computation tha
 
 $$`f\Bigl(\bigsqcup_n d_n\Bigr)=\bigsqcup_n f(d_n).`
 
-Monotonicity makes the sequence $`f(d_n)` increase, so the right side exists. [Session 9, §9.3](chapter-09/index.html#ch09-s3) stated the same condition for operators on state transformers. The word strict is the one of Session 8, Definition 8.3. Every constant function is continuous, because both sides of the equation equal the constant. A continuous function need not be strict.
+Monotonicity makes the sequence $`f(d_n)` increase, so the right side exists. [Session 9, §9.3](chapter-08/index.html#ch08-s3) stated the same condition for operators on state transformers. The word strict is the one of Session 8, Definition 8.3. Every constant function is continuous, because both sides of the equation equal the constant. A continuous function need not be strict.
 
 *Lemma 34.3 (Functions out of a flat domain).* Let $`X_\bot` be a flat domain and $`E` a domain. Every monotone function $`f:X_\bot\to E` is continuous.
 
 *Proof.* Let $`d_0\sqsubseteq d_1\sqsubseteq\cdots` be increasing in $`X_\bot`. By Lemma 8.10 for $`X_\bot` there is an index $`k` with $`d_i\sqsubseteq d_k` for every $`i` and $`\bigsqcup_i d_i=d_k`. If every $`d_i` is $`\bot`, take $`k=0`. By monotonicity $`f(d_i)\sqsubseteq f(d_k)` for every $`i`, so $`f(d_k)` is an upper bound of the $`f(d_i)`. Every upper bound lies above $`f(d_k)`, which is one of them. Hence $`\bigsqcup_i f(d_i)=f(d_k)=f(\bigsqcup_i d_i)`. $`\square`
 
-[Session 9](chapter-09/index.html#ch09-s2) built the meaning of a loop by starting from the state transformer that returns $`\bot` everywhere and applying the unfolding operator again and again. Theorem 9.5 proved that the least upper bound is the least fixed point. The argument works for every continuous function on a domain. For $`f:D\to D` put $`f^0(\bot)=\bot` and $`f^{n+1}(\bot)=f(f^n(\bot))`. As in Session 9, a *fixed point* of $`f` is an element $`d` with $`f(d)=d`, and a *least fixed point* is a fixed point below every fixed point.
+[Session 9](chapter-08/index.html#ch08-s2) built the meaning of a loop by starting from the state transformer that returns $`\bot` everywhere and applying the unfolding operator again and again. Theorem 9.5 proved that the least upper bound is the least fixed point. The argument works for every continuous function on a domain. For $`f:D\to D` put $`f^0(\bot)=\bot` and $`f^{n+1}(\bot)=f(f^n(\bot))`. As in Session 9, a *fixed point* of $`f` is an element $`d` with $`f(d)=d`, and a *least fixed point* is a fixed point below every fixed point.
 
 *Proposition 34.4 (Least fixed point).* Let $`D` be a domain and $`f:D\to D` continuous.
 
@@ -103,7 +103,7 @@ $$`\bigl(\forall n,\ P(d_n)\bigr)\Rightarrow P\Bigl(\bigsqcup_n d_n\Bigr).`
 
 It is *admissible* if it is chain-closed and $`P(\bot)` holds. A function $`f:D\to D` *preserves* $`P` if $`P(d)\Rightarrow P(f(d))` for every $`d\in D`. A set $`\mathcal A\subseteq D` is *admissible* if the property $`d\in\mathcal A` is admissible.
 
-In structural induction every finite tree is reached by the constructor cases. Here induction on $`n` reaches every finite approximation $`f^n(\bot)`. The least upper bound can differ from all of them, so chain closure supplies a further step. Compare [the coinduction argument for infinite paths](chapter-05/index.html#ch05-s3): there a set of configurations with successors in the same set witnesses membership in a greatest fixed point.
+In structural induction every finite tree is reached by the constructor cases. Here induction on $`n` reaches every finite approximation $`f^n(\bot)`. The least upper bound can differ from all of them, so chain closure supplies a further step. Compare [the coinduction argument for infinite paths](chapter-04/index.html#ch04-s3): there a set of configurations with successors in the same set witnesses membership in a greatest fixed point.
 
 *Theorem 34.8 (Scott induction, also called fixed-point induction).* Let $`D` be a domain, $`f:D\to D` continuous, and $`P` an admissible property of elements of $`D`. If $`f` preserves $`P`, then $`P(\mathrm{lfp}(f))`.
 

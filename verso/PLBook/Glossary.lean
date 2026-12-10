@@ -25,9 +25,9 @@ Look up a term in the part where you encountered it. Each row gives the English 
 * *Externally checked* (외부에서 검사됨). The statement matches a checked declaration in the cited development. The linked card gives the repository, revision and declaration.
 * *Paper proof only* (종이 증명만). The note points to the section of this book that gives the proof and identifies any sketch. When the book omits the proof, the note names the source and says “no proof in this book.”
 
-*Numbering.* Sessions 14, 18, 20 and 22 number definitions and results with separate counters, so that for example Definition 14.1 and Lemma 14.1 both exist. Chapters 1–3 and every other session number all their items with one counter.
+*Numbering.* Sessions 14, 18, 20 and 22 number definitions and results with separate counters, so that for example Definition 14.1 and Lemma 14.1 both exist. Chapters 1–6 and every other session number all their items with one counter.
 
-*Order conventions.* In [§8.4](chapter-08/index.html#ch08-s4) and [§34.1](chapter-34/index.html#ch34-s1), moving upward in the information order can make an undefined result defined. In [§17.1](chapter-17/index.html#ch17-s1), moving upward in the precision order can replace a known integer by the unknown abstract value. For type substitutions in [C.5](lambda-card/index.html#lambda-c5), the more general substitution is on the left: the right substitution factors through it.
+*Order conventions.* In [§7.4](chapter-07/index.html#ch07-s4) and [§34.1](chapter-34/index.html#ch34-s1), moving upward in the information order can make an undefined result defined. In [§17.1](chapter-17/index.html#ch17-s1), moving upward in the precision order can replace a known integer by the unknown abstract value. For type substitutions in [C.5](lambda-card/index.html#lambda-c5), the more general substitution is on the left: the right substitution factors through it.
 
 # Part 1 · IMP
 %%%
@@ -84,7 +84,7 @@ number := false
 *
   * denotation / denotational semantics
   * 표시 / 표시적 의미론
-  * A program’s mathematical meaning / its definition by interpreting constructs in terms of the meanings of their parts. An IMP expression denotes a function from states to integers. For commands see [§8.1](chapter-08/index.html#ch08-s1).
+  * A program’s mathematical meaning / its definition by interpreting constructs in terms of the meanings of their parts. An IMP expression denotes a function from states to integers. For commands see [§7.1](chapter-07/index.html#ch07-s1).
   * Session 1 · [further reading](chapter-01/index.html#ch01-s9)
 *
   * compositionality
@@ -224,7 +224,7 @@ number := false
 *
   * execution relation
   * 실행 관계
-  * The relation $`\sigma\vdash c\Downarrow\sigma'` of Definition 2.3, as a set of triples. For one command c its pairs form Exec(c) (Session 7, Definition 7.1).
+  * The relation $`\sigma\vdash c\Downarrow\sigma'` of Definition 2.3, as a set of triples. For one command c its pairs form Exec(c) (Chapter 6, Definition 6.2).
   * Session 2 · [§2.2](chapter-02/index.html#ch02-s2)
 *
   * guard
@@ -239,7 +239,7 @@ number := false
 *
   * sequencing
   * 순차 합성
-  * Composition that uses the first command’s final state as the second command’s initial state. For state transformers, extend the second transformer strictly and compose it with the first (§8.2).
+  * Composition that uses the first command’s final state as the second command’s initial state. For state transformers, extend the second transformer strictly and compose it with the first (§7.2).
   * Session 2 · [§2.2](chapter-02/index.html#ch02-s2)
 *
   * side condition
@@ -257,305 +257,325 @@ number := false
   * A function defined on a subset of its inputs, with one output at each input where it is defined. Its graph is the set of its input–output pairs.
   * Session 3 · [§3.5](chapter-03/index.html#ch03-s3)
 *
-  * algebra / homomorphism (for expressions)
-  * 대수 / 준동형
-  * A set with one operation for each expression constructor / a map that preserves all four operations.
-  * Session 4 · [§4.3](chapter-04/index.html#ch04-s3)
-*
-  * initial algebra / catamorphism
-  * 초기 대수 / 카타모피즘
-  * An algebra with exactly one operation-preserving map to each algebra of the same signature / that unique map. For the expression trees, the map is the fold.
-  * Session 4 · [§4.3](chapter-04/index.html#ch04-s3)
-*
-  * constructor equation
-  * 생성자 등식
-  * An equation giving the result at one constructor in terms of its fields and the results at its children.
-  * Session 4 · [§4.1](chapter-04/index.html#ch04-s1)
-*
-  * fold
-  * 접기
-  * A function on expressions computed by replacing each constructor with its specified operation.
-  * Session 4 · [§4.1](chapter-04/index.html#ch04-s1)
-*
   * configuration
   * 구성
   * A pair consisting of a residual command and the current state. In Part 2, a pair `t | μ` of a term and a store (§32.3).
-  * Session 5 · [§5.1](chapter-05/index.html#ch05-s1)
+  * Chapter 4 · [§4.1](chapter-04/index.html#ch04-s1)
 *
   * finite path
   * 유한 경로
   * Zero or more consecutive transitions from one configuration to another.
-  * Session 5 · [§5.2](chapter-05/index.html#ch05-s2)
+  * Chapter 4 · [§4.2](chapter-04/index.html#ch04-s2)
 *
   * infinite path
   * 무한 경로
   * A sequence of configurations indexed by the natural numbers, with a transition at each successive pair.
-  * Session 5 · [§5.4](chapter-05/index.html#ch05-s3)
+  * Chapter 4 · [§4.4](chapter-04/index.html#ch04-s3)
 *
   * progress
   * 진행
   * Every configuration whose command is different from skip has a successor.
-  * Session 5 · [§5.3](chapter-05/index.html#ch05-progress)
+  * Chapter 4 · [§4.3](chapter-04/index.html#ch04-progress)
 *
   * residual command
   * 잔여 명령
   * The command describing the work still to do.
-  * Session 5 · [§5.1](chapter-05/index.html#ch05-s1)
+  * Chapter 4 · [§4.1](chapter-04/index.html#ch04-s1)
 *
   * small-step semantics
   * 작은걸음 의미론
   * An operational semantics that specifies individual transitions. Paths of transitions describe runs.
-  * Session 5 · [§5.1](chapter-05/index.html#ch05-s1)
+  * Chapter 4 · [§4.1](chapter-04/index.html#ch04-s1)
+*
+  * step-closed set
+  * 걸음에 닫힌 집합
+  * A set of configurations in which every member has a successor inside the same set (possibly itself).
+  * Chapter 4 · [§4.4](chapter-04/index.html#ch04-s3)
 *
   * coinduction
   * 공귀납법
   * To establish an infinite IMP path, exhibit a set containing its start in which each configuration has a successor in the set.
-  * Session 5 · [§5.4](chapter-05/index.html#ch05-s3)
+  * Chapter 4 · [§4.4](chapter-04/index.html#ch04-s3)
 *
   * transition
   * 전이
   * A single step between configurations allowed by the small-step rules.
-  * Session 5 · [§5.1](chapter-05/index.html#ch05-s1)
+  * Chapter 4 · [§4.1](chapter-04/index.html#ch04-s1)
 *
   * diverge / divergence
   * 발산하다 / 발산
-  * An infinite path starts at the configuration (IMP, §5.4; the machine, B.9). For a term: no normal form is reachable under the given strategy (Definition 23.3).
-  * Session 5 · [§5.4](chapter-05/index.html#ch05-s3)
+  * An infinite path starts at the configuration (IMP, §4.4; the machine, B.9). For a term: no normal form is reachable under the given strategy (Definition 23.3).
+  * Chapter 4 · [§4.4](chapter-04/index.html#ch04-s3)
+*
+  * evaluation context
+  * 평가 문맥
+  * A command with a single active hole on the left ($`E::=\square\mid E;k`) where the next small step takes place.
+  * Chapter 5 · [§5.2](chapter-05/index.html#ch05-s2)
 *
   * path lifting
   * 경로 올리기
   * Placing every command on a path in the same sequence context while retaining its state and each edge.
-  * Session 6 · [§6.1](chapter-06/index.html#ch06-s1)
+  * Chapter 5 · [§5.2](chapter-05/index.html#ch05-s2)
 *
   * sequence context
   * 순차 합성 문맥
   * The operation of placing a command to the left of a fixed suffix in a sequence.
-  * Session 6 · [§6.1](chapter-06/index.html#ch06-s1)
+  * Chapter 5 · [§5.2](chapter-05/index.html#ch05-s2)
+*
+  * command context
+  * 명령 문맥
+  * A command with a single hole $`\square` at any subcommand position; $`C[c]` plugs $`c` into the hole.
+  * Chapter 6 · [§6.4](chapter-06/index.html#ch06-s4)
+*
+  * congruence
+  * 합동
+  * An equivalence relation on commands preserved by every command constructor, and hence by every command context $`C`.
+  * Chapter 6 · [§6.4](chapter-06/index.html#ch06-s4)
 *
   * loop unfolding
   * 루프 펼침
   * Replacing `while b do c` by `if b then (c; while b do c) else skip`.
-  * Session 7 · [§7.2](chapter-07/index.html#ch07-s2)
+  * Chapter 6 · [§6.2](chapter-06/index.html#ch06-s2)
 *
   * observation
   * 관찰
-  * What an equivalence compares about a run. In Definition 7.1 it is the entire final state of each terminating execution.
-  * Session 7 · [§7.1](chapter-07/index.html#ch07-s1)
+  * What an equivalence compares about a run. In Definition 6.2 it is the entire final state of each terminating execution.
+  * Chapter 6 · [§6.1](chapter-06/index.html#ch06-s1)
 *
   * refinement
   * 정제
   * With behaviors ordered by inclusion, every behavior of the implementation is permitted by the specification. The chosen observation determines which behaviors are compared.
-  * Session 7 · [§7.1](chapter-07/index.html#ch07-s1)
+  * Chapter 6 · [§6.1](chapter-06/index.html#ch06-s1)
 *
   * program equivalence
   * 프로그램 동치
   * Two commands have the same set of initial–final state pairs.
-  * Session 7 · [§7.1](chapter-07/index.html#ch07-s1)
+  * Chapter 6 · [§6.1](chapter-06/index.html#ch06-s1)
 *
   * bottom
   * 바닥
   * The element ⊥, which is not a state. As the result of a command it records that there is no final state (nontermination).
-  * Session 8 · [§8.1](chapter-08/index.html#ch08-s1)
+  * Session 7 · [§7.1](chapter-07/index.html#ch07-s1)
 *
   * increasing sequence
   * 증가하는 열
   * r\_n ⊑ r\_\{n+1\} for every n.
-  * Session 8 · [§8.4](chapter-08/index.html#ch08-s4)
+  * Session 7 · [§7.4](chapter-07/index.html#ch07-s4)
 *
   * information order
   * 정보 순서
   * An outcome is below another if it is bottom or the two are equal. Moving upward adds information. State transformers are ordered pointwise.
-  * Session 8 · [§8.4](chapter-08/index.html#ch08-s4)
+  * Session 7 · [§7.4](chapter-07/index.html#ch07-s4)
 *
   * least upper bound
   * 최소 상계
   * An upper bound below every upper bound; written ⨆\_n r\_n.
-  * Session 8 · [§8.4](chapter-08/index.html#ch08-s4)
+  * Session 7 · [§7.4](chapter-07/index.html#ch07-s4)
 *
   * meaning of a command
   * 명령의 의미
-  * The state transformer f\_c given by Definition 8.4 (loops added in Session 9).
-  * Session 8 · [§8.2](chapter-08/index.html#ch08-s2)
+  * The state transformer f\_c given by Definition 7.4 (loops added in Session 8).
+  * Session 7 · [§7.2](chapter-07/index.html#ch07-s2)
 *
   * outcome
   * 결과
   * An element of Σ⊥ = Σ ∪ \{⊥\}: a state or bottom.
-  * Session 8 · [§8.1](chapter-08/index.html#ch08-s1)
+  * Session 7 · [§7.1](chapter-07/index.html#ch07-s1)
 *
   * state transformer
   * 상태 변환기
   * A total function from states to outcomes.
-  * Session 8 · [§8.1](chapter-08/index.html#ch08-s1)
+  * Session 7 · [§7.1](chapter-07/index.html#ch07-s1)
 *
   * strict extension
   * 엄격 확장
   * For a state transformer g, the function g† on outcomes with g†(⊥) = ⊥ and $`g^\dagger(\sigma')=g(\sigma')` for states $`\sigma'`.
-  * Session 8 · [§8.2](chapter-08/index.html#ch08-s2)
+  * Session 7 · [§7.2](chapter-07/index.html#ch07-s2)
 *
   * upper bound
   * 상계
   * An element above every member of the sequence.
-  * Session 8 · [§8.4](chapter-08/index.html#ch08-s4)
+  * Session 7 · [§7.4](chapter-07/index.html#ch07-s4)
 *
   * approximation (of a loop)
   * 근사
   * The transformer `w_n`, obtained by applying `F` n times to the transformer that is ⊥ everywhere. `n` is its stage.
-  * Session 9 · [§9.1](chapter-09/index.html#ch09-s1)
+  * Session 8 · [§8.1](chapter-08/index.html#ch08-s1)
 *
   * continuous operator
   * 연속 연산자
   * A monotone operator on transformers that preserves least upper bounds of increasing sequences.
-  * Session 9 · [§9.3](chapter-09/index.html#ch09-s3)
+  * Session 8 · [§8.3](chapter-08/index.html#ch08-s3)
 *
   * fixed point
   * 고정점
   * A transformer `g` with `F(g) = g`.
-  * Session 9 · [§9.3](chapter-09/index.html#ch09-s3)
+  * Session 8 · [§8.3](chapter-08/index.html#ch08-s3)
 *
   * least fixed point
   * 최소 고정점
   * A fixed point that lies below every fixed point in the pointwise order.
-  * Session 9 · [§9.3](chapter-09/index.html#ch09-s3)
+  * Session 8 · [§8.3](chapter-08/index.html#ch08-s3)
 *
   * stage
   * 단계
   * The index of a loop approximation in the unfolding sequence.
-  * Session 9 · [§9.1](chapter-09/index.html#ch09-s1)
+  * Session 8 · [§8.1](chapter-08/index.html#ch08-s1)
 *
   * unfolding operator
   * 펼침 연산자
   * The operator `F` on transformers. It tests the guard, runs the body, and passes the body's result to a proposed loop meaning.
-  * Session 9 · [§9.1](chapter-09/index.html#ch09-s1)
+  * Session 8 · [§8.1](chapter-08/index.html#ch08-s1)
 *
   * nested induction
   * 중첩 귀납법
   * An induction carried out inside one case of another induction, with the outer induction hypotheses still available.
-  * Session 10 · [§10.3](chapter-10/index.html#ch10-s3)
+  * Session 9 · [§9.3](chapter-09/index.html#ch09-s3)
 *
   * relational composition
   * 관계 합성
   * The set of pairs $`(\sigma,\sigma')` such that some intermediate state $`\sigma_1` has $`(\sigma,\sigma_1)` in the first relation and $`(\sigma_1,\sigma')` in the second.
-  * Session 10 · [§10.1](chapter-10/index.html#ch10-s1)
+  * Session 9 · [§9.1](chapter-09/index.html#ch09-s1)
 *
   * axiomatic semantics
   * 공리적 의미론
   * A semantics given by axioms and inference rules for assertions about programs. Hoare logic derives precondition–command–postcondition triples.
-  * Session 11 · [§11.2](chapter-11/index.html#ch11-s2)
+  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
 *
   * assertion
   * 단언
   * A statement about a state that is true or false at each state
-  * Session 11 · [§11.2](chapter-11/index.html#ch11-s2)
+  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
 *
   * assertion written with expressions
   * 식으로 쓴 단언
   * An assertion φ(a\_1,…,a\_j) that reads the state only through the values of expressions
-  * Session 11 · [§11.2](chapter-11/index.html#ch11-s2)
+  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
 *
   * substitution lemma (IMP expressions)
   * 식 치환 보조정리
   * $`\mathrm{eval}(a[e/x],\sigma)=\mathrm{eval}(a,\sigma[x\mapsto\mathrm{eval}(e,\sigma)])`
-  * Session 11 · [§11.1](chapter-11/index.html#ch11-s1)
+  * Session 10 · [§10.1](chapter-10/index.html#ch10-s1)
 *
   * Hoare triple
   * Hoare 삼중항
   * \{P\} c \{Q\}: precondition, command, postcondition
-  * Session 11 · [§11.2](chapter-11/index.html#ch11-s2)
+  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
 *
   * partial correctness
   * 부분 정확성
-  * The validity notion of Def 11.4; it constrains only terminating executions
-  * Session 11 · [§11.2](chapter-11/index.html#ch11-s2)
+  * The validity notion of Def 10.4; it constrains only terminating executions
+  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
 *
   * postcondition
   * 사후 조건
   * The assertion promised of every final state in a triple
-  * Session 11 · [§11.2](chapter-11/index.html#ch11-s2)
+  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
 *
   * precondition
   * 사전 조건
   * The assertion required of the initial state in a triple
-  * Session 11 · [§11.2](chapter-11/index.html#ch11-s2)
+  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
 *
   * substituted assertion
   * 치환한 단언
   * Q\[e/x\]: holds at $`\sigma` when Q holds at $`\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`
-  * Session 11 · [§11.3](chapter-11/index.html#ch11-s3)
+  * Session 10 · [§10.3](chapter-10/index.html#ch10-s3)
 *
   * substitution
   * 치환
   * a\[e/x\]: the expression a with each occurrence of x replaced once by e
-  * Session 11 · [§11.1](chapter-11/index.html#ch11-s1)
+  * Session 10 · [§10.1](chapter-10/index.html#ch10-s1)
 *
   * valid triple
   * 타당한 삼중항
   * Every terminating execution from a state satisfying P ends in a state satisfying Q
-  * Session 11 · [§11.2](chapter-11/index.html#ch11-s2)
+  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
 *
   * consequence rule
   * 귀결 규칙
   * The rule strengthening a precondition and weakening a postcondition
-  * Session 12 · [§12.2](chapter-12/index.html#ch12-s2)
+  * Session 11 · [§11.2](chapter-11/index.html#ch11-s2)
 *
   * derivable triple
   * 유도 가능한 삼중항
   * A triple with a finite derivation in the Hoare proof system, written ⊢\_H \{P\} c \{Q\}.
-  * Session 12 · [§12.2](chapter-12/index.html#ch12-s2)
+  * Session 11 · [§11.2](chapter-11/index.html#ch11-s2)
 *
   * guard assertion
   * 가드 단언
   * The assertion T\_b (resp. F\_b) holding at a state exactly when the guard's value there is true (resp. false).
-  * Session 12 · [§12.1](chapter-12/index.html#ch12-s1)
+  * Session 11 · [§11.1](chapter-11/index.html#ch11-s1)
 *
   * Hoare proof system
   * Hoare 증명 체계
   * The six rules (skip, assignment, sequence, conditional, while, consequence) that derive triples without mentioning executions.
-  * Session 12 · [§12.2](chapter-12/index.html#ch12-s2)
+  * Session 11 · [§11.2](chapter-11/index.html#ch11-s2)
 *
   * loop invariant
   * 루프 불변식
   * An assertion P with ⊨ \{P ∧ T\_b\} c \{P\} for the loop `while b do c`.
-  * Session 12 · [§12.1](chapter-12/index.html#ch12-s1)
+  * Session 11 · [§11.1](chapter-11/index.html#ch11-s1)
 *
   * relative completeness (Hoare logic)
   * 상대적 완전성
   * Every valid expressible triple can be derived, given sufficient expressive power for intermediate assertions and access to true implications of the assertion theory.
-  * Session 12 · [§12.3](chapter-12/index.html#ch12-s3)
+  * Session 11 · [§11.3](chapter-11/index.html#ch11-s3)
 *
   * soundness
   * 건전성
-  * Relative to a specified semantics, every derivable judgment agrees with it. In Session 1, every result derived by the evaluation rules equals the evaluator’s result. For Hoare logic, every derivable triple is valid; see [§12.3](chapter-12/index.html#ch12-s3).
+  * Relative to a specified semantics, every derivable judgment agrees with it. In Session 1, every result derived by the evaluation rules equals the evaluator’s result. For Hoare logic, every derivable triple is valid; see [§11.3](chapter-11/index.html#ch11-s3).
   * Session 1 · [§1.4](chapter-01/index.html#ch01-s5)
 *
   * strong induction
   * 강한 귀납법
   * Prove L(j) for every natural number j by proving L(j) from L(j′) for all j′ < j
-  * Session 13 · [§13.3](chapter-13/index.html#ch13-s3)
+  * Session 12 · [§12.3](chapter-12/index.html#ch12-s3)
 *
   * total correctness (valid for total correctness)
   * 전체 정확성
   * ⊨\_tot \{P\} c \{Q\}: from every state satisfying P some execution of c terminates in a state satisfying Q
-  * Session 13 · [§13.1](chapter-13/index.html#ch13-s1)
+  * Session 12 · [§12.1](chapter-12/index.html#ch12-s1)
 *
   * total while rule
   * 전체 정확성 반복문 규칙
   * From ⊢\_tot \{P ∧ T\_b ∧ (μ=j)\} c \{P ∧ (μ<j)\} for every j ∈ ℕ, conclude ⊢\_tot \{P\} while b do c \{P ∧ F\_b\}
-  * Session 13 · [§13.2](chapter-13/index.html#ch13-s2)
+  * Session 12 · [§12.2](chapter-12/index.html#ch12-s2)
 *
   * total-correctness proof system
   * 전체 정확성 증명 체계
-  * The rules of Def 12.2 with the while rule replaced by the total while rule; derivability is written ⊢\_tot
-  * Session 13 · [§13.2](chapter-13/index.html#ch13-s2)
+  * The rules of Def 11.2 with the while rule replaced by the total while rule; derivability is written ⊢\_tot
+  * Session 12 · [§12.2](chapter-12/index.html#ch12-s2)
 *
   * variant
   * 변량
   * A function μ from states to natural numbers that every execution of a loop body, from a state where the guard is true, must strictly lower
-  * Session 13 · [§13.2](chapter-13/index.html#ch13-s2)
+  * Session 12 · [§12.2](chapter-12/index.html#ch12-s2)
 *
   * well-founded relation (Further Reading only)
   * 정초 관계
   * A relation with no infinite descending chain; it supports induction from all smaller elements
-  * Session 13 · [Further reading](chapter-13/index.html#ch13-s6)
+  * Session 12 · [Further reading](chapter-12/index.html#ch12-s6)
+*
+  * algebra / homomorphism (for expressions)
+  * 대수 / 준동형
+  * A set with one operation for each expression constructor / a map that preserves all four operations.
+  * Session 13 · [§13.3](chapter-13/index.html#ch13-s3)
+*
+  * initial algebra / catamorphism
+  * 초기 대수 / 카타모피즘
+  * An algebra with exactly one operation-preserving map to each algebra of the same signature / that unique map. For the expression trees, the map is the fold.
+  * Session 13 · [§13.3](chapter-13/index.html#ch13-s3)
+*
+  * constructor equation
+  * 생성자 등식
+  * An equation giving the result at one constructor in terms of its fields and the results at its children.
+  * Session 13 · [§13.1](chapter-13/index.html#ch13-s1)
+*
+  * fold
+  * 접기
+  * A function on expressions computed by replacing each constructor with its specified operation.
+  * Session 13 · [§13.1](chapter-13/index.html#ch13-s1)
 *
   * branch-free code
   * 분기 없는 코드

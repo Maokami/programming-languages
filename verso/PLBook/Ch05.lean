@@ -2,207 +2,477 @@ import PLBook.Disclosure
 import PLBook.IMP.Paths
 
 open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "Transitions and Infinite Paths" =>
+#doc (Manual) "Big-Step and Small-Step Semantics Agree" =>
 %%%
 tag := "ch05"
 file := "chapter-05"
 %%%
 
-[Session 2, §2.4](chapter-02/index.html#ch02-s4) showed that $`\Omega`, the loop `while true do skip`, has no big-step execution tree. What would we see if we followed it one instruction at a time? The first guard test leaves the state alone and puts `skip` in front of the loop. Discard that `skip` and we are back where we started. Could a run from the same starting point also finish? [Session 3](chapter-03/index.html#ch03-s3) left that question open: its determinacy theorem compares two runs that finish.
+> *Map position.* Part 1 · operational semantics. This chapter joins the big-step semantics ([Chapters 2–3](chapter-02/index.html)) to the small-step semantics ([Chapter 4](chapter-04/index.html)).
+>
+> *Limit of Chapter 4.* [Chapter 4](chapter-04/index.html) describes a run as a path of transitions, but nothing yet guarantees that these paths end in exactly the states predicted by the execution trees of [Chapter 2](chapter-02/index.html).
+>
+> *Link to what follows.* Theorem 5.8 lets [Chapter 6](chapter-06/index.html) use whichever semantics is convenient. Its two-direction proof pattern returns in [Chapter 9](chapter-09/index.html) (denotational versus operational), in the compiler chapters ([Chapters 14–16](chapter-14/index.html), Appendix A in v2.0), and through evaluation contexts in the CEK machine (Chapter 16 in v2.0).
 
-In a *small-step operational semantics*, each rule describes one step that a command can take in a given state. In this session we derive a single step from the rules, join steps into a path, and recognize termination by the command at its endpoint. We then prove that every unfinished IMP command has exactly one next step. Finally we describe the entire run of $`\Omega` by giving its configuration at every natural-number index.
+*Lean 4 verification:* 7 theorems checked in Lean (7/7 listed items) · [Browse Paths.lean](lean/Paths.html)
 
-# The step relation
+# Why prove that two semantics agree
 %%%
 tag := "ch05-s1"
 %%%
 
-*Definition 5.1 (The step relation).* A *configuration* $`\langle c,\sigma\rangle` consists of a residual command $`c` (the work still to do) and the current state $`\sigma`. Write $`p\to q` for one *step* (or transition) from configuration $`p` to configuration $`q`. We call $`q` a *successor* of $`p`. Assignment evaluates its right-hand side in the current state and steps to skip with the updated state.
+We now have two definitions of what an IMP command does. [Chapter 2 (Definition 2.3)](chapter-02/index.html#ch02-s2) relates a command and an initial state to a final state by a finite execution tree, $`\sigma\vdash c\Downarrow\sigma'`. [Chapter 4 (Definition 4.3)](chapter-04/index.html#ch04-s1) describes the same run as a path of configurations $`\langle c,\sigma\rangle\to\langle c_1,\sigma_1\rangle\to\cdots`. Both sets of rules were written by hand, and nothing in their definitions forces them to describe the same language. Had we written a small-step rule that lets the right operand of a sequence move first, the paths would still look reasonable, yet some programs would end in different states. A semantics is a specification; two specifications of one language must be checked against each other.
 
-$$`\frac{}{\langle x:=e,\sigma\rangle\to\langle\mathsf{skip},\sigma[x\mapsto\mathrm{eval}(e,\sigma)]\rangle}`
+The theorem of this chapter is that check. It says that a command started in $`\sigma` has a big-step execution to $`\sigma'` exactly when its small-step path from $`\langle c,\sigma\rangle` reaches $`\langle\mathsf{skip},\sigma'\rangle`. After it is proved, every fact about terminating runs can be established in the semantics where it is easiest and transported to the other. Big-step trees are convenient for induction over whole runs: determinacy ([Chapter 3](chapter-03/index.html)) and the soundness of Hoare logic ([Chapters 10–12](chapter-10/index.html)) are proved on trees. Small-step paths are convenient whenever intermediate states matter: nontermination ([Chapter 4](chapter-04/index.html)), abstract machines (Chapter 16 in v2.0) and compiled code ([Chapters 14–16](chapter-14/index.html), Appendix A in v2.0).
 
-A sequence with skip on the left steps to its right command. A step of its left command lifts through the sequence, carrying the resulting state with it.
+The theorem is also the first instance of a pattern that organizes much of this book. [Chapter 9](chapter-09/index.html) proves that the denotational meaning of a command agrees with its big-step execution. [Chapters 14–16](chapter-14/index.html) (Appendix A in v2.0) prove that the machine code produced by a compiler realizes every big-step execution of the source. Each time there are two descriptions of one behavior, two implications, and an induction on a different object in each direction. The present chapter is the simplest place to learn this pattern, because both sides belong to *operational semantics* and every case is short.
 
-$$`\frac{}{\langle \mathsf{skip};d,\sigma\rangle\to\langle d,\sigma\rangle}
-\qquad\frac{\langle c,\sigma\rangle\to\langle c',\sigma'\rangle}{\langle c;d,\sigma\rangle\to\langle c';d,\sigma'\rangle}`
+An engineering analogy may help. A reference interpreter and an optimized implementation are often compared by differential testing, which checks finitely many programs. An agreement theorem plays the same role for all programs at once. Its proof also tells us _why_ they agree: the two directions identify exactly which small-step edges correspond to which big-step rules.
 
-For $`I=\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d`, let $`k` be the branch selected by $`B(b,\sigma)` as in Session 2, Definition 2.1. For $`W=\mathsf{while}\ b\ \mathsf{do}\ c`, a false guard exits and a true guard exposes the body.
+The shapes of the two objects differ most for a sequence $`c_1;c_2`. A tree has one child per operand. A path executes $`c_1` while $`c_2` waits, unchanged, in the residual command. To relate them we need a precise account of executing a command _inside_ a larger one. §5.2 supplies it.
 
-$$`\frac{}{\langle I,\sigma\rangle\to\langle k,\sigma\rangle}\qquad
-\frac{B(b,\sigma)=\mathsf{false}}{\langle W,\sigma\rangle\to\langle\mathsf{skip},\sigma\rangle}\qquad
-\frac{B(b,\sigma)=\mathsf{true}}{\langle W,\sigma\rangle\to\langle c;W,\sigma\rangle}`
-
-Skip itself has no outgoing step. We refer to the six rules as the small-step assignment rule, the skip-discarding rule, the lifting rule, and the small-step conditional, loop exit and loop iteration rules.
-
-Read the lifting rule from the premise above the line to the conclusion below it. Suppose $`a` is `x := 1`, $`c` is `y := x`, and $`d` is `z := 0`. Write $`\tau=\sigma[x\mapsto1]`. To find the first step of $`(a;c);d`, follow its left children down to $`a`. Now read the tree from the assignment axiom down to the whole command:
-
-$$`\frac{\frac{\frac{}{\langle a,\sigma\rangle\to\langle\mathsf{skip},\tau\rangle}}{\langle a;c,\sigma\rangle\to\langle\mathsf{skip};c,\tau\rangle}}{\langle(a;c);d,\sigma\rangle\to\langle(\mathsf{skip};c);d,\tau\rangle}`
-
-The assignment and two applications of lifting justify one step of the whole command. The next step must discard the inner skip and lift that step through the outer sequence: skip cannot step, so lifting inside `skip; c` is impossible. Neither derivation inspects $`d`.
-
-# Finite paths and termination
+# Sequence contexts: the hole on the left
 %%%
 tag := "ch05-s2"
 %%%
 
-*Example 5.2.* Let $`a` abbreviate `x := 2`, $`d` abbreviate `y := x`, with $`x \neq y`, and put $`\sigma_1 = \sigma\left\lbrack {x\mapsto 2} \right\rbrack`, $`\sigma' = \sigma_1\left\lbrack {y\mapsto 2} \right\rbrack`. The complete path is
+*Definition 5.1 (Sequence context).* For a command $`k`, the *sequence context* with suffix $`k` is the command with a hole on the left, written $`\square;k`. _Plugging_ a command $`c` into it gives $`(\square;k)[c]=c;k`. Here $`k` is an arbitrary command.
 
-$$`\left\langle {a\ \text{;}\ d,\sigma} \right\rangle\rightarrow\left\langle {\mathsf{skip}\text{;}\ d,\sigma_1} \right\rangle\rightarrow\left\langle {d,\sigma_1} \right\rangle\rightarrow\left\langle {\mathsf{skip},\sigma'} \right\rangle.`
+Only the left position of a sequence is a hole, because only the left operand of a sequence can move. Table 5.A shows how each small-step rule of [Chapter 4](chapter-04/index.html#ch04-s1) interacts with the context.
 
-The first edge lifts the assignment step of $`a`. The second discards skip without changing the state. The third executes $`d`, which reads 2 from $`x`. The big-step tree for the same command has two assignment leaves and one sequence root.
+*Table 5.A (How small-step rules interact with $`\square;k`).*
 
-Each arrow in the example is an *edge* of the path. We can describe a finite path either by its construction or by counting its edges. The following rules define $`p\to^*q`: stay at $`p`, or take a first step and follow a finite path from its successor.
+:::table +header
+*
+  * Content of the hole
+  * What happens to $`\langle c;k,\sigma\rangle`
+  * Rule (Definition 4.3)
+*
+  * $`c\neq\mathsf{skip}` with $`\langle c,\sigma\rangle\to\langle c',\sigma'\rangle`
+  * the step happens inside the hole; the context $`\square;k` is unchanged
+  * lifting rule
+*
+  * $`\mathsf{skip}`
+  * the context dissolves: $`\langle\mathsf{skip};k,\sigma\rangle\to\langle k,\sigma\rangle`
+  * skip-discarding rule
+*
+  * — (the suffix $`k`)
+  * never steps while the hole is unfinished
+  * no rule
+:::
 
-$$`\frac{}{p\to^*p}\qquad\frac{p\to r\quad r\to^*q}{p\to^*q}`
+Following a command through the context $`\square;k` therefore has three stages:
 
-Write $`p\to^n q` when there are configurations $`p_0,\ldots,p_n` with $`p_0=p`, $`p_n=q` and $`p_i\to p_{i+1}` for every $`0\le i<n`. Thus $`n` counts edges and the list contains $`n+1` configurations.
+$$`\langle c;k,\sigma\rangle \xrightarrow{\text{lifted step of }c} \langle c';k,\sigma'\rangle \xrightarrow{\text{more lifted steps}} \langle\mathsf{skip};k,\sigma_1\rangle \xrightarrow{\text{discard }\mathsf{skip}} \langle k,\sigma_1\rangle.`
 
-*Lemma 5.3 (Length of a finite path).* For all configurations $`p,q`, $`p\to^*q\iff\exists n\in\mathbb N,\ p\to^n q`.
+Contexts nest. In $`(a;c);d` the active command $`a` sits in the hole of $`(\square;c);d`.
 
-*Proof.* The two directions use different induction hypotheses.
+*Definition 5.2 (Evaluation context of IMP).* *Evaluation contexts* are generated by $`E::=\square\mid E;k`, with plugging $`\square[c]=c` and $`(E;k)[c]=E[c];k`.
 
-1. Given a derivation $`D:p\to^*q`, prove $`\exists n,\ p\to^n q` by induction on $`D`. The zero-step rule gives the one-entry list $`p` of length zero in edges. For the other rule the tail hypothesis supplies a list from $`r` to $`q` with $`j` edges. Prepending $`p\to r` gives $`j+1` edges.
-2. Given a length, induct on $`n` with property $`\forall p,q,\ p\to^n q\Rightarrow p\to^*q`. At zero the endpoints agree, so use the zero-step rule. At $`j+1` remove $`p\to r`. The hypothesis quantifies over the starting point precisely so that we can apply it at $`r`. It gives $`r\to^*q` from the remaining $`j` edges. Reattach the first step with the second rule. $`\square`
+*Lemma 5.3 (Steps in context).* If $`\langle c,\sigma\rangle\to\langle c',\sigma'\rangle`, then $`\langle E[c],\sigma\rangle\to\langle E[c'],\sigma'\rangle` for every evaluation context $`E`.
 
-*Definition 5.4 (Termination).* Command $`c` terminates from $`\sigma` with result $`\sigma'` when $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`. Example 5.2 reaches skip after three steps. Stopping after two would give a finite path, but its residual command $`d` still has work to do.
+*Proof.* Structural induction on $`E`.
 
-The zero-step rule makes $`\to^*` reflexive. Joining paths at a common configuration makes it transitive and adds their lengths. For example, `if true then (x := 2; y := x) else skip` selects its then branch in one step. At that point both the command and the state match the start of Example 5.2. Joining the paths gives four edges and five configurations. Cutting after the second edge instead leaves $`\langle\mathsf{skip};d,\sigma_1\rangle` at the cut.
+1. For $`E=\square` the claim is the hypothesis.
+2. For $`E=E_0;k` the induction hypothesis gives $`\langle E_0[c],\sigma\rangle\to\langle E_0[c'],\sigma'\rangle`; one application of the lifting rule with suffix $`k` gives the step of $`E_0[c];k`. $`\square`
 
-# Progress and determinacy of a step
-%%%
-tag := "ch05-progress"
-%%%
+:::disclosure
+Lean 4 formalization · ectx, ectx.plug, stepInContext (Checked in Lean)
 
-A configuration is *irreducible* if it has no successor. It is *stuck* if it is irreducible and its command is not skip. Can an unfinished IMP command get stuck?
+```signature
+theorem PLBook.IMP.stepInContext
+    {c : PLBook.IMP.com} {s : PLBook.IMP.store} {c' : PLBook.IMP.com} {s' : PLBook.IMP.store}
+    (E : PLBook.IMP.ectx) (h : PLBook.IMP.red (c, s) (c', s')) :
+    PLBook.IMP.red (E.plug c, s) (E.plug c', s')
+```
 
-*Lemma 5.5 (Progress of commands).* For every command and state, either the command is skip or the configuration can step. In particular, a non-skip command always has a successor.
+`ectx` models $`E::=\square\mid E;k` with `ectx.plug`, and `stepInContext` inducts on `E`, returning `h` at `.hole` and wrapping the induction hypothesis in `red_seq_step` at `.seqL`. [View full proof in Paths.lean](lean/Paths.html#stepInContext)
+:::
 
-*Proof.* Only lifting requires a premise about a step, and that premise concerns the left child. Use structural induction on the command with the property
+The same idea organizes Part 2. For call-by-value λ-terms, evaluation contexts $`E::=\square\mid E\,t\mid v\,E` (Chapter 16 in v2.0) pair with a single computation rule $`E[(\lambda x.t)\,v]\to E[[x\mapsto v]t]`; the CEK machine then stores $`E` as an explicit data structure, the continuation.
 
-$$`P(c)\coloneqq\forall \sigma,\quad c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ \langle c,\sigma\rangle\to\langle d,\sigma'\rangle.`
+*Table 5.B (Evaluation contexts in IMP versus CBV λ-calculus).*
 
-1. Suppose $`c=c_1;c_2` and fix $`\sigma`. Since $`c_1;c_2\neq\mathsf{skip}`, we must show the second alternative: $`\exists d,\sigma',\ \langle c_1;c_2,\sigma\rangle\to\langle d,\sigma'\rangle`. The two child hypotheses are $`P(c_1)` and $`P(c_2)`. Use $`P(c_1)` at $`\sigma`.
-2. If $`c_1=\mathsf{skip}`, the skip-discarding rule gives $`\langle\mathsf{skip};c_2,\sigma\rangle\to\langle c_2,\sigma\rangle`. Take $`c_2,\sigma` as the witnesses.
-3. Otherwise $`P(c_1)` at $`\sigma` supplies $`c_1',\sigma'` with $`\langle c_1,\sigma\rangle\to\langle c_1',\sigma'\rangle`. The lifting rule gives $`\langle c_1;c_2,\sigma\rangle\to\langle c_1';c_2,\sigma'\rangle`. Take $`c_1';c_2,\sigma'` as the witnesses. Neither case requires a step of $`c_2`.
+:::table +header
+*
+  * Aspect
+  * IMP (this chapter)
+  * CBV λ-calculus (v2.0 Ch. 16)
+*
+  * Contexts
+  * $`E::=\square\mid E;k`
+  * $`E::=\square\mid E\,t\mid v\,E`
+*
+  * Redexes in the hole
+  * assignment, $`\mathsf{skip};k`, conditional, loop
+  * $`(\lambda x.t)\,v`
+*
+  * Finished hole
+  * $`\mathsf{skip}`
+  * a value $`v`
+*
+  * Machine view
+  * the suffixes waiting to run
+  * the continuation K of CEK
+:::
 
-For skip the equality in the first alternative holds. An assignment can step by the first rule. For a conditional, the single rule steps to the selected branch. For a loop, evaluation of the guard gives either the exit step or the step exposing the body. This completes the cases. $`\square`
+*Example 5.4 (Lifting one assignment).* Let $`\sigma_1=\sigma[x\mapsto2]` and fix the suffix `y := x`, with $`x\neq y`. The assignment step $`\langle x:=2,\sigma\rangle\to\langle\mathsf{skip},\sigma_1\rangle` lifts to $`\langle x:=2;\ y:=x,\sigma\rangle\to\langle\mathsf{skip};\ y:=x,\sigma_1\rangle`. At this point `y` still has its old value: no transition of the suffix has been used. Only after the skip is discarded does `y := x` read the updated `x`.
 
-*Lemma 5.6 (Determinacy of a step).* If $`p\to q` and $`p\to r`, then $`q=r`.
+*Definition 5.5 (Path lifting).* Given a path $`\langle c_0,\sigma_0\rangle\to\cdots\to\langle c_n,\sigma_n\rangle` and a suffix $`k`, its *path lifting* is the sequence $`\langle c_0;k,\sigma_0\rangle,\ldots,\langle c_n;k,\sigma_n\rangle`: every command is placed in the context $`\square;k` and every state is kept.
 
-*Proof.* Induct on the command in $`p`, allowing any starting state and any two successors. Skip has no step to compare. For an assignment both steps use the same update. For a conditional the guard selects the same branch, and for a loop the same Boolean value forces either exit or iteration. In a sequence with left operand skip, there is no left step to lift, so both steps discard skip and reach the right operand in the original state. If the left operand is any other command, the discard rule does not apply, so both steps must lift. Apply the induction hypothesis to their premises: the two steps of the left operand give the same residual command and state. Appending the unchanged right operand gives equal successors of the sequence. $`\square`
+*Lemma 5.6 (Lifting).* If $`\langle c,\sigma\rangle\to^{n}\langle c',\sigma'\rangle`, then $`\langle c;k,\sigma\rangle\to^{n}\langle c';k,\sigma'\rangle`.
 
-Progress supplies a successor for every non-skip command. Lemma 5.6 makes that successor unique. [Theorem 3.2](chapter-03/index.html#ch03-s2) instead compares final states: it applies only when we have two completed executions.
+*Proof.* Induction on $`n`, for all starting configurations.
 
-# Infinite paths
+1. $`n=0`. Then $`c=c'` and $`\sigma=\sigma'`, so the lifted endpoints coincide and the zero-edge path suffices.
+2. $`n=j+1`. Split off the first edge $`\langle c,\sigma\rangle\to\langle d,\tau\rangle` and a tail $`\langle d,\tau\rangle\to^{j}\langle c',\sigma'\rangle`.
+3. The lifting rule turns the first edge into $`\langle c;k,\sigma\rangle\to\langle d;k,\tau\rangle`.
+4. The induction hypothesis, applied at the new start $`\langle d,\tau\rangle`, gives $`\langle d;k,\tau\rangle\to^{j}\langle c';k,\sigma'\rangle`. Prepending the edge yields $`j+1` edges. $`\square`
+
+:::disclosure
+Lean 4 formalization · liftLength (Checked in Lean)
+
+```signature
+theorem PLBook.IMP.liftLength
+    {n : Nat} {p q : PLBook.IMP.com × PLBook.IMP.store}
+    (k : PLBook.IMP.com) (path : PLBook.IMP.PathOfLength PLBook.IMP.red n p q) :
+    PLBook.IMP.PathOfLength PLBook.IMP.red n (PLBook.IMP.withSuffix k p) (PLBook.IMP.withSuffix k q)
+```
+
+Induction on `PathOfLength` maps `.stop` to `.stop` and wraps each edge with `red_seq_step`, preserving the exact edge count `n`. [View full proof in Paths.lean](lean/Paths.html#liftLength)
+:::
+
+When $`c'=\mathsf{skip}` the lifted path ends at $`\langle\mathsf{skip};k,\sigma'\rangle`, _not_ at $`\langle k,\sigma'\rangle`. One more edge, the skip-discarding rule, is needed. Forgetting it produces path segments whose endpoints do not meet. Lifting also respects concatenation: if a path is cut at $`\langle c'',\sigma''\rangle`, the two lifted pieces meet at $`\langle c'';k,\sigma''\rangle`, so steps may be grouped freely.
+
+*Lemma 5.7 (Sequencing paths).* If $`\langle c_1,\sigma\rangle\to^*\langle\mathsf{skip},\sigma_1\rangle` and $`\langle c_2,\sigma_1\rangle\to^*q`, then $`\langle c_1;c_2,\sigma\rangle\to^*q`.
+
+*Proof.*
+
+1. By [Chapter 4, Lemma 4.7](chapter-04/index.html#ch04-s2) the first path has some length $`i`.
+2. Lemma 5.6 with suffix $`c_2` gives $`\langle c_1;c_2,\sigma\rangle\to^{i}\langle\mathsf{skip};c_2,\sigma_1\rangle`.
+3. The skip-discarding rule gives $`\langle\mathsf{skip};c_2,\sigma_1\rangle\to\langle c_2,\sigma_1\rangle`, the start of the second path.
+4. Joining the three pieces (using [Lemma 4.7](chapter-04/index.html#ch04-s2) again) gives the claim. If $`c_1=\mathsf{skip}` then $`i=0`, and step 3 is still needed. $`\square`
+
+:::disclosure
+Lean 4 formalization · sequencePath (Checked in Lean)
+
+```signature
+theorem PLBook.IMP.sequencePath
+    {a : PLBook.IMP.com} {s m : PLBook.IMP.store} {b : PLBook.IMP.com}
+    {q : PLBook.IMP.com × PLBook.IMP.store}
+    (left : PLBook.IMP.star PLBook.IMP.red (a, s) (.SKIP, m))
+    (right : PLBook.IMP.star PLBook.IMP.red (b, m) q) :
+    PLBook.IMP.star PLBook.IMP.red (.SEQ a b, s) q
+```
+
+Converts `left` via `finiteIffLength`, lifts it through `liftLength b`, and appends the `red_seq_done` edge followed by `right`. [View full proof in Paths.lean](lean/Paths.html#sequencePath)
+:::
+
+# The main theorem and the strategy of its proof
 %%%
 tag := "ch05-s3"
 %%%
 
-An *infinite path* from $`p` is witnessed by a function $`f` from natural numbers to configurations with $`f(0)=p` and $`f(i)\to f(i+1)` for every $`i`. A configuration *diverges* when an infinite path starts there.
+*Theorem 5.8 (Agreement on terminating executions).* For all $`c,\sigma,\sigma'`,
 
-*Example 5.7 (An infinite path indexed by the natural numbers).* Fix any state $`\sigma` and let $`\Omega` be `while true do skip`. Session 2 proved that this loop has no big-step tree. We can now follow its run. Put $`p=\langle \Omega,\sigma\rangle` and $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`. The small-step loop iteration rule gives $`p\to p'`. The skip-discarding rule gives $`p'\to p`. Set $`f(2i)=p` and $`f(2i+1)=p'`. At an even index the required edge is $`p\to p'`; at an odd index the next index is $`2(i+1)`, giving $`p'\to p`. Thus the function supplies every required edge, starting at $`p`. By Lemma 5.6 each step from $`p` or $`p'` is forced, so every run from $`p` stays within this pair. Neither residual command is skip, so no run from $`p` terminates.
+$$`\sigma\vdash c\Downarrow\sigma'\iff\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle.`
 
-Look at the set $`\{p,p'\}` of configurations visited by this function. Each member can step to a member of the set. The same holds for the range of any infinite path $`f`: at $`f(i)` take the step to $`f(i+1)`. The successor may even be the same configuration.
+:::disclosure
+Lean 4 formalization · terminatingEquivalence (Checked in Lean)
 
-This observation gives a proof method called *coinduction*. To show that a configuration belongs to the greatest predicate $`X` under inclusion satisfying $`X(r)\iff\exists q,\ r\to q\land X(q)`, exhibit a set containing it in which each member has a successor in the set. To see why this works, take the union $`U` of all such sets. Each member of $`U` belongs to one of the sets and therefore has a successor in $`U`. Conversely, if $`r` has a successor in $`U`, adjoining $`r` preserves the property, so $`r` already belongs to $`U`. This proves the equation for $`U`. Every solution is one of the sets in the union, so $`U` is greatest.
+```signature
+theorem PLBook.IMP.terminatingEquivalence
+    {s : PLBook.IMP.store} {c : PLBook.IMP.com} {t : PLBook.IMP.store} :
+    PLBook.IMP.cexec s c t ↔ PLBook.IMP.star PLBook.IMP.red (c, s) (.SKIP, t)
+```
 
-A run can also be infinite without repeating a configuration. In `while true do x := x + 1`, start with $`\sigma(x)=0`. Each return to the loop has a larger value of $`x`.
+Pairs forward induction on `cexec` (`pathFromExecution`, using `sequencePath`) with backward induction on counted path length (`finiteIffLength` + `executionBeforePath` starting from `.cexec_skip`). [View full proof in Paths.lean](lean/Paths.html#terminatingEquivalence)
+:::
+
+The two directions are proved by different inductions. The forward direction is given a tree, so it uses induction on derivations and assembles a path. The backward direction is given a path; it inducts on the path length and rebuilds a tree one edge at a time, starting from the end.
+
+*Table 5.C (Comparison of the two directions of Theorem 5.8).*
+
+:::table +header
+*
+  * Aspect
+  * Big → Small (§5.4)
+  * Small → Big (§5.5)
+*
+  * Given
+  * derivation $`D:\sigma\vdash c\Downarrow\sigma'`
+  * path $`\langle c,\sigma\rangle\to^{n}\langle\mathsf{skip},\sigma'\rangle`
+*
+  * Induction on
+  * the derivation $`D` (induction on derivations)
+  * the path length $`n`
+*
+  * Induction property
+  * $`P(D)`: $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`
+  * from a tree for the endpoint, a tree for the start (Lemma 5.11)
+*
+  * Key lemma
+  * Lifting (5.6), Sequencing paths (5.7)
+  * Execution before one step / head expansion (5.10)
+*
+  * Sequence case
+  * lift left path, discard skip, append right path
+  * invert the sequence tree, apply the induction hypothesis at the intermediate state
+*
+  * Generalization needed
+  * none; endpoints come from $`D`
+  * Lemma 5.10 quantifies the final state $`\sigma'`
+*
+  * What is built
+  * a path, by concatenation
+  * a tree, extended backwards
+:::
+
+The asymmetry is real. A tree already contains the intermediate state of every sequence, so the forward proof only has to arrange edges. A path does not mark where $`c_1` stops and $`c_2` starts; the backward proof recovers that boundary by inversion of a tree it has already rebuilt.
+
+# From execution trees to paths
+%%%
+tag := "ch05-s4"
+%%%
+
+For $`D:\sigma\vdash c\Downarrow\sigma'` let $`P(D)\coloneqq\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`. We prove $`P(D)` by induction on derivations ([Chapter 3, Lemma 3.5](chapter-03/index.html#ch03-s1)), one case per rule of [Chapter 2, Definition 2.3](chapter-02/index.html#ch02-s2).
+
+1. _Skip._ $`c=\mathsf{skip}`, $`\sigma'=\sigma`. Take the zero-edge path.
+2. _Assignment._ $`c=(x:=e)`, $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. The small-step assignment rule gives one edge.
+3. _Sequence._ $`c=c_1;c_2` with children $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash c_2\Downarrow\sigma'`. The induction hypotheses $`P(D_1)` and $`P(D_2)` are exactly the two premises of Lemma 5.7 (with $`q=\langle\mathsf{skip},\sigma'\rangle`). The resulting path is $`\langle c_1;c_2,\sigma\rangle\to^{i}\langle\mathsf{skip};c_2,\sigma_1\rangle\to\langle c_2,\sigma_1\rangle\to^{j}\langle\mathsf{skip},\sigma'\rangle`.
+4. _Conditional._ The child derivation runs the branch $`k` selected by $`B(b,\sigma)` from $`\sigma` to $`\sigma'`. The conditional step $`\langle\mathsf{if}\ldots,\sigma\rangle\to\langle k,\sigma\rangle` followed by the path from the induction hypothesis works.
+5. _Loop, false guard._ $`\sigma'=\sigma`; the loop exit rule gives one edge to $`\langle\mathsf{skip},\sigma\rangle`.
+6. _Loop, true guard._ Write $`W=\mathsf{while}\ b\ \mathsf{do}\ a`. The children are $`D_a:\sigma\vdash a\Downarrow\sigma_1` and $`D_W:\sigma_1\vdash W\Downarrow\sigma'`. The iteration rule gives $`\langle W,\sigma\rangle\to\langle a;W,\sigma\rangle`; Lemma 5.7 applied to $`P(D_a)` and $`P(D_W)` continues from $`\langle a;W,\sigma\rangle` to $`\langle\mathsf{skip},\sigma'\rangle`.
+
+The induction is legitimate in case 6 even though $`W` reappears: $`D_W` is a proper subtree of $`D`, so its induction hypothesis is available. Structural induction on $`c` would fail here, as [Chapter 3](chapter-03/index.html#ch03-s1) explained. $`\square` (forward direction)
+
+*Example 5.9 (A loop, forwards).* Let $`W` be `while x < 1 do x := x + 1`, $`a` its body, $`\sigma(x)=0` and $`\sigma_1=\sigma[x\mapsto1]`. The big-step tree has the true-guard rule at its root, a left child $`\sigma\vdash a\Downarrow\sigma_1` (an assignment) and a right child $`\sigma_1\vdash W\Downarrow\sigma_1` (a false-guard exit). The construction yields
+
+$$`\langle W,\sigma\rangle\to\langle a;W,\sigma\rangle\to\langle\mathsf{skip};W,\sigma_1\rangle\to\langle W,\sigma_1\rangle\to\langle\mathsf{skip},\sigma_1\rangle.`
+
+The first edge is the iteration rule, the second is the left child lifted through $`\square;W`, the third discards skip, and the fourth is the right child.
+
+# From paths to execution trees
+%%%
+tag := "ch05-s5"
+%%%
+
+A path is a list of edges, and its first edge is the one we can always inspect. Removing it leaves a shorter path, so induction on length gives a tree for $`\langle d,\sigma_1\rangle`, the configuration _after_ the first edge. We must extend that tree backwards over one edge. This is the head-expansion lemma.
+
+*Lemma 5.10 (Execution before one step; head expansion).* If $`\langle c,\sigma\rangle\to\langle d,\sigma_1\rangle` and $`\sigma_1\vdash d\Downarrow\sigma'`, then $`\sigma\vdash c\Downarrow\sigma'`.
+
+*Proof strategy.* We use induction on derivations of the step. Only the lifting rule has a step as premise, so only that case has an induction hypothesis. The final state must be quantified inside the induction property:
+
+$$`H(\langle c,\sigma\rangle\to\langle d,\sigma_1\rangle)\coloneqq\forall\sigma'.\ (\sigma_1\vdash d\Downarrow\sigma')\Rightarrow(\sigma\vdash c\Downarrow\sigma').`
+
+In the lifting case we shall apply the induction hypothesis at an _intermediate_ state, not at the final state of the whole command. This is the same move as the inner quantifier in the determinacy proof of [Chapter 3](chapter-03/index.html#ch03-s2).
+
+*Proof.* Fix the step and assume $`\sigma_1\vdash d\Downarrow\sigma'`. There is one case per small-step rule.
+
+1. _Assignment._ $`c=(x:=e)`, $`d=\mathsf{skip}`, $`\sigma_1=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. Inversion of $`\sigma_1\vdash\mathsf{skip}\Downarrow\sigma'` gives $`\sigma'=\sigma_1` ([Lemma 3.3(1)](chapter-03/index.html#ch03-inversion)); the big-step assignment rule gives $`\sigma\vdash x:=e\Downarrow\sigma_1`. No induction hypothesis is used.
+2. _Discarding skip._ $`c=\mathsf{skip};k`, $`d=k`, $`\sigma_1=\sigma`. We have $`\sigma\vdash k\Downarrow\sigma'`, and the skip rule gives $`\sigma\vdash\mathsf{skip}\Downarrow\sigma`. The sequence rule with intermediate state $`\sigma` gives $`\sigma\vdash\mathsf{skip};k\Downarrow\sigma'`. No induction hypothesis is used.
+3. _Lifting._ $`c=c_1;k`, $`d=c_1';k`, with premise $`\langle c_1,\sigma\rangle\to\langle c_1',\sigma_1\rangle` and induction hypothesis $`\forall\tau.\ (\sigma_1\vdash c_1'\Downarrow\tau)\Rightarrow(\sigma\vdash c_1\Downarrow\tau)`. Invert $`\sigma_1\vdash c_1';k\Downarrow\sigma'` ([Lemma 2.6](chapter-02/index.html#ch02-s3)): there is $`\sigma_2` with $`\sigma_1\vdash c_1'\Downarrow\sigma_2` and $`\sigma_2\vdash k\Downarrow\sigma'`. Apply the induction hypothesis at $`\tau=\sigma_2` to obtain $`\sigma\vdash c_1\Downarrow\sigma_2`—*this is the only use of the induction hypothesis, and it is used at $`\sigma_2`, not at $`\sigma'`*. The sequence rule joins this with $`\sigma_2\vdash k\Downarrow\sigma'` to yield $`\sigma\vdash c_1;k\Downarrow\sigma'`.
+4. _Conditional._ $`c=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`, $`d` is the branch selected by $`B(b,\sigma)`, $`\sigma_1=\sigma`. We have $`\sigma\vdash d\Downarrow\sigma'` for the selected branch, so the big-step conditional rule with the same guard value gives $`\sigma\vdash c\Downarrow\sigma'`.
+5. _Loop exit._ $`c=W`, $`B(b,\sigma)=\mathsf{false}`, $`d=\mathsf{skip}`, $`\sigma_1=\sigma`. Inversion of $`\sigma\vdash\mathsf{skip}\Downarrow\sigma'` gives $`\sigma'=\sigma`, and the big-step exit rule with the false guard gives $`\sigma\vdash W\Downarrow\sigma`.
+6. _Loop iteration._ $`c=W=\mathsf{while}\ b\ \mathsf{do}\ a`, $`B(b,\sigma)=\mathsf{true}`, $`d=a;W`, $`\sigma_1=\sigma`. Invert $`\sigma\vdash a;W\Downarrow\sigma'`: there is $`\sigma_2` with $`\sigma\vdash a\Downarrow\sigma_2` and $`\sigma_2\vdash W\Downarrow\sigma'`. The big-step iteration rule takes the true guard (from the step) and these two derivations to give $`\sigma\vdash W\Downarrow\sigma'`.
+
+The six cases exhaust the small-step rules. $`\square`
+
+:::disclosure
+Lean 4 formalization · executionBeforeStep (Checked in Lean)
+
+```signature
+theorem PLBook.IMP.executionBeforeStep
+    {p q : PLBook.IMP.com × PLBook.IMP.store} {t : PLBook.IMP.store}
+    (edge : PLBook.IMP.red p q) (d : PLBook.IMP.cexec q.2 q.1 t) :
+    PLBook.IMP.cexec p.2 p.1 t
+```
+
+Runs `induction edge generalizing t`, keeping the final store quantified so `red_seq_step` can invert `d` into `cexec_seq left right` and apply `ih` to `left` at the intermediate store. [View full proof in Paths.lean](lean/Paths.html#executionBeforeStep)
+:::
+
+*Lemma 5.11 (Execution before a path).* If $`\langle c,\sigma\rangle\to^{n}\langle d,\tau\rangle` and $`\tau\vdash d\Downarrow\sigma'`, then $`\sigma\vdash c\Downarrow\sigma'`.
+
+*Proof.* Induction on $`n`, for all starting configurations.
+
+1. $`n=0`: the configurations coincide; return the given tree.
+2. $`n=j+1`: split off $`\langle c,\sigma\rangle\to\langle d_1,\sigma_1\rangle`. The induction hypothesis on the tail of length $`j` gives $`\sigma_1\vdash d_1\Downarrow\sigma'`. Lemma 5.10 extends it over the first edge. $`\square`
+
+:::disclosure
+Lean 4 formalization · executionBeforePath (Checked in Lean)
+
+```signature
+theorem PLBook.IMP.executionBeforePath
+    {n : Nat} {p q : PLBook.IMP.com × PLBook.IMP.store} {t : PLBook.IMP.store}
+    (path : PLBook.IMP.PathOfLength PLBook.IMP.red n p q) (d : PLBook.IMP.cexec q.2 q.1 t) :
+    PLBook.IMP.cexec p.2 p.1 t
+```
+
+Inducts on `path`: `.stop` returns `d`, and `.next edge _ ih` prepends `edge` via `executionBeforeStep`. [View full proof in Paths.lean](lean/Paths.html#executionBeforePath)
+:::
+
+*Completing Theorem 5.8 (backward direction).* Given $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`, [Chapter 4, Lemma 4.7](chapter-04/index.html#ch04-s2) gives a length $`n`. Apply Lemma 5.11 with $`d=\mathsf{skip}`, $`\tau=\sigma'` and the skip-rule tree $`\sigma'\vdash\mathsf{skip}\Downarrow\sigma'`. $`\square`
+
+*Example 5.12 (The loop, backwards).* Rebuild the tree of Example 5.9 from the last edge to the first.
+
+1. At $`\langle\mathsf{skip},\sigma_1\rangle` the skip rule gives $`\sigma_1\vdash\mathsf{skip}\Downarrow\sigma_1`.
+2. Edge 4 (exit): case 5 gives $`\sigma_1\vdash W\Downarrow\sigma_1`.
+3. Edge 3 (discard skip): case 2 gives $`\sigma_1\vdash\mathsf{skip};W\Downarrow\sigma_1`.
+4. Edge 2 (lifted assignment): case 3. Inverting the sequence tree of step 3 yields middle state $`\sigma_1` (forced by its left skip); case 1 replaces the left child by $`\sigma\vdash a\Downarrow\sigma_1`. The result is $`\sigma\vdash a;W\Downarrow\sigma_1`, now in the _old_ state.
+5. Edge 1 (iteration): case 6 rebuilds the root $`\sigma\vdash W\Downarrow\sigma_1`.
+
+Each backward move keeps the same final state $`\sigma_1` and builds a new tree; none needs to undo the assignment’s state update. That is why Lemma 5.10 is stated for configurations with an arbitrary common final state.
+
+# What the endpoints record
+%%%
+tag := "ch05-s6"
+%%%
+
+Theorem 5.8 identifies terminating final states and nothing more. Table 5.D separates what agrees from what does not.
+
+*Table 5.D (What Theorem 5.8 relates).*
+
+:::table +header
+*
+  * Aspect
+  * Big-step tree
+  * Small-step path
+  * Related by Theorem 5.8?
+*
+  * Final state of a terminating run
+  * root of the tree
+  * state at $`\mathsf{skip}`
+  * yes
+*
+  * Size measure
+  * height ([Chapter 2, §2.4](chapter-02/index.html#ch02-s4))
+  * number of edges
+  * no
+*
+  * Intermediate states
+  * only at sequence/loop boundaries
+  * every configuration
+  * no
+*
+  * Nontermination
+  * absence of any tree
+  * an infinite path ([Chapter 4](chapter-04/index.html#ch04-s3))
+  * not by this theorem
+:::
+
+For `x := 1; y := 2` the tree has height 1 while the path has 3 edges (two writes and one skip disposal). Nor does the theorem build an infinite path when no tree exists; [Chapter 4](chapter-04/index.html#ch04-s3) gave an explicit witness for $`\Omega`.
+
+Facts stated only through endpoints do transfer.
+
+*Corollary 5.13 (Uniqueness of terminal results).* If $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle` and $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma''\rangle`, then $`\sigma'=\sigma''`.
+
+*Proof.*
+
+1. The backward direction of Theorem 5.8 gives $`\sigma\vdash c\Downarrow\sigma'` and $`\sigma\vdash c\Downarrow\sigma''`.
+2. Determinacy ([Chapter 3, Theorem 3.7](chapter-03/index.html#ch03-s2)) gives $`\sigma'=\sigma''`. $`\square`
+
+:::disclosure
+Lean 4 formalization · terminalUnique (Checked in Lean)
+
+```signature
+theorem PLBook.IMP.terminalUnique
+    {c : PLBook.IMP.com} {s t t' : PLBook.IMP.store}
+    (h₁ : PLBook.IMP.star PLBook.IMP.red (c, s) (.SKIP, t))
+    (h₂ : PLBook.IMP.star PLBook.IMP.red (c, s) (.SKIP, t')) : t = t'
+```
+
+Converts both terminating small-step paths to big-step derivations via `terminatingEquivalence.mpr` and closes directly with Chapter 3’s `deterministic`. [View full proof in Paths.lean](lean/Paths.html#terminalUnique)
+:::
+
+This does not by itself imply that the first small step is unique. A different transition system could split into two routes that later rejoin with the same final state; uniqueness of a step is a separate fact ([Chapter 4, Lemma 4.13](chapter-04/index.html#ch04-progress)).
+
+*Bridge.* [Chapter 6](chapter-06/index.html) defines program equivalence through final states, and Theorem 5.8 lets it argue with either semantics. [Chapter 9](chapter-09/index.html) repeats the two-direction pattern between operational and denotational meaning, and [Chapters 14–16](chapter-14/index.html) (Appendix A in v2.0) use the forward pattern (tree → machine path, with code placed in a larger program just as commands are placed in $`\square;k`). Chapter 16 in v2.0 generalizes Definition 5.2 to λ-terms.
 
 # Exercises
 %%%
-tag := "ch05-s4"
+tag := "ch05-s7"
 number := false
 %%%
 
-*5.1.* How many steps does `if true then skip else x := 1` take to terminate? Compare with skip using our definition of termination.
+*5.1.* Count the small steps for two assignments composed sequentially. Give the size of the corresponding big-step tree, counting rule applications.
 
-*5.2.* Show that a positive-length path starting at $`\left\langle {\mathsf{skip},\sigma} \right\rangle` is impossible. Decide whether the finite-path relation $`\to^*` nevertheless relates that configuration to itself.
+*5.2.* In case 6 of Lemma 5.10, write the three premises needed by the big-step rule, with their states, and say where each comes from.
 
-*5.3.* For the always-incrementing loop starting at $`\sigma(x)=0`, write its configuration at times $`3i`, $`3i + 1`, and $`3i + 2` to construct an infinite path.
+*5.3.* A proposed lifting lemma claims that $`\langle a,\sigma\rangle\to^{n}\langle\mathsf{skip},\sigma'\rangle` implies $`\langle a;k,\sigma\rangle\to^{n}\langle k,\sigma'\rangle`. Refute it at $`n=0` and repair it.
 
-*5.4.* Derive the second step of $`(a;c);d` from §5.1. Give the premise and conclusion of lifting. How many times do you apply a rule in this derivation, and how many steps of the whole command does it justify?
+*5.4.* Show that every command $`c\neq\mathsf{skip}` can be written as $`E[r]` for exactly one evaluation context $`E` (Definition 5.2) and one _redex_ $`r`, where a redex is an assignment, a command $`\mathsf{skip};k`, a conditional or a loop.
 
-*5.5.* Call the four configurations in Example 5.2 $`p_0,p_1,p_2,p_3`. Construct a derivation of $`p_0\to^*p_3` from the three edges. Follow the forward proof of Lemma 5.3 back up from its zero-step case. Which lengths does it produce?
+*5.5.* Suppose Lemma 5.10 were proved with the final state $`\sigma'` fixed before the induction. Identify the step of case 3 that fails.
 
-*5.6.* Suppose two steps start at $`\langle c;d,\sigma\rangle`. Can one discard skip while the other lifts? Use your answer and determinacy for $`c` to prove that both successors agree.
-
-*Further problem.* Extend the command syntax with `abort`, a command with no outgoing step, keeping skip as the sole successful result. Starting from `(x := 1); abort`, exhibit a maximal finite path. Which lemma in this chapter fails? Can one conclude that an execution is infinite merely because it cannot reach skip?
+*Further problem.* Compare terminating paths of two transition systems _in both directions_. Replace the assignment transition by two transitions through a fresh residual command `pending(x,v)`: the first evaluates the expression in the current state and records its value `v`, the second writes `v` and goes to skip. For loop-free source commands, prove that a terminating path to $`\langle\mathsf{skip},\sigma'\rangle` exists in the old system if and only if one exists in the new, and compute the change in path length. Count assignments _executed_ along the path, not assignments written in the program.
 
 ::::proofExercise
-Prove progress for $`c_1;c_2`. What successor can you exhibit if $`c_1` is skip? What if $`c_1` can take a step?
+Given an execution tree for $`c_1;c_2` with intermediate state $`\sigma_1`, construct its small-step path (Lemma 5.7). Mark the two configurations immediately before and after the skip-discarding edge between the two runs. Which of them is the starting configuration of the path for $`c_2`?
 
 :::disclosure
 Hint
 
-Apply the progress hypothesis to the left operand at the given state.
+Apply Lemma 5.6 to lift the path for $`c_1` through the sequence context $`\square;c_2`. Where does that lifted path stop?
 :::
 
 :::disclosure
 Premises
 
-Either $`c_1=\mathsf{skip}`, or $`\langle c_1,\sigma\rangle\to\langle d,\tau\rangle` for some $`d,\tau`.
+The induction hypotheses give paths $`\langle c_1,\sigma\rangle\to^*\langle\mathsf{skip},\sigma_1\rangle` and $`\langle c_2,\sigma_1\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`.
 :::
 
 :::disclosure
 Conclusion
 
-In the first case discard skip to reach $`\langle c_2,\sigma\rangle`. In the second lift the premise to reach $`\langle d;c_2,\tau\rangle`. Each case gives a successor of the whole sequence.
+Lifting reaches $`\langle\mathsf{skip};c_2,\sigma_1\rangle`; the skip-discarding edge moves to $`\langle c_2,\sigma_1\rangle`, which is the starting configuration of the path for $`c_2`. Both carry $`\sigma_1`; only the command changes.
 :::
 
 :::disclosure
 Proof outline
 
-Use structural induction on the command with the property $`P(c)` from Lemma 5.5. Fix the input state $`\sigma` for the sequence. Applying $`P(c_1)` at $`\sigma` gives exactly the two cases above. In each case the rule already supplies a successor, so the proof needs only the left induction hypothesis.
+From a tree, induct on the execution derivation (Theorem 5.8 forward). From a path ending at skip, induct on its length using Lemma 5.10 and Lemma 5.11 to reconstruct the execution backwards from the end.
 :::
 ::::
 
 # Reading for the Seminar
 %%%
-tag := "ch05-s5"
+tag := "ch05-s8"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Mark the command, state, and one-step arrow on the three-step sequence in §5.2.
+*Definitions · 10 minutes.* Draw a sequence tree with intermediate state $`\sigma_1` beside two finite paths of lengths $`i,j`, and review Table 5.C.
 
-*Joint proof · 30 minutes.* Prove the sequence case of progress, then construct the infinite path in §5.4. Have participants state the domain of the witness function and justify every even and odd edge.
+*Joint proof · 30 minutes.* Prove Lemma 5.6 (Lifting) for a path with two edges and then in general. Have a participant assemble Lemma 5.7 and label the skip-discarding edge.
 
-*Proof review · 20 minutes.* Try the construction on the incrementing loop. Use progress to explain why a stuck configuration and an infinite path would represent distinct phenomena in an extended language.
+*Proof review · 20 minutes.* Walk through case 3 of Lemma 5.10 (lifting) and Exercise 5.5 to see why $`\sigma'` must stay quantified. Check the zero-length case of Lemma 5.11 and state Corollary 5.13.
 
-*Facilitator’s hint.* After one true loop step the residual command is a sequence. Consult the leftmost command before choosing the next rule.
+*Facilitator’s hint.* Cover the suffix in one configuration, do the left step, and restore the suffix. Compare the last residual to the desired start of the second path.
 
 # Solutions and Further Reading
 %%%
-tag := "ch05-s6"
+tag := "ch05-s9"
 number := false
 %%%
 
-*5.1.* The conditional takes one step to $`\left\langle {\mathsf{skip},\sigma} \right\rangle`, while skip already terminates by a zero-length path. Both have final state $`\sigma`.
+*5.1.* Two assignment edges plus one skip disposal: three edges. The tree has two assignment rules and one sequence rule: three applications. For `skip; skip` one edge suffices, yet the tree still has three rule applications.
 
-*5.2.* A positive-length path has a first edge. No conclusion of Definition 5.1 starts with skip. The zero-edge path still proves reflexivity.
+*5.2.* $`B(b,\sigma)=\mathsf{true}` (from the step), $`\sigma\vdash a\Downarrow\sigma_2` and $`\sigma_2\vdash W\Downarrow\sigma'` (both, and $`\sigma_2`, from inversion of the residual sequence).
 
-*5.3.* Define $`\sigma_i` by $`\sigma_i(x) = i` and let it agree with the initial state elsewhere. With body $`a` and loop $`W`, the three configurations are $`\left\langle {W,\sigma_i} \right\rangle`, $`\left\langle {a\ \text{;}\ W,\sigma_i} \right\rangle`, and $`\left\langle {\mathsf{skip}\text{;}\ W,\sigma_{i + 1}} \right\rangle`. Discarding skip returns to $`\left\langle {W,\sigma_{i + 1}} \right\rangle`. These edges justify the witness at every index.
+*5.3.* Take $`a=\mathsf{skip}`, $`\sigma=\sigma'`: the zero-edge path leaves $`\mathsf{skip};k` unchanged, which is not $`k`. Correct: $`\langle\mathsf{skip};k,\sigma'\rangle` in $`n` edges, or $`\langle k,\sigma'\rangle` in $`n+1` edges.
 
-*5.4.* The skip-discarding axiom gives $`\langle\mathsf{skip};c,\tau\rangle\to\langle c,\tau\rangle`. Put this above the lifting line. Below it write $`\langle(\mathsf{skip};c);d,\tau\rangle\to\langle c;d,\tau\rangle`. These two rule applications justify one step of the whole command. The state stays $`\tau`.
+*5.4.* Existence by structural induction: for $`c_1;c_2` with $`c_1=\mathsf{skip}` take $`E=\square`, $`r=c`; otherwise decompose $`c_1=E_1[r]` and take $`E=E_1;c_2`. Uniqueness: a redex is never of the form $`E[r']` with $`E\neq\square`, because $`\mathsf{skip}` has no decomposition. The decomposition explains why each non-skip configuration has exactly one step.
 
-*5.5.* Start with $`p_3\to^*p_3` by the zero-step rule. Prepend the edges starting at $`p_2`, $`p_1` and $`p_0` in that order. Lemma 5.3 starts with length zero for the tail at $`p_3` and adds one at each application of the step rule, yielding lengths 1, 2 and finally 3.
+*5.5.* In case 3 the induction hypothesis is needed at $`\sigma_2`, the state after $`c_1'`; with $`\sigma'` fixed it is available only at $`\sigma'`, which is the final state of $`c_1';k`, not of $`c_1'`.
 
-*5.6.* Discarding requires $`c=\mathsf{skip}`, while lifting requires a step of $`c`. No step starts at skip, so the two rules cannot compete. If both discard, each reaches $`\langle d,\sigma\rangle`. If both lift, the hypothesis identifies the two left residuals and their states. Both conclusions attach the same suffix $`d`, so the whole configurations agree.
+*Further problem.* Old→new: replace every executed assignment edge, including lifted ones, by two edges through `pending`; lift both through the same context. Nothing else can run in between, since no rule lets the suffix move first. New→old: each reachable active `pending` arose from the preceding evaluation step and must write next; merge each pair. Endpoints agree in both directions. If the old path has length $`i` and executes $`j` assignments, the new has length $`i+j`; assignments in untaken branches contribute zero.
 
-*Further problem.* At an arbitrary initial state `σ`, the first edge lifts the assignment step and reaches `⟨skip; abort, σ[x ↦ 1]⟩`. The next edge discards the leading skip, reaching `⟨abort, σ[x ↦ 1]⟩`. This path is maximal, meaning that no further edge can extend it. In particular its last state is well defined, but the residual command is different from the designated successful final command. Recording only the last state of any maximal finite path would mistake this outcome for successful return.
+*Further reading · Counting steps.* The forward construction defines a cost on trees: 0 for skip, 1 for assignment, 1 + branch for a conditional, sum + 1 for a sequence, 1 for an exiting loop, and 1 + body + 1 + rest for an iterating loop. This is well founded because it recurses on finite subderivations.
 
-The progress lemma fails already at `⟨abort,σ⟩`, which is neither at skip nor able to step. There is no infinite path from the displayed starting configuration: the first two edges are forced and a third is impossible. Thus failure to reach skip is compatible with a finite stuck execution in the extended transition system. One alternative design makes abort a designated exceptional outcome. That design would require separate definitions of successful and exceptional termination and a corresponding reformulation of progress.
+*Further reading · Richer observations.* If assignments printed values, `skip` and `x := x` would agree on states but not on output; a strengthened theorem would need a big-step judgment carrying outputs.
 
-
-*Further reading · Termination and divergence.* By [Lemma 5.6](chapter-05/index.html#ch05-progress), each IMP configuration has at most one successor.
-
-For deterministic IMP we can strengthen the connection between the two observations. Suppose there is no finite path from a given configuration to skip. Its command cannot be skip, since a path of length zero would suffice. Progress supplies its next configuration. A finite path to skip from the successor would extend backwards across the chosen edge to give one from the initial configuration. Hence the same absence property holds at the successor. Iterating this argument defines the configuration at each natural index. Uniqueness of the successor makes the resulting infinite sequence independent of any selection among alternatives.
-
-In the other direction assume an infinite sequence and a finite path to skip start at the same configuration. An induction on the finite length shows that both executions agree at every position up to its endpoint: the starts agree, and determinacy identifies their next configurations. The infinite sequence would consequently have to take a step from skip at the next index, contrary to the rules. This particular exclusion uses determinacy. In a nondeterministic language, the existence of an infinite path can coexist with a different, terminating execution from the same input.
-
-The two-step cycle of Example 5.7 also shows why equal endpoints do not tell us the length of a path. Both the zero-step path and a path with two edges go from $`p` to $`p`. To require a nonempty path, ask for a first edge. Some semantics unfold a loop to a conditional before testing its guard. That convention changes the edge count; the calculations here use Definition 5.1.
-
-See Reynolds, §6.2, for a comparison of transition rules. [Reynolds, chapter 6](https://www.cs.cmu.edu/~jcr/tpl-toc.html)
+*Further reading · Literature.* Evaluation contexts as a general method go back to Felleisen and Hieb’s work on syntactic theories of control and state; the CEK machine to Felleisen and Friedman. Nipkow and Klein, [_Concrete Semantics_](https://concrete-semantics.org/concrete-semantics.pdf), §7.3.1, prove the same endpoint equivalence.
 
 # Sources and Formalization
 %%%
@@ -210,9 +480,12 @@ tag := "ch05-notes"
 number := false
 %%%
 
-The six transition rules and progress statement are from Leroy’s IMP. In _Concrete Semantics_ a configuration has no successor exactly when its command is skip. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.3](https://concrete-semantics.org/concrete-semantics.pdf)
+Leroy proves the two implications for these IMP rules, with Lemma 5.10 as the key step of the reverse implication. Nipkow and Klein prove the same endpoint equivalence for their transition rules. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.3.1](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *Lemma 5.3.* Formulated in this book. Checked in Lean ([`finiteIffLength`](lean/Paths.html#finiteIffLength) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 5.5.* Source: Leroy’s IMP, progress for commands. Corresponds to CS Lemma 7.17. Checked in Lean ([`progress`](lean/Paths.html#progress) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 5.6.* Formulated in this book. Paper proof only ([§5.3](chapter-05/index.html#ch05-progress)).
-* *Example 5.7.* Formulated in this book. Checked in Lean ([`skipLoopInfinite`](lean/Paths.html#skipLoopInfinite) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 5.3.* Formulated in this book (with Definition 5.2). Checked in Lean ([`ectx`](lean/Paths.html#ectx), [`ectx.plug`](lean/Paths.html#ectx.plug), [`stepInContext`](lean/Paths.html#stepInContext) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 5.6.* Formulated in this book. Checked in Lean ([`liftLength`](lean/Paths.html#liftLength) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 5.7.* Formulated in this book. Checked in Lean ([`sequencePath`](lean/Paths.html#sequencePath) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Theorem 5.8.* Source: Leroy’s IMP; corresponds to CS Corollary 7.16. Checked in Lean ([`terminatingEquivalence`](lean/Paths.html#terminatingEquivalence) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 5.10.* Source: Leroy’s IMP. Checked in Lean ([`executionBeforeStep`](lean/Paths.html#executionBeforeStep) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 5.11.* Formulated in this book. Checked in Lean ([`executionBeforePath`](lean/Paths.html#executionBeforePath) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Corollary 5.13.* Formulated in this book. Checked in Lean ([`terminalUnique`](lean/Paths.html#terminalUnique) · [IMP card references](imp-card/index.html#imp-sources)).

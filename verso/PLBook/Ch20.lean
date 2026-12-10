@@ -149,11 +149,11 @@ tag := "ch20-s3"
 
 Theorem 20.2 starts from a terminating run of the original command. If $`c` has no terminating run from $`\sigma`, the theorem says nothing about $`\mathrm{elim}(c,L)` from $`\sigma''`. It also goes in one direction only, from a run of $`c` to a run of $`\mathrm{elim}(c,L)`. Nipkow and Klein prove the converse direction for their optimizer as Lemma 10.20. [Session 21](chapter-21/index.html) collects the premises and observations of this theorem and of the earlier correctness theorems.
 
-The final states agree on $`L`, and in general nowhere else. In §20.1 they differ at $`x` and at $`w`. [Session 7, Definition 7.1](chapter-07/index.html#ch07-s1) calls two commands equivalent only when their final states are equal. Theorem 20.2 compares the names in $`L` only.
+The final states agree on $`L`, and in general nowhere else. In §20.1 they differ at $`x` and at $`w`. [Session 7, Definition 7.1](chapter-06/index.html#ch06-s1) calls two commands equivalent only when their final states are equal. Theorem 20.2 compares the names in $`L` only.
 
 Expressions and guards always terminate and change no state. So deleting a dead assignment can change only the final value of a name outside $`L`. If evaluating an expression could also print or fail, the deletion could remove that effect (Exercise 20.4).
 
-Compare [Definition 7.1](chapter-07/index.html#ch07-s1): it asks for the same terminating pairs in both directions and observes all names. Theorem 20.2 starts with an original execution, requires initial agreement on the names selected by liveness, and constructs a transformed execution with final agreement on $`L`. An inclusion of complete target behaviors in source behaviors would quantify in the other direction and would need a definition of what counts as a behavior.
+Compare [Definition 7.1](chapter-06/index.html#ch06-s1): it asks for the same terminating pairs in both directions and observes all names. Theorem 20.2 starts with an original execution, requires initial agreement on the names selected by liveness, and constructs a transformed execution with final agreement on $`L`. An inclusion of complete target behaviors in source behaviors would quantify in the other direction and would need a definition of what counts as a behavior.
 
 # Exercises
 %%%

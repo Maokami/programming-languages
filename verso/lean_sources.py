@@ -7,7 +7,7 @@ import shutil
 BOOK = Path(__file__).resolve().parent / "PLBook"
 DECLARATION = re.compile(
     r"^(?:@\[[^\]]+\] )*(?:(?:private|noncomputable|protected) )*"
-    r"(?:inductive|structure|theorem|lemma|abbrev|def)\s+([\w']+)"
+    r"(?:inductive|structure|theorem|lemma|abbrev|def)\s+([\w']+(?:\.[\w']+)*)"
 )
 # Constructors referenced by name on the IMP card.
 CONSTRUCTOR = re.compile(r"^  \| (cexec_\w+)\s*:")

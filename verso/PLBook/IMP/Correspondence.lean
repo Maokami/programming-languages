@@ -43,7 +43,7 @@ private theorem denotesExecution (c : com) (s t : store) (h : denote c s = some 
           (by simpa [approx, unfoldLoop, guard] using hn)
         exact .cexec_while_loop guard (hc _ _ hm) (ih _ _ ht)
 
-/-- Theorem 10.2, for the independently defined denotation, including nested loops. -/
+/-- Theorem 9.2, for the independently defined denotation, including nested loops. -/
 theorem executionIffDenotation (c : com) (s t : store) :
     cexec s c t ↔ denote c s = some t :=
   ⟨executionDenotes, denotesExecution c s t⟩

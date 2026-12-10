@@ -3,239 +3,242 @@ import PLBook.IMP.Hoare
 
 open Verso.Genre Manual
 
-#doc (Manual) "Hoare Triples and Assignment" =>
+#doc (Manual) "Loop Invariants" =>
 %%%
 tag := "ch11"
 file := "chapter-11"
 %%%
 
-A command increases $`x` by 3, and afterwards $`x` must equal 8. Which initial states are acceptable? Exactly those with $`x=5`. The answer comes from replacing $`x` by $`x+3` in the requirement: $`x+3=8`. This session proves that such replacement is correct for every assignment and every requirement written with expressions.
+The program below adds the integers from 1 to $`n`. With $`n=3` the loop test is reached four times, with $`(i,a)` equal to $`(0,0)`, $`(1,1)`, $`(2,3)` and $`(3,6)`. Each pair satisfies $`2a=i(i+1)`, and the last test fails with $`i=n`. Checking one value of $`n` at a time never ends. We need one assertion that holds before the loop, survives one more execution of the body, and gives the result when the guard fails. This session turns that argument into a proof rule and proves that every triple derived by the rules of Hoare logic is valid.
 
-# Substitution
+# Invariants of a summation loop
 %%%
 tag := "ch11-s1"
 %%%
 
-An assignment $`x:=e` changes the value of $`x` and nothing else. A later expression that reads $`x` sees the value of $`e` computed in the earlier state. Substitution expresses this with syntax.
+Let $`i,a,n` be distinct names. The program is
 
-*Definition 11.1 (Substitution).* For expressions $`a,e` and a name $`x`, the expression $`a[e/x]` is obtained from $`a` by replacing each occurrence of $`x` with $`e`. It is defined by structural recursion on $`a`:
+$$`i:=0;\ \bigl(a:=0;\ W\bigr),\qquad W=\mathsf{while}\ i<n\ \mathsf{do}\ c,\qquad c=\bigl(i:=i+1;\ a:=a+i\bigr).`
 
-$$`\begin{aligned}
-n[e/x]&=n\\
-y[e/x]&=e\quad\text{if }y=x, & y[e/x]&=y\quad\text{if }y\neq x\\
-(a_1+a_2)[e/x]&=a_1[e/x]+a_2[e/x], & (a_1-a_2)[e/x]&=a_1[e/x]-a_2[e/x].
-\end{aligned}`
+The guard $`i<n` is the derived notation of [A.4](imp-card/index.html#imp-a4). It abbreviates $`\neg(n\le i)`, so $`B(i<n,\sigma)=\mathsf{true}` exactly when $`\sigma(i)<\sigma(n)`. Every right-hand side uses only names, literals and addition, so it is an expression of [A.1](imp-card/index.html#imp-a1). No assignment changes $`n`.
 
-Read $`a[e/x]` as “$`a` with $`e` for $`x`”. The replacement is simultaneous and happens once. Occurrences of $`x` inside the inserted copy of $`e` are not replaced again. For example, $`x[(x+1)/x]` is $`x+1`, not $`(x+1)+1`. A definition that also processed the inserted tree would never terminate on this example.
+Recall from [Session 10](chapter-10/index.html) that an assertion is a predicate on states, and that $`\{P\}\,c\,\{Q\}` is valid, written $`\models\{P\}\,c\,\{Q\}`, when
 
-*Example 11.2.* Substitute $`x+1` for $`x` in $`x+x`. The result is $`(x+1)+(x+1)`. If $`\sigma(x)=2`, it evaluates to 6. Now evaluate the original $`x+x` in the updated state $`\sigma[x\mapsto3]`. The result is again 6. The value 3 stored at $`x` is $`\mathrm{eval}(x+1,\sigma)`, computed in the original state.
+$$`\forall\sigma,\sigma',\ \bigl(P(\sigma)\land\sigma\vdash c\Downarrow\sigma'\bigr)\Rightarrow Q(\sigma').`
 
-*Lemma 11.3 (Substitution lemma).* For all expressions $`a,e`, every name $`x` and every state $`\sigma`,
+In examples we write an assertion as a formula over names, where each name $`x` stands for the integer $`\sigma(x)`. For example, $`2a=i(i+1)` is the assertion that holds at $`\sigma` exactly when $`2\sigma(a)=\sigma(i)\bigl(\sigma(i)+1\bigr)`. An assertion is a mathematical statement about integers, so it may multiply. This does not add multiplication to the expressions of A.1. Programs still use only the four constructors of A.1, and $`\mathrm{eval}` is never applied to an assertion.
 
-$$`\mathrm{eval}(a[e/x],\sigma)=\mathrm{eval}\bigl(a,\,\sigma[x\mapsto\mathrm{eval}(e,\sigma)]\bigr).`
+A guard and an assertion are different objects. A guard $`b` is syntax whose value $`B(b,\sigma)` is a Boolean. An assertion is a proposition about $`\sigma`. To use a guard in an assertion we compare its value with a Boolean constant. For a guard $`b` and assertions $`P,R`, define the *guard assertions* $`\mathrm{T}_b,\mathrm{F}_b` and the conjunction $`P\wedge R` by
 
-*Proof.* Fix $`e`, $`x` and $`\sigma`, and put $`\sigma''=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. We prove by structural induction on $`a` the induction property
+$$`\mathrm{T}_b(\sigma)\coloneqq\bigl(B(b,\sigma)=\mathsf{true}\bigr),\qquad\mathrm{F}_b(\sigma)\coloneqq\bigl(B(b,\sigma)=\mathsf{false}\bigr),\qquad(P\wedge R)(\sigma)\coloneqq P(\sigma)\land R(\sigma).`
 
-$$`L(a)\quad\coloneqq\quad\mathrm{eval}(a[e/x],\sigma)=\mathrm{eval}(a,\sigma'').`
+This conjunction combines assertions. It is not the guard constructor $`b_1\land b_2` of A.4. Each state satisfies exactly one of $`\mathrm{T}_b` and $`\mathrm{F}_b`, because $`B(b,\sigma)` is one of the two Boolean values. In the example, $`\mathrm{T}_{i<n}(\sigma)` holds when $`\sigma(i)<\sigma(n)`, and $`\mathrm{F}_{i<n}(\sigma)` holds when $`\sigma(n)\le\sigma(i)`.
 
-*Literal.* Here $`n[e/x]=n`, and both sides equal $`n`.
+*Definition 11.1 (Loop invariant).* Suppose an assertion holds at the loop test and the guard is true. If the body finishes, the assertion must hold again at the next test. An assertion $`P` with this property is a *loop invariant* of $`\mathsf{while}\ b\ \mathsf{do}\ c` when $`\models\{P\wedge\mathrm{T}_b\}\,c\,\{P\}`, that is,
 
-*Variable, same name.* Let $`a=x`. We must show $`\mathrm{eval}(x[e/x],\sigma)=\mathrm{eval}(x,\sigma'')`.
+$$`\forall\sigma,\sigma',\ \bigl(P(\sigma)\land B(b,\sigma)=\mathsf{true}\land\sigma\vdash c\Downarrow\sigma'\bigr)\Rightarrow P(\sigma').`
 
-1. By Definition 11.1, $`x[e/x]=e`. So the left side is $`\mathrm{eval}(e,\sigma)`.
-2. By A.3, the right side is $`\sigma''(x)`.
-3. By A.2, the update stores $`\mathrm{eval}(e,\sigma)` at $`x`, so $`\sigma''(x)=\mathrm{eval}(e,\sigma)`. The two sides agree.
+To find an invariant for the summation program, look at the loop test. Initially $`i=a=0`. When the index goes from $`j` to $`j+1`, the body adds $`j+1` to the accumulator. Thus $`a` tracks the sum $`S(i)=1+\cdots+i`, with $`S(0)=0`. The sum formula $`2S(i)=i(i+1)` gives the equation we want to preserve. We also need a bound on the index to recover $`i=n` when the loop exits. Take
 
-*Variable, other name.* Let $`a=y` with $`y\neq x`. Then $`y[e/x]=y`, so the left side is $`\sigma(y)`. The right side is $`\sigma''(y)`, which equals $`\sigma(y)` because the update changes only $`x`.
+$$`J\coloneqq\bigl(0\le i\le n\ \land\ 2a=i(i+1)\bigr),\qquad P_{\mathrm{sum}}\coloneqq(0\le n),\qquad Q_{\mathrm{sum}}\coloneqq\bigl(2a=n(n+1)\bigr).`
 
-*Addition.* Let $`a=a_1+a_2`. The induction hypotheses are
+Three facts about $`J` lead from $`P_{\mathrm{sum}}` to $`Q_{\mathrm{sum}}`.
 
-$$`\begin{aligned}
-L(a_1)&:\quad\mathrm{eval}(a_1[e/x],\sigma)=\mathrm{eval}(a_1,\sigma''),\\
-L(a_2)&:\quad\mathrm{eval}(a_2[e/x],\sigma)=\mathrm{eval}(a_2,\sigma'').
-\end{aligned}`
+*Preservation: $`J` is a loop invariant of $`W`.* Assume $`J(\sigma)`, $`B(i<n,\sigma)=\mathsf{true}` and $`\sigma\vdash c\Downarrow\sigma'`. Put $`j=\sigma(i)`. [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3) splits the execution of $`c` at a state $`\sigma_1`, and [Session 3, Lemma 3.1](chapter-03/index.html#ch03-s2) computes both assignments: $`\sigma_1=\sigma[i\mapsto j+1]` and $`\sigma'=\sigma_1[a\mapsto\sigma(a)+j+1]`. So $`\sigma'(i)=j+1`, $`\sigma'(a)=\sigma(a)+j+1` and $`\sigma'(n)=\sigma(n)`. The guard gives $`j<\sigma(n)`. No integer lies strictly between $`j` and $`j+1`, so $`j+1\le\sigma(n)`, and $`0\le j` gives $`0\le j+1`. The second assignment reads the new index $`j+1`. With $`2\sigma(a)=j(j+1)` from $`J(\sigma)`,
 
-Definition 11.1, then A.3, then the two hypotheses, then A.3 again give
+$$`2\bigl(\sigma(a)+j+1\bigr)=j(j+1)+2(j+1)=(j+1)(j+2).`
 
-$$`\mathrm{eval}(a[e/x],\sigma)=\mathrm{eval}(a_1[e/x],\sigma)+\mathrm{eval}(a_2[e/x],\sigma)=\mathrm{eval}(a_1,\sigma'')+\mathrm{eval}(a_2,\sigma'')=\mathrm{eval}(a,\sigma'').`
+Hence $`J(\sigma')`.
 
-*Subtraction.* The same chain with subtraction in place of addition proves $`L(a_1-a_2)` from $`L(a_1)` and $`L(a_2)`. $`\square`
+*Entry.* If $`P_{\mathrm{sum}}(\sigma)`, then $`J` holds at $`\sigma[i\mapsto0][a\mapsto0]`. The bounds read $`0\le0\le\sigma(n)` and the equation reads $`2\cdot0=0\cdot1`.
 
-Only the variable case uses the update. The state $`\sigma` stays fixed in the induction because every recursive call in A.3 uses the same state.
+*Exit.* If $`J(\sigma)` and $`\mathrm{F}_{i<n}(\sigma)`, then $`\sigma(n)\le\sigma(i)` from the guard and $`\sigma(i)\le\sigma(n)` from $`J`. So $`\sigma(i)=\sigma(n)`, and the equation of $`J` becomes $`2\sigma(a)=\sigma(n)\bigl(\sigma(n)+1\bigr)`, which is $`Q_{\mathrm{sum}}(\sigma)`. Only one of the two inequalities comes from the guard.
 
-# Assertions and triples
+Informally, a terminating run reaches the loop test finitely often. Entry gives $`J` at the first test, preservation carries $`J` from each test to the next, and exit gives $`Q_{\mathrm{sum}}` at the last test. §11.2 states this argument as a rule. §11.3 replaces "each test" by an induction on the execution derivation of the loop.
+
+# The Hoare proof system
 %%%
 tag := "ch11-s2"
 %%%
 
-Let $`x,y` be distinct names. Should every final state of `x := x + 1` satisfy $`x\le y` when the initial state does? Start in a state with $`x=y=0`. The assignment rule gives the final state with $`x=1` and $`y=0`, where $`x\le y` fails. Now require $`x<y` at the start instead, and take an initial state $`\sigma` with $`\sigma(x)<\sigma(y)`. By [Session 3, Lemma 3.1](chapter-03/index.html#ch03-s2), the final state $`\sigma'` satisfies $`\sigma'(x)=\sigma(x)+1` and $`\sigma'(y)=\sigma(y)`. Over the integers $`\sigma(x)<\sigma(y)` implies $`\sigma(x)+1\le\sigma(y)`. So every final state satisfies $`x\le y`.
+Validity is a statement about executions. A proof system derives triples by rules that mention no execution. For an assertion $`Q`, a name $`x` and an expression $`e`, recall the substituted assertion $`Q[e/x]` of [Session 10, Definition 10.5](chapter-10/index.html#ch10-s3):
 
-*Definition 11.4 (Assertions and triples).* An *assertion* is a statement $`P(\sigma)` about a state $`\sigma` that is either true or false for each $`\sigma\in\Sigma`. Two assertions are equal when they hold at the same states. An assertion is mathematics, not program syntax. It may use multiplication, quantifiers over integers and fixed integers. Place the assertion about the starting state (the *precondition* $`P`) before the command $`c` and the assertion required of a terminating run (the *postcondition* $`Q`) after it. The resulting notation $`\{P\}\,c\,\{Q\}` is a *Hoare triple*. The triple is *valid*, written $`\models\{P\}\,c\,\{Q\}`, when
+$$`Q[e/x](\sigma)\Longleftrightarrow Q\bigl(\sigma[x\mapsto\mathrm{eval}(e,\sigma)]\bigr).`
 
-$$`\forall\sigma,\sigma'\in\Sigma,\quad\bigl(P(\sigma)\land\sigma\vdash c\Downarrow\sigma'\bigr)\Longrightarrow Q(\sigma').`
+By Lemma 3.1 it holds at $`\sigma` exactly when $`Q` holds after $`x:=e` runs from $`\sigma`. For example, by Session 10, Lemma 10.6, $`\bigl(2a=i(i+1)\bigr)[(a+i)/a]` is the assertion $`2(a+i)=i(i+1)`. Repeated substitutions are read from left to right: $`J[(a+i)/a][(i+1)/i]` is $`\bigl(J[(a+i)/a]\bigr)[(i+1)/i]`.
 
-This notion of validity is called *partial correctness*. It constrains only the terminating executions.
+*Definition 11.2 (Hoare proof system).* Write $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}`, and call the triple *derivable*, when it has a finite derivation by the six rules below. The letters $`P,P_1,Q,Q_1,R` range over assertions. To keep these rules apart from the execution rules of A.5, we call them the Hoare skip, Hoare assignment, Hoare sequence and Hoare conditional rules, the while rule and the consequence rule.
 
-Most assertions in this book read the state only through expressions. Let $`a_1,\ldots,a_j` be expressions and let $`\varphi` be a statement about $`j` integers $`n_1,\ldots,n_j` that mentions no names. The assertion *written* $`\varphi(a_1,\ldots,a_j)` holds at $`\sigma` when $`\varphi(\mathrm{eval}(a_1,\sigma),\ldots,\mathrm{eval}(a_j,\sigma))` is true. Thus a name $`x` in a concrete assertion stands for its value $`\sigma(x)`. For example, $`x\le y` is written $`\varphi(x,y)` with $`\varphi(n_1,n_2)\coloneqq(n_1\le n_2)`.
+$$`\frac{}{\vdash_{\mathrm H}\{P\}\ \mathsf{skip}\ \{P\}}\qquad
+\frac{}{\vdash_{\mathrm H}\{Q[e/x]\}\ x:=e\ \{Q\}}`
 
-In *axiomatic semantics* we describe a command by the assertions that rules allow us to prove about it. Hoare logic uses triples for this purpose. Definition 11.4 tells us how to test a triple against executions. [Section 12.2](chapter-12/index.html#ch12-s2) will give rules for deriving triples, and §12.3 will prove the rules sound.
+$$`\frac{\vdash_{\mathrm H}\{P\}\ c_1\ \{R\}\qquad\vdash_{\mathrm H}\{R\}\ c_2\ \{Q\}}{\vdash_{\mathrm H}\{P\}\ (c_1;c_2)\ \{Q\}}`
 
-Take $`c=(x:=x+1)`. Let $`\sigma(x)=3` and write $`\sigma'=\sigma[x\mapsto4]`. The four readings below use the same command.
+$$`\frac{\vdash_{\mathrm H}\{P\wedge\mathrm{T}_b\}\ c_1\ \{Q\}\qquad\vdash_{\mathrm H}\{P\wedge\mathrm{F}_b\}\ c_2\ \{Q\}}{\vdash_{\mathrm H}\{P\}\ \mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\ \{Q\}}`
 
-* *Big-step execution.* $`\sigma\vdash c\Downarrow\sigma'`. The assignment rule gives the whole final state.
-* *Small-step execution.* $`\langle c,\sigma\rangle\to\langle\mathsf{skip},\sigma'\rangle`. Assignment takes one command step because the rule uses the evaluation function on the right-hand side to compute the new state directly.
-* *Denotation.* For every state $`\rho`, $`f_c(\rho)=\rho[x\mapsto\rho(x)+1]`, viewed as an element of $`\Sigma_\bot`. Applying this function to $`\sigma` gives $`\sigma'`.
-* *Hoare specification.* $`\models\{x=3\}\,c\,\{x=4\}`. For every initial state satisfying the precondition, every terminating execution ends with 4 at $`x`. The assignment also preserves $`y` for $`y\ne x`, but that fact cannot be read from this postcondition.
+$$`\frac{\vdash_{\mathrm H}\{P\wedge\mathrm{T}_b\}\ c\ \{P\}}{\vdash_{\mathrm H}\{P\}\ \mathsf{while}\ b\ \mathsf{do}\ c\ \{P\wedge\mathrm{F}_b\}}`
 
-An invalid triple has a witness: states $`\sigma,\sigma'` with $`P(\sigma)`, $`\sigma\vdash c\Downarrow\sigma'` and not $`Q(\sigma')`. The two states in the opening example of this section are such a witness. Partial correctness asks nothing of a state from which no execution terminates. Let $`W=\mathsf{while\ true\ do\ skip}`. By [Session 2, §2.4](chapter-02/index.html#ch02-s4), no state has a terminating execution of $`W`. Hence $`\models\{P\}\,W\,\{Q\}` for all assertions $`P,Q`, even when $`Q` holds at no state. Session 13 adds termination to the specification.
+$$`\frac{\forall\sigma,\ P(\sigma)\Rightarrow P_1(\sigma)\qquad\vdash_{\mathrm H}\{P_1\}\ c\ \{Q_1\}\qquad\forall\sigma',\ Q_1(\sigma')\Rightarrow Q(\sigma')}{\vdash_{\mathrm H}\{P\}\ c\ \{Q\}}`
 
-# Validity of assignment triples
+The Hoare assignment rule is the rule justified in Session 10. In the conditional and while rules the guard enters only through $`\mathrm{T}_b` and $`\mathrm{F}_b`. The consequence rule is the only rule with premises that are not triples. Its two implications are mathematical facts about all states and have no derivation in this system. The while rule always yields the postcondition $`P\wedge\mathrm{F}_b`. The consequence rule then replaces it by a weaker postcondition.
+
+*A derivation for the summation program.* Write $`b` for $`i<n`. Each line follows from earlier lines by the rule named at its end.
+
+1. $`\vdash_{\mathrm H}\{J[(a+i)/a]\}\ a:=a+i\ \{J\}`. Hoare assignment rule.
+2. $`\vdash_{\mathrm H}\{J[(a+i)/a][(i+1)/i]\}\ i:=i+1\ \{J[(a+i)/a]\}`. Hoare assignment rule.
+3. $`\vdash_{\mathrm H}\{J[(a+i)/a][(i+1)/i]\}\ c\ \{J\}`. Hoare sequence rule on lines 2 and 1.
+4. $`\vdash_{\mathrm H}\{J\wedge\mathrm{T}_b\}\ c\ \{J\}`. Consequence rule on line 3. Its first implication is $`\forall\sigma,\ (J\wedge\mathrm{T}_b)(\sigma)\Rightarrow J[(a+i)/a][(i+1)/i](\sigma)`. The right side unfolds to $`0\le\sigma(i)+1\le\sigma(n)` and $`2\bigl(\sigma(a)+\sigma(i)+1\bigr)=\bigl(\sigma(i)+1\bigr)\bigl(\sigma(i)+2\bigr)`, which is the preservation calculation of §11.1. The second implication is $`\forall\sigma',\ J(\sigma')\Rightarrow J(\sigma')`.
+5. $`\vdash_{\mathrm H}\{J\}\ W\ \{J\wedge\mathrm{F}_b\}`. While rule on line 4.
+6. $`\vdash_{\mathrm H}\{J\}\ W\ \{Q_{\mathrm{sum}}\}`. Consequence rule on line 5, with $`\forall\sigma,\ J(\sigma)\Rightarrow J(\sigma)` and the exit implication of §11.1.
+7. $`\vdash_{\mathrm H}\{J[0/a]\}\ a:=0\ \{J\}`. Hoare assignment rule.
+8. $`\vdash_{\mathrm H}\{J[0/a]\}\ (a:=0;W)\ \{Q_{\mathrm{sum}}\}`. Hoare sequence rule on lines 7 and 6.
+9. $`\vdash_{\mathrm H}\{J[0/a][0/i]\}\ i:=0\ \{J[0/a]\}`. Hoare assignment rule.
+10. $`\vdash_{\mathrm H}\{J[0/a][0/i]\}\ i:=0;(a:=0;W)\ \{Q_{\mathrm{sum}}\}`. Hoare sequence rule on lines 9 and 8.
+11. $`\vdash_{\mathrm H}\{P_{\mathrm{sum}}\}\ i:=0;(a:=0;W)\ \{Q_{\mathrm{sum}}\}`. Consequence rule on line 10. Its first implication is the entry fact of §11.1, since $`J[0/a][0/i](\sigma)` is $`J\bigl(\sigma[i\mapsto0][a\mapsto0]\bigr)`. Its second implication is $`\forall\sigma',\ Q_{\mathrm{sum}}(\sigma')\Rightarrow Q_{\mathrm{sum}}(\sigma')`.
+
+Apart from the trivial implications $`J\Rightarrow J` and $`Q_{\mathrm{sum}}\Rightarrow Q_{\mathrm{sum}}`, the implications used in lines 4, 6 and 11 are exactly the three facts of §11.1. States occur only inside those implications. Nothing yet connects line 11 to executions of the program.
+
+# Soundness of the proof system
 %%%
 tag := "ch11-s3"
 %%%
 
-Return to the opening question. Let $`Q` be $`x=8`. By Lemma 3.1 the final state of `x := x + 3` from $`\sigma` is $`\sigma'=\sigma[x\mapsto\sigma(x)+3]`. So $`Q(\sigma')` holds exactly when $`\sigma(x)+3=8`. The acceptable initial states are those at which $`Q` holds after the update.
+Line 11 of §11.2 should mean the following. From every state with $`\sigma(n)\ge0`, every terminating execution of the summation program ends in a state $`\sigma'` with $`2\sigma'(a)=\sigma'(n)\bigl(\sigma'(n)+1\bigr)`. That is the validity of the triple. The theorem below gives validity for every derivation at once.
 
-*Definition 11.5 (Substituted assertion).* For an assertion $`Q`, a name $`x` and an expression $`e`, the assertion $`Q[e/x]` is defined by
+*Theorem 11.3 (Soundness).* For all assertions $`P,Q` and every command $`c`, if $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}` then $`\models\{P\}\,c\,\{Q\}`.
 
-$$`Q[e/x](\sigma)\quad\Longleftrightarrow\quad Q\bigl(\sigma[x\mapsto\mathrm{eval}(e,\sigma)]\bigr)\qquad\text{for every }\sigma\in\Sigma.`
+We prove $`V(H)` for every derivation $`H` by induction on $`H`, as in [Session 1, §1.4](chapter-01/index.html#ch01-s5). For $`H` with conclusion $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}` the induction property is
 
-Definition 11.5 uses the state update, not text. For an assertion written with expressions, text suffices. Take distinct $`x,y`, the postcondition $`y\ge0\land x\ge4` and the command `x := y + 1`. The postcondition is written with $`a_1=y` and $`a_2=x`. Substitution gives $`a_1[(y+1)/x]=y` and $`a_2[(y+1)/x]=y+1`, hence the candidate $`y\ge0\land y+1\ge4`. Check it against Definition 11.5. The updated state $`\sigma''=\sigma[x\mapsto\sigma(y)+1]` has $`\sigma''(y)=\sigma(y)` and $`\sigma''(x)=\sigma(y)+1`, so the postcondition at $`\sigma''` is the candidate at $`\sigma`.
+$$`V(H)\coloneqq\forall\sigma,\sigma',\ \bigl(P(\sigma)\land\sigma\vdash c\Downarrow\sigma'\bigr)\Rightarrow Q(\sigma').`
 
-*Lemma 11.6 (Substitution in an assertion).* Let $`Q` be written $`\varphi(a_1,\ldots,a_j)`. For every name $`x` and expression $`e`,
+Read $`P,c,Q` from the conclusion of $`H`. Each premise derivation $`H_1` or $`H_2` that concludes a triple has the induction hypothesis $`V(H_1)` or $`V(H_2)`. We write the hypotheses with bound states $`\sigma'',\sigma'''`. Except in the while case, fix $`\sigma,\sigma'` with $`P(\sigma)` and $`\sigma\vdash c\Downarrow\sigma'`. We must show $`Q(\sigma')`.
 
-$$`Q[e/x]=\varphi\bigl(a_1[e/x],\ldots,a_j[e/x]\bigr).`
+*Hoare skip rule.* Then $`c=\mathsf{skip}` and $`Q=P`. Inversion of $`\sigma\vdash\mathsf{skip}\Downarrow\sigma'` gives $`\sigma'=\sigma`, so $`Q(\sigma')` is $`P(\sigma)`.
 
-*Proof.* Fix $`\sigma` and put $`\sigma''=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. By Definitions 11.5 and 11.4, $`Q[e/x](\sigma)` holds exactly when $`\varphi(\mathrm{eval}(a_1,\sigma''),\ldots,\mathrm{eval}(a_j,\sigma''))` is true. For each $`i`, Lemma 11.3 with $`a=a_i` gives $`\mathrm{eval}(a_i,\sigma'')=\mathrm{eval}(a_i[e/x],\sigma)`. Replacing each argument gives $`\varphi(\mathrm{eval}(a_1[e/x],\sigma),\ldots,\mathrm{eval}(a_j[e/x],\sigma))`, which is the right side at $`\sigma`. $`\square`
+*Hoare assignment rule.* Then $`c` is $`x:=e` and $`P=Q[e/x]`. This is [Session 10, Theorem 10.7](chapter-10/index.html#ch10-s3): Lemma 3.1 gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`, and by the definition of $`Q[e/x]`, $`P(\sigma)` is $`Q(\sigma')`.
 
-The same assertion can be written in more than one way. For example, $`x\le y` is also written with the single expression $`x-y` and the statement $`n_1\le0`. Lemma 11.6 gives the same $`Q[e/x]` for every way of writing $`Q`, because Definition 11.5 does not depend on the writing. The lemma also recovers §11.2: $`(x\le y)[(x+1)/x]` is $`x+1\le y`, which over the integers says $`x<y`.
+*Hoare sequence rule.* Then $`c=(c_1;c_2)`, and the premises are $`H_1:\ \vdash_{\mathrm H}\{P\}\,c_1\,\{R\}` and $`H_2:\ \vdash_{\mathrm H}\{R\}\,c_2\,\{Q\}` for some assertion $`R`. The hypotheses are
 
-Substitution runs against the direction of execution. For the postcondition $`x=y+1` and the command `y := x`, Lemma 11.6 gives $`x=x+1`, which holds at no state. Indeed, after `y := x` the two names hold equal values.
+$$`\begin{aligned}
+V(H_1)&:\quad\forall\sigma'',\sigma''',\ \bigl(P(\sigma'')\land\sigma''\vdash c_1\Downarrow\sigma'''\bigr)\Rightarrow R(\sigma'''),\\
+V(H_2)&:\quad\forall\sigma'',\sigma''',\ \bigl(R(\sigma'')\land\sigma''\vdash c_2\Downarrow\sigma'''\bigr)\Rightarrow Q(\sigma''').
+\end{aligned}`
 
-Session 12 introduces a proof system whose rules derive triples without mentioning executions, and proves every derived triple valid. Its rule for assignment has no premises and concludes $`\{Q[e/x]\}\,x:=e\,\{Q\}`. Theorem 11.7 below is the assignment case of that proof.
+As in [Session 10, Proposition 10.9(a)](chapter-10/index.html#ch10-s4), Proposition 2.2 gives a state $`\sigma_1` with $`\sigma\vdash c_1\Downarrow\sigma_1` and $`\sigma_1\vdash c_2\Downarrow\sigma'`. $`V(H_1)` with $`\sigma''=\sigma,\sigma'''=\sigma_1` gives $`R(\sigma_1)`. $`V(H_2)` with $`\sigma''=\sigma_1,\sigma'''=\sigma'` gives $`Q(\sigma')`.
 
-*Theorem 11.7 (Validity of assignment triples).* For every assertion $`Q`, name $`x` and expression $`e`,
+*Hoare conditional rule.* Then $`c=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`, and the premises are $`H_1:\ \vdash_{\mathrm H}\{P\wedge\mathrm{T}_b\}\,c_1\,\{Q\}` and $`H_2:\ \vdash_{\mathrm H}\{P\wedge\mathrm{F}_b\}\,c_2\,\{Q\}`. The hypotheses are
 
-$$`\models\{Q[e/x]\}\,x:=e\,\{Q\}.`
+$$`\begin{aligned}
+V(H_1)&:\quad\forall\sigma'',\sigma''',\ \bigl(P(\sigma'')\land B(b,\sigma'')=\mathsf{true}\land\sigma''\vdash c_1\Downarrow\sigma'''\bigr)\Rightarrow Q(\sigma'''),\\
+V(H_2)&:\quad\forall\sigma'',\sigma''',\ \bigl(P(\sigma'')\land B(b,\sigma'')=\mathsf{false}\land\sigma''\vdash c_2\Downarrow\sigma'''\bigr)\Rightarrow Q(\sigma''').
+\end{aligned}`
 
-If $`Q` is written $`\varphi(a_1,\ldots,a_j)`, then $`\models\{\varphi(a_1[e/x],\ldots,a_j[e/x])\}\,x:=e\,\{\varphi(a_1,\ldots,a_j)\}`.
+The single conditional rule of A.5 is the only rule that concludes this execution. Inversion gives $`\sigma\vdash k\Downarrow\sigma'`, where $`k` is the branch selected by $`B(b,\sigma)`. If $`B(b,\sigma)=\mathsf{true}`, then $`k=c_1` and $`V(H_1)` with $`\sigma''=\sigma,\sigma'''=\sigma'` gives $`Q(\sigma')`. Otherwise $`B(b,\sigma)=\mathsf{false}`, $`k=c_2`, and $`V(H_2)` gives $`Q(\sigma')`.
 
-*Proof.* We must show: for all states $`\sigma,\sigma'`, if $`Q[e/x](\sigma)` and $`\sigma\vdash x:=e\Downarrow\sigma'`, then $`Q(\sigma')`.
+*Consequence rule.* This is the argument of [Session 10, Proposition 10.9(b)](chapter-10/index.html#ch10-s4). The premises are $`\forall\sigma'',\ P(\sigma'')\Rightarrow P_1(\sigma'')`, a derivation $`H_1:\ \vdash_{\mathrm H}\{P_1\}\,c\,\{Q_1\}` and $`\forall\sigma''',\ Q_1(\sigma''')\Rightarrow Q(\sigma''')`. Only $`H_1` has a hypothesis: $`V(H_1):\ \forall\sigma'',\sigma''',\ (P_1(\sigma'')\land\sigma''\vdash c\Downarrow\sigma''')\Rightarrow Q_1(\sigma''')`. The first implication gives $`P_1(\sigma)`. $`V(H_1)` with $`\sigma''=\sigma,\sigma'''=\sigma'` gives $`Q_1(\sigma')`. The second implication gives $`Q(\sigma')`.
 
-1. Fix $`\sigma` and $`\sigma'`. Assume $`Q[e/x](\sigma)` and a derivation $`D` of $`\sigma\vdash x:=e\Downarrow\sigma'`.
-2. Suppose $`D` ends with some rule of A.5. Only the assignment rule has an assignment in its conclusion, so $`D` ends with it. [Session 3, Lemma 3.1](chapter-03/index.html#ch03-s2) gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`.
-3. By Definition 11.5, the assumption $`Q[e/x](\sigma)` states $`Q(\sigma[x\mapsto\mathrm{eval}(e,\sigma)])`. By step 2 this is $`Q(\sigma')`.
+*While rule.* Write $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1`. We write $`c_1` for the body because $`c` names the whole command. Suppose $`H` ends with the while rule. Then $`c=W`, $`Q=P\wedge\mathrm{F}_b`, and the premise is $`H_1:\ \vdash_{\mathrm H}\{P\wedge\mathrm{T}_b\}\,c_1\,\{P\}`. Its hypothesis is
 
-For the second statement, Lemma 11.6 identifies the precondition $`\varphi(a_1[e/x],\ldots,a_j[e/x])` with $`Q[e/x]`. The first statement applies. $`\square`
+$$`V(H_1):\quad\forall\sigma'',\sigma''',\ \bigl(P(\sigma'')\land B(b,\sigma'')=\mathsf{true}\land\sigma''\vdash c_1\Downarrow\sigma'''\bigr)\Rightarrow P(\sigma''').`
 
-*Assignment with an expression postcondition.* Prove the second statement with Lemma 11.6 unfolded. We must show: for all states $`\sigma,\sigma'`, if $`\varphi(\mathrm{eval}(a_1[e/x],\sigma),\ldots,\mathrm{eval}(a_j[e/x],\sigma))` and $`\sigma\vdash x:=e\Downarrow\sigma'`, then $`\varphi(\mathrm{eval}(a_1,\sigma'),\ldots,\mathrm{eval}(a_j,\sigma'))`.
+By Definition 11.1, $`V(H_1)` says that $`P` is a loop invariant of $`W`. We must show
 
-1. Fix $`\sigma` and $`\sigma'`. Assume the precondition at $`\sigma` and a derivation $`D` of $`\sigma\vdash x:=e\Downarrow\sigma'`.
-2. Suppose $`D` ends with the assignment rule, the only rule whose conclusion is an assignment. Lemma 3.1 gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`.
-3. For each $`i`, apply Lemma 11.3 with $`a=a_i`. It gives $`\mathrm{eval}(a_i[e/x],\sigma)=\mathrm{eval}(a_i,\sigma[x\mapsto\mathrm{eval}(e,\sigma)])`. By step 2 the right side is $`\mathrm{eval}(a_i,\sigma')`.
-4. In the assumed precondition, replace each argument $`\mathrm{eval}(a_i[e/x],\sigma)` by $`\mathrm{eval}(a_i,\sigma')`, using step 3. The result is $`\varphi(\mathrm{eval}(a_1,\sigma'),\ldots,\mathrm{eval}(a_j,\sigma'))`, the postcondition at $`\sigma'`. $`\square`
+$$`V(H):\quad\forall\sigma,\sigma',\ \bigl(P(\sigma)\land\sigma\vdash W\Downarrow\sigma'\bigr)\Rightarrow\bigl(P(\sigma')\land B(b,\sigma')=\mathsf{false}\bigr).`
 
-Step 3 is the only step that uses the syntax of expressions. It is applied once to each expression and never to $`\varphi`.
+The induction on $`H` gives no hypothesis about $`W` itself. After one execution of the body, the rest of the run is again an execution of $`W`. We therefore prove a claim about execution derivations, by induction on their height as in [Session 3, §3.1](chapter-03/index.html#ch03-s1). For a derivation $`D:\sigma\vdash W\Downarrow\sigma'`, with $`\sigma,\sigma'` read from its conclusion, the induction property is
 
-With the postcondition $`x=8`, Lemma 11.6 gives the precondition $`8=8` for `x := 8` and $`7=8` for `x := 7`. The first holds at every state. The second holds at none. The next proposition shows that, for `x := 7` and this postcondition, no precondition that holds at some state gives a valid triple.
+$$`L(D)\coloneqq P(\sigma)\Rightarrow\bigl(P(\sigma')\land B(b,\sigma')=\mathsf{false}\bigr).`
 
-*Proposition 11.8 (Preconditions of an assignment).* For all assertions $`P,Q`, every name $`x` and expression $`e`,
+We prove $`L(D)` for every derivation $`D` of an execution of $`W`, assuming $`L` for every such derivation of smaller height. $`D` fixes both states, so unlike Session 3 the property has no inner quantifier. Only the loop exit rule and the loop iteration rule of A.5 conclude an execution of $`W`.
 
-$$`\models\{P\}\,x:=e\,\{Q\}\quad\Longleftrightarrow\quad\forall\sigma\in\Sigma,\ P(\sigma)\Rightarrow Q[e/x](\sigma).`
+*Loop exit.* Suppose $`D` ends with the loop exit rule. Then $`B(b,\sigma)=\mathsf{false}` and $`\sigma'=\sigma`. Assume $`P(\sigma)`. Then $`P(\sigma')` because $`\sigma'=\sigma`, and $`B(b,\sigma')=B(b,\sigma)=\mathsf{false}`.
 
-*Proof.* (⇐) Fix $`\sigma,\sigma'` with $`P(\sigma)` and $`\sigma\vdash x:=e\Downarrow\sigma'`. The assumption gives $`Q[e/x](\sigma)`. Theorem 11.7 applied to $`\sigma`, $`\sigma'` and this execution gives $`Q(\sigma')`. (⇒) Fix $`\sigma` with $`P(\sigma)`. The assignment rule of A.5 derives $`\sigma\vdash x:=e\Downarrow\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. Validity gives $`Q(\sigma[x\mapsto\mathrm{eval}(e,\sigma)])`, which is $`Q[e/x](\sigma)`. $`\square`
+*Loop iteration.* Suppose $`D` ends with the loop iteration rule. Its side condition is $`B(b,\sigma)=\mathsf{true}`, and its premises are $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash W\Downarrow\sigma'` for some state $`\sigma_1`. The premise $`D_2` again executes $`W` and has smaller height than $`D`. Its induction hypothesis is
 
-The direction (⇒) needs an execution to exist, and every assignment terminates. So $`Q[e/x]` follows from every precondition that makes the triple valid.
+$$`L(D_2):\quad P(\sigma_1)\Rightarrow\bigl(P(\sigma')\land B(b,\sigma')=\mathsf{false}\bigr).`
 
-# Sequences of assignments
-%%%
-tag := "ch11-s4"
-%%%
+We must show $`L(D):\ P(\sigma)\Rightarrow\bigl(P(\sigma')\land B(b,\sigma')=\mathsf{false}\bigr)`.
 
-Let $`x,y` be distinct. Take the postcondition $`x+y=5` and the command `x := y; y := 1`. Theorem 11.7 for the second assignment gives $`\models\{x+1=5\}\,y:=1\,\{x+y=5\}`, since $`(x+y)[1/y]=x+1`. Theorem 11.7 for the first assignment, with postcondition $`x+1=5`, gives $`\models\{y+1=5\}\,x:=y\,\{x+1=5\}`. The next proposition joins the two triples. Check one state: from $`x=9`, $`y=4` the precondition $`y+1=5` holds, and the program ends with $`x=4`, $`y=1` and $`x+y=5`.
+1. Assume $`P(\sigma)`.
+2. The side condition of $`D` gives $`B(b,\sigma)=\mathsf{true}`.
+3. Apply $`V(H_1)` with $`\sigma''=\sigma` and $`\sigma'''=\sigma_1` to step 1, step 2 and $`D_1`. This gives $`P(\sigma_1)`.
+4. Apply $`L(D_2)` to step 3. This gives $`P(\sigma')` and $`B(b,\sigma')=\mathsf{false}`.
 
-*Proposition 11.9 (Sequence and consequence).* For all assertions and commands,
+Step 3 uses the Hoare hypothesis $`V(H_1)` for the body premise $`D_1`, which does not execute $`W`. Step 4 uses the execution hypothesis $`L(D_2)` for the rest of the loop. In Session 3 the body premise also had an execution hypothesis. Here none is needed, because $`V(H_1)` already covers every execution of $`c_1`.
 
-* (a) if $`\models\{P\}\,c\,\{Q\}` and $`\models\{Q\}\,d\,\{R\}`, then $`\models\{P\}\,c;d\,\{R\}`;
-* (b) if $`P'(\sigma)\Rightarrow P(\sigma)` for every $`\sigma`, $`\models\{P\}\,c\,\{Q\}`, and $`Q(\sigma)\Rightarrow Q'(\sigma)` for every $`\sigma`, then $`\models\{P'\}\,c\,\{Q'\}`.
+This proves $`L(D)` for every derivation of an execution of $`W`. To prove $`V(H)`, fix $`\sigma,\sigma'` with $`P(\sigma)` and a derivation $`D:\sigma\vdash W\Downarrow\sigma'`. Then $`L(D)` gives $`P(\sigma')` and $`B(b,\sigma')=\mathsf{false}`, which is $`(P\wedge\mathrm{F}_b)(\sigma')`.
 
-*Proof.* (a) Fix $`\sigma,\sigma'` with $`P(\sigma)` and $`\sigma\vdash c;d\Downarrow\sigma'`. [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3) gives a state $`\sigma_1` with $`\sigma\vdash c\Downarrow\sigma_1` and $`\sigma_1\vdash d\Downarrow\sigma'`. The first triple gives $`Q(\sigma_1)`. The second triple, applied to $`\sigma_1` and $`\sigma'`, gives $`R(\sigma')`. (b) Fix $`\sigma,\sigma'` with $`P'(\sigma)` and $`\sigma\vdash c\Downarrow\sigma'`. The first implication gives $`P(\sigma)`, the triple gives $`Q(\sigma')`, and the second implication gives $`Q'(\sigma')`. $`\square`
+Every rule of Definition 11.2 preserves $`V`, so $`V(H)` holds for every derivation $`H`. $`\square`
 
-The example processed the later assignment first. States are updated in program order. A postcondition is carried back in the opposite order. Doing the two replacements in program order would first replace $`x` by $`y`, giving $`y+y=5`, and then $`y` by 1, giving $`1+1=5`, which holds at no state. That order loses the old value of $`y` read by the first assignment.
+Applied to line 11 of §11.2, the theorem covers the run with $`n=3` from the opening. That run ends with $`i=3` and $`a=6`, and indeed $`2\cdot6=3\cdot4`.
 
-For any sequence of assignments, repeated substitution from the end computes a precondition mechanically. What remains is one implication from the given precondition to the computed one. Proposition 11.9(b) turns that implication into a valid triple with the given precondition.
+*Scope of the theorem.* Validity speaks only about terminating executions. Let $`W_0=\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`. [Session 2, §2.4](chapter-02/index.html#ch02-s4) shows that $`W_0` has no terminating derivation. Since $`B(\mathsf{true},\sigma)=\mathsf{true}` at every state, the assertion $`\mathrm{F}_{\mathsf{true}}` holds at no state. Exercise 11.4 derives $`\vdash_{\mathrm H}\{P\}\,W_0\,\{Q\}` for all assertions $`P,Q`. Theorem 11.3 makes these triples valid. They are valid because no execution of $`W_0` terminates, so validity has no instance to check. A derivable triple does not promise termination. [Session 12](chapter-12/index.html) adds that obligation.
+
+Soundness starts with a proof tree and concludes something about every terminating execution. *Completeness* asks for the opposite direction: given a valid triple, can one construct a proof? For a logic with assertions written in a fixed language, *relative completeness* asks this question assuming the language can express the assertions needed in the proof and that true implications between assertions are available. Theorem 11.3 establishes the soundness direction. The [further reading](chapter-11/index.html#ch11-s6) explains the role of weakest preconditions in the converse.
 
 # Exercises
 %%%
-tag := "ch11-s5"
+tag := "ch11-s4"
 number := false
 %%%
 
-*11.1.* For distinct names $`x,y`, take $`a=x+y` and $`e=y+1`. Compute $`a[e/x]` and $`a[x/y]` in a state with $`\sigma(x)=4` and $`\sigma(y)=2`. For each substitution, give the single state update that yields the same value on the original $`a`.
+*11.1.* Remove $`i\le n` from $`J`. Give a state that satisfies the weakened assertion and $`\mathrm{F}_{i<n}` but not $`Q_{\mathrm{sum}}`. Which line of the derivation in §11.2 can no longer be justified?
 
-*11.2.* For distinct names $`x,y`, compute the precondition given by Theorem 11.7 and Proposition 11.9 for `x := y + 2; y := x + 1` and the postcondition $`y=10`. Check it by executing forwards from one state.
+*11.2.* Reverse the assignments in the body, so that it reads $`a:=a+i;\ i:=i+1`. Run the loop with $`n=2`. Find an equation between $`a` and $`i` such that $`0\le i\le n` together with that equation is a loop invariant, and check preservation.
 
-*11.3.* A proposed forward rule concludes $`\{Q\}\,x:=e\,\{Q[e/x]\}`. Give an assertion $`Q`, an expression $`e` and a state that show this triple is not valid in general.
+*11.3.* Replace the premise of the while rule by $`\vdash_{\mathrm H}\{P\wedge\mathrm{F}_b\}\,c\,\{P\}`. Let $`P` be the assertion $`x=0`. Use the modified rule to derive $`\vdash_{\mathrm H}\{P\}\ \mathsf{while}\ x<1\ \mathsf{do}\ x:=5\ \{P\wedge\mathrm{F}_{x<1}\}` and show that this triple is not valid. Which step of the iteration case fails?
 
-*11.4.* Suppose $`x\notin\mathrm{FV}(a_i)` for every $`i`, where $`\mathrm{FV}` is the free-variable set of [Session 1, Definition 1.5](chapter-01/index.html#ch01-s3). Prove $`a_i[e/x]=a_i` and conclude $`\models\{Q\}\,x:=e\,\{Q\}` for $`Q=\varphi(a_1,\ldots,a_j)`. Which result of Session 1 gives the same conclusion without substitution?
+*11.4.* Let $`W_0=\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`. For arbitrary assertions $`P,Q`, derive $`\vdash_{\mathrm H}\{P\}\,W_0\,\{Q\}` in four lines in the style of §11.2. Explain why the proof of Theorem 11.3 needs no case for a run that does not terminate.
 
-*11.5.* Let $`W=\mathsf{while\ true\ do\ skip}`. Explain why every triple $`\{P\}\,W\,\{Q\}` is valid. Then show that $`\{P\}\,(W;c)\,\{Q\}` is valid for every command $`c`.
-
-*11.6.* Define $`b[e/x]` for the guards of A.4 by structural recursion. Prove $`B(b[e/x],\sigma)=B(b,\sigma[x\mapsto\mathrm{eval}(e,\sigma)])`. Which cases use Lemma 11.3?
-
-*Further problem.* For distinct names consider `x := y; y := x` and the postcondition $`x=y\land y\ge4`. Compute its precondition. Compare it with a simultaneous swap $`(x,y):=(y,x)`, in which both right sides read the initial state. Explain where the two backward calculations differ.
+*Further problem.* A loop accumulates odd numbers. Starting from $`a=i=0`, it executes $`a:=a+i+i+1;\ i:=i+1` while $`i<n`. For $`n\ge0`, find a loop invariant that gives the final value $`a=n^2`. Give the assertion between the two assignments and say which values each assignment reads.
 
 ::::proofExercise
-Prove the variable case of Lemma 11.3. Then use the lemma to establish Theorem 11.7 for a postcondition written with expressions.
+Prove soundness of the while rule. Given the body hypothesis $`V(H_1)`, establish $`L(D)` by induction on the loop execution $`D:\sigma\vdash W\Downarrow\sigma'`.
 
 :::disclosure
 Proof outline
 
-Lemma 11.3 is proved by structural induction on $`a` with $`e,x,\sigma` fixed, for $`L(a)\coloneqq\mathrm{eval}(a[e/x],\sigma)=\mathrm{eval}(a,\sigma[x\mapsto\mathrm{eval}(e,\sigma)])`. Theorem 11.7 needs no induction. Inversion gives the final state $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. The precondition at $`\sigma` is then the postcondition at $`\sigma'`.
+Induction on the derivation $`H` of $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}` with $`V(H)\coloneqq\forall\sigma,\sigma',\ (P(\sigma)\land\sigma\vdash c\Downarrow\sigma')\Rightarrow Q(\sigma')`. Most cases invert the execution of $`c` and apply the hypotheses of the premises. In the while case a nested induction (Session 9, §9.3), on the height of $`D:\sigma\vdash W\Downarrow\sigma'`, proves $`L(D)\coloneqq P(\sigma)\Rightarrow(P(\sigma')\land B(b,\sigma')=\mathsf{false})`.
 :::
 ::::
 
 # Reading for the Seminar
 %%%
+tag := "ch11-s5"
+number := false
+%%%
+
+*Definitions · 10 minutes.* Execute the summation loop with $`n=3` and list $`i` and $`a` at each loop test. Write $`\mathrm{T}_b`, $`\mathrm{F}_b` and Definition 11.1. Check preservation for one iteration, with the old and the new index in separate columns.
+
+*Joint proof · 30 minutes.* Write $`V(H)` and go briefly through the Hoare skip, assignment and sequence cases. Then present the while case: write $`V(H_1)`, the claim $`L(D)`, the loop exit case, and steps 1–4 of the iteration case.
+
+*Proof review · 20 minutes.* Use Exercise 11.3 to locate the step that fails under a wrong while rule. Try the weakened invariant of Exercise 11.1 and decide whether its failure refutes the program or only the proposed proof.
+
+*Facilitator’s hint.* In step 3, ask which hypothesis covers the body and which covers the rest of the loop. In the exit fact of §11.1, ask for the two inequalities that give $`i=n`. Only one comes from the guard.
+
+# Solutions and Further Reading
+%%%
 tag := "ch11-s6"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Compute Example 11.2 in both orders: substitute and then evaluate; update and then evaluate. Draw the postcondition $`x=8` as a set of states and an arrow from $`\sigma` to $`\sigma[x\mapsto\sigma(x)+3]`.
+*11.1.* Take $`\sigma(n)=1`, $`\sigma(i)=2` and $`\sigma(a)=3`. Then $`\sigma(n)\le\sigma(i)`, so $`\mathrm{F}_{i<n}(\sigma)` holds. Also $`0\le\sigma(i)` and $`2\sigma(a)=6=\sigma(i)\bigl(\sigma(i)+1\bigr)`. But $`\sigma(n)\bigl(\sigma(n)+1\bigr)=2\ne6`. The exit implication used in line 6 fails. This state need not be reachable. An implication premise of the consequence rule must hold at every state. The failure refutes the proposed proof, not the program.
 
-*Joint proof · 30 minutes.* One person proves the variable case of Lemma 11.3, both subcases. Then prove Theorem 11.7 by the four board steps. One person inverts the execution, another applies Lemma 11.3 to each expression, and a third rewrites the precondition. Finish with Proposition 11.8 and ask who supplies the execution in the direction (⇒).
+*11.2.* The loop tests see $`(i,a)=(0,0),(1,0),(2,1)`. The equation is $`2a=i(i-1)`. For preservation let $`j=\sigma(i)` with $`2\sigma(a)=j(j-1)`. The body writes $`\sigma(a)+j` and then $`j+1`, and $`2\bigl(\sigma(a)+j\bigr)=j(j-1)+2j=(j+1)j`. The bounds follow as in §11.1. At exit $`2a=n(n-1)`.
 
-*Proof review · 20 minutes.* Work Exercise 11.2 backwards, then check the result by executing forwards from one state. Use Exercise 11.3 to test the direction of the rule.
+*11.3.* The assertion $`P\wedge\mathrm{F}_{x<1}` requires $`\sigma(x)=0` and $`1\le\sigma(x)`, so no state satisfies it. The Hoare assignment rule gives $`\vdash_{\mathrm H}\{P[5/x]\}\,x:=5\,\{P\}`. The consequence rule gives the modified premise. Its first implication, $`\forall\sigma,\ (P\wedge\mathrm{F}_{x<1})(\sigma)\Rightarrow P[5/x](\sigma)`, holds because no state satisfies its left side. Its second implication is $`\forall\sigma',\ P(\sigma')\Rightarrow P(\sigma')`. The modified rule then gives the triple. From a state with $`\sigma(x)=0` the guard is true, the body yields $`\sigma_1=\sigma[x\mapsto5]`, and the guard is false at $`\sigma_1`. The loop exit rule gives $`\sigma'=\sigma_1`, and $`P(\sigma')` fails. In the iteration case, step 3 needs the hypothesis at a state where $`B(b,\sigma)=\mathsf{true}`. The modified hypothesis covers only states where the guard is false.
 
-*Facilitator’s hint.* Write $`Q` applied to the updated state before doing any textual replacement. Track the initial and the final value of the same name separately.
+*11.4.* (1) $`\vdash_{\mathrm H}\{P\wedge\mathrm{T}_{\mathsf{true}}\}\,\mathsf{skip}\,\{P\wedge\mathrm{T}_{\mathsf{true}}\}` by the Hoare skip rule. (2) $`\vdash_{\mathrm H}\{P\wedge\mathrm{T}_{\mathsf{true}}\}\,\mathsf{skip}\,\{P\}` by the consequence rule, with the postcondition implication $`(P\wedge\mathrm{T}_{\mathsf{true}})(\sigma')\Rightarrow P(\sigma')`. (3) $`\vdash_{\mathrm H}\{P\}\,W_0\,\{P\wedge\mathrm{F}_{\mathsf{true}}\}` by the while rule. (4) $`\vdash_{\mathrm H}\{P\}\,W_0\,\{Q\}` by the consequence rule. Its postcondition implication $`(P\wedge\mathrm{F}_{\mathsf{true}})(\sigma')\Rightarrow Q(\sigma')` holds because the left side holds at no state. In (2) and (4) the precondition implication is trivial. The property $`V(H)` quantifies over final states of terminating executions, and $`L(D)` over finite derivations. A run that does not terminate has no final state and no derivation, so it gives nothing to prove.
 
-# Solutions and Further Reading
-%%%
-tag := "ch11-s7"
-number := false
-%%%
+*Further problem.* At the loop test take $`0\le i\le n\land a=i^2`. Initialization establishes it for every $`n\ge0`. Let $`j` be the old index. A true guard gives $`j<n`, hence $`j+1\le n`. The first assignment reads the old $`a=j^2` and the old $`i=j` twice, so the new accumulator is $`j^2+2j+1=(j+1)^2`. The index is still $`j` at that point. A sufficient assertion between the assignments is therefore $`0\le i<n\land a=(i+1)^2`. The second assignment writes $`j+1` and leaves $`a` unchanged. The assertion between the assignments gives the new bound and the equality with the square of the new index. At exit the bound and the false guard force $`i=n`, hence $`a=n^2`.
 
-*11.1.* $`a[e/x]=(y+1)+y` has value $`(2+1)+2=5`. Evaluating $`x+y` in $`\sigma[x\mapsto3]` gives the same value, and $`3=\mathrm{eval}(y+1,\sigma)`. $`a[x/y]=x+x` has value $`4+4=8`. Its update is $`\sigma[y\mapsto4]`, with $`4=\mathrm{eval}(x,\sigma)`. In both cases the stored value is computed in the original state.
+*Further reading · Reachable states.* Fix a set of states at which a loop starts. Let $`\mathrm{Reach}` be the set of states at which the loop test is reached after finitely many complete iterations, including the starting states. $`\mathrm{Reach}` contains the starting states and is closed under one execution of the body from a state where the guard is true. It is the least such set. Every assertion that holds at the starting states and is a loop invariant holds at every state of $`\mathrm{Reach}`, by induction on the number of iterations. An invariant used in a proof may hold at states outside $`\mathrm{Reach}`, and preservation and exit must hold there too. For example, start with $`x=0` and run $`x:=x+2` while $`x<9`. Every value reached at the test is even. The assertion $`x\le10` is a loop invariant, but it also holds where $`x` has the unreachable value 9, at which the guard is already false. So it cannot give the exit value 10. Adding "$`x` is even" gives it.
 
-*11.2.* Through `y := x + 1` the postcondition $`y=10` becomes $`x+1=10`. Through `x := y + 2` this becomes $`(y+2)+1=10`, that is $`y=7`. From any state with $`y=7` the program writes 9 to $`x` and then 10 to $`y`.
+*Further reading · The accumulator equation.* To derive the sum formula used in §11.1, start with $`2S(0)=0`. If $`2S(j)=j(j+1)`, then $`2S(j+1)=2S(j)+2(j+1)=(j+1)(j+2)`. This proves the formula for every natural number $`j`. The bound $`0\le i` in $`J` makes it applicable to the integer $`\sigma(i)`. The doubled equation avoids division. The assertion $`a=i(i+1)/2` would need a convention for integer division and a proof that the product is even.
 
-*11.3.* Take $`Q` to be $`x=0` and $`e=x+1`. By Lemma 11.6, $`Q[e/x]` is $`x+1=0`. Start in a state with $`x=0`, so $`Q` holds. The final state has $`x=1`, where $`x+1=0` fails.
+*Further reading · Locating an error with an intermediate assertion.* Between the two assignments of the summation body the assertion $`R\coloneqq\bigl(1\le i\le n\land 2a=(i-1)i\bigr)` holds. It implies $`J[(a+i)/a]`, because $`2(a+i)=(i-1)i+2i=i(i+1)`. Suppose the second assignment were $`a:=a+i+1`. Then $`R` would have to imply $`2(a+i+1)=i(i+1)`. With $`n=1`, the first iteration reaches $`i=1` and $`a=0` between the assignments. The left side is 4 and the right side is 2. This state is reached by the modified program, so the failed implication is a real counterexample to preservation.
 
-*11.4.* By structural induction on $`a`: a literal is unchanged; a variable leaf is a name $`y\neq x`, since $`x\notin\mathrm{FV}(y)=\{y\}`; at a binary node $`x` is in neither child’s set, and the two induction hypotheses give the result. Lemma 11.6 then gives $`Q[e/x]=\varphi(a_1,\ldots,a_j)=Q`, and Theorem 11.7 gives the triple. Without substitution, [Session 1, Corollary 1.4](chapter-01/index.html#ch01-s3) gives $`\mathrm{eval}(a_i,\sigma[x\mapsto n])=\mathrm{eval}(a_i,\sigma)` for every $`n`, so $`Q` holds at $`\sigma` exactly when it holds at the updated state.
-
-*11.5.* No state $`\sigma'` satisfies $`\sigma\vdash W\Downarrow\sigma'`, so the premise of validity never holds. An execution $`\sigma\vdash(W;c)\Downarrow\sigma'` would give, by [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3), a state $`\sigma_1` with $`\sigma\vdash W\Downarrow\sigma_1`. There is none, so $`\{P\}\,(W;c)\,\{Q\}` is valid as well. Session 12, Exercise 12.4, derives $`\{P\}\,W\,\{Q\}` in the proof system of that session.
-
-*11.6.* Constants are unchanged. Comparisons substitute into both operands: $`(a_1\le a_2)[e/x]=(a_1[e/x]\le a_2[e/x])`, and likewise for $`=`. Negation and conjunction substitute into their operands. Put $`\sigma''=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. In the comparison cases, Lemma 11.3 applied to each operand turns $`\mathrm{eval}(a_i[e/x],\sigma)` into $`\mathrm{eval}(a_i,\sigma'')`. The cases for negation and conjunction use the induction hypotheses for their operands. This is CS Lemma 12.1 for the guards of A.4.
-
-*Further problem.* Through `y := x` the postcondition becomes $`x=x\land x\ge4`, that is $`x\ge4`. Through `x := y` this becomes $`y\ge4`. The simultaneous swap sends $`\sigma` to a state whose value at $`x` is $`\sigma(y)` and at $`y` is $`\sigma(x)`. Its precondition is $`y=x\land x\ge4`. The two substitutions act on the original occurrences at once. Performing them one after the other on already substituted text would turn the equation into $`x=x`. The state with $`x=1`, $`y=5` separates the two preconditions: the sequence ends with two fives, the swap with five and one.
-
-*Further reading · Syntactic and semantic assertions.* _Concrete Semantics_ §12.2.1 (pp. 193–199) first presents Hoare logic with assertions as formulas and the rule $`\{P[a/x]\}\ x ::= a\ \{P\}` (Fig. 12.1, p. 195). Section 12.2.2 (pp. 199–200) then treats assertions as predicates on states and writes the precondition of assignment with the updated state, as in Definition 11.5. Its Lemma 12.1 connects the two presentations for Boolean expressions. Lemma 11.6 plays that role here.
-
-*Further reading · Weakest preconditions.* _Concrete Semantics_ §12.3.1 (pp. 204–205) defines the weakest precondition of a command and a postcondition: it holds at $`\sigma` when every terminating execution from $`\sigma` ends in a state satisfying the postcondition. Fact 12.3 says a triple is valid exactly when its precondition implies the weakest precondition. For an assignment the weakest precondition is $`Q[e/x]`, which is Proposition 11.8. The same section uses weakest preconditions to prove completeness of Hoare logic.
-
-*Further reading · Names bound inside assertions.* In Definition 11.4 a quantifier inside $`\varphi` ranges over integers and binds no name, so substitution never meets a binder. Some assertion languages let a formula bind a name that the program also uses. Take the postcondition $`\exists y,\ x<y` and the command `x := y`. Blind replacement gives $`\exists y,\ y<y`, false at every state. Renaming the bound name first gives $`\exists z,\ x<z` and then $`\exists z,\ y<z`, true at every state. Under Definition 11.4 the postcondition is $`\varphi(x)` with $`\varphi(n_1)\coloneqq\exists k\in\mathbb Z,\ n_1<k`, and Lemma 11.6 gives $`\varphi(y)` directly. Session 22 treats substitution that avoids capture.
-
-*Further reading · Choosing an intermediate assertion.* For distinct $`x,y,z`, require $`z\ge2` after `x := y + 1; z := x + x`. Carrying the postcondition back gives $`x\ge1` before the second assignment and $`y\ge0` before the sequence. From the stronger precondition $`y\ge10`, the intermediate assertion $`x\ge11` also works. From $`y\ge0` it fails at $`y=0`. An intermediate assertion must lie between what the prefix guarantees and what the suffix requires. Substitution computes the latter exactly.
+*Further reading · Completeness and verification conditions.* Nipkow and Klein also prove the converse of soundness for assertions that are predicates on states: every valid triple is derivable (_Concrete Semantics_, Theorem 12.5, p. 206). The proof uses the weakest precondition of a command, the assertion that holds at $`\sigma` when every terminating execution from $`\sigma` ends in the postcondition (Fact 12.3 and Lemma 12.4, pp. 204–205). §12.3.2 relates this result to Cook’s relative completeness. §12.4 computes the implications of a derivation, such as those of lines 4, 6 and 11 of §11.2, from a program annotated with invariants. [Concrete Semantics, §§12.3–12.4](https://concrete-semantics.org/concrete-semantics.pdf)
 
 # Sources and Formalization
 %%%
@@ -243,10 +246,6 @@ tag := "ch11-notes"
 number := false
 %%%
 
-Triples and validity follow Nipkow and Klein, _Concrete Semantics_, §12.2.2 (assertions as predicates on states), applied to the execution relation of A.5. The triple of Theorem 11.7 is the conclusion of their rule Assign (Fig. 12.3). Theorem 11.7 is the assignment case of their soundness proof (p. 204). Nipkow and Klein state Lemma 11.6 for Boolean expressions. Their Exercise 3.3 poses Lemma 11.3 for their arithmetic expressions. [Concrete Semantics, §§12.2–12.3, pp. 192–205](https://concrete-semantics.org/concrete-semantics.pdf)
+The six proof rules are those of _Concrete Semantics_, Fig. 12.3, where assertions are predicates on states. They are written here for the guards of A.4. Nipkow and Klein prove soundness as Lemma 12.2 for their own execution relation, which has two conditional rules and a different guard language. Here validity refers to the execution relation of A.5. [Concrete Semantics, §§12.2–12.3, pp. 192–204](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *Lemma 11.3.* Formulated in this book. Corresponds to CS Exercise 3.3. Checked in Lean ([`evalSubst`](lean/Hoare.html#evalSubst) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 11.6.* Formulated in this book. Corresponds to CS Lemma 12.1. Checked in Lean ([`writtenSubst`](lean/Hoare.html#writtenSubst) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 11.7.* Formulated in this book. Corresponds to CS Lemma 12.2, assignment case. Checked in Lean ([`assignmentValid`](lean/Hoare.html#assignmentValid), [`writtenAssignmentValid`](lean/Hoare.html#writtenAssignmentValid) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Proposition 11.8.* Formulated in this book. Checked in Lean ([`assignmentPrecondition`](lean/Hoare.html#assignmentPrecondition) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Proposition 11.9.* Formulated in this book. Checked in Lean ([`validSequence`](lean/Hoare.html#validSequence), [`validConsequence`](lean/Hoare.html#validConsequence) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Theorem 11.3.* Corresponds to CS Lemma 12.2. Checked in Lean ([`hoareSound`](lean/Hoare.html#hoareSound) · [IMP card references](imp-card/index.html#imp-sources)).

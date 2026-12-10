@@ -40,7 +40,7 @@ A client that only increments and reads can be described without terms.
 
 $$`k ::= \mathsf{done}\mid\mathsf{adv}\ k\mid\mathsf{test}\ k\ k`
 
-Let $`A` be a set with functions $`f:A\to A` (the increment) and $`g:A\to\mathbb N` (the read operation). The *counter observation* $`\mathrm{obs}(k,d)\in\mathbb N` of a tree $`k` from an element $`d\in A` (an observation in the sense of [Session 7, §7.1](chapter-07/index.html#ch07-s1)) is defined by structural recursion on $`k`:
+Let $`A` be a set with functions $`f:A\to A` (the increment) and $`g:A\to\mathbb N` (the read operation). The *counter observation* $`\mathrm{obs}(k,d)\in\mathbb N` of a tree $`k` from an element $`d\in A` (an observation in the sense of [Session 7, §7.1](chapter-06/index.html#ch06-s1)) is defined by structural recursion on $`k`:
 
 $$`\begin{aligned}
 \mathrm{obs}(\mathsf{done},d)&=g(d),\\
