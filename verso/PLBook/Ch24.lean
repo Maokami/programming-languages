@@ -29,7 +29,7 @@ Now consider $`\mathsf{pred}\ (\mathsf{succ}\ \mathsf{false})`. The syntax still
 2. E-PredSucc needs $`\mathsf{succ}\ nv_1`, and $`\mathsf{false}` is not a numeric value.
 3. E-Pred needs a step $`\mathsf{succ}\ \mathsf{false}\to t_1'`. The only rule whose conclusion starts with succ is E-Succ, and it needs a step from $`\mathsf{false}`. No rule has a conclusion that starts with $`\mathsf{false}`.
 
-So the term is a normal form. It is not a value, because no value starts with pred. A closed term that is a normal form but not a value is *stuck* (C.2; compare stuck IMP configurations in [Session 5, §5.3](chapter-04/index.html#ch04-progress)). The opening term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` is stuck by the same kind of check. In both terms a value of one kind sits where every rule expects a value of the other kind.
+So the term is a normal form. It is not a value, because no value starts with pred. A closed term that is a normal form but not a value is *stuck* (C.2; compare stuck IMP configurations in [Chapter 4, §4.3](chapter-04/index.html#ch04-progress)). The opening term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` is stuck by the same kind of check. In both terms a value of one kind sits where every rule expects a value of the other kind.
 
 # Typing, inversion and canonical forms
 %%%
@@ -70,7 +70,7 @@ The hypothesis that $`v` is a value cannot be dropped: $`\vdash\mathsf{iszero}\ 
 tag := "ch24-s3"
 %%%
 
-Take $`t=\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0` with $`\vdash t:\mathsf{Nat}`. Its guard $`\mathsf{iszero}\ 0` steps to $`\mathsf{true}` by E-IszeroZero, and E-If lifts that step to $`t`. After the step the guard is $`\mathsf{true}`, a value of type Bool, and E-IfTrue applies. The proof of progress follows this pattern: ask the guard first. [Session 5](chapter-04/index.html#ch04-progress) used the word progress for IMP configurations. Here it is a property of well-typed terms.
+Take $`t=\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0` with $`\vdash t:\mathsf{Nat}`. Its guard $`\mathsf{iszero}\ 0` steps to $`\mathsf{true}` by E-IszeroZero, and E-If lifts that step to $`t`. After the step the guard is $`\mathsf{true}`, a value of type Bool, and E-IfTrue applies. The proof of progress follows this pattern: ask the guard first. [Chapter 4](chapter-04/index.html#ch04-progress) used the word progress for IMP configurations. Here it is a property of well-typed terms.
 
 *Theorem 24.3 (Progress).* For every term $`t` and type $`T`: if $`\vdash t:T`, then $`t` is a value or there is a term $`t'` with $`t\to t'`.
 
@@ -106,7 +106,7 @@ We prove $`Q(E)` for every evaluation derivation $`E` by induction on $`E`. For 
 
 $$`Q(E)\coloneqq\forall T,\ (\vdash t:T)\Rightarrow(\vdash t':T).`
 
-The type is quantified inside $`Q(E)`, as the final state was in [Session 3, §3.2](chapter-03/index.html#ch03-s2). The induction hypothesis is then available at the type of the subterm that steps, which may differ from $`T`. In the case E-IsZero below, $`T=\mathsf{Bool}` and the subterm has type Nat.
+The type is quantified inside $`Q(E)`, as the final state was in [Session 3, §3.4](chapter-03/index.html#ch03-s2). The induction hypothesis is then available at the type of the subterm that steps, which may differ from $`T`. In the case E-IsZero below, $`T=\mathsf{Bool}` and the subterm has type Nat.
 
 *E-If.* Here $`t=\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3` and $`t'=\mathsf{if}\ t_1'\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`. The premise of $`E` is $`E_1:t_1\to t_1'`, with $`Q(E_1):\forall S,\ (\vdash t_1:S)\Rightarrow(\vdash t_1':S)`. Let $`\vdash t:T`. Lemma 24.1(b) gives $`\vdash t_1:\mathsf{Bool}`, $`\vdash t_2:T` and $`\vdash t_3:T`. $`Q(E_1)` at $`S=\mathsf{Bool}` gives $`\vdash t_1':\mathsf{Bool}`. T-If gives $`\vdash t':T`.
 

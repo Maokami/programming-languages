@@ -98,23 +98,53 @@ for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workb
     assert (ROOT / "static" / asset).is_file(), asset
 
 # Old reader bookmarks must still select the same result in both languages.
-first_translation = state(1)
-for edition, theorem in (("", "Theorem 1.7 (Correspondence)"), ("ko", "정리 1.7 (대응)")):
-    page = (ROOT / edition / "chapter-01/index.html").read_text()
-    if edition == "ko" and first_translation == "stale":
-        assert '<title>번역 갱신 대기</title>' in page
-        assert 'id="original" href="../../chapter-01/index.html"' in page
-        assert 'href="../index.html">한국어판 목차</a>' in page
-        assert 'document.querySelector("#original").hash=location.hash' in page
-        continue
-    for anchor, result in (
-        ("ch01-s5-p-theorem-1-3", theorem),
-        ("ch01-notes-p-corollary-1-2", "Arithmetic.html#updateIrrelevant"),
-        ("ch01-notes-p-corollary-1-4", "Arithmetic.html#uniqueValue"),
-    ):
-        paragraph = page.split(f'id="{anchor}"', 1)[1].split("</p>", 1)[0]
-        assert result in paragraph, (edition, anchor, result)
-print("38 chapters checked, including the three Lean exercises and discussion threads.")
+HISTORICAL_BOOKMARKS = (
+    (1, (
+        ("ch01-s2-p-example-1-1", "Example 1.4", "예 1.4"),
+        ("ch01-s2-p-example-1-1-equation-1", "eval", "eval"),
+        ("ch01-s4-p-definition-1-5", "Definition 1.5", "정의 1.5"),
+        ("ch01-s4-p-example-1-2", "Example 1.6", "예 1.6"),
+        ("ch01-s4-p-example-1-2-equation-1", "Downarrow", "Downarrow"),
+        ("ch01-s5-p-theorem-1-3", "Theorem 1.7 (Correspondence)", "정리 1.7 (대응)"),
+        ("ch01-notes-p-corollary-1-2", "Arithmetic.html#updateIrrelevant", "Arithmetic.html#updateIrrelevant"),
+        ("ch01-notes-p-corollary-1-4", "Arithmetic.html#uniqueValue", "Arithmetic.html#uniqueValue"),
+    )),
+    (2, (
+        ("ch02-s2-p-definition-2-1", "Definition 2.3", "정의 2.3"),
+        ("ch02-s3-p-proposition-2-2", "Lemma 2.6", "보조정리 2.6"),
+        ("ch02-notes-p-proposition-2-2", "Determinacy.html#sequenceExecution", "Determinacy.html#sequenceExecution"),
+    )),
+    (3, (
+        ("ch03-s2-p-lemma-3-1", "Lemma 3.4", "보조정리 3.4"),
+        ("ch03-notes-p-lemma-3-1", "Determinacy.html#assignmentResult", "Determinacy.html#assignmentResult"),
+        ("ch03-s2-p-theorem-3-2", "Theorem 3.7", "정리 3.7"),
+        ("ch03-notes-p-theorem-3-2", "Determinacy.html#deterministic", "Determinacy.html#deterministic"),
+    )),
+    (21, (
+        ("ch21-s1-p-theorem-6-2", "Theorem 5.8", "Theorem 5.8"),
+        ("ch21-notes-p-theorem-6-2", "Theorem 5.8", "Theorem 5.8"),
+        ("ch21-s1-p-theorem-10-2", "Theorem 9.2", "Theorem 9.2"),
+        ("ch21-notes-p-theorem-10-2", "Theorem 9.2", "Theorem 9.2"),
+    )),
+)
+for chapter_num, checks in HISTORICAL_BOOKMARKS:
+    translation_state = state(chapter_num)
+    slug = f"chapter-{chapter_num:02}"
+    editions = ("", "ko") if translation_state in ("current", "stale") else ("",)
+    for edition in editions:
+        page = (ROOT / edition / f"{slug}/index.html").read_text()
+        if edition == "ko" and translation_state == "stale":
+            assert '<title>번역 갱신 대기</title>' in page
+            assert f'id="original" href="../../{slug}/index.html"' in page
+            assert 'href="../index.html">한국어판 목차</a>' in page
+            assert 'document.querySelector("#original").hash=location.hash' in page
+            continue
+        for anchor, en_result, ko_result in checks:
+            expected = ko_result if edition == "ko" else en_result
+            assert page.count(f'id="{anchor}"') == 1, (edition, slug, anchor)
+            paragraph = page.split(f'id="{anchor}"', 1)[1].split("</p>", 1)[0]
+            assert expected in paragraph, (edition, slug, anchor, expected)
+print("38 chapters checked, including the three Lean exercises, discussion threads, and preserved historical bookmarks.")
 
 for number in range(1, 39):
     slug = f'chapter-{number:02}'

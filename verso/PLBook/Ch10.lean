@@ -68,7 +68,7 @@ Only the variable case uses the update. The state $`\sigma` stays fixed in the i
 tag := "ch10-s2"
 %%%
 
-Let $`x,y` be distinct names. Should every final state of `x := x + 1` satisfy $`x\le y` when the initial state does? Start in a state with $`x=y=0`. The assignment rule gives the final state with $`x=1` and $`y=0`, where $`x\le y` fails. Now require $`x<y` at the start instead, and take an initial state $`\sigma` with $`\sigma(x)<\sigma(y)`. By [Session 3, Lemma 3.1](chapter-03/index.html#ch03-s2), the final state $`\sigma'` satisfies $`\sigma'(x)=\sigma(x)+1` and $`\sigma'(y)=\sigma(y)`. Over the integers $`\sigma(x)<\sigma(y)` implies $`\sigma(x)+1\le\sigma(y)`. So every final state satisfies $`x\le y`.
+Let $`x,y` be distinct names. Should every final state of `x := x + 1` satisfy $`x\le y` when the initial state does? Start in a state with $`x=y=0`. The assignment rule gives the final state with $`x=1` and $`y=0`, where $`x\le y` fails. Now require $`x<y` at the start instead, and take an initial state $`\sigma` with $`\sigma(x)<\sigma(y)`. By [Session 3, Lemma 3.4](chapter-03/index.html#ch03-inversion), the final state $`\sigma'` satisfies $`\sigma'(x)=\sigma(x)+1` and $`\sigma'(y)=\sigma(y)`. Over the integers $`\sigma(x)<\sigma(y)` implies $`\sigma(x)+1\le\sigma(y)`. So every final state satisfies $`x\le y`.
 
 *Definition 10.4 (Assertions and triples).* An *assertion* is a statement $`P(\sigma)` about a state $`\sigma` that is either true or false for each $`\sigma\in\Sigma`. Two assertions are equal when they hold at the same states. An assertion is mathematics, not program syntax. It may use multiplication, quantifiers over integers and fixed integers. Place the assertion about the starting state (the *precondition* $`P`) before the command $`c` and the assertion required of a terminating run (the *postcondition* $`Q`) after it. The resulting notation $`\{P\}\,c\,\{Q\}` is a *Hoare triple*. The triple is *valid*, written $`\models\{P\}\,c\,\{Q\}`, when
 
@@ -94,7 +94,7 @@ An invalid triple has a witness: states $`\sigma,\sigma'` with $`P(\sigma)`, $`\
 tag := "ch10-s3"
 %%%
 
-Return to the opening question. Let $`Q` be $`x=8`. By Lemma 3.1 the final state of `x := x + 3` from $`\sigma` is $`\sigma'=\sigma[x\mapsto\sigma(x)+3]`. So $`Q(\sigma')` holds exactly when $`\sigma(x)+3=8`. The acceptable initial states are those at which $`Q` holds after the update.
+Return to the opening question. Let $`Q` be $`x=8`. By Lemma 3.4 the final state of `x := x + 3` from $`\sigma` is $`\sigma'=\sigma[x\mapsto\sigma(x)+3]`. So $`Q(\sigma')` holds exactly when $`\sigma(x)+3=8`. The acceptable initial states are those at which $`Q` holds after the update.
 
 *Definition 10.5 (Substituted assertion).* For an assertion $`Q`, a name $`x` and an expression $`e`, the assertion $`Q[e/x]` is defined by
 
@@ -123,7 +123,7 @@ If $`Q` is written $`\varphi(a_1,\ldots,a_j)`, then $`\models\{\varphi(a_1[e/x],
 *Proof.* We must show: for all states $`\sigma,\sigma'`, if $`Q[e/x](\sigma)` and $`\sigma\vdash x:=e\Downarrow\sigma'`, then $`Q(\sigma')`.
 
 1. Fix $`\sigma` and $`\sigma'`. Assume $`Q[e/x](\sigma)` and a derivation $`D` of $`\sigma\vdash x:=e\Downarrow\sigma'`.
-2. Suppose $`D` ends with some rule of A.5. Only the assignment rule has an assignment in its conclusion, so $`D` ends with it. [Session 3, Lemma 3.1](chapter-03/index.html#ch03-s2) gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`.
+2. Suppose $`D` ends with some rule of A.5. Only the assignment rule has an assignment in its conclusion, so $`D` ends with it. [Session 3, Lemma 3.4](chapter-03/index.html#ch03-inversion) gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`.
 3. By Definition 10.5, the assumption $`Q[e/x](\sigma)` states $`Q(\sigma[x\mapsto\mathrm{eval}(e,\sigma)])`. By step 2 this is $`Q(\sigma')`.
 
 For the second statement, Lemma 10.6 identifies the precondition $`\varphi(a_1[e/x],\ldots,a_j[e/x])` with $`Q[e/x]`. The first statement applies. $`\square`
@@ -131,7 +131,7 @@ For the second statement, Lemma 10.6 identifies the precondition $`\varphi(a_1[e
 *Assignment with an expression postcondition.* Prove the second statement with Lemma 10.6 unfolded. We must show: for all states $`\sigma,\sigma'`, if $`\varphi(\mathrm{eval}(a_1[e/x],\sigma),\ldots,\mathrm{eval}(a_j[e/x],\sigma))` and $`\sigma\vdash x:=e\Downarrow\sigma'`, then $`\varphi(\mathrm{eval}(a_1,\sigma'),\ldots,\mathrm{eval}(a_j,\sigma'))`.
 
 1. Fix $`\sigma` and $`\sigma'`. Assume the precondition at $`\sigma` and a derivation $`D` of $`\sigma\vdash x:=e\Downarrow\sigma'`.
-2. Suppose $`D` ends with the assignment rule, the only rule whose conclusion is an assignment. Lemma 3.1 gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`.
+2. Suppose $`D` ends with the assignment rule, the only rule whose conclusion is an assignment. Lemma 3.4 gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`.
 3. For each $`i`, apply Lemma 10.3 with $`a=a_i`. It gives $`\mathrm{eval}(a_i[e/x],\sigma)=\mathrm{eval}(a_i,\sigma[x\mapsto\mathrm{eval}(e,\sigma)])`. By step 2 the right side is $`\mathrm{eval}(a_i,\sigma')`.
 4. In the assumed precondition, replace each argument $`\mathrm{eval}(a_i[e/x],\sigma)` by $`\mathrm{eval}(a_i,\sigma')`, using step 3. The result is $`\varphi(\mathrm{eval}(a_1,\sigma'),\ldots,\mathrm{eval}(a_j,\sigma'))`, the postcondition at $`\sigma'`. $`\square`
 
@@ -159,7 +159,7 @@ Let $`x,y` be distinct. Take the postcondition $`x+y=5` and the command `x := y;
 * (a) if $`\models\{P\}\,c\,\{Q\}` and $`\models\{Q\}\,d\,\{R\}`, then $`\models\{P\}\,c;d\,\{R\}`;
 * (b) if $`P'(\sigma)\Rightarrow P(\sigma)` for every $`\sigma`, $`\models\{P\}\,c\,\{Q\}`, and $`Q(\sigma)\Rightarrow Q'(\sigma)` for every $`\sigma`, then $`\models\{P'\}\,c\,\{Q'\}`.
 
-*Proof.* (a) Fix $`\sigma,\sigma'` with $`P(\sigma)` and $`\sigma\vdash c;d\Downarrow\sigma'`. [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3) gives a state $`\sigma_1` with $`\sigma\vdash c\Downarrow\sigma_1` and $`\sigma_1\vdash d\Downarrow\sigma'`. The first triple gives $`Q(\sigma_1)`. The second triple, applied to $`\sigma_1` and $`\sigma'`, gives $`R(\sigma')`. (b) Fix $`\sigma,\sigma'` with $`P'(\sigma)` and $`\sigma\vdash c\Downarrow\sigma'`. The first implication gives $`P(\sigma)`, the triple gives $`Q(\sigma')`, and the second implication gives $`Q'(\sigma')`. $`\square`
+*Proof.* (a) Fix $`\sigma,\sigma'` with $`P(\sigma)` and $`\sigma\vdash c;d\Downarrow\sigma'`. [Session 2, Lemma 2.6](chapter-02/index.html#ch02-s3) gives a state $`\sigma_1` with $`\sigma\vdash c\Downarrow\sigma_1` and $`\sigma_1\vdash d\Downarrow\sigma'`. The first triple gives $`Q(\sigma_1)`. The second triple, applied to $`\sigma_1` and $`\sigma'`, gives $`R(\sigma')`. (b) Fix $`\sigma,\sigma'` with $`P'(\sigma)` and $`\sigma\vdash c\Downarrow\sigma'`. The first implication gives $`P(\sigma)`, the triple gives $`Q(\sigma')`, and the second implication gives $`Q'(\sigma')`. $`\square`
 
 The example processed the later assignment first. States are updated in program order. A postcondition is carried back in the opposite order. Doing the two replacements in program order would first replace $`x` by $`y`, giving $`y+y=5`, and then $`y` by 1, giving $`1+1=5`, which holds at no state. That order loses the old value of $`y` read by the first assignment.
 
@@ -177,7 +177,7 @@ number := false
 
 *10.3.* A proposed forward rule concludes $`\{Q\}\,x:=e\,\{Q[e/x]\}`. Give an assertion $`Q`, an expression $`e` and a state that show this triple is not valid in general.
 
-*10.4.* Suppose $`x\notin\mathrm{FV}(a_i)` for every $`i`, where $`\mathrm{FV}` is the free-variable set of [Session 1, Definition 1.5](chapter-01/index.html#ch01-s3). Prove $`a_i[e/x]=a_i` and conclude $`\models\{Q\}\,x:=e\,\{Q\}` for $`Q=\varphi(a_1,\ldots,a_j)`. Which result of Session 1 gives the same conclusion without substitution?
+*10.4.* Suppose $`x\notin\mathrm{FV}(a_i)` for every $`i`, where $`\mathrm{FV}` is the free-variable set of [Session 1, Definition 1.9](chapter-01/index.html#ch01-s3). Prove $`a_i[e/x]=a_i` and conclude $`\models\{Q\}\,x:=e\,\{Q\}` for $`Q=\varphi(a_1,\ldots,a_j)`. Which result of Session 1 gives the same conclusion without substitution?
 
 *10.5.* Let $`W=\mathsf{while\ true\ do\ skip}`. Explain why every triple $`\{P\}\,W\,\{Q\}` is valid. Then show that $`\{P\}\,(W;c)\,\{Q\}` is valid for every command $`c`.
 
@@ -201,7 +201,7 @@ tag := "ch10-s6"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Compute Example 11.2 in both orders: substitute and then evaluate; update and then evaluate. Draw the postcondition $`x=8` as a set of states and an arrow from $`\sigma` to $`\sigma[x\mapsto\sigma(x)+3]`.
+*Definitions · 10 minutes.* Compute Example 10.2 in both orders: substitute and then evaluate; update and then evaluate. Draw the postcondition $`x=8` as a set of states and an arrow from $`\sigma` to $`\sigma[x\mapsto\sigma(x)+3]`.
 
 *Joint proof · 30 minutes.* One person proves the variable case of Lemma 10.3, both subcases. Then prove Theorem 10.7 by the four board steps. One person inverts the execution, another applies Lemma 10.3 to each expression, and a third rewrites the precondition. Finish with Proposition 10.8 and ask who supplies the execution in the direction (⇒).
 
@@ -221,9 +221,9 @@ number := false
 
 *10.3.* Take $`Q` to be $`x=0` and $`e=x+1`. By Lemma 10.6, $`Q[e/x]` is $`x+1=0`. Start in a state with $`x=0`, so $`Q` holds. The final state has $`x=1`, where $`x+1=0` fails.
 
-*10.4.* By structural induction on $`a`: a literal is unchanged; a variable leaf is a name $`y\neq x`, since $`x\notin\mathrm{FV}(y)=\{y\}`; at a binary node $`x` is in neither child’s set, and the two induction hypotheses give the result. Lemma 10.6 then gives $`Q[e/x]=\varphi(a_1,\ldots,a_j)=Q`, and Theorem 10.7 gives the triple. Without substitution, [Session 1, Corollary 1.4](chapter-01/index.html#ch01-s3) gives $`\mathrm{eval}(a_i,\sigma[x\mapsto n])=\mathrm{eval}(a_i,\sigma)` for every $`n`, so $`Q` holds at $`\sigma` exactly when it holds at the updated state.
+*10.4.* By structural induction on $`a`: a literal is unchanged; a variable leaf is a name $`y\neq x`, since $`x\notin\mathrm{FV}(y)=\{y\}`; at a binary node $`x` is in neither child’s set, and the two induction hypotheses give the result. Lemma 10.6 then gives $`Q[e/x]=\varphi(a_1,\ldots,a_j)=Q`, and Theorem 10.7 gives the triple. Without substitution, [Session 1, Corollary 1.11](chapter-01/index.html#ch01-s3) gives $`\mathrm{eval}(a_i,\sigma[x\mapsto n])=\mathrm{eval}(a_i,\sigma)` for every $`n`, so $`Q` holds at $`\sigma` exactly when it holds at the updated state.
 
-*10.5.* No state $`\sigma'` satisfies $`\sigma\vdash W\Downarrow\sigma'`, so the premise of validity never holds. An execution $`\sigma\vdash(W;c)\Downarrow\sigma'` would give, by [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3), a state $`\sigma_1` with $`\sigma\vdash W\Downarrow\sigma_1`. There is none, so $`\{P\}\,(W;c)\,\{Q\}` is valid as well. Session 11, Exercise 11.4, derives $`\{P\}\,W\,\{Q\}` in the proof system of that session.
+*10.5.* No state $`\sigma'` satisfies $`\sigma\vdash W\Downarrow\sigma'`, so the premise of validity never holds. An execution $`\sigma\vdash(W;c)\Downarrow\sigma'` would give, by [Session 2, Lemma 2.6](chapter-02/index.html#ch02-s3), a state $`\sigma_1` with $`\sigma\vdash W\Downarrow\sigma_1`. There is none, so $`\{P\}\,(W;c)\,\{Q\}` is valid as well. Session 11, Exercise 11.4, derives $`\{P\}\,W\,\{Q\}` in the proof system of that session.
 
 *10.6.* Constants are unchanged. Comparisons substitute into both operands: $`(a_1\le a_2)[e/x]=(a_1[e/x]\le a_2[e/x])`, and likewise for $`=`. Negation and conjunction substitute into their operands. Put $`\sigma''=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. In the comparison cases, Lemma 10.3 applied to each operand turns $`\mathrm{eval}(a_i[e/x],\sigma)` into $`\mathrm{eval}(a_i,\sigma'')`. The cases for negation and conjunction use the induction hypotheses for their operands. This is CS Lemma 12.1 for the guards of A.4.
 

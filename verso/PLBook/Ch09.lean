@@ -173,7 +173,7 @@ number := false
 
 *9.2.* For the loop of §9.1 and the state $`\sigma` with $`\sigma(x)=0`, run the proof of §9.3 starting from $`w_3(\sigma)=\sigma'`. At each stage, name the pair of states at which $`Q_W` is applied and the derivation it returns.
 
-*9.3.* Derive Session 3, Theorem 3.2 from Theorem 9.2. Then add the command `choose c or d` of Session 3, Exercise 3.2. Show that no state transformer, taken as the meaning of `choose x := 0 or x := 1`, can satisfy Theorem 9.2.
+*9.3.* Derive Session 3, Theorem 3.7 from Theorem 9.2. Then add the command `choose c or d` of Session 3, Exercise 3.2. Show that no state transformer, taken as the meaning of `choose x := 0 or x := 1`, can satisfy Theorem 9.2.
 
 *Further problem.* Characterize the commands $`c` whose set $`\mathrm{Exec}(c)` is included in the diagonal $`\{(\sigma,\sigma)\mid\sigma\in\Sigma\}`. Use Theorem 9.2 to describe the meaning of $`c;d` for an arbitrary $`d`. Give an example showing why this inclusion alone does not justify deleting $`c`.
 

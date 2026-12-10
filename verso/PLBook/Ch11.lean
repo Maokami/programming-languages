@@ -44,7 +44,7 @@ $$`J\coloneqq\bigl(0\le i\le n\ \land\ 2a=i(i+1)\bigr),\qquad P_{\mathrm{sum}}\c
 
 Three facts about $`J` lead from $`P_{\mathrm{sum}}` to $`Q_{\mathrm{sum}}`.
 
-*Preservation: $`J` is a loop invariant of $`W`.* Assume $`J(\sigma)`, $`B(i<n,\sigma)=\mathsf{true}` and $`\sigma\vdash c\Downarrow\sigma'`. Put $`j=\sigma(i)`. [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3) splits the execution of $`c` at a state $`\sigma_1`, and [Session 3, Lemma 3.1](chapter-03/index.html#ch03-s2) computes both assignments: $`\sigma_1=\sigma[i\mapsto j+1]` and $`\sigma'=\sigma_1[a\mapsto\sigma(a)+j+1]`. So $`\sigma'(i)=j+1`, $`\sigma'(a)=\sigma(a)+j+1` and $`\sigma'(n)=\sigma(n)`. The guard gives $`j<\sigma(n)`. No integer lies strictly between $`j` and $`j+1`, so $`j+1\le\sigma(n)`, and $`0\le j` gives $`0\le j+1`. The second assignment reads the new index $`j+1`. With $`2\sigma(a)=j(j+1)` from $`J(\sigma)`,
+*Preservation: $`J` is a loop invariant of $`W`.* Assume $`J(\sigma)`, $`B(i<n,\sigma)=\mathsf{true}` and $`\sigma\vdash c\Downarrow\sigma'`. Put $`j=\sigma(i)`. [Session 2, Lemma 2.6](chapter-02/index.html#ch02-s3) splits the execution of $`c` at a state $`\sigma_1`, and [Session 3, Lemma 3.4](chapter-03/index.html#ch03-inversion) computes both assignments: $`\sigma_1=\sigma[i\mapsto j+1]` and $`\sigma'=\sigma_1[a\mapsto\sigma(a)+j+1]`. So $`\sigma'(i)=j+1`, $`\sigma'(a)=\sigma(a)+j+1` and $`\sigma'(n)=\sigma(n)`. The guard gives $`j<\sigma(n)`. No integer lies strictly between $`j` and $`j+1`, so $`j+1\le\sigma(n)`, and $`0\le j` gives $`0\le j+1`. The second assignment reads the new index $`j+1`. With $`2\sigma(a)=j(j+1)` from $`J(\sigma)`,
 
 $$`2\bigl(\sigma(a)+j+1\bigr)=j(j+1)+2(j+1)=(j+1)(j+2).`
 
@@ -65,7 +65,7 @@ Validity is a statement about executions. A proof system derives triples by rule
 
 $$`Q[e/x](\sigma)\Longleftrightarrow Q\bigl(\sigma[x\mapsto\mathrm{eval}(e,\sigma)]\bigr).`
 
-By Lemma 3.1 it holds at $`\sigma` exactly when $`Q` holds after $`x:=e` runs from $`\sigma`. For example, by Session 10, Lemma 10.6, $`\bigl(2a=i(i+1)\bigr)[(a+i)/a]` is the assertion $`2(a+i)=i(i+1)`. Repeated substitutions are read from left to right: $`J[(a+i)/a][(i+1)/i]` is $`\bigl(J[(a+i)/a]\bigr)[(i+1)/i]`.
+By Lemma 3.4 it holds at $`\sigma` exactly when $`Q` holds after $`x:=e` runs from $`\sigma`. For example, by Session 10, Lemma 10.6, $`\bigl(2a=i(i+1)\bigr)[(a+i)/a]` is the assertion $`2(a+i)=i(i+1)`. Repeated substitutions are read from left to right: $`J[(a+i)/a][(i+1)/i]` is $`\bigl(J[(a+i)/a]\bigr)[(i+1)/i]`.
 
 *Definition 11.2 (Hoare proof system).* Write $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}`, and call the triple *derivable*, when it has a finite derivation by the six rules below. The letters $`P,P_1,Q,Q_1,R` range over assertions. To keep these rules apart from the execution rules of A.5, we call them the Hoare skip, Hoare assignment, Hoare sequence and Hoare conditional rules, the while rule and the consequence rule.
 
@@ -115,7 +115,7 @@ Read $`P,c,Q` from the conclusion of $`H`. Each premise derivation $`H_1` or $`H
 
 *Hoare skip rule.* Then $`c=\mathsf{skip}` and $`Q=P`. Inversion of $`\sigma\vdash\mathsf{skip}\Downarrow\sigma'` gives $`\sigma'=\sigma`, so $`Q(\sigma')` is $`P(\sigma)`.
 
-*Hoare assignment rule.* Then $`c` is $`x:=e` and $`P=Q[e/x]`. This is [Session 10, Theorem 10.7](chapter-10/index.html#ch10-s3): Lemma 3.1 gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`, and by the definition of $`Q[e/x]`, $`P(\sigma)` is $`Q(\sigma')`.
+*Hoare assignment rule.* Then $`c` is $`x:=e` and $`P=Q[e/x]`. This is [Session 10, Theorem 10.7](chapter-10/index.html#ch10-s3): Lemma 3.4 gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`, and by the definition of $`Q[e/x]`, $`P(\sigma)` is $`Q(\sigma')`.
 
 *Hoare sequence rule.* Then $`c=(c_1;c_2)`, and the premises are $`H_1:\ \vdash_{\mathrm H}\{P\}\,c_1\,\{R\}` and $`H_2:\ \vdash_{\mathrm H}\{R\}\,c_2\,\{Q\}` for some assertion $`R`. The hypotheses are
 
@@ -124,7 +124,7 @@ V(H_1)&:\quad\forall\sigma'',\sigma''',\ \bigl(P(\sigma'')\land\sigma''\vdash c_
 V(H_2)&:\quad\forall\sigma'',\sigma''',\ \bigl(R(\sigma'')\land\sigma''\vdash c_2\Downarrow\sigma'''\bigr)\Rightarrow Q(\sigma''').
 \end{aligned}`
 
-As in [Session 10, Proposition 10.9(a)](chapter-10/index.html#ch10-s4), Proposition 2.2 gives a state $`\sigma_1` with $`\sigma\vdash c_1\Downarrow\sigma_1` and $`\sigma_1\vdash c_2\Downarrow\sigma'`. $`V(H_1)` with $`\sigma''=\sigma,\sigma'''=\sigma_1` gives $`R(\sigma_1)`. $`V(H_2)` with $`\sigma''=\sigma_1,\sigma'''=\sigma'` gives $`Q(\sigma')`.
+As in [Session 10, Proposition 10.9(a)](chapter-10/index.html#ch10-s4), Lemma 2.6 gives a state $`\sigma_1` with $`\sigma\vdash c_1\Downarrow\sigma_1` and $`\sigma_1\vdash c_2\Downarrow\sigma'`. $`V(H_1)` with $`\sigma''=\sigma,\sigma'''=\sigma_1` gives $`R(\sigma_1)`. $`V(H_2)` with $`\sigma''=\sigma_1,\sigma'''=\sigma'` gives $`Q(\sigma')`.
 
 *Hoare conditional rule.* Then $`c=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`, and the premises are $`H_1:\ \vdash_{\mathrm H}\{P\wedge\mathrm{T}_b\}\,c_1\,\{Q\}` and $`H_2:\ \vdash_{\mathrm H}\{P\wedge\mathrm{F}_b\}\,c_2\,\{Q\}`. The hypotheses are
 
@@ -145,7 +145,7 @@ By Definition 11.1, $`V(H_1)` says that $`P` is a loop invariant of $`W`. We mus
 
 $$`V(H):\quad\forall\sigma,\sigma',\ \bigl(P(\sigma)\land\sigma\vdash W\Downarrow\sigma'\bigr)\Rightarrow\bigl(P(\sigma')\land B(b,\sigma')=\mathsf{false}\bigr).`
 
-The induction on $`H` gives no hypothesis about $`W` itself. After one execution of the body, the rest of the run is again an execution of $`W`. We therefore prove a claim about execution derivations, by induction on their height as in [Session 3, §3.1](chapter-03/index.html#ch03-s1). For a derivation $`D:\sigma\vdash W\Downarrow\sigma'`, with $`\sigma,\sigma'` read from its conclusion, the induction property is
+The induction on $`H` gives no hypothesis about $`W` itself. After one execution of the body, the rest of the run is again an execution of $`W`. We therefore prove a claim about execution derivations, by induction on their height as in [Session 3, §3.3](chapter-03/index.html#ch03-s1). For a derivation $`D:\sigma\vdash W\Downarrow\sigma'`, with $`\sigma,\sigma'` read from its conclusion, the induction property is
 
 $$`L(D)\coloneqq P(\sigma)\Rightarrow\bigl(P(\sigma')\land B(b,\sigma')=\mathsf{false}\bigr).`
 

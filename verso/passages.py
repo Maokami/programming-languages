@@ -12,12 +12,29 @@ LABEL = re.compile(r'<strong>\s*(Definition|Lemma|Theorem|Proposition|Corollary|
 # Keep previously shared Chapter 1 links attached to the same result after
 # reordering and unifying Chapter 1's counter. The proof-status list uses the same keys.
 CH01_PUBLISHED_KEYS = {
+    'example-1-4': 'example-1-1',
     'example-1-6': 'example-1-2',
     'theorem-1-7': 'theorem-1-3',
     'corollary-1-8': 'corollary-1-4',
     'definition-1-9': 'definition-1-4',
     'lemma-1-10': 'lemma-1-1',
     'corollary-1-11': 'corollary-1-2',
+}
+
+# Keep previously published anchors in Chapters 2, 3, and 21 pointing to the
+# same result after renumbering, while letting new links use the current ID.
+PUBLISHED_ALIASES = {
+    'ch02-s2-p-definition-2-3': ('ch02-s2-p-definition-2-1',),
+    'ch02-s3-p-lemma-2-6': ('ch02-s3-p-proposition-2-2',),
+    'ch02-notes-p-lemma-2-6': ('ch02-notes-p-proposition-2-2',),
+    'ch03-inversion-p-lemma-3-4': ('ch03-s2-p-lemma-3-1',),
+    'ch03-notes-p-lemma-3-4': ('ch03-notes-p-lemma-3-1',),
+    'ch03-s2-p-theorem-3-7': ('ch03-s2-p-theorem-3-2',),
+    'ch03-notes-p-theorem-3-7': ('ch03-notes-p-theorem-3-2',),
+    'ch21-s1-p-theorem-5-8': ('ch21-s1-p-theorem-6-2',),
+    'ch21-notes-p-theorem-5-8': ('ch21-notes-p-theorem-6-2',),
+    'ch21-s1-p-theorem-9-2': ('ch21-s1-p-theorem-10-2',),
+    'ch21-notes-p-theorem-9-2': ('ch21-notes-p-theorem-10-2',),
 }
 
 
@@ -57,6 +74,10 @@ def address_passages(page):
             stable = f'{semantic}-{counts[semantic]}'
             alias = f'<span id="{anchor}" data-current-passage="{stable}"></span>'
             return f'<{match["tag"]} id="{stable}" data-passage{match["attrs"]}>{alias}{match["body"]}</{match["tag"]}>'
-        return f'<{match["tag"]} id="{anchor}" data-passage' + match[0][len(match['tag']) + 1:]
+        aliases = ''.join(
+            f'<span id="{old}" data-current-passage="{anchor}"></span>'
+            for old in PUBLISHED_ALIASES.get(anchor, ())
+        )
+        return f'<{match["tag"]} id="{anchor}" data-passage{match["attrs"]}>{aliases}{match["body"]}</{match["tag"]}>'
 
     return page[:start] + ELEMENT.sub(address, page[start:end]) + page[end:]

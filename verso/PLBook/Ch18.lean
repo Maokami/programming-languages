@@ -120,7 +120,7 @@ $$`P(c)\coloneqq\forall A,\sigma,\sigma',\ \bigl(\sigma\in\gamma(A)\land\sigma\v
 
 The abstract state is quantified inside $`P(c)`. Definition 18.3 rewrites $`c_2` in a sequence with $`f^{\sharp}_{c_1}(A)` and the body of a loop with $`X`, so the hypotheses must be usable at those states. The induction is on the command, not on the derivation as in Session 3. In a loop iteration, the last premise $`\sigma_1\vdash W\Downarrow\sigma'` concerns the same loop. A hypothesis for it at the abstract state $`X` would speak about $`\mathrm{cp}(X,W)`, whose loop-head state is $`f^{\sharp}_{W}(X)`. To identify it with the loop we are building we would need $`f^{\sharp}_{W}(X)=X`, a fact about how Session 17 computes loop-head states. The loop case instead uses an inner induction with $`X` fixed.
 
-*Skip and assignment.* For skip, the derivation ends with the skip rule, so $`\sigma'=\sigma`, and $`\mathrm{cp}(A,\mathsf{skip})=\mathsf{skip}`. For $`c=(x:=e)`, Session 3, Lemma 3.1 gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. Lemma 18.2 gives $`\mathrm{eval}(\mathrm{cp}(A,e),\sigma)=\mathrm{eval}(e,\sigma)`, so the assignment rule derives $`\sigma\vdash x:=\mathrm{cp}(A,e)\Downarrow\sigma'`.
+*Skip and assignment.* For skip, the derivation ends with the skip rule, so $`\sigma'=\sigma`, and $`\mathrm{cp}(A,\mathsf{skip})=\mathsf{skip}`. For $`c=(x:=e)`, Session 3, Lemma 3.4 gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. Lemma 18.2 gives $`\mathrm{eval}(\mathrm{cp}(A,e),\sigma)=\mathrm{eval}(e,\sigma)`, so the assignment rule derives $`\sigma\vdash x:=\mathrm{cp}(A,e)\Downarrow\sigma'`.
 
 *Conditional.* Suppose $`c=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`. The induction hypotheses for the branches are
 
@@ -137,7 +137,7 @@ P(c_2)&:\quad\forall A',\sigma'',\sigma''',\ \bigl(\sigma''\in\gamma(A')\land\si
 
 If $`\mathrm{cp}(A,b)` is the constant $`\mathsf{true}`, the transformed command is $`\mathrm{cp}(A,c_1)` alone. Step 4 then gives $`B(b,\sigma)=\mathsf{true}` for every $`\sigma\in\gamma(A)`, so the deleted branch is never selected from a state in $`\gamma(A)`. Both branches are rewritten with the same $`A`, and this case does not need Theorem 17.8.
 
-*Sequence.* Suppose $`c=c_1;c_2`. The hypotheses $`P(c_1)` and $`P(c_2)` have the form displayed for the conditional. Fix $`A,\sigma,\sigma'` with $`\sigma\in\gamma(A)` and $`D:\sigma\vdash c_1;c_2\Downarrow\sigma'`. We must show $`\sigma\vdash\mathrm{cp}(A,c_1);\mathrm{cp}(f^{\sharp}_{c_1}(A),c_2)\Downarrow\sigma'`. Sequence inversion (Session 2, Proposition 2.2) gives a state $`\sigma_1` with $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash c_2\Downarrow\sigma'`.
+*Sequence.* Suppose $`c=c_1;c_2`. The hypotheses $`P(c_1)` and $`P(c_2)` have the form displayed for the conditional. Fix $`A,\sigma,\sigma'` with $`\sigma\in\gamma(A)` and $`D:\sigma\vdash c_1;c_2\Downarrow\sigma'`. We must show $`\sigma\vdash\mathrm{cp}(A,c_1);\mathrm{cp}(f^{\sharp}_{c_1}(A),c_2)\Downarrow\sigma'`. Sequence inversion (Session 2, Lemma 2.6) gives a state $`\sigma_1` with $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash c_2\Downarrow\sigma'`.
 
 1. Apply $`P(c_1)` at $`A,\sigma,\sigma_1` to $`\sigma\in\gamma(A)` and $`D_1`. This gives $`\sigma\vdash\mathrm{cp}(A,c_1)\Downarrow\sigma_1`.
 2. Apply Session 17, Theorem 17.8, to $`\sigma\in\gamma(A)` and $`D_1`. This gives $`\sigma_1\in\gamma(f^{\sharp}_{c_1}(A))`.
@@ -150,7 +150,7 @@ Step 2 uses the original derivation $`D_1`, not the transformed one. Step 1 retu
 
 $$`\text{(i)}\ \ \gamma(A)\subseteq\gamma(X),\qquad\text{(ii)}\ \ \gamma(f^{\sharp}_{c_1}(X))\subseteq\gamma(X).`
 
-By induction on loop executions $`E:\sigma''\vdash W\Downarrow\sigma'''` (Session 3, §3.1), with $`X` and $`W'` fixed, we prove
+By induction on loop executions $`E:\sigma''\vdash W\Downarrow\sigma'''` (Session 3, §3.3), with $`X` and $`W'` fixed, we prove
 
 $$`R(E)\coloneqq\sigma''\in\gamma(X)\Rightarrow\sigma''\vdash W'\Downarrow\sigma'''.`
 
@@ -182,7 +182,7 @@ number := false
 
 *18.4.* Session 20 removes assignments whose results are never read and proves only that final states agree on a set of observed variables. For `x := 1; y := 2` and the observed set $`\{y\}`, show that deleting the first assignment keeps the value of $`y` but not the final state. Why does the conclusion of Theorem 18.4 give agreement on every observed set?
 
-*Further problem.* Let $`c` contain no loop, $`\sigma\in\gamma(A)` and $`\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'`. Prove $`\sigma\vdash c\Downarrow\sigma'`. First show by structural induction that every loop-free command has a terminating execution from every state. Then use Theorem 18.4 and Session 3, Theorem 3.2. Which step fails when $`c` contains a loop?
+*Further problem.* Let $`c` contain no loop, $`\sigma\in\gamma(A)` and $`\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'`. Prove $`\sigma\vdash c\Downarrow\sigma'`. First show by structural induction that every loop-free command has a terminating execution from every state. Then use Theorem 18.4 and Session 3, Theorem 3.7. Which step fails when $`c` contains a loop?
 
 ::::proofExercise
 Prove Theorem 18.4 for a conditional. Show that the transformed guard selects the corresponding branch and construct its execution.

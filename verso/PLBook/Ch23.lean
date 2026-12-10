@@ -15,7 +15,7 @@ A function may return without using its operand. The term $`(\lambda y.\lambda z
 tag := "ch23-s1"
 %%%
 
-In an application $`t_1\,t_2` we call $`t_1` the *operator* and $`t_2` the *operand*. This operator is a term; the operators of Session 9 are functions on state transformers. Let $`\mathsf{id}=\lambda x.x`. The term
+In an application $`t_1\,t_2` we call $`t_1` the *operator* and $`t_2` the *operand*. This operator is a term; the operators of Session 8 are functions on state transformers. Let $`\mathsf{id}=\lambda x.x`. The term
 
 $$`\mathsf{id}\,(\mathsf{id}\,(\lambda z.\mathsf{id}\,z))`
 
@@ -57,7 +57,7 @@ In the example of §23.1, call by value had only one possible first step. E-AppA
 
 $$`P(D)\coloneqq\forall s,\ (t\to s)\Rightarrow t'=s.`
 
-As in Session 3, Theorem 3.2, the other result $`s` is quantified inside $`P(D)`. So an induction hypothesis can be applied to whatever step the second derivation contains. In each case fix $`s` and a second derivation $`E:t\to s`. We must show $`t'=s`. There is one case for each rule that can end $`D`.
+As in Session 3, Theorem 3.7, the other result $`s` is quantified inside $`P(D)`. So an induction hypothesis can be applied to whatever step the second derivation contains. In each case fix $`s` and a second derivation $`E:t\to s`. We must show $`t'=s`. There is one case for each rule that can end $`D`.
 
 *E-AppAbs.* Then $`t=(\lambda x.t_{12})\,v_2` and $`t'=[x\mapsto v_2]t_{12}`. The last rule of $`E` is not E-App1, whose premise would be a step of the value $`\lambda x.t_{12}`. It is not E-App2, whose premise would be a step of the value $`v_2`. So $`E` ends with E-AppAbs, and $`s=[x\mapsto v_2]t_{12}=t'`.
 

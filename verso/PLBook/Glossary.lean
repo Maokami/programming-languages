@@ -1367,7 +1367,7 @@ number := false
 *
   * flat domain
   * 평탄 영역
-  * A set with ⊥ added below every element and no other strict comparisons. Σ\_⊥ (Session 8) and ℕ\_⊥ are instances.
+  * A set with ⊥ added below every element and no other strict comparisons. Σ\_⊥ (Session 7) and ℕ\_⊥ are instances.
   * Session 34 · [§34.1](chapter-34/index.html#ch34-s1)
 *
   * function domain
@@ -1387,7 +1387,7 @@ number := false
 *
   * strict function
   * 엄격 함수
-  * A function sending ⊥ to ⊥. The word comes from Session 8's strict extension.
+  * A function sending ⊥ to ⊥. The word comes from Session 7's strict extension.
   * Session 34 · [§34.1](chapter-34/index.html#ch34-s1)
 *
   * numeral
