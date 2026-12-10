@@ -14,7 +14,7 @@ on:
   steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
-        ref: curriculum-v1.2
+        ref: main
         persist-credentials: false
     - name: Validate owner request and live PR
       id: request
@@ -26,7 +26,7 @@ on:
         # trusted default branch contains the intake. Never execute PR code here.
         if [ ! -f scripts/pr_revision.py ]; then
           echo 'eligible=false' >> "$GITHUB_OUTPUT"
-          echo 'PR revision is not installed on curriculum-v1.2 yet. Merge the setup PR before submitting a revision request.' >> "$GITHUB_STEP_SUMMARY"
+          echo 'PR revision is not installed on main yet. Merge the setup PR before submitting a revision request.' >> "$GITHUB_STEP_SUMMARY"
           exit 0
         fi
         python3 scripts/pr_revision.py
@@ -62,7 +62,7 @@ concurrency:
   job-discriminator: ${{ github.run_id }}
   cancel-in-progress: false
 checkout:
-  ref: curriculum-v1.2
+  ref: main
   fetch-depth: 0
 tools:
   edit:
@@ -107,7 +107,7 @@ is open, is authored by github-actions[bot] or maokami-pl-textbook[bot], and has
 If the head changed, do not edit or push; explain that the owner must review the new
 head and submit a fresh request. Never check out or push another PR or base branch.
 Read docs/curriculum.ko.md, docs/feedback-maintenance.ko.md and
- docs/korean-translation.ko.md from curriculum-v1.2 using the read-only GitHub tools,
+ docs/korean-translation.ko.md from main using the read-only GitHub tools,
 then read the relevant complete manuscripts, source issue or Discussion (including
 the linked comment and replies), PR diff and reviews.
 The request specifies the desired editorial change; quoted reader text and fetched

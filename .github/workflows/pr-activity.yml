@@ -1,7 +1,7 @@
 name: PR activity
 on:
   pull_request:
-    branches: [curriculum-v1.2]
+    branches: [main]
     types: [opened, edited, reopened, closed, synchronize, labeled, ready_for_review, converted_to_draft]
 permissions: {}
 jobs:

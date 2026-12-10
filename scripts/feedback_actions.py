@@ -35,7 +35,7 @@ NON_PROSE = re.compile(
 def closing_refs(pr, records):
     """Return eligible and changed issue numbers, or None for an out-of-scope PR."""
     if (not automation_author(pr) or not trusted_proposal(pr)
-            or pr['state'] != 'open' or pr['base']['ref'] != 'curriculum-v1.2'
+            or pr['state'] != 'open' or pr['base']['ref'] != 'main'
             or (pr['head'].get('repo') or {}).get('full_name') != REPO):
         return None
     by_issue = defaultdict(list)
@@ -174,7 +174,7 @@ def decision_releases_queue(pr):
     repeated signals for one closed PR resume the queue at most once.
     """
     if not (trusted_proposal(pr) and pr.get('state') == 'closed' and pr.get('closed_at')
-            and pr.get('base', {}).get('ref') == 'curriculum-v1.2'
+            and pr.get('base', {}).get('ref') == 'main'
             and (pr.get('head', {}).get('repo') or {}).get('full_name') == REPO):
         return False
     since = quote('>=' + pr['closed_at'], safe='')
@@ -386,11 +386,11 @@ def main():
     wake_queue = False
     for pr in proposals:
         translation = trusted_translation(pr)
-        if not (trusted_proposal(pr) or translation) or pr['base']['ref'] != 'curriculum-v1.2':
+        if not (trusted_proposal(pr) or translation) or pr['base']['ref'] != 'main':
             continue
         if is_publish:
             if translation or not pr.get('merged_at') or (event_name == 'workflow_run' and (
-                    run.get('head_branch') != 'curriculum-v1.2' or run.get('event') not in ('push', 'workflow_dispatch', 'schedule'))):
+                    run.get('head_branch') != 'main' or run.get('event') not in ('push', 'workflow_dispatch', 'schedule'))):
                 continue
             comparison = api(f'repos/{REPO}/compare/{pr["merge_commit_sha"]}...{revision}')
             if comparison['status'] not in ('ahead', 'identical'):

@@ -67,7 +67,7 @@ class TranslationSquashTests(unittest.TestCase):
             files = [{'filename': str(path.relative_to(tmp)), 'status': 'modified',
                       'sha': git('rev-parse', f'{head}:{path.relative_to(tmp)}')} for path in (chapter, policy)]
             pr = {'draft': False, 'number': 7, 'title': '[Korean translation] 1',
-                  'user': {'login':'github-actions[bot]'}, 'base': {'ref':'curriculum-v1.2'},
+                  'user': {'login':'github-actions[bot]'}, 'base': {'ref':'main'},
                   'head': {'sha': head, 'repo': {'full_name': merger.REPO}}}
             review = {'state': 'APPROVED', 'commit_id': head, 'user': {'type': 'User', 'login': 'Maokami'}}
             status = {'context':'Textbook verification', 'state':'success', 'creator': pr['user']}

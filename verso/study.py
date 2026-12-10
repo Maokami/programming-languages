@@ -125,8 +125,8 @@ def chapter_tools(number, title, revision, reviews, ko, thread_title, intake):
 <details class="feedback-progress"><summary>{label('Feedback and chapter history','의견과 원고 이력')}</summary>
 {reviews}<div class="correction-feed" aria-live="polite"></div>
 <p><a href="{corrections}">{label('All chapter feedback','이 장의 의견 전체')}</a> · <a href="{proposals}">{label('Chapter review decisions','검토 결과')}</a></p>
-<p><a class="source-revision" href="{REPO}/blob{source}">{label('Manuscript','원고')} {revision[:7]}</a> · <a href="{REPO}/commits{source}">{label('Chapter history','원고 변경 이력')}</a> · <a lang="ko" href="{REPO}/blob/curriculum-v1.2/docs/feedback-maintenance.ko.md">정정 검토 안내</a></p></details>
-<a class="reader-guide" lang="ko" href="{REPO}/blob/curriculum-v1.2/docs/reader-guide.ko.md">스터디 이용 안내</a>
+<p><a class="source-revision" href="{REPO}/blob{source}">{label('Manuscript','원고')} {revision[:7]}</a> · <a href="{REPO}/commits{source}">{label('Chapter history','원고 변경 이력')}</a> · <a lang="ko" href="{REPO}/blob/main/docs/feedback-maintenance.ko.md">정정 검토 안내</a></p></details>
+<a class="reader-guide" lang="ko" href="{REPO}/blob/main/docs/reader-guide.ko.md">스터디 이용 안내</a>
 </aside><link rel="stylesheet" href="static/composer.css"><script defer src="static/study-math.js"></script><script defer src="static/composer.js?rev={revision}"></script>{workbook_script}<script defer src="static/study.js?rev={revision}"></script>"""
 
 

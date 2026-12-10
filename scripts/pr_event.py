@@ -11,7 +11,7 @@ import subprocess
 from datetime import datetime, timedelta
 from urllib.parse import quote
 
-BASE = 'curriculum-v1.2'
+BASE = 'main'
 PRODUCER = '.github/workflows/pr-activity.yml'
 STATE_EVENTS = {'closed', 'reopened', 'ready_for_review', 'convert_to_draft'}
 WINDOW = timedelta(minutes=3)

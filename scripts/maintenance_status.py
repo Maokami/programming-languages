@@ -93,7 +93,7 @@ def queue_hold_reason(pending, blocker, facts):
         return '선택할 장 없음'
     # The refresh job has no AI credentials. Share just the run-history gate with C10.
     try:
-        head_sha = api(f'repos/{REPO}/commits/curriculum-v1.2')['sha']
+        head_sha = api(f'repos/{REPO}/commits/main')['sha']
         failure = recent_failure_hold('korean-translation', head_sha, datetime.now(timezone.utc))
     except LOOKUP_ERRORS:
         return '기준 커밋 또는 실행 이력 조회 실패'
@@ -127,7 +127,7 @@ def snapshot():
     pending = queue()
     facts = []
     for pr in pages(f'repos/{REPO}/pulls?state=open'):
-        files = translation_files(pr) if pr['base']['ref'] == 'curriculum-v1.2' else []
+        files = translation_files(pr) if pr['base']['ref'] == 'main' else []
         state = fingerprint(files, pr) if files else None
         hold = pr_hold(pr, files, state) if state == 'stale' else None
         if state:
@@ -145,7 +145,7 @@ def snapshot():
               for p in recent if p.get('merged_at')]
     runs = []
     for workflow in WORKFLOWS:
-        latest = api(f'repos/{REPO}/actions/workflows/{workflow}/runs?branch=curriculum-v1.2&per_page=1')['workflow_runs']
+        latest = api(f'repos/{REPO}/actions/workflows/{workflow}/runs?branch=main&per_page=1')['workflow_runs']
         if not latest:
             continue
         run = latest[0]
@@ -211,7 +211,7 @@ def render(data, now):
         else:
             activity = 'AI 작업 ' + states.get(agent, agent)
         lines.append(f'- [{cell(run["name"])}]({link}/actions/runs/{run["id"]}) · 실행 {states.get(result, result)} · {activity}')
-    lines += ['', f'[수동 검토·서비스 복구 안내]({link}/blob/curriculum-v1.2/docs/review-recovery.ko.md)',
+    lines += ['', f'[수동 검토·서비스 복구 안내]({link}/blob/main/docs/review-recovery.ko.md)',
               '이 집계는 Issue를 닫거나 PR을 병합하지 않습니다. 관리자 판단·사유는 원래 글의 댓글에 남겨 주세요.']
     return '\n\n'.join(lines[:6]) + '\n\n' + '\n'.join(lines[6:]) + '\n'
 

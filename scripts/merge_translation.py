@@ -38,7 +38,7 @@ def owner_approved(reviews, sha):
 
 def merge_one():
     root = f'repos/{REPO}'
-    for pr in pages(f'{root}/pulls?state=open&base=curriculum-v1.2'):
+    for pr in pages(f'{root}/pulls?state=open&base=main'):
         if pr['draft'] or not trusted_translation(pr):
             continue
         pull = f'{root}/pulls/{pr["number"]}'
@@ -63,7 +63,7 @@ def merge_one():
         # The workflow checked out the base by name. Discard this decision if
         # another merge advanced the base while we were reading reviews/files.
         local_base = subprocess.check_output(['git', 'rev-parse', 'HEAD'], text=True).strip()
-        if api(f'{root}/git/ref/heads/curriculum-v1.2')['object']['sha'] != local_base:
+        if api(f'{root}/git/ref/heads/main')['object']['sha'] != local_base:
             print('Translation base changed during review. Waiting for a fresh check.')
             continue
         # GitHub also enforces the live code-owner decision, checks and expected head.

@@ -72,7 +72,7 @@ class FeedbackEventTests(unittest.TestCase):
     def closed_proposal(self, **change):
         return {'number': 7, 'title': 'Reader proposal', 'user': {'login': 'github-actions[bot]'}, 'labels': [{'name': f.LABEL}],
                 'state': 'closed', 'closed_at': '2026-12-08T01:00:00Z', 'merged_at': None,
-                'base': {'ref': 'curriculum-v1.2'}, 'head': {'repo': {'full_name': f.REPO}}} | change
+                'base': {'ref': 'main'}, 'head': {'repo': {'full_name': f.REPO}}} | change
 
     def test_decision_wakeup_resumes_queue_once_per_closed_proposal(self):
         reader_runs = []
@@ -163,7 +163,7 @@ class FeedbackEventTests(unittest.TestCase):
 
     def test_pr_activity_retries_failed_check_only_after_reopen(self):
         pr = self.closed_proposal(state='open', closed_at=None, head={'repo': {'full_name': f.REPO}, 'sha': 'h'},
-                                  base={'ref': 'curriculum-v1.2', 'sha': 'b'})
+                                  base={'ref': 'main', 'sha': 'b'})
         failed = {'context': actions.CONTEXT, 'state': 'failure', 'updated_at': '2026-12-08T02:00:00Z'}
         for events, retried in (([{'event': 'reopened', 'created_at': '2026-12-08T03:00:00Z'}], True),
                                 ([{'event': 'labeled', 'created_at': '2026-12-08T03:00:00Z'}], False)):

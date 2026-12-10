@@ -39,7 +39,7 @@ jobs:
       # Always execute trusted base code; no PR checkout or AI credentials.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: curriculum-v1.2
+          ref: main
           persist-credentials: false
       - env:
           GH_TOKEN: ${{ github.token }}
@@ -58,7 +58,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: curriculum-v1.2
+          ref: main
           fetch-depth: 0
           persist-credentials: false
       - env:

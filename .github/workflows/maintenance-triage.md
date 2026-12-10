@@ -9,7 +9,7 @@ on:
   workflow_run:
     workflows: [Reader feedback checks and decisions, Publish textbook]
     types: [completed]
-    branches: [curriculum-v1.2]
+    branches: [main]
   schedule:
     - cron: "17 1 * * *"
   workflow_dispatch:
@@ -22,7 +22,7 @@ on:
   steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
-        ref: curriculum-v1.2
+        ref: main
         persist-credentials: false
     - name: Check review capacity
       id: capacity
@@ -115,7 +115,7 @@ older source/PR links when needed. Do not claim an exhaustive history review.
 For PRs, inspect changed files and checks on the CURRENT head SHA. A successful
 build is not a mathematical or editorial approval. Identify unavailable evidence.
 The following operating guides were read by trusted intake code directly from
-curriculum-v1.2; use them without fetching the same files again:
+main; use them without fetching the same files again:
 ${{ needs.pre_activation.outputs.guidance }}
 
 Preserve administrator decisions in dashboard comments;

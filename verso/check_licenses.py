@@ -14,7 +14,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 NOTICES = "static/THIRD-PARTY-NOTICES.txt"
-LICENSE_URL = ("https://github.com/Maokami/programming-languages/blob/curriculum-v1.2/"
+LICENSE_URL = ("https://github.com/Maokami/programming-languages/blob/main/"
                "README.md#%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4")
 OWN = "own"
 

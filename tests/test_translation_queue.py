@@ -39,7 +39,7 @@ class QueueTests(unittest.TestCase):
         stack.enter_context(redirect_stdout(StringIO()))
         self.pr = {'number': 75, 'draft': True, 'user': BOT, 'html_url': 'pr/75',
                    'head': {'sha': '10c8387', 'repo': {'full_name': intake.REPO}},
-                   'base': {'ref': 'curriculum-v1.2'}, 'title': '[Korean translation] chapter 2',
+                   'base': {'ref': 'main'}, 'title': '[Korean translation] chapter 2',
                    'merged_at': None, 'body': '', 'state': 'open', 'created_at': '2026-12-03T01:00:00Z'}
         self.key = intake.digest(':'.join(intake.stamps(intake.chapter_paths(1)[0].read_text())))
         self.open = [self.pr]
@@ -468,7 +468,7 @@ class QueueTests(unittest.TestCase):
                         self.assertIn(f'자동 교체 보류 (PR #76 · {label})', display)
 
     def dashboard_api(self, path):
-        if path == f'repos/{status.REPO}/commits/curriculum-v1.2':
+        if path == f'repos/{status.REPO}/commits/main':
             return {'sha': 'H'}
         self.assertIn('/pulls?state=closed', path)
         return []

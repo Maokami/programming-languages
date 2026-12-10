@@ -53,7 +53,7 @@ class ReconcileTests(unittest.TestCase):
                 reconcile, 'plan', return_value=[('reader-feedback-followup.yml', {'retry_failed': 'false'})]), patch.object(reconcile, 'api') as api:
             reconcile.main()
             self.assertEqual(api.call_args.args, (f'repos/{reconcile.REPO}/actions/workflows/reader-feedback-followup.yml/dispatches',
-                             {'ref': 'curriculum-v1.2', 'inputs': {'retry_failed': 'false'}}))
+                             {'ref': 'main', 'inputs': {'retry_failed': 'false'}}))
 
     def test_translation_waits_for_new_state_after_dispatch(self):
         head = {'sha': '8c44c25', 'commit': {'committer': {'date': '2026-12-02T17:00:56Z'}}}

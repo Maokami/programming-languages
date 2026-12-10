@@ -14,7 +14,7 @@ from lean_sources import write_lean_sources
 from study import finish_chapters
 
 ROOT = Path(__file__).resolve().parent
-LICENSE_URL = ("https://github.com/Maokami/programming-languages/blob/curriculum-v1.2/"
+LICENSE_URL = ("https://github.com/Maokami/programming-languages/blob/main/"
                "README.md#%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4")
 NOTICES = "static/THIRD-PARTY-NOTICES.txt"
 LGPL_PAGE = "lean/Language.html"

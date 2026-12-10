@@ -48,7 +48,7 @@ class TranslationHistoryTests(unittest.TestCase):
                 base = git_bytes('rev-parse', merge + '^').decode().strip()
                 copy_tree_files(base, work, sorted(names))
                 pr = {'number': case['number'], 'title': case['title'], 'user': {'login': case['user']},
-                      'base': {'ref': 'curriculum-v1.2'}, 'head': {'sha': case['head'], 'repo': {'full_name': intake.REPO}}}
+                      'base': {'ref': 'main'}, 'head': {'sha': case['head'], 'repo': {'full_name': intake.REPO}}}
                 def contents(path):
                     name, ref = path.split('/contents/')[1].split('?ref=')
                     self.assertIn(name, files)
@@ -101,7 +101,7 @@ class TranslationHistoryTests(unittest.TestCase):
             check()
             git('reset', '--hard', 'HEAD')
             pr = {'number': 1, 'title': '[Korean translation] 1', 'draft': False, 'user': {'login':'github-actions[bot]'},
-                  'base': {'ref':'curriculum-v1.2'}, 'head': {'sha': head, 'repo': {'full_name': merger.REPO}}}
+                  'base': {'ref':'main'}, 'head': {'sha': head, 'repo': {'full_name': merger.REPO}}}
             review = {'state':'APPROVED','commit_id':head,'user':{'type':'User','login':'Maokami'}}
             status = {'context':'Textbook verification','state':'success','creator':pr['user']}
             files = [{'filename':ko, 'status':'modified', 'sha':git('rev-parse', f'{head}:{ko}')}]

@@ -6,7 +6,7 @@ from pathlib import Path
 
 from reader_feedback import REPO, api, collect
 
-GUIDE = f'https://github.com/{REPO}/blob/curriculum-v1.2/docs/review-recovery.ko.md'
+GUIDE = f'https://github.com/{REPO}/blob/main/docs/review-recovery.ko.md'
 FAILURE_HOLD_WINDOW = timedelta(hours=24)
 DAILY_AUTOMATIC_RUN_LIMITS = {
     'korean-translation': 6,
@@ -217,7 +217,7 @@ def manual_queue(workflow):
         links = [f'- [{item["kind"]} #{item["number"]}]({item["url"]}) · revision `{item["key"][:12]}`' for item in items]
         return f'Pending feedback ({len(items)})' + ('\n\n' + '\n'.join(links) if links else '')
     if workflow == 'korean-translation':
-        return f'[Translation queue and offline commands]({repo}/blob/curriculum-v1.2/docs/korean-translation.ko.md)'
+        return f'[Translation queue and offline commands]({repo}/blob/main/docs/korean-translation.ko.md)'
     if workflow == 'maintenance-triage':
         return f'[Maintainer dashboard]({repo}/issues/27) · [Open proposals]({repo}/pulls)'
     if workflow == 'seminar-brief':

@@ -30,6 +30,8 @@ BASE_GLOSSARY = (':::table +header\n*\n  * English\n  * Korean\n  * Meaning\n  *
 class ClosedDecisionTests(unittest.TestCase):
     def setUp(self):
         self.replay = deepcopy(REPLAY)
+        for replay in self.replay.values():
+            replay['pr']['base']['ref'] = 'main'
         self.closed = [replay['pr'] for replay in self.replay.values()]
         self.opened = []
         self.fail_route = None
@@ -54,7 +56,10 @@ class ClosedDecisionTests(unittest.TestCase):
 
     def pages(self, path):
         if 'state=open' in path:
-            return self.opened if '/pulls?' in path else []
+            if '/pulls?' not in path:
+                return []
+            self.assertEqual(parse_qs(urlsplit(path).query)['base'], ['main'])
+            return self.opened
         return self.api(path)
 
     def api(self, path, *, timeout=None):
@@ -65,6 +70,7 @@ class ClosedDecisionTests(unittest.TestCase):
             raise subprocess.CalledProcessError(1, ['gh', 'api', path])
         if route.startswith('pulls?state=closed'):
             query = parse_qs(urlsplit(route).query)
+            self.assertEqual(query['base'], ['main'])
             size = int(query['per_page'][0])
             page = int(query.get('page', ['1'])[0])
             return self.closed[(page - 1) * size:page * size]

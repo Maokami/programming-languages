@@ -13,7 +13,7 @@ from review_capacity import HISTORY_UNAVAILABLE, hold_reason as capacity_hold_re
 from translation_intake import (assess_open, available_chapters, decide, open_blocker, queue,
                                 translation_blocker, translation_files, trusted_translation)
 
-BASE = 'curriculum-v1.2'
+BASE = 'main'
 ROOT = f'repos/{REPO}'
 TRANSLATE = 'korean-translation.lock.yml'
 FOLLOWUP = 'reader-feedback-followup.yml'

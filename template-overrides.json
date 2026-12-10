@@ -7,8 +7,8 @@
       "reason": "Owner decision (2026-12): state the contribution terms shared by the textbooks (CC BY 4.0 text, Apache-2.0 code, agreed on submission)."
     },
     ".github/pull_request_template.md": {
-      "base_sha256": "e8506d86a82451e59e1223e84912c9dd74252e8465875d35b515e76ad3107406",
-      "local_sha256": "26a11295160aaa660d01c465ad23b67fd0301595e0bc21a94d0a0520a996ff86",
+      "base_sha256": "b565ac4ac616a46ec769090f1e98055ce70f571c3db44026e7e8ccc713c371f2",
+      "local_sha256": "5430400b173675449e38fda4760d9b36757b52c2408631e493b3e24ff7cf09c6",
       "reason": "Owner decision (2026-12): state the contribution terms shared by the textbooks (CC BY 4.0 text, Apache-2.0 code, agreed on submission)."
     }
   }

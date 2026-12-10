@@ -38,7 +38,7 @@ class MaintenanceTests(unittest.TestCase):
 
     def test_producer_scope_and_no_self_trigger(self):
         run = {'name': 'Publish textbook', 'conclusion': 'success',
-               'head_branch': 'curriculum-v1.2', 'head_repository': {'full_name': m.REPO}}
+               'head_branch': 'main', 'head_repository': {'full_name': m.REPO}}
         self.assertTrue(m.qualifies('workflow_run', {'workflow_run': run}, 99))
         followup = run | {'name': 'Reader feedback checks and decisions', 'event': 'workflow_run'}
         # PR activity follow-ups run on the base branch; their title tells them apart.
@@ -53,7 +53,7 @@ class MaintenanceTests(unittest.TestCase):
     def test_snapshot_excludes_dashboard_and_detects_comment_and_ci_changes(self):
         issue = {'number': 13, 'title': 'Correction', 'body': 'Original', 'state': 'open'}
         pr = {'number': 24, 'title': 'Proposal', 'body': 'Diff', 'state': 'open',
-              'head': {'sha': 'abc'}, 'base': {'ref': 'curriculum-v1.2'}, 'draft': False}
+              'head': {'sha': 'abc'}, 'base': {'ref': 'main'}, 'draft': False}
         status = {'context': 'book', 'state': 'pending'}
         comments = []
         def paginated(path):
