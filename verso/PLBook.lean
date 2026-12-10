@@ -50,13 +50,462 @@ shortTitle := "Programming Languages"
 tag := "pl-study"
 %%%
 
-Even before we run a program, we can say a great deal about what it will do. We read the code and anticipate how its result will change with the input. Sometimes we rewrite part of the program and expect the result to stay the same. What grounds do we have for these judgments?
+Even before we run a program, we can say a great deal about what it will do. We read the code and predict how its result will change with the input. Sometimes we rewrite part of a program and expect the result to stay the same. A compiler engineer relies on this every time an optimization pass fires. A hardware engineer relies on it whenever two descriptions of a circuit are declared interchangeable. What grounds do we have for these judgments?
 
-In this book we look for those grounds in the rules of a programming language. Starting with small languages and simple examples, we learn to describe precisely how programs behave. We distinguish checking a property on a few examples from proving that it holds for every program satisfying given conditions, and learn how to construct such proofs.
+> *Map position.* Front matter: the map of the whole book (Parts 1–3 and Appendix A).
+>
+> *Before.* Only programming experience is assumed; no prior experience with proofs is needed.
+>
+> *Next.* The Part 1 Introduction below, then [Chapter 1](chapter-01/index.html) (arithmetic expressions).
 
-Part 1 explores how programs run and when compilation preserves their results. Part 2 asks what types can tell us before a program runs. Part 3 asks when a program can tell two implementations apart and how the mathematical meanings of recursive programs relate to their execution. The book assumes some programming experience and introduces proofs from the beginning.
+In this book we look for those grounds in the rules of a programming language. We start with small languages and simple examples, and learn to describe precisely how programs behave. Checking a property on a few examples is different from proving that it holds for every program satisfying given conditions. We learn to tell the two apart and to construct such proofs. Each induction principle is stated and explained where it is first used.
 
-*How to read this book.* Each of the thirty-eight chapters is designed for a one-hour seminar, with a proof or calculation to work through together. Part 1 can be read on its own. Readers interested in functions and types can move to Part 2 after Chapters 1–3. The optional Part 3 draws on the fixed points of Chapters 8–9 and the typed languages of Part 2. Three reference cards collect the rules for [IMP](imp-card/index.html), the [stack machine](machine-card/index.html), and the [lambda calculus](lambda-card/index.html). The [glossary](glossary/index.html) gives Korean equivalents for the technical terms.
+The book has three parts. Part 1 asks what an imperative program means, and answers the question three times, in three styles. Part 2 asks what types can tell us before a program runs. Part 3 asks when a program can tell two implementations apart, and how the mathematical meaning of a recursive program relates to its execution. Appendix A shows how the semantics of Part 1 justifies a small compiler and several static analyses.
+
+*P.1 Three ways to say what a program means.* We can make the meaning of a program precise in more than one way. Take the command `x := 1; y := x + 3` started in a state $`\sigma`. Here are four ways to record what it does.
+
+* *Big-step operational.* $`\sigma\vdash(x:=1;\,y:=x+3)\Downarrow\sigma[x\mapsto1][y\mapsto4]`. The whole run is related to its final state.
+* *Small-step operational.* $`\langle x:=1;\,y:=x+3,\ \sigma\rangle\to^*\langle y:=x+3,\ \sigma[x\mapsto1]\rangle\to^*\langle\mathsf{skip},\ \sigma[x\mapsto1][y\mapsto4]\rangle`. The run is a path of configurations, so the middle state is visible.
+* *Denotational.* $`[\![x:=1;\,y:=x+3]\!]` is the function $`\sigma\mapsto\sigma[x\mapsto1][y\mapsto4]`. We obtain it by composing the meanings of the two assignments.
+* *Axiomatic.* $`\{\mathsf{true}\}\ x:=1;\,y:=x+3\ \{y=4\}`. This is a promise about every final state. Rules about assertions derive it without mentioning runs.
+
+All four agree about this program. They differ in what they make easy to state and to prove. For this reason Part 1 develops all of them for one small imperative language, IMP. Operational semantics comes in two styles, so the book speaks of _three branches_ of semantics and Table P.1 has four columns.
+
+*Table P.1 (The three branches of semantics).*
+
+:::table +header
+*
+  * Aspect
+  * Operational: big-step
+  * Operational: small-step
+  * Denotational
+  * Axiomatic
+*
+  * What is defined
+  * An inductively defined relation $`\sigma\vdash c\Downarrow\sigma'` between a command, an initial state and a final state (Ch. 2)
+  * A transition relation $`\langle c,\sigma\rangle\to\langle c',\sigma'\rangle` between configurations; a run is a finite or infinite path (v2.0 Ch. 4)
+  * A state transformer $`[\![c]\!]:\Sigma\to\Sigma_\bot` defined by structural recursion, with loops as least fixed points (v2.0 Ch. 7–8)
+  * Hoare triples $`\{P\}\,c\,\{Q\}` and a proof system that derives them (v2.0 Ch. 10–12)
+*
+  * What is proved
+  * Properties of all terminating runs, by induction on derivations: determinacy (Ch. 3), program equivalences (v2.0 Ch. 6)
+  * Progress, properties of single steps, existence of infinite paths, agreement with big-step (v2.0 Ch. 4–5)
+  * Equations between meanings, agreement with operational semantics (v2.0 Ch. 9)
+  * Partial and total correctness of particular programs, soundness of the rules (v2.0 Ch. 10–12)
+*
+  * Strengths
+  * Few rules and short proofs, close to a recursive interpreter
+  * Intermediate states are visible; a diverging run is an infinite path, distinct from a stuck run; standard setting for type safety (Part 2) and concurrency
+  * Compositional: the meaning of a phrase is computed from the meanings of its parts; equivalence becomes equality of functions and is preserved in every context
+  * Works at the level of specifications; basis of verification-condition generators and $`\mathrm{wp}`-based tools
+*
+  * Limits
+  * A run that never finishes has no derivation, so the semantics says nothing about it; in a language with errors, the absence of a derivation would also cover a stuck run
+  * More bookkeeping: contexts, path lifting, step counts
+  * Requires order theory ($`\bot`, information order, fixed points); higher-order languages require domains (Part 3)
+  * Does not by itself say what a program computes; loops need invariants supplied by the prover; completeness holds only relative to the assertion language
+:::
+
+The same theorem shape returns throughout the book: _two independent descriptions of the same thing agree_. One direction is usually called soundness and the other completeness. Table P.2 lists where this happens (using v2.0 chapter numbers).
+
+*Table P.2 (Agreement theorems).*
+
+:::table +header
+*
+  * Where (v2.0)
+  * Description 1
+  * Description 2
+  * What is proved
+*
+  * Ch. 1 (§1.4)
+  * evaluation function $`\mathrm{eval}`
+  * evaluation rules $`\sigma\vdash e\Downarrow n`
+  * the rules derive exactly the value $`\mathrm{eval}` computes
+*
+  * Ch. 5
+  * big-step $`\Downarrow`
+  * small-step $`\to^*`
+  * both directions, for terminating runs
+*
+  * Ch. 9
+  * denotation $`[\![c]\!]`
+  * big-step execution
+  * both directions
+*
+  * Ch. 10–12
+  * derivable triples $`\vdash`
+  * valid triples $`\models`
+  * soundness ($`\vdash\Rightarrow\models`); relative completeness is discussed
+*
+  * Appendix A
+  * source execution
+  * stack-machine run of the compiled code
+  * compiled code reproduces every terminating source execution
+*
+  * Ch. 34–36
+  * PCF denotation
+  * PCF evaluation
+  * soundness of evaluation (Ch. 34), computational adequacy (Ch. 35–36)
+:::
+
+*P.2 The map of the book (v2.0).* The curriculum progresses from imperative semantics (Part 1, Ch. 1–13) to functions, types, control and effects (Part 2, Ch. 14–29), and then to logical relations, initial algebras, domain theory and PCF (Part 3, Ch. 30–37, drawing on the fixed points of Ch. 7–8). Appendix A (A.1–A.7) preserves the IMP stack-machine compiler and static analyses built on Part 1.
+
+*Table P.3 (Parts and their questions).*
+
+:::table +header
+*
+  * Part
+  * Chapters (v2.0)
+  * Core question
+  * Main tools
+*
+  * Part 1 · An imperative language and three semantics
+  * 1–13
+  * What does an imperative program mean, and why do three descriptions agree?
+  * structural induction, induction on derivations, least fixed points, Hoare logic
+*
+  * Part 2 · Functions, types, control and effects
+  * 14–29
+  * What can a type guarantee before a program runs?
+  * substitution, progress and preservation, unification
+*
+  * Part 3 · Logical relations, domain theory, PCF
+  * 30–37
+  * When can a program tell two implementations apart, and how does the meaning of a recursive program relate to its execution?
+  * logical relations, initial algebras, domains, fixed-point induction
+*
+  * Appendix A · IMP compiler and static analysis
+  * A.1–A.7
+  * Do compilation and optimization preserve a program’s results?
+  * machine runs that reproduce source runs, abstract interpretation
+:::
+
+*P.3 Parts 2 and 3 in one picture.* Part 2 replaces commands and states by functions and types. Its central theorem is type safety: a well-typed program never reaches a state the rules cannot handle. Safety does not mean termination; once general recursion `fix` arrives (v2.0 Ch. 21), a well-typed program may run forever. Part 3 asks stronger questions. Chapter 30 shows that without `fix` every well-typed term of the simply typed lambda calculus terminates. Chapter 31 compares two implementations of one abstract type. Chapter 32 connects expression folds to initial algebras and category theory, and Chapters 33–37 give recursive programs a mathematical meaning and prove that it agrees with evaluation.
+
+*Table P.4 (Four guarantees of Parts 2–3).*
+
+:::table +header
+*
+  * Guarantee
+  * Informal statement
+  * Proof technique
+  * Chapters (v2.0)
+*
+  * Type safety
+  * A closed well-typed term is a value or can take a step, and a step keeps its type
+  * induction on typing derivations (progress, preservation)
+  * 17–19, 25, 29
+*
+  * Strong normalization
+  * Every reduction path from a well-typed term of the simply typed lambda calculus is finite
+  * unary logical relation
+  * 30
+*
+  * Representation independence
+  * Every client gives the same observable result with either of two related implementations of an abstract type
+  * binary logical relation and its fundamental theorem
+  * 31
+*
+  * Computational adequacy
+  * A closed PCF term of ground type whose meaning is a number or truth value evaluates to that value
+  * formal approximation relation, fixed-point induction
+  * 35–36
+:::
+
+*P.4 How to read this book.* Each chapter is designed for a one-hour seminar, with a proof or calculation to work through together. It is also written to be read alone: [Chapters 1–3](chapter-01/index.html) already follow the v2.0 chapter format—each opens with a position box and a Lean 4 verification summary badge, places collapsible Lean 4 formalization cards directly beneath checked results, and ends with exercises and a section called _Sources and Formalization_.
+
+*Table P.5 (Reading paths, v2.0 numbering).*
+
+:::table +header
+*
+  * Path
+  * Chapters
+  * Notes
+*
+  * Self-study, complete
+  * 1 → 37 in order
+  * Read Appendix A after Chapter 13 if compilers interest you
+*
+  * Self-study, types first
+  * 1–3, then 14–29
+  * Return to 4–13 before Part 3, which uses the fixed points of Chapters 7–8
+*
+  * Seminar, three terms
+  * 1–13 (13 sessions), 14–29 (16 sessions), 30–37 (8 sessions)
+  * One chapter per session
+*
+  * Verification track
+  * 1–13, then A.1–A.7
+  * Appendix A uses the big-step and small-step semantics of Part 1
+:::
+
+Three reference cards collect the rules: the [IMP card](imp-card/index.html) for Part 1, the [stack machine card](machine-card/index.html) for Appendix A, and the [lambda calculus card](lambda-card/index.html) for Parts 2–3. The [glossary](glossary/index.html) gives the Korean equivalent of each technical term. The _Sources and Formalization_ notes tell you, result by result, whether a proof is checked in Lean or given on paper only.
+
+*P.5 From the 38-chapter edition to v2.0.* Version 2.0 reorganizes the book into 37 chapters and a seven-chapter Appendix A, starting Part 2 at Chapter 14 instead of Chapter 22. The migration is being carried out in stages: this preface, the Part 1 Introduction, and [Chapters 1–3](chapter-01/index.html) already reflect v2.0, while Chapters 4–38 in the table of contents below keep their v1.2 URLs until later stages. Table P.6 maps v2.0 chapters to the current 38-chapter layout.
+
+*Table P.6 (v2.0 chapter mapping).*
+
+:::table +header
+*
+  * v2.0
+  * Current (v1.2)
+  * Change
+*
+  * 1–2
+  * 1–2
+  * topics and order preserved; aligned to v2.0 numbering, contrast table, and Lean 4 cards
+*
+  * 3
+  * 3
+  * adds the semantics map bridge and Lean 4 formalization cards
+*
+  * 4–6
+  * 5–7
+  * moved forward; congruence moves into the main text of Ch. 6
+*
+  * 7–9
+  * 8–10
+  * denotational semantics
+*
+  * 10–12
+  * 11–13
+  * axiomatic semantics, with $`\mathrm{wp}` and verification-condition generation
+*
+  * 13
+  * 21
+  * conclusion of Part 1 and bridge to Appendix A
+*
+  * 14–15
+  * 22–23
+  * adds a confluence intuition section
+*
+  * 16
+  * —
+  * new: environments, closures, CEK machine
+*
+  * 17–20
+  * 24–27
+  * type safety for Bool/Nat, STLC, products and sums
+*
+  * 21
+  * —
+  * new: `fix`, recursive types, ADTs
+*
+  * 22–23
+  * 28–29
+  * type inference, unification, let-polymorphism
+*
+  * 24
+  * —
+  * new: subtyping and variance
+*
+  * 25–26
+  * 30–31
+  * references, value restriction, System F, existential types
+*
+  * 27–28
+  * —
+  * new: exceptions and CPS; linear and ownership types
+*
+  * 29
+  * 32
+  * conclusion of Part 2
+*
+  * 30
+  * —
+  * new: unary logical relations, strong normalization
+*
+  * 31
+  * 33
+  * binary logical relations, representation independence
+*
+  * 32
+  * 4
+  * moved from Part 1: initial algebras, fold, and categorical link
+*
+  * 33–36
+  * 34–37
+  * function domains, PCF, computational adequacy I–II
+*
+  * 37
+  * 38
+  * full abstraction and modern PL horizons
+*
+  * A.1–A.7
+  * 14–20
+  * preserved as Appendix A (IMP compiler and static analysis)
+:::
+
+*Part 1 Introduction · An imperative language and three semantics.*
+
+> *Map position.* Part 1 (v2.0 Chapters 1–13): all three branches of semantics for one language, IMP.
+>
+> *Before.* The Preface drew the whole map (Table P.1). Here we zoom into its first region.
+>
+> *Next.* [Chapter 1](chapter-01/index.html). Chapter 13 closes Part 1 and points to Appendix A and to Part 2.
+
+*I.1 The question of Part 1.* Part 1 answers one question: _what does an IMP program mean, and why do three different descriptions of that meaning agree?_ We keep the language fixed and change only the style of description, so every difference we observe comes from the style and not from the language. The question splits into five.
+
+1. What is a run, and what is its result? (Ch. 1–3, big-step)
+2. What happens along a run, including a run that never ends? (v2.0 Ch. 4–5, small-step)
+3. When are two programs the same? (v2.0 Ch. 6, revisited in Ch. 9)
+4. Can the meaning of a loop be defined directly as a mathematical object? (v2.0 Ch. 7–9, denotational)
+5. How can we prove that a program meets its specification without running it? (v2.0 Ch. 10–12, axiomatic)
+
+Chapter 13 puts the answers side by side and shows how they support the compiler and analyses of Appendix A.
+
+*I.2 Where each semantics lives and how chapters depend on each other.* In Table I.1, ● marks the main subject of a chapter and ○ marks a semantics in a supporting role. The main dependency spine runs 1 → 2 → 3 → 4 → 5 → 6 → 7 → 8 → 9 → 13 (with Ch. 3’s partial-function view motivating Ch. 7, and Ch. 2 feeding directly into Ch. 9); in parallel, Ch. 1–2 feed the axiomatic track 10 → 11 → 12 → 13, and Ch. 13 bridges to Appendix A.
+
+*Table I.1 (Semantics by chapter, v2.0 numbering).*
+
+:::table +header
+*
+  * Ch.
+  * Topic
+  * Big-step
+  * Small-step
+  * Denotational
+  * Axiomatic
+*
+  * 1
+  * Arithmetic expressions
+  * ● (§1.3)
+  * —
+  * ○ ($`\mathrm{eval}`, §1.2)
+  * —
+*
+  * 2
+  * Big-step semantics of commands
+  * ●
+  * —
+  * —
+  * —
+*
+  * 3
+  * Determinacy and semantics map
+  * ●
+  * —
+  * ○ (partial function)
+  * —
+*
+  * 4
+  * Small-step, infinite paths
+  * ○ (contrast)
+  * ●
+  * —
+  * —
+*
+  * 5
+  * Big-step ↔ small-step
+  * ●
+  * ●
+  * —
+  * —
+*
+  * 6
+  * Program equivalence, congruence
+  * ●
+  * ○ (loop unfolding)
+  * ○ (bridge)
+  * —
+*
+  * 7–8
+  * State transformers, least fixed point
+  * —
+  * —
+  * ●
+  * —
+*
+  * 9
+  * Denotational ↔ operational
+  * ●
+  * —
+  * ●
+  * —
+*
+  * 10–11
+  * Hoare logic, invariants, VCG
+  * ○ (validity)
+  * —
+  * —
+  * ●
+*
+  * 12
+  * Total correctness, $`\mathrm{wp}`
+  * ○ (termination)
+  * —
+  * —
+  * ●
+*
+  * 13
+  * Conclusion of Part 1
+  * ○
+  * ○
+  * ○
+  * ○
+:::
+
+*I.3 What Chapters 1–2 build.* [Chapter 1](chapter-01/index.html), [Chapter 2](chapter-02/index.html), and [Chapter 3](chapter-03/index.html) all follow the v2.0 standard: a single unified numbering counter per chapter, a position box and Lean 4 verification badge at the top, and collapsible Lean 4 formalization cards beneath every machine-checked result. This section reads Chapters 1–2 against the Part 1 map.
+
+In *Chapter 1*, expressions are finite trees given by an inductive definition (Definition 1.1), and structural induction proves claims about all of them. A state is a total function $`\sigma:\mathrm{Name}\to\mathbb Z` with update $`\sigma[x\mapsto n]` (Definition 1.2). The chapter then gives two descriptions of an expression’s value: the function $`\mathrm{eval}` (Definition 1.3, §1.2) and the evaluation rules for the judgment $`\sigma\vdash e\Downarrow n` (Definition 1.5, §1.3), compared side by side in Table 1.1. Section 1.4 proves that the rules derive exactly the value $`\mathrm{eval}` computes (Theorem 1.7, Corollary 1.8), and §1.5 shows that the value depends only on the free variables (Definition 1.9, Lemma 1.10, Corollary 1.11). Against the map, $`\mathrm{eval}` is already a small denotational semantics: putting $`[\![e]\!](\sigma)=\mathrm{eval}(e,\sigma)` yields the compositional equation
+
+$$`[\![e_1+e_2]\!](\sigma)=[\![e_1]\!](\sigma)+[\![e_2]\!](\sigma),`
+
+so the meaning of a sum is determined by the meanings of its parts. The rules of §1.3 form a big-step operational semantics, and §1.4 is the first agreement theorem of Table P.2.
+
+*Table I.2 (Function versus relation).*
+
+:::table +header
+*
+  * Aspect
+  * $`\mathrm{eval}(e,\sigma)`
+  * $`\sigma\vdash e\Downarrow n`
+*
+  * Kind of object
+  * function $`E\times\Sigma\to\mathbb Z`
+  * inductively defined relation
+*
+  * Defined by
+  * structural recursion, one equation per constructor
+  * inference rules, one per constructor
+*
+  * Branch of semantics
+  * denotational (in embryo)
+  * big-step operational
+*
+  * Uniqueness of the result
+  * automatic, because it is a function
+  * must be proved (§1.4 for expressions, Ch. 3 for commands)
+:::
+
+In *Chapter 2*, Boolean expressions serve as guards (Definition 2.1) and five command forms are added (Definition 2.2), with six rules for the execution judgment $`\sigma\vdash c\Downarrow\sigma'` (Definition 2.3) and two derived conditional rules (Lemma 2.4). Lemma 2.6 reads the sequence rule in both directions and recovers the intermediate state. The height of a derivation (Definition 2.8) explains why a loop that never finishes has no final state. Chapters 1 and 2 use two different induction principles, and [Chapter 3](chapter-03/index.html) depends on the difference.
+
+*Table I.3 (Two kinds of induction).*
+
+:::table +header
+*
+  * Aspect
+  * Structural induction
+  * Induction on derivations
+*
+  * Follows
+  * the construction of a syntax tree
+  * the last rule of a derivation tree (or its height)
+*
+  * Induction hypotheses for
+  * immediate subexpressions
+  * immediate premise derivations
+*
+  * First used
+  * Ch. 1, §1.1
+  * Ch. 1, §1.4; commands from Ch. 2
+*
+  * Why it is needed
+  * enough when the meaning follows the syntax
+  * needed for `while`: the premise of the loop rule mentions the same loop again
+:::
+
+Chapter 2 leaves three questions open, and the following chapters answer them in order: (1) Is the execution relation deterministic? [Chapter 3](chapter-03/index.html) proves that it is. (2) A command that never finishes has no derivation—what happens during such a run? [Small-step semantics](chapter-05/index.html#ch05-s1) (v2.0 Ch. 4) follows it step by step as an infinite path. (3) Can we compute the meaning of a command by recursion on its syntax? For `while`, the natural equation defines the loop’s meaning in terms of itself; [denotational semantics](chapter-08/index.html#ch08-s1) (v2.0 Ch. 7–8) solves that equation with a least fixed point.
 
 We begin in [Chapter 1](chapter-01/index.html) with simple arithmetic expressions, comparing how we compute their values with how we justify those values using rules.
 
