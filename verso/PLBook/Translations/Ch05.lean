@@ -11,9 +11,9 @@ tag := "ch05"
 file := "chapter-05"
 %%%
 
-[2세션 §2.4](chapter-02/index.html#ch02-s4)에서 반복문 `while true do skip`인 $`\Omega`에는 큰걸음 실행 트리가 없음을 보았다. 이것을 한 걸음씩 따라가면 무엇이 보일까? 첫 가드 검사는 상태를 그대로 두고 반복문 앞에 `skip`을 놓는다. 그 `skip`을 버리면 출발점으로 되돌아온다. 같은 출발점에서 끝나는 실행이 따로 있을 수도 있을까? [3세션](chapter-03/index.html#ch03-s3)는 이 질문을 열어 두었다. 그 결정성 정리는 끝나는 두 실행만 비교하기 때문이다.
+[2장 §2.4](chapter-02/index.html#ch02-s4)에서 반복문 `while true do skip`인 $`\Omega`에는 큰걸음 실행 트리가 없음을 보았다. 이것을 한 걸음씩 따라가면 무엇이 보일까? 첫 가드 검사는 상태를 그대로 두고 반복문 앞에 `skip`을 놓는다. 그 `skip`을 버리면 출발점으로 되돌아온다. 같은 구성에서 시작해 종료하는 실행도 있을까? [3장](chapter-03/index.html#ch03-s3)은 이 질문을 열어 두었다. 그 결정성 정리는 끝나는 두 실행만 비교하기 때문이다.
 
-*작은걸음 운영적 의미론*에서는 각 규칙이 주어진 상태에서 명령이 취할 수 있는 한 걸음을 기술한다. 이번 세션에서는 규칙으로부터 한 걸음을 유도하고, 걸음들을 이어 경로로 만들며, 종료를 끝점의 명령으로 알아본다. 이어서 끝나지 않은 모든 IMP 명령에는 다음 걸음이 정확히 하나 있음을 증명한다. 마지막으로 모든 자연수 인덱스에서 구성을 주어 $`\Omega`의 실행 전체를 기술한다.
+*작은걸음 운영적 의미론*에서는 각 규칙이 주어진 상태에서 명령이 취할 수 있는 한 걸음을 기술한다. 이 장에서는 규칙으로부터 한 걸음을 유도하고, 걸음들을 이어 경로로 만들며, 종료를 끝점의 명령으로 알아본다. 이어서 끝나지 않은 모든 IMP 명령에는 다음 걸음이 정확히 하나 있음을 증명한다. 마지막으로 모든 자연수 인덱스에서 구성을 주어 $`\Omega`의 실행 전체를 기술한다.
 
 # 단계 관계
 %%%
@@ -29,7 +29,7 @@ $$`\frac{}{\langle x:=e,\sigma\rangle\to\langle\mathsf{skip},\sigma[x\mapsto\mat
 $$`\frac{}{\langle \mathsf{skip};d,\sigma\rangle\to\langle d,\sigma\rangle}
 \qquad\frac{\langle c,\sigma\rangle\to\langle c',\sigma'\rangle}{\langle c;d,\sigma\rangle\to\langle c';d,\sigma'\rangle}`
 
-$`I=\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d`에 대해, $`k`는 2세션 정의 2.1에서처럼 $`B(b,\sigma)`가 선택하는 가지라 하자. $`W=\mathsf{while}\ b\ \mathsf{do}\ c`에 대해서는, 가드가 거짓이면 빠져나가고 참이면 본체가 드러난다.
+$`I=\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d`에 대해, $`k`는 2장 정의 2.1에서처럼 $`B(b,\sigma)`가 선택하는 가지라 하자. $`W=\mathsf{while}\ b\ \mathsf{do}\ c`에 대해서는, 가드가 거짓이면 빠져나가고 참이면 본체가 드러난다.
 
 $$`\frac{}{\langle I,\sigma\rangle\to\langle k,\sigma\rangle}\qquad
 \frac{B(b,\sigma)=\mathsf{false}}{\langle W,\sigma\rangle\to\langle\mathsf{skip},\sigma\rangle}\qquad
@@ -103,7 +103,7 @@ tag := "ch05-s3"
 
 $`p`에서 시작하는 *무한 경로*는, $`f(0)=p`이고 모든 $`i`에 대해 $`f(i)\to f(i+1)`인, 자연수에서 구성으로 가는 함수 $`f`로 증명된다. 무한 경로가 거기서 시작하는 구성은 *발산한다*.
 
-*예 5.7 (자연수로 번호 매긴 무한 경로).* 임의의 상태 $`\sigma`를 고정하고 $`\Omega`를 `while true do skip`이라 하자. 2세션에서 이 반복문에 큰걸음 트리가 없음을 증명했다. 이제 그 실행을 따라갈 수 있다. $`p=\langle \Omega,\sigma\rangle`, $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`로 둔다. 작은걸음 반복문 반복 규칙이 $`p\to p'`를 준다. skip 버리기 규칙이 $`p'\to p`를 준다. $`f(2i)=p`, $`f(2i+1)=p'`로 정한다. 짝수 인덱스에서 필요한 간선은 $`p\to p'`이고, 홀수 인덱스에서는 다음 인덱스가 $`2(i+1)`이므로 $`p'\to p`이다. 따라서 이 함수는 $`p`에서 시작하여 필요한 모든 간선을 제공한다. 보조정리 5.6에 의해 $`p`나 $`p'`에서의 각 걸음은 강제되므로, $`p`에서 출발하는 모든 실행은 이 쌍 안에 머문다. 두 잔여 명령 모두 skip이 아니므로 $`p`에서 출발하는 어떤 실행도 종료하지 않는다.
+*예 5.7 (자연수로 번호 매긴 무한 경로).* 임의의 상태 $`\sigma`를 고정하고 $`\Omega`를 `while true do skip`이라 하자. 2장에서 이 반복문에 큰걸음 트리가 없음을 증명했다. 이제 그 실행을 따라갈 수 있다. $`p=\langle \Omega,\sigma\rangle`, $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`로 둔다. 작은걸음 반복문 반복 규칙이 $`p\to p'`를 준다. skip 버리기 규칙이 $`p'\to p`를 준다. $`f(2i)=p`, $`f(2i+1)=p'`로 정한다. 짝수 인덱스에서 필요한 간선은 $`p\to p'`이고, 홀수 인덱스에서는 다음 인덱스가 $`2(i+1)`이므로 $`p'\to p`이다. 따라서 이 함수는 $`p`에서 시작하여 필요한 모든 간선을 제공한다. 보조정리 5.6에 의해 $`p`나 $`p'`에서의 각 걸음은 강제되므로, $`p`에서 출발하는 모든 실행은 이 쌍 안에 머문다. 두 잔여 명령 모두 skip이 아니므로 $`p`에서 출발하는 어떤 실행도 종료하지 않는다.
 
 이 함수가 방문하는 구성의 집합 $`\{p,p'\}`을 보자. 각 원소는 그 집합의 원소로 한 걸음 나아갈 수 있다. 무한 경로 $`f`의 치역도 마찬가지다. $`f(i)`에서 $`f(i+1)`로 가는 걸음을 취하면 된다. 후속자가 같은 구성일 수도 있다.
 
