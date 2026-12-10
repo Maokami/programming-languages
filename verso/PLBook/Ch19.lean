@@ -17,7 +17,7 @@ tag := "ch19-s1"
 
 Take distinct names $`x,y,z` and the assignment $`x:=y+1`. Suppose that $`x` and $`z` are read after it. To reproduce the final $`x` we need the old $`y`. To reproduce the final $`z` we need the old $`z`, which the assignment leaves alone. The old $`x` is not needed: the assignment overwrites it before anything reads it. So before the assignment we need $`\{y,z\}`. Now suppose that only $`z` is read. Deleting the assignment does not change $`z`, and then $`y` is never read. So before it we need only $`\{z\}`. Evaluating $`y+1` has no other effect and always terminates (A.3), so skipping it loses nothing.
 
-*Definition 19.1 (Names of guards and read names of commands).* Extend $`\mathrm{FV}` of Session 1, Definition 1.5, to guards (A.4):
+*Definition 19.1 (Names of guards and read names of commands).* Extend $`\mathrm{FV}` of Session 1, Definition 1.9, to guards (A.4):
 
 $$`\begin{aligned}
 \mathrm{FV}(\mathsf{true})&=\mathrm{FV}(\mathsf{false})=\varnothing & \mathrm{FV}(e_1=e_2)&=\mathrm{FV}(e_1\le e_2)=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2)\\
@@ -57,13 +57,13 @@ The last assignment writes the observed $`g` and reads $`g`, so the set is uncha
 tag := "ch19-s2"
 %%%
 
-The *loop head* is the point just before each test of the guard. The state there is the loop’s initial state at the first test and the body’s final state at each later test. So one set must serve both. Let $`W=\mathsf{while}\ b\ \mathsf{do}\ c` and $`U=\mathsf{if}\ b\ \mathsf{then}\ (c;W)\ \mathsf{else}\ \mathsf{skip}`. By Session 7, Theorem 7.3, $`W` and $`U` have the same executions. Let $`H`, the loop-head set, be the set the analysis gives the head of $`W` for the observed set $`L`. Apply Definition 19.2 to $`U`, with $`H` as the set needed before the inner $`W`:
+The *loop head* is the point just before each test of the guard. The state there is the loop’s initial state at the first test and the body’s final state at each later test. So one set must serve both. Let $`W=\mathsf{while}\ b\ \mathsf{do}\ c` and $`U=\mathsf{if}\ b\ \mathsf{then}\ (c;W)\ \mathsf{else}\ \mathsf{skip}`. By Chapter 6, Theorem 6.7, $`W` and $`U` have the same executions. Let $`H`, the loop-head set, be the set the analysis gives the head of $`W` for the observed set $`L`. Apply Definition 19.2 to $`U`, with $`H` as the set needed before the inner $`W`:
 
 $$`\mathrm{FV}(b)\cup\mathrm{live}(c,H)\cup\mathrm{live}(\mathsf{skip},L)=\mathrm{FV}(b)\cup L\cup\mathrm{live}(c,H).`
 
-Define $`F(X)=\mathrm{FV}(b)\cup L\cup\mathrm{live}(c,X)` for every set $`X` of names. As in Session 9, $`F` is the *unfolding operator* of $`W`, here acting on sets of names. One more unfolding must not need more than the head provides: $`F(H)\subseteq H`. Since $`F(H)` is a union, this is three inclusions.
+Define $`F(X)=\mathrm{FV}(b)\cup L\cup\mathrm{live}(c,X)` for every set $`X` of names. As in Session 8, $`F` is the *unfolding operator* of $`W`, here acting on sets of names. One more unfolding must not need more than the head provides: $`F(H)\subseteq H`. Since $`F(H)` is a union, this is three inclusions.
 
-1. $`\mathrm{FV}(b)\subseteq H` (guard). If two states satisfy $`\sigma|_H=\sigma'|_H` at the head, they agree on the names of every operand of a comparison in $`b`. Lemma 1.3, applied to each operand, gives equal operand values, so $`B(b,\sigma)=B(b,\sigma')`: both runs exit or both iterate.
+1. $`\mathrm{FV}(b)\subseteq H` (guard). If two states satisfy $`\sigma|_H=\sigma'|_H` at the head, they agree on the names of every operand of a comparison in $`b`. Lemma 1.10, applied to each operand, gives equal operand values, so $`B(b,\sigma)=B(b,\sigma')`: both runs exit or both iterate.
 2. $`L\subseteq H` (exit). If the guard is false, the state at the head is the final state, so it must already carry $`L`.
 3. $`\mathrm{live}(c,H)\subseteq H` (iteration). After the body the run is at the head again, where $`H` is needed. So $`\mathrm{live}(c,H)` is needed before the body, and the state before the body is the state at the head.
 
@@ -151,7 +151,7 @@ This proves the three inclusions. $`\square`
 
 The proof uses neither the number 20 nor any fact about which post-fixed point the iteration found. The choice of $`D` matters only in the second alternative, for (1), (2) and step 4 (Exercise 19.3). Session 20 uses the three inclusions as §19.2 describes: (1) in both loop cases of its proof to compare the guard values, (2) in the loop exit case and (3) in the loop iteration case.
 
-The operator here acts on sets of names. A set satisfying $`F(H)\subseteq H` contains everything demanded by a further pass around the loop. A smaller such set can allow the transformation to delete more assignments. Safety of deletion needs only the three inclusions above. This is where the analysis differs from the denotation of a loop in [§9.3](chapter-09/index.html#ch09-s3), for which the choice of the least fixed point determines whether an input has a result.
+The operator here acts on sets of names. A set satisfying $`F(H)\subseteq H` contains everything demanded by a further pass around the loop. A smaller such set can allow the transformation to delete more assignments. Safety of deletion needs only the three inclusions above. This is where the analysis differs from the denotation of a loop in [§8.3](chapter-08/index.html#ch08-s3), for which the choice of the least fixed point determines whether an input has a result.
 
 # Exercises
 %%%

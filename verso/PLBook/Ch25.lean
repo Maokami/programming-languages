@@ -83,7 +83,7 @@ T-Abs then gives $`\Gamma\vdash[x\mapsto s]t:\mathsf{Bool}\to\mathsf{Nat}`. Comp
 
 *Theorem 25.5 (Substitution lemma).* For all contexts $`\Gamma`, variables $`x`, terms $`s,t` and types $`S,T`: if $`\Gamma,x{:}S\vdash t:T` and $`\Gamma\vdash s:S`, then $`\Gamma\vdash[x\mapsto s]t:T`.
 
-We call Theorem 25.5 the *substitution lemma*, as C.8 does. It concerns typing. The substitution lemma for IMP expressions (Session 11, Lemma 11.3) concerns evaluation and is a different statement. Its first hypothesis includes that the context $`\Gamma,x{:}S` is formed, so $`x\notin\mathrm{dom}(\Gamma)`.
+We call Theorem 25.5 the *substitution lemma*, as C.8 does. It concerns typing. The substitution lemma for IMP expressions (Session 10, Lemma 10.3) concerns evaluation and is a different statement. Its first hypothesis includes that the context $`\Gamma,x{:}S` is formed, so $`x\notin\mathrm{dom}(\Gamma)`.
 
 *Proof.* Fix $`x`, $`S` and $`s`. For a derivation $`D` of a judgment $`\Gamma,x{:}S\vdash t:T`, whose context ends with the binding $`x{:}S`, let
 
@@ -114,7 +114,7 @@ $$`P(D_2'):\quad(\Gamma,y{:}T_1\vdash s:S)\Rightarrow(\Gamma,y{:}T_1\vdash[x\map
 
 This proves $`P(D)` for every derivation $`D` whose context ends with $`x{:}S`. Given the two hypotheses of Theorem 25.5, apply $`P(D)` to a derivation $`D` of $`\Gamma,x{:}S\vdash t:T`. $`\square`
 
-Why is the induction hypothesis not applied to $`D_2` itself? $`P` is stated for derivations whose context ends with $`x{:}S`, and the context of $`D_2` ends with $`y{:}T_1`. Step 3 moves $`x{:}S` to the end. The derivation $`D_2'` is not a subderivation of $`D`, so induction on derivations would not supply $`P(D_2')`. Induction on height does, because Lemma 25.2 keeps the height. The context $`\Gamma` is not fixed before the induction. It is read from $`D`, so the hypothesis for $`D_2'` speaks about the longer context $`\Gamma,y{:}T_1`. A context fixed in advance would give no hypothesis for that context, just as a final state fixed in advance failed in [Session 3, §3.2](chapter-03/index.html#ch03-s2).
+Why is the induction hypothesis not applied to $`D_2` itself? $`P` is stated for derivations whose context ends with $`x{:}S`, and the context of $`D_2` ends with $`y{:}T_1`. Step 3 moves $`x{:}S` to the end. The derivation $`D_2'` is not a subderivation of $`D`, so induction on derivations would not supply $`P(D_2')`. Induction on height does, because Lemma 25.2 keeps the height. The context $`\Gamma` is not fixed before the induction. It is read from $`D`, so the hypothesis for $`D_2'` speaks about the longer context $`\Gamma,y{:}T_1`. A context fixed in advance would give no hypothesis for that context, just as a final state fixed in advance failed in [Session 3, §3.4](chapter-03/index.html#ch03-s2).
 
 In the opening example, $`y` is $`z`, $`T_1=\mathsf{Bool}` and $`D_2` is $`E_2`. Step 1 gives $`z\neq x` and $`z\neq n`. Step 2 uses $`\mathrm{FV}(\mathsf{succ}\ n)=\{n\}`. Step 3 reorders $`\Gamma_2` to $`n{:}\mathsf{Nat},z{:}\mathsf{Bool},x{:}\mathsf{Nat}`. Step 4 is the weakened derivation of $`\mathsf{succ}\ n`. Inside step 5, the T-If case and then the variable case with $`w=x` put that derivation at the leaf for $`x`. The result is the derivation displayed above.
 

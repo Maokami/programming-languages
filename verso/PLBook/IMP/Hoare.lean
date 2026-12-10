@@ -1,6 +1,6 @@
 import PLBook.IMP.Determinacy
 
-/-! Assertions, partial and total validity, and the proof systems of Sessions 11–13. -/
+/-! Assertions, partial and total validity, and the proof systems of Sessions 10–12. -/
 
 namespace PLBook.IMP
 
@@ -39,7 +39,7 @@ theorem assignmentValid (Q : Assertion) (x : ident) (e : aexp) :
   intro s t pre run
   exact assignmentResult run ▸ pre
 
-/-- The second clause of Theorem 11.7, with any finite tuple of expressions. -/
+/-- The second clause of Theorem 10.7, with any finite tuple of expressions. -/
 theorem writtenAssignmentValid {j : Nat} (φ : (Fin j → Int) → Prop) (args : Fin j → aexp)
     (x : ident) (e : aexp) :
     Valid (written φ (fun i ↦ substExpr x e (args i))) (.ASSIGN x e) (written φ args) := by
@@ -64,7 +64,7 @@ theorem validConsequence (before : ∀ s, P' s → P s) (triple : Valid P c Q)
 def guarded (P : Assertion) (b : bexp) (value : Bool) : Assertion :=
   fun s ↦ P s ∧ beval s b = value
 
-/-- The six rules of Definition 12.2. -/
+/-- The six rules of Definition 11.2. -/
 inductive Hoare : Assertion → com → Assertion → Prop where
   | skip : Hoare P .SKIP P
   | assign : Hoare (substAssertion Q x e) (.ASSIGN x e) Q
@@ -103,7 +103,7 @@ theorem hoareSound (derivation : Hoare P c Q) : Valid P c Q := by
 def TotalValid (P : Assertion) (c : com) (Q : Assertion) : Prop :=
   ∀ s, P s → ∃ t, cexec s c t ∧ Q t
 
-/-- Definition 13.2. The loop rule has one subderivation for each natural number. -/
+/-- Definition 12.2. The loop rule has one subderivation for each natural number. -/
 inductive TotalHoare : Assertion → com → Assertion → Prop where
   | skip : TotalHoare P .SKIP P
   | assign : TotalHoare (substAssertion Q x e) (.ASSIGN x e) Q

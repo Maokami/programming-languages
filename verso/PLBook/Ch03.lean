@@ -10,7 +10,7 @@ tag := "ch03"
 file := "chapter-03"
 %%%
 
-> *Map position.* Part 1 · operational semantics · big-step branch. This is the last big-step chapter before the small-step chapters ([small-step semantics](chapter-05/index.html#ch05-s1) and [big-step versus small-step](chapter-06/index.html#ch06-s1), Chapters 4–5 in v2.0).
+> *Map position.* Part 1 · operational semantics · big-step branch. This is the last big-step chapter before the small-step chapters ([Chapter 4](chapter-04/index.html#ch04-s1) and [Chapter 5](chapter-05/index.html#ch05-s1)).
 >
 > *Limit of Chapter 2.* $`\Downarrow` is a relation defined by six inference rules. Nothing so far guarantees that a command and an initial state have at most one final state.
 >
@@ -381,7 +381,7 @@ A big-step judgment records only finished runs. Consequently:
 2. It cannot express the claim left open by Example 3.11, that a terminating run excludes an infinite run from the same input.
 3. It gives no intermediate states to reason about, which later chapters need for concurrency, exceptions and machine-level compilation.
 
-The [small-step semantics chapter](chapter-05/index.html#ch05-s1) (Chapter 4 in v2.0) therefore introduces _configurations_ $`\langle c,\sigma\rangle`, pairs of a residual command and the current state, and a one-step _transition_ relation between them. A run becomes a finite or [infinite path](chapter-05/index.html#ch05-s3) of transitions, and divergence becomes a positive statement: an infinite path exists. That chapter proves that [each configuration has at most one successor](chapter-05/index.html#ch05-progress), the small-step counterpart of Theorem 3.7, and the [following chapter](chapter-06/index.html#ch06-s1) (Chapter 5 in v2.0) proves that the two operational semantics agree on terminating runs.
+[Chapter 4](chapter-04/index.html#ch04-s1) therefore introduces _configurations_ $`\langle c,\sigma\rangle`, pairs of a residual command and the current state, and a one-step _transition_ relation between them. A run becomes a finite or [infinite path](chapter-04/index.html#ch04-s3) of transitions, and divergence becomes a positive statement: an infinite path exists. That chapter proves that [each configuration has at most one successor](chapter-04/index.html#ch04-progress), the small-step counterpart of Theorem 3.7, and [Chapter 5](chapter-05/index.html#ch05-s1) proves that the two operational semantics agree on terminating runs.
 
 The proof technique of this chapter also returns. Ask three questions of every such proof: which premises does inversion recover from the second tree? Which smaller trees of the first give induction hypotheses? Which states must those hypotheses let us choose? The last question reappears in the compiler chapters (Appendix A in v2.0), where proofs about compiled code quantify over code positions and jump distances inside the induction property.
 

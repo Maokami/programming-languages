@@ -41,7 +41,7 @@ $$`\begin{aligned}
 
 On a stack with fewer than two integers, $`\mathrm{run}_\sigma(\mathsf{plus}::K)` is undefined. On the empty stack, $`\mathrm{run}_\sigma(\mathsf{opp}::K)` is undefined. When the right-hand side of an equation is undefined, so is its left-hand side.
 
-Each equation copies the effect of one rule of B.4 on the stack. In all four cases $`\mathrm{run}_\sigma(i::K)(S)=\mathrm{run}_\sigma(K)\bigl(\mathrm{run}_\sigma([i])(S)\bigr)`. A partial function is defined in Session 3, §3.3. Write $`f:\mathrm{Stack}\rightharpoonup\mathrm{Stack}` for a partial function from stacks to stacks. Two such functions are equal when, at every stack, both are undefined or both are defined with the same value. The composite $`f_2\circ f_1` applies $`f_1` first and then $`f_2`. It is defined at $`S` exactly when $`f_1(S)` is defined and $`f_2` is defined at $`f_1(S)`. Composition is written from right to left, while code is read from left to right.
+Each equation copies the effect of one rule of B.4 on the stack. In all four cases $`\mathrm{run}_\sigma(i::K)(S)=\mathrm{run}_\sigma(K)\bigl(\mathrm{run}_\sigma([i])(S)\bigr)`. A partial function is defined in Session 3, §3.5. Write $`f:\mathrm{Stack}\rightharpoonup\mathrm{Stack}` for a partial function from stacks to stacks. Two such functions are equal when, at every stack, both are undefined or both are defined with the same value. The composite $`f_2\circ f_1` applies $`f_1` first and then $`f_2`. It is defined at $`S` exactly when $`f_1(S)` is defined and $`f_2` is defined at $`f_1(S)`. Composition is written from right to left, while code is read from left to right.
 
 Split $`[\mathsf{load}(x),\mathsf{push}(1),\mathsf{plus}]` after its first instruction. With $`\sigma(x)=8`, the first part takes $`[11]` to $`[8,11]`, and the second part takes $`[8,11]` to $`[9,11]`. This is the result of the whole list.
 
@@ -69,7 +69,7 @@ L(n)&=(S\mapsto n::S) & V_A(x)&=(S\mapsto\sigma(x)::S)\\
 P(f_1,f_2)&=\mathrm{run}_\sigma([\mathsf{plus}])\circ f_2\circ f_1 & M(f_1,f_2)&=\mathrm{run}_\sigma([\mathsf{opp},\mathsf{plus}])\circ f_2\circ f_1.
 \end{aligned}`
 
-These are operations $`L:\mathbb Z\to A`, $`V_A:V\to A` and $`P,M:A\times A\to A` as in Session 4, §4.1, where $`V` is the set of variable names and $`E` the set of expressions. In $`P(f_1,f_2)` the function $`f_1` of the left operand acts first, then $`f_2`, and then the instruction $`\mathsf{plus}`. Define two functions from expressions to $`A`:
+These are operations $`L:\mathbb Z\to A`, $`V_A:V\to A` and $`P,M:A\times A\to A` as in Session 13, §13.1, where $`V` is the set of variable names and $`E` the set of expressions. In $`P(f_1,f_2)` the function $`f_1` of the left operand acts first, then $`f_2`, and then the instruction $`\mathsf{plus}`. Define two functions from expressions to $`A`:
 
 $$`g(e)=\mathrm{run}_\sigma(\mathrm{cexp}(e)),\qquad h(e)=\bigl(S\mapsto\mathrm{eval}(e,\sigma)::S\bigr).`
 
@@ -79,7 +79,7 @@ The function $`g` runs the compiled code. The function $`h` pushes the value.
 
 $$`\mathrm{run}_\sigma(\mathrm{cexp}(e))(S)=\mathrm{eval}(e,\sigma)::S.`
 
-*Proof.* Fix $`\sigma`. By Theorem 4.1, exactly one function $`k:E\to A` satisfies the four constructor equations
+*Proof.* Fix $`\sigma`. By Theorem 13.1, exactly one function $`k:E\to A` satisfies the four constructor equations
 
 $$`k(n)=L(n),\quad k(x)=V_A(x),\quad k(e_1+e_2)=P(k(e_1),k(e_2)),\quad k(e_1-e_2)=M(k(e_1),k(e_2)).`
 
@@ -101,7 +101,7 @@ Both sides of each equation are partial functions on stacks. Fix $`e_1` and $`e_
 6. By Definition 14.1, $`\mathrm{run}_\sigma([\mathsf{plus}])(n_2::n_1::S)=(n_1+n_2)::S`. Steps 4–6 compute $`P(h(e_1),h(e_2))(S)=(n_1+n_2)::S`.
 7. By A.3, $`n_1+n_2=\mathrm{eval}(e_1+e_2,\sigma)`. So the stack of step 6 is $`h(e_1+e_2)(S)`. Since $`S` was arbitrary, $`h(e_1+e_2)=P(h(e_1),h(e_2))`.
 
-No induction hypothesis appears in these steps. The induction was done once, in the proof of Theorem 4.1. Step 5 applies $`h(e_2)` to the stack $`n_1::S`, which is never empty. This is where the arbitrary stack is needed. Knowing what the code of $`e_2` does to the empty stack alone would not determine what it does to $`n_1::S`.
+No induction hypothesis appears in these steps. The induction was done once, in the proof of Theorem 13.1. Step 5 applies $`h(e_2)` to the stack $`n_1::S`, which is never empty. This is where the arbitrary stack is needed. Knowing what the code of $`e_2` does to the empty stack alone would not determine what it does to $`n_1::S`.
 
 *Difference.* Steps 1–3 with $`[\mathsf{opp},\mathsf{plus}]` in place of $`[\mathsf{plus}]` give $`g(e_1-e_2)=M(g(e_1),g(e_2))`. For $`h`, steps 4 and 5 give $`n_2::n_1::S`. Then $`\mathrm{run}_\sigma([\mathsf{opp},\mathsf{plus}])` takes this stack to $`(-n_2)::n_1::S` and then to $`(n_1+(-n_2))::S=(n_1-n_2)::S`, which is $`h(e_1-e_2)(S)` by A.3.
 
@@ -162,7 +162,7 @@ Prove the addition case of Theorem 14.2. For $`e_1+e_2`, show that running the c
 :::disclosure
 Proof outline
 
-Fix the state. Let $`A` be the set of partial functions from stacks to stacks, with four operations read off the compiler. Check the four constructor equations for both functions, using Lemma 14.1 for the compiled code. Theorem 4.1 identifies the two functions. Lemma 14.3, proved by induction on the instruction list with the program counter and the stack quantified, carries the result over to the machine with positions.
+Fix the state. Let $`A` be the set of partial functions from stacks to stacks, with four operations read off the compiler. Check the four constructor equations for both functions, using Lemma 14.1 for the compiled code. Theorem 13.1 identifies the two functions. Lemma 14.3, proved by induction on the instruction list with the program counter and the stack quantified, carries the result over to the machine with positions.
 :::
 ::::
 
@@ -174,7 +174,7 @@ number := false
 
 *Definitions · 10 minutes.* Write the rules for $`\mathsf{push}`, $`\mathsf{load}`, $`\mathsf{plus}` and $`\mathsf{opp}`, each with a nonempty part of the stack below the operands. Run $`[\mathsf{load}(x),\mathsf{push}(1),\mathsf{plus}]` from $`[11]`.
 
-*Joint proof · 30 minutes.* Write the four operations on $`A`. Verify the sum equation for $`g` with Lemma 14.1 and for $`h` by three stack updates. Conclude with Theorem 4.1.
+*Joint proof · 30 minutes.* Write the four operations on $`A`. Verify the sum equation for $`g` with Lemma 14.1 and for $`h` by three stack updates. Conclude with Theorem 13.1.
 
 *Proof review · 20 minutes.* Use the difference example at position $`4` to check Lemma 14.3 and Corollary 14.4. Use Exercise 14.3 to find the equation that fails.
 
@@ -190,11 +190,11 @@ number := false
 
 *14.2.* The code of $`e_2` starts from $`[\mathrm{eval}(e_1,\sigma)]`, not from $`[\,]`. The known fact speaks only about the empty stack, so it says nothing about this run. The operation $`P` applies the function of $`e_2` to whatever stack the function of $`e_1` produced, which is why an element of $`A` must be defined at every stack. In Lemma 14.3 the hypothesis is used at the counter $`\mathit{pc}+1` and at the stack after the first instruction. An induction property with the counter fixed at $`0` and the stack fixed at $`[\,]` would give a hypothesis about the wrong position and the wrong stack.
 
-*14.3.* Take the literals $`8` and $`3`. The faulty code negates $`8`, then pushes $`3`, then adds, giving $`[-5]` instead of $`[5]`. The faulty code satisfies the difference equation for the operation $`M'(f_1,f_2)=\mathrm{run}_\sigma([\mathsf{plus}])\circ f_2\circ\mathrm{run}_\sigma([\mathsf{opp}])\circ f_1`. But $`M'(h(e_1),h(e_2))(S)=(n_2-n_1)::S`, so $`h` does not satisfy it. The difference case for $`h` fails, and Theorem 4.1 can no longer identify the two functions.
+*14.3.* Take the literals $`8` and $`3`. The faulty code negates $`8`, then pushes $`3`, then adds, giving $`[-5]` instead of $`[5]`. The faulty code satisfies the difference equation for the operation $`M'(f_1,f_2)=\mathrm{run}_\sigma([\mathsf{plus}])\circ f_2\circ\mathrm{run}_\sigma([\mathsf{opp}])\circ f_1`. But $`M'(h(e_1),h(e_2))(S)=(n_2-n_1)::S`, so $`h` does not satisfy it. The difference case for $`h` fails, and Theorem 13.1 can no longer identify the two functions.
 
 *Further problem.* Fix the same code $`C` for both paths. Let $`K=\mathrm{cexp}(e)` and assume $`\mathrm{at}(C,\mathit{pc},K)`. Assume that $`J` is placed at $`\mathit{pc}+|K|` in $`C`, and state the hypothesis about $`J` as a finite path of $`C` itself: $`C\vdash\langle\mathit{pc}+|K|,\mathrm{eval}(e,\sigma)::S,\sigma\rangle\to^*q`. Corollary 14.4 gives the first path, ending in exactly this configuration. Joining the two paths (B.5) reaches $`q`. A path of $`J` run as a separate list from counter $`0` cannot be pasted in. Its instructions and any branch destinations must refer to positions in the common code $`C`. This small consumer of the compiler theorem explains each of its quantified parameters.
 
-*Further reading · A direct proof.* Leroy’s course proves Corollary 14.4 directly, by structural induction on $`e` with the counter and the stack quantified inside the induction property. In the sum case write $`\ell_1=|\mathrm{cexp}(e_1)|` and $`\ell_2=|\mathrm{cexp}(e_2)|`. By B.2, the code of $`e_1` is at $`\mathit{pc}`, the code of $`e_2` at $`\mathit{pc}+\ell_1`, and $`\mathsf{plus}` at $`\mathit{pc}+\ell_1+\ell_2`. The first induction hypothesis reaches the counter $`\mathit{pc}+\ell_1` with the stack $`n_1::S`. The second is applied at this new counter and stack, and reaches $`\mathit{pc}+\ell_1+\ell_2` with $`n_2::n_1::S`. One more transition reaches $`\mathit{pc}+\ell_1+\ell_2+1` with $`(n_1+n_2)::S`. Joining the three paths proves the sum case. The proof in this session separates the two concerns: Theorem 4.1 handles the stack, and Lemma 14.3 handles the positions once for all branch-free code.
+*Further reading · A direct proof.* Leroy’s course proves Corollary 14.4 directly, by structural induction on $`e` with the counter and the stack quantified inside the induction property. In the sum case write $`\ell_1=|\mathrm{cexp}(e_1)|` and $`\ell_2=|\mathrm{cexp}(e_2)|`. By B.2, the code of $`e_1` is at $`\mathit{pc}`, the code of $`e_2` at $`\mathit{pc}+\ell_1`, and $`\mathsf{plus}` at $`\mathit{pc}+\ell_1+\ell_2`. The first induction hypothesis reaches the counter $`\mathit{pc}+\ell_1` with the stack $`n_1::S`. The second is applied at this new counter and stack, and reaches $`\mathit{pc}+\ell_1+\ell_2` with $`n_2::n_1::S`. One more transition reaches $`\mathit{pc}+\ell_1+\ell_2+1` with $`(n_1+n_2)::S`. Joining the three paths proves the sum case. The proof in this session separates the two concerns: Theorem 13.1 handles the stack, and Lemma 14.3 handles the positions once for all branch-free code.
 
 *Further reading · Sources.* Nipkow and Klein, _Concrete Semantics_, §3.3, define list execution as a total function and leave the result of an addition on a short stack unspecified. Their Exercise 3.10 asks for the partial version used here. Their Lemma 8.6 in §8.3 states the program-counter form for an extended machine. Leroy’s _Compiler Verification_ course compiles the same expressions to the machine of the stack machine card. [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf) · [Source and Lean names](machine-card/index.html#machine-sources)
 

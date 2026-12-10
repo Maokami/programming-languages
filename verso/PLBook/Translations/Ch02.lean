@@ -1,5 +1,5 @@
--- English SHA-256: 2a3033134bcb5e3fdaff46838500f383475387c8a3862cf5fb565457633be319
--- Terminology SHA-256: 718f266c29f52d8d8c80fbe77bbcf3c9ebd0b318ede293bbbe3f61a8e7e03d14
+-- English SHA-256: d6bc6ae3289d647e69facc1be95216fd2233b0bd326502583a1513d53a8cf881
+-- Terminology SHA-256: 94aef5aa263fddf8b2cc1fd8c755146f635d0eb339973f624e17677c53d36ea1
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
 
@@ -68,7 +68,7 @@ $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
 tag := "ch02-s2"
 %%%
 
-실행 규칙은 명령에 대한 *운영적 의미론*을 준다. 먼저 끝까지 종료하는 완전한 실행을 하나의 판단으로 기술한다. [작은걸음 장](chapter-05/index.html#ch05-s1)(v2.0의 4장)에서는 한 걸음 뒤에 실행할 것이 무엇이 남는지를 기술할 것이다.
+실행 규칙은 명령에 대한 *운영적 의미론*을 준다. 먼저 끝까지 종료하는 완전한 실행을 하나의 판단으로 기술한다. [4장](chapter-04/index.html#ch04-s1)에서는 한 걸음 뒤에 실행할 것이 무엇이 남는지를 기술할 것이다.
 
 1장에서는 평가를 $`\sigma\vdash e\Downarrow n`으로 썼다. 명령 $`c`에 대해 *실행 판단* $`\sigma\vdash c\Downarrow\sigma'`은 $`c`를 상태 $`\sigma`에서 시작하면 상태 $`\sigma'`에서 종료한다고 주장한다.
 
@@ -198,7 +198,7 @@ $$`\frac{B(b,\sigma)=\mathsf{true}\qquad
 
 이 관계는 종료하는 실행에 관한 정보를 준다. $`\Omega=\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`라 쓰자. 결론이 $`\sigma\vdash\Omega\Downarrow\sigma'` 꼴인 유한 트리는 없다. 그런 트리가 있다고 가정하고, 두 끝점 $`\sigma,\sigma'`에 대해 높이가 가장 작은 것을 택하자. 반복문 판단을 결론으로 하는 규칙은 반복 종료 규칙과 반복 진행 규칙뿐이다. 반복 종료 규칙은 $`B(\mathsf{true},\sigma)=\mathsf{false}`를 요구하지만 상수의 값은 참이므로, 마지막 규칙은 반복 진행 규칙이다. 그 본문 전제는 어떤 상태 $`\sigma_1`에 대한 $`\sigma\vdash\mathsf{skip}\Downarrow\sigma_1`이다. skip 판단을 결론으로 하는 규칙은 skip 규칙뿐이므로 역전에 의해 $`\sigma_1=\sigma`이다. 따라서 그 반복 전제는 $`\sigma\vdash\Omega\Downarrow\sigma'`, 즉 똑같은 판단이고, 정의 2.8에 의해 그 하위 유도의 높이는 더 작다. 이는 높이가 가장 작은 트리를 택했다는 데 모순된다.
 
-*범위, 한계, 그리고 다음 장 연결.* 큰걸음 의미론은 _종료하는_ 모든 실행을 간결하게 포착한다. 판단 $`\sigma\vdash c\Downarrow\sigma'`은 초기 상태에서 최종 상태까지의 계산 전체를 한 줄로 요약하고, 보조정리 2.6은 완성된 순차 합성에서 중간 상태를 되찾게 해 준다. 반면 한계도 분명하다. `while true do skip`처럼 발산하는 명령에는 유한 유도가 아예 없으므로, 큰걸음 판단으로는 끝나지 않는 실행 도중에 무슨 일이 일어나는지 나타낼 수 없고 계산 중간의 상태도 드러내지 못한다. 따라서 두 질문이 이 장에서 곧장 이어진다. 첫째, [1장 따름정리 1.8](chapter-01/index.html#ch01-s5)의 나머지 절반으로 돌아가, 명령이 $`\sigma`에서 유한 유도를 _가질 때_ 그 최종 상태는 유일한가? [3장](chapter-03/index.html)이 유도에 대한 귀납법으로 결정성을 증명한다. 둘째, 끝나지 않는 실행까지 한 걸음씩 따라가려면 [작은걸음 의미론 장](chapter-05/index.html#ch05-s1)(v2.0의 4장)에서 한 걸음 전이와 무한 경로를 도입한다.
+*범위, 한계, 그리고 다음 장 연결.* 큰걸음 의미론은 _종료하는_ 모든 실행을 간결하게 포착한다. 판단 $`\sigma\vdash c\Downarrow\sigma'`은 초기 상태에서 최종 상태까지의 계산 전체를 한 줄로 요약하고, 보조정리 2.6은 완성된 순차 합성에서 중간 상태를 되찾게 해 준다. 반면 한계도 분명하다. `while true do skip`처럼 발산하는 명령에는 유한 유도가 아예 없으므로, 큰걸음 판단으로는 끝나지 않는 실행 도중에 무슨 일이 일어나는지 나타낼 수 없고 계산 중간의 상태도 드러내지 못한다. 따라서 두 질문이 이 장에서 곧장 이어진다. 첫째, [1장 따름정리 1.8](chapter-01/index.html#ch01-s5)의 나머지 절반으로 돌아가, 명령이 $`\sigma`에서 유한 유도를 _가질 때_ 그 최종 상태는 유일한가? [3장](chapter-03/index.html)이 유도에 대한 귀납법으로 결정성을 증명한다. 둘째, 끝나지 않는 실행까지 한 걸음씩 따라가려면 [4장](chapter-04/index.html#ch04-s1)에서 한 걸음 전이와 무한 경로를 도입한다.
 
 # 연습문제
 %%%

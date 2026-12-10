@@ -1,92 +1,321 @@
 import PLBook.Disclosure
-import PLBook.IMP.Fold
+import PLBook.IMP.Paths
 
 open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "Expression Folds and Their Uniqueness" =>
+#doc (Manual) "Small-Step Semantics and Infinite Paths" =>
 %%%
 tag := "ch04"
 file := "chapter-04"
 %%%
 
-In a state with $`\sigma(x)=3`, the expression $`x+4` evaluates to seven. Its tree has three nodes, one for each of the variable, the literal and the addition. Both calculations work from the leaves up, with different operations at the same nodes.
+> *Map position.* Part 1 · operational semantics · small-step branch. [Chapters 2–3](chapter-02/index.html) gave the big-step style; [Chapter 5](chapter-05/index.html) proves that the two styles agree on terminating runs.
+>
+> *Limit of Chapter 3.* A big-step judgment $`\sigma\vdash c\Downarrow\sigma'` records only finished runs. [Chapter 3’s determinacy theorem](chapter-03/index.html#ch03-s2) compares two _finished_ runs and is silent about a loop such as $`\Omega=\mathsf{while\ true\ do\ skip}`.
+>
+> *Link to what follows.* This chapter supplies single steps, finite paths, progress, determinacy of a step, and infinite paths. [Chapter 5](chapter-05/index.html) proves $`\sigma\vdash c\Downarrow\sigma'` if and only if $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`, and [Chapter 6](chapter-06/index.html) compares programs.
 
-We return from commands to the expression evaluator of [Session 1, §1.2](chapter-01/index.html#ch01-s2). Session 1 said that its four equations determine a unique function and left the general argument for this session. If we choose new operations for the same constructors, how can we rule out a second function satisfying the same equations?
+*Lean 4 verification:* 5 declarations checked in Lean (5/7 listed items; Theorems 4.19 and 4.21 are paper-proved) · [Browse Paths.lean](lean/Paths.html)
 
-In this session we choose operations for each constructor and prove that they determine exactly one function on expression trees. We then use this result to describe evaluation as a fold and ask how folds with different result sets are related. Session 14 uses uniqueness to prove the expression compiler correct.
+*Motivation: following a run one step at a time.* [Chapter 2 (§2.4)](chapter-02/index.html#ch02-s4) showed that $`\Omega` has no big-step execution tree. That is all the big-step semantics can say about it: there is _no_ derivation. What would we see if we followed $`\Omega` one instruction at a time, as a debugger does? The first guard test leaves the state alone and places the body `skip` in front of the loop. Discarding that `skip` brings us back to where we started. The run is an endless two-configuration cycle.
 
-# Four operations on a set
+[Chapter 3](chapter-03/index.html#ch03-s3) also left a question open. Its determinacy theorem ([Theorem 3.7](chapter-03/index.html#ch03-s2)) says that two _terminating_ executions of the same command from the same state agree. Could one run from a given start terminate while another diverges? The big-step semantics cannot even state that question, because it has no object that represents a nonterminating run.
+
+A *small-step semantics* (an *operational semantics* of individual steps) fills both gaps. Each rule describes one step that a command can take in a state. The expression evaluation function $`\mathrm{eval}` of [Chapter 1](chapter-01/index.html#ch01-s2) is used unchanged to compute the right-hand side of an assignment; what is new is a record of how the state and the _remaining_ command change, one step at a time.
+
+*Table 4.A (Big-step versus small-step).*
+
+:::table +header
+*
+  * Aspect
+  * Big-step (Ch. 2–3)
+  * Small-step (this chapter)
+*
+  * Judgment form
+  * $`\sigma\vdash c\Downarrow\sigma'`
+  * $`\langle c,\sigma\rangle\to\langle c',\sigma'\rangle`
+*
+  * One derivation records
+  * an entire terminating run
+  * one step of a run
+*
+  * Termination
+  * a derivation exists
+  * a finite path to $`\langle\mathsf{skip},\sigma'\rangle` exists
+*
+  * Nontermination
+  * only _absence_ of derivations
+  * _presence_ of an infinite path
+*
+  * Intermediate states
+  * invisible
+  * every configuration on a path
+*
+  * Stuck (error) versus loop
+  * indistinguishable: both have no derivation
+  * distinct: a stuck configuration has no successor; a diverging one has an infinite path
+*
+  * Typical proof techniques
+  * induction on derivations, inversion
+  * structural induction on commands, induction on path length, closed sets for infinite paths
+:::
+
+The last two rows are the point of the chapter. In Part 2 the distinction between _stuck_ and _diverging_ becomes the content of type safety ([Chapter 24](chapter-24/index.html), Chapter 17 in v2.0).
+
+*Roadmap.* §4.1 defines configurations and the step relation. §4.2 joins steps into finite paths and defines termination. §4.3 proves that every unfinished IMP command has exactly one next step. §4.4 describes infinite runs, first by indexing them with natural numbers and then by step-closed sets, and proves that every IMP configuration either terminates or diverges, never both.
+
+# Configurations and the step relation
 %%%
 tag := "ch04-s1"
 %%%
 
-Fix a state $`\sigma` with $`\sigma(x)=3`. To evaluate $`x+4`, interpret the variable by lookup, the literal by its integer, and the root by integer addition. The result is seven. At the root of $`x-4` use subtraction instead, giving minus one. This interpretation takes values in $`\mathbb Z`.
+*Definition 4.1 (Residual command).* A *residual command* is an IMP command ([Chapter 2, Definition 2.2](chapter-02/index.html#ch02-s1)) read as the work that still remains to be done. The residual command $`\mathsf{skip}` means that no work remains.
 
-To count all nodes, including the binary nodes, give each leaf a node count of one and combine child counts $`i,j` by $`1+i+j` at either binary node. The same two trees now both have node count three. Here the result set is the natural numbers.
+*Definition 4.2 (Configuration).* A *configuration* is a pair $`\langle c,\sigma\rangle` of a residual command $`c` and a state $`\sigma`. We write $`p,q,r` for configurations.
 
-Write $`E` for the expressions of Session 1, Definition 1.1, and $`V` for the set of variable names (strings). Choose a set $`A` and four operations
+*Definition 4.3 (Step relation).* The _step relation_ (or *transition* relation) $`p\to q` is the least relation closed under the following six rules ([A.6](imp-card/index.html#imp-a6)). When $`p\to q` we call $`q` a _successor_ of $`p`. Write $`W` for $`\mathsf{while}\ b\ \mathsf{do}\ c`.
 
-$$`L:\mathbb Z\to A,\qquad V_A:V\to A,\qquad P,M:A\times A\to A.`
+$$`\frac{}{\langle x:=e,\sigma\rangle\to\langle\mathsf{skip},\sigma[x\mapsto\mathrm{eval}(e,\sigma)]\rangle}\ (\text{assign})`
 
-For evaluation at the fixed state, take $`A=\mathbb Z`. The literal operation is $`L(n)=n` and the variable operation is $`V_A(x)=\sigma(x)`. The binary operations are $`P(a,b)=a+b` and $`M(a,b)=a-b`. For node counting, take $`A=\mathbb N`, choose $`L(n)=V_A(x)=1` and set $`P(i,j)=M(i,j)=1+i+j`.
+$$`\frac{}{\langle \mathsf{skip};d,\sigma\rangle\to\langle d,\sigma\rangle}\ (\text{skip-discard})\qquad\frac{\langle c,\sigma\rangle\to\langle c',\sigma'\rangle}{\langle c;d,\sigma\rangle\to\langle c';d,\sigma'\rangle}\ (\text{lift})`
 
-A *constructor equation* specifies the result of a function on trees whose root is one particular constructor. For $`h:E\to A` the four equations are
+$$`\frac{}{\langle \mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2,\sigma\rangle\to\langle k,\sigma\rangle}\ (\text{if}),\quad k=\begin{cases}c_1 & B(b,\sigma)=\mathsf{true}\\ c_2 & B(b,\sigma)=\mathsf{false}\end{cases}`
 
-$$`\begin{aligned}
-h(n)&=L(n) & h(x)&=V_A(x)\\
-h(e_1+e_2)&=P(h(e_1),h(e_2)) & h(e_1-e_2)&=M(h(e_1),h(e_2)).
-\end{aligned}`
+$$`\frac{B(b,\sigma)=\mathsf{false}}{\langle W,\sigma\rangle\to\langle\mathsf{skip},\sigma\rangle}\ (\text{loop exit})\qquad\frac{B(b,\sigma)=\mathsf{true}}{\langle W,\sigma\rangle\to\langle c;W,\sigma\rangle}\ (\text{loop iteration})`
 
-The equations hold for every integer $`n`, name $`x` and pair of expressions $`e_1,e_2`. As in Definition 1.3, $`n` and $`x` on the left stand for the trees $`\operatorname{lit}(n)` and $`\operatorname{var}(x)`. On the right, $`L` takes the integer and $`V_A` takes the name. At a binary node, the chosen operation takes the results on the left and right children in that order. A function satisfying all four equations is called a *fold* for those operations.
+No rule has a conclusion starting at $`\langle\mathsf{skip},\sigma\rangle`. We refer to the six rules as the small-step assignment rule, the skip-discarding rule, the lifting rule, and the small-step conditional, loop exit and loop iteration rules.
 
-The trees $`\operatorname{add}(\operatorname{lit}(1),\operatorname{lit}(2))` and $`\operatorname{lit}(3)` evaluate to three in every state, but their node counts are three and one. If we identified the two trees, node counting would have to give them the same result. Keeping the syntax trees distinct lets us choose the four operations without requiring laws such as associativity, commutativity or identity. Integer subtraction, for example, is neither associative nor commutative.
+Two design choices deserve attention. First, only the _left_ operand of a sequence can step; there is no rule for stepping the right operand while the left one waits. Second, the loop iteration rule installs a fresh copy of the body before the next guard test. Some books instead _unfold_ a loop to `if b then (c; W) else skip` in one unconditional step. That convention changes step counts; this book uses Definition 4.3 throughout (see also Example 4.14).
 
-A fold can distinguish trees that have the same value under evaluation. Take the results to be finite words over the two letters `N` and `X`. Send every literal to the one-letter word `N`, every variable to `X`, and either binary node to the concatenation of its two child words in their given order. The trees $`\operatorname{add}(\operatorname{var}(x),\operatorname{lit}(7))` and $`\operatorname{add}(\operatorname{lit}(7),\operatorname{var}(x))` then give `XN` and `NX`, respectively. Integer addition gives the same value for both trees in every state.
+*Example 4.4 (One step, three rule applications).* Let $`a` be `x := 1`, $`c` be `y := x`, $`d` be `z := 0`, and $`\tau=\sigma[x\mapsto1]`. To find the first step of $`(a;c);d`, follow left children down to $`a`, then read the tree from the assignment axiom downwards:
 
-Taking the length of a tree’s word counts its leaves. Each leaf contributes one letter, and concatenation adds the two lengths at a binary node. For example, the word `XN` has length two, while its tree has three nodes. The leaf-counting equations therefore use ordinary addition at both binary nodes. The extra one in the node-counting operations accounts for the binary node itself.
+$$`\dfrac{\dfrac{\dfrac{}{\langle a,\sigma\rangle\to\langle\mathsf{skip},\tau\rangle}}{\langle a;c,\sigma\rangle\to\langle\mathsf{skip};c,\tau\rangle}}{\langle(a;c);d,\sigma\rangle\to\langle(\mathsf{skip};c);d,\tau\rangle}`
 
-# Existence and uniqueness
+Three rule applications (one assignment, two lifts) justify _one_ step of the whole command. The derivation never inspects $`d`. Which rules justify the _next_ step is Exercise 4.4.
+
+# Finite paths and termination
 %%%
 tag := "ch04-s2"
 %%%
 
-To see how the uniqueness proof works, consider the tree for $`(x+1)+2`. The addition equation at its root uses the results at $`x+1` and $`2`. To compare the results of two candidate folds at the root, compare them at these two immediate children. At the inner addition the same step uses agreement at $`x` and $`1`, which the leaf equations give directly. Structural induction supplies the two child equalities at every binary node.
+*Definition 4.5 (Finite path).* The *finite path* relation $`p\to^*q` is defined inductively by two rules: stay at $`p`, or take a first step and continue.
 
-*Theorem 4.1 (Existence and uniqueness of a fold).* For every set $`A` and choice of $`L,V_A,P,M` as in §4.1 there is exactly one function $`h:E\to A` satisfying all four constructor equations.
+$$`\frac{}{p\to^*p}\ (\text{zero})\qquad\frac{p\to r\quad r\to^*q}{p\to^*q}\ (\text{step})`
 
-*Existence.* Define $`h` by structural recursion as in Session 1, §1.2. At a literal return $`L(n)`, at a variable return $`V_A(x)`, at an addition apply $`P` to the two child results, and at a subtraction apply $`M` to them. In both binary cases, the left child’s result is the first argument and the right child’s result is the second. Each recursive call has smaller tree height, so a result is defined for every finite tree. The four defining clauses give precisely the four equations.
+We write $`p\to^n q` when there are configurations $`p_0,\ldots,p_n` with $`p_0=p`, $`p_n=q`, and $`p_i\to p_{i+1}` for every $`0\le i<n`. Each $`p_i\to p_{i+1}` is an _edge_; $`n` counts edges, and the list has $`n+1` configurations.
 
-*Uniqueness.* Fix another function $`g:E\to A` satisfying the equations. Use structural induction (Session 1, §1.1) with property $`Q(e)\coloneqq g(e)=h(e)`. At a literal both sides equal $`L(n)`. At a variable both equal $`V_A(x)`.
+*Example 4.6 (A complete three-step path).* Let $`a` be `x := 2`, $`d` be `y := x` with $`x\ne y`, $`\sigma_1=\sigma[x\mapsto2]` and $`\sigma'=\sigma_1[y\mapsto2]`. Then
 
-1. At $`e=e_1+e_2`, the induction hypotheses are $`Q(e_1):g(e_1)=h(e_1)` and $`Q(e_2):g(e_2)=h(e_2)`.
-2. The constructor equation for $`g` gives $`g(e_1+e_2)=P(g(e_1),g(e_2))`.
-3. Substitute the first hypothesis in the left argument of $`P` and the second in its right argument. The result is $`P(h(e_1),h(e_2))`.
-4. The defining equation for $`h` identifies that result with $`h(e_1+e_2)`. This proves $`Q(e_1+e_2)`.
+$$`\langle a;d,\sigma\rangle\to\langle\mathsf{skip};d,\sigma_1\rangle\to\langle d,\sigma_1\rangle\to\langle\mathsf{skip},\sigma'\rangle.`
 
-At $`e=e_1-e_2`, the same child hypotheses give $`g(e_1-e_2)=M(g(e_1),g(e_2))=M(h(e_1),h(e_2))=h(e_1-e_2)`. Equality at every input gives equality of functions. $`\square`
+The first edge lifts the assignment step of $`a`; the second discards skip without changing the state; the third executes $`d`, which reads 2 from $`x`. The big-step tree for the same command has two assignment leaves and one sequence root: one tree versus three edges.
 
-# Evaluation as a fold
+*Lemma 4.7 (Length of a finite path).* For all configurations $`p,q`, $`p\to^*q\iff\exists n\in\mathbb N,\ p\to^n q`.
+
+*Proof strategy.* The two sides are built differently, so each direction uses the induction that matches its hypothesis: induction on the derivation of $`p\to^*q` for ($`\Rightarrow`), and induction on $`n` for ($`\Leftarrow`). In the second direction the induction property must quantify over the start $`p`, because the induction hypothesis will be applied at the _successor_ $`r`, not at $`p`.
+
+*Proof.*
+
+1. ($`\Rightarrow`) Induct on a derivation $`D` of $`p\to^*q` with property $`\exists n,\ p\to^n q`.
+2. If $`D` ends with (zero), then $`q=p`; take $`n=0` and the one-entry list $`p`.
+3. If $`D` ends with (step) from $`p\to r` and $`r\to^*q`, the induction hypothesis for the tail gives $`r\to^j q`. Prepending $`p\to r` gives $`p\to^{j+1}q`.
+4. ($`\Leftarrow`) Induct on $`n` with $`Q(n)\coloneqq\forall p,q,\ p\to^n q\Rightarrow p\to^*q`.
+5. For $`n=0` the endpoints coincide; use (zero).
+6. For $`n=j+1` split off the first edge $`p\to r`. The remaining $`j` edges give $`r\to^j q`, so $`Q(j)` at start $`r` gives $`r\to^*q`. Rule (step) reattaches $`p\to r`. $`\square`
+
+:::disclosure
+Lean 4 formalization · finiteIffLength (Checked in Lean)
+
+```signature
+theorem PLBook.IMP.finiteIffLength
+    {α : Sort u} {R : α → α → Prop} {p q : α} :
+    PLBook.IMP.star R p q ↔ ∃ n, PLBook.IMP.PathOfLength R n p q
+```
+
+The forward direction inducts on `star R p q` to accumulate the edge count in `PathOfLength`; the reverse direction inducts on `PathOfLength` to rebuild `star`. [View full proof in Paths.lean](lean/Paths.html#finiteIffLength)
+:::
+
+*Definition 4.8 (Termination).* Command $`c` _terminates_ from $`\sigma` with result $`\sigma'` when $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`. A configuration $`p` _terminates_ if $`p\to^*\langle\mathsf{skip},\sigma'\rangle` for some $`\sigma'`.
+
+Example 4.6 terminates after three steps. Stopping after two edges gives a finite path too, but its residual command $`d` still has work to do. Rule (zero) makes $`\to^*` reflexive (so $`\mathsf{skip}` terminates in zero steps), and joining two paths at a common configuration makes it transitive while adding their lengths. For instance, `if true then (x := 2; y := x) else skip` reaches $`\langle a;d,\sigma\rangle` in one step; joining with Example 4.6 gives four edges and five configurations.
+
+# Progress and determinacy of a step
+%%%
+tag := "ch04-progress"
+%%%
+
+*Definition 4.9 (Irreducible configuration).* A configuration $`p` is _irreducible_ if it has no successor: there is no $`q` with $`p\to q`.
+
+*Definition 4.10 (Stuck configuration).* A configuration is _stuck_ if it is irreducible and its residual command is not $`\mathsf{skip}`.
+
+*Definition 4.11 (Maximal finite path).* A finite path $`p\to^n q` is _maximal_ if $`q` is irreducible, that is, no further edge can be appended. A maximal finite path ends either at skip (the run terminated) or at a stuck configuration.
+
+Can an unfinished IMP command get stuck? Can it have two different next steps? These are two separate questions, contrasted in Table 4.B.
+
+*Table 4.B (Progress versus determinacy of a step).*
+
+:::table +header
+*
+  * Aspect
+  * Progress (Lemma 4.12)
+  * Determinacy (Lemma 4.13)
+*
+  * Says
+  * a successor _exists_ unless the command is skip
+  * there is _at most one_ successor
+*
+  * Rules out
+  * stuck configurations
+  * branching runs
+*
+  * Proof
+  * structural induction on $`c`
+  * structural induction on $`c`, two steps generalized
+*
+  * Sequence case uses
+  * induction hypothesis for the left operand
+  * induction hypothesis for the left operand; skip-discard and lift never compete
+*
+  * Broken by
+  * adding `abort` (no rule)
+  * adding a second loop rule (Example 4.14)
+:::
+
+*Lemma 4.12 (Progress of commands).* For every command $`c` and state $`\sigma`, either $`c=\mathsf{skip}` or there are $`d,\sigma'` with $`\langle c,\sigma\rangle\to\langle d,\sigma'\rangle`. Hence no IMP configuration is stuck.
+
+*Proof strategy.* Only the lift rule has a step as a premise, and that premise concerns the left child. So structural induction on $`c` suffices, with the state universally quantified inside the induction property:
+
+$$`P(c)\coloneqq\forall\sigma,\ c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ \langle c,\sigma\rangle\to\langle d,\sigma'\rangle.`
+
+*Proof.*
+
+1. $`c=\mathsf{skip}`: the first alternative holds.
+2. $`c=(x:=e)`: rule (assign) gives a successor.
+3. $`c` a conditional: rule (if) steps to the branch selected by $`B(b,\sigma)`.
+4. $`c=W`: if $`B(b,\sigma)=\mathsf{false}` use (loop exit), otherwise (loop iteration).
+5. $`c=c_1;c_2`: we must show the second alternative. Apply $`P(c_1)` at $`\sigma`.
+6. If $`c_1=\mathsf{skip}`, (skip-discard) gives $`\langle\mathsf{skip};c_2,\sigma\rangle\to\langle c_2,\sigma\rangle`.
+7. Otherwise $`P(c_1)` supplies $`\langle c_1,\sigma\rangle\to\langle c_1',\sigma'\rangle`, and (lift) gives $`\langle c_1;c_2,\sigma\rangle\to\langle c_1';c_2,\sigma'\rangle`. Neither case needs a step of $`c_2`. $`\square`
+
+:::disclosure
+Lean 4 formalization · progress (Checked in Lean)
+
+```signature
+theorem PLBook.IMP.progress (c : PLBook.IMP.com) (s : PLBook.IMP.store) :
+    c = .SKIP ∨ ∃ d t, PLBook.IMP.red (c, s) (d, t)
+```
+
+Structural induction on `c` handles the base forms directly and splits on the left induction hypothesis in the `SEQ` case to choose `red_seq_done` or `red_seq_step`. [View full proof in Paths.lean](lean/Paths.html#progress)
+:::
+
+*Lemma 4.13 (Determinacy of a step).* If $`p\to q` and $`p\to r`, then $`q=r`.
+
+*Proof strategy.* Write $`p=\langle c,\sigma\rangle` and use structural induction on $`c` with the induction property
+
+$$`D(c)\coloneqq\forall\sigma,q,r,\ (\langle c,\sigma\rangle\to q)\land(\langle c,\sigma\rangle\to r)\Rightarrow q=r.`
+
+The state and both successors are quantified _inside_ $`D(c)`, because in the sequence case we apply the induction hypothesis for $`c_1` to two steps whose successors are not yet known to be equal. In each case we list every rule whose conclusion can start with the given command (inversion) and compare.
+
+*Proof.*
+
+1. $`c=\mathsf{skip}`: no rule concludes a step from skip, so there is nothing to compare.
+2. $`c=(x:=e)`: only (assign) applies. Both successors are $`\langle\mathsf{skip},\sigma[x\mapsto\mathrm{eval}(e,\sigma)]\rangle`, since $`\mathrm{eval}` is a function.
+3. $`c` a conditional: only (if) applies, and the same value $`B(b,\sigma)` selects the same branch.
+4. $`c=W`: the two loop rules have contradictory side conditions. The single value $`B(b,\sigma)` allows exactly one of them, so both steps used the same rule and have the same successor.
+5. $`c=\mathsf{skip};c_2`: (lift) would need a premise $`\langle\mathsf{skip},\sigma\rangle\to\ldots`, which no rule provides (case 1). So both steps are (skip-discard), and both reach $`\langle c_2,\sigma\rangle`. In particular, skip-discard and lift never compete.
+6. $`c=c_1;c_2` with $`c_1\neq\mathsf{skip}`: (skip-discard) does not match, so both steps are (lift), with premises $`\langle c_1,\sigma\rangle\to\langle c_1',\sigma'\rangle` and $`\langle c_1,\sigma\rangle\to\langle c_1'',\sigma''\rangle`. By $`D(c_1)`, $`c_1'=c_1''` and $`\sigma'=\sigma''`. Appending the unchanged $`c_2` gives equal successors. $`\square`
+
+:::disclosure
+Lean 4 formalization · stepDeterminacy (Checked in Lean)
+
+```signature
+theorem PLBook.IMP.stepDeterminacy
+    {p q r : PLBook.IMP.com × PLBook.IMP.store}
+    (h₁ : PLBook.IMP.red p q) (h₂ : PLBook.IMP.red p r) : q = r
+```
+
+Induction on `h₁` generalizing `r` mirrors the six cases above: `cases h₂` rules out impossible combinations (such as a step from `.SKIP`) and applies the induction hypothesis in `red_seq_step`. [View full proof in Paths.lean](lean/Paths.html#stepDeterminacy)
+:::
+
+Progress gives every non-skip configuration a successor; Lemma 4.13 makes it unique. Unlike [Chapter 3’s determinacy theorem](chapter-03/index.html#ch03-s2), which needs two _completed_ executions, Lemma 4.13 applies at every step of every run, finished or not.
+
+*Example 4.14 (A convention that breaks determinacy).* Suppose we kept our loop iteration rule and _also_ added the unfolding rule $`\langle W,\sigma\rangle\to\langle\mathsf{if}\ b\ \mathsf{then}\ (c;W)\ \mathsf{else}\ \mathsf{skip},\sigma\rangle`. Then $`\langle\Omega,\sigma\rangle` has the two syntactically different successors $`\langle\mathsf{skip};\Omega,\sigma\rangle` and $`\langle\mathsf{if\ true\ then}\ (\mathsf{skip};\Omega)\ \mathsf{else\ skip},\sigma\rangle`. Case 4 of the proof fails. Each convention alone is deterministic; mixing them is not.
+
+# Infinite paths
 %%%
 tag := "ch04-s3"
 %%%
 
-A fixed state lets us interpret a variable by one integer. If we want the same interpretation to work at states that give $`x` the values two and five, its result must tell us which value to return at each state. A function from states to integers retains that dependence.
+*Definition 4.15 (Infinite path, divergence).* An *infinite path* from $`p` is a function $`f:\mathbb N\to\mathrm{Config}` with $`f(0)=p` and $`f(i)\to f(i+1)` for every $`i`. A configuration *diverges* when an infinite path starts at it.
 
-Choose $`A=\Sigma\to\mathbb Z`, where $`\Sigma` is the set of states of Session 1, Definition 1.2. A literal gives the constant function with value $`n`, and a variable gives the lookup function $`\sigma\mapsto\sigma(x)`. For two functions $`q,r`, their pointwise sum takes $`\sigma` to $`q(\sigma)+r(\sigma)` and their pointwise difference takes $`\sigma` to $`q(\sigma)-r(\sigma)`. Thus for $`x+4` the fold gives the function $`\sigma\mapsto\sigma(x)+4`.
+*Example 4.16 (An infinite path indexed by the natural numbers).* Fix $`\sigma` and put $`p=\langle\Omega,\sigma\rangle`, $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`. Since $`B(\mathsf{true},\sigma)=\mathsf{true}`, (loop iteration) gives $`p\to p'`, and (skip-discard) gives $`p'\to p`. Set $`f(2i)=p` and $`f(2i+1)=p'`. At an even index the required edge is $`p\to p'`. At an odd index $`2i+1` the next index is $`2(i+1)`, so the required edge is $`p'\to p`. Since $`f(0)=p`, $`f` is an infinite path and $`p` diverges.
 
-By Definition 1.3, the denotation $`\llbracket e\rrbracket=\bigl(\sigma\mapsto\mathrm{eval}(e,\sigma)\bigr)` from [Session 1’s further reading](chapter-01/index.html#ch01-s9) satisfies the four constructor equations for these operations. Theorem 4.1 identifies $`e\mapsto\llbracket e\rrbracket` with the fold. The meanings of the two children already give everything needed to compute their parent’s meaning by pointwise sum or difference. Session 1, §1.2 called this property compositionality.
+:::disclosure
+Lean 4 formalization · skipLoopInfinite (Checked in Lean)
 
-The integers with the fixed-state evaluation operations of §4.1 form an *algebra* for the expression language. In general such an algebra consists of a set and the four operations of §4.1.
+```signature
+theorem PLBook.IMP.skipLoopInfinite (s : PLBook.IMP.store) :
+    PLBook.IMP.infseq_with_function PLBook.IMP.red (.WHILE .TRUE .SKIP, s)
+```
 
-The expression trees form an algebra too. Its operations are the constructors themselves. For example, its addition operation creates an addition node with the two given trees as children.
+The proof exhibits the alternating function `fun i => if i % 2 = 0 then head else body` and verifies each step by parity using `red_while_loop` and `red_seq_done`. [View full proof in Paths.lean](lean/Paths.html#skipLoopInfinite)
+:::
 
-A map between algebras is a *homomorphism* if it preserves the four operations. For example, applying the fixed-state evaluation map to a tree built by the addition constructor gives the sum of the results of applying that map to its children. For a map from the tree algebra, preserving all four operations is exactly what the four constructor equations require.
+The function shows that _one_ infinite run exists. That $`\Omega` has no terminating run is a separate claim.
 
-Theorem 4.1 gives exactly one homomorphism from the tree algebra to each algebra for the expression language. An algebra with this property is called an *initial algebra*.
+*Corollary 4.17 ($`\Omega` does not terminate).* For every $`\sigma` there is no $`\sigma'` with $`\langle\Omega,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`.
 
-In categorical terminology the unique map from the initial algebra to a given algebra is called a *catamorphism*. We use *fold* for this map throughout the chapter. The [S1 lecture](static/slides/s1/index.html#/15) gives the general statement.
+*Proof.*
 
-Fix a state $`\sigma` again. One route from a tree to an integer folds into functions and then evaluates the resulting function at $`\sigma`. The other folds directly into the integers with lookup in $`\sigma`. For $`x-4` and $`\sigma(x)=3`, both routes give $`-1`. What property of the map $`q\mapsto q(\sigma)` would let us relate the two routes for every tree? Exercise 4.2 asks you to prove a general result for maps that preserve the operations.
+1. By induction on $`n` show: if $`p\to^n q` then $`q\in\{p,p'\}`. For $`n=0`, $`q=p`.
+2. For $`n=j+1`, the configuration before the last edge lies in $`\{p,p'\}` by the induction hypothesis (induct on the path written as prefix plus last edge, which Definition 4.5’s list form allows). By Lemma 4.13 the unique successor of $`p` is $`p'` and that of $`p'` is $`p`.
+3. By Lemma 4.7 any $`p\to^*q` has some length $`n`, so $`q\in\{p,p'\}`.
+4. Neither $`p` nor $`p'` has residual command skip. $`\square`
+
+:::disclosure
+Lean 4 formalization · omegaNoTerminate (Checked in Lean)
+
+```signature
+theorem PLBook.IMP.omegaNoTerminate (s t : PLBook.IMP.store) :
+    ¬ PLBook.IMP.star PLBook.IMP.red (.WHILE .TRUE .SKIP, s) (.SKIP, t)
+```
+
+An auxiliary induction on `star` shows that every configuration reachable from `(.WHILE .TRUE .SKIP, s)` stays in the two-element cycle using `stepDeterminacy`, so it can never equal `(.SKIP, t)`. [View full proof in Paths.lean](lean/Paths.html#omegaNoTerminate)
+:::
+
+The set $`\{p,p'\}` deserves a name: each of its members has a successor inside the set. This gives a way to describe infinite runs without choosing indices.
+
+*Definition 4.18 (Step-closed set).* A set $`S` of configurations is *step-closed* if every $`r\in S` has some successor $`q` with $`q\in S`. The successor may be _any_ member of $`S`, including $`r` itself.
+
+The last sentence matters. In a transition system whose only edge is $`r\to r`, the one-element set $`\{r\}` is step-closed, and $`r` diverges via the constant function $`f(i)=r`. (No IMP configuration steps to itself, Exercise 4.9, but the definition must not exclude this case.)
+
+*Theorem 4.19 (Closed sets and infinite paths).* An IMP configuration $`p` diverges if and only if $`p` belongs to some step-closed set.
+
+*Proof strategy.* ($`\Rightarrow`) is immediate: take the range of the path. For ($`\Leftarrow`) we build $`f` by recursion on $`\mathbb N`, maintaining the invariant $`f(n)\in S`. Determinacy (Lemma 4.13) makes each next value _forced_, so no choice among successors is needed.
+
+*Proof.*
+
+1. ($`\Rightarrow`) Given an infinite path $`f` from $`p`, let $`S=\{f(i)\mid i\in\mathbb N\}`. Then $`p=f(0)\in S`, and $`f(i)\in S` has the successor $`f(i+1)\in S`.
+2. ($`\Leftarrow`) Let $`S` be step-closed with $`p\in S`. Define $`f(0)=p` and $`f(n+1)=` the unique successor of $`f(n)`.
+3. This is well defined while $`f(n)\in S`: closure gives a successor in $`S`, and Lemma 4.13 says it is the only successor. So $`f(n+1)` exists and lies in $`S`; by induction on $`n`, $`f(n)\in S` for all $`n`.
+4. By construction $`f(0)=p` and $`f(n)\to f(n+1)`. $`\square`
+
+Unfolding this recursion for $`S=\{p,p'\}` yields exactly the even/odd function of Example 4.16. In a nondeterministic system step 2 must _choose_ a successor in $`S` at each stage (see Exercise 4.8).
+
+*Example 4.20 (Divergence without repetition).* Let $`W` be `while true do x := x + 1` with body $`a`, and let $`\sigma_i` agree with $`\sigma` except $`\sigma_i(x)=i`. The infinite set $`S=\{\langle W,\sigma_i\rangle,\langle a;W,\sigma_i\rangle,\langle\mathsf{skip};W,\sigma_{i+1}\rangle\mid i\in\mathbb N\}` is step-closed, so $`\langle W,\sigma_0\rangle` diverges although no configuration repeats.
+
+*Theorem 4.21 (Termination–divergence dichotomy).* Every IMP configuration $`p` either terminates or diverges, and not both.
+
+*Proof.*
+
+1. (At least one.) Let $`N` be the set of configurations with no finite path to any $`\langle\mathsf{skip},\sigma'\rangle`. Suppose $`p` does not terminate, that is, $`p\in N`.
+2. $`N` is step-closed: if $`r\in N`, its command is not skip (else the zero path terminates), so Lemma 4.12 gives a successor $`q`. If $`q` had a path to skip, rule (step) would give one from $`r`; hence $`q\in N`.
+3. By Theorem 4.19, $`p` diverges.
+4. (Not both.) Let $`f` be an infinite path from $`p` and $`p=p_0\to\cdots\to p_n=\langle\mathsf{skip},\sigma'\rangle`. By induction on $`i\le n`, $`f(i)=p_i`: $`f(0)=p_0`, and Lemma 4.13 identifies $`f(i+1)` with $`p_{i+1}`.
+5. Then $`f(n)=\langle\mathsf{skip},\sigma'\rangle\to f(n+1)`, which no rule allows. $`\square`
+
+*Scope and bridge.* Step 4 uses determinacy essentially: in a nondeterministic language an infinite path can coexist with a terminating run from the same input. Step 2 uses progress essentially: with an `abort` command, failure to reach skip can mean a finite stuck run (Further problem). [Chapter 5](chapter-05/index.html) connects Definition 4.8 to the big-step semantics; by Theorem 4.21, absence of a big-step derivation for IMP will then mean exactly divergence.
 
 # Exercises
 %%%
@@ -94,39 +323,51 @@ tag := "ch04-s4"
 number := false
 %%%
 
-*4.1.* Give the operations for a fold that returns the set of variable names occurring in a tree.
+*4.1.* How many steps does `if true then skip else x := 1` take to terminate? Compare with `skip` using Definition 4.8.
 
-*4.2.* Suppose $`A,B` each have four operations as in §4.1. Let $`\varphi:A\to B` be a homomorphism, so it preserves all four operations. For instance, $`\varphi(P_A(a,b))=P_B(\varphi(a),\varphi(b))`, and similarly for the other three operations. Prove that composing the fold into $`A` with $`\varphi` gives the fold into $`B`.
+*4.2.* Show that no path of positive length starts at $`\langle\mathsf{skip},\sigma\rangle`. Does $`\to^*` nevertheless relate it to itself? Is the zero-length path from it maximal (Definition 4.11)?
 
-*4.3.* If the expression set were enlarged by a cyclic object $`q=\operatorname{add}(q,q)`, show that the node-counting equations could have no solution on that enlarged set.
+*4.3.* For the loop of Example 4.20, write $`f(3i)`, $`f(3i+1)`, $`f(3i+2)` explicitly and justify every edge.
 
-*Further problem.* Simultaneous folds. Let $`A` and $`B` be any two sets with four operations as in §4.1. Give operations on $`A\times B` so that folding once produces, at each tree, both of the original folds. Prove the result by uniqueness. Why does the same argument fail if the product's addition swaps its left and right children in its second coordinate?
+*4.4.* In Example 4.4, derive the _second_ step of $`(a;c);d` from $`\langle(\mathsf{skip};c);d,\tau\rangle`. Name the rule at each node. How many rule applications, and how many steps of the whole command?
+
+*4.5.* Call the configurations of Example 4.6 $`p_0,\ldots,p_3`. (a) Build a derivation of $`p_0\to^*p_3` by starting from $`p_3\to^*p_3` and prepending the three edges from the end. (b) Apply the ($`\Rightarrow`) proof of Lemma 4.7 to that derivation and record the length it assigns to _each_ of the four subderivations, from the zero-step one up.
+
+*4.6.* Suppose two steps start at $`\langle c;d,\sigma\rangle`. Can one be skip-discard while the other is lift? Using Lemma 4.13 for $`c`, prove both successors agree.
+
+*4.7.* Let $`\Omega` be as above and $`p=\langle(\mathsf{skip};\Omega);x:=1,\sigma\rangle`. (a) Derive its step; count rule applications and steps separately. (b) Show it is the only step by checking every rule. (c) Show $`p` diverges and decide whether `x := 1` is ever executed.
+
+*4.8.* A transition system has configurations $`r,s,t` and edges $`r\to r`, $`r\to s`, $`s\to t`. (a) Which configurations lie in some step-closed set? Prove membership and non-membership. (b) Does Lemma 4.13’s conclusion hold? (c) Can the recursion of Theorem 4.19 be used at $`r` as stated? What must be added?
+
+*4.9.* Prove that no IMP configuration steps to itself: $`\langle c,\sigma\rangle\to\langle c',\sigma'\rangle` implies $`c'\neq c`.
+
+*Further problem.* Add `abort`, a command with no rule, keeping skip as the only successful result. Starting from `(x := 1); abort`, exhibit a maximal finite path (Definition 4.11). Which lemma of this chapter fails? Which step of Theorem 4.21 fails? May one conclude that a run is infinite merely because it cannot reach skip?
 
 ::::proofExercise
-Let $`g,h:E\to A` satisfy the same four constructor equations. At an addition node $`e_1+e_2`, use the two induction hypotheses to show $`g(e_1+e_2)=h(e_1+e_2)`.
+Prove progress for $`c_1;c_2` (Lemma 4.12). What successor can you exhibit if $`c_1` is skip? What if $`c_1` can take a step?
 
 :::disclosure
 Hint
 
-Start with the addition equation for $`g`. What are the two arguments to $`P`?
+Apply the progress induction hypothesis to the left operand $`c_1` at the given state $`\sigma`.
 :::
 
 :::disclosure
 Premises
 
-Use $`g(e_1)=h(e_1)` in the first argument of $`P` and $`g(e_2)=h(e_2)` in the second.
+Either $`c_1=\mathsf{skip}`, or $`\langle c_1,\sigma\rangle\to\langle d,\tau\rangle` for some $`d,\tau`.
 :::
 
 :::disclosure
 Conclusion
 
-The addition equation for $`h` gives $`P(h(e_1),h(e_2))=h(e_1+e_2)`.
+In the first case (skip-discard) reaches $`\langle c_2,\sigma\rangle`. In the second (lift) reaches $`\langle d;c_2,\tau\rangle`. Each case gives a successor of the whole sequence.
 :::
 
 :::disclosure
 Proof outline
 
-Chain the equations to obtain $`g(e_1+e_2)=P(g(e_1),g(e_2))=P(h(e_1),h(e_2))=h(e_1+e_2)`. This is the addition step of the structural induction for uniqueness.
+Use structural induction on the command with the property $`P(c)` from Lemma 4.12. Fix the input state $`\sigma` for the sequence. Applying $`P(c_1)` at $`\sigma` gives exactly the two cases above, so the proof needs only the left induction hypothesis.
 :::
 ::::
 
@@ -136,13 +377,13 @@ tag := "ch04-s5"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Begin with the expression tree for x + 4 in Session 1. Assign each leaf its value in a fixed state, then assign each leaf a node count of one. Evaluate the same tree in the two interpretations. Write the types of the four operations in each.
+*Definitions · 10 minutes.* Mark command, state and arrow on Example 4.6, and review Table 4.A.
 
-*Joint proof · 30 minutes.* Prove existence by constructing a fold into an arbitrary set with four operations. Write the same four equations for a second function. Use them to prove that the two functions agree on every tree.
+*Joint proof · 30 minutes.* Prove the sequence cases of Lemmas 4.12 and 4.13, then work through Example 4.16 and Corollary 4.17 ([§4.4](chapter-04/index.html#ch04-s3)).
 
-*Proof review · 20 minutes.* At the addition node compare any competing function with the fold. Use the two child equalities to justify the root equality. Exercise 4.2 extends this calculation.
+*Proof review · 20 minutes.* Work through Exercise 4.8 and the Further problem to contrast stuck configurations with diverging runs.
 
-*Facilitator’s hint.* For uniqueness, leave the set of results arbitrary. Fix a competing function and apply its own constructor equation before invoking a child induction hypothesis.
+*Facilitator’s hint.* After one true loop step the residual command is a sequence. Consult the leftmost command before choosing the next rule.
 
 # Solutions and Further Reading
 %%%
@@ -150,21 +391,29 @@ tag := "ch04-s6"
 number := false
 %%%
 
-*4.1.* Use subsets of $`V` as results. A literal gives the empty set, a variable its singleton, and both binary operations take the union of the two child sets.
+*4.1.* One step to $`\langle\mathsf{skip},\sigma\rangle`; skip terminates by the zero path. Both have result $`\sigma`.
 
-*4.2.* Write $`h` for the fold into $`A`. At an addition, $`\varphi(h(e_1+e_2))=\varphi(P_A(h(e_1),h(e_2)))=P_B(\varphi(h(e_1)),\varphi(h(e_2)))`. The other three equations for the composite follow by applying the corresponding hypothesis on $`\varphi`. Uniqueness identifies the composite with the fold into $`B`.
+*4.2.* A positive path has a first edge, but no conclusion of Definition 4.3 starts at skip. Rule (zero) still gives $`\to^*`; the zero path is maximal since skip is irreducible.
 
-*4.3.* Its image $`k` would be a natural number satisfying $`k = 1 + 2k`, impossible since the right side is larger. The theorem used the strictly smaller heights of children of finite trees.
+*4.3.* $`f(3i)=\langle W,\sigma_i\rangle`, $`f(3i+1)=\langle a;W,\sigma_i\rangle`, $`f(3i+2)=\langle\mathsf{skip};W,\sigma_{i+1}\rangle`; edges by loop iteration, lift of assign, skip-discard.
 
-*Further problem.* Write $`L_A,V_A,P_A,M_A` and $`L_B,V_B,P_B,M_B` for the operations of $`A` and $`B`. Interpret a literal as $`(L_A(n),L_B(n))` and a variable as $`(V_A(x),V_B(x))`. On two pairs $`(a,b)` and $`(a',b')` define addition to give $`(P_A(a,a'),P_B(b,b'))`. Define subtraction componentwise in the same order with $`M_A` and $`M_B`.
+*4.4.* Hint: the outer left child is not skip, so only one rule fits at the root; look at its premise. Answer: skip-discard gives $`\langle\mathsf{skip};c,\tau\rangle\to\langle c,\tau\rangle`; lift gives $`\langle(\mathsf{skip};c);d,\tau\rangle\to\langle c;d,\tau\rangle`. Two applications, one step.
 
-Projection onto either coordinate now preserves all four operations: the projection of a literal or variable is its interpretation in that component, and projection of a combined pair gives the combination of the projections in the same order. Compose each projection with the fold into the product. Each composite satisfies the four equations for its component, so by uniqueness it is the corresponding component fold. Equality in a Cartesian product is componentwise, proving the claimed result for every expression.
+*4.5.* Start with $`p_3\to^*p_3` by (zero) and prepend the edges from $`p_2`, $`p_1`, $`p_0`. Lemma 4.7 assigns lengths 0 (at $`p_3`), 1, 2, 3 (at $`p_0`).
 
-Swapping the two arguments only in the second coordinate would ask the second projection to preserve addition by the equation $`P_B(b',b)=P_B(b,b')`. The constructor equations impose no such law. Choose $`B` to be strings, interpret a literal by its decimal representation, and use concatenation for both binary operations; variables may give the empty word. At the sum of literals one and two the usual fold returns `"12"`, whereas the swapped component returns `"21"`.
+*4.6.* No: skip-discard needs $`c=\mathsf{skip}`, lift needs a step of $`c`, and skip has none. Then argue as in cases 5–6 of Lemma 4.13.
 
-*Further reading.* The organizer’s special lecture [S1 (initial algebras)](static/slides/s1/index.html#/15) gives the categorical formulation of Theorem 4.1. For a comparison with compositional interpretation, see [Reynolds, §§1.1–1.2](https://www.cs.cmu.edu/~jcr/tpl-toc.html).
+*4.7.* (a) Lift over skip-discard: $`p\to\langle\Omega;x:=1,\sigma\rangle`; two applications, one step. (b) The left child $`\mathsf{skip};\Omega` is not skip, so only lift applies; inside, only skip-discard applies. (c) Invariant by length: every reachable configuration is $`\langle u;x:=1,\sigma\rangle` with $`u\in\{\Omega,\mathsf{skip};\Omega\}`, a step-closed set; $`u` is never skip, so `x := 1` never runs.
 
-*Compiler preview.* Consider the tree for $`x+4` in a state with $`\sigma(x)=3`. With integers as results, the variable leaf gives $`3`, the literal leaf gives $`4`, and the root gives $`7`. The compiler in [machine card B.6](machine-card/index.html#machine-b6) folds into lists of stack instructions. The same leaves give $`[\mathsf{load}(x)]` and $`[\mathsf{push}(4)]`. At the root, concatenate the lists in order and append $`\mathsf{plus}`. Using the instructions in [machine card B.1](machine-card/index.html#machine-b1), the code first copies $`3` from the state, pushes $`4`, then replaces the top two integers by their sum. The two folds have different result types. To compare them, [Session 14](chapter-14/index.html#ch14-s1) interprets the code as an operation on a stack and proves that it pushes the value of the expression onto any initial stack.
+*4.8.* (a) Only $`r`: $`\{r\}` is step-closed (the successor is $`r` itself). $`t` is irreducible, so it lies in no step-closed set; $`s`’s only successor is $`t`, so neither does $`s`. (b) No: $`r\to r` and $`r\to s`. (c) “The unique successor” is undefined at $`r`; one must choose a successor _in_ $`S` at each stage.
+
+*4.9.* Hint: induct on the step derivation. Skip-discard yields a proper subterm $`d` of $`\mathsf{skip};d`; (if) yields a proper subterm; assign and loop rules change the outermost constructor; for lift, $`c_1'\ne c_1` by the induction hypothesis.
+
+*Further problem.* Starting from `(x := 1); abort`, the forced edges are $`\langle(x:=1);\mathsf{abort},\sigma\rangle\to\langle\mathsf{skip};\mathsf{abort},\sigma[x\mapsto1]\rangle\to\langle\mathsf{abort},\sigma[x\mapsto1]\rangle`, where no rule applies. Lemma 4.12 fails at $`\langle\mathsf{abort},\sigma[x\mapsto1]\rangle`, hence step 2 of Theorem 4.21 fails; reaching no skip is compatible with a finite stuck run.
+
+*Further reading · General coinduction.* The predicate $`X` defined as the greatest (under inclusion) solution of $`X(r)\iff\exists q,\ r\to q\land X(q)` is the union $`U` of all step-closed sets: every member of $`U` has a successor in $`U`; if $`r` has a successor in $`U`, adjoining $`r` preserves closure, so $`r\in U`; every solution is step-closed and so contained in $`U`. This proof method is *coinduction*, and Lean’s [`infseq`](lean/Language.html#infseq) in `PLBook/IMP/Language.lean` is declared this way (`coinductive_fixpoint`). General greatest-fixed-point reasoning returns in later parts of the book.
+
+*Further reading · Texts.* Reynolds, [_Theories of Programming Languages_](https://www.cs.cmu.edu/~jcr/tpl-toc.html), ch. 6 compares transition rules. Nipkow and Klein, [_Concrete Semantics_](https://concrete-semantics.org/concrete-semantics.pdf), §7.3 treats small-step semantics of IMP.
 
 # Sources and Formalization
 %%%
@@ -172,6 +421,12 @@ tag := "ch04-notes"
 number := false
 %%%
 
-The uniqueness argument is the one of the organizer’s special lecture S1 on initial algebras, given after this session. Here the four constructor equations give the result for the string names and expression trees of Leroy’s IMP. [Source and proof references](imp-card/index.html#imp-sources)
+The six transition rules and progress follow Leroy’s IMP, ported to Lean in `PLBook/IMP/Language.lean` (as [`red`](lean/Language.html#red), [`star`](lean/Language.html#star), [`infseq_with_function`](lean/Language.html#infseq_with_function) and [`infseq`](lean/Language.html#infseq)). [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.3](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *Theorem 4.1.* Formulated in this book. Checked in Lean ([`uniqueFold`](lean/Fold.html#uniqueFold) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 4.7.* Formulated in this book. Checked in Lean ([`finiteIffLength`](lean/Paths.html#finiteIffLength) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 4.12.* Source: Leroy’s IMP; corresponds to CS Lemma 7.17. Checked in Lean ([`progress`](lean/Paths.html#progress) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 4.13.* Formulated in this book. Checked in Lean ([`stepDeterminacy`](lean/Paths.html#stepDeterminacy) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Example 4.16.* Formulated in this book. Checked in Lean ([`skipLoopInfinite`](lean/Paths.html#skipLoopInfinite) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Corollary 4.17.* Formulated in this book. Checked in Lean ([`omegaNoTerminate`](lean/Paths.html#omegaNoTerminate) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Theorem 4.19.* Formulated in this book. Paper proof only ([§4.4](chapter-04/index.html#ch04-s3)).
+* *Theorem 4.21.* Formulated in this book. Paper proof only ([§4.4](chapter-04/index.html#ch04-s3)).

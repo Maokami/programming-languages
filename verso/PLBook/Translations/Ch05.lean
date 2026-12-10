@@ -1,163 +1,480 @@
--- English SHA-256: f8cc9242e00b8508da78a55a5d9f82442eaf6c5484be7bae29613131a0fbfe99
--- Terminology SHA-256: f1a1fa104570c6db56266dece619539338b3a59fa026d7dc3024b272247df3d6
+-- English SHA-256: c080b0c602089d051e46d9100a2f3acabea84b02be5a549633fdca138bf0c8b3
+-- Terminology SHA-256: 3d5c3345231055c41aa1e9f5683e3e9e71d5d5b775e03b9cfed29b9bd17f23f2
 import PLBook.Disclosure
 import PLBook.IMP.Paths
 
 open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "전이와 무한 경로" =>
+#doc (Manual) "큰걸음 의미론과 작은걸음 의미론의 일치" =>
 %%%
 tag := "ch05"
 file := "chapter-05"
 %%%
 
-디버거는 순차 합성된 두 대입문 사이에서 멈출 수 있다. 멈춘 지점에는 현재 상태와 남은 명령이 있다. 한 걸음 규칙은 다음에 올 수 있는 쌍이 무엇인지 기술한다. 이 규칙들이 *작은걸음 운영적 의미론*을 이룬다. 2장의 큰걸음 판단은 최종 상태를 기록한다. 작은 걸음의 열은 중간 구성도 기술하며 끝없이 이어질 수도 있다.
+> *지도 위치.* 1부 · 운영적 의미론. 이 장은 큰걸음 의미론([2–3장](chapter-02/index.html))과 작은걸음 의미론([4장](chapter-04/index.html))을 하나로 잇는다.
+>
+> *4장의 한계.* [4장](chapter-04/index.html)은 실행을 전이의 경로로 기술한다. 그러나 이 경로가 [2장](chapter-02/index.html)의 실행 트리가 예측하는 상태에서 정확히 끝난다는 보장은 아직 없다.
+>
+> *다음 장 연결.* 정리 5.8 덕분에 [6장](chapter-06/index.html)에서는 두 의미론 가운데 편한 쪽을 골라 쓸 수 있다. 이 장의 양방향 증명 패턴은 [9장](chapter-09/index.html)(표시적 대 운영적), 컴파일러 장들([14–16장](chapter-14/index.html), v2.0의 부록 A)에서 다시 쓰이며, 평가 문맥을 통해 CEK 기계(v2.0의 16장)로도 이어진다.
 
-# 단계 관계
+*Lean 4 검증:* 7개 정리 Lean으로 검사됨 (수록 7/7 항목) · [Paths.lean 모듈 보기](lean/Paths.html)
+
+# 두 의미론의 일치를 왜 증명하는가
 %%%
 tag := "ch05-s1"
 %%%
 
-*정의 5.1 (단계 관계).* *구성* $`\langle c,\sigma\rangle`은 잔여 명령 $`c`(아직 해야 할 일)와 현재 상태 $`\sigma`로 이루어진다. 전이 한 번을 $`p\to q`로 쓴다. 대입은 우변을 현재 상태에서 평가하고, 갱신된 상태와 함께 skip으로 한 걸음 나아간다.
+지금까지 IMP 명령의 동작을 두 가지 방식으로 정의했다. [2장(정의 2.3)](chapter-02/index.html#ch02-s2)은 명령과 초기 상태를 유한한 실행 트리를 통해 최종 상태와 연결한다($`\sigma\vdash c\Downarrow\sigma'`). [4장(정의 4.3)](chapter-04/index.html#ch04-s1)은 같은 실행을 구성의 경로 $`\langle c,\sigma\rangle\to\langle c_1,\sigma_1\rangle\to\cdots`로 기술한다. 두 규칙 집합은 모두 사람이 직접 적은 것이며, 정의만으로는 둘이 같은 언어를 기술한다고 보장할 수 없다. 순차 합성의 오른쪽 피연산자가 먼저 움직이도록 작은걸음 규칙을 잘못 적었다면 경로는 여전히 그럴듯해 보이겠지만 어떤 프로그램은 다른 상태에서 끝나게 된다. 의미론은 명세이다. 한 언어에 명세가 둘 있다면 서로 맞는지 확인해야 한다.
 
-$$`\frac{}{\langle x:=e,\sigma\rangle\to\langle\mathsf{skip},\sigma[x\mapsto\mathrm{eval}(e,\sigma)]\rangle}`
+이 장의 정리가 바로 그 확인이다. $`\sigma`에서 시작한 명령이 $`\sigma'`로 가는 큰걸음 실행을 갖는 것은 $`\langle c,\sigma\rangle`에서 출발한 작은걸음 경로가 $`\langle\mathsf{skip},\sigma'\rangle`에 도달하는 것과 정확히 동치이다. 이 정리를 증명하고 나면 종료하는 실행에 관한 사실은 증명하기 쉬운 의미론에서 보이고 다른 의미론으로 옮길 수 있다. 큰걸음 트리는 실행 전체에 대한 귀납에 편리하다. 결정성([3장](chapter-03/index.html))과 Hoare 논리의 건전성([10–12장](chapter-10/index.html))은 트리 위에서 증명한다. 작은걸음 경로는 중간 상태가 중요할 때 편리하다. 비종료([4장](chapter-04/index.html)), 추상 기계(v2.0의 16장), 컴파일된 코드([14–16장](chapter-14/index.html), v2.0의 부록 A)가 그런 경우이다.
 
-왼쪽이 skip인 순차 합성은 오른쪽 명령으로 한 걸음 나아간다. 왼쪽 명령의 한 걸음은 순차 합성을 통해 올려지며, 그 결과 상태가 함께 전달된다.
+이 정리는 이 책의 상당 부분을 관통하는 패턴이 처음 나타나는 사례이기도 하다. [9장](chapter-09/index.html)에서는 명령의 표시적 의미가 큰걸음 실행과 일치함을 증명한다. [14–16장](chapter-14/index.html)(v2.0의 부록 A)에서는 컴파일러가 만든 기계 코드가 원시 프로그램의 모든 큰걸음 실행을 실현함을 증명한다. 매번 같은 동작에 대한 두 기술이 있고, 함의가 두 방향으로 있으며, 방향마다 서로 다른 대상에 대해 귀납한다. 이 장은 그 패턴을 익히기에 가장 단순한 곳이다. 양쪽이 모두 *운영적 의미론*에 속하고 모든 경우가 짧기 때문이다.
 
-$$`\frac{}{\langle \mathsf{skip};d,\sigma\rangle\to\langle d,\sigma\rangle}
-\qquad\frac{\langle c,\sigma\rangle\to\langle c',\sigma'\rangle}{\langle c;d,\sigma\rangle\to\langle c';d,\sigma'\rangle}`
+공학적 비유로 생각해 보자. 참조 인터프리터와 최적화된 구현은 흔히 차등 테스트로 비교한다. 그러나 차등 테스트는 유한한 개수의 프로그램만 검사한다. 일치 정리는 모든 프로그램에 대해 한꺼번에 같은 역할을 한다. 게다가 그 증명은 둘이 _왜_ 일치하는지까지 알려 준다. 두 방향의 증명을 보면 어떤 작은걸음 간선이 어떤 큰걸음 규칙에 대응하는지가 정확히 드러난다.
 
-$`I=\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d`에 대해, $`k`는 2장 정의 2.1에서처럼 $`B(b,\sigma)`가 선택하는 가지라 하자. $`W=\mathsf{while}\ b\ \mathsf{do}\ c`에 대해서는, 가드가 거짓이면 빠져나가고 참이면 본체가 드러난다.
+두 대상의 모양이 가장 크게 다른 곳은 순차 합성 $`c_1;c_2`이다. 트리에서는 피연산자마다 자식이 하나씩 있다. 경로에서는 $`c_1`이 실행되는 동안 $`c_2`가 잔여 명령 안에서 그대로 기다린다. 둘을 연결하려면 명령을 더 큰 명령의 _안에서_ 실행한다는 것이 무엇인지 정확히 설명해야 한다. §5.2에서 그 설명을 제공한다.
 
-$$`\frac{}{\langle I,\sigma\rangle\to\langle k,\sigma\rangle}\qquad
-\frac{B(b,\sigma)=\mathsf{false}}{\langle W,\sigma\rangle\to\langle\mathsf{skip},\sigma\rangle}\qquad
-\frac{B(b,\sigma)=\mathsf{true}}{\langle W,\sigma\rangle\to\langle c;W,\sigma\rangle}`
-
-skip 자체에는 나가는 걸음이 없다. 이 여섯 규칙을 각각 작은걸음 대입 규칙, skip 버리기 규칙, 올리기 규칙, 그리고 작은걸음 조건문 규칙, 반복문 탈출 규칙, 반복문 반복 규칙이라 부른다.
-
-올리기 규칙은 왼쪽 피연산자의 한 걸음을 순차 합성으로 올린다. 왼쪽 피연산자가 대기 중인 동안 오른쪽 피연산자의 임의의 한 걸음을 취하는 규칙은 없다. 작은걸음 반복문 반복 규칙은 다음 가드 검사 전에 본체의 새 복사본을 설치한다. 일부 교재는 반복문을 무조건적인 한 걸음으로 조건문으로 펼친다. 이 선택은 추적의 길이를 바꾸므로, 걸음 수를 세는 증명은 한 가지 규약을 일관되게 써야 한다.
-
-잔여 명령의 구문이 다음 명령을 어디서 찾을지 정한다. `(c1; c2); d`에서는 왼쪽 자식 `c1; c2`를 살펴본다. `c1`이 한 걸음 나아갈 수 있으면 그 걸음은 먼저 안쪽 순차 합성을 거쳐, 이어서 바깥쪽 순차 합성을 거쳐 올려진다. 올리기 규칙을 두 번 적용하여 전체 명령의 *한* 번의 전이가 유도된다. `c1`이 skip이면 안쪽 순차 합성이 대신 그것을 버릴 수 있다. 바깥 순차 합성은 그 전이를 한 번 올린다. 어느 경우에도 가장 오른쪽 명령은 살펴보지 않는다. 따라서 한 걸음을 *정당화*하는 데 쓰인 규칙 적용의 횟수가 1을 넘을 수 있어도 실제로 실행된 걸음 수는 정확히 하나일 수 있다.
-
-# 유한 경로와 종료
+# 순차 합성 문맥: 왼쪽의 구멍
 %%%
 tag := "ch05-s2"
 %%%
 
-유한 경로 $`p\to^*q`는 $`p=q`인 0걸음이거나, 첫 걸음 $`p\to r`와 유한한 꼬리 $`r\to^*q`를 갖는다. $`p_0=p`, $`p_n=q`이고 모든 $`0\le i<n`에 대해 $`p_i\to p_{i+1}`인 구성 $`p_0,\ldots,p_n`이 있을 때 $`p\to^n q`라 쓴다. 자연수 $`n`은 간선의 수를 센다.
+*정의 5.1 (순차 합성 문맥).* 명령 $`k`에 대해, 뒷부분이 $`k`인 *순차 합성 문맥*이란 왼쪽에 구멍이 뚫린 명령으로 $`\square;k`로 쓴다. 명령 $`c`를 이 문맥에 _끼우면_ $`(\square;k)[c]=c;k`를 얻는다. 여기서 $`k`는 임의의 명령이다.
 
-길이 0은 반사성을 준다. 이어 붙이면 경로 길이가 더해지고 이는 추이성을 준다. $`\langle c,\sigma\rangle`에서 결과 $`\sigma'`로의 종료는 $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`을 뜻한다.
+순차 합성의 왼쪽 자리만 구멍이 되는 까닭은 순차 합성에서 움직일 수 있는 것이 왼쪽 피연산자뿐이기 때문이다. 표 5.A는 [4장](chapter-04/index.html#ch04-s1)의 작은걸음 규칙 각각이 문맥과 어떻게 상호작용하는지 보여 준다.
 
-*예 5.2.* $`a`를 `x := 2`의, $`d`를 `y := x`의 약어라 하고 $`x \neq y`이며 $`\sigma_1 = \sigma\left\lbrack {x\mapsto 2} \right\rbrack`, $`\sigma' = \sigma_1\left\lbrack {y\mapsto 2} \right\rbrack`라 두자. 완전한 경로는
+*표 5.A (작은걸음 규칙과 $`\square;k`의 상호작용).*
 
-$$`\left\langle {a\ \text{;}\ d,\sigma} \right\rangle\rightarrow\left\langle {\mathsf{skip}\text{;}\ d,\sigma_1} \right\rangle\rightarrow\left\langle {d,\sigma_1} \right\rangle\rightarrow\left\langle {\mathsf{skip},\sigma'} \right\rangle.`
+:::table +header
+*
+  * 구멍의 내용
+  * $`\langle c;k,\sigma\rangle`에서 일어나는 일
+  * 규칙 (정의 4.3)
+*
+  * $`\langle c,\sigma\rangle\to\langle c',\sigma'\rangle`인 $`c\neq\mathsf{skip}`
+  * 구멍 안에서 한 걸음이 일어나고 문맥 $`\square;k`는 그대로 남는다
+  * 올리기 규칙
+*
+  * $`\mathsf{skip}`
+  * 문맥이 사라진다: $`\langle\mathsf{skip};k,\sigma\rangle\to\langle k,\sigma\rangle`
+  * skip 버리기 규칙
+*
+  * — (뒷부분 $`k`)
+  * 구멍의 실행이 끝나기 전에는 결코 움직이지 않는다
+  * 규칙 없음
+:::
 
-이다. 가운데 걸음은 남은 구문을 바꾸고 상태는 그대로 둔다. $`\left\langle {d,\sigma_1} \right\rangle`에서 멈추는 유한 접두 경로는 둘째 대입을 아직 실행하지 않은 것이다.
+따라서 문맥 $`\square;k` 안에서 명령을 따라가면 다음 세 단계를 거친다.
 
-*보조정리 5.3 (명령의 진행).* 모든 명령과 상태에 대해, 명령이 skip이거나 구성이 한 걸음 나아갈 수 있다. 특히 skip이 아닌 명령은 항상 후속자를 갖는다.
+$$`\langle c;k,\sigma\rangle \xrightarrow{\text{lifted step of }c} \langle c';k,\sigma'\rangle \xrightarrow{\text{more lifted steps}} \langle\mathsf{skip};k,\sigma_1\rangle \xrightarrow{\text{discard }\mathsf{skip}} \langle k,\sigma_1\rangle.`
 
-*증명.* 다음 성질로 구조적 귀납법을 쓴다.
+문맥은 중첩될 수 있다. $`(a;c);d`에서 지금 실행 중인 명령 $`a`는 $`(\square;c);d`의 구멍에 놓여 있다.
 
-$$`P(c)\coloneqq\forall \sigma,\quad c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ \langle c,\sigma\rangle\to\langle d,\sigma'\rangle.`
+*정의 5.2 (IMP의 평가 문맥).* *평가 문맥*은 $`E::=\square\mid E;k`로 생성되며, 끼우기는 $`\square[c]=c`, $`(E;k)[c]=E[c];k`로 정의한다.
 
-1. $`c=c_1;c_2`라 하고 $`\sigma`를 고정하자. $`c_1;c_2\neq\mathsf{skip}`이므로 둘째 선택지, 곧 $`\exists d,\sigma',\ \langle c_1;c_2,\sigma\rangle\to\langle d,\sigma'\rangle`을 보여야 한다. 두 자식의 귀납가정은 $`P(c_1)`과 $`P(c_2)`이다. $`\sigma`에서 $`P(c_1)`을 쓴다.
-2. $`c_1=\mathsf{skip}`이면 skip 버리기 규칙이 $`\langle\mathsf{skip};c_2,\sigma\rangle\to\langle c_2,\sigma\rangle`을 준다. $`c_2,\sigma`를 증인으로 잡는다.
-3. 그렇지 않으면 $`\sigma`에서의 $`P(c_1)`이 $`\langle c_1,\sigma\rangle\to\langle c_1',\sigma'\rangle`인 $`c_1',\sigma'`을 제공한다. 올리기 규칙이 $`\langle c_1;c_2,\sigma\rangle\to\langle c_1';c_2,\sigma'\rangle`을 준다. $`c_1';c_2,\sigma'`을 증인으로 잡는다. 어느 경우도 $`c_2`의 한 걸음을 필요로 하지 않는다.
+*보조정리 5.3 (문맥 안의 걸음).* $`\langle c,\sigma\rangle\to\langle c',\sigma'\rangle`이면 모든 평가 문맥 $`E`에 대해 $`\langle E[c],\sigma\rangle\to\langle E[c'],\sigma'\rangle`이다.
 
-skip에서는 첫째 선택지의 등식이 성립한다. 대입은 첫째 규칙으로 한 걸음 나아갈 수 있다. 조건문은 단 하나의 규칙이 선택된 가지로 한 걸음 나아간다. 반복문은 가드를 평가하면 탈출 간선이나 본체를 드러내는 간선 중 하나가 생긴다. 이로써 모든 경우가 끝난다. $`\square`
+*증명.* $`E`에 대한 구조적 귀납법.
 
-환원 불가능한 구성은 후속자가 없는 구성이다. skip이 아닌 잔여 명령을 가진 환원 불가능한 구성은 *막힌* 것이다. 이 보조정리는 이 문법에서 막힌 구성이 없음을 보인다.
+1. $`E=\square`이면 주장은 가정 그 자체이다.
+2. $`E=E_0;k`이면 귀납가정에서 $`\langle E_0[c],\sigma\rangle\to\langle E_0[c'],\sigma'\rangle`를 얻는다. 여기에 뒷부분이 $`k`인 올리기 규칙을 한 번 적용하면 $`E_0[c];k`의 걸음이 나온다. $`\square`
 
-진행은 후속자의 존재를 준다. 한 걸음의 결정성은 후속자가 많아야 하나라는 뜻이다. [정리 3.2](chapter-03/index.html#ch03-s2)의 명령 결정성은 완전한 실행의 최종 상태를 비교한다. §5.3의 반복문은 항상 다음 걸음이 정확히 하나 있다. 따라서 진행과 걸음의 결정성을 만족하며, 최종 상태가 없다는 점은 명령 결정성과 모순되지 않는다. 정수 나눗셈 같은 부분 식으로 언어를 확장하면 0으로 나누는 경우에 대한 결정과 새로운 진행 논증이 필요하다.
+:::disclosure
+Lean 4 형식화 · ectx, ectx.plug, stepInContext (Lean으로 검사됨)
 
-간선 하나의 예로, 대입은 skip으로 곧바로 한 걸음 나아간다. 그 두 끝 구성은 항목이 둘인 열을 이룬다. 다음 보조정리는 길이가 주어지지 않더라도 두 경로 표기를 관련짓는다.
+```signature
+theorem PLBook.IMP.stepInContext
+    {c : PLBook.IMP.com} {s : PLBook.IMP.store} {c' : PLBook.IMP.com} {s' : PLBook.IMP.store}
+    (E : PLBook.IMP.ectx) (h : PLBook.IMP.red (c, s) (c', s')) :
+    PLBook.IMP.red (E.plug c, s) (E.plug c', s')
+```
 
-*보조정리 5.4 (유한 경로의 길이).* 모든 구성 $`p,q`에 대해 $`p\to^*q\iff\exists n\in\mathbb N,\ p\to^n q`.
+`ectx`가 $`E::=\square\mid E;k`와 `ectx.plug`를 모델링하며, `stepInContext`는 `E`에 대한 귀납으로 `.hole`에서는 `h`를 돌려주고 `.seqL`에서는 귀납가정을 `red_seq_step`으로 감싼다. [Paths.lean에서 전체 증명 보기](lean/Paths.html#stepInContext)
+:::
 
-*증명.* 정방향 함의는 유한 경로의 유도 $`D:p\to^*q`에 대한 귀납법으로 보이며, $`P(D)\coloneqq\exists n,\ p\to^n q`로 둔다. 0걸음인 경우에는 $`n=0`으로 잡는다. 걸음이 있는 경우에는 꼬리에 대한 귀납가정이 어떤 $`j`에 대해 $`r\to^j q`를 준다. 첫 간선 $`p\to r`를 그 열 앞에 놓으면 $`p\to^{j+1}q`를 얻는다. 역방향은 $`n`에 대한 귀납법으로, 성질 $`Q(n)\coloneqq\forall p,q,\ (p\to^n q)\Rightarrow(p\to^*q)`를 쓴다. 0에서는 두 끝점이 같다. $`j+1`에서는 첫 간선을 제거한다. $`r`에서 $`q`까지의 나머지 열에 $`Q(j)`를 적용하고, 유한 경로 걸음 규칙으로 $`p\to r`를 다시 붙인다. $`\square`
+같은 아이디어가 2부의 뼈대가 된다. 값 호출 λ-항에 대해 평가 문맥 $`E::=\square\mid E\,t\mid v\,E`(v2.0의 16장)와 단 하나의 계산 규칙 $`E[(\lambda x.t)\,v]\to E[[x\mapsto v]t]`를 쓰며, CEK 기계는 이 $`E`를 명시적인 자료 구조인 연속으로 저장한다.
 
-흔히 쓰이는 폐쇄는 두 가지가 있다. 0걸음을 허용하면 skip은 후속자가 없는데도 모든 상태에서 종료한다. 한 걸음 이상을 요구하면 바로 이런 길이 0의 실행이 빠진다. 전이 체계에 순환이 있으면 비어 있지 않은 경로가 시작점으로 돌아올 수도 있다. 그러므로 끝점이 다른지 검사해서는 주어진 증거가 어느 폐쇄에 속하는지 가릴 수 없다. 길이나 적어도 첫 간선을 보존해야 한다.
+*표 5.B (IMP와 값 호출 λ-계산의 평가 문맥 비교).*
 
-이어 붙이기를 구체적으로 쓰는 예로, 한 경로가 참인 가드를 가진 조건문을 한 걸음에 then 가지로 옮기고, 둘째 경로가 그 가지를 세 걸음에 skip까지 실행한다고 하자. 두 경로의 연결은 이음 지점의 상태와 잔여 명령이 둘째 경로의 시작 상태와 잔여 명령에 일치할 때만 유효하다. 이음 구성의 두 복사본 중 하나를 지우면 구성 다섯 개와 간선 네 개가 남는다. 결과 경로를 둘째 간선 뒤에서 자르는 것도 똑같이 정당하지만, 새 절단 지점이 대입 순차 합성의 *안쪽*에 놓일 수도 있다. 경로의 분해는 선택된 위치로 정해지는 반면, 큰걸음 유도의 분해는 마지막 규칙을 따른다.
+:::table +header
+*
+  * 관점
+  * IMP (이 장)
+  * 값 호출 λ-계산 (v2.0 16장)
+*
+  * 문맥
+  * $`E::=\square\mid E;k`
+  * $`E::=\square\mid E\,t\mid v\,E`
+*
+  * 구멍 속의 레덱스
+  * 대입, $`\mathsf{skip};k`, 조건문, 루프
+  * $`(\lambda x.t)\,v`
+*
+  * 실행이 끝난 구멍
+  * $`\mathsf{skip}`
+  * 값 $`v`
+*
+  * 기계의 관점
+  * 실행을 기다리는 뒷부분들
+  * CEK의 연속 K
+:::
 
-# 무한 경로
+*예 5.4 (대입 하나 올리기).* $`\sigma_1=\sigma[x\mapsto2]`로 두고 뒷부분을 `y := x`로 고정한다($`x\neq y`). 대입 걸음 $`\langle x:=2,\sigma\rangle\to\langle\mathsf{skip},\sigma_1\rangle`을 올리면 $`\langle x:=2;\ y:=x,\sigma\rangle\to\langle\mathsf{skip};\ y:=x,\sigma_1\rangle`이 된다. 이 시점에서 `y`는 아직 옛 값을 가진다. 뒷부분의 전이는 하나도 쓰이지 않았기 때문이다. skip을 버린 뒤에야 `y := x`가 갱신된 `x`를 읽는다.
+
+*정의 5.5 (경로 올리기).* 경로 $`\langle c_0,\sigma_0\rangle\to\cdots\to\langle c_n,\sigma_n\rangle`과 뒷부분 $`k`가 주어졌을 때, 이 경로의 *경로 올리기*는 구성의 열 $`\langle c_0;k,\sigma_0\rangle,\ldots,\langle c_n;k,\sigma_n\rangle`이다. 즉 모든 명령을 문맥 $`\square;k`에 넣고 상태는 그대로 둔다.
+
+*보조정리 5.6 (올리기).* $`\langle c,\sigma\rangle\to^{n}\langle c',\sigma'\rangle`이면 $`\langle c;k,\sigma\rangle\to^{n}\langle c';k,\sigma'\rangle`이다.
+
+*증명.* 모든 시작 구성에 대해 $`n`에 대한 귀납법으로 증명한다.
+
+1. $`n=0`. 이때 $`c=c'`이고 $`\sigma=\sigma'`이므로 올린 두 끝점이 같다. 간선이 0개인 경로로 충분하다.
+2. $`n=j+1`. 첫 간선 $`\langle c,\sigma\rangle\to\langle d,\tau\rangle`과 나머지 $`\langle d,\tau\rangle\to^{j}\langle c',\sigma'\rangle`로 나눈다.
+3. 올리기 규칙으로 첫 간선을 $`\langle c;k,\sigma\rangle\to\langle d;k,\tau\rangle`로 바꾼다.
+4. 새로운 시작점 $`\langle d,\tau\rangle`에서 귀납가정을 적용하면 $`\langle d;k,\tau\rangle\to^{j}\langle c';k,\sigma'\rangle`을 얻는다. 앞에 첫 간선을 붙이면 간선 $`j+1`개가 된다. $`\square`
+
+:::disclosure
+Lean 4 형식화 · liftLength (Lean으로 검사됨)
+
+```signature
+theorem PLBook.IMP.liftLength
+    {n : Nat} {p q : PLBook.IMP.com × PLBook.IMP.store}
+    (k : PLBook.IMP.com) (path : PLBook.IMP.PathOfLength PLBook.IMP.red n p q) :
+    PLBook.IMP.PathOfLength PLBook.IMP.red n (PLBook.IMP.withSuffix k p) (PLBook.IMP.withSuffix k q)
+```
+
+`PathOfLength`에 대한 귀납으로 `.stop`은 `.stop`으로 보내고 각 간선을 `red_seq_step`으로 감싸 간선 수 `n`을 정확히 보존한다. [Paths.lean에서 전체 증명 보기](lean/Paths.html#liftLength)
+:::
+
+$`c'=\mathsf{skip}`이면 올린 경로는 $`\langle k,\sigma'\rangle`이 _아니라_ $`\langle\mathsf{skip};k,\sigma'\rangle`에서 끝난다. 간선 하나, 곧 skip 버리기 규칙이 더 필요하다. 이를 빠뜨리면 끝점이 맞물리지 않는 경로 조각이 생긴다. 올리기는 경로 잇기와도 잘 맞는다. 경로를 $`\langle c'',\sigma''\rangle`에서 자르면 올린 두 조각은 $`\langle c'';k,\sigma''\rangle`에서 만나므로 걸음을 원하는 대로 묶어도 된다.
+
+*보조정리 5.7 (경로의 순차 합성).* $`\langle c_1,\sigma\rangle\to^*\langle\mathsf{skip},\sigma_1\rangle`이고 $`\langle c_2,\sigma_1\rangle\to^*q`이면 $`\langle c_1;c_2,\sigma\rangle\to^*q`이다.
+
+*증명.*
+
+1. [4장 보조정리 4.7](chapter-04/index.html#ch04-s2)에 의해 첫 경로의 길이 $`i`가 존재한다.
+2. 뒷부분을 $`c_2`로 두고 보조정리 5.6을 적용하면 $`\langle c_1;c_2,\sigma\rangle\to^{i}\langle\mathsf{skip};c_2,\sigma_1\rangle`이다.
+3. skip 버리기 규칙에 의해 $`\langle\mathsf{skip};c_2,\sigma_1\rangle\to\langle c_2,\sigma_1\rangle`이며 이것이 둘째 경로의 시작이다.
+4. 세 조각을 이으면(다시 [보조정리 4.7](chapter-04/index.html#ch04-s2)을 사용) 주장이 나온다. $`c_1=\mathsf{skip}`이면 $`i=0`이지만 이때도 3단계는 여전히 필요하다. $`\square`
+
+:::disclosure
+Lean 4 형식화 · sequencePath (Lean으로 검사됨)
+
+```signature
+theorem PLBook.IMP.sequencePath
+    {a : PLBook.IMP.com} {s m : PLBook.IMP.store} {b : PLBook.IMP.com}
+    {q : PLBook.IMP.com × PLBook.IMP.store}
+    (left : PLBook.IMP.star PLBook.IMP.red (a, s) (.SKIP, m))
+    (right : PLBook.IMP.star PLBook.IMP.red (b, m) q) :
+    PLBook.IMP.star PLBook.IMP.red (.SEQ a b, s) q
+```
+
+`left`를 `finiteIffLength`로 변환해 `liftLength b`로 올린 뒤, `red_seq_done` 간선과 `right`를 이어 붙인다. [Paths.lean에서 전체 증명 보기](lean/Paths.html#sequencePath)
+:::
+
+# 주정리와 증명 전략
 %%%
 tag := "ch05-s3"
 %%%
 
-$`p`에서 시작하는 *무한 경로*는, $`f(0)=p`이고 모든 $`i`에 대해 $`f(i)\to f(i+1)`인, 자연수에서 구성으로 가는 함수 $`f`로 증명된다. 걸음에 번호를 매기지 않고 이 경로를 기술하는 방법도 있다. 집합의 각 구성에서 같은 집합의 다른 구성으로 한 걸음 나아갈 수 있어야 한다. 이 조건이 허용하는 가장 큰 집합을 취하면 공귀납적 기술이 된다. 곧 $`X(p)\iff\exists q,\ p\to q\land X(q)`를 만족하는, 포함 관계에 대해 가장 큰 술어 $`X`이다.
+*정리 5.8 (종료하는 실행에 대한 일치).* 모든 $`c,\sigma,\sigma'`에 대해
 
-*예 5.5 (자연수로 번호 매긴 무한 경로).* 임의의 상태 $`\sigma`를 고정하고 $`W`를 `while true do skip`이라 하자. $`p=\langle W,\sigma\rangle`, $`p'=\langle\mathsf{skip};W,\sigma\rangle`로 둔다. 작은걸음 반복문 반복 규칙이 $`p\to p'`를 준다. skip 버리기 규칙이 $`p'\to p`를 준다. $`f(2i)=p`, $`f(2i+1)=p'`로 정한다. 짝수 인덱스에서 필요한 간선은 $`p\to p'`이고, 홀수 인덱스에서는 다음 인덱스가 $`2(i+1)`이므로 $`p'\to p`이다. 따라서 이 함수는 $`p`에서 시작하여 필요한 모든 간선을 제공한다.
+$$`\sigma\vdash c\Downarrow\sigma'\iff\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle.`
 
-*공귀납법*으로 가장 큰 술어에의 소속을 증명하려면, 시작 구성을 포함하고 모든 원소가 같은 집합의 어떤 원소로 한 걸음 나아갈 수 있는 집합 하나를 찾으면 충분하다. 이 증명 의무는 실행이 이미 얼마나 진행되었든 후속자를 제공한다.
+:::disclosure
+Lean 4 형식화 · terminatingEquivalence (Lean으로 검사됨)
 
-함수는 우리가 고른 인덱스에서의 구성을 준다. 술어로 표현하면 대신 어떤 다음 걸음을 취하는 것에 대해 닫힌 집합을 제시할 수 있다. $`\{p,p'\}`의 각 원소는 그 집합 안에 후속자를 가진다. 이것으로 충분한 이유를 보기 위해, 이 성질을 가진 모든 집합의 합집합 $`U`를 취하자. $`U`의 모든 원소는 $`U` 안에 후속자를 가진다. 거꾸로 $`p`가 $`U` 안에 후속자를 가지면 $`U`에 $`p`를 덧붙여도 성질이 유지되므로, $`p`는 이미 $`U`에 속한다. 따라서 $`U`는 위의 등식을 만족하고 다른 모든 해를 포함한다. 특히 두 구성 모두 공귀납적 술어를 만족한다.
+```signature
+theorem PLBook.IMP.terminatingEquivalence
+    {s : PLBook.IMP.store} {c : PLBook.IMP.com} {t : PLBook.IMP.store} :
+    PLBook.IMP.cexec s c t ↔ PLBook.IMP.star PLBook.IMP.red (c, s) (.SKIP, t)
+```
 
-구성이 반복되지 않으면서 실행이 무한할 수도 있다. `while true do x := x + 1`에서 $`\sigma(x)=0`으로 시작하자. 반복문으로 돌아올 때마다 $`x`의 값이 커진다. 어떤 구성에서 무한 경로가 시작하면 그 구성은 발산한다. 곧 모든 인덱스에서 후속자가 있어야 한다. 동일한 구성의 재방문은 여기서 충분한 증거이지만 정의에는 필요하지 않다.
+정방향은 `cexec`에 대한 귀납(`pathFromExecution`, `sequencePath` 사용)으로, 역방향은 길이 있는 경로에 대한 귀납(`finiteIffLength`와 `.cexec_skip`에서 시작하는 `executionBeforePath`)으로 짝짓는다. [Paths.lean에서 전체 증명 보기](lean/Paths.html#terminatingEquivalence)
+:::
+
+두 방향은 서로 다른 귀납으로 증명한다. 정방향에서는 트리가 주어지므로 유도에 대한 귀납법으로 경로를 조립한다. 역방향에서는 경로가 주어지므로 경로 길이에 대해 귀납하고, 끝에서부터 간선 하나씩 트리를 다시 세운다.
+
+*표 5.C (정리 5.8 두 방향의 비교).*
+
+:::table +header
+*
+  * 관점
+  * 큰걸음 → 작은걸음 (§5.4)
+  * 작은걸음 → 큰걸음 (§5.5)
+*
+  * 주어진 것
+  * 유도 $`D:\sigma\vdash c\Downarrow\sigma'`
+  * 경로 $`\langle c,\sigma\rangle\to^{n}\langle\mathsf{skip},\sigma'\rangle`
+*
+  * 귀납 대상
+  * 유도 $`D` (유도에 대한 귀납법)
+  * 경로 길이 $`n`
+*
+  * 귀납 성질
+  * $`P(D)`: $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`
+  * 끝점의 트리로부터 시작점의 트리 (보조정리 5.11)
+*
+  * 핵심 보조정리
+  * 올리기 (5.6), 경로의 순차 합성 (5.7)
+  * 한 걸음 앞의 실행 / 머리 확장 (5.10)
+*
+  * 순차 합성 경우
+  * 왼쪽 경로를 올리고 skip을 버리고 오른쪽 경로를 붙인다
+  * 순차 합성 트리를 역전하고 중간 상태에서 귀납가정을 적용한다
+*
+  * 필요한 일반화
+  * 없음. 끝점은 $`D`에서 온다
+  * 보조정리 5.10에서 최종 상태 $`\sigma'`를 양화한다
+*
+  * 만들어지는 것
+  * 이어 붙여 만든 경로
+  * 뒤쪽으로 늘려 가는 트리
+:::
+
+이 비대칭은 본질적이다. 트리에는 모든 순차 합성의 중간 상태가 이미 들어 있으므로 정방향 증명은 간선을 배열하기만 하면 된다. 경로에는 $`c_1`이 끝나고 $`c_2`가 시작되는 지점이 표시되어 있지 않다. 역방향 증명은 이미 다시 세운 트리를 역전하여 그 경계를 되찾는다.
+
+# 실행 트리에서 경로로
+%%%
+tag := "ch05-s4"
+%%%
+
+$`D:\sigma\vdash c\Downarrow\sigma'`에 대해 $`P(D)\coloneqq\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`로 두자. 유도에 대한 귀납법([3장 보조정리 3.5](chapter-03/index.html#ch03-s1))으로 $`P(D)`를 증명하며, 경우는 [2장 정의 2.3](chapter-02/index.html#ch02-s2)의 규칙마다 하나씩이다.
+
+1. _Skip._ $`c=\mathsf{skip}`, $`\sigma'=\sigma`. 간선이 0개인 경로를 택한다.
+2. _대입._ $`c=(x:=e)`, $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. 작은걸음 대입 규칙이 간선 하나를 준다.
+3. _순차 합성._ $`c=c_1;c_2`이고 자식은 $`D_1:\sigma\vdash c_1\Downarrow\sigma_1`, $`D_2:\sigma_1\vdash c_2\Downarrow\sigma'`이다. 귀납가정 $`P(D_1)`과 $`P(D_2)`는 보조정리 5.7의 두 전제와 정확히 같다($`q=\langle\mathsf{skip},\sigma'\rangle`). 결과 경로는 $`\langle c_1;c_2,\sigma\rangle\to^{i}\langle\mathsf{skip};c_2,\sigma_1\rangle\to\langle c_2,\sigma_1\rangle\to^{j}\langle\mathsf{skip},\sigma'\rangle`이다.
+4. _조건문._ 자식 유도는 $`B(b,\sigma)`가 고른 가지 $`k`를 $`\sigma`에서 $`\sigma'`까지 실행한다. 조건문 걸음 $`\langle\mathsf{if}\ldots,\sigma\rangle\to\langle k,\sigma\rangle` 뒤에 귀납가정의 경로를 붙이면 된다.
+5. _루프, 가드가 거짓._ $`\sigma'=\sigma`. 루프 탈출 규칙이 $`\langle\mathsf{skip},\sigma\rangle`로 가는 간선 하나를 준다.
+6. _루프, 가드가 참._ $`W=\mathsf{while}\ b\ \mathsf{do}\ a`로 쓰자. 자식은 $`D_a:\sigma\vdash a\Downarrow\sigma_1`와 $`D_W:\sigma_1\vdash W\Downarrow\sigma'`이다. 반복 규칙이 $`\langle W,\sigma\rangle\to\langle a;W,\sigma\rangle`을 주고, $`P(D_a)`와 $`P(D_W)`에 보조정리 5.7을 적용하면 $`\langle a;W,\sigma\rangle`에서 $`\langle\mathsf{skip},\sigma'\rangle`까지 이어진다.
+
+6번 경우에서 $`W`가 다시 나타나지만 귀납은 정당하다. $`D_W`는 $`D`의 진부분 트리이므로 그 귀납가정을 쓸 수 있다. [3장](chapter-03/index.html#ch03-s1)에서 설명했듯이 $`c`에 대한 구조적 귀납법이었다면 여기서 막혔을 것이다. $`\square` (정방향)
+
+*예 5.9 (루프, 정방향).* $`W`를 `while x < 1 do x := x + 1`, $`a`를 그 본체라 하고 $`\sigma(x)=0`, $`\sigma_1=\sigma[x\mapsto1]`로 두자. 큰걸음 트리의 뿌리에는 가드가 참인 규칙이 있고, 왼쪽 자식은 $`\sigma\vdash a\Downarrow\sigma_1`(대입), 오른쪽 자식은 $`\sigma_1\vdash W\Downarrow\sigma_1`(가드가 거짓인 탈출)이다. 위의 구성을 따르면 다음 경로를 얻는다.
+
+$$`\langle W,\sigma\rangle\to\langle a;W,\sigma\rangle\to\langle\mathsf{skip};W,\sigma_1\rangle\to\langle W,\sigma_1\rangle\to\langle\mathsf{skip},\sigma_1\rangle.`
+
+첫째 간선은 반복 규칙, 둘째는 왼쪽 자식을 $`\square;W`를 통해 올린 것, 셋째는 skip 버리기, 넷째는 오른쪽 자식이다.
+
+# 경로에서 실행 트리로
+%%%
+tag := "ch05-s5"
+%%%
+
+경로는 간선의 목록이고 언제든 들여다볼 수 있는 것은 첫 간선이다. 첫 간선을 떼어 내면 더 짧은 경로가 남으므로 길이에 대한 귀납으로 첫 간선 _다음_의 구성 $`\langle d,\sigma_1\rangle`에 대한 트리를 얻는다. 이제 그 트리를 간선 하나만큼 뒤로 늘려야 한다. 이것이 머리 확장 보조정리이다.
+
+*보조정리 5.10 (한 걸음 앞의 실행; 머리 확장).* $`\langle c,\sigma\rangle\to\langle d,\sigma_1\rangle`이고 $`\sigma_1\vdash d\Downarrow\sigma'`이면 $`\sigma\vdash c\Downarrow\sigma'`이다.
+
+*증명 전략.* 걸음의 유도에 대한 귀납법을 쓴다. 전제로 걸음을 갖는 규칙은 올리기 규칙뿐이므로 귀납가정이 생기는 경우도 그 하나뿐이다. 최종 상태는 귀납 성질 안에서 양화해야 한다.
+
+$$`H(\langle c,\sigma\rangle\to\langle d,\sigma_1\rangle)\coloneqq\forall\sigma'.\ (\sigma_1\vdash d\Downarrow\sigma')\Rightarrow(\sigma\vdash c\Downarrow\sigma').`
+
+올리기 경우에는 귀납가정을 명령 전체의 최종 상태가 아니라 _중간_ 상태에서 적용하게 된다. [3장](chapter-03/index.html#ch03-s2) 결정성 증명에서 안쪽 양화사를 둔 것과 같은 수이다.
+
+*증명.* 걸음을 고정하고 $`\sigma_1\vdash d\Downarrow\sigma'`를 가정한다. 작은걸음 규칙마다 경우가 하나씩 있다.
+
+1. _대입._ $`c=(x:=e)`, $`d=\mathsf{skip}`, $`\sigma_1=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. $`\sigma_1\vdash\mathsf{skip}\Downarrow\sigma'`를 역전하면 $`\sigma'=\sigma_1`이고([보조정리 3.3(1)](chapter-03/index.html#ch03-inversion)), 큰걸음 대입 규칙에서 $`\sigma\vdash x:=e\Downarrow\sigma_1`을 얻는다. 귀납가정은 쓰지 않는다.
+2. _skip 버리기._ $`c=\mathsf{skip};k`, $`d=k`, $`\sigma_1=\sigma`. $`\sigma\vdash k\Downarrow\sigma'`이 주어져 있고 skip 규칙에서 $`\sigma\vdash\mathsf{skip}\Downarrow\sigma`이다. 중간 상태를 $`\sigma`로 두고 순차 합성 규칙을 적용하면 $`\sigma\vdash\mathsf{skip};k\Downarrow\sigma'`이다. 귀납가정은 쓰지 않는다.
+3. _올리기._ $`c=c_1;k`, $`d=c_1';k`이고 전제는 $`\langle c_1,\sigma\rangle\to\langle c_1',\sigma_1\rangle`, 귀납가정은 $`\forall\tau.\ (\sigma_1\vdash c_1'\Downarrow\tau)\Rightarrow(\sigma\vdash c_1\Downarrow\tau)`이다. $`\sigma_1\vdash c_1';k\Downarrow\sigma'`를 역전하면([보조정리 2.6](chapter-02/index.html#ch02-s3)) $`\sigma_1\vdash c_1'\Downarrow\sigma_2`이고 $`\sigma_2\vdash k\Downarrow\sigma'`인 $`\sigma_2`가 존재한다. $`\tau=\sigma_2`에서 귀납가정을 적용해 $`\sigma\vdash c_1\Downarrow\sigma_2`를 얻는다—*귀납가정을 쓰는 곳은 여기뿐이며 $`\sigma'`이 아니라 $`\sigma_2`에서 쓴다*. 순차 합성 규칙으로 이를 $`\sigma_2\vdash k\Downarrow\sigma'`와 이으면 $`\sigma\vdash c_1;k\Downarrow\sigma'`이다.
+4. _조건문._ $`c=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`이고 $`d`는 $`B(b,\sigma)`가 고른 가지, $`\sigma_1=\sigma`이다. 고른 가지에 대해 $`\sigma\vdash d\Downarrow\sigma'`이 주어져 있으므로 같은 가드 값으로 큰걸음 조건문 규칙을 적용하면 $`\sigma\vdash c\Downarrow\sigma'`이다.
+5. _루프 탈출._ $`c=W`, $`B(b,\sigma)=\mathsf{false}`, $`d=\mathsf{skip}`, $`\sigma_1=\sigma`. $`\sigma\vdash\mathsf{skip}\Downarrow\sigma'`를 역전하면 $`\sigma'=\sigma`이고, 거짓 가드로 큰걸음 탈출 규칙을 적용하면 $`\sigma\vdash W\Downarrow\sigma`이다.
+6. _루프 반복._ $`c=W=\mathsf{while}\ b\ \mathsf{do}\ a`, $`B(b,\sigma)=\mathsf{true}`, $`d=a;W`, $`\sigma_1=\sigma`. $`\sigma\vdash a;W\Downarrow\sigma'`를 역전하면 $`\sigma\vdash a\Downarrow\sigma_2`이고 $`\sigma_2\vdash W\Downarrow\sigma'`인 $`\sigma_2`가 존재한다. 큰걸음 반복 규칙에 참인 가드(걸음에서 얻음)와 이 두 유도를 넣으면 $`\sigma\vdash W\Downarrow\sigma'`를 얻는다.
+
+여섯 경우가 작은걸음 규칙을 모두 다룬다. $`\square`
+
+:::disclosure
+Lean 4 형식화 · executionBeforeStep (Lean으로 검사됨)
+
+```signature
+theorem PLBook.IMP.executionBeforeStep
+    {p q : PLBook.IMP.com × PLBook.IMP.store} {t : PLBook.IMP.store}
+    (edge : PLBook.IMP.red p q) (d : PLBook.IMP.cexec q.2 q.1 t) :
+    PLBook.IMP.cexec p.2 p.1 t
+```
+
+`induction edge generalizing t`로 최종 저장소를 양화한 채 유지하여, `red_seq_step` 경우에서 `d`를 `cexec_seq left right`로 역전하고 중간 저장소에서 `ih`를 `left`에 적용한다. [Paths.lean에서 전체 증명 보기](lean/Paths.html#executionBeforeStep)
+:::
+
+*보조정리 5.11 (경로 앞의 실행).* $`\langle c,\sigma\rangle\to^{n}\langle d,\tau\rangle`이고 $`\tau\vdash d\Downarrow\sigma'`이면 $`\sigma\vdash c\Downarrow\sigma'`이다.
+
+*증명.* 모든 시작 구성에 대해 $`n`에 대한 귀납법으로 증명한다.
+
+1. $`n=0`: 두 구성이 같으므로 주어진 트리를 그대로 돌려준다.
+2. $`n=j+1`: $`\langle c,\sigma\rangle\to\langle d_1,\sigma_1\rangle`을 떼어 낸다. 길이 $`j`인 나머지 경로에 대한 귀납가정에서 $`\sigma_1\vdash d_1\Downarrow\sigma'`을 얻고 보조정리 5.10으로 이를 첫 간선만큼 늘린다. $`\square`
+
+:::disclosure
+Lean 4 형식화 · executionBeforePath (Lean으로 검사됨)
+
+```signature
+theorem PLBook.IMP.executionBeforePath
+    {n : Nat} {p q : PLBook.IMP.com × PLBook.IMP.store} {t : PLBook.IMP.store}
+    (path : PLBook.IMP.PathOfLength PLBook.IMP.red n p q) (d : PLBook.IMP.cexec q.2 q.1 t) :
+    PLBook.IMP.cexec p.2 p.1 t
+```
+
+`path`에 대한 귀납으로 `.stop`에서는 `d`를 돌려주고 `.next edge _ ih`에서는 `executionBeforeStep`으로 `edge`를 앞에 붙인다. [Paths.lean에서 전체 증명 보기](lean/Paths.html#executionBeforePath)
+:::
+
+*정리 5.8의 완성 (역방향).* $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`이 주어지면 [4장 보조정리 4.7](chapter-04/index.html#ch04-s2)이 길이 $`n`을 준다. $`d=\mathsf{skip}`, $`\tau=\sigma'`로 두고 skip 규칙의 트리 $`\sigma'\vdash\mathsf{skip}\Downarrow\sigma'`와 함께 보조정리 5.11을 적용한다. $`\square`
+
+*예 5.12 (루프, 역방향).* 예 5.9의 트리를 마지막 간선부터 첫 간선까지 거꾸로 다시 세운다.
+
+1. $`\langle\mathsf{skip},\sigma_1\rangle`에서 skip 규칙이 $`\sigma_1\vdash\mathsf{skip}\Downarrow\sigma_1`을 준다.
+2. 간선 4(탈출): 5번 경우가 $`\sigma_1\vdash W\Downarrow\sigma_1`을 준다.
+3. 간선 3(skip 버리기): 2번 경우가 $`\sigma_1\vdash\mathsf{skip};W\Downarrow\sigma_1`을 준다.
+4. 간선 2(올린 대입): 3번 경우. 3단계의 순차 합성 트리를 역전하면 중간 상태 $`\sigma_1`이 나온다(왼쪽이 skip이므로 이 값으로 정해진다). 1번 경우가 왼쪽 자식을 $`\sigma\vdash a\Downarrow\sigma_1`로 바꾼다. 결과는 $`\sigma\vdash a;W\Downarrow\sigma_1`이며 이제 _이전_ 상태에서 시작한다.
+5. 간선 1(반복): 6번 경우가 뿌리 $`\sigma\vdash W\Downarrow\sigma_1`을 다시 세운다.
+
+뒤로 한 걸음 갈 때마다 최종 상태 $`\sigma_1`은 그대로 두고 새 트리를 만든다. 대입이 바꾼 상태를 되돌릴 필요는 어디에도 없다. 보조정리 5.10을 공통의 최종 상태가 임의인 구성에 대해 진술한 이유가 여기에 있다.
+
+# 끝점이 기록하는 것
+%%%
+tag := "ch05-s6"
+%%%
+
+정리 5.8은 종료하는 실행의 최종 상태가 같다는 것만 말해 준다. 표 5.D는 일치하는 것과 그렇지 않은 것을 구분한다.
+
+*표 5.D (정리 5.8이 연결하는 것과 그렇지 않은 것).*
+
+:::table +header
+*
+  * 관점
+  * 큰걸음 트리
+  * 작은걸음 경로
+  * 정리 5.8로 연결되는가?
+*
+  * 종료하는 실행의 최종 상태
+  * 트리의 뿌리
+  * $`\mathsf{skip}`에서의 상태
+  * 예
+*
+  * 크기 척도
+  * 높이 ([2장 §2.4](chapter-02/index.html#ch02-s4))
+  * 간선 수
+  * 아니오
+*
+  * 중간 상태
+  * 순차 합성·루프 경계에서만
+  * 모든 구성
+  * 아니오
+*
+  * 비종료
+  * 트리가 전혀 없음
+  * 무한 경로 ([4장](chapter-04/index.html#ch04-s3))
+  * 이 정리로는 아님
+:::
+
+`x := 1; y := 2`의 경우 트리의 높이는 1이지만 경로의 간선은 3개이다(쓰기 둘, skip 처리 하나). 또한 이 정리는 트리가 없을 때 무한 경로를 만들어 주지 않는다. $`\Omega`에 대해서는 [4장](chapter-04/index.html#ch04-s3)에서 명시적인 증인을 제시했다.
+
+끝점만으로 진술되는 사실은 옮겨 갈 수 있다.
+
+*따름정리 5.13 (종료 결과의 유일성).* $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`이고 $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma''\rangle`이면 $`\sigma'=\sigma''`이다.
+
+*증명.*
+
+1. 정리 5.8의 역방향에서 $`\sigma\vdash c\Downarrow\sigma'`과 $`\sigma\vdash c\Downarrow\sigma''`을 얻는다.
+2. 결정성([3장 정리 3.7](chapter-03/index.html#ch03-s2))에 의해 $`\sigma'=\sigma''`이다. $`\square`
+
+:::disclosure
+Lean 4 형식화 · terminalUnique (Lean으로 검사됨)
+
+```signature
+theorem PLBook.IMP.terminalUnique
+    {c : PLBook.IMP.com} {s t t' : PLBook.IMP.store}
+    (h₁ : PLBook.IMP.star PLBook.IMP.red (c, s) (.SKIP, t))
+    (h₂ : PLBook.IMP.star PLBook.IMP.red (c, s) (.SKIP, t')) : t = t'
+```
+
+종료하는 두 작은걸음 경로를 `terminatingEquivalence.mpr`로 큰걸음 유도로 바꾼 뒤 3장의 `deterministic`을 곧바로 적용한다. [Paths.lean에서 전체 증명 보기](lean/Paths.html#terminalUnique)
+:::
+
+이것만으로 첫 작은걸음이 유일하다는 결론이 나오지는 않는다. 다른 전이 체계라면 두 갈래로 나뉘었다가 같은 최종 상태에서 다시 만날 수도 있다. 한 걸음의 유일성은 별개의 사실이다([4장 보조정리 4.13](chapter-04/index.html#ch04-progress)).
+
+*다리.* [6장](chapter-06/index.html)은 프로그램 동치를 최종 상태로 정의하며 정리 5.8 덕분에 어느 의미론으로든 논증할 수 있다. [9장](chapter-09/index.html)은 운영적 의미와 표시적 의미 사이에서 양방향 패턴을 되풀이한다. [14–16장](chapter-14/index.html)(v2.0의 부록 A)은 정방향 패턴(트리 → 기계 경로)을 쓰는데, 명령을 $`\square;k`에 넣듯 코드를 더 큰 프로그램 안에 배치한다. v2.0의 16장은 정의 5.2를 λ-항으로 일반화한다.
 
 # 연습문제
 %%%
-tag := "ch05-s4"
+tag := "ch05-s7"
 number := false
 %%%
 
-*5.1.* `if true then skip else x := 1`이 종료하는 데 몇 걸음이 걸리는가? 우리의 종료 정의에 따라 skip과 비교하라.
+*5.1.* 대입 두 개를 순차 합성한 명령의 작은걸음 수를 세어라. 대응하는 큰걸음 트리의 크기를 규칙 적용 횟수로 구하라.
 
-*5.2.* $`\left\langle {\mathsf{skip},\sigma} \right\rangle`에서 시작하는 양의 길이의 경로가 불가능함을 보여라. 그럼에도 유한 경로 관계 $`\to^*`가 그 구성을 자기 자신과 관련짓는지 판정하라.
+*5.2.* 보조정리 5.10의 6번 경우에서 큰걸음 규칙에 필요한 세 전제를 상태와 함께 적고 각각이 어디서 오는지 밝혀라.
 
-*5.3.* $`\sigma(x)=0`에서 시작하는 항상 증가하는 반복문에 대해, 시각 $`3i`, $`3i + 1`, $`3i + 2`에서의 구성을 써서 무한 경로를 구성하라.
+*5.3.* 어떤 올리기 보조정리가 $`\langle a,\sigma\rangle\to^{n}\langle\mathsf{skip},\sigma'\rangle`이면 $`\langle a;k,\sigma\rangle\to^{n}\langle k,\sigma'\rangle`이라고 주장한다. $`n=0`에서 반박하고 바르게 고쳐라.
 
-*추가 문제.* 명령 문법에 나가는 걸음이 없는 명령 `abort`를 추가하되, skip을 유일한 성공적 결과로 유지한다. `(x := 1); abort`에서 시작하여 극대 유한 경로를 제시하라. 이 장의 어느 보조정리가 성립하지 않는가? 실행이 skip에 도달하지 못한다는 이유만으로 그 실행이 무한하다고 결론 내릴 수 있는가?
+*5.4.* $`c\neq\mathsf{skip}`인 모든 명령은 유일한 평가 문맥 $`E`(정의 5.2)와 유일한 _레덱스_ $`r`을 써서 $`E[r]`로 나타낼 수 있음을 보여라. 여기서 레덱스란 대입, $`\mathsf{skip};k` 꼴의 명령, 조건문, 루프 가운데 하나이다.
+
+*5.5.* 보조정리 5.10을 증명할 때 귀납 전에 최종 상태 $`\sigma'`을 고정했다고 하자. 3번 경우의 어느 단계가 실패하는지 찾아라.
+
+*심화 문제.* 두 전이 체계의 종료 경로를 _양방향으로_ 비교하라. 대입 전이를 새로운 잔여 명령 `pending(x,v)`를 거치는 두 전이로 바꾼다. 첫째 전이는 현재 상태에서 식을 평가해 그 값 `v`를 기록하고, 둘째 전이는 `v`를 쓴 뒤 skip으로 간다. 루프가 없는 원시 명령에 대해, $`\langle\mathsf{skip},\sigma'\rangle`로 가는 종료 경로가 옛 체계에 있는 것과 새 체계에 있는 것이 동치임을 증명하고 경로 길이의 변화를 계산하라. 프로그램에 적힌 대입이 아니라 경로를 따라 _실행된_ 대입의 수를 세라.
 
 ::::proofExercise
-$`c_1;c_2`에 대한 진행을 증명하라. $`c_1`이 skip이면 어떤 후속자를 제시할 수 있는가? $`c_1`이 한 걸음 나아갈 수 있으면 어떤가?
+중간 상태가 $`\sigma_1`인 $`c_1;c_2`의 실행 트리가 주어졌을 때 그 작은걸음 경로를 구성하라(보조정리 5.7). 두 실행 사이의 skip 버리기 간선 바로 앞과 바로 뒤의 두 구성을 표시하라. 이 가운데 어느 것이 $`c_2` 경로의 시작 구성인가?
+
+:::disclosure
+힌트
+
+보조정리 5.6을 써서 $`c_1`의 경로를 순차 합성 문맥 $`\square;c_2`를 통해 올려라. 올린 경로는 어디서 끝나는가?
+:::
+
+:::disclosure
+전제
+
+귀납가정이 경로 $`\langle c_1,\sigma\rangle\to^*\langle\mathsf{skip},\sigma_1\rangle`과 $`\langle c_2,\sigma_1\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`을 준다.
+:::
+
+:::disclosure
+결론
+
+올리기는 $`\langle\mathsf{skip};c_2,\sigma_1\rangle`에 이르고, skip 버리기 간선이 $`c_2` 경로의 시작 구성인 $`\langle c_2,\sigma_1\rangle`로 옮긴다. 두 구성 모두 $`\sigma_1`을 지니며 바뀌는 것은 명령뿐이다.
+:::
 
 :::disclosure
 증명 개요
 
-입력 상태를 한정하면서 명령에 대해 귀납법을 쓴다. `while true do skip`에서 무한 경로를 제시하려면 모든 자연수 인덱스에서의 구성을 주고, 인접한 두 종류의 간선을 모두 확인한다.
+트리에서는 실행 유도에 대한 귀납법(정리 5.8 정방향)을 쓴다. skip에서 끝나는 경로에서는 보조정리 5.10과 보조정리 5.11을 써서 길이에 대한 귀납으로 끝에서부터 실행을 복원한다.
 :::
 ::::
 
 # 세미나 읽기
 %%%
-tag := "ch05-s5"
+tag := "ch05-s8"
 number := false
 %%%
 
-*정의 · 10분.* §5.2의 세 걸음 순차 합성에서 명령, 상태, 한 걸음 화살표를 표시한다.
+*정의 · 10분.* 중간 상태 $`\sigma_1`이 표시된 순차 합성 트리 옆에 길이 $`i,j`인 두 유한 경로를 그리고 표 5.C를 훑어본다.
 
-*공동 증명 · 30분.* 진행의 순차 합성 경우를 증명한 다음 §5.3의 무한 경로를 구성한다. 참가자들이 증인 함수의 정의역을 말하고 모든 짝수·홀수 간선을 정당화하게 한다.
+*공동 증명 · 30분.* 보조정리 5.6(올리기)을 간선 두 개짜리 경로와 일반 경로에 대해 증명한다. 발표자 외의 참여자가 보조정리 5.7을 조립하고 skip 버리기 간선을 표시하게 한다.
 
-*증명 검토 · 20분.* 증가 반복문에 같은 구성을 시도한다. 확장된 언어에서 막힌 구성과 무한 경로가 서로 다른 현상을 나타내는 이유를 진행을 이용해 설명한다.
+*증명 검토 · 20분.* 보조정리 5.10의 3번 경우(올리기)와 연습문제 5.5로 $`\sigma'`을 양화해야 하는 까닭을 확인한다. 보조정리 5.11의 길이 0 경우를 점검하고 따름정리 5.13을 진술한다.
 
-*진행자 힌트.* 참인 반복문 걸음을 한 번 취하면 잔여 명령은 순차 합성이 된다. 다음 규칙을 고르기 전에 가장 왼쪽 명령을 살핀다.
+*진행자 힌트.* 구성 하나에서 뒷부분을 손으로 가리고 왼쪽 걸음을 수행한 뒤 뒷부분을 다시 붙이게 한다. 올린 경로의 마지막 잔여 명령과 둘째 경로의 시작 구성을 비교하게 한다.
 
 # 해답과 더 읽을거리
 %%%
-tag := "ch05-s6"
+tag := "ch05-s9"
 number := false
 %%%
 
-*5.1.* 조건문은 $`\left\langle {\mathsf{skip},\sigma} \right\rangle`로 한 걸음 나아가는 반면, skip은 이미 길이 0의 경로로 종료한다. 두 경우의 최종 상태는 모두 $`\sigma`이다.
+*5.1.* 대입 간선 둘과 skip 처리 하나로 간선은 셋이다. 트리에는 대입 규칙 둘과 순차 합성 규칙 하나가 있어 적용 횟수도 셋이다. `skip; skip`이라면 간선 하나로 충분하지만 트리의 규칙 적용은 여전히 셋이다.
 
-*5.2.* 양의 길이의 경로에는 첫 간선이 있다. 정의 5.1의 어떤 결론도 skip으로 시작하지 않는다. 0 간선 경로는 여전히 반사성을 증명한다.
+*5.2.* $`B(b,\sigma)=\mathsf{true}`(걸음에서 얻음), $`\sigma\vdash a\Downarrow\sigma_2`와 $`\sigma_2\vdash W\Downarrow\sigma'`(둘 모두, 그리고 $`\sigma_2` 자체도 잔여 순차 합성의 역전에서 얻음).
 
-*5.3.* $`\sigma_i`를 $`\sigma_i(x) = i`이고 그 밖에서는 초기 상태와 일치하는 상태로 정의한다. 본체를 $`a`, 반복문을 $`W`라 하면 세 구성은 $`\left\langle {W,\sigma_i} \right\rangle`, $`\left\langle {a\ \text{;}\ W,\sigma_i} \right\rangle`, $`\left\langle {\mathsf{skip}\text{;}\ W,\sigma_{i + 1}} \right\rangle`이다. skip을 버리면 $`\left\langle {W,\sigma_{i + 1}} \right\rangle`로 돌아간다. 이 간선들이 모든 인덱스에서 증인을 정당화한다.
+*5.3.* $`a=\mathsf{skip}`, $`\sigma=\sigma'`으로 두자. 간선이 0개인 경로는 $`\mathsf{skip};k`를 그대로 두며 이는 $`k`가 아니다. 올바른 진술: 간선 $`n`개로 $`\langle\mathsf{skip};k,\sigma'\rangle`에 도달하거나 간선 $`n+1`개로 $`\langle k,\sigma'\rangle`에 도달한다.
 
-전이 규칙의 비교는 Reynolds, §6.2를 보라. [Reynolds, chapter 6](https://www.cs.cmu.edu/~jcr/tpl-toc.html)
+*5.4.* 존재성은 구조적 귀납법으로 보인다. $`c_1;c_2`에서 $`c_1=\mathsf{skip}`이면 $`E=\square`, $`r=c`로 두고, 그렇지 않으면 $`c_1=E_1[r]`로 분해하고 $`E=E_1;c_2`로 둔다. 유일성: $`\mathsf{skip}`은 분해되지 않으므로 레덱스는 $`E\neq\square`인 $`E[r']` 꼴이 결코 아니다. 이 분해는 skip이 아닌 구성마다 걸음이 정확히 하나 있는 이유를 설명해 준다.
 
-*추가 문제.* 임의의 초기 상태 `σ`에서 첫 간선은 대입의 걸음을 올려 `⟨skip; abort, σ[x ↦ 1]⟩`에 이른다. 다음 간선은 맨 앞의 skip을 버려 `⟨abort, σ[x ↦ 1]⟩`에 이른다. 이 경로는 극대이며, 더 이상 간선으로 연장할 수 없다는 뜻이다. 특히 마지막 상태는 잘 정의되지만 잔여 명령은 지정된 성공적 최종 명령과 다르다. 극대 유한 경로의 마지막 상태만 기록하면 이 결과를 성공적 반환으로 착각하게 된다.
+*5.5.* 3번 경우에서는 $`c_1'` 다음의 상태인 $`\sigma_2`에서 귀납가정이 필요하다. $`\sigma'`을 고정하면 귀납가정은 $`\sigma'`에서만 쓸 수 있는데, 이 상태는 $`c_1'`이 아니라 $`c_1';k`의 최종 상태이다.
 
-진행 보조정리는 이미 `⟨abort,σ⟩`에서 성립하지 않는다. 그것은 skip도 아니고 한 걸음 나아갈 수도 없다. 제시한 시작 구성에서 시작하는 무한 경로는 없다. 처음 두 간선은 강제되고 셋째 간선은 불가능하다. 따라서 확장된 전이 체계에서 skip에 도달하지 못하는 것은 유한한 막힌 실행과 양립한다. 한 가지 대안 설계는 abort를 지정된 예외적 결과로 삼는 것이다. 그 설계는 성공적 종료와 예외적 종료의 별도 정의와, 이에 대응하는 진행의 재정식화를 요구한다.
+*심화 문제.* 옛 체계→새 체계: 실행된 대입 간선은 올린 것까지 포함하여 모두 `pending`을 거치는 간선 둘로 바꾸고 둘을 같은 문맥을 통해 올린다. 뒷부분이 먼저 움직이게 하는 규칙이 없으므로 그 사이에 다른 것이 끼어들 수 없다. 새 체계→옛 체계: 도달 가능한 활성 `pending`은 모두 바로 앞의 평가 걸음에서 생겼고 다음에 반드시 쓰기를 해야 하므로 각 쌍을 하나로 합친다. 두 방향 모두에서 끝점이 일치한다. 옛 경로의 길이가 $`i`이고 실행된 대입이 $`j`개이면 새 경로의 길이는 $`i+j`이다. 선택되지 않은 가지의 대입은 0을 더한다.
 
-*더 읽을거리 · 한 걸음의 결정성.* 이 규칙들은 주어진 문법에 대해 후속자의 유일성도 준다. $`\forall \sigma,p,q,\ (\langle c,\sigma\rangle\to p)\land(\langle c,\sigma\rangle\to q)\Rightarrow p=q`라는 성질로 명령에 대해 귀납법을 쓴다. 대입은 정확히 규정된 결과를 갖는다. 조건문에서는 가드가 한 가지를 선택한다. 반복문에서는 가드가 두 규칙 중 어느 것이 적용되는지 정한다. 왼쪽이 skip인 순차 합성에서는 올리기가 skip의 불가능한 걸음을 요구하게 된다. 왼쪽이 다른 명령인 순차 합성에서는 버리기가 불가능하고, 귀납가정이 올려진 후속자가 있다면 그것을 식별한다. 진행과 합치면 모든 비종결 구성에서 후속자가 하나라는 결론이 나오며, 이는 발산의 부정적 설명과 긍정적 설명을 관련짓는 데 도움이 될 것이다.
+*더 읽을거리 · 걸음 수 세기.* 정방향 구성은 트리 위의 비용을 정의한다. skip은 0, 대입은 1, 조건문은 1 + 가지, 순차 합성은 합 + 1, 탈출하는 루프는 1, 반복하는 루프는 1 + 본체 + 1 + 나머지이다. 유한한 부분 유도에 대해 재귀하므로 이 정의는 정초되어 있다.
 
-결정적 IMP에서는 두 관찰 사이의 연결을 강화할 수 있다. 주어진 구성에서 skip으로 가는 유한 경로가 없다고 하자. 그 명령은 skip일 수 없다. 길이 0의 경로로 충분할 것이기 때문이다. 진행은 그 다음 구성을 제공한다. 후속자에서 skip으로 가는 유한 경로가 있다면 선택한 간선을 거슬러 확장하여 처음 구성에서의 경로를 얻을 것이다. 따라서 같은 부재 성질이 후속자에서도 성립한다. 이 논증을 반복하면 각 자연수 인덱스의 구성이 정의된다. 후속자의 유일성은 결과 무한 열이 대안들 사이의 어떤 선택에도 의존하지 않게 한다.
+*더 읽을거리 · 더 풍부한 관찰.* 대입이 값을 출력한다면 `skip`과 `x := x`는 상태로는 일치하지만 출력으로는 일치하지 않는다. 강화한 정리에는 출력을 함께 지니는 큰걸음 판단이 필요하다.
 
-반대 방향에서는 무한 열과 skip으로 가는 유한 경로가 같은 구성에서 시작한다고 가정한다. 유한 길이에 대한 귀납법으로, 두 실행이 끝점까지 모든 위치에서 일치함을 보인다. 시작이 일치하고 결정성이 다음 구성들을 식별한다. 그러면 무한 열은 그 다음 인덱스에서 skip의 한 걸음을 취해야 하며, 이는 규칙에 어긋난다. 이 특정한 배제는 결정성을 쓴다. 비결정적 언어에서는 무한 경로의 존재가 같은 입력에서의 다른 종료하는 실행과 공존할 수 있다.
-
-무한 경로는 첫 인덱스에서도 후속자를 요구한다. 따라서 환원 불가능한 구성은 그런 경로를 시작할 수 없다.
+*더 읽을거리 · 문헌.* 일반적 방법으로서의 평가 문맥은 Felleisen과 Hieb의 제어와 상태의 구문적 이론에서 비롯하며 CEK 기계는 Felleisen과 Friedman에서 비롯한다. Nipkow와 Klein의 [_Concrete Semantics_](https://concrete-semantics.org/concrete-semantics.pdf) §7.3.1도 같은 끝점 동치를 증명한다.
 
 # 출처와 형식화
 %%%
@@ -165,8 +482,12 @@ tag := "ch05-notes"
 number := false
 %%%
 
-여섯 전이 규칙과 진행 명제는 Leroy의 IMP에서 가져왔다. _Concrete Semantics_에서 구성이 후속자를 갖지 않는 것은 그 명령이 skip일 때뿐이다. [출처와 증명 참고문헌](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.3](https://concrete-semantics.org/concrete-semantics.pdf)
+Leroy는 이 IMP 규칙에 대해 두 함의를 증명하며 역방향의 핵심 단계가 보조정리 5.10이다. Nipkow와 Klein도 자신들의 전이 규칙에 대해 같은 끝점 동치를 증명한다. [원전과 증명 참고 자료](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.3.1](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *보조정리 5.3.* 출처: Leroy의 IMP, 명령의 진행. CS 보조정리 7.17에 대응한다. Lean으로 검사됨 ([`progress`](lean/Paths.html#progress) · [IMP 카드 참고문헌](imp-card/index.html#imp-sources)).
-* *보조정리 5.4.* 이 책에서 정식화했다. Lean으로 검사됨 ([`finiteIffLength`](lean/Paths.html#finiteIffLength) · [IMP 카드 참고문헌](imp-card/index.html#imp-sources)).
-* *예 5.5.* 이 책에서 정식화했다. Lean으로 검사됨 ([`skipLoopInfinite`](lean/Paths.html#skipLoopInfinite) · [IMP 카드 참고문헌](imp-card/index.html#imp-sources)).
+* *보조정리 5.3.* 자체 진술(정의 5.2 포함). Lean으로 검사됨([`ectx`](lean/Paths.html#ectx), [`ectx.plug`](lean/Paths.html#ectx.plug), [`stepInContext`](lean/Paths.html#stepInContext) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *보조정리 5.6.* 자체 진술. Lean으로 검사됨([`liftLength`](lean/Paths.html#liftLength) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *보조정리 5.7.* 자체 진술. Lean으로 검사됨([`sequencePath`](lean/Paths.html#sequencePath) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *정리 5.8.* 원전: Leroy의 IMP; CS 따름정리 7.16에 대응한다. Lean으로 검사됨([`terminatingEquivalence`](lean/Paths.html#terminatingEquivalence) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *보조정리 5.10.* 원전: Leroy의 IMP. Lean으로 검사됨([`executionBeforeStep`](lean/Paths.html#executionBeforeStep) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *보조정리 5.11.* 자체 진술. Lean으로 검사됨([`executionBeforePath`](lean/Paths.html#executionBeforePath) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *따름정리 5.13.* 자체 진술. Lean으로 검사됨([`terminalUnique`](lean/Paths.html#terminalUnique) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).

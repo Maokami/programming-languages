@@ -101,7 +101,7 @@ theorem chainSup_some {g : Nat → Meaning} (inc : ∀ n, MeaningLe (g n) (g (n+
     (s t : store) : chainSup g s = some t ↔ ∃ n, g n s = some t :=
   outcomeSup_some (fun n ↦ inc n s) t
 
-/-- An upper bound below every upper bound, in the flat order (Definition 8.9). -/
+/-- An upper bound below every upper bound, in the flat order (Definition 7.9). -/
 def IsLub (r : Nat → Outcome) (a : Outcome) : Prop :=
   (∀ n, FlatLe (r n) a) ∧ ∀ u, (∀ n, FlatLe (r n) u) → FlatLe a u
 
@@ -115,7 +115,7 @@ private theorem outcomeSup_isLub {r : Nat → Outcome} (inc : ∀ n, FlatLe (r n
     obtain ⟨n, hn⟩ := (outcomeSup_some inc t).mp ht
     exact flatLe_iff.mp (upper n) t hn
 
-/-- The first returning stage separates the two parts of a non-bottom chain (Lemma 8.10). -/
+/-- The first returning stage separates the two parts of a non-bottom chain (Lemma 7.10). -/
 theorem outcomeChainCases (r : Nat → Outcome) (inc : ∀ n, FlatLe (r n) (r (n+1))) :
     ((∀ n, r n = none) ∧ IsLub r none) ∨
     ∃ k t, (∀ n, n < k → r n = none) ∧ (∀ n, k ≤ n → r n = some t) ∧ IsLub r (some t) := by
@@ -141,7 +141,7 @@ theorem outcomeChainCases (r : Nat → Outcome) (inc : ∀ n, FlatLe (r n) (r (n
       have supEq := (outcomeSup_some inc t).mpr ⟨k, eq⟩
       exact Or.inr ⟨k, t, before, fun _ le ↦ persists inc le eq, supEq ▸ lub⟩
 
-/-- The pointwise construction is the least upper bound (Proposition 8.11). -/
+/-- The pointwise construction is the least upper bound (Proposition 7.11). -/
 theorem chainSup_isLub (g : Nat → Meaning) (inc : ∀ n, MeaningLe (g n) (g (n+1))) :
     (∀ n, MeaningLe (g n) (chainSup g)) ∧
     (∀ f, (∀ n, MeaningLe (g n) f) → MeaningLe (chainSup g) f) ∧
@@ -157,7 +157,7 @@ private theorem outcomeExt {a b : Outcome} (agree : ∀ t, a = some t ↔ b = so
   cases a <;> cases b <;> simp_all
 
 /-- The supremum of the finite stages satisfies the unfolding equation and is least
-among all solutions, for every IMP guard and body meaning (Theorem 9.5). -/
+among all solutions, for every IMP guard and body meaning (Theorem 8.5). -/
 theorem loopLeastFixed (b : bexp) (body : Meaning) :
     unfoldLoop b body (loopMeaning b body) = loopMeaning b body ∧
     ∀ g, unfoldLoop b body g = g → MeaningLe (loopMeaning b body) g := by
@@ -210,7 +210,7 @@ theorem commandSequencingAssoc (a b c : com) (_ : LoopFree a) (_ : LoopFree b) (
     denote (.SEQ (.SEQ a b) c) = denote (.SEQ a (.SEQ b c)) :=
   sequencingAssoc (denote a) (denote b) (denote c)
 
-/-- Theorem 9.5 for the command denotation of Definition 9.4. -/
+/-- Theorem 8.5 for the command denotation of Definition 8.4. -/
 theorem whileDenotationLeastFixed (b : bexp) (c : com) :
     unfoldLoop b (denote c) (denote (.WHILE b c)) = denote (.WHILE b c) ∧
     ∀ g, unfoldLoop b (denote c) g = g → MeaningLe (denote (.WHILE b c)) g :=

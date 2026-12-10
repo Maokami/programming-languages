@@ -1,193 +1,211 @@
 import PLBook.Disclosure
-import PLBook.IMP.Equivalence
+import PLBook.IMP.Denotation
 
 open Verso.Genre Manual
 
-#doc (Manual) "Program Equivalence" =>
+#doc (Manual) "State Transformers and the Information Order" =>
 %%%
 tag := "ch07"
 file := "chapter-07"
 %%%
 
-A compiler may replace `while b do c` by `if b then (c; while b do c) else skip`. The new command tests the guard and runs the body once before it reaches the loop. Its syntax tree is larger, and its derivations use different rules. In what sense do the two commands do the same thing? This session fixes one answer: from each initial state they reach the same final states. We then prove that the rewrite meets it.
+The command `x := x + 1` produces a final state from every initial state. The command `while 0 < x do skip` returns its initial state when $`\sigma(x)\le0` and has no terminating execution when $`\sigma(x)>0`. We want a meaning for each command that is one function on states, and we want the meaning of `c; d` to be computed from the meanings of `c` and `d`. Two questions follow. What does the function return when there is no final state? What does the second command do when the first returns nothing?
 
-# Equivalence of commands
+# Outcomes and state transformers
 %%%
 tag := "ch07-s1"
 %%%
 
-Let $`x` and $`y` be distinct names. Compare `x := 0; x := y + 1` with `x := y + 1`. Fix a state $`\sigma`. In the first command the sequence rule passes through the intermediate state $`\sigma_1=\sigma[x\mapsto0]`. Since $`x\neq y`, $`\sigma_1(y)=\sigma(y)`, so the second assignment writes $`\mathrm{eval}(y+1,\sigma_1)=\sigma(y)+1`. The first command therefore ends in $`\sigma_1[x\mapsto \sigma(y)+1]` and the second in $`\sigma[x\mapsto \sigma(y)+1]`. Both states hold $`\sigma(y)+1` at $`x` and $`\sigma(z)` at every other name $`z`, so they are equal. The two commands reach the same final state from every initial state, although only the first passes through $`\sigma_1`.
+Let $`W` be `while 0 < x do skip`. By [A.4](imp-card/index.html#imp-a4) its guard abbreviates $`\neg(x\le0)`, so it is true exactly when $`\sigma(x)>0`. If $`\sigma(x)\le0`, the loop exit rule of [A.5](imp-card/index.html#imp-a5) gives $`\sigma\vdash W\Downarrow\sigma`. If $`\sigma(x)>0`, there is no final state. The least-height argument of [Session 2, §2.4](chapter-02/index.html#ch02-s4) applies unchanged, because the body skip returns the same state and the guard stays true. By [Session 3, §3.5](chapter-03/index.html#ch03-s3), the executions of $`W` form the graph of a partial function on states, defined exactly at the states with $`\sigma(x)\le0`.
 
-Replace `y + 1` by `x + 1` and the agreement fails. From a state with $`\sigma(x)=4`, the command `x := 0; x := x + 1` ends with 1 in $`x`, and `x := x + 1` ends with 5 in $`x`. The second assignment now reads the value written by the first.
+*Definition 7.1 (Outcomes).* Let $`\bot`, read *bottom*, be an element that is not a state. Put $`\Sigma_{\bot}=\Sigma\cup\{\bot\}`. An *outcome* is an element of $`\Sigma_{\bot}`: either a state or $`\bot`. As the result of a command, $`\bot` records that there is no final state, that is, nontermination.
 
-*Definition 7.1 (Program equivalence).* For a command $`c`, let
+*Definition 7.2 (State transformer).* Give the function any initial state. Its answer is either the final state or bottom when there is no final state. Such a function is called a *state transformer*. Formally, it is a total function $`f:\Sigma\to\Sigma_{\bot}`. Two state transformers $`f,g` are equal when $`f(\sigma)=g(\sigma)` for every state $`\sigma`.
 
-$$`\mathrm{Exec}(c)=\{(\sigma,\sigma')\in\Sigma\times\Sigma\mid \sigma\vdash c\Downarrow\sigma'\}`
+In the *denotational semantics* of IMP the mathematical meaning, or *denotation*, of each command $`c` is a state transformer $`f_c`. A sequence uses the meanings of its two parts to compute its own meaning (§7.2). A loop must also account for the possibility of arbitrarily many iterations. [Section 8.3](chapter-08/index.html#ch08-s3) uses the information order to determine which solution of the loop equation describes execution.
 
-be the set of its initial–final state pairs. Commands $`c` and $`d` are *equivalent*, written $`c\equiv d`, if $`\mathrm{Exec}(c)=\mathrm{Exec}(d)`. Spelled out,
+For $`W` above, define the state transformer $`\ell` by $`\ell(\sigma)=\sigma` if $`\sigma(x)\le0` and $`\ell(\sigma)=\bot` if $`\sigma(x)>0`. Session 8 gives $`W` exactly this meaning. A partial function on states and a state transformer carry the same information: the partial function is undefined at $`\sigma` exactly when the state transformer returns $`\bot` at $`\sigma`. The difference is that a state transformer returns a value at every state. We can pass that value to another function and split on it by cases.
 
-$$`c\equiv d\quad\Longleftrightarrow\quad\forall \sigma,\sigma'\in\Sigma,\ \bigl(\sigma\vdash c\Downarrow\sigma'\iff \sigma\vdash d\Downarrow\sigma'\bigr).`
-
-The relation $`\equiv` is *program equivalence*. It is reflexive, symmetric and transitive, because equality of sets is. By [Session 3, §3.3](chapter-03/index.html#ch03-s3), $`\mathrm{Exec}(c)` is the graph of a partial function.
-
-An *observation* is what a notion of equivalence compares about a run. Definition 7.1 observes the entire final state of each terminating execution. It does not observe intermediate states such as $`\sigma_1` above, the shape of a derivation, or the number of steps. An initial state from which a command has no terminating execution contributes no pair.
-
-By [Session 3, Theorem 3.2](chapter-03/index.html#ch03-s2), each state $`\sigma` is the first component of at most one pair in $`\mathrm{Exec}(c)`. Thus $`c\equiv d` says: from each state $`\sigma`, either neither command has a terminating execution, or both have one and their final states are equal.
-
-*Example 7.2.* The commands `x := x + 0` and `skip` are equivalent. The only rule whose conclusion has an assignment at the root is the assignment rule. So every execution of `x := x + 0` from $`\sigma` ends in $`\sigma[x\mapsto \sigma(x)+0]`. This state holds $`\sigma(x)` at $`x` and $`\sigma(z)` at every other name $`z`, so it equals $`\sigma`. The only rule for skip also ends in $`\sigma`. Hence both sets of pairs equal $`\{(\sigma,\sigma)\mid \sigma\in\Sigma\}`. In the transitions of [A.6](imp-card/index.html#imp-a6) the assignment takes one step and skip takes none. Definition 7.1 does not observe this difference.
-
-Equality in Definition 7.1 requires both inclusions between the sets of observations. A common specification of *refinement* requires just one: every behavior the implementation exhibits must be permitted by the specification. One must say what counts as a behavior and which program supplies it. [Theorem 16.2](chapter-16/index.html#ch16-s2), for example, starts with a terminating source run and constructs a target run. Its direction and its observation are part of its statement.
-
-# Loop unfolding
+# Meanings of commands
 %%%
 tag := "ch07-s2"
 %%%
 
-Throughout this section fix a guard $`b` and a command $`c`, and write
+Suppose a command $`c` is followed by `y := 7`, and write $`f_c` for the state transformer of $`c` (Definition 7.4 below). If $`f_c(\sigma)` is a state $`\sigma_1`, the sequence should return $`\sigma_1[y\mapsto7]`. If $`f_c(\sigma)=\bot`, no state ever reaches the assignment, and the sequence should return $`\bot`. Ordinary function application cannot express this. The state transformer of `y := 7` accepts only states, and $`\bot` is not a state.
 
-$$`W=\mathsf{while}\ b\ \mathsf{do}\ c,\qquad U=\mathsf{if}\ b\ \mathsf{then}\ (c;W)\ \mathsf{else}\ \mathsf{skip}.`
+*Definition 7.3 (Strict extension and sequencing).* For a state transformer $`g`, its *strict extension* $`g^{\dagger}:\Sigma_{\bot}\to\Sigma_{\bot}` is given by two equations:
 
-We call $`U` the *unfolding* of $`W`, and the rewrite from $`W` to $`U` *loop unfolding*. The command $`U` tests the guard, runs the body once if the guard is true, and then runs the original loop $`W`. The $`W` inside $`U` is the same fixed loop; $`U` is not defined recursively.
+$$`g^{\dagger}(\bot)=\bot,\qquad g^{\dagger}(\sigma')=g(\sigma')\quad\text{for every state }\sigma'.`
 
-Take the loop of [Session 2, §2.4](chapter-02/index.html#ch02-s4): $`b` is `x < 1`, $`c` is `x := x + 1`, and $`\sigma(x)=0`. Put $`\sigma_1=\sigma[x\mapsto1]`. The guard is true in $`\sigma` and false in $`\sigma_1`. Session 2 derived $`\sigma\vdash W\Downarrow\sigma_1` with the loop iteration rule at the root:
+The word *strict* means that $`\bot` is sent to $`\bot`. The *sequencing* of $`f` followed by $`g` is the state transformer $`g^{\dagger}\circ f`. Here $`\circ` is ordinary function composition, $`(g^{\dagger}\circ f)(\sigma)=g^{\dagger}(f(\sigma))`. The state transformer that runs first is written on the right.
 
-$$`\frac{B(x<1,\sigma)=\mathsf{true}\qquad\dfrac{}{\sigma\vdash x:=x+1\Downarrow\sigma_1}\qquad\dfrac{B(x<1,\sigma_1)=\mathsf{false}}{\sigma_1\vdash W\Downarrow\sigma_1}}{\sigma\vdash W\Downarrow\sigma_1}`
+*Definition 7.4 (Meaning of a command).* For each command $`c` without loops, define its meaning $`f_c:\Sigma\to\Sigma_{\bot}` by structural recursion on $`c`. For $`I=\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d`, let $`k` be the branch selected by $`B(b,\sigma)` as in [A.5](imp-card/index.html#imp-a5).
 
-The same two subderivations give a derivation for $`U`. Join them with the sequence rule, then apply the derived rule for a true guard:
+$$`\begin{aligned}
+f_{\mathsf{skip}}(\sigma)&=\sigma & f_{x:=e}(\sigma)&=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]\\
+f_{c;d}&=f_d^{\dagger}\circ f_c & f_I(\sigma)&=f_k(\sigma)
+\end{aligned}`
 
-$$`\frac{B(x<1,\sigma)=\mathsf{true}\qquad\dfrac{\dfrac{}{\sigma\vdash x:=x+1\Downarrow\sigma_1}\qquad\dfrac{B(x<1,\sigma_1)=\mathsf{false}}{\sigma_1\vdash W\Downarrow\sigma_1}}{\sigma\vdash(x:=x+1;W)\Downarrow\sigma_1}}{\sigma\vdash U\Downarrow\sigma_1}`
+Each clause uses only the meanings of the immediate parts. Session 8 adds the clause for loops. The four clauses above stay as they are.
 
-The leaves are the same. Only the rules that join them differ. In particular, the subderivation of $`\sigma_1\vdash W\Downarrow\sigma_1` appears unchanged in both trees. The general proof performs the same rearrangement.
+For example, take `x := 1; y := x + 3` from [Session 2, §2.3](chapter-02/index.html#ch02-s3), with $`x\ne y`. Put $`\sigma_1=\sigma[x\mapsto1]`. Then
 
-For the command $`U`, the two derived rules of [Session 2, §2.2](chapter-02/index.html#ch02-s2) read as follows. The left one is the derived rule for a true guard, the right one the derived rule for a false guard.
+$$`f_{x:=1;\,y:=x+3}(\sigma)=f_{y:=x+3}^{\dagger}(\sigma_1)=f_{y:=x+3}(\sigma_1)=\sigma_1[y\mapsto4].`
 
-$$`\frac{B(b,\sigma)=\mathsf{true}\qquad \sigma\vdash(c;W)\Downarrow\sigma'}{\sigma\vdash U\Downarrow\sigma'}\qquad\qquad\frac{B(b,\sigma)=\mathsf{false}\qquad \sigma\vdash\mathsf{skip}\Downarrow\sigma'}{\sigma\vdash U\Downarrow\sigma'}`
+The middle step uses the second equation of strict extension, because $`\sigma_1` is a state. The result is the final state $`\sigma'` of the derivation in Session 2. Now let the prefix be $`\ell` from §7.1 and let $`g` be the meaning of `y := 7`. The sequencing $`g^{\dagger}\circ\ell` returns $`\sigma[y\mapsto7]` when $`\sigma(x)\le0`. When $`\sigma(x)>0` it returns $`g^{\dagger}(\bot)=\bot`, and $`g` is never applied.
 
-Inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)) gives four facts.
-
-1. A derivation of $`\sigma\vdash W\Downarrow\sigma'` ends with the loop exit rule or the loop iteration rule. These are the only rules whose conclusion has a loop at the root.
-2. A derivation of $`\sigma\vdash U\Downarrow\sigma'` ends with the conditional rule, the only rule whose conclusion has a conditional at the root. Its premise derives $`\sigma\vdash k\Downarrow\sigma'`, where $`k` is $`c;W` if $`B(b,\sigma)=\mathsf{true}` and $`\mathsf{skip}` otherwise.
-3. From a derivation of $`\sigma\vdash(c;W)\Downarrow\sigma'`, [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3) gives a state $`\sigma_1` with $`\sigma\vdash c\Downarrow\sigma_1` and $`\sigma_1\vdash W\Downarrow\sigma'`.
-4. A derivation of $`\sigma\vdash\mathsf{skip}\Downarrow\sigma'` ends with the skip rule, so $`\sigma'=\sigma`.
-
-*Theorem 7.3 (Loop unfolding).* For every guard $`b`, command $`c` and states $`\sigma,\sigma'`,
-
-$$`\sigma\vdash W\Downarrow\sigma'\quad\Longleftrightarrow\quad \sigma\vdash U\Downarrow\sigma'.`
-
-Hence $`W\equiv U`.
-
-*Proof of the forward direction.* As in Session 1, $`D:J` means that $`D` is a derivation of the judgment $`J`. We must show: if $`D:\sigma\vdash W\Downarrow\sigma'`, then $`\sigma\vdash U\Downarrow\sigma'`. The proof is by cases on the last rule of $`D`, with no induction. By fact 1 there are two cases.
-
-*Iteration case.* Suppose $`D` ends with the loop iteration rule. Then $`D` has the form
-
-$$`D:\quad\frac{B(b,\sigma)=\mathsf{true}\qquad D_1:\sigma\vdash c\Downarrow\sigma_1\qquad D_2:\sigma_1\vdash W\Downarrow\sigma'}{\sigma\vdash W\Downarrow\sigma'}`
-
-1. The premises of the last rule of $`D` give $`B(b,\sigma)=\mathsf{true}`, a state $`\sigma_1`, and derivations $`D_1:\sigma\vdash c\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash W\Downarrow\sigma'`.
-2. Apply the sequence rule to $`D_1` and $`D_2`. This gives $`\sigma\vdash(c;W)\Downarrow\sigma'`.
-3. Apply the derived rule for a true guard to $`B(b,\sigma)=\mathsf{true}` and the derivation of step 2. This gives $`\sigma\vdash U\Downarrow\sigma'`.
-
-The new derivation is
-
-$$`\frac{B(b,\sigma)=\mathsf{true}\qquad\dfrac{D_1:\sigma\vdash c\Downarrow\sigma_1\qquad D_2:\sigma_1\vdash W\Downarrow\sigma'}{\sigma\vdash(c;W)\Downarrow\sigma'}}{\sigma\vdash U\Downarrow\sigma'}`
-
-Step 2 uses $`D_2` as it stands. No induction hypothesis about $`D_2` is needed, because $`D_2` is moved, not transformed.
-
-*Exit case.* Suppose $`D` ends with the loop exit rule.
-
-1. The side condition and the conclusion of that rule give $`B(b,\sigma)=\mathsf{false}` and $`\sigma'=\sigma`.
-2. The skip rule gives $`\sigma\vdash\mathsf{skip}\Downarrow\sigma`.
-3. Apply the derived rule for a false guard to $`B(b,\sigma)=\mathsf{false}` and the derivation of step 2. This gives $`\sigma\vdash U\Downarrow\sigma`, that is, $`\sigma\vdash U\Downarrow\sigma'`.
-
-*Proof of the reverse direction.* Let $`E:\sigma\vdash U\Downarrow\sigma'`. By fact 2, $`E` ends with the conditional rule and has a premise $`E_1:\sigma\vdash k\Downarrow\sigma'`. If $`B(b,\sigma)=\mathsf{true}`, then $`k` is $`c;W`. Fact 3 gives a state $`\sigma_1` with $`\sigma\vdash c\Downarrow\sigma_1` and $`\sigma_1\vdash W\Downarrow\sigma'`. Together with $`B(b,\sigma)=\mathsf{true}` these are the three premises of the loop iteration rule, which gives $`\sigma\vdash W\Downarrow\sigma'`. If $`B(b,\sigma)=\mathsf{false}`, then $`k` is skip, and fact 4 gives $`\sigma'=\sigma`. The loop exit rule gives $`\sigma\vdash W\Downarrow\sigma`, that is, $`\sigma\vdash W\Downarrow\sigma'`.
-
-Both directions hold for all $`\sigma` and $`\sigma'`. So $`\mathrm{Exec}(W)=\mathrm{Exec}(U)`, and $`W\equiv U`. $`\square`
-
-The theorem has no termination hypothesis. Take $`b` to be true and $`c` to be skip. By [Session 2, §2.4](chapter-02/index.html#ch02-s4), $`W` has no terminating execution from any state. By the reverse direction neither has $`U`, since a derivation for $`U` would yield one for $`W`. Both sets of pairs are empty, hence equal.
-
-Compare the loop iteration case of [Session 3, Theorem 3.2](chapter-03/index.html#ch03-s2). There the loop premise had to be compared with a second derivation, and that required an induction hypothesis for it. Here the loop premise is only moved. The unfolding must keep the loop: replacing $`c;W` by $`c` alone gives a command that is not equivalent to $`W` (Exercise 7.2).
-
-# Replacement before a suffix
+# Associativity of sequencing
 %%%
 tag := "ch07-s3"
 %%%
 
-An unfolded loop usually sits inside a larger program. Take the loop of §7.2 followed by `y := x`, for a name $`y\neq x`. From $`\sigma(x)=0` the loop ends in $`\sigma_1=\sigma[x\mapsto1]`, and the suffix ends in $`\sigma_1[y\mapsto1]`. By Theorem 7.3 the unfolding $`U` also ends in $`\sigma_1` from $`\sigma`. The same suffix derivation from $`\sigma_1` then completes a run of $`U` followed by `y := x`. The next proposition does this for every initial state and every suffix.
+Let $`f=\ell`, let $`g` be the meaning of `y := 7`, and let $`h` be the meaning of `x := x - 1`. At a state with $`\sigma(x)=0`, the grouping $`h^{\dagger}\circ(g^{\dagger}\circ f)` first forms $`g^{\dagger}(\sigma)=\sigma[y\mapsto7]` and then returns $`\sigma[y\mapsto7][x\mapsto-1]`. The grouping $`(h^{\dagger}\circ g)^{\dagger}\circ f` applies $`(h^{\dagger}\circ g)^{\dagger}` to the state $`\sigma` and returns $`h^{\dagger}(g(\sigma))`, the same state. At a state with $`\sigma(x)=1`, $`f(\sigma)=\bot`, and both groupings return $`\bot` without consulting $`g` or $`h`.
 
-*Proposition 7.4 (Replacement before a suffix).* For all commands $`c,d,a`, if $`c\equiv d` then $`(c;a)\equiv(d;a)`.
+*Theorem 7.5 (Associativity of sequencing).* For all state transformers $`f,g,h`,
 
-*Proof.* Fix $`\sigma,\sigma'` and suppose $`\sigma\vdash(c;a)\Downarrow\sigma'`. [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3) gives a state $`\sigma_1` with $`\sigma\vdash c\Downarrow\sigma_1` and $`\sigma_1\vdash a\Downarrow\sigma'`. Since $`c\equiv d`, also $`\sigma\vdash d\Downarrow\sigma_1`. The sequence rule, applied to this derivation and the given derivation of $`\sigma_1\vdash a\Downarrow\sigma'`, gives $`\sigma\vdash(d;a)\Downarrow\sigma'`. The converse is the same argument with $`c` and $`d` exchanged, which is allowed because $`\equiv` is symmetric. $`\square`
+$$`h^{\dagger}\circ(g^{\dagger}\circ f)=(h^{\dagger}\circ g)^{\dagger}\circ f.`
 
-With Theorem 7.3 this gives $`(W;a)\equiv(U;a)` for every command $`a`.
+Both sides are state transformers. On the right, $`h^{\dagger}\circ g` maps a state to an outcome, so it is a state transformer and has a strict extension.
 
-The proof hands the entire intermediate state $`\sigma_1` to the suffix. This is why Definition 7.1 observes the entire final state. Suppose instead that we observed only the final value of one name $`x`. For a name $`y\neq x`, the commands `y := 1` and `y := 2` would then count as equivalent, since both leave $`x` unchanged. The suffix `x := y` separates them: it leaves 1 in $`x` after the first and 2 after the second. With that weaker observation Proposition 7.4 would fail. Session 20 observes only a chosen set of names. Its theorem then compares runs from two states that agree on a computed set of names, not on all names.
+*Proof.* By Definition 7.2 we must show, for every state $`\sigma`,
 
-# Exercises
+$$`h^{\dagger}\bigl(g^{\dagger}(f(\sigma))\bigr)=(h^{\dagger}\circ g)^{\dagger}\bigl(f(\sigma)\bigr).`
+
+Fix $`\sigma`. By Definition 7.1 the outcome $`f(\sigma)` is either $`\bot` or a state. We consider the two cases.
+
+*Case 1 (the first part does not terminate).* Suppose $`f(\sigma)=\bot`.
+
+1. The left side is $`h^{\dagger}(g^{\dagger}(\bot))`. The first equation of strict extension for $`g` gives $`g^{\dagger}(\bot)=\bot`.
+2. The first equation for $`h` gives $`h^{\dagger}(\bot)=\bot`. So the left side is $`\bot`.
+3. The right side is $`(h^{\dagger}\circ g)^{\dagger}(\bot)`. The first equation for the state transformer $`h^{\dagger}\circ g` gives $`\bot`.
+4. Both sides equal $`\bot`.
+
+*Case 2 (the first part terminates).* Suppose $`f(\sigma)=\sigma_1` for a state $`\sigma_1`, the intermediate state.
+
+1. The left side is $`h^{\dagger}(g^{\dagger}(\sigma_1))`. The second equation of strict extension for $`g` at the state $`\sigma_1` gives $`g^{\dagger}(\sigma_1)=g(\sigma_1)`. So the left side is $`h^{\dagger}(g(\sigma_1))`.
+2. The right side is $`(h^{\dagger}\circ g)^{\dagger}(\sigma_1)`. The second equation for $`h^{\dagger}\circ g` at the state $`\sigma_1` gives $`(h^{\dagger}\circ g)(\sigma_1)`.
+3. By the definition of $`\circ`, $`(h^{\dagger}\circ g)(\sigma_1)=h^{\dagger}(g(\sigma_1))`.
+4. Both sides equal $`h^{\dagger}(g(\sigma_1))`.
+
+The two sides agree at every state, so the two state transformers are equal. $`\square`
+
+Case 2 never asks whether $`g(\sigma_1)` is a state or $`\bot`. Both sides have become the same expression $`h^{\dagger}(g(\sigma_1))`, whatever its value. A presenter who also splits on $`g(\sigma_1)` obtains a correct but longer proof.
+
+The two cases check the equation $`(h^{\dagger}\circ g)^{\dagger}(r)=h^{\dagger}(g^{\dagger}(r))` for both kinds of outcome $`r`. So $`(h^{\dagger}\circ g)^{\dagger}=h^{\dagger}\circ g^{\dagger}` as functions on $`\Sigma_{\bot}`. Since ordinary composition is associative, this identity is the whole content of Theorem 7.5.
+
+*Corollary 7.6 (Associativity of command sequencing).* For all commands $`c_1,c_2,c_3` without loops, $`f_{(c_1;c_2);c_3}=f_{c_1;(c_2;c_3)}`.
+
+*Proof.* The sequencing clause of Definition 7.4, applied twice on each side, gives
+
+$$`\begin{aligned}
+f_{(c_1;c_2);c_3}&=f_{c_3}^{\dagger}\circ f_{c_1;c_2}=f_{c_3}^{\dagger}\circ(f_{c_2}^{\dagger}\circ f_{c_1}),\\
+f_{c_1;(c_2;c_3)}&=f_{c_2;c_3}^{\dagger}\circ f_{c_1}=(f_{c_3}^{\dagger}\circ f_{c_2})^{\dagger}\circ f_{c_1}.
+\end{aligned}`
+
+Apply Theorem 7.5 with $`f=f_{c_1}`, $`g=f_{c_2}` and $`h=f_{c_3}`. $`\square`
+
+The proof uses only the sequencing clause. Once Session 8 defines the meaning of loops, the same proof applies to all commands. The two commands are different syntax trees with the same meaning.
+
+# The information order
 %%%
 tag := "ch07-s4"
-number := false
 %%%
 
-*7.1.* Prove $`((c_1;c_2);c_3)\equiv(c_1;(c_2;c_3))`. Name both intermediate states, $`\sigma_1` and $`\sigma_2`.
+Let $`f(\sigma)=\sigma` when $`\sigma(x)=0` and $`f(\sigma)=\bot` otherwise. Let $`f'(\sigma)=\sigma` when $`\sigma(x)\in\{0,1\}` and $`f'(\sigma)=\bot` otherwise. Wherever $`f` returns a state, $`f'` returns the same state, and $`f'` returns a state at more inputs. We say $`f'` is more defined than $`f`. A state transformer that returns $`\sigma[y\mapsto \sigma(y)+1]` at the states with $`\sigma(x)=0` changes a result that $`f` already gives. It is neither more nor less defined than $`f`.
 
-*7.2.* Refute $`(\mathsf{while}\ b\ \mathsf{do}\ c)\equiv(\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ \mathsf{skip})`. Give a guard, a body and an initial state from which both commands terminate, and compute both final states.
+*Definition 7.7 (Information order).* Let $`r,r'` range over outcomes. Define
 
-*7.3.* Suppose the language had an output command. One loop emits an output and then runs forever. Another runs forever without output. Does Definition 7.1 distinguish them? What additional observation would?
+$$`r\sqsubseteq r'\quad\text{means}\quad r=\bot\ \text{or}\ r=r'.`
 
-*7.4.* Prove $`(\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ c)\equiv c`. Which property of the single conditional rule makes each direction one step?
+Read $`r\sqsubseteq r'` as “$`r` is less defined than or equal to $`r'`”. The smaller side is the less defined one. Since $`\bot\sqsubseteq r'` for every outcome $`r'`, $`\bot` is the least outcome. A state lies below only itself, so two different states are incomparable. For state transformers define $`f\sqsubseteq f'` when $`f(\sigma)\sqsubseteq f'(\sigma)` for every state $`\sigma`. Equivalently, wherever $`f` returns a state, $`f'` returns the same state. The least state transformer returns $`\bot` at every state.
 
-*Further problem.* Decide whether $`\mathsf{if}\ b\ \mathsf{then}\ (c;a)\ \mathsf{else}\ (d;a)` and $`(\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d);a` are equivalent for all commands. Then examine the counterpart that moves a common *prefix* out of the branches: compare $`\mathsf{if}\ b\ \mathsf{then}\ (a;c)\ \mathsf{else}\ (a;d)` with $`a;(\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d)`. Give a sufficient condition on $`a` and $`b`, and a counterexample when it fails.
+The relation is reflexive ($`r\sqsubseteq r`), antisymmetric ($`r\sqsubseteq r'` and $`r'\sqsubseteq r` imply $`r=r'`) and transitive ($`r\sqsubseteq r'` and $`r'\sqsubseteq r''` imply $`r\sqsubseteq r''`). Each property follows by asking whether the left outcome is $`\bot`. The order on state transformers has the same three properties, state by state.
 
-::::proofExercise
-Given a derivation of a terminating loop, construct a derivation for its unfolding. Work out both possible last rules, loop iteration and loop exit.
+Information grows upward. A more defined state transformer may replace $`\bot` by a state, but it may not change a state result. In Session 8, $`\bot` also serves as a provisional result: a finite approximation of a loop returns $`\bot` where it does not yet know the final state. Such a $`\bot` is not yet evidence of nontermination.
 
-:::disclosure
-Proof outline
+For example, with $`f\sqsubseteq f'` as above and $`g` the meaning of `y := 7`, the sequencing $`g^{\dagger}\circ f` returns $`\sigma[y\mapsto7]` at the states with $`\sigma(x)=0`. The sequencing $`g^{\dagger}\circ f'` returns the same state there, and returns a state at the states with $`\sigma(x)=1` as well.
 
-Case analysis on the last rule, with no induction. In each direction, invert the last rule of the given derivation and place its premises under other rules. The loop derivation from the intermediate state $`\sigma_1` is reused unchanged.
-:::
-::::
+*Proposition 7.8 (Sequencing preserves the order).* If $`f\sqsubseteq f'` and $`g\sqsubseteq g'`, then $`g^{\dagger}\circ f\sqsubseteq {g'}^{\dagger}\circ f'`.
 
-# Reading for the Seminar
+*Proof.* Fix $`\sigma`. If $`g^{\dagger}(f(\sigma))=\bot`, it lies below every outcome. Otherwise it is a state $`\sigma'`. Then $`f(\sigma)` is a state $`\sigma_1`, because $`g^{\dagger}(\bot)=\bot`, and $`g(\sigma_1)=\sigma'`. From $`f\sqsubseteq f'` and $`f(\sigma)=\sigma_1\ne\bot` we get $`f'(\sigma)=\sigma_1`. From $`g\sqsubseteq g'` and $`g(\sigma_1)=\sigma'\ne\bot` we get $`g'(\sigma_1)=\sigma'`. Hence $`{g'}^{\dagger}(f'(\sigma))=g'(\sigma_1)=\sigma'`. $`\square`
+
+A state result already produced by a sequencing survives when either part becomes more defined. Session 8 builds the meaning of a loop from a sequence of state transformers, each more defined than the previous one. Its last step needs the following facts.
+
+*Definition 7.9 (Least upper bound).* A sequence $`r_0,r_1,r_2,\ldots` of outcomes is *increasing* if $`r_n\sqsubseteq r_{n+1}` for every $`n`. An *upper bound* of the sequence is an outcome $`r'` with $`r_n\sqsubseteq r'` for every $`n`. A *least upper bound* is an upper bound that lies below every upper bound. By antisymmetry a sequence has at most one, written $`\bigsqcup_n r_n`. The same words apply to sequences of state transformers, ordered as in Definition 7.7.
+
+For a state $`\sigma'`, the sequence $`\bot,\bot,\sigma',\sigma',\sigma',\ldots` is increasing and its least upper bound is $`\sigma'`. For different states $`\sigma',\sigma''`, the sequence $`\bot,\sigma',\sigma'',\ldots` is not increasing, because $`\sigma'\not\sqsubseteq \sigma''`.
+
+*Lemma 7.10 (Increasing sequences of outcomes).* Let $`r_0\sqsubseteq r_1\sqsubseteq\cdots` be an increasing sequence of outcomes. Either $`r_n=\bot` for every $`n`, and then $`\bigsqcup_n r_n=\bot`. Or there are an index $`k` and a state $`\sigma'` with $`r_n=\bot` for $`n<k` and $`r_n=\sigma'` for $`n\ge k`, and then $`\bigsqcup_n r_n=\sigma'`.
+
+*Proof.* If every $`r_n` is $`\bot`, then $`\bot` is an upper bound and lies below every outcome. Otherwise let $`k` be the least index at which $`r_k` is a state, and put $`\sigma'=r_k`. Then $`r_n=\bot` for $`n<k`. For $`n\ge k` prove $`P(n)\coloneqq(r_n=\sigma')` by induction on $`n`, starting at $`k`. $`P(k)` holds by the choice of $`\sigma'`. If $`P(n)` holds, then $`\sigma'=r_n\sqsubseteq r_{n+1}` and $`\sigma'\ne\bot` give $`r_{n+1}=\sigma'`. So every $`r_n` is $`\bot` or $`\sigma'`, and $`\sigma'` is an upper bound. Any upper bound $`r'` satisfies $`\sigma'=r_k\sqsubseteq r'`. Hence $`\sigma'` is the least upper bound. $`\square`
+
+For state transformers the index $`k` can depend on the state. For each natural number $`n` let $`g_n(\sigma)=\sigma` when $`\lvert \sigma(x)\rvert<n` and $`g_n(\sigma)=\bot` otherwise. Then $`g_0` is the least state transformer and $`g_n\sqsubseteq g_{n+1}`. At a fixed state the outcomes $`g_n(\sigma)` are $`\bot` for $`n\le\lvert \sigma(x)\rvert` and $`\sigma` from $`n=\lvert \sigma(x)\rvert+1` on. By Lemma 7.10 their least upper bound is $`\sigma`. State by state, the least upper bound is the identity $`\sigma\mapsto \sigma`. No single $`g_n` equals it: at a state with $`\sigma(x)=n`, $`g_n` still returns $`\bot`.
+
+*Proposition 7.11 (Least upper bound of state transformers).* Every increasing sequence $`g_0\sqsubseteq g_1\sqsubseteq\cdots` of state transformers has a least upper bound, computed state by state:
+
+$$`\Bigl(\bigsqcup_n g_n\Bigr)(\sigma)=\bigsqcup_n g_n(\sigma).`
+
+*Proof.* At each state $`\sigma`, the order on state transformers makes $`g_0(\sigma)\sqsubseteq g_1(\sigma)\sqsubseteq\cdots` an increasing sequence of outcomes. Lemma 7.10 gives its least upper bound. Call it $`g(\sigma)`. Then $`g_n(\sigma)\sqsubseteq g(\sigma)` for every $`n` and $`\sigma`, so $`g` is an upper bound. If $`h` is any upper bound, then $`h(\sigma)` is an upper bound of the outcomes $`g_n(\sigma)`, so $`g(\sigma)\sqsubseteq h(\sigma)` for every $`\sigma`. Hence $`g\sqsubseteq h`. $`\square`
+
+Session 8 defines the meaning of a loop as such a least upper bound.
+
+# Exercises
 %%%
 tag := "ch07-s5"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Write $`W` and $`U`, and state Theorem 7.3 with both state quantifiers explicit. Say what Definition 7.1 does not observe, using the example that opens §7.1.
+*7.1.* An analyst proposes a different order on outcomes: $`\bot` lies below every outcome, and for states $`\sigma'\sqsubseteq \sigma''` when $`\sigma'(x)\le \sigma''(x)`. Show that this order lets a more defined state transformer change a state result that is already known. Which step in the proof of Proposition 7.8 fails?
 
-*Joint proof · 30 minutes.* The presenter proves the forward direction of Theorem 7.3: the iteration case, then the exit case. A participant proves the reverse direction for a true guard by inverting the conditional rule and then the sequence. Finish by using Theorem 7.3 and Proposition 7.4 to replace a loop inside a sequence.
+*7.2.* Prove that the meaning of skip is a unit for sequencing: $`f^{\dagger}\circ f_{\mathsf{skip}}=f` and $`f_{\mathsf{skip}}^{\dagger}\circ f=f` for every state transformer $`f`. Treat the states where $`f` returns $`\bot` explicitly.
 
-*Proof review · 20 minutes.* Run the forward proof for the candidate of Exercise 7.2 and locate the step that fails. Ask which property of $`D_2` the proof never used.
+*7.3.* Find state transformers $`f`, $`g` and $`g'` with $`g\ne g'` but $`g^{\dagger}\circ f={g'}^{\dagger}\circ f`. State a condition on the states where $`g` and $`g'` differ that is necessary and sufficient for this equation.
 
-*Facilitator’s hint.* Underline the recursive loop judgment already available as a premise. Ask where exactly that same judgment belongs in the target tree.
+*Further problem.* Two state transformers $`f,g` need not be comparable. Characterize exactly when they have a common upper bound. In that case construct their least upper bound. Compare the criterion with Lemma 7.10, where the sequence is increasing.
 
-# Solutions and Further Reading
+::::proofExercise
+Prove associativity in Theorem 7.5 at one state $`\sigma`. Compare both bracketings when $`f(\sigma)=\bot` and when $`f(\sigma)=\sigma_1`.
+
+:::disclosure
+Proof outline
+
+Two state transformers are equal when they agree at every state. Fix $`\sigma` and split on the outcome $`f(\sigma)`. In each case apply the two equations of strict extension until both sides become the same expression. No induction is needed.
+:::
+::::
+
+# Reading for the Seminar
 %%%
 tag := "ch07-s6"
 number := false
 %%%
 
-*7.1.* Let $`\sigma\vdash((c_1;c_2);c_3)\Downarrow\sigma'`. Session 2, Proposition 2.2, applied twice, gives states $`\sigma_1,\sigma_2` with $`\sigma\vdash c_1\Downarrow\sigma_1`, $`\sigma_1\vdash c_2\Downarrow\sigma_2` and $`\sigma_2\vdash c_3\Downarrow\sigma'`. The sequence rule applied to the last two gives $`\sigma_1\vdash(c_2;c_3)\Downarrow\sigma'`. The sequence rule applied to the first and this one gives $`\sigma\vdash(c_1;(c_2;c_3))\Downarrow\sigma'`. The converse regroups the same three derivations. Nipkow and Klein prove this as Lemma 7.2 (_Concrete Semantics_, §7.2.3). Session 8 proves the same law for a semantics that assigns a function to each command.
+*Definitions · 10 minutes.* Write the types $`f:\Sigma\to\Sigma_{\bot}` and $`g^{\dagger}:\Sigma_{\bot}\to\Sigma_{\bot}` on the board. Compute the suffix `y := 7` after a terminating prefix and after a prefix that returns $`\bot`. Use the two answers to state the two equations of strict extension.
 
-*7.2.* Take the guard `x < 2`, the body `x := x + 1` and $`\sigma(x)=0`. The conditional runs the body once and ends with 1 in $`x`. The loop runs the body twice, exits, and ends with 2 in $`x`. All other names keep their values in both.
+*Joint proof · 30 minutes.* Write the goal of Theorem 7.5 at one state $`\sigma`. One participant works Case 1 and another Case 2, each naming the equation used at every step. Check that $`h^{\dagger}\circ g` is a state transformer before taking its strict extension. Derive Corollary 7.6 by unfolding Definition 7.4.
 
-*7.3.* Neither command has a terminating execution. Both sets of pairs are empty, so Definition 7.1 identifies them. An observation that records the outputs produced so far, also on runs that do not terminate, separates them. When a language gains output, the choice of observation must be revisited.
+*Proof review · 20 minutes.* State Definition 7.7 and say aloud which side is less defined. Replace the prefix by a more defined state transformer and use Proposition 7.8 to decide whether an observed state result can change. Compute the least upper bound of the sequence $`g_n` in §7.4.
 
-*7.4.* The premise of the conditional rule is $`\sigma\vdash k\Downarrow\sigma'`, where $`k` is the branch selected by $`B(b,\sigma)`. Both branches are $`c`, so $`k=c` whatever the guard. Inverting the conditional rule gives $`\sigma\vdash c\Downarrow\sigma'`. Conversely, the conditional rule turns $`\sigma\vdash c\Downarrow\sigma'` into an execution of the conditional. Nipkow and Klein state this as Lemma 7.4. With their two conditional rules, the proof splits on the value of the guard.
+*Facilitator’s hint.* Fix one state and split on $`f(\sigma)` before applying anything else. Under each expression, write what it is: a state, an outcome, or a function.
 
-*Further problem.* Fix $`\sigma`. Both commands test $`b` in $`\sigma`. If $`B(b,\sigma)=\mathsf{true}`, a terminating execution of either command consists of a run of $`c` from $`\sigma` to some $`\sigma_1` and a run of $`a` from $`\sigma_1`; inverting the conditional rule and Session 2, Proposition 2.2 expose them. The same two derivations, regrouped, give an execution of the other command. A false guard gives the same argument with $`d`. So the two commands are equivalent.
+# Solutions and Further Reading
+%%%
+tag := "ch07-s7"
+number := false
+%%%
 
-For the prefix version it suffices that $`a` preserves the guard: whenever $`\sigma\vdash a\Downarrow\sigma_1`, $`B(b,\sigma_1)=B(b,\sigma)`. Both commands then run $`a` from $`\sigma` to the same $`\sigma_1` and select the same branch. If $`a` has no terminating execution from $`\sigma`, neither command has one. For a counterexample take the guard `x = 0`, the prefix `x := 1`, and the branches `y := 1` and `y := 2`, with $`x\neq y`. From $`\sigma(x)=0` the first command ends with 1 in $`y` and the second with 2 in $`y`.
+*7.1.* Fix a state $`\sigma`. Let $`f(\sigma)=\sigma_1` with $`\sigma_1(x)=2`, let $`f'(\sigma)=\sigma_1[x\mapsto3]`, and let $`f,f'` agree at every other state. The proposed order gives $`f\sqsubseteq f'`, yet the two disagree on an observable final value. Proposition 7.8 also fails. Let $`g` return its input when $`x=2` and $`\bot` otherwise. Then $`g^{\dagger}(f(\sigma))` is a state but $`g^{\dagger}(f'(\sigma))=\bot`. The failing step is the inference from $`f\sqsubseteq f'` and $`f(\sigma)=\sigma_1\ne\bot` to $`f'(\sigma)=\sigma_1`. Definition 7.7 makes this step valid because a state lies below only itself.
 
-*Further reading · The small-step view.* In the transitions of [A.6](imp-card/index.html#imp-a6), if $`B(b,\sigma)=\mathsf{true}` then $`\langle W,\sigma\rangle\to\langle c;W,\sigma\rangle` and, by the conditional step, $`\langle U,\sigma\rangle\to\langle c;W,\sigma\rangle`. If the guard is false, both configurations step to $`\langle\mathsf{skip},\sigma\rangle`. Inversion shows that each has exactly this one transition. Neither $`W` nor $`U` is skip, so a finite path from either to $`\langle\mathsf{skip},\sigma'\rangle` begins with that transition and continues from the same configuration. Hence $`\langle W,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle` exactly when $`\langle U,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`, and the paths have equal length. Session 6, Theorem 6.2 turns this into a second proof of Theorem 7.3. The small-step loop rule is itself one loop unfolding. Example 7.2, by contrast, relates two commands whose paths have different lengths.
+*7.2.* At a state $`\sigma`, $`f^{\dagger}(f_{\mathsf{skip}}(\sigma))=f^{\dagger}(\sigma)=f(\sigma)` by the second equation of strict extension. For the other order, if $`f(\sigma)=\bot` then $`f_{\mathsf{skip}}^{\dagger}(\bot)=\bot=f(\sigma)`. If $`f(\sigma)=\sigma_1` is a state, then $`f_{\mathsf{skip}}^{\dagger}(\sigma_1)=f_{\mathsf{skip}}(\sigma_1)=\sigma_1=f(\sigma)`.
 
-*Further reading · Replacement inside a loop.* Let $`c\equiv c'` and $`W'=\mathsf{while}\ b\ \mathsf{do}\ c'`. Then $`W\equiv W'`. A loop may run its body many times, so the hypothesis must be used at every iteration. For $`D:\sigma\vdash W\Downarrow\sigma'` prove $`P(D)\coloneqq \sigma\vdash W'\Downarrow\sigma'` by induction on the height of $`D` (Session 3, §3.1). If $`D` ends with the loop exit rule, then $`B(b,\sigma)=\mathsf{false}` and $`\sigma'=\sigma`, and the loop exit rule for $`W'` uses the same guard. If $`D` ends with the loop iteration rule, its premises are $`B(b,\sigma)=\mathsf{true}`, $`D_1:\sigma\vdash c\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash W\Downarrow\sigma'`, with hypothesis $`P(D_2):\sigma_1\vdash W'\Downarrow\sigma'`. From $`D_1` and $`c\equiv c'` we get $`\sigma\vdash c'\Downarrow\sigma_1`, and the loop iteration rule gives $`\sigma\vdash W'\Downarrow\sigma'`. Exchange $`c` and $`c'` for the converse. Unlike in Theorem 7.3, the loop premise $`D_2` must be transformed, and the induction hypothesis does that. The state passed to each guard test is the same on both sides, while the derivations of the bodies may differ. Nipkow and Klein state this as Lemma 7.5 and derive it from their Lemma 7.6, which they prove by rule induction. With Proposition 7.4 and similar arguments for the right operand of a sequence and for the branches of a conditional, induction on the surrounding command shows that replacing a subcommand by an equivalent one gives an equivalent command. Nipkow and Klein call $`\equiv` a congruence for this reason.
+*7.3.* Let $`f` be the meaning of `x := 0`, let $`g` be the meaning of skip, and let $`g'(\sigma)=\sigma` when $`\sigma(x)=0` and $`g'(\sigma)=\bot` otherwise. Every state returned by $`f` has $`x=0`, where $`g` and $`g'` agree. The condition is that $`g(\sigma_1)=g'(\sigma_1)` for every state $`\sigma_1` that $`f` returns at some input. It is sufficient: at $`\sigma`, either $`f(\sigma)=\bot` and both sides are $`\bot`, or $`f(\sigma)=\sigma_1` and both sides are $`g(\sigma_1)=g'(\sigma_1)`. It is necessary: if $`f(\sigma)=\sigma_1`, the equation at $`\sigma` reads $`g(\sigma_1)=g'(\sigma_1)`.
 
-*Further reading · Repeated unfolding.* Theorem 7.3 applies again to the copy of $`W` inside $`U`. With the replacement property just described, $`W\equiv\mathsf{if}\ b\ \mathsf{then}\ (c;U)\ \mathsf{else}\ \mathsf{skip}`. Each copy of the guard is tested in its own state. For the loop of §7.2 from $`\sigma(x)=0`, the first test reads $`\sigma`, where `x < 1` holds, and the second reads $`\sigma_1=\sigma[x\mapsto1]`, where it fails. The result is $`\sigma_1`. Evaluating both tests in $`\sigma` instead would run the body twice and end with 2 in $`x`.
+*Further problem.* Agreement is required wherever both state transformers return states. If $`f(\sigma)` and $`g(\sigma)` were different states, an upper bound at $`\sigma` would have to lie above both, and a state lies below only itself. Conversely, assume agreement wherever both return states. Define $`h(\sigma)=f(\sigma)` when $`f(\sigma)` is a state, and $`h(\sigma)=g(\sigma)` otherwise. At a state where neither returns a state, $`h(\sigma)=\bot`. Checking these cases shows $`f\sqsubseteq h` and $`g\sqsubseteq h`. For leastness take any common upper bound $`h'`. Where $`h(\sigma)` is a state, one of $`f,g` already returns it and forces $`h'(\sigma)=h(\sigma)`. Where $`h(\sigma)=\bot` the inequality holds automatically. Thus $`h\sqsubseteq h'`. In an increasing sequence this agreement is automatic. An arbitrary pair need not have it.
 
-*Further reading · Observing one name at a time.* Fix a name $`r`. For a command $`c`, a state $`\sigma` and a name $`y`, let $`O(c,\sigma,y)` be the set of values that $`c;(r:=y)` can leave in $`r` when started in $`\sigma`. Session 2, Proposition 2.2 and the assignment rule give $`O(c,\sigma,y)=\{\sigma'(y)\mid \sigma\vdash c\Downarrow\sigma'\}`. In IMP, $`c\equiv d` holds exactly when $`O(c,\sigma,y)=O(d,\sigma,y)` for all $`\sigma` and $`y`. One direction follows from the formula. For the other, let $`\sigma\vdash c\Downarrow\sigma'`. Then $`O(c,\sigma,y)` is not empty, so $`d` has a terminating execution from $`\sigma`, say to $`\sigma''`. By determinacy, $`O(c,\sigma,y)=\{\sigma'(y)\}` and $`O(d,\sigma,y)=\{\sigma''(y)\}` for every $`y`. So $`\sigma'(y)=\sigma''(y)` at every name, and $`\sigma'=\sigma''`. Determinacy is needed. Add the choice command of Session 3, Exercise 3.2. One command sets the pair of values at $`x,y` to $`(0,0)` or to $`(1,1)`; another sets it to $`(0,1)` or to $`(1,0)`. Each name alone shows the values 0 and 1 after either command, yet only the first can end with equal values at $`x` and $`y`. The step that fails is fixing one final state $`\sigma''` for all names $`y`.
+*Further reading · Graphs and the intermediate state.* The graph of a state transformer $`f` is the set of pairs $`(\sigma,\sigma')` of states with $`f(\sigma)=\sigma'`, as in [Session 3, §3.5](chapter-03/index.html#ch03-s3). Then $`f\sqsubseteq f'` holds exactly when the graph of $`f` is contained in the graph of $`f'`. For the sequencing $`g^{\dagger}\circ f`, expand the two equations of strict extension. If $`f(\sigma)=\bot`, no pair $`(\sigma,\sigma')` is in its graph. If $`f(\sigma)=\sigma_1`, the pair is in its graph exactly when $`g(\sigma_1)=\sigma'`. Combining the cases, $`(\sigma,\sigma')` is in the graph of $`g^{\dagger}\circ f` exactly when some state $`\sigma_1` has $`(\sigma,\sigma_1)` in the graph of $`f` and $`(\sigma_1,\sigma')` in the graph of $`g`. This has the shape of the sequence rule in [A.5](imp-card/index.html#imp-a5). The pair $`f,g'` in Solution 7.3 shows that the intermediate state matters even for termination alone. Their sequencing returns a state at every input, including inputs where $`g'` alone returns $`\bot`. Intersecting the inputs where $`f` returns a state with those where $`g'` does would give the wrong answer.
 
-Nipkow and Klein define the same equivalence of commands and state Lemmas 7.3–7.6 and 7.8 in _Concrete Semantics_, §7.2.4, pp. 82–83. Exercises 7.5 and 7.6 of that chapter (p. 93) ask for further equivalences of conditionals and loops. [Concrete Semantics, §7.2.4](https://concrete-semantics.org/concrete-semantics.pdf#page=92)
+*Further reading · Regrouping derivations.* The further reading of [Session 2](chapter-02/index.html#ch02-s7) regroups an execution tree for $`(c_1;c_2);c_3` by inverting it twice and reassembling the three subderivations around two intermediate states. Corollary 7.6 states the same regrouping as an equation between functions, and its proof uses no derivations.
+
+*Further reading · Option types.* Many programming languages have an option type, whose values are either a present value or a distinguished empty value, with an operation that applies a function only to a present value. With states as present values and $`\bot` as the empty value, that operation is strict extension, and Theorem 7.5 is one of its standard laws.
 
 # Sources and Formalization
 %%%
@@ -195,7 +213,10 @@ tag := "ch07-notes"
 number := false
 %%%
 
-The execution rules follow Leroy’s IMP, as presented in A.5. Nipkow and Klein state the same unfolding for their IMP, whose conditional has two rules, with the same definition of equivalence. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.2.4, p. 82](https://concrete-semantics.org/concrete-semantics.pdf#page=92)
+The outcomes, strict extension, command meanings and information order follow John C. Reynolds, _Theories of Programming Languages_, §§2.2–2.3. Here they are applied to the commands of [A.4](imp-card/index.html#imp-a4). [Reynolds, contents](https://www.cs.cmu.edu/~jcr/tpl-toc.html)
 
-* *Theorem 7.3.* Formulated in this book. Corresponds to CS Lemma 7.3. Checked in Lean ([`loopUnfolding`](lean/Equivalence.html#loopUnfolding) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Proposition 7.4.* Formulated in this book. Checked in Lean ([`equivalentBeforeSuffix`](lean/Equivalence.html#equivalentBeforeSuffix) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Theorem 7.5.* Source: Reynolds §§2.2–2.3, strict extension. Checked in Lean ([`sequencingAssoc`](lean/Denotation.html#sequencingAssoc) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Corollary 7.6.* Source: Reynolds §§2.2–2.3, the sequencing clause. Checked in Lean ([`commandSequencingAssoc`](lean/Denotation.html#commandSequencingAssoc) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Proposition 7.8.* Formulated in this book. Checked in Lean ([`sequencingMono`](lean/Denotation.html#sequencingMono) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 7.10.* Formulated in this book. Checked in Lean ([`outcomeChainCases`](lean/Denotation.html#outcomeChainCases) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Proposition 7.11.* Formulated in this book. Checked in Lean ([`chainSup_isLub`](lean/Denotation.html#chainSup_isLub) · [IMP card references](imp-card/index.html#imp-sources)).

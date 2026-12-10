@@ -69,7 +69,7 @@ The guard $`x\le y\land\neg(z=0)` has $`\mathrm{FV}=\{x,y,z\}`. Two states that 
 
 $$`Q(b)\coloneqq\forall\sigma,\sigma'',\quad\sigma|_{\mathrm{FV}(b)}=\sigma''|_{\mathrm{FV}(b)}\Rightarrow B(b,\sigma)=B(b,\sigma'').`
 
-The constants $`\mathsf{true}` and $`\mathsf{false}` read no state. For $`e_1=e_2` and $`e_1\le e_2`, each $`\mathrm{FV}(e_i)` is a subset of $`\mathrm{FV}(b)`, so Lemma 1.3 gives $`\mathrm{eval}(e_i,\sigma)=\mathrm{eval}(e_i,\sigma'')` for $`i=1,2`, and the comparison receives equal operands. For $`\neg b_1`, the set $`\mathrm{FV}(\neg b_1)` equals $`\mathrm{FV}(b_1)`, and $`Q(b_1)` gives equal values before the negation. For $`b_1\land b_2`, each $`\mathrm{FV}(b_i)` is a subset of $`\mathrm{FV}(b)`, and $`Q(b_1)`, $`Q(b_2)` give equal values of both operands. $`\square`
+The constants $`\mathsf{true}` and $`\mathsf{false}` read no state. For $`e_1=e_2` and $`e_1\le e_2`, each $`\mathrm{FV}(e_i)` is a subset of $`\mathrm{FV}(b)`, so Lemma 1.10 gives $`\mathrm{eval}(e_i,\sigma)=\mathrm{eval}(e_i,\sigma'')` for $`i=1,2`, and the comparison receives equal operands. For $`\neg b_1`, the set $`\mathrm{FV}(\neg b_1)` equals $`\mathrm{FV}(b_1)`, and $`Q(b_1)` gives equal values before the negation. For $`b_1\land b_2`, each $`\mathrm{FV}(b_i)` is a subset of $`\mathrm{FV}(b)`, and $`Q(b_1)`, $`Q(b_2)` give equal values of both operands. $`\square`
 
 *Theorem 20.2 (Correctness of dead-assignment elimination).* For every command $`c`, finite set of names $`L` and states $`\sigma,\sigma',\sigma''`: if $`\sigma\vdash c\Downarrow\sigma'` and $`\sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}`, then some state $`\sigma'''` satisfies $`\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma'''` and $`\sigma'|_L=\sigma'''|_L`.
 
@@ -77,7 +77,7 @@ Taking $`\sigma''=\sigma` gives the familiar form: from the same initial state, 
 
 *What the external check assumes.* The Lean development represents a finite set of names by a hash set. It states one fact about these sets as an axiom, without proof: a name belongs to the union of two sets if and only if it belongs to one of them. For the mathematical sets of this book this is the definition of union, and the paper proof below does not need it. The external checks of this session hold relative to this one axiom.
 
-*Proof.* We prove $`P(D)` for every derivation $`D:\sigma\vdash c\Downarrow\sigma'` by induction on $`D` ([Session 3, §3.1](chapter-03/index.html#ch03-s1)). Here $`L` and $`X` range over finite sets of names, and $`\sigma,c,\sigma'` are read from the conclusion of $`D`. If $`L` is finite, so is $`\mathrm{live}(c,L)`, since it is a subset of $`\mathrm{RV}(c)\cup L` ([Session 19, Lemma 19.5](chapter-19/index.html#ch19-s3)). So the hypotheses and Lemma 20.1 may be applied at the sets $`\mathrm{live}(c_2,L)`, $`\mathrm{live}(c,L)` and $`H` used below.
+*Proof.* We prove $`P(D)` for every derivation $`D:\sigma\vdash c\Downarrow\sigma'` by induction on $`D` ([Session 3, §3.3](chapter-03/index.html#ch03-s1)). Here $`L` and $`X` range over finite sets of names, and $`\sigma,c,\sigma'` are read from the conclusion of $`D`. If $`L` is finite, so is $`\mathrm{live}(c,L)`, since it is a subset of $`\mathrm{RV}(c)\cup L` ([Session 19, Lemma 19.5](chapter-19/index.html#ch19-s3)). So the hypotheses and Lemma 20.1 may be applied at the sets $`\mathrm{live}(c_2,L)`, $`\mathrm{live}(c,L)` and $`H` used below.
 
 $$`P(D)\coloneqq\forall L,\ \forall\sigma'',\quad\sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}\ \Rightarrow\ \exists\sigma''',\ \bigl(\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma'''\bigr)\land\sigma'|_L=\sigma'''|_L.`
 
@@ -90,7 +90,7 @@ We must show that some $`\sigma'''` satisfies $`\sigma''\vdash\mathrm{elim}(x:=e
 *Kept subcase.* Suppose $`x\in L`. Then $`\mathrm{elim}(x:=e,L)=(x:=e)` and $`\mathrm{live}(x:=e,L)=(L\smallsetminus\{x\})\cup\mathrm{FV}(e)`.
 
 1. Agreement (A) passes to both parts of the union: $`\sigma|_{\mathrm{FV}(e)}=\sigma''|_{\mathrm{FV}(e)}` and $`\sigma|_{L\smallsetminus\{x\}}=\sigma''|_{L\smallsetminus\{x\}}`.
-2. Apply Lemma 1.3 to the first agreement. This gives $`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma'')`.
+2. Apply Lemma 1.10 to the first agreement. This gives $`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma'')`.
 3. Let $`\sigma'''=\sigma''[x\mapsto\mathrm{eval}(e,\sigma'')]`. The assignment rule gives $`\sigma''\vdash x:=e\Downarrow\sigma'''`.
 4. Fix $`y\in L`. We must show $`\sigma'(y)=\sigma'''(y)`. If $`y=x`, then A.2 and step 2 give $`\sigma'(x)=\mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma'')=\sigma'''(x)`. If $`y\neq x`, then $`y\in L\smallsetminus\{x\}`, and A.2 with the second agreement of step 1 gives $`\sigma'(y)=\sigma(y)=\sigma''(y)=\sigma'''(y)`.
 5. Hence $`\sigma'|_L=\sigma'''|_L`.
@@ -149,11 +149,11 @@ tag := "ch20-s3"
 
 Theorem 20.2 starts from a terminating run of the original command. If $`c` has no terminating run from $`\sigma`, the theorem says nothing about $`\mathrm{elim}(c,L)` from $`\sigma''`. It also goes in one direction only, from a run of $`c` to a run of $`\mathrm{elim}(c,L)`. Nipkow and Klein prove the converse direction for their optimizer as Lemma 10.20. [Session 21](chapter-21/index.html) collects the premises and observations of this theorem and of the earlier correctness theorems.
 
-The final states agree on $`L`, and in general nowhere else. In §20.1 they differ at $`x` and at $`w`. [Session 7, Definition 7.1](chapter-07/index.html#ch07-s1) calls two commands equivalent only when their final states are equal. Theorem 20.2 compares the names in $`L` only.
+The final states agree on $`L`, and in general nowhere else. In §20.1 they differ at $`x` and at $`w`. [Chapter 6, Definition 6.2](chapter-06/index.html#ch06-s1) calls two commands equivalent only when their final states are equal. Theorem 20.2 compares the names in $`L` only.
 
 Expressions and guards always terminate and change no state. So deleting a dead assignment can change only the final value of a name outside $`L`. If evaluating an expression could also print or fail, the deletion could remove that effect (Exercise 20.4).
 
-Compare [Definition 7.1](chapter-07/index.html#ch07-s1): it asks for the same terminating pairs in both directions and observes all names. Theorem 20.2 starts with an original execution, requires initial agreement on the names selected by liveness, and constructs a transformed execution with final agreement on $`L`. An inclusion of complete target behaviors in source behaviors would quantify in the other direction and would need a definition of what counts as a behavior.
+Compare [Definition 6.2](chapter-06/index.html#ch06-s1): it asks for the same terminating pairs in both directions and observes all names. Theorem 20.2 starts with an original execution, requires initial agreement on the names selected by liveness, and constructs a transformed execution with final agreement on $`L`. An inclusion of complete target behaviors in source behaviors would quantify in the other direction and would need a definition of what counts as a behavior.
 
 # Exercises
 %%%
@@ -205,7 +205,7 @@ number := false
 
 *20.2.* Before $`x:=w` the set is $`\{z\}`, since $`x\notin\{z\}`. Before $`y:=x+1` it is again $`\{z\}`, since $`y\notin\{z\}`. Before $`z:=y+2` it is $`\{y\}`. The transformed command is $`z:=y+2;\ (\mathsf{skip};\ \mathsf{skip})`. The final $`z` is the initial $`y` plus 2. The initial $`x` does not matter.
 
-*20.3.* Here $`H'=\{g,z\}`. The body has $`\mathrm{live}(g:=g+1,H')=\{g,z\}` and $`\mathrm{live}(z:=y,\{g,z\})=\{g,y\}`. Both assignments are kept, so the transformed loop is $`W` itself. Let $`\sigma` and $`\sigma''` hold $`0` at $`g` and at $`z`, with $`\sigma(y)=1` and $`\sigma''(y)=2`. They agree on $`H'`. Each run performs one iteration and stops with $`g=1`. The final values of $`z` are $`1` and $`2`. By Session 3, Theorem 3.2, the run from $`\sigma''` is unique, so no state $`\sigma'''` satisfies the conclusion. Step 2 of the loop iteration case breaks: it needs agreement on $`\mathrm{live}(c_1,H')=\{g,y\}`, and agreement on $`H'` says nothing about $`y`. Inclusion (3) of Theorem 19.6 is what step 2 uses.
+*20.3.* Here $`H'=\{g,z\}`. The body has $`\mathrm{live}(g:=g+1,H')=\{g,z\}` and $`\mathrm{live}(z:=y,\{g,z\})=\{g,y\}`. Both assignments are kept, so the transformed loop is $`W` itself. Let $`\sigma` and $`\sigma''` hold $`0` at $`g` and at $`z`, with $`\sigma(y)=1` and $`\sigma''(y)=2`. They agree on $`H'`. Each run performs one iteration and stops with $`g=1`. The final values of $`z` are $`1` and $`2`. By Session 3, Theorem 3.7, the run from $`\sigma''` is unique, so no state $`\sigma'''` satisfies the conclusion. Step 2 of the loop iteration case breaks: it needs agreement on $`\mathrm{live}(c_1,H')=\{g,y\}`, and agreement on $`H'` says nothing about $`y`. Inclusion (3) of Theorem 19.6 is what step 2 uses.
 
 *20.4.* Take $`L=\varnothing` and an assignment $`x:=e`, where evaluating $`e` prints a value. Then $`\mathrm{elim}(x:=e,\varnothing)=\mathsf{skip}`. The original prints and the transformed command does not, yet the final states agree on $`\varnothing`. A correctness theorem must also compare the printed output. If expressions could fail, Theorem 20.2 would still speak only of runs in which the original terminates. The transformed command could then succeed from a state where the original fails.
 
