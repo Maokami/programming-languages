@@ -180,6 +180,49 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             ch09,
         )
 
+    def test_ch08_monotonicity_anchors_preserved_without_colliding_with_new_lemma_8_2(self):
+        en_raw = (
+            '<html><head><base href="./../"></head><body><main><section>'
+            '<h1>Chapter 8<span class="permalink-widget"></span></h1>'
+            '<h2 id="ch08-s2">Unfolding<span class="permalink-widget"></span></h2>'
+            '<p><strong>Definition 8.1.</strong> Unfolding operator.</p>'
+            '<p><strong>Lemma 8.2.</strong> Three cases of F.</p>'
+            '<h2 id="ch08-s4">Approximations<span class="permalink-widget"></span></h2>'
+            '<p><strong>Lemma 8.7.</strong> Monotonicity of the unfolding operator.</p>'
+            '<h2 id="ch08-notes">Sources<span class="permalink-widget"></span></h2>'
+            '<p><strong>Lemma 8.2.</strong> unfoldLoop_case1.</p>'
+            '<p><strong>Lemma 8.7.</strong> unfoldMono.</p>'
+            '</section></main></body></html>'
+        )
+        ko_raw = (
+            '<html><head><base href="./../"></head><body><main><section>'
+            '<h1>8장<span class="permalink-widget"></span></h1>'
+            '<h2 id="ch08-s2">펼침<span class="permalink-widget"></span></h2>'
+            '<p><strong>정의 8.1.</strong> 펼침 연산자.</p>'
+            '<p><strong>보조정리 8.2.</strong> F의 세 경우.</p>'
+            '<h2 id="ch08-s4">근사<span class="permalink-widget"></span></h2>'
+            '<p><strong>보조정리 8.7.</strong> 펼침 연산자의 단조성.</p>'
+            '<h2 id="ch08-notes">출처<span class="permalink-widget"></span></h2>'
+            '<p><strong>보조정리 8.2.</strong> unfoldLoop_case1.</p>'
+            '<p><strong>보조정리 8.7.</strong> unfoldMono.</p>'
+            '</section></main></body></html>'
+        )
+        en = passages.address_passages(en_raw)
+        ko = korean_site.localized_page(en, ko_raw, 8, {1, 2, 3, 4, 5, 6, 7, 8, 9})
+        for page in (en, ko):
+            self.assertIn('id="ch08-s2-p-lemma-8-2-cases" data-passage', page)
+            self.assertIn('id="ch08-notes-p-lemma-8-2-cases" data-passage', page)
+            self.assertIn(
+                '<span id="ch08-s2-p-lemma-8-2" data-current-passage="ch08-s4-p-lemma-8-7"></span>',
+                page,
+            )
+            self.assertIn(
+                '<span id="ch08-notes-p-lemma-8-2" data-current-passage="ch08-notes-p-lemma-8-7"></span>',
+                page,
+            )
+            self.assertEqual(page.count('id="ch08-s2-p-lemma-8-2"'), 1)
+            self.assertEqual(page.count('id="ch08-notes-p-lemma-8-2"'), 1)
+
 
 if __name__ == "__main__":
     unittest.main()

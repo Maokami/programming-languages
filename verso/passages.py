@@ -21,6 +21,13 @@ CH01_PUBLISHED_KEYS = {
     'corollary-1-11': 'corollary-1-2',
 }
 
+# Disambiguate new results whose natural section+number ID was already published
+# for a different historical result that moved elsewhere.
+DISAMBIGUATED_ANCHORS = {
+    'ch08-s2-p-lemma-8-2': 'ch08-s2-p-lemma-8-2-cases',
+    'ch08-notes-p-lemma-8-2': 'ch08-notes-p-lemma-8-2-cases',
+}
+
 # Keep previously published anchors in Chapters 2, 3, 7-9, and 21 pointing to the
 # same result after renumbering, while letting new links use the current ID.
 PUBLISHED_ALIASES = {
@@ -46,6 +53,8 @@ PUBLISHED_ALIASES = {
     'ch07-s5-p-theorem-7-19': ('ch07-s4-p-proposition-7-11',),
     'ch07-notes-p-theorem-7-19': ('ch07-notes-p-proposition-7-11',),
     'ch08-s2-p-definition-8-1': ('ch08-s1-p-definition-8-1',),
+    'ch08-s4-p-lemma-8-7': ('ch08-s2-p-lemma-8-2',),
+    'ch08-notes-p-lemma-8-7': ('ch08-notes-p-lemma-8-2',),
     'ch08-s4-p-lemma-8-8': ('ch08-s2-p-lemma-8-3',),
     'ch08-notes-p-lemma-8-8': ('ch08-notes-p-lemma-8-3',),
     'ch08-s4-p-definition-8-9': ('ch08-s2-p-definition-8-4',),
@@ -89,6 +98,7 @@ def address_passages(page):
         if label and section.startswith('ch01-'):
             key = CH01_PUBLISHED_KEYS.get(key, key)
         base = f'{section}-p-{key}'
+        base = DISAMBIGUATED_ANCHORS.get(base, base)
         counts[base] = count = counts.get(base, 0) + 1
         if label:
             example = base if label[1] == 'Example' else None
