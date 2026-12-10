@@ -3,7 +3,7 @@ on:
   workflow_run:
     workflows: [Continuous issue and PR triage, Continuous reader feedback, Reader correction review, Seminar reading brief]
     types: [completed]
-    branches: [curriculum-v1.2]
+    branches: [main]
 permissions: {}
 jobs:
   verify:
@@ -47,5 +47,5 @@ jobs:
           {
             echo "Review the [failed execution](https://github.com/$GITHUB_REPOSITORY/actions/runs/$ORIGIN_RUN)."
             echo
-            echo "The original feedback stays in the queue. Use [manual review, service limits and recovery](https://github.com/$GITHUB_REPOSITORY/blob/curriculum-v1.2/docs/review-recovery.ko.md)."
+            echo "The original feedback stays in the queue. Use [manual review, service limits and recovery](https://github.com/$GITHUB_REPOSITORY/blob/main/docs/review-recovery.ko.md)."
           } >> "$GITHUB_STEP_SUMMARY"

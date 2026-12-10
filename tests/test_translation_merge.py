@@ -23,7 +23,7 @@ class TranslationMergeTests(unittest.TestCase):
 
     def test_token_only_for_merge(self):
         pr = {'draft': False, 'number': 4, 'title': '[Korean translation] Ch03',
-              'user': {'login': 'github-actions[bot]'}, 'base': {'ref': 'curriculum-v1.2'},
+              'user': {'login': 'github-actions[bot]'}, 'base': {'ref': 'main'},
               'head': {'sha': 'head', 'repo': {'full_name': merge.REPO}}}
         def api(path):
             self.assertEqual(merge.os.environ['GH_TOKEN'], 'read')
@@ -61,7 +61,7 @@ class TranslationMergeTests(unittest.TestCase):
 
     def test_pending_failure_or_untrusted_status_cannot_merge(self):
         pr = {'draft': False, 'number': 4, 'title': '[Korean translation] Ch03',
-              'user': {'login': 'github-actions[bot]'}, 'base': {'ref': 'curriculum-v1.2'},
+              'user': {'login': 'github-actions[bot]'}, 'base': {'ref': 'main'},
               'head': {'sha': 'head', 'repo': {'full_name': merge.REPO}}}
         good = {'context': 'Textbook verification', 'state': 'success', 'creator': {'login': 'github-actions[bot]'}}
         for latest in (good, dict(good, state='pending'), dict(good, state='failure'),
@@ -81,7 +81,7 @@ class TranslationMergeTests(unittest.TestCase):
 
     def test_fingerprint_must_match_even_after_approval_and_success(self):
         pr = {'draft': False, 'number': 49, 'title': '[Korean translation] Ch03',
-              'user': {'login': 'github-actions[bot]'}, 'base': {'ref': 'curriculum-v1.2'},
+              'user': {'login': 'github-actions[bot]'}, 'base': {'ref': 'main'},
               'head': {'sha': '4d98a02', 'repo': {'full_name': merge.REPO}}}
         good = {'context': 'Textbook verification', 'state': 'success', 'creator': {'login': 'github-actions[bot]'}}
         files = [{'filename': 'verso/PLBook/Translations/Ch03.lean', 'status': 'added'}]

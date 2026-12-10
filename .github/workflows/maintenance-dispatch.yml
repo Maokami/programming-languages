@@ -23,7 +23,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: curriculum-v1.2
+          ref: main
           persist-credentials: false
       - id: read
         env:
@@ -69,4 +69,4 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
         run: |
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/maintenance-triage.lock.yml/dispatches" \
-            --method POST -f ref=curriculum-v1.2
+            --method POST -f ref=main

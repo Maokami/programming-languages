@@ -15,7 +15,7 @@ import build_site
 
 
 # Fixed independently of build_site: the default branch README and its license heading.
-README_LICENSE = ("https://github.com/Maokami/programming-languages/blob/curriculum-v1.2/"
+README_LICENSE = ("https://github.com/Maokami/programming-languages/blob/main/"
                   "README.md#%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4")
 
 

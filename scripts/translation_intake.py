@@ -20,7 +20,7 @@ MANUSCRIPT = re.compile(r'verso/PLBook/Translations/Ch\d{2}\.lean$')
 def trusted_translation(pr):
     return (automation_author(pr)
             and (pr.get('head', {}).get('repo') or {}).get('full_name') == REPO
-            and pr.get('base', {}).get('ref') == 'curriculum-v1.2'
+            and pr.get('base', {}).get('ref') == 'main'
             and pr['title'].startswith('[Korean translation]'))
 
 
@@ -403,7 +403,7 @@ def proposal_decisions(pr, fingerprints_by_path, read):
 
 
 def closed_translation_decisions(fingerprints_by_path: dict[str, tuple[str, str, str]]) -> set[str]:
-    path = (f'repos/{REPO}/pulls?state=closed&base=curriculum-v1.2'
+    path = (f'repos/{REPO}/pulls?state=closed&base=main'
             f'&sort=updated&direction=desc&per_page={CLOSED_PRS_PER_PAGE}')
     decisions: set[str] = set()
     pending_keys = {key for _, _, key in fingerprints_by_path.values()}
@@ -473,7 +473,7 @@ def selection_plan():
     if pending:
         blocker = open_blocker()
         if not blocker:
-            prs = pages(f'repos/{REPO}/pulls?state=open&base=curriculum-v1.2')
+            prs = pages(f'repos/{REPO}/pulls?state=open&base=main')
             opened = assess_open(prs, translation_files)
     return decide(pending, blocker, opened, available_chapters(pending))
 

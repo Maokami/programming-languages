@@ -1,9 +1,9 @@
 name: Template drift
 on:
   pull_request:
-    branches: [curriculum-v1.2]
+    branches: [main]
   push:
-    branches: [curriculum-v1.2]
+    branches: [main]
 permissions:
   contents: read
 jobs:

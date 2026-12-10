@@ -24,7 +24,7 @@ class ClosingIssuesTests(unittest.TestCase):
         fixtures = Path(__file__).parent / 'fixtures'
         fixture = json.loads((fixtures / 'reader-feedback-pr-85.json').read_text())
         self.snapshots = json.loads((fixtures / 'reader-feedback-closing-snapshots.json').read_text())
-        self.pr = fixture['pull']
+        self.pr = self.retarget(fixture['pull'])
         self.files = fixture['files']
         self.record = fixture['record']
         self.blobs = {self.files[0]['sha']: self.record}
@@ -49,6 +49,11 @@ class ClosingIssuesTests(unittest.TestCase):
         stack.enter_context(patch.object(actions, 'api', side_effect=self.api))
         stack.enter_context(patch.object(actions, 'notify_discussion'))
         stack.enter_context(patch.object(actions.subprocess, 'run', side_effect=self.patch_pr))
+
+    @staticmethod
+    def retarget(pr):
+        # Replay the historical payload through the current production base filter.
+        return dict(pr, base=dict(pr['base'], ref='main'))
 
     def api(self, path):
         self.assertTrue(path.startswith(self.api_root + '/'), path)
@@ -240,7 +245,7 @@ class ClosingIssuesTests(unittest.TestCase):
 
     def test_matches_current_snapshot_of_actual_app_pr(self):
         sample = self.snapshots['91']
-        self.pr, self.files, self.blobs = sample['pull'], sample['files'], sample['records']
+        self.pr, self.files, self.blobs = self.retarget(sample['pull']), sample['files'], sample['records']
         self.issues[87] = sample['issue']
         self.comments[87] = sample['comments']
         live_body = self.pr['body']

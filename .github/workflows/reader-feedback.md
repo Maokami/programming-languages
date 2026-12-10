@@ -24,7 +24,7 @@ on:
   steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
-        ref: curriculum-v1.2
+        ref: main
         persist-credentials: false
     - name: Check review capacity
       id: capacity
@@ -88,7 +88,7 @@ safe-outputs:
     labels: [reader proposal]
     reviewers: [Maokami]
     draft: false
-    base-branch: curriculum-v1.2
+    base-branch: main
     auto-close-issue: false
     fallback-as-issue: false
     allowed-files:

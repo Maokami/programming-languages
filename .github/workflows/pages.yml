@@ -1,7 +1,7 @@
 name: Publish textbook
 on:
   push:
-    branches: [curriculum-v1.2]
+    branches: [main]
     paths: ['feedback/reviews/**', 'verso/**', '.github/workflows/pages.yml']
   workflow_dispatch:
 concurrency:
@@ -29,7 +29,7 @@ jobs:
         with:
           path: verso/site/html-multi
   publish:
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/curriculum-v1.2'
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: book
     runs-on: ubuntu-latest
     permissions:
@@ -81,4 +81,4 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           PUBLISHED_SHA: ${{ github.sha }}
-        run: gh workflow run reader-feedback-followup.yml --repo "$GITHUB_REPOSITORY" --ref curriculum-v1.2 -f published_sha="$PUBLISHED_SHA"
+        run: gh workflow run reader-feedback-followup.yml --repo "$GITHUB_REPOSITORY" --ref main -f published_sha="$PUBLISHED_SHA"

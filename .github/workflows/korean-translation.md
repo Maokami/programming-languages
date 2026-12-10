@@ -3,7 +3,7 @@ name: Continuous Korean translation
 on:
   bots: ["github-actions[bot]", "maokami-pl-textbook[bot]"]
   push:
-    branches: [curriculum-v1.2]
+    branches: [main]
     paths: ['verso/PLBook/Ch*.lean', 'verso/PLBook/Translations/**', 'verso/PLBook/Glossary.lean', 'verso/term-evidence.json']
   schedule:
     - cron: "19 3 * * *"
@@ -16,7 +16,7 @@ on:
   steps:
     - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
-        ref: curriculum-v1.2
+        ref: main
         persist-credentials: false
     - name: Check translation capacity
       id: capacity
@@ -69,7 +69,7 @@ safe-outputs:
     max: 1
     draft: true
     title-prefix: "[Korean translation] "
-    base-branch: curriculum-v1.2
+    base-branch: main
     auto-close-issue: false
     fallback-as-issue: false
     allowed-files:

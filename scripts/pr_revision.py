@@ -6,7 +6,7 @@ import re
 
 from reader_feedback import automation_author, REPO, api, pages
 
-BASE = 'curriculum-v1.2'
+BASE = 'main'
 COMMAND = re.compile(r'^/revise(?:\s+)(\S[\s\S]*)$')
 
 

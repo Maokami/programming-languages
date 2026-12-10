@@ -40,7 +40,7 @@ class MaintenanceStatusTests(unittest.TestCase):
                                              'pull_request': {'merged_at': 'today'}}}}]
             if path.endswith('pulls?state=open'):
                 return [{'number': 70, 'title': '번역', 'draft': True, 'created_at': '2026-12-02T17:26:00Z',
-                         'head': {'sha': '15d3bed'}, 'base': {'ref': 'curriculum-v1.2'}}]
+                         'head': {'sha': '15d3bed'}, 'base': {'ref': 'main'}}]
             return []
         def api(path):
             if '/runs?' in path:

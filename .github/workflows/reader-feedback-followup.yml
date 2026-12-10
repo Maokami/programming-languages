@@ -46,7 +46,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: curriculum-v1.2
+          ref: main
           persist-credentials: false
       - id: read
         env:
@@ -64,7 +64,7 @@ jobs:
         (github.event.workflow_run.path != '.github/workflows/pr-activity.yml' &&
           (github.event.workflow_run.name == 'Continuous reader feedback' || github.event.workflow_run.name == 'Continuous PR revision' || github.event.workflow_run.conclusion == 'success') &&
           github.event.workflow_run.head_repository.full_name == github.repository &&
-          (github.event.workflow_run.head_branch == 'curriculum-v1.2' || github.event.workflow_run.name == 'Continuous PR revision')))
+          (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.name == 'Continuous PR revision')))
     runs-on: ubuntu-latest
     permissions:
       deployments: read
@@ -82,7 +82,7 @@ jobs:
       # Never check out a PR head in the privileged planning/notification job.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
-          ref: curriculum-v1.2
+          ref: main
           persist-credentials: false
       - id: plan
         env:
@@ -105,7 +105,7 @@ jobs:
         run: |
           since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           gh api "repos/$GITHUB_REPOSITORY/actions/workflows/reader-feedback.lock.yml/dispatches" \
-            --method POST -f ref=curriculum-v1.2
+            --method POST -f ref=main
           # Hold the concurrency group until the new run is visible, so the next
           # follow-up of this PR sees it and does not dispatch again.
           for _ in $(seq 12); do
@@ -196,4 +196,4 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-        run: gh workflow run translation-merge.yml --repo "$GITHUB_REPOSITORY" --ref curriculum-v1.2
+        run: gh workflow run translation-merge.yml --repo "$GITHUB_REPOSITORY" --ref main

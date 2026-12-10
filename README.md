@@ -44,7 +44,7 @@ or English. Saved passages are private to the current browser on each host.
 [Reader discussions](https://github.com/Maokami/programming-languages/discussions)
 
 The Pages workflow rebuilds the English edition when book sources change on
-`curriculum-v1.2`. GitHub Pages is the maintained textbook site; the existing
+`main`. GitHub Pages is the maintained textbook site; the existing
 Sites copy is left unchanged and its automatic synchronization is disabled.
 To resolve a correction, review the proposed manuscript PR and merge it after
 checks pass, or comment with the reason and close the PR. Automation links the
