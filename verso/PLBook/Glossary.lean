@@ -355,87 +355,87 @@ number := false
   * bottom
   * 바닥
   * The element ⊥, which is not a state. As the result of a command it records that there is no final state (nontermination).
-  * Session 7 · [§7.1](chapter-07/index.html#ch07-s1)
+  * Chapter 7 · [§7.1](chapter-07/index.html#ch07-s1)
 *
   * increasing sequence
   * 증가하는 열
   * r\_n ⊑ r\_\{n+1\} for every n.
-  * Session 7 · [§7.4](chapter-07/index.html#ch07-s4)
+  * Chapter 7 · [§7.5](chapter-07/index.html#ch07-s5)
 *
   * information order
   * 정보 순서
   * An outcome is below another if it is bottom or the two are equal. Moving upward adds information. State transformers are ordered pointwise.
-  * Session 7 · [§7.4](chapter-07/index.html#ch07-s4)
+  * Chapter 7 · [§7.4](chapter-07/index.html#ch07-s4)
 *
   * least upper bound
   * 최소 상계
   * An upper bound below every upper bound; written ⨆\_n r\_n.
-  * Session 7 · [§7.4](chapter-07/index.html#ch07-s4)
+  * Chapter 7 · [§7.5](chapter-07/index.html#ch07-s5)
 *
   * meaning of a command
   * 명령의 의미
-  * The state transformer f\_c given by Definition 7.4 (loops added in Session 8).
-  * Session 7 · [§7.2](chapter-07/index.html#ch07-s2)
+  * The state transformer f\_c given by Definition 7.6 (loops added in Chapter 8, Definition 8.9).
+  * Chapter 7 · [§7.2](chapter-07/index.html#ch07-s2)
 *
   * outcome
   * 결과
   * An element of Σ⊥ = Σ ∪ \{⊥\}: a state or bottom.
-  * Session 7 · [§7.1](chapter-07/index.html#ch07-s1)
+  * Chapter 7 · [§7.1](chapter-07/index.html#ch07-s1)
 *
   * state transformer
   * 상태 변환기
   * A total function from states to outcomes.
-  * Session 7 · [§7.1](chapter-07/index.html#ch07-s1)
+  * Chapter 7 · [§7.1](chapter-07/index.html#ch07-s1)
 *
   * strict extension
   * 엄격 확장
   * For a state transformer g, the function g† on outcomes with g†(⊥) = ⊥ and $`g^\dagger(\sigma')=g(\sigma')` for states $`\sigma'`.
-  * Session 7 · [§7.2](chapter-07/index.html#ch07-s2)
+  * Chapter 7 · [§7.2](chapter-07/index.html#ch07-s2)
 *
   * upper bound
   * 상계
   * An element above every member of the sequence.
-  * Session 7 · [§7.4](chapter-07/index.html#ch07-s4)
+  * Chapter 7 · [§7.5](chapter-07/index.html#ch07-s5)
 *
   * approximation (of a loop)
   * 근사
   * The transformer `w_n`, obtained by applying `F` n times to the transformer that is ⊥ everywhere. `n` is its stage.
-  * Session 8 · [§8.1](chapter-08/index.html#ch08-s1)
+  * Chapter 8 · [§8.2](chapter-08/index.html#ch08-s2)
 *
   * continuous operator
   * 연속 연산자
   * A monotone operator on transformers that preserves least upper bounds of increasing sequences.
-  * Session 8 · [§8.3](chapter-08/index.html#ch08-s3)
+  * Chapter 8 · [§8.6](chapter-08/index.html#ch08-s6)
 *
   * fixed point
   * 고정점
   * A transformer `g` with `F(g) = g`.
-  * Session 8 · [§8.3](chapter-08/index.html#ch08-s3)
+  * Chapter 8 · [§8.5](chapter-08/index.html#ch08-s5)
 *
   * least fixed point
   * 최소 고정점
   * A fixed point that lies below every fixed point in the pointwise order.
-  * Session 8 · [§8.3](chapter-08/index.html#ch08-s3)
+  * Chapter 8 · [§8.5](chapter-08/index.html#ch08-s5)
 *
   * stage
   * 단계
   * The index of a loop approximation in the unfolding sequence.
-  * Session 8 · [§8.1](chapter-08/index.html#ch08-s1)
+  * Chapter 8 · [§8.2](chapter-08/index.html#ch08-s2)
 *
   * unfolding operator
   * 펼침 연산자
   * The operator `F` on transformers. It tests the guard, runs the body, and passes the body's result to a proposed loop meaning.
-  * Session 8 · [§8.1](chapter-08/index.html#ch08-s1)
+  * Chapter 8 · [§8.2](chapter-08/index.html#ch08-s2)
 *
   * nested induction
   * 중첩 귀납법
   * An induction carried out inside one case of another induction, with the outer induction hypotheses still available.
-  * Session 9 · [§9.3](chapter-09/index.html#ch09-s3)
+  * Chapter 9 · [§9.3](chapter-09/index.html#ch09-s3)
 *
   * relational composition
   * 관계 합성
   * The set of pairs $`(\sigma,\sigma')` such that some intermediate state $`\sigma_1` has $`(\sigma,\sigma_1)` in the first relation and $`(\sigma_1,\sigma')` in the second.
-  * Session 9 · [§9.1](chapter-09/index.html#ch09-s1)
+  * Chapter 9 · [§9.2](chapter-09/index.html#ch09-s2)
 *
   * axiomatic semantics
   * 공리적 의미론
@@ -1367,7 +1367,7 @@ number := false
 *
   * flat domain
   * 평탄 영역
-  * A set with ⊥ added below every element and no other strict comparisons. Σ\_⊥ (Session 7) and ℕ\_⊥ are instances.
+  * A set with ⊥ added below every element and no other strict comparisons. Σ\_⊥ (Chapter 7) and ℕ\_⊥ are instances.
   * Session 34 · [§34.1](chapter-34/index.html#ch34-s1)
 *
   * function domain
@@ -1387,7 +1387,7 @@ number := false
 *
   * strict function
   * 엄격 함수
-  * A function sending ⊥ to ⊥. The word comes from Session 7's strict extension.
+  * A function sending ⊥ to ⊥. The word comes from Chapter 7’s strict extension.
   * Session 34 · [§34.1](chapter-34/index.html#ch34-s1)
 *
   * numeral

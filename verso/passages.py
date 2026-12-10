@@ -21,7 +21,7 @@ CH01_PUBLISHED_KEYS = {
     'corollary-1-11': 'corollary-1-2',
 }
 
-# Keep previously published anchors in Chapters 2, 3, and 21 pointing to the
+# Keep previously published anchors in Chapters 2, 3, 7-9, and 21 pointing to the
 # same result after renumbering, while letting new links use the current ID.
 PUBLISHED_ALIASES = {
     'ch02-s2-p-definition-2-3': ('ch02-s2-p-definition-2-1',),
@@ -31,10 +31,36 @@ PUBLISHED_ALIASES = {
     'ch03-notes-p-lemma-3-4': ('ch03-notes-p-lemma-3-1',),
     'ch03-s2-p-theorem-3-7': ('ch03-s2-p-theorem-3-2',),
     'ch03-notes-p-theorem-3-7': ('ch03-notes-p-theorem-3-2',),
+    'ch07-s2-p-definition-7-5': ('ch07-s2-p-definition-7-3',),
+    'ch07-s2-p-definition-7-6': ('ch07-s2-p-definition-7-4',),
+    'ch07-s3-p-theorem-7-8': ('ch07-s3-p-theorem-7-5',),
+    'ch07-notes-p-theorem-7-8': ('ch07-notes-p-theorem-7-5',),
+    'ch07-s3-p-corollary-7-9': ('ch07-s3-p-corollary-7-6',),
+    'ch07-notes-p-corollary-7-9': ('ch07-notes-p-corollary-7-6',),
+    'ch07-s4-p-definition-7-10': ('ch07-s4-p-definition-7-7',),
+    'ch07-s4-p-lemma-7-14': ('ch07-s4-p-proposition-7-8',),
+    'ch07-notes-p-lemma-7-14': ('ch07-notes-p-proposition-7-8',),
+    'ch07-s5-p-definition-7-15': ('ch07-s4-p-definition-7-9',),
+    'ch07-s5-p-lemma-7-17': ('ch07-s4-p-lemma-7-10',),
+    'ch07-notes-p-lemma-7-17': ('ch07-notes-p-lemma-7-10',),
+    'ch07-s5-p-theorem-7-19': ('ch07-s4-p-proposition-7-11',),
+    'ch07-notes-p-theorem-7-19': ('ch07-notes-p-proposition-7-11',),
+    'ch08-s2-p-definition-8-1': ('ch08-s1-p-definition-8-1',),
+    'ch08-s4-p-lemma-8-8': ('ch08-s2-p-lemma-8-3',),
+    'ch08-notes-p-lemma-8-8': ('ch08-notes-p-lemma-8-3',),
+    'ch08-s4-p-definition-8-9': ('ch08-s2-p-definition-8-4',),
+    'ch08-s5-p-theorem-8-13': ('ch08-s3-p-theorem-8-5',),
+    'ch08-notes-p-theorem-8-13': ('ch08-notes-p-theorem-8-5',),
+    'ch09-s2-p-lemma-9-4': ('ch09-s1-p-lemma-9-1',),
+    'ch09-notes-p-lemma-9-4': ('ch09-notes-p-lemma-9-1',),
+    'ch09-s3-p-theorem-9-6': ('ch09-s1-p-theorem-9-2',),
+    'ch09-notes-p-theorem-9-6': ('ch09-notes-p-theorem-9-2',),
+    'ch09-s6-p-corollary-9-7': ('ch09-s4-p-corollary-9-3',),
+    'ch09-notes-p-corollary-9-7': ('ch09-notes-p-corollary-9-3',),
     'ch21-s1-p-theorem-5-8': ('ch21-s1-p-theorem-6-2',),
     'ch21-notes-p-theorem-5-8': ('ch21-notes-p-theorem-6-2',),
-    'ch21-s1-p-theorem-9-2': ('ch21-s1-p-theorem-10-2',),
-    'ch21-notes-p-theorem-9-2': ('ch21-notes-p-theorem-10-2',),
+    'ch21-s1-p-theorem-9-6': ('ch21-s1-p-theorem-10-2', 'ch21-s1-p-theorem-9-2'),
+    'ch21-notes-p-theorem-9-6': ('ch21-notes-p-theorem-10-2', 'ch21-notes-p-theorem-9-2'),
 }
 
 

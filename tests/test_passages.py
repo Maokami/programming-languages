@@ -114,10 +114,10 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             '<h1 id="ch21">Ch 21</h1>'
             '<h2 id="ch21-s1">Overview</h2>'
             '<p><strong>Theorem 5.8.</strong> Restated.</p>'
-            '<p><strong>Theorem 9.2.</strong> Restated.</p>'
+            '<p><strong>Theorem 9.6.</strong> Restated.</p>'
             '<h2 id="ch21-notes">Sources</h2>'
             '<p><strong>Theorem 5.8.</strong> Notes.</p>'
-            '<p><strong>Theorem 9.2.</strong> Notes.</p>'
+            '<p><strong>Theorem 9.6.</strong> Notes.</p>'
             '</section></main></body></html>'
         )
         self.assertIn(
@@ -125,7 +125,11 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             ch21,
         )
         self.assertIn(
-            '<span id="ch21-s1-p-theorem-10-2" data-current-passage="ch21-s1-p-theorem-9-2"></span>',
+            '<span id="ch21-s1-p-theorem-10-2" data-current-passage="ch21-s1-p-theorem-9-6"></span>',
+            ch21,
+        )
+        self.assertIn(
+            '<span id="ch21-s1-p-theorem-9-2" data-current-passage="ch21-s1-p-theorem-9-6"></span>',
             ch21,
         )
         self.assertIn(
@@ -133,8 +137,47 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             ch21,
         )
         self.assertIn(
-            '<span id="ch21-notes-p-theorem-10-2" data-current-passage="ch21-notes-p-theorem-9-2"></span>',
+            '<span id="ch21-notes-p-theorem-10-2" data-current-passage="ch21-notes-p-theorem-9-6"></span>',
             ch21,
+        )
+        self.assertIn(
+            '<span id="ch21-notes-p-theorem-9-2" data-current-passage="ch21-notes-p-theorem-9-6"></span>',
+            ch21,
+        )
+
+    def test_ch07_to_ch09_aliases_are_emitted(self):
+        ch07 = passages.address_passages(
+            '<html><body><main><section>'
+            '<h1 id="ch07">Ch 7</h1>'
+            '<h2 id="ch07-s3">Assoc</h2>'
+            '<p><strong>Theorem 7.8.</strong> Assoc.</p>'
+            '<h2 id="ch07-s5">Lub</h2>'
+            '<p><strong>Lemma 7.17.</strong> Chain.</p>'
+            '<p><strong>Theorem 7.19.</strong> Pointwise.</p>'
+            '</section></main></body></html>'
+        )
+        self.assertIn(
+            '<span id="ch07-s3-p-theorem-7-5" data-current-passage="ch07-s3-p-theorem-7-8"></span>',
+            ch07,
+        )
+        self.assertIn(
+            '<span id="ch07-s4-p-lemma-7-10" data-current-passage="ch07-s5-p-lemma-7-17"></span>',
+            ch07,
+        )
+        self.assertIn(
+            '<span id="ch07-s4-p-proposition-7-11" data-current-passage="ch07-s5-p-theorem-7-19"></span>',
+            ch07,
+        )
+        ch09 = passages.address_passages(
+            '<html><body><main><section>'
+            '<h1 id="ch09">Ch 9</h1>'
+            '<h2 id="ch09-s3">Main</h2>'
+            '<p><strong>Theorem 9.6.</strong> Correspondence.</p>'
+            '</section></main></body></html>'
+        )
+        self.assertIn(
+            '<span id="ch09-s1-p-theorem-9-2" data-current-passage="ch09-s3-p-theorem-9-6"></span>',
+            ch09,
         )
 
 

@@ -8,7 +8,7 @@ tag := "ch21"
 file := "chapter-21"
 %%%
 
-Run `y := x + 1; x := 0` from a state with $`x=4`. Four theorems of Part 1 speak about this run. Chapter 5 gives it a path of transitions that ends at skip. Session 9 gives it a meaning that is a state. Session 16 runs its compiled code to the end of the block. Session 20 deletes its second assignment and keeps the final value of $`y`. Quoted in one line, each says that two things agree. Each compares a different part of the result, and each needs premises that are easy to drop. This session writes the premises back and runs the program through all four theorems.
+Run `y := x + 1; x := 0` from a state with $`x=4`. Four theorems of Part 1 speak about this run. Chapter 5 gives it a path of transitions that ends at skip. Chapter 9 gives it a meaning that is a state. Session 16 runs its compiled code to the end of the block. Session 20 deletes its second assignment and keeps the final value of $`y`. Quoted in one line, each says that two things agree. Each compares a different part of the result, and each needs premises that are easy to drop. This session writes the premises back and runs the program through all four theorems.
 
 # Terminating executions and Hoare soundness
 %%%
@@ -19,7 +19,7 @@ tag := "ch21-s1"
 
 *Theorem 5.8 (Equivalence of terminating executions), restated.* For every command $`c` and states $`\sigma,\sigma'`, $`\sigma\vdash c\Downarrow\sigma'` if and only if $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`.
 
-*Theorem 9.2 (Correspondence), restated.* For every command $`c` and states $`\sigma,\sigma'\in\Sigma`, $`\sigma\vdash c\Downarrow\sigma'` if and only if $`f_c(\sigma)=\sigma'`.
+*Theorem 9.6 (Correspondence), restated.* For every command $`c` and states $`\sigma,\sigma'\in\Sigma`, $`\sigma\vdash c\Downarrow\sigma'` if and only if $`f_c(\sigma)=\sigma'`.
 
 [Hoare soundness (Theorem 11.3)](chapter-11/index.html#ch11-s3) begins with a different kind of evidence. For any assertions $`P,Q` and command $`c`, a derivation of $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}` implies $`\models\{P\}\,c\,\{Q\}`. Take any initial state satisfying $`P` and any terminating execution from it. Soundness guarantees that its final state satisfies $`Q`. A single execution can refute a triple by violating its postcondition. Even a successful execution supplies no derivation of a triple about all initial states.
 
@@ -27,9 +27,9 @@ tag := "ch21-s1"
 
 *Theorem 20.2 (Correctness of dead-assignment elimination), restated.* For every command $`c`, finite set of names $`L` and states $`\sigma,\sigma',\sigma''`: if $`\sigma\vdash c\Downarrow\sigma'` and $`\sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}`, then some state $`\sigma'''` satisfies $`\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma'''` and $`\sigma'|_L=\sigma'''|_L`.
 
-*Observations.* Theorem 5.8 equates final states: the state at the root of a derivation is the state beside skip at the end of a path. Theorem 9.2 equates the final state with the normal result of the meaning, that is, the outcome $`f_c(\sigma)` when it is a state. Theorem 16.2 preserves the final state and observes two more things: the run of the code reaches the position just after the block, and the stack there is the $`S` it started with. Theorem 20.2 preserves only the final values of the names in $`L`.
+*Observations.* Theorem 5.8 equates final states: the state at the root of a derivation is the state beside skip at the end of a path. Theorem 9.6 equates the final state with the normal result of the meaning, that is, the outcome $`f_c(\sigma)` when it is a state. Theorem 16.2 preserves the final state and observes two more things: the run of the code reaches the position just after the block, and the stack there is the $`S` it started with. Theorem 20.2 preserves only the final values of the names in $`L`.
 
-*Premises.* Theorems 5.8 and 9.2 are biconditionals. Either side can serve as the premise for the other. Two choices in Theorem 9.2 matter for that reading. The final $`\sigma'` is a state, never $`\bot`. The meaning $`f_W` of a loop is the least fixed point of its unfolding operator (Session 8, Definition 8.4 and Theorem 8.5); with another fixed point the direction from meanings to derivations fails ([Session 9, §9.4](chapter-09/index.html#ch09-s4)). Session 9, Corollary 9.3 adds that $`f_c(\sigma)=\bot` exactly when no state $`\sigma'` satisfies $`\sigma\vdash c\Downarrow\sigma'`. Theorem 16.2 needs a terminating source execution and the code at $`\mathit{pc}`. [Session 16, Corollary 16.3](chapter-16/index.html#ch16-s4) takes $`C=\mathrm{ccom}(c)\mathbin{+\!\!+}[\mathsf{halt}]`, $`\mathit{pc}=0` and $`S=[\,]`: the whole program terminates with final state $`\sigma'` (B.9). Theorem 20.2 needs a terminating run of the original command and agreement of the two initial states on the live set. Its external check assumes one axiom about finite sets ([Session 20, §20.2](chapter-20/index.html#ch20-s2)), which the paper proof does not need.
+*Premises.* Theorems 5.8 and 9.6 are biconditionals. Either side can serve as the premise for the other. Two choices in Theorem 9.6 matter for that reading. The final $`\sigma'` is a state, never $`\bot`. The meaning $`f_W` of a loop is the least fixed point of its unfolding operator (Chapter 8, Definition 8.9 and Theorem 8.13); with another fixed point the direction from meanings to derivations fails ([Chapter 9, §9.6](chapter-09/index.html#ch09-s6)). Chapter 9, Corollary 9.7 adds that $`f_c(\sigma)=\bot` exactly when no state $`\sigma'` satisfies $`\sigma\vdash c\Downarrow\sigma'`. Theorem 16.2 needs a terminating source execution and the code at $`\mathit{pc}`. [Session 16, Corollary 16.3](chapter-16/index.html#ch16-s4) takes $`C=\mathrm{ccom}(c)\mathbin{+\!\!+}[\mathsf{halt}]`, $`\mathit{pc}=0` and $`S=[\,]`: the whole program terminates with final state $`\sigma'` (B.9). Theorem 20.2 needs a terminating run of the original command and agreement of the two initial states on the live set. Its external check assumes one axiom about finite sets ([Session 20, §20.2](chapter-20/index.html#ch20-s2)), which the paper proof does not need.
 
 The table adds [Session 18, Theorem 18.4](chapter-18/index.html#ch18-s3): if $`\sigma\in\gamma(A)` and $`\sigma\vdash c\Downarrow\sigma'`, then $`\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'`. Theorems 16.2, 18.4 and 20.2 share the premise $`\sigma\vdash c\Downarrow\sigma'`.
 
@@ -45,10 +45,10 @@ The table adds [Session 18, Theorem 18.4](chapter-18/index.html#ch18-s3): if $`\
   * The final state, at the root of a derivation and beside skip at the end of a path.
   * The length of the path or the height of the derivation. Intermediate configurations. An infinite path when no derivation exists.
 *
-  * Theorem 9.2
+  * Theorem 9.6
   * For each input and final state, either a terminating derivation or the corresponding denotational equality. Loop meanings use the least fixed point.
   * The outcome $`f_c(\sigma)` when it is a state.
-  * Intermediate states and numbers of steps. By Corollary 9.3, $`f_c(\sigma)=\bot` says only that no terminating execution exists.
+  * Intermediate states and numbers of steps. By Corollary 9.7, $`f_c(\sigma)=\bot` says only that no terminating execution exists.
 *
   * [Theorem 11.3](chapter-11/index.html#ch11-s3)
   * A Hoare derivation of $`\{P\}\,c\,\{Q\}`.
@@ -80,7 +80,7 @@ Let $`x,y` be distinct names, let $`c=(y:=x+1;\ x:=0)`, and let $`\sigma` be a s
 
 *Theorem 5.8.* $`D` gives the left side. The rules of A.6 (the lifted assignment, discarding skip, the assignment) give the right side, $`\langle c,\sigma\rangle\to\langle\mathsf{skip};x:=0,\ \sigma_1\rangle\to\langle x:=0,\ \sigma_1\rangle\to\langle\mathsf{skip},\sigma'\rangle`. The path has three edges, and $`D` has height one. The theorem compares only the final state $`\sigma'`.
 
-*Theorem 9.2.* Definitions 7.3 and 7.4 give $`f_c(\sigma)=f_{x:=0}^\dagger(f_{y:=x+1}(\sigma))=f_{x:=0}^\dagger(\sigma_1)=f_{x:=0}(\sigma_1)=\sigma'`. The operational semantics gives a derivation or a path for this run. The denotational semantics gives a function on initial states. At $`\sigma` that function returns the very state $`\sigma'` reached by the run.
+*Theorem 9.6.* Definitions 7.5 and 7.6 give $`f_c(\sigma)=f_{x:=0}^\dagger(f_{y:=x+1}(\sigma))=f_{x:=0}^\dagger(\sigma_1)=f_{x:=0}(\sigma_1)=\sigma'`. The operational semantics gives a derivation or a path for this run. The denotational semantics gives a function on initial states. At $`\sigma` that function returns the very state $`\sigma'` reached by the run.
 
 In the axiomatic semantics we can use the rules of Hoare logic to prove a guarantee for the same command, $`\{x=4\}\ c\ \{y=5\}`. The first assignment establishes $`y=5` from $`x=4`. The second changes only $`x`, so $`y=5` still holds. The sequence rule joins these two facts. By [Hoare soundness](chapter-11/index.html#ch11-s3), the conclusion covers every terminating run from a state with $`x=4`, whatever the initial value of $`y`. The triple leaves the final value of $`x` unspecified.
 
@@ -96,14 +96,14 @@ In the axiomatic semantics we can use the rules of Hoare logic to prove a guaran
 6. What it leaves out: $`\sigma'(x)=0` and $`\sigma'''(x)=\sigma''(x)=4`, so the final states differ at $`x`. With $`\sigma''=\sigma` they still differ at $`x`, since then $`\sigma'''=\sigma_1\neq\sigma'`. The theorem cannot conclude $`\sigma'''=\sigma'`.
 7. The row: the premises are $`\sigma\vdash c\Downarrow\sigma'` and $`\sigma(x)=\sigma''(x)`. The observation is the final value of $`y`. Not said: the final value of $`x`.
 
-One run, four observations. Theorems 5.8 and 9.2 observe the final state $`\sigma'`. Theorem 16.2 observes $`\sigma'` with the end position and the unchanged stack. Theorem 20.2 observes only $`\sigma'(y)`. Theorem 18.4 observes the whole final state, as Definition 6.2 does. With $`A=\{x\mapsto4\}` we have $`\sigma\in\gamma(A)` and $`\mathrm{cp}(A,c)=(y:=5;\ x:=0)`, and the theorem gives $`\sigma\vdash(y:=5;\ x:=0)\Downarrow\sigma'`.
+One run, four observations. Theorems 5.8 and 9.6 observe the final state $`\sigma'`. Theorem 16.2 observes $`\sigma'` with the end position and the unchanged stack. Theorem 20.2 observes only $`\sigma'(y)`. Theorem 18.4 observes the whole final state, as Definition 6.2 does. With $`A=\{x\mapsto4\}` we have $`\sigma\in\gamma(A)` and $`\mathrm{cp}(A,c)=(y:=5;\ x:=0)`, and the theorem gives $`\sigma\vdash(y:=5;\ x:=0)\Downarrow\sigma'`.
 
 # What the theorems do not say
 %%%
 tag := "ch21-s3"
 %%%
 
-*Nonterminating source programs.* Let $`W=\mathsf{while\ true\ do\ skip}`. It has no terminating execution ([Session 2, §2.4](chapter-02/index.html#ch02-s4)). Theorems 16.2, 18.4 and 20.2 start from a derivation $`\sigma\vdash c\Downarrow\sigma'`, so for $`W` they say nothing about $`\mathrm{ccom}(W)`, $`\mathrm{cp}(A,W)` or $`\mathrm{elim}(W,L)`. The code $`\mathrm{ccom}(W)=[\mathsf{branch}(-1)]` does run forever ([Session 16, §16.4](chapter-16/index.html#ch16-s4)), but that is a computation for one program, not a consequence of Theorem 16.2. Theorems 5.8 and 9.2 are equivalences, so they do say something: no path from $`\langle W,\sigma\rangle` reaches skip, and $`f_W(\sigma)=\bot` by Corollary 9.3. Neither builds the infinite path of [Chapter 4, Example 4.16](chapter-04/index.html#ch04-s3) by itself (Further problem).
+*Nonterminating source programs.* Let $`W=\mathsf{while\ true\ do\ skip}`. It has no terminating execution ([Session 2, §2.4](chapter-02/index.html#ch02-s4)). Theorems 16.2, 18.4 and 20.2 start from a derivation $`\sigma\vdash c\Downarrow\sigma'`, so for $`W` they say nothing about $`\mathrm{ccom}(W)`, $`\mathrm{cp}(A,W)` or $`\mathrm{elim}(W,L)`. The code $`\mathrm{ccom}(W)=[\mathsf{branch}(-1)]` does run forever ([Session 16, §16.4](chapter-16/index.html#ch16-s4)), but that is a computation for one program, not a consequence of Theorem 16.2. Theorems 5.8 and 9.6 are equivalences, so they do say something: no path from $`\langle W,\sigma\rangle` reaches skip, and $`f_W(\sigma)=\bot` by Corollary 9.7. Neither builds the infinite path of [Chapter 4, Example 4.16](chapter-04/index.html#ch04-s3) by itself (Further problem).
 
 *Failing source programs.* A run fails when it reaches a configuration other than skip with no transition. By Chapter 4, Lemma 4.12, IMP has no failing run, so for the language of Part 1 the question does not arise. Add an operation that can fail, such as division by zero. A failing run has no derivation, and Theorems 16.2, 18.4 and 20.2 again say nothing about it. The target may then behave differently. Deleting a dead assignment whose expression fails turns a failing run into a terminating one ([Session 20, Solution 20.4](chapter-20/index.html#ch20-s6)). The compiled code of a failing program may go wrong or end with any state (Session 16, §16.4).
 
@@ -139,7 +139,7 @@ number := false
 
 *Definitions · 10 minutes.* Write the four restated theorems in a column. Underline each premise and circle the observation in each conclusion.
 
-*Joint proof · 30 minutes.* The presenter fills the row of Theorem 20.2 for $`c` in seven steps. Three participants compute the runs of §21.2 for Theorems 6.2, 10.2 and 16.2 and fill those rows.
+*Joint proof · 30 minutes.* The presenter fills the row of Theorem 20.2 for $`c` in seven steps. Three participants compute the runs of §21.2 for Theorems 5.8, 9.6 and 16.2 and fill those rows.
 
 *Proof review · 20 minutes.* Do Exercise 21.2. Then take $`\mathsf{while\ true\ do\ skip}` and say, row by row, what each theorem of the table gives.
 
@@ -157,9 +157,9 @@ number := false
 
 *Further problem.* Every configuration $`p` with $`\langle c,\sigma\rangle\to^*p` has a successor. Otherwise Lemma 4.12 gives $`p=\langle\mathsf{skip},\sigma'\rangle` for some $`\sigma'`, and the direction from paths to derivations of Theorem 5.8 gives $`\sigma\vdash c\Downarrow\sigma'`, which was excluded. Put $`f(0)=\langle c,\sigma\rangle` and let $`f(i+1)` be a successor of $`f(i)`. By induction on $`i`, each $`f(i)` is reached from $`\langle c,\sigma\rangle` by a finite path, so the successor exists.
 
-*Further reading.* Nipkow and Klein prove the converse of their compiler theorem as Lemma 8.18 (p. 110) and combine both directions in Theorem 8.19 (p. 111). For their dead-code elimination they prove the converse as Lemma 10.20 (p. 170), and Corollary 10.21 (p. 171) observes every name and obtains equivalence in the sense of Session 7. The compiler chapter of Xavier Leroy’s _Compiler Verification_ course proves that the code of a diverging program diverges. It uses a small-step semantics with continuations and a measure on source configurations that decreases at every source step matched by no machine transition (Session 16, Further Reading). [Concrete Semantics, §8.4](https://concrete-semantics.org/concrete-semantics.pdf#page=120) · [Concrete Semantics, §10.3](https://concrete-semantics.org/concrete-semantics.pdf#page=180) · [Leroy’s course, compiler chapter](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean)
+*Further reading.* Nipkow and Klein prove the converse of their compiler theorem as Lemma 8.18 (p. 110) and combine both directions in Theorem 8.19 (p. 111). For their dead-code elimination they prove the converse as Lemma 10.20 (p. 170), and Corollary 10.21 (p. 171) observes every name and obtains equivalence in the sense of Chapter 6. The compiler chapter of Xavier Leroy’s _Compiler Verification_ course proves that the code of a diverging program diverges. It uses a small-step semantics with continuations and a measure on source configurations that decreases at every source step matched by no machine transition (Session 16, Further Reading). [Concrete Semantics, §8.4](https://concrete-semantics.org/concrete-semantics.pdf#page=120) · [Concrete Semantics, §10.3](https://concrete-semantics.org/concrete-semantics.pdf#page=180) · [Leroy’s course, compiler chapter](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean)
 
-*Further reading · Special lecture S4.* The organizer’s special lecture [S4 (failure and composition)](static/slides/s4/index.html) adds a failing outcome to the state transformers of Session 7 and proves the laws of sequencing for it. These are the failing runs set aside in §21.3.
+*Further reading · Special lecture S4.* The organizer’s special lecture [S4 (failure and composition)](static/slides/s4/index.html) adds a failing outcome to the state transformers of Chapter 7 and proves the laws of sequencing for it. These are the failing runs set aside in §21.3.
 
 # Sources and Formalization
 %%%
@@ -170,6 +170,6 @@ number := false
 No new source. Each theorem keeps the source given in its session. Further Reading cites the converse directions proved by Nipkow and Klein, _Concrete Semantics_, Lemma 8.18 (p. 110) and Lemma 10.20 (p. 170). [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf#page=120)
 
 * *Theorem 5.8.* Restated from Chapter 5; see [its notes](chapter-05/index.html#ch05-notes).
-* *Theorem 9.2.* Restated from Session 9; see [its notes](chapter-09/index.html#ch09-notes).
+* *Theorem 9.6.* Restated from Chapter 9; see [its notes](chapter-09/index.html#ch09-notes).
 * *Theorem 16.2.* Restated from Session 16; see [its notes](chapter-16/index.html#ch16-notes).
 * *Theorem 20.2.* Restated from Session 20; see [its notes](chapter-20/index.html#ch20-notes).

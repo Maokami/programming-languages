@@ -212,7 +212,7 @@ The same theorem shape returns throughout the book: _two independent description
   * 35–36
 :::
 
-*P.4 How to read this book.* Each chapter is designed for a one-hour seminar, with a proof or calculation to work through together. It is also written to be read alone: [Chapters 1–6](chapter-01/index.html) already follow the v2.0 chapter format—each opens with a position box and a Lean 4 verification summary badge, places collapsible Lean 4 formalization cards directly beneath checked results, and ends with exercises and a section called _Sources and Formalization_.
+*P.4 How to read this book.* Each chapter is designed for a one-hour seminar, with a proof or calculation to work through together. It is also written to be read alone: [Chapters 1–9](chapter-01/index.html) already follow the v2.0 chapter format—each opens with a position box and a Lean 4 verification summary badge, places collapsible Lean 4 formalization cards directly beneath checked results, and ends with exercises and a section called _Sources and Formalization_.
 
 *Table P.5 (Reading paths, v2.0 numbering).*
 
@@ -241,7 +241,7 @@ The same theorem shape returns throughout the book: _two independent description
 
 Three reference cards collect the rules: the [IMP card](imp-card/index.html) for Part 1, the [stack machine card](machine-card/index.html) for Appendix A, and the [lambda calculus card](lambda-card/index.html) for Parts 2–3. The [glossary](glossary/index.html) gives the Korean equivalent of each technical term. The _Sources and Formalization_ notes tell you, result by result, whether a proof is checked in Lean or given on paper only.
 
-*P.5 From the 38-chapter edition to v2.0.* Version 2.0 reorganizes the book into 37 chapters and a seven-chapter Appendix A, starting Part 2 at Chapter 14 instead of Chapter 22. The migration is being carried out in stages: this preface, the Part 1 Introduction, and [Chapters 1–6](chapter-01/index.html) already reflect v2.0, while Chapters 7–12 match v2.0 chapter numbers and the expression-fold chapter sits at [Chapter 13](chapter-13/index.html) ahead of the expression compiler until it moves to Chapter 32. Chapters 14–38 in the table of contents below keep their v1.2 URLs until later stages. Table P.6 maps v2.0 chapters to the current 38-chapter layout.
+*P.5 From the 38-chapter edition to v2.0.* Version 2.0 reorganizes the book into 37 chapters and a seven-chapter Appendix A, starting Part 2 at Chapter 14 instead of Chapter 22. The migration is being carried out in stages: this preface, the Part 1 Introduction, and [Chapters 1–9](chapter-01/index.html) already reflect v2.0, while Chapters 10–12 match v2.0 chapter numbers and the expression-fold chapter sits at [Chapter 13](chapter-13/index.html) ahead of the expression compiler until it moves to Chapter 32. Chapters 14–38 in the table of contents below keep their v1.2 URLs until later stages. Table P.6 maps v2.0 chapters to the current 38-chapter layout.
 
 *Table P.6 (v2.0 chapter mapping).*
 
@@ -265,7 +265,7 @@ Three reference cards collect the rules: the [IMP card](imp-card/index.html) for
 *
   * 7–9
   * 7–9 (old 8–10)
-  * denotational semantics
+  * revised for v2.0 with Lean 4 cards; partial-order laws, stage count, continuity, equivalence transfer and three-semantics agreement verified in Lean
 *
   * 10–12
   * 10–12 (old 11–13)
@@ -445,7 +445,7 @@ Chapter 13 puts the answers side by side and shows how they support the compiler
   * ○
 :::
 
-*I.3 What Chapters 1–2 build.* [Chapters 1–6](chapter-01/index.html) all follow the v2.0 standard: a single unified numbering counter per chapter, a position box and Lean 4 verification badge at the top, and collapsible Lean 4 formalization cards beneath every machine-checked result. This section reads Chapters 1–2 against the Part 1 map.
+*I.3 What Chapters 1–2 build.* [Chapters 1–9](chapter-01/index.html) all follow the v2.0 standard: a single unified numbering counter per chapter, a position box and Lean 4 verification badge at the top, and collapsible Lean 4 formalization cards beneath every machine-checked result. This section reads Chapters 1–2 against the Part 1 map.
 
 In *Chapter 1*, expressions are finite trees given by an inductive definition (Definition 1.1), and structural induction proves claims about all of them. A state is a total function $`\sigma:\mathrm{Name}\to\mathbb Z` with update $`\sigma[x\mapsto n]` (Definition 1.2). The chapter then gives two descriptions of an expression’s value: the function $`\mathrm{eval}` (Definition 1.3, §1.2) and the evaluation rules for the judgment $`\sigma\vdash e\Downarrow n` (Definition 1.5, §1.3), compared side by side in Table 1.1. Section 1.4 proves that the rules derive exactly the value $`\mathrm{eval}` computes (Theorem 1.7, Corollary 1.8), and §1.5 shows that the value depends only on the free variables (Definition 1.9, Lemma 1.10, Corollary 1.11). Against the map, $`\mathrm{eval}` is already a small denotational semantics: putting $`[\![e]\!](\sigma)=\mathrm{eval}(e,\sigma)` yields the compositional equation
 

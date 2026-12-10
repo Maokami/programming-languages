@@ -1,4 +1,6 @@
 import PLBook.IMP.Denotation
+import PLBook.IMP.Equivalence
+import PLBook.IMP.Paths
 
 namespace PLBook.IMP
 
@@ -43,11 +45,12 @@ private theorem denotesExecution (c : com) (s t : store) (h : denote c s = some 
           (by simpa [approx, unfoldLoop, guard] using hn)
         exact .cexec_while_loop guard (hc _ _ hm) (ih _ _ ht)
 
-/-- Theorem 9.2, for the independently defined denotation, including nested loops. -/
+/-- Theorem 9.6, for the independently defined denotation, including nested loops. -/
 theorem executionIffDenotation (c : com) (s t : store) :
     cexec s c t ↔ denote c s = some t :=
   ⟨executionDenotes, denotesExecution c s t⟩
 
+/-- Graph equality and divergence characterization (Corollary 9.7). -/
 theorem graphAndDivergence (c : com) :
     (fun p : store × store ↦ denote c p.1 = some p.2) =
         (fun p ↦ cexec p.1 c p.2) ∧
@@ -58,5 +61,31 @@ theorem graphAndDivergence (c : com) :
   · intro s
     simp only [executionIffDenotation]
     cases denote c s <;> simp
+
+/-- Program equivalence coincides with equality of denotations (Corollary 9.8). -/
+theorem equivalentIffDenoteEq (c d : com) :
+    Equivalent c d ↔ denote c = denote d := by
+  constructor
+  · intro eq
+    funext s
+    cases hc : denote c s with
+    | none =>
+      cases hd : denote d s with
+      | none => rfl
+      | some t =>
+        have hrun : cexec s c t := (eq s t).mpr ((executionIffDenotation d s t).mpr hd)
+        have hsome := (executionIffDenotation c s t).mp hrun
+        simp [hc] at hsome
+    | some t =>
+      have hrun : cexec s d t := (eq s t).mp ((executionIffDenotation c s t).mpr hc)
+      exact ((executionIffDenotation d s t).mp hrun).symm
+  · intro heq s t
+    rw [executionIffDenotation, executionIffDenotation, heq]
+
+/-- Denotational, big-step, and small-step semantics agree on terminating runs (Corollary 9.10). -/
+theorem threeSemanticsAgreement (c : com) (s t : store) :
+    (denote c s = some t ↔ cexec s c t) ∧
+    (cexec s c t ↔ star red (c, s) (.SKIP, t)) :=
+  ⟨(executionIffDenotation c s t).symm, terminatingEquivalence⟩
 
 end PLBook.IMP
