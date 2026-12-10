@@ -3,126 +3,324 @@ import PLBook.IMP.Determinacy
 
 open Verso.Genre Manual
 
-#doc (Manual) "Inversion and Determinacy" =>
+#doc (Manual) "Inversion, Determinacy, and the Map of Semantics" =>
 %%%
 tag := "ch03"
 file := "chapter-03"
 %%%
 
-Can two trees for the same command and input give different final states? For expressions, [Session 1, Theorem 1.1](chapter-01/index.html#ch01-s5) tied every derivation to the value of the function $`\mathrm{eval}`. Corollary 1.2 then gave exactly one result for each expression and state. For commands we have rules for building execution trees, and some inputs have no final state at all. We must look at the rules themselves to see whether they force two trees to agree.
+> *Map position.* Part 1 · operational semantics · big-step branch. This is the last big-step chapter before the small-step chapters ([small-step semantics](chapter-05/index.html#ch05-s1) and [big-step versus small-step](chapter-06/index.html#ch06-s1), Chapters 4–5 in v2.0).
+>
+> *Limit of Chapter 2.* $`\Downarrow` is a relation defined by six inference rules. Nothing so far guarantees that a command and an initial state have at most one final state.
+>
+> *Link to what follows.* We prove determinacy but not totality. Divergence, the reason totality fails, is invisible to big-step judgments, so the small-step chapter follows a run one transition at a time.
 
-Run `x := 1; x := 2` twice, resetting every variable to its starting value between runs. Could one run finish with 2 at `x` and the other with 1? The assignments suggest a single answer. Would we expect that of every command we could add to IMP?
-
-Imagine extending IMP with `choose c or d`. One rule lets a tree for `c` supply the result, and another lets a tree for `d` supply it. Both branches start in the same state. If they finish in different states, each of those states is an answer allowed by the rules for the very same command. Exercise 3.2 asks you to find branches that make this happen.
-
-For IMP itself we want to establish *determinacy*: whenever two executions of the same command start in the same state and both finish, they agree on every final value. We can test this claim on a sequence by placing its two trees side by side. Each tree has a place in the middle where its first command hands a state to its second. How do we know the two handoffs agree?
-
-This session proves determinacy by comparing two trees. We read the second tree backwards to recover its premises, then use the height of the first tree to justify induction even when the command is a loop. Keeping the final state of the second tree free to vary lets us compare the intermediate states first and the final states next. We conclude by asking what uniqueness tells us about a command that might run forever.
-
-# Inversion and induction on derivations
+# Bridge: what Chapters 1–2 built, and the map of semantics
 %%%
-tag := "ch03-s1"
+tag := "ch03-bridge"
 %%%
 
-Consider two derivations for `x := 1; x := 2` starting in the same state $`\sigma`. In $`D` name the intermediate state $`\sigma_1` and the final state $`\sigma'`. In the second derivation $`E` use $`\sigma_2` and $`\sigma''`. Each leaf below is an instance of the assignment rule.
+*Motivation.* Chapter 1 gave arithmetic expressions two descriptions. The function $`\mathrm{eval}(e,\sigma)` computes an integer by structural recursion on $`e`. The judgment $`\sigma\vdash e\Downarrow n` is defined by inference rules. [Chapter 1, Theorem 1.1](chapter-01/index.html#ch01-s5) tied every derivation to the function, and Corollary 1.2 concluded that each expression has exactly one value in each state. Uniqueness came almost for free: a function returns one value for each input.
+
+Chapter 2 built commands on top of expressions and defined $`\sigma\vdash c\Downarrow\sigma'` by six inference rules. No function stands behind this judgment. It is a _relation_: the least set of triples closed under the rules. A relation may link one input to several outputs, or to none. [Chapter 2, §2.4](chapter-02/index.html#ch02-s4) already showed that $`\Omega=\mathsf{while\ true\ do\ skip}` links every state to nothing. This chapter asks the opposite question: can a command link one state to _two different_ final states? Proving that it cannot is the same as proving that $`\Downarrow`, for each fixed command, is the graph of a partial function.
+
+*Table 3.A (Function versus relation).*
+
+:::table +header
+*
+  * Aspect
+  * Chapter 1: $`\mathrm{eval}(e,\sigma)`
+  * Chapter 2: $`\sigma\vdash c\Downarrow\sigma'`
+*
+  * Defined by
+  * structural recursion on $`e`
+  * six inference rules (an inductively defined relation)
+*
+  * At most one result?
+  * automatic: it is a function
+  * must be proved (Theorem 3.9)
+*
+  * At least one result?
+  * yes: $`\mathrm{eval}` is total
+  * no: $`\Omega` has none (Example 3.12)
+*
+  * Main proof tool
+  * structural induction on $`e`
+  * induction on derivations (Lemma 3.7)
+:::
+
+*The map.* The semantics of programming languages has three branches. _Operational semantics_ describes how a program runs; it comes in a big-step form, which relates a whole run to its result, and a small-step form, which relates successive configurations. _Denotational semantics_ assigns each program a mathematical object, built compositionally from the objects of its parts. _Axiomatic semantics_ describes a program by the assertions about states that it guarantees. Part 1 studies all three for the single language IMP, so that they can be compared on the same programs. Part 2 then turns to functions, types, control and effects; Part 3 to logical relations, domains and PCF.
+
+*Table 3.B (Map of Part 1, v2.0 chapter numbers).*
+
+:::table +header
+*
+  * Branch
+  * Central object
+  * Question it answers
+  * Chapters
+*
+  * Operational, big-step
+  * $`\sigma\vdash c\Downarrow\sigma'`
+  * Which final state does a complete run reach?
+  * 1–3
+*
+  * Operational, small-step
+  * $`\langle c,\sigma\rangle\to\langle c',\sigma'\rangle`
+  * What happens at each step, including infinite runs?
+  * 4–5
+*
+  * Program equivalence
+  * $`c\equiv c'`
+  * When do two commands behave alike?
+  * 6
+*
+  * Denotational
+  * state transformer $`\Sigma\to\Sigma_\bot`
+  * Which mathematical function does $`c` denote?
+  * 7–9
+*
+  * Axiomatic
+  * $`\{P\}\,c\,\{Q\}`
+  * Which properties of states does $`c` guarantee?
+  * 10–12
+*
+  * Wrap-up, Appendix A
+  * compiler, static analyses
+  * How are the semantics used?
+  * 13
+:::
+
+We now restate the syntax and rules of Chapter 2 ([A.4](imp-card/index.html#imp-a4)–[A.5](imp-card/index.html#imp-a5)) with numbers, so that every proof below can cite them.
+
+*Definition 3.1 (Syntax of IMP).* Let $`x` range over variable names and $`n` over integers. Arithmetic expressions, Boolean expressions and commands are the finite trees generated by
+
+$$`e ::= n \mid x \mid (e_1+e_2) \mid (e_1-e_2)`
+
+$$`b ::= \mathsf{true}\mid\mathsf{false}\mid(e_1=e_2)\mid(e_1\le e_2)\mid\neg b\mid(b_1\land b_2)`
+
+$$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\mid\mathsf{while}\ b\ \mathsf{do}\ c.`
+
+A state $`\sigma` is a total function from names to integers ([A.2](imp-card/index.html#imp-a2)); $`\mathrm{eval}(e,\sigma)` and $`B(b,\sigma)` are the evaluation functions of Chapters 1–2.
+
+*Definition 3.2 (Execution judgment).* The judgment $`\sigma\vdash c\Downarrow\sigma'` holds exactly when it has a finite derivation built from the six rules below. Write $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1`, and in rule (If) let $`k=c_1` if $`B(b,\sigma)=\mathsf{true}` and $`k=c_2` otherwise.
+
+$$`\frac{}{\sigma\vdash\mathsf{skip}\Downarrow\sigma}\ \mathsf{(Skip)}\qquad\frac{}{\sigma\vdash x:=e\Downarrow\sigma[x\mapsto\mathrm{eval}(e,\sigma)]}\ \mathsf{(Asgn)}`
+
+$$`\frac{\sigma\vdash c_1\Downarrow\sigma_1\quad\sigma_1\vdash c_2\Downarrow\sigma'}{\sigma\vdash(c_1;c_2)\Downarrow\sigma'}\ \mathsf{(Seq)}\qquad\frac{\sigma\vdash k\Downarrow\sigma'}{\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\Downarrow\sigma'}\ \mathsf{(If)}`
+
+$$`\frac{B(b,\sigma)=\mathsf{false}}{\sigma\vdash W\Downarrow\sigma}\ \mathsf{(WhileF)}\qquad\frac{B(b,\sigma)=\mathsf{true}\quad\sigma\vdash c_1\Downarrow\sigma_1\quad\sigma_1\vdash W\Downarrow\sigma'}{\sigma\vdash W\Downarrow\sigma'}\ \mathsf{(WhileT)}`
+
+The equations $`B(b,\sigma)=\ldots` are side conditions, not execution premises. Only the execution judgments above a bar require subderivations.
+
+*Definition 3.3 (Deterministic, total, partial function).* Let $`R\subseteq X\times Y` be a relation.
+
+1. $`R` is _deterministic_ if $`(x,y)\in R` and $`(x,y')\in R` imply $`y=y'`.
+2. $`R` is _total_ if every $`x\in X` has some $`y` with $`(x,y)\in R`.
+3. A _partial function_ from $`X` to $`Y` assigns at most one output to each input; its _graph_ is the set of its input–output pairs. A relation is deterministic exactly when it is the graph of a partial function.
+
+A command $`c` is _deterministic_ when the relation $`\{(\sigma,\sigma')\mid\sigma\vdash c\Downarrow\sigma'\}` is deterministic.
+
+# Inversion: reading a tree backwards
+%%%
+tag := "ch03-inversion"
+%%%
+
+*Example 3.4 (Two trees for one command).* Run `x := 1; x := 2` twice from the same state $`\sigma`, naming the intermediate states independently. In $`D` call them $`\sigma_1` and $`\sigma'`; in $`E` call them $`\sigma_2` and $`\sigma''`.
 
 $$`D:\quad\frac{\dfrac{}{\sigma\vdash x:=1\Downarrow\sigma_1}\qquad\dfrac{}{\sigma_1\vdash x:=2\Downarrow\sigma'}}{\sigma\vdash(x:=1\,;\,x:=2)\Downarrow\sigma'}`
 
 $$`E:\quad\frac{\dfrac{}{\sigma\vdash x:=1\Downarrow\sigma_2}\qquad\dfrac{}{\sigma_2\vdash x:=2\Downarrow\sigma''}}{\sigma\vdash(x:=1\,;\,x:=2)\Downarrow\sigma''}`
 
-Cover the top of the second tree for `x := 1; x := 2` and look only at its conclusion. Which rule could have put the semicolon there as the outermost operation? The skip, assignment, and conditional rules each conclude with a command of their own form. Both loop rules conclude with a while command. Only the sequence rule fits the semicolon. Even with the top covered, we can say it contains a tree for `x := 1` and a tree for `x := 2`, joined at some state. Now uncover just the conclusion of its left subtree. Only assignment fits that shape, so its output must be $`\sigma[x\mapsto1]`. In Session 1 we used inversion to recover how the parts of an expression evaluated. Here it recovers the state passed from one command to the next.
+Cover the top of $`E` and look only at its conclusion. Which rule could have placed a semicolon outermost? (Skip), (Asgn) and (If) conclude with commands of their own shapes, and both loop rules conclude with a while command. Only (Seq) fits. So even unseen, $`E` contains a tree for `x := 1` and a tree for `x := 2`, joined at some state. Uncover the conclusion of the left subtree: only (Asgn) fits, so its output is $`\sigma[x\mapsto1]`. Hence $`\sigma_1=\sigma_2=\sigma[x\mapsto1]`, and the right leaves give $`\sigma'=\sigma_1[x\mapsto2]=\sigma_2[x\mapsto2]=\sigma''`.
 
-Inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)) works in the opposite direction to rule application. If $`\sigma\vdash c_1;c_2\Downarrow\sigma'` is derivable, its last rule must be the sequence rule, so there is a state $`\sigma_1` with derivations of $`\sigma\vdash c_1\Downarrow\sigma_1` and $`\sigma_1\vdash c_2\Downarrow\sigma'`. As [Session 2, Proposition 2.2](chapter-02/index.html#ch02-s3) shows, each inversion recovers an intermediate state from one particular derivation. For a conditional, [the guard selects the branch whose execution inversion recovers](chapter-02/index.html#ch02-s2).
+This backward reading is *inversion* ([Chapter 1, §1.3](chapter-01/index.html#ch01-s4)). Applying a rule moves from premises to a conclusion; inversion moves from a derivable conclusion to the premises that must have produced it. In Chapter 1 it recovered how the parts of an expression were evaluated; here it recovers the state passed from one command to the next.
 
-Both left leaves give $`\sigma_1=\sigma_2=\sigma[x\mapsto1]`. The right leaves update that same state at $`x`, so $`\sigma'=\sigma_1[x\mapsto2]=\sigma_2[x\mapsto2]=\sigma''`.
+*Lemma 3.5 (Inversion for execution).* Let $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1`.
 
-If the first command were a loop that executes its body, its derivation would have premises of its own. What lets us compare its two executions? Look at the heights of the trees, as defined in [Session 2, §2.4](chapter-02/index.html#ch02-s4). Each assignment leaf above has height zero, and each sequence root has height one. In any sequence derivation, the two premise trees are shorter than the whole tree.
+1. If $`\sigma\vdash\mathsf{skip}\Downarrow\sigma'`, then $`\sigma'=\sigma`.
+2. If $`\sigma\vdash(c_1;c_2)\Downarrow\sigma'`, then there is $`\sigma_1` with $`\sigma\vdash c_1\Downarrow\sigma_1` and $`\sigma_1\vdash c_2\Downarrow\sigma'` ([Chapter 2, Proposition 2.2](chapter-02/index.html#ch02-s3)).
+3. If $`\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\Downarrow\sigma'`, then $`\sigma\vdash k\Downarrow\sigma'` for the branch $`k` selected by $`B(b,\sigma)`.
+4. If $`\sigma\vdash W\Downarrow\sigma'`, then either $`B(b,\sigma)=\mathsf{false}` and $`\sigma'=\sigma`, or $`B(b,\sigma)=\mathsf{true}` and there is $`\sigma_1` with $`\sigma\vdash c_1\Downarrow\sigma_1` and $`\sigma_1\vdash W\Downarrow\sigma'`.
 
-Induction on derivations from [Session 1, §1.4](chapter-01/index.html#ch01-s5) applies to execution trees. To prove $`\forall D,\ P(D)`, assume $`P` for the immediate execution subderivations of $`D`. In the loop iteration case below, one premise executes the same loop as the conclusion, yet its tree has smaller height. Induction on syntax alone would give a hypothesis for the body and none for that execution of the loop.
+*Proof.* A derivation ends with some rule of Definition 3.2 whose conclusion matches the judgment. For skip, sequence and conditional, exactly one rule has a conclusion of that shape, and its premises are the ones listed. For a loop two rules match, (WhileF) and (WhileT); their side conditions name the two values of $`B(b,\sigma)`, and since $`B` is a function exactly one of them holds. $`\square`
 
-There is one induction case for each of the six rules. Skip, assignment, and loop exit have no execution premises and give no induction hypotheses. The conditional rule gives one hypothesis for the selected branch. Sequence and loop iteration each give two.
+*Lemma 3.6 (Assignment result).* For all $`\sigma,x,e,\sigma'`, if $`\sigma\vdash x:=e\Downarrow\sigma'` then $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`.
 
-For the sequence rule, let $`D` be the derivation formed from the two premises shown below. The first row above the bar identifies the premise trees. The second row gives the induction hypotheses $`P(D_1)` and $`P(D_2)`. Using them, prove $`P(D)`, the goal below the bar.
+*Proof.* (Asgn) is the only rule of Definition 3.2 whose conclusion is an assignment. A derivation of $`\sigma\vdash x:=e\Downarrow\sigma'` therefore consists of that rule alone, and its conclusion forces $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. $`\square`
 
-$$`\frac{\begin{gathered}D_1:\sigma\vdash c_1\Downarrow\sigma_1\qquad D_2:\sigma_1\vdash c_2\Downarrow\sigma'\\P(D_1)\qquad P(D_2)\end{gathered}}{P(D)}\qquad(D:\sigma\vdash(c_1;c_2)\Downarrow\sigma')`
+Notice what inversion does _not_ say: it recovers the premises of one given tree, but it does not by itself compare two trees. That comparison needs induction.
 
-For $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1` with $`B(b,\sigma)=\mathsf{true}`, let $`D` end with the loop iteration rule. Read the bar as in the sequence case. Here $`P(D_2)` is available for the next execution of $`W`, starting at $`\sigma_1`.
+# Two kinds of induction
+%%%
+tag := "ch03-s1"
+%%%
 
-$$`\frac{\begin{gathered}D_1:\sigma\vdash c_1\Downarrow\sigma_1\qquad D_2:\sigma_1\vdash W\Downarrow\sigma'\\P(D_1)\qquad P(D_2)\end{gathered}}{P(D)}\qquad(D:\sigma\vdash W\Downarrow\sigma')`
+Recall from [Chapter 2, §2.4](chapter-02/index.html#ch02-s4) the _height_ of a derivation: zero for a rule without execution premises, and one plus the largest height of the immediate execution subderivations otherwise. In Example 3.4 each leaf has height 0 and each root height 1.
 
-We can justify the structural induction principle of Session 1, §1.4 by induction on height. For each natural number $`h`, prove $`P(D)` for every derivation $`D` of height $`h`, assuming $`P` already holds for every derivation of smaller height. By the definition of height, each immediate execution subderivation of $`D` has height at most $`h-1`, so this assumption supplies exactly the induction hypotheses that the last rule requires.
+*Lemma 3.7 (Induction on execution derivations).* Let $`P` be a property of derivations. Suppose that for every rule of Definition 3.2 and every derivation $`D` ending with that rule, $`P(D)` follows from $`P(D_i)` for all immediate execution subderivations $`D_i` of $`D`. Then $`P(D)` holds for every derivation $`D`.
 
-# Comparing two derivations
+*Proof.* We show by strong induction on $`h\in\mathbb N` that $`P(D)` holds for every $`D` of height $`h`.
+
+1. Fix $`h` and assume $`P(D')` for every derivation $`D'` of height less than $`h`.
+2. Let $`D` have height $`h`. If its last rule is (Skip), (Asgn) or (WhileF), it has no execution premises and the hypothesis of the lemma gives $`P(D)` outright.
+3. Otherwise each immediate execution subderivation $`D_i` has height at most $`h-1` by the definition of height, so step 1 supplies $`P(D_i)`.
+4. The hypothesis for the last rule turns these into $`P(D)`. $`\square`
+
+The six rules give six cases. (Skip), (Asgn) and (WhileF) give no induction hypotheses, (If) gives one, and (Seq) and (WhileT) give two each. For (WhileT) the schema reads
+
+$$`\frac{\begin{gathered}D_1:\sigma\vdash c_1\Downarrow\sigma_1\qquad D_2:\sigma_1\vdash W\Downarrow\sigma'\\P(D_1)\qquad P(D_2)\end{gathered}}{P(D)}\qquad(D:\sigma\vdash W\Downarrow\sigma').`
+
+*Example 3.8 (Where structural induction on commands stalls).* Try to prove determinacy by structural induction on $`c`. In the case $`c=W=\mathsf{while}\ b\ \mathsf{do}\ c_1` the only immediate subcommand is $`c_1`, so we get an induction hypothesis about the body. But after one iteration the remaining run is again a run of $`W`, from the new state $`\sigma_1`. Structural induction gives no induction hypothesis about $`W` itself, because $`W` is not smaller than $`W`. Induction on derivations does: $`D_2` runs the same command $`W`, yet its tree is strictly lower than $`D`.
+
+*Table 3.C (Structural induction versus induction on derivations).*
+
+:::table +header
+*
+  * Aspect
+  * Structural induction on $`c`
+  * Induction on derivations $`D`
+*
+  * Objects
+  * syntax trees of commands
+  * execution trees
+*
+  * Cases
+  * 5 constructors
+  * 6 rules
+*
+  * Induction hypotheses for
+  * immediate subcommands
+  * immediate premise derivations
+*
+  * What decreases
+  * size of the command
+  * height of the derivation
+*
+  * Loop case
+  * induction hypothesis for the body only
+  * induction hypotheses for the body run and for the rest of the loop run
+*
+  * Determinacy
+  * stalls at the loop
+  * succeeds (Theorem 3.9)
+:::
+
+# Determinacy
 %%%
 tag := "ch03-s2"
 %%%
 
-*Lemma 3.1 (Assignment result).* For all $`\sigma,x,e,\sigma'`, if $`\sigma\vdash x:=e\Downarrow\sigma'` then $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`.
+*Theorem 3.9 (Determinacy).* For every $`c,\sigma,\sigma',\sigma''`, if $`\sigma\vdash c\Downarrow\sigma'` and $`\sigma\vdash c\Downarrow\sigma''`, then $`\sigma'=\sigma''`.
 
-*Proof.* The assignment rule is the only rule of A.5 whose conclusion has an assignment. So a derivation of $`\sigma\vdash x:=e\Downarrow\sigma'` consists of that rule alone, and its conclusion forces $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. $`\square`
+Before the proof we must choose the induction property. Return to the two trees of Example 3.4, and let $`D_1`, $`E_1` be their left leaves, both for the first command $`c_1`. The left leaf of $`D` ends in the intermediate state $`\sigma_1`; the left leaf of $`E` ends in the intermediate state $`\sigma_2`, not in the final state $`\sigma''`. To compare the left leaves first, the induction hypothesis about $`D_1` must accept $`E_1`.
 
-*Theorem 3.2 (Determinacy).* For every $`c,\sigma,\sigma',\sigma''`, if $`\sigma \vdash c \Downarrow \sigma'` and $`\sigma \vdash c \Downarrow \sigma''` then $`\sigma' = \sigma''`.
+*Example 3.10 (Fixing the final state fails).* Suppose we fix $`\sigma''` before the induction. For $`D:\sigma\vdash c\Downarrow\sigma'` we obtain the weaker property
 
-Return to the two sequence trees in §3.1. Let $`D_1` and $`E_1` be their left leaves, both for the first command $`c_1`. The right subtree of $`E` ends in the final state $`\sigma''`. To compare the left leaves first, we need a hypothesis about $`D_1` that accepts $`E_1`, which ends in the intermediate state $`\sigma_2`.
+$$`P_{\sigma''}(D)\coloneqq(\sigma\vdash c\Downarrow\sigma'')\Rightarrow\sigma'=\sigma''.`
 
-What if $`\sigma''` were fixed before the induction? For $`D:\sigma\vdash c\Downarrow\sigma'`, fixing that state gives a weaker induction property
+For the first command of the sequence this reads $`P_{\sigma''}(D_1):(\sigma\vdash c_1\Downarrow\sigma'')\Rightarrow\sigma_1=\sigma''`. But $`E_1` ends in $`\sigma_2`. In Example 3.4, $`c_1` assigns 1 to $`x`, so $`\sigma_2=\sigma[x\mapsto1]`, whereas $`\sigma''=\sigma_2[x\mapsto2]`. Since $`\sigma_2(x)=1` and $`\sigma''(x)=2`, the two states differ, and $`E_1` cannot supply the premise $`\sigma\vdash c_1\Downarrow\sigma''`. The induction hypothesis is true but useless. Quantifying the final state _inside_ the property lets us use $`\sigma_2` here.
 
-$$`P_{\sigma''}(D)\coloneqq (\sigma\vdash c\Downarrow\sigma'')\Rightarrow \sigma'=\sigma''.`
+*Proof strategy.* We apply Lemma 3.7 to the first derivation only, with the induction property
 
-For the first command of the sequence in §3.1 this gives $`P_{\sigma''}(D_1):(\sigma\vdash c_1\Downarrow\sigma'')\Rightarrow \sigma_1=\sigma''`. But $`E_1` ends in $`\sigma_2`. In the opening example $`c_1` assigns one to $`x`, so $`\sigma_2=\sigma[x\mapsto1]`, whereas $`\sigma''=\sigma_2[x\mapsto2]`. Since $`\sigma_2(x)=1` and $`\sigma''(x)=2`, $`E_1` cannot supply the premise. Quantifying over the final state inside $`P` allows us to use $`\sigma_2` here.
+$$`P(D)\coloneqq\forall\sigma'',\ (\sigma\vdash c\Downarrow\sigma'')\Rightarrow\sigma'=\sigma'',`
 
-We prove $`P(D)` for every derivation $`D` by induction on $`D`. The induction property is
+where $`\sigma,c,\sigma'` are read from the conclusion of $`D`. Three decisions shape the proof. (i) We induct on $`D`, not on $`c`, because of Example 3.8. (ii) We keep $`\sigma''` universally quantified, because of Example 3.10; each premise induction hypothesis can then be instantiated at whatever final state the matching premise of the second tree has. (iii) The second derivation is never inducted on; we only invert it (Lemma 3.5). Each premise starts in its own state, which we read from its own conclusion; in Chapter 1, by contrast, one state stayed fixed throughout an expression derivation.
 
-$$`P(D)\coloneqq\forall \sigma'',\ (\sigma\vdash c\Downarrow\sigma'')\Rightarrow \sigma'=\sigma''.`
+*Proof.* By Lemma 3.7 it suffices to treat the last rule of $`D`. In each case fix $`\sigma''` and a second derivation $`E:\sigma\vdash c\Downarrow\sigma''`; we show $`\sigma'=\sigma''`. We name bound states $`\sigma'''` to keep them apart from the fixed $`\sigma''`.
 
-Read $`\sigma,c,\sigma'` from the conclusion $`\sigma\vdash c\Downarrow\sigma'` of $`D`. In Session 1 the state stayed fixed throughout an expression derivation. Here a premise can start in an intermediate state, so we read its starting state from its own conclusion. The quantifier over $`\sigma''` is inside $`P(D)`. Each premise hypothesis therefore holds for every final state. We can instantiate it at the final state of the matching premise of the second derivation.
+*Case (Skip).* Then $`\sigma'=\sigma`, and Lemma 3.5(1) applied to $`E` gives $`\sigma''=\sigma`.
 
-*Sequence.* Suppose $`D` ends with the sequence rule. Then $`c=c_1;c_2`, and for some state $`\sigma_1` the premises of $`D` are $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash c_2\Downarrow\sigma'`. Their induction hypotheses are as follows. We name the bound state $`\sigma'''` to keep it apart from the $`\sigma''` fixed in step 1 below.
+*Case (Asgn).* Lemma 3.6 applied to $`D` and to $`E` gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]=\sigma''`.
 
-$$`\begin{aligned}
-P(D_1)&:\quad\forall \sigma''',\ (\sigma\vdash c_1\Downarrow\sigma''')\Rightarrow \sigma_1=\sigma''',\\
-P(D_2)&:\quad\forall \sigma''',\ (\sigma_1\vdash c_2\Downarrow\sigma''')\Rightarrow \sigma'=\sigma'''.
-\end{aligned}`
-
-1. To prove $`P(D)`, fix $`\sigma''` and assume a second derivation $`E:\sigma\vdash(c_1;c_2)\Downarrow\sigma''`. We must show $`\sigma'=\sigma''`. The last rule of $`E` must be the sequence rule. Inversion gives a state $`\sigma_2` and premises $`E_1:\sigma\vdash c_1\Downarrow\sigma_2` and $`E_2:\sigma_2\vdash c_2\Downarrow\sigma''`.
-2. Apply $`P(D_1)` with $`\sigma'''=\sigma_2` to $`E_1`. This gives $`\sigma_1=\sigma_2`.
-3. Rewrite $`E_2` using this equality. It now proves $`\sigma_1\vdash c_2\Downarrow\sigma''`.
-4. Apply $`P(D_2)` with $`\sigma'''=\sigma''` to the rewritten $`E_2`. This gives $`\sigma'=\sigma''`.
-
-*Skip, assignment, and conditional.* For skip, the skip rule gives $`\sigma'=\sigma` from $`D` and $`\sigma''=\sigma` from $`E`. For assignment, Lemma 3.1 applied to $`D` and to $`E` gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]=\sigma''`. For a conditional, write $`c=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`. Let $`k` be $`c_1` if $`B(b,\sigma)` is true and $`c_2` otherwise. The premise of $`D` is $`D_1:\sigma\vdash k\Downarrow\sigma'`, with $`P(D_1):\forall \sigma''',\ (\sigma\vdash k\Downarrow\sigma''')\Rightarrow \sigma'=\sigma'''`. Inverting the second derivation $`E` gives $`E_1:\sigma\vdash k\Downarrow\sigma''` with the same $`k`, since $`B` is a function of the guard and the common initial state. Apply $`P(D_1)` to $`\sigma''` and $`E_1`.
-
-*Loop exit.* If $`D` ends by the loop exit rule, then $`B(b,\sigma)=\mathsf{false}` and $`\sigma'=\sigma`. The loop iteration rule would require $`B(b,\sigma)=\mathsf{true}`. The second derivation $`E` therefore uses the loop exit rule too, so $`\sigma''=\sigma=\sigma'`.
-
-*Loop iteration.* Suppose $`D` ends with the loop iteration rule. Then $`c=W=\mathsf{while}\ b\ \mathsf{do}\ c_1` (we write $`c_1` for the body because $`c` names the whole command), and $`D` gives $`B(b,\sigma)=\mathsf{true}`, $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash W\Downarrow\sigma'` for some state $`\sigma_1`. Its induction hypotheses are
+*Case (Seq).* Here $`c=c_1;c_2`, and for some $`\sigma_1` the premises are $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash c_2\Downarrow\sigma'`, with induction hypotheses
 
 $$`\begin{aligned}
-P(D_1)&:\quad\forall \sigma''',\ (\sigma\vdash c_1\Downarrow\sigma''')\Rightarrow \sigma_1=\sigma''',\\
-P(D_2)&:\quad\forall \sigma''',\ (\sigma_1\vdash W\Downarrow\sigma''')\Rightarrow \sigma'=\sigma'''.
+P(D_1)&:\ \forall\sigma''',\ (\sigma\vdash c_1\Downarrow\sigma''')\Rightarrow\sigma_1=\sigma''',\\
+P(D_2)&:\ \forall\sigma''',\ (\sigma_1\vdash c_2\Downarrow\sigma''')\Rightarrow\sigma'=\sigma'''.
 \end{aligned}`
 
-1. Fix $`\sigma''` and assume $`E:\sigma\vdash W\Downarrow\sigma''`. We must show $`\sigma'=\sigma''`. Since $`B(b,\sigma)=\mathsf{true}`, $`E` cannot end with the loop exit rule, which requires $`B(b,\sigma)=\mathsf{false}`. So $`E` ends with the loop iteration rule, and inversion gives $`E_1:\sigma\vdash c_1\Downarrow\sigma_2` and $`E_2:\sigma_2\vdash W\Downarrow\sigma''` for some state $`\sigma_2`.
-2. Apply $`P(D_1)` at $`\sigma'''=\sigma_2` to $`E_1`. This gives $`\sigma_1=\sigma_2`.
-3. Rewrite $`E_2` using this equality to obtain $`\sigma_1\vdash W\Downarrow\sigma''`.
-4. Apply $`P(D_2)` at $`\sigma'''=\sigma''` to the rewritten $`E_2`. This gives $`\sigma'=\sigma''`.
+1. Invert $`E` by Lemma 3.5(2): there are $`\sigma_2`, $`E_1:\sigma\vdash c_1\Downarrow\sigma_2` and $`E_2:\sigma_2\vdash c_2\Downarrow\sigma''`.
+2. Instantiate $`P(D_1)` at $`\sigma'''=\sigma_2` and apply it to $`E_1`. This gives $`\sigma_1=\sigma_2`.
+3. Replace the starting state $`\sigma_2` of $`E_2` by $`\sigma_1`, using the equation of step 2 from right to left. Now $`E_2` proves $`\sigma_1\vdash c_2\Downarrow\sigma''`.
+4. Instantiate $`P(D_2)` at $`\sigma'''=\sigma''` and apply it to the rewritten $`E_2`. This gives $`\sigma'=\sigma''`.
 
-The hypothesis for $`D_2` concerns the very same command $`W`. Induction on command syntax would supply no such hypothesis.
+*Case (If).* Here $`c=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`, and the premise is $`D_1:\sigma\vdash k\Downarrow\sigma'` with $`P(D_1):\forall\sigma''',\ (\sigma\vdash k\Downarrow\sigma''')\Rightarrow\sigma'=\sigma'''`. Inverting $`E` by Lemma 3.5(3) gives $`E_1:\sigma\vdash k\Downarrow\sigma''` _with the same $`k`_, since $`B` is a function of the guard and the common initial state. Applying $`P(D_1)` at $`\sigma''` to $`E_1` gives $`\sigma'=\sigma''`.
 
-This proves $`P(D)` for every derivation $`D`. Given the two derivations in Theorem 3.2, apply $`P(D)` to the final state $`\sigma''` and the second derivation $`E` to conclude $`\sigma'=\sigma''`. $`\square`
+*Case (WhileF).* Then $`B(b,\sigma)=\mathsf{false}` and $`\sigma'=\sigma`. (WhileT) would require $`B(b,\sigma)=\mathsf{true}`, so by Lemma 3.5(4) $`E` also ends with (WhileF), and $`\sigma''=\sigma=\sigma'`.
 
-# Scope of the theorem
+*Case (WhileT).* Here $`c=W=\mathsf{while}\ b\ \mathsf{do}\ c_1`, $`B(b,\sigma)=\mathsf{true}`, and for some $`\sigma_1` the premises are $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash W\Downarrow\sigma'`, with induction hypotheses
+
+$$`\begin{aligned}
+P(D_1)&:\ \forall\sigma''',\ (\sigma\vdash c_1\Downarrow\sigma''')\Rightarrow\sigma_1=\sigma''',\\
+P(D_2)&:\ \forall\sigma''',\ (\sigma_1\vdash W\Downarrow\sigma''')\Rightarrow\sigma'=\sigma'''.
+\end{aligned}`
+
+1. Since $`B(b,\sigma)=\mathsf{true}`, $`E` cannot end with (WhileF). By Lemma 3.5(4) there are $`\sigma_2`, $`E_1:\sigma\vdash c_1\Downarrow\sigma_2` and $`E_2:\sigma_2\vdash W\Downarrow\sigma''`.
+2. Apply $`P(D_1)` at $`\sigma'''=\sigma_2` to $`E_1`: $`\sigma_1=\sigma_2`.
+3. As in the sequence case, rewrite $`E_2` right to left to obtain $`\sigma_1\vdash W\Downarrow\sigma''`.
+4. Apply $`P(D_2)` at $`\sigma'''=\sigma''` to the rewritten $`E_2`: $`\sigma'=\sigma''`.
+
+The induction hypothesis $`P(D_2)` concerns the very same command $`W`; this is exactly the induction hypothesis missing in Example 3.8.
+
+This establishes $`P(D)` for every $`D`. Given the two derivations of the theorem, apply $`P(D)` at $`\sigma''` to $`E` to conclude $`\sigma'=\sigma''`. $`\square`
+
+# Scope: determinacy without totality
 %%%
 tag := "ch03-s3"
 %%%
 
-Consider $`x\neq y` and the command `x := y; y := x + 1`. Take two initial states $`\sigma` and $`\tau` with $`\sigma(y)=\tau(y)=5`. Both executions end with 5 at $`x` and 6 at $`y`. If the initial states differ at a third variable $`z`, the final states still differ at $`z`. Theorem 3.2 requires equality of complete states, as functions (A.2). Step 3 of the sequence proof uses exactly this kind of equality to substitute one intermediate state for the other.
+*Whole states.* Theorem 3.9 compares complete states, as functions ([A.2](imp-card/index.html#imp-a2)). Take $`x\neq y` and run `x := y; y := x + 1` from $`\sigma` and from $`\tau` with $`\sigma(y)=\tau(y)=5`. Both runs end with 5 at $`x` and 6 at $`y`, but if $`\sigma(z)\neq\tau(z)` for a third name $`z`, the final states still differ at $`z`. Step 3 of the sequence case relies on equality of whole states to substitute one intermediate state for the other.
 
-Determinacy states that there is *at most one* final state. As [Session 1, Corollary 1.2](chapter-01/index.html#ch01-s5) called the evaluation judgment deterministic, we call a command *deterministic* when it has at most one final state from each initial state. Theorem 3.2 says that every IMP command is deterministic. For example, let $`\Omega=\mathsf{while\ true\ do\ skip}`. The least-height argument in [Session 2, §2.4](chapter-02/index.html#ch02-s4) proves that this loop has no terminating derivation. From each initial state, its set of final states is empty, so it has at most one final state. This is the distinction anticipated by Corollary 1.2: command execution is deterministic, but it is not total.
+*Corollary 3.11 (Execution is a partial function).* For each command $`c`, the relation $`\{(\sigma,\sigma')\mid\sigma\vdash c\Downarrow\sigma'\}` is the graph of a partial function from states to states.
 
-A *partial function* from states to states gives at most one output for each input. At some inputs it may give none. Its *graph* is the set of its input–output pairs. Fix a command $`c`. By Theorem 3.2, for each state $`\sigma` the set of states $`\sigma'` with $`\sigma\vdash c\Downarrow\sigma'` is empty or has one element. So the pairs $`(\sigma,\sigma')` with $`\sigma\vdash c\Downarrow\sigma'` form the graph of a partial function. At $`\sigma` take the unique $`\sigma'` if there is one, and leave the function undefined otherwise.
+*Proof.* By Theorem 3.9, for each $`\sigma` the set $`\{\sigma'\mid\sigma\vdash c\Downarrow\sigma'\}` is empty or a singleton. Define the function at $`\sigma` to be its unique element when there is one, and leave it undefined otherwise; its graph is the given relation (Definition 3.3). $`\square`
 
-Theorem 3.2 compares two terminating executions. With the choice rules of Exercise 3.2, `choose skip or (while true do skip)` has only one possible final state, its initial state. Choosing the loop instead makes the command run forever. Theorem 3.2 leaves open whether a terminating run rules out an infinite run from the same input. [Session 5’s section on infinite paths](chapter-05/index.html#ch05-s3) makes “run forever” precise using an infinite path of steps. Each step takes a configuration, which records the remaining command and current state, to its next configuration. For IMP, [Session 5, Lemma 5.6](chapter-05/index.html#ch05-progress) proves that each configuration has at most one successor.
+*Example 3.12 (Divergence is deterministic but not total).* Let $`\Omega=\mathsf{while\ true\ do\ skip}`. The least-height argument of [Chapter 2, §2.4](chapter-02/index.html#ch02-s4) shows that no derivation of $`\sigma\vdash\Omega\Downarrow\sigma'` exists. From each state the set of final states is empty, so it has at most one element: $`\Omega` is deterministic, vacuously. It is not total. So the execution relation of IMP is deterministic but not total, the distinction already anticipated by [Chapter 1, Corollary 1.2](chapter-01/index.html#ch01-s5).
 
-To reconstruct the proof, ask three questions. Which premises does inversion recover from the second tree? Which smaller trees in the first give us induction hypotheses? Which states must those hypotheses let us choose? The last question returns when we prove that compiled code behaves as intended. In Session 15 we quantify over jump distances and code positions inside the induction property. In Session 16 we again quantify over positions there, so that each hypothesis applies where its part of the code begins.
+Why does one property hold and the other fail? Determinacy depends only on how the rules are shaped; totality depends on whether the rules can be applied finitely many times.
+
+*Table 3.D (Determinacy versus totality).*
+
+:::table +header
+*
+  * Aspect
+  * Determinacy (at most one result)
+  * Totality (at least one result)
+*
+  * Holds for IMP commands?
+  * yes (Theorem 3.9)
+  * no (Example 3.12)
+*
+  * Reason
+  * for each command shape at most one rule applies in a given state, and inputs of premises are fixed by earlier premises
+  * a derivation must be finite; $`\Omega` would need an infinite tree
+*
+  * What breaks it
+  * two rules applicable to the same configuration (Example 3.13)
+  * a loop whose guard never becomes false
+*
+  * Proof method
+  * induction on the first derivation
+  * refutation by least height
+:::
+
+*Example 3.13 (A nondeterministic extension).* Extend IMP with `choose c or d`, with one rule taking any result of $`c` from $`\sigma` and another taking any result of $`d` from $`\sigma`. Then `choose (x := 0) or (x := 1)` has two final states differing at $`x`, so Theorem 3.9 fails. Also, `choose skip or Ω` has exactly one final state, its initial state, although choosing the loop runs forever. Theorem 3.9 only compares _terminating_ runs; it says nothing about whether a terminating run excludes an infinite one from the same input.
+
+# Bridge to small-step semantics: what big-step cannot say
+%%%
+tag := "ch03-next"
+%%%
+
+A big-step judgment records only finished runs. Consequently:
+
+1. It cannot distinguish a run that goes on forever from the absence of any applicable rule; both appear as the absence of a derivation.
+2. It cannot express the claim left open by Example 3.13, that a terminating run excludes an infinite run from the same input.
+3. It gives no intermediate states to reason about, which later chapters need for concurrency, exceptions and machine-level compilation.
+
+The [small-step semantics chapter](chapter-05/index.html#ch05-s1) (Chapter 4 in v2.0) therefore introduces _configurations_ $`\langle c,\sigma\rangle`, pairs of a residual command and the current state, and a one-step _transition_ relation between them. A run becomes a finite or [infinite path](chapter-05/index.html#ch05-s3) of transitions, and divergence becomes a positive statement: an infinite path exists. That chapter proves that [each configuration has at most one successor](chapter-05/index.html#ch05-progress), the small-step counterpart of Theorem 3.9, and the [following chapter](chapter-06/index.html#ch06-s1) (Chapter 5 in v2.0) proves that the two operational semantics agree on terminating runs.
+
+The proof technique of this chapter also returns. Ask three questions of every such proof: which premises does inversion recover from the second tree? Which smaller trees of the first give induction hypotheses? Which states must those hypotheses let us choose? The last question reappears in the compiler chapters (Appendix A in v2.0), where proofs about compiled code quantify over code positions and jump distances inside the induction property.
 
 # Exercises
 %%%
@@ -130,21 +328,25 @@ tag := "ch03-s4"
 number := false
 %%%
 
-*3.1.* In the proof for $`c_1;c_2`, write down the induction hypothesis for the execution of $`c_2`, including its quantifier. Locate the equality that permits its use.
+*3.1.* In the sequence case of Theorem 3.9, write the induction hypothesis for the run of $`c_2`, including its quantifier. Locate the equality that permits its use and state in which direction it is used.
 
-*3.2.* Add a command `choose c or d` with one rule permitting any result of $`c` and another permitting any result of $`d` from the initial state. Give a one-variable counterexample. Write the choice case in the style of the conditional case and identify the sentence of the conditional case that has no counterpart.
+*3.2.* Add `choose c or d` as in Example 3.13. (a) Give a counterexample with one variable. (b) Attempt the choice case of Theorem 3.9 in the style of the (If) case: invert both derivations and compare their last rules. Identify the sentence of the (If) case that can no longer be justified when $`D` and $`E` end with different choice rules.
 
-*3.3.* Prove that any two terminating executions of a conditional with the same guard, branches, and initial state agree when both branches are deterministic.
+*3.3.* Prove that two terminating runs of a conditional with the same guard, branches and initial state have the same final state, assuming both branches are deterministic.
 
-*Further problem.* A proposed command `if b then c else d` is given an additional rule. If $`B(b,\sigma)=\mathsf{false}`, the rule concludes $`\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d\Downarrow\sigma`. Is determinacy preserved for all choices of branches? Give an exact condition on the false branch under which the extended conditional has at most one terminating result, assuming both branches are deterministic.
+*3.4.* Prove: if $`\sigma\vdash\mathsf{while}\ b\ \mathsf{do}\ c\Downarrow\sigma'` then $`B(b,\sigma')=\mathsf{false}`. Which induction do you need, and which induction hypothesis does the (WhileT) case use?
+
+*3.5.* In Theorem 3.9, suppose we fix $`\sigma''` before the induction (as in Example 3.10) and try to prove the (WhileT) case. Write down the weaker induction hypothesis $`P_{\sigma''}(D_1)` for the body run, and exhibit a concrete loop $`W` and initial state $`\sigma` where $`E_1` cannot supply its premise.
+
+*Further problem.* Recall from Definition 3.3 that a command is deterministic when _every_ initial state has at most one final state. Add to the conditional `if b then c else d` the rule: if $`B(b,\sigma)=\mathsf{false}`, then $`\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d\Downarrow\sigma`. Fix $`b,c,d` with $`c` and $`d` deterministic. Give an exact condition on $`d` under which the extended conditional is deterministic at all initial states; check also the states where $`d` has no terminating run.
 
 ::::proofExercise
-In the sequence case of Theorem 3.2, let $`D` and $`E` derive two executions of $`c_1;c_2` from $`\sigma` ending in $`\sigma'` and $`\sigma''`, respectively. Assume the induction hypotheses for the two premise trees of $`D`. Use them to prove $`\sigma'=\sigma''`.
+In the sequence case of Theorem 3.9, let $`D` and $`E` derive two executions of $`c_1;c_2` from $`\sigma` ending in $`\sigma'` and $`\sigma''`, respectively. Assume the induction hypotheses for the two premise trees of $`D`. Use them to prove $`\sigma'=\sigma''`.
 
 :::disclosure
 Hint
 
-Name the intermediate state in $`D` as $`\sigma_1`. Invert $`E` and call its intermediate state $`\sigma_2`.
+Name the intermediate state in $`D` as $`\sigma_1`. Invert $`E` by Lemma 3.5(2) and call its intermediate state $`\sigma_2`.
 :::
 
 :::disclosure
@@ -156,7 +358,7 @@ Instantiate the first induction hypothesis at $`\sigma_2` and apply it to the le
 :::disclosure
 Conclusion
 
-Use this equality to rewrite the right premise of $`E` as an execution of $`c_2` from $`\sigma_1`. Apply the second induction hypothesis at $`\sigma''` to obtain $`\sigma'=\sigma''`.
+Use this equality from right to left to rewrite the right premise of $`E` as an execution of $`c_2` from $`\sigma_1`. Apply the second induction hypothesis at $`\sigma''` to obtain $`\sigma'=\sigma''`.
 :::
 
 :::disclosure
@@ -172,13 +374,13 @@ tag := "ch03-s5"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Draw two sequence derivations with intermediate states named independently. Read the outer universal quantifier in the theorem aloud.
+*Definitions · 10 minutes.* Draw two sequence derivations with independently named intermediate states (Example 3.4). Read the outer universal quantifier of Theorem 3.9 aloud.
 
-*Joint proof · 30 minutes.* Write the induction property for the first tree. Invite one person to invert the second tree, another to apply the first hypothesis, and a third to substitute the equality and apply the second hypothesis.
+*Joint proof · 30 minutes.* Write $`P(D)` on the board. Invite one person to invert $`E`, a second to apply the first induction hypothesis, and a third to rewrite and apply the second induction hypothesis.
 
-*Proof review · 20 minutes.* Repeat the argument for a true loop. Identify precisely which hypothesis would be missing under induction on command syntax. Use Exercise 3.2 to test the proof.
+*Proof review · 20 minutes.* Repeat the argument for (WhileT) and identify precisely which induction hypothesis is missing in Example 3.8. Use Exercise 3.2 to test the proof.
 
-*Facilitator’s hint.* Mark the starting state in each premise of the second derivation. Hold the second induction hypothesis fixed and ask what its argument must prove.
+*Facilitator’s hint.* Mark the starting state of each premise of the second derivation $`E`. Hold the second induction hypothesis fixed and ask what its argument must prove.
 
 # Solutions and Further Reading
 %%%
@@ -186,19 +388,21 @@ tag := "ch03-s6"
 number := false
 %%%
 
-*3.1.* The hypothesis is $`\forall \sigma''',\ (\sigma_1\vdash c_2\Downarrow\sigma''')\Rightarrow \sigma'=\sigma'''`. Inversion supplies $`E_2:\sigma_2\vdash c_2\Downarrow\sigma''`. The first hypothesis gives $`\sigma_1=\sigma_2`, so substitution supplies the premise at $`\sigma'''=\sigma''`.
+*3.1.* The induction hypothesis is $`\forall\sigma''',\ (\sigma_1\vdash c_2\Downarrow\sigma''')\Rightarrow\sigma'=\sigma'''`. Inversion gives $`E_2:\sigma_2\vdash c_2\Downarrow\sigma''`; the first induction hypothesis gives $`\sigma_1=\sigma_2`, used right to left to change the start of $`E_2` to $`\sigma_1`; then instantiate at $`\sigma'''=\sigma''`.
 
-*3.2.* Choose between assigning 0 and assigning 1 to $`x`. Both choice rules apply in the same state and their branch results differ at $`x`. Inversion lists both rules correctly. What fails is the inference that the second derivation $`E` used the same choice rule as $`D`. The induction hypothesis for one branch cannot be applied to an execution of the other. In the conditional case this is the sentence identifying the selected command: “with the same $`k`, since $`B` is a function of the guard and the common initial state.”
+*3.2.* (a) `choose (x := 0) or (x := 1)` from any state. (b) Inversion correctly lists both choice rules for $`E`. What fails is the analogue of the sentence in the (If) case: “with the same $`k`, since $`B` is a function of the guard and the common initial state.” Nothing forces $`E` to use the same rule as $`D`, so the induction hypothesis about one branch cannot be applied to a run of the other.
 
-*3.3.* Invert each conditional derivation using the single rule in A.5. Each yields an execution of the selected command $`k`. Since $`B(b,\sigma)` is a function of $`b` and $`\sigma`, both select the same $`k`. Determinacy of that branch gives equality of the two final states.
+*3.3.* Invert both derivations by Lemma 3.5(3). Each yields a run of the selected branch $`k`; both select the same $`k` because $`B(b,\sigma)` is determined by $`b` and $`\sigma`. Determinacy of $`k` finishes the proof.
 
-*Further problem.* Take the guard constantly false, the false branch `x := 1`, and an initial state with $`\sigma(x)=0`. The conditional rule selects the false branch and yields $`\sigma[x\mapsto1]`, whereas the added rule can yield $`\sigma`. Thus a proof that each branch by itself is deterministic leaves open a conflict between two applicable rules.
+*3.4.* Use induction on derivations (Lemma 3.7), with the property: if the command of $`D` is a loop $`\mathsf{while}\ b\ \mathsf{do}\ c`, then $`B(b,\sigma')=\mathsf{false}` at the final state of $`D`. Cases other than the loop rules are vacuous. In (WhileF) the side condition gives it, since $`\sigma'=\sigma`. In (WhileT) use the induction hypothesis for $`D_2`, which runs the same loop to the same final state. Structural induction on $`c` would again lack this induction hypothesis.
 
-The exact condition is that for every state $`\sigma` where the guard is false and every $`\sigma'`, if the false branch runs from $`\sigma` to $`\sigma'`, then $`\sigma' = \sigma`. Necessity follows by deriving both conditional results and appealing to determinacy of the extended conditional. For sufficiency, consider a pair of derivations from one state. A true guard forces both derivations to use the true branch, where the assumed branch determinacy applies. With a false guard, the extra rule directly returns $`\sigma` and the condition forces any ordinary false-branch result to be $`\sigma` as well. A divergent false branch imposes no additional obligation at that input; the new rule supplies its only possible terminating outcome.
+*3.5.* The weaker induction hypothesis is $`P_{\sigma''}(D_1):(\sigma\vdash c_1\Downarrow\sigma'')\Rightarrow\sigma_1=\sigma''`. Take $`W=\mathsf{while}\ (x\le 1)\ \mathsf{do}\ (x:=x+1)` starting at $`\sigma(x)=0`. The whole loop finishes in $`\sigma''=\sigma[x\mapsto2]`, whereas the first body run $`E_1` finishes in $`\sigma_2=\sigma[x\mapsto1]`. Since $`\sigma_2(x)=1\neq2=\sigma''(x)`, $`E_1` cannot supply the premise $`\sigma\vdash c_1\Downarrow\sigma''`.
 
-Compare the introduction and elimination of inductive predicates in _The Hitchhiker’s Guide to Logical Verification_, §9.4. When reading a mechanized proof, check which variables remain universally quantified after induction. [Lean course materials.](https://github.com/lean-forward/logical_verification_2026/tree/460f6be0846eefc3d9441e4e48d75753fcfe1709)
+*Further problem.* Counterexample: guard false, $`d` is `x := 1`, $`\sigma(x)=0`; the ordinary rule gives $`\sigma[x\mapsto1]`, while the new rule gives $`\sigma`. Exact condition: for every $`\sigma` with $`B(b,\sigma)=\mathsf{false}` and every $`\sigma'`, if $`\sigma\vdash d\Downarrow\sigma'` then $`\sigma'=\sigma`. Necessity: both results are derivable, so determinacy forces them equal. Sufficiency: with a true guard both derivations use the true branch $`c`; with a false guard every result is $`\sigma`, either from the new rule or by the condition. Where $`d` diverges, the new rule supplies the only terminating result, so no further obligation arises.
 
-*Further reading · Bounded execution.* An interpreter that accepts a fuel bound limits the search for a derivation. Suppose it explores at most a specified derivation height and emits a result only upon constructing a complete tree. Increasing the bound can reveal a formerly unavailable result. Once a result has been certified by a tree, no larger successful run from the same inputs can certify a different state. Apply Theorem 3.2 to the two trees to obtain equality of the reported states. To infer from a failed bounded search that no final state exists, one would also need to know that every possible successful tree fits within the given bound. A bound justified only by the size of the source command cannot supply this fact for loops whose iteration count depends on the input.
+Compare the introduction and elimination of inductive predicates in _The Hitchhiker’s Guide to Logical Verification_, §9.4; when reading a mechanized proof, check which variables remain universally quantified after induction. Nipkow and Klein prove the corresponding result for their IMP in _Concrete Semantics_, §7.2.5. [Lean course materials](https://github.com/lean-forward/logical_verification_2026/tree/460f6be0846eefc3d9441e4e48d75753fcfe1709) · [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf)
+
+*Further reading · Bounded execution.* An interpreter with a fuel bound searches for derivations up to a given height and reports a result only after building a complete tree. Raising the bound can reveal a result that was unavailable before, but by Theorem 3.9 a larger successful run can never certify a different state. Inferring from a failed bounded search that no final state exists would require that every successful tree fit within the bound; a bound justified only by the size of the source command cannot guarantee this for loops whose iteration count depends on the input.
 
 # Sources and Formalization
 %%%
@@ -206,7 +410,12 @@ tag := "ch03-notes"
 number := false
 %%%
 
-The execution relation is defined by the six big-step rules for commands in Xavier Leroy’s compiler verification course (IMP, as presented in A.5). Nipkow and Klein prove the corresponding theorem for their IMP in _Concrete Semantics_, §7.2.5. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf)
+The execution relation is the six big-step rules of Xavier Leroy’s compiler verification course, ported to Lean in `PLBook/IMP/Language.lean` (as [`aexp`](lean/Language.html#aexp), [`bexp`](lean/Language.html#bexp), [`com`](lean/Language.html#com), [`store`](lean/Language.html#store), [`aeval`](lean/Language.html#aeval), [`beval`](lean/Language.html#beval) and [`cexec`](lean/Language.html#cexec)). Nipkow and Klein prove the corresponding theorem for their IMP in _Concrete Semantics_, §7.2.5. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *Lemma 3.1.* Formulated in this book. Checked in Lean ([`assignmentResult`](lean/Determinacy.html#assignmentResult) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 3.2.* Formulated in this book. Corresponds to CS Lemma 7.9. Checked in Lean ([`deterministic`](lean/Determinacy.html#deterministic) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 3.5.* Formulated in this book (part (2) is Proposition 2.2). Checked in Lean ([`skipInversion`](lean/Determinacy.html#skipInversion), [`sequenceExecution`](lean/Determinacy.html#sequenceExecution), [`ifInversion`](lean/Determinacy.html#ifInversion), [`whileInversion`](lean/Determinacy.html#whileInversion) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 3.6.* Formulated in this book. Checked in Lean ([`assignmentResult`](lean/Determinacy.html#assignmentResult) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 3.7.* Formulated in this book. Paper proof only (§3.3 justifies it by strong induction on height; in Lean the principle is built into induction on [`cexec`](lean/Language.html#cexec)).
+* *Theorem 3.9.* Formulated in this book; corresponds to CS Lemma 7.9. Checked in Lean ([`deterministic`](lean/Determinacy.html#deterministic), where `induction first generalizing u` keeps $`\sigma''` quantified · [IMP card references](imp-card/index.html#imp-sources)).
+* *Corollary 3.11.* Formulated in this book. Checked in Lean ([`execPartialFunction`](lean/Determinacy.html#execPartialFunction) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Example 3.12.* Formulated in this book. Checked in Lean ([`omegaNoRun`](lean/Determinacy.html#omegaNoRun) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Exercise 3.4.* Formulated in this book. Checked in Lean ([`whileExitGuard`](lean/Determinacy.html#whileExitGuard) · [IMP card references](imp-card/index.html#imp-sources)).

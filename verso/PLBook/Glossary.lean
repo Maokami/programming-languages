@@ -250,12 +250,12 @@ number := false
   * command determinacy
   * 결정성
   * Uniqueness of the final state for a given command and initial state, whenever a terminating execution exists.
-  * Session 3 · [§3.2](chapter-03/index.html#ch03-s2)
+  * Session 3 · [§3.4](chapter-03/index.html#ch03-s2)
 *
   * partial function and its graph
   * 부분 함수와 그 그래프
   * A function defined on a subset of its inputs, with one output at each input where it is defined. Its graph is the set of its input–output pairs.
-  * Session 3 · [§3.3](chapter-03/index.html#ch03-s3)
+  * Session 3 · [§3.5](chapter-03/index.html#ch03-s3)
 *
   * algebra / homomorphism (for expressions)
   * 대수 / 준동형
