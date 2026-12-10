@@ -10,14 +10,14 @@ LABEL = re.compile(r'<strong>\s*(Definition|Lemma|Theorem|Proposition|Corollary|
                    r'\s+(\d+(?:\.\d+)+)\b')
 
 # Keep previously shared Chapter 1 links attached to the same result after
-# reordering the chapter. The proof-status list uses the same keys.
+# reordering and unifying Chapter 1's counter. The proof-status list uses the same keys.
 CH01_PUBLISHED_KEYS = {
-    'definition-1-4': 'definition-1-5',
-    'definition-1-5': 'definition-1-4',
-    'theorem-1-1': 'theorem-1-3',
-    'corollary-1-2': 'corollary-1-4',
-    'lemma-1-3': 'lemma-1-1',
-    'corollary-1-4': 'corollary-1-2',
+    'example-1-6': 'example-1-2',
+    'theorem-1-7': 'theorem-1-3',
+    'corollary-1-8': 'corollary-1-4',
+    'definition-1-9': 'definition-1-4',
+    'lemma-1-10': 'lemma-1-1',
+    'corollary-1-11': 'corollary-1-2',
 }
 
 

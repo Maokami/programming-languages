@@ -212,7 +212,7 @@ The same theorem shape returns throughout the book: _two independent description
   * 35–36
 :::
 
-*P.4 How to read this book.* Each chapter is designed for a one-hour seminar, with a proof or calculation to work through together. It is also written to be read alone: starting from [Chapter 3](chapter-03/index.html), each revised chapter opens with a position box and ends with exercises and a section called _Sources and Formalization_.
+*P.4 How to read this book.* Each chapter is designed for a one-hour seminar, with a proof or calculation to work through together. It is also written to be read alone: [Chapters 1–3](chapter-01/index.html) already follow the v2.0 chapter format—each opens with a position box and a Lean 4 verification summary badge, places collapsible Lean 4 formalization cards directly beneath checked results, and ends with exercises and a section called _Sources and Formalization_.
 
 *Table P.5 (Reading paths, v2.0 numbering).*
 
@@ -241,7 +241,7 @@ The same theorem shape returns throughout the book: _two independent description
 
 Three reference cards collect the rules: the [IMP card](imp-card/index.html) for Part 1, the [stack machine card](machine-card/index.html) for Appendix A, and the [lambda calculus card](lambda-card/index.html) for Parts 2–3. The [glossary](glossary/index.html) gives the Korean equivalent of each technical term. The _Sources and Formalization_ notes tell you, result by result, whether a proof is checked in Lean or given on paper only.
 
-*P.5 From the 38-chapter edition to v2.0.* Version 2.0 reorganizes the book into 37 chapters and a seven-chapter Appendix A, starting Part 2 at Chapter 14 instead of Chapter 22. The migration is being carried out in stages: this preface, the Part 1 Introduction, and [Chapter 3](chapter-03/index.html) already reflect v2.0, while Chapters 4–38 in the table of contents below keep their v1.2 URLs until later stages. Table P.6 maps v2.0 chapters to the current 38-chapter layout.
+*P.5 From the 38-chapter edition to v2.0.* Version 2.0 reorganizes the book into 37 chapters and a seven-chapter Appendix A, starting Part 2 at Chapter 14 instead of Chapter 22. The migration is being carried out in stages: this preface, the Part 1 Introduction, and [Chapters 1–3](chapter-01/index.html) already reflect v2.0, while Chapters 4–38 in the table of contents below keep their v1.2 URLs until later stages. Table P.6 maps v2.0 chapters to the current 38-chapter layout.
 
 *Table P.6 (v2.0 chapter mapping).*
 
@@ -253,11 +253,11 @@ Three reference cards collect the rules: the [IMP card](imp-card/index.html) for
 *
   * 1–2
   * 1–2
-  * fixed (unchanged)
+  * topics and order preserved; aligned to v2.0 numbering, contrast table, and Lean 4 cards
 *
   * 3
   * 3
-  * adds a summary of Ch. 1–2 and the semantics map bridge
+  * adds the semantics map bridge and Lean 4 formalization cards
 *
   * 4–6
   * 5–7
@@ -445,9 +445,9 @@ Chapter 13 puts the answers side by side and shows how they support the compiler
   * ○
 :::
 
-*I.3 What Chapters 1–2 have already built.* [Chapter 1](chapter-01/index.html) and [Chapter 2](chapter-02/index.html) are fixed; this section reads them against the map.
+*I.3 What Chapters 1–2 build.* [Chapter 1](chapter-01/index.html), [Chapter 2](chapter-02/index.html), and [Chapter 3](chapter-03/index.html) all follow the v2.0 standard: a single unified numbering counter per chapter, a position box and Lean 4 verification badge at the top, and collapsible Lean 4 formalization cards beneath every machine-checked result. This section reads Chapters 1–2 against the Part 1 map.
 
-In *Chapter 1*, expressions are finite trees given by an inductive definition (Definition 1.1), and structural induction proves claims about all of them. A state is a total function $`\sigma:\mathrm{Name}\to\mathbb Z` with update $`\sigma[x\mapsto n]` (Definition 1.2). The chapter then gives two descriptions of an expression’s value: the function $`\mathrm{eval}` (Definition 1.3, §1.2) and the evaluation rules for the judgment $`\sigma\vdash e\Downarrow n` (§1.3). Section 1.4 shows that the rules derive exactly the value $`\mathrm{eval}` computes, and §1.5 shows that the value depends only on the free variables. Against the map, $`\mathrm{eval}` is already a small denotational semantics: putting $`[\![e]\!](\sigma)=\mathrm{eval}(e,\sigma)` yields the compositional equation
+In *Chapter 1*, expressions are finite trees given by an inductive definition (Definition 1.1), and structural induction proves claims about all of them. A state is a total function $`\sigma:\mathrm{Name}\to\mathbb Z` with update $`\sigma[x\mapsto n]` (Definition 1.2). The chapter then gives two descriptions of an expression’s value: the function $`\mathrm{eval}` (Definition 1.3, §1.2) and the evaluation rules for the judgment $`\sigma\vdash e\Downarrow n` (Definition 1.5, §1.3), compared side by side in Table 1.1. Section 1.4 proves that the rules derive exactly the value $`\mathrm{eval}` computes (Theorem 1.7, Corollary 1.8), and §1.5 shows that the value depends only on the free variables (Definition 1.9, Lemma 1.10, Corollary 1.11). Against the map, $`\mathrm{eval}` is already a small denotational semantics: putting $`[\![e]\!](\sigma)=\mathrm{eval}(e,\sigma)` yields the compositional equation
 
 $$`[\![e_1+e_2]\!](\sigma)=[\![e_1]\!](\sigma)+[\![e_2]\!](\sigma),`
 
@@ -478,7 +478,7 @@ so the meaning of a sum is determined by the meanings of its parts. The rules of
   * must be proved (§1.4 for expressions, Ch. 3 for commands)
 :::
 
-In *Chapter 2*, Boolean expressions serve as guards and five command forms are added, with six rules for the execution judgment $`\sigma\vdash c\Downarrow\sigma'` (Definition 2.1). Proposition 2.2 reads the sequence rule in both directions and recovers the intermediate state. The height of a derivation explains why a loop that never finishes has no final state. Chapters 1 and 2 use two different induction principles, and [Chapter 3](chapter-03/index.html) depends on the difference.
+In *Chapter 2*, Boolean expressions serve as guards (Definition 2.1) and five command forms are added (Definition 2.2), with six rules for the execution judgment $`\sigma\vdash c\Downarrow\sigma'` (Definition 2.3) and two derived conditional rules (Lemma 2.4). Lemma 2.6 reads the sequence rule in both directions and recovers the intermediate state. The height of a derivation (Definition 2.8) explains why a loop that never finishes has no final state. Chapters 1 and 2 use two different induction principles, and [Chapter 3](chapter-03/index.html) depends on the difference.
 
 *Table I.3 (Two kinds of induction).*
 
@@ -506,13 +506,6 @@ In *Chapter 2*, Boolean expressions serve as guards and five command forms are a
 :::
 
 Chapter 2 leaves three questions open, and the following chapters answer them in order: (1) Is the execution relation deterministic? [Chapter 3](chapter-03/index.html) proves that it is. (2) A command that never finishes has no derivation—what happens during such a run? [Small-step semantics](chapter-05/index.html#ch05-s1) (v2.0 Ch. 4) follows it step by step as an infinite path. (3) Can we compute the meaning of a command by recursion on its syntax? For `while`, the natural equation defines the loop’s meaning in terms of itself; [denotational semantics](chapter-08/index.html#ch08-s1) (v2.0 Ch. 7–8) solves that equation with a least fixed point.
-
-*I.4 Notes on reading Chapters 1–2.*
-
-* Chapters 1–2 call themselves Session 1 and Session 2; read these as Chapter 1 and Chapter 2.
-* Chapter 1 numbers definitions and results with separate counters, so Definition 1.1 and Theorem 1.1 both exist. From Chapter 3 on, each chapter uses one counter for all items.
-* The grammars of Boolean expressions and commands in §2.1 carry no numbers; [Chapter 3](chapter-03/index.html) restates them as numbered definitions before using them.
-* Chapter 2 points to “Section 5.1” for small-step semantics (currently [Session 5, §5.1](chapter-05/index.html#ch05-s1), which becomes §4.1 in v2.0).
 
 We begin in [Chapter 1](chapter-01/index.html) with simple arithmetic expressions, comparing how we compute their values with how we justify those values using rules.
 

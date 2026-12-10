@@ -99,7 +99,7 @@ for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workb
 
 # Old reader bookmarks must still select the same result in both languages.
 first_translation = state(1)
-for edition, theorem in (("", "Theorem 1.1 (Correspondence)"), ("ko", "정리 1.1 (대응)")):
+for edition, theorem in (("", "Theorem 1.7 (Correspondence)"), ("ko", "정리 1.7 (대응)")):
     page = (ROOT / edition / "chapter-01/index.html").read_text()
     if edition == "ko" and first_translation == "stale":
         assert '<title>번역 갱신 대기</title>' in page

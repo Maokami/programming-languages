@@ -25,7 +25,7 @@ Look up a term in the part where you encountered it. Each row gives the English 
 * *Externally checked* (외부에서 검사됨). The statement matches a checked declaration in the cited development. The linked card gives the repository, revision and declaration.
 * *Paper proof only* (종이 증명만). The note points to the section of this book that gives the proof and identifies any sketch. When the book omits the proof, the note names the source and says “no proof in this book.”
 
-*Numbering.* Sessions 1, 14, 18, 20 and 22 number definitions and results with separate counters (Session 1 also numbers examples separately), so that for example Definition 14.1 and Lemma 14.1 both exist. Every other session numbers all its items with one counter.
+*Numbering.* Sessions 14, 18, 20 and 22 number definitions and results with separate counters, so that for example Definition 14.1 and Lemma 14.1 both exist. Chapters 1–3 and every other session number all their items with one counter.
 
 *Order conventions.* In [§8.4](chapter-08/index.html#ch08-s4) and [§34.1](chapter-34/index.html#ch34-s1), moving upward in the information order can make an undefined result defined. In [§17.1](chapter-17/index.html#ch17-s1), moving upward in the precision order can replace a known integer by the unknown abstract value. For type substitutions in [C.5](lambda-card/index.html#lambda-c5), the more general substitution is on the left: the right substitution factors through it.
 
@@ -224,7 +224,7 @@ number := false
 *
   * execution relation
   * 실행 관계
-  * The relation $`\sigma\vdash c\Downarrow\sigma'` of Definition 2.1, as a set of triples. For one command c its pairs form Exec(c) (Session 7, Definition 7.1).
+  * The relation $`\sigma\vdash c\Downarrow\sigma'` of Definition 2.3, as a set of triples. For one command c its pairs form Exec(c) (Session 7, Definition 7.1).
   * Session 2 · [§2.2](chapter-02/index.html#ch02-s2)
 *
   * guard
