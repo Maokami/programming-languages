@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Provision lean4web + PLBook on Oracle Cloud Always Free (Ubuntu 24.04 ARM64/AMD64).
+# Provision lean4web + PLBook on ARM64/AMD64 Ubuntu 24.04 (OCI Always Free or picluster).
+# Default HTTPS mode: DuckDNS (<subdomain>.duckdns.org) + Caddy automatic Let's Encrypt HTTPS/WSS.
 # Usage:
-#   sudo PLAYGROUND_DOMAIN=lean.example.com bash infra/lean4web/setup.sh
+#   sudo PLAYGROUND_DOMAIN=plbook-lean.duckdns.org bash infra/lean4web/setup.sh
+#   sudo DUCKDNS_SUBDOMAIN=plbook-lean bash infra/lean4web/setup.sh
 #   sudo USE_CADDY=false bash infra/lean4web/setup.sh   # e.g., Cloudflare Tunnel
 
 if [[ "$(id -u)" -ne 0 ]]; then
@@ -19,7 +21,11 @@ PL_REPO_BRANCH="${PL_REPO_BRANCH:-main}"
 LEAN4WEB_REPO_URL="${LEAN4WEB_REPO_URL:-https://github.com/leanprover-community/lean4web.git}"
 LEAN4WEB_REF="${LEAN4WEB_REF:-main}"
 LEAN4WEB_PORT="${LEAN4WEB_PORT:-8080}"
+DUCKDNS_SUBDOMAIN="${DUCKDNS_SUBDOMAIN:-}"
 PLAYGROUND_DOMAIN="${PLAYGROUND_DOMAIN:-}"
+if [[ -z "$PLAYGROUND_DOMAIN" && -n "$DUCKDNS_SUBDOMAIN" ]]; then
+  PLAYGROUND_DOMAIN="${DUCKDNS_SUBDOMAIN%.duckdns.org}.duckdns.org"
+fi
 USE_CADDY="${USE_CADDY:-true}"
 
 export DEBIAN_FRONTEND=noninteractive
@@ -152,7 +158,7 @@ if [[ "$USE_CADDY" == "true" && -n "$PLAYGROUND_DOMAIN" ]]; then
   systemctl enable --now caddy
   systemctl reload caddy
 else
-  echo "Skipping Caddy configuration (set PLAYGROUND_DOMAIN=... and USE_CADDY=true to enable)."
+  echo "Skipping Caddy configuration (set PLAYGROUND_DOMAIN=<subdomain>.duckdns.org or DUCKDNS_SUBDOMAIN=<subdomain> with USE_CADDY=true to enable)."
 fi
 
 echo "Checking local health endpoint..."

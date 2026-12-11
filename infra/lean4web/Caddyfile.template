@@ -1,4 +1,5 @@
-# Caddyfile template for PLBook lean4web on OCI Always Free.
+# Caddyfile template for PLBook lean4web on ARM64 Linux (OCI Always Free / picluster).
+# Default setup: free DuckDNS domain (<subdomain>.duckdns.org) + Caddy automatic Let's Encrypt HTTPS/WSS.
 # setup.sh replaces __PLAYGROUND_DOMAIN__ and __LEAN4WEB_PORT__ when installing
 # to /etc/caddy/Caddyfile. Caddy automatically provisions TLS via Let's Encrypt
 # and proxies WebSocket upgrades required by lean4web.

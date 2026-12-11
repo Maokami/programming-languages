@@ -261,7 +261,13 @@ class DevcontainerAndInfraTests(unittest.TestCase):
         setup_text = (infra / "setup.sh").read_text(encoding="utf-8")
         self.assertIn("bubblewrap", setup_text)
         self.assertIn("bwrap", setup_text)
+        self.assertIn("DUCKDNS_SUBDOMAIN", setup_text)
         self.assertNotIn("NO_BWRAP=true", setup_text)
+
+        readme_text = (infra / "README.md").read_text(encoding="utf-8")
+        self.assertIn("duckdns.org", readme_text)
+        self.assertIn("PAYG", readme_text)
+        self.assertIn("picluster", readme_text)
 
 
 if __name__ == "__main__":
