@@ -13,7 +13,7 @@ The two questions in Part 2 are how a term steps and which type it has. For exam
 
 * [C.1](lambda-card/index.html#lambda-c1) gives evaluation and substitution for untyped lambda terms.
 * Each chapter keeps the typed constructs from the preceding chapters. The typed language starts with [Booleans and natural numbers](lambda-card/index.html#lambda-c2), then adds [functions and Unit](lambda-card/index.html#lambda-c3), [products, sums and Empty](lambda-card/index.html#lambda-c4), and [general recursion and iso-recursive types](lambda-card/index.html#lambda-c4p). In its grammars, $`\cdots` stands for previously introduced forms.
-* [C.5](lambda-card/index.html#lambda-c5) adds let to the typed language. Its inference form omits type annotations, as do the untyped terms in C.1. [C.5′](lambda-card/index.html#lambda-c5p) adds records, `Top`, subtyping and subsumption. [C.6](lambda-card/index.html#lambda-c6) adds references and a store to the evaluation judgment. [C.7](lambda-card/index.html#lambda-c7) adds type abstraction.
+* [C.5](lambda-card/index.html#lambda-c5) adds let to the typed language. Its inference form omits type annotations, as do the untyped terms in C.1. [C.5′](lambda-card/index.html#lambda-c5p) adds records, `Top`, subtyping and subsumption as a standalone extension studied in Chapter 24; Chapters 25–26 return to the syntax-directed typed system without `Top` or T-Sub (the full combination of System F and subtyping is $`F_{<:}`, outside Part 2). [C.6](lambda-card/index.html#lambda-c6) adds references and a store to the evaluation judgment. [C.7](lambda-card/index.html#lambda-c7) adds type abstraction.
 
 Rule names follow Pierce’s _Types and Programming Languages_. The [source sections](lambda-card/index.html#lambda-sources) identify the passages for each extension.
 
@@ -450,7 +450,7 @@ The side condition $`X\notin\mathrm{FV}(T_2)` of T-Unpack keeps the abstract typ
 
 $$`\mathit{counter}=\{{*}\mathsf{Nat},\{0,\{\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x,\ \lambda x{:}\mathsf{Nat}.x\}\}\}\ \mathsf{as}\ \{\exists X,X\times((X\to X)\times(X\to\mathsf{Nat}))\}.`
 
-T-Pack types it, since its second component has type $`[X\mapsto\mathsf{Nat}](X\times((X\to X)\times(X\to\mathsf{Nat})))`. The client $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.2.2\ (c.2.1\ c.1)` has type Nat and evaluates to $`\mathsf{succ}\ 0`. The client $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.1` has no type, because its body has type $`X`.
+T-Pack types it, since its second component has type $`[X\mapsto\mathsf{Nat}](X\times((X\to X)\times(X\to\mathsf{Nat})))`. The client $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.2.2\ (c.2.1\ c.1)` has type Nat and evaluates to $`\mathsf{succ}\ 0`. Without the `Top` type and subsumption rule T-Sub of C.5′, the client $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.1` has no type, because its body has only type $`X`.
 
 # C.8 The safety table · Chapters 17–27
 %%%

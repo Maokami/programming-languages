@@ -54,7 +54,7 @@ The first step replaces a type variable in an annotation. The second replaces a 
 tag := "ch26-s1-defs"
 %%%
 
-*Definition 26.1 (Syntax of System F with existentials).* Extending [C.7](lambda-card/index.html#lambda-c7), types and terms gain type variables $`X,Y,Z` and the forms
+*Definition 26.1 (Syntax of System F with existentials).* Extending the syntax-directed typed language of C.2–C.4, C.5 (`let`), and C.6 (excluding the `Top` type, records, and subsumption rule T-Sub of [Chapter 24](chapter-24/index.html) and [C.5′](lambda-card/index.html#lambda-c5p)), [C.7](lambda-card/index.html#lambda-c7) adds type variables $`X,Y,Z` and the forms
 
 $$`T ::= \cdots \mid X \mid \forall X.T \mid \{\exists X,T\}\qquad t ::= \cdots \mid \lambda X.t \mid t\ [T] \mid \{{*}T,t\}\ \mathsf{as}\ T \mid \mathsf{let}\ \{X,x\}=t\ \mathsf{in}\ t`
 
@@ -232,9 +232,9 @@ tag := "ch26-s3"
 
 Unpacking gives the client a name $`X` for the representation type, valid inside the body. The escape condition keeps this name from leaving the body in the result type.
 
-*Theorem 26.9 (The escape condition rejects a leaking client).* Let $`\mathit{leak}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.1`. For every type $`T`, $`\nvdash\mathit{leak}:T`.
+*Theorem 26.9 (The escape condition rejects a leaking client).* In the syntax-directed System F of Definition 26.1 (without `Top` or subsumption T-Sub), let $`\mathit{leak}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.1`. For every type $`T`, $`\nvdash\mathit{leak}:T`.
 
-*Proof strategy.* We prove a negative claim by inversion. For each term form exactly one typing rule has a conclusion of that form, so any derivation is forced; we follow it until the escape premise is forced to be false.
+*Proof strategy.* We prove a negative claim by inversion. Because this chapter excludes T-Sub, each term form has exactly one applicable typing rule, so any derivation is forced; we follow it until the escape premise is forced to be false.
 
 *Proof.* Suppose $`D` derives $`\vdash\mathit{leak}:T`.
 
@@ -314,6 +314,7 @@ The results of this chapter say less than they may seem to.
 
 * *Typing is incomplete for safety.* $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \mathsf{let}\ \{Y,d\}=\mathit{counter}\ \mathsf{in}\ d.2.2\ (c.2.1\ d.1)` runs safely to $`\mathsf{succ}\ 0` but is rejected (Exercise 26.5): two unpackings of the _same_ package yield unrelated abstract types.
 * *Returning a counter is allowed.* The escape condition forbids a result type mentioning $`X`, not a result that contains the representation; repacking at the closed type $`\mathit{Counter}` is fine (Further problem).
+* *Subtyping and `Top` (scope of Theorem 26.9).* Theorem 26.9 relies on excluding [Chapter 24](chapter-24/index.html)'s subsumption rule T-Sub and `Top`. In a system combining System F with subtyping ($`F_{<:}`), T-Proj1 gives $`\Gamma_{\mathrm c}\vdash c.1:X`, S-Top and T-Sub promote it to $`\Gamma_{\mathrm c}\vdash c.1:\mathsf{Top}`, and T-Unpack then derives $`\vdash\mathit{leak}:\mathsf{Top}` because $`X\notin\mathrm{FV}(\mathsf{Top})`. Even there, however, `Top` supports no elimination operations, so the hidden representation $`X` is still never exposed.
 * *Safety is not abstraction (Theorem 26.12).* Safety says well-typed clients do not get stuck. It does not say that two packages with different representations are indistinguishable to clients. That stronger claim needs a relation between two runs.
 * *No inference.* Unlike Chapter 23, all type arguments are explicit; full type inference for System F is undecidable (Wells 1999; see Further Reading).
 
@@ -347,7 +348,7 @@ Three computations. (1) Derive the type of $`\mathit{twice}`, instantiate it at 
 :::disclosure
 Proof outline
 
-For each term form exactly one typing rule has a conclusion of that form, so a derivation is built from the outside in and inversion reads it back. The wf premises are discharged by inspecting free type variables. Each computation is one substitution of a type for a type variable: E-TappTabs or E-UnpackPack. For Theorem 26.9, inversion forces T-Unpack, then T-Pack fixes $`T_{12}`, then T-Proj1 and T-Var force the body type to be the abstract type. With binder $`Y`, first rename the existential to $`\{\exists Y,[X\mapsto Y]T_{\mathrm c}\}`.
+In the syntax-directed system without T-Sub, each term form has exactly one typing rule with a conclusion of that form, so a derivation is built from the outside in and inversion reads it back. The wf premises are discharged by inspecting free type variables. Each computation is one substitution of a type for a type variable: E-TappTabs or E-UnpackPack. For Theorem 26.9, inversion forces T-Unpack, then T-Pack fixes $`T_{12}`, then T-Proj1 and T-Var force the body type to be the abstract type. With binder $`Y`, first rename the existential to $`\{\exists Y,[X\mapsto Y]T_{\mathrm c}\}`.
 :::
 ::::
 

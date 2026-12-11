@@ -1,5 +1,5 @@
--- English SHA-256: ff0e5b53e68fe43803c72ee3a61a8fc6d20c055848e4c066c34abfe5f638a5d2
--- Terminology SHA-256: ba04d280938caf82f22ba419488846f4d3e08f4cf849e0df7d54753b4fb07892
+-- English SHA-256: cade7569d3ca5225ed7c7d714539d715224566132841c6416beb96fa3ef9ea9a
+-- Terminology SHA-256: c73f9ebdf46d2bd9b5aacef23ebe74ec93fde5657d9115c49ef536a0dc43287c
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -56,7 +56,7 @@ $$`\mathit{id}\ [\mathsf{Nat}]\ 0\ \to\ (\lambda x{:}\mathsf{Nat}.x)\ 0\ \to\ 0.
 tag := "ch26-s1-defs"
 %%%
 
-*정의 26.1 (존재 타입을 갖춘 System F의 구문).* [C.7](lambda-card/index.html#lambda-c7)을 확장하여, 타입과 항에 타입 변수 $`X,Y,Z`와 다음 꼴을 더한다.
+*정의 26.1 (존재 타입을 갖춘 System F의 구문).* C.2–C.4, C.5(`let`), C.6의 구문 주도 타입 언어([24장](chapter-24/index.html)과 [C.5′](lambda-card/index.html#lambda-c5p)의 `Top` 타입·레코드·포섭 규칙 T-Sub 제외)를 확장하여, [C.7](lambda-card/index.html#lambda-c7)은 타입 변수 $`X,Y,Z`와 다음 꼴을 더한다.
 
 $$`T ::= \cdots \mid X \mid \forall X.T \mid \{\exists X,T\}\qquad t ::= \cdots \mid \lambda X.t \mid t\ [T] \mid \{{*}T,t\}\ \mathsf{as}\ T \mid \mathsf{let}\ \{X,x\}=t\ \mathsf{in}\ t`
 
@@ -234,9 +234,9 @@ tag := "ch26-s3"
 
 패키지 열기는 클라이언트에게 표현 타입의 이름 $`X`를 주며, 이 이름은 본체 안에서만 유효하다. 탈출 조건은 이 이름이 결과 타입을 통해 본체 밖으로 새어 나가지 못하게 막는다.
 
-*정리 26.9 (탈출 조건은 새는 클라이언트를 거부한다).* $`\mathit{leak}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.1`이라 두자. 모든 타입 $`T`에 대해 $`\nvdash\mathit{leak}:T`이다.
+*정리 26.9 (탈출 조건은 새는 클라이언트를 거부한다).* 정의 26.1의 구문 주도 System F(`Top`과 포섭 규칙 T-Sub 제외)에서 $`\mathit{leak}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.1`이라 두자. 모든 타입 $`T`에 대해 $`\nvdash\mathit{leak}:T`이다.
 
-*증명 전략.* 부정 명제를 역전으로 증명한다. 각 항의 꼴마다 그 꼴의 결론을 갖는 타입 규칙은 정확히 하나이므로, 어떤 유도든 모양이 강제된다. 탈출 전제가 거짓이 될 수밖에 없는 지점까지 그 유도를 따라간다.
+*증명 전략.* 부정 명제를 역전으로 증명한다. 이 장은 T-Sub를 제외하므로 각 항의 꼴마다 적용할 수 있는 타입 규칙이 정확히 하나뿐이어서 어떤 유도든 모양이 강제된다. 탈출 전제가 거짓이 될 수밖에 없는 지점까지 그 유도를 따라간다.
 
 *증명.* $`D`가 $`\vdash\mathit{leak}:T`를 유도한다고 하자.
 
@@ -316,6 +316,7 @@ tag := "ch26-s4"
 
 * *타입 판단은 안전성에 대해 불완전하다.* $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \mathsf{let}\ \{Y,d\}=\mathit{counter}\ \mathsf{in}\ d.2.2\ (c.2.1\ d.1)`은 안전하게 실행되어 $`\mathsf{succ}\ 0`에 이르지만 거부된다(연습문제 26.5). _같은_ 패키지를 두 번 열면 서로 무관한 추상 타입 둘이 생긴다.
 * *카운터를 돌려주는 것은 허용된다.* 탈출 조건이 금지하는 것은 $`X`를 언급하는 결과 타입이지, 표현을 담은 결과가 아니다. 닫힌 타입 $`\mathit{Counter}`로 다시 포장하는 것은 괜찮다(추가 문제).
+* *서브타이핑과 `Top` (정리 26.9의 범위).* 정리 26.9는 [24장](chapter-24/index.html)의 포섭 규칙 T-Sub와 `Top`을 제외한다는 전제에 기댄다. System F와 서브타이핑을 결합한 체계($`F_{<:}`)에서는 T-Proj1이 $`\Gamma_{\mathrm c}\vdash c.1:X`를 주고, S-Top과 T-Sub가 이를 $`\Gamma_{\mathrm c}\vdash c.1:\mathsf{Top}`으로 올린 뒤, $`X\notin\mathrm{FV}(\mathsf{Top})`이므로 T-Unpack이 $`\vdash\mathit{leak}:\mathsf{Top}`을 유도할 수 있다. 그러나 그 경우에도 `Top`은 어떤 제거 연산도 허용하지 않으므로 숨겨진 표현 $`X`는 여전히 노출되지 않는다.
 * *안전성은 추상화가 아니다(정리 26.12).* 안전성은 타입이 있는 클라이언트가 막히지 않는다는 것만 말한다. 표현이 다른 두 패키지를 클라이언트가 구분할 수 없다는 것까지는 말하지 않는다. 그 더 강한 주장에는 두 실행 사이의 관계가 필요하다.
 * *추론은 없다.* 23장과 달리 모든 타입 인자가 명시적이다. System F의 완전한 타입 추론은 결정 불가능하다(Wells 1999; 더 읽을거리 참조).
 
@@ -349,7 +350,7 @@ number := false
 :::disclosure
 증명 개요
 
-각 항의 꼴마다 그 꼴의 결론을 갖는 타입 규칙은 정확히 하나이므로, 유도는 바깥에서 안쪽으로 짓고 역전으로 되읽는다. 정형성 전제는 자유 타입 변수를 살펴 해소한다. 각 계산은 타입 변수에 타입을 한 번 치환하는 것, 곧 E-TappTabs 또는 E-UnpackPack이다. 정리 26.9에서는 역전이 T-Unpack을 강제하고, 이어 T-Pack이 $`T_{12}`를 고정하며, T-Proj1과 T-Var가 본체 타입을 추상 타입으로 강제한다. 바인더 $`Y`의 경우에는 먼저 존재 타입을 $`\{\exists Y,[X\mapsto Y]T_{\mathrm c}\}`로 이름을 바꾼다.
+T-Sub가 없는 구문 주도 체계에서는 각 항의 꼴마다 그 꼴의 결론을 갖는 타입 규칙이 정확히 하나이므로, 유도는 바깥에서 안쪽으로 짓고 역전으로 되읽는다. 정형성 전제는 자유 타입 변수를 살펴 해소한다. 각 계산은 타입 변수에 타입을 한 번 치환하는 것, 곧 E-TappTabs 또는 E-UnpackPack이다. 정리 26.9에서는 역전이 T-Unpack을 강제하고, 이어 T-Pack이 $`T_{12}`를 고정하며, T-Proj1과 T-Var가 본체 타입을 추상 타입으로 강제한다. 바인더 $`Y`의 경우에는 먼저 존재 타입을 $`\{\exists Y,[X\mapsto Y]T_{\mathrm c}\}`로 이름을 바꾼다.
 :::
 ::::
 
