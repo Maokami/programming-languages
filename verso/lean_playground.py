@@ -150,11 +150,12 @@ def enhance_lean_source_pages(site, base_url, project, known_imp):
             )
         else:
             html_text = inject_head_tag(html_text, js_tag)
-            github_url = (
-                f"{REPO_BLOB_BASE}/verso/PLBook/IMP/{page.stem}.lean"
-                if page.stem in known_imp
-                else f"{REPO_BLOB_BASE}/verso/PLBook/Ch33.lean"
-            )
+            if page.stem in known_imp:
+                github_url = f"{REPO_BLOB_BASE}/verso/PLBook/IMP/{page.stem}.lean"
+            else:
+                session_match = re.search(r"<h1>Session (\d+)\s*·", html_text)
+                chapter_file = f"Ch{int(session_match.group(1)):02d}.lean" if session_match else "Ch25.lean"
+                github_url = f"{REPO_BLOB_BASE}/verso/PLBook/{chapter_file}"
             buttons = [
                 (
                     f'<a class="lean-action-btn" href="{escape(github_url, quote=True)}"'
@@ -316,7 +317,8 @@ def enhance_lean_playground(site, config_path=None):
             updated = enhance_home_page(home.read_text(encoding="utf-8"), base_url, project)
             home.write_text(updated, encoding="utf-8")
 
-    for pattern in ("chapter-*/index.html", "ko/chapter-*/index.html"):
+    for pattern in ("chapter-*/index.html", "ko/chapter-*/index.html",
+                    "appendix-*/index.html", "ko/appendix-*/index.html"):
         for page in sorted(site.glob(pattern)):
             updated = enhance_chapter_page(
                 page.read_text(encoding="utf-8"), base_url, project, known_imp, inline_sources

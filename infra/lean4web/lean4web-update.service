@@ -8,6 +8,7 @@ Type=oneshot
 User=__LEAN4WEB_USER__
 Group=__LEAN4WEB_USER__
 Environment=INSTALL_DIR=__INSTALL_DIR__
+Environment=PL_REPO_BRANCH=__PL_REPO_BRANCH__
 Environment=ELAN_HOME=__INSTALL_DIR__/.elan
 ExecStart=__INSTALL_DIR__/update-plbook.sh
 Nice=15

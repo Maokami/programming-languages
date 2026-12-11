@@ -22,10 +22,10 @@ SAMPLE_LEAN_HTML = """<!doctype html>
 """
 
 SAMPLE_INLINE_LEAN_HTML = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Session 33 · CounterClients · Lean sources</title>
+<html lang="en"><head><meta charset="utf-8"><title>Session 25 · CounterClients · Lean sources</title>
 <link rel="stylesheet" href="source.css"></head>
 <body><nav><a href="../index.html">Programming Languages</a> · <a href="index.html">Lean sources</a></nav>
-<main><h1>Session 33 · CounterClients</h1><pre><code>namespace CounterClients
+<main><h1>Session 25 · CounterClients</h1><pre><code>namespace CounterClients
 <span id="simulation">theorem simulation : True := trivial</span>
 end CounterClients
 </code></pre></main></body></html>
@@ -195,9 +195,10 @@ class PlaygroundEnhancementTests(unittest.TestCase):
             self.assertIn(expected_arith_url, arith)
             self.assertIn("Run in Playground ↗", arith)
 
-            # Inline Ch33 module falls back to #project=PLBook&code=...
+            # Inline Session 25 module falls back to #project=PLBook&code=... and links Ch25.lean
             inline_page = (site / "lean/CounterClients.html").read_text(encoding="utf-8")
             self.assertIn("https://lean.example.com/#project=PLBook&amp;code=", inline_page)
+            self.assertIn("/blob/main/verso/PLBook/Ch25.lean", inline_page)
             self.assertIn("CounterClients", inline_page)
 
             en_ch = (site / "chapter-01/index.html").read_text(encoding="utf-8")
@@ -262,7 +263,12 @@ class DevcontainerAndInfraTests(unittest.TestCase):
         self.assertIn("bubblewrap", setup_text)
         self.assertIn("bwrap", setup_text)
         self.assertIn("DUCKDNS_SUBDOMAIN", setup_text)
+        self.assertIn("INSTALL_DIR='$INSTALL_DIR' PL_REPO_BRANCH='$PL_REPO_BRANCH'", setup_text)
+        self.assertIn("s|__PL_REPO_BRANCH__|$PL_REPO_BRANCH|g", setup_text)
         self.assertNotIn("NO_BWRAP=true", setup_text)
+
+        update_service = (infra / "lean4web-update.service").read_text(encoding="utf-8")
+        self.assertIn("Environment=PL_REPO_BRANCH=__PL_REPO_BRANCH__", update_service)
 
         readme_text = (infra / "README.md").read_text(encoding="utf-8")
         self.assertIn("duckdns.org", readme_text)

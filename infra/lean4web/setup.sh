@@ -114,7 +114,7 @@ su - "$LEAN4WEB_USER" -c "
   fi
   elan toolchain install \"\$TOOLCHAIN\"
 
-  '$INSTALL_DIR/update-plbook.sh' --no-fetch --force
+  INSTALL_DIR='$INSTALL_DIR' PL_REPO_BRANCH='$PL_REPO_BRANCH' '$INSTALL_DIR/update-plbook.sh' --no-fetch --force
 
   cd '$INSTALL_DIR/lean4web'
   npm ci
@@ -131,6 +131,7 @@ sed \
 sed \
   -e "s|__LEAN4WEB_USER__|$LEAN4WEB_USER|g" \
   -e "s|__INSTALL_DIR__|$INSTALL_DIR|g" \
+  -e "s|__PL_REPO_BRANCH__|$PL_REPO_BRANCH|g" \
   "$SCRIPT_DIR/lean4web-update.service" > /etc/systemd/system/lean4web-update.service
 
 install -m 0644 "$SCRIPT_DIR/lean4web-update.timer" /etc/systemd/system/lean4web-update.timer
