@@ -13,7 +13,7 @@ file := "chapter-21"
 
 *Limit of Chapters 17–20.* The language of [Chapters 17–20](chapter-20/index.html) has no recursion and no unbounded data, so every closed well-typed term reaches a value. The price is that we cannot write a factorial, a list, or a tree.
 
-*Next.* [Chapter 22](chapter-22/index.html) infers the types written here by hand; [Chapter 31](chapter-31/index.html) gives `fix` a denotational meaning as a least fixed point in PCF; and the planned Part 3 chapter on strong normalization explains with logical relations why termination holds _without_ `fix` or negative $`\mu`.
+*Next.* [Chapter 22](chapter-22/index.html) infers the types written here by hand; [Chapter 33](chapter-33/index.html) gives `fix` a denotational meaning as a least fixed point in PCF; and [Chapter 30](chapter-30/index.html) introduces logical relations (pointing to strong normalization _without_ `fix` or negative $`\mu`).
 :::
 
 *Lean 4* · Paper proof only (4 results: Theorem 21.6, Lemma 21.7, Lemma 21.12, Theorem 21.13)
@@ -50,7 +50,7 @@ $$`G=\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\ \lambda x{:}\mathsf{Nat}.\ \maths
 
 $`G` is a _generator_. Given an approximation $`f` of the function, it builds a better one. The function we want is a solution of $`F=G\,F`, that is, a fixed point of $`G`. The operator $`\mathsf{fix}` names that solution and computes with it by _unfolding_: $`\mathsf{fix}\,G` behaves like $`G\,(\mathsf{fix}\,G)`.
 
-We follow the countdown function of [Chapter 31](chapter-31/index.html#ch31-s1) because it needs only the [Chapter 17](chapter-17/index.html) primitives:
+We follow the countdown function of [Chapter 33](chapter-33/index.html#ch33-s1) because it needs only the [Chapter 17](chapter-17/index.html) primitives:
 
 $$`G=\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\ \lambda x{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ 0\ \mathsf{else}\ f\ (\mathsf{pred}\ x),\qquad K=\mathsf{fix}\ G.`
 
@@ -73,7 +73,7 @@ $$`\frac{\Gamma\vdash t_1:T_1\to T_1}{\Gamma\vdash\mathsf{fix}\ t_1:T_1}\;\texts
 
 $$`\frac{t_1\to t_1'}{\mathsf{fix}\ t_1\to\mathsf{fix}\ t_1'}\;\textsf{E-Fix}\qquad\frac{}{\mathsf{fix}\ (\lambda x{:}T_1.t_2)\to[x\mapsto\mathsf{fix}\ (\lambda x{:}T_1.t_2)]t_2}\;\textsf{E-FixBeta}`
 
-E-Fix is a congruence rule and E-FixBeta is a computation rule, in the sense of [C.1](lambda-card/index.html#lambda-c1). T-Fix is the same rule as T-Fix in [Chapter 31](chapter-31/index.html#ch31-s1). The small-step rules are those of TAPL §11.11. [Chapter 31](chapter-31/index.html#ch31-s1) uses the big-step call-by-name rule B-Fix instead (see Table 21.2 below). Under call by value, E-FixBeta substitutes the _unevaluated_ term $`\mathsf{fix}\,(\lambda x{:}T_1.t_2)`. It may do so because it is the only form of $`\mathsf{fix}` with a computation rule, and it unfolds only one layer at a time.
+E-Fix is a congruence rule and E-FixBeta is a computation rule, in the sense of [C.1](lambda-card/index.html#lambda-c1). T-Fix is the same rule as T-Fix in [Chapter 33](chapter-33/index.html#ch33-s1). The small-step rules are those of TAPL §11.11. [Chapter 33](chapter-33/index.html#ch33-s1) uses the big-step call-by-name rule B-Fix instead (see Table 21.2 below). Under call by value, E-FixBeta substitutes the _unevaluated_ term $`\mathsf{fix}\,(\lambda x{:}T_1.t_2)`. It may do so because it is the only form of $`\mathsf{fix}` with a computation rule, and it unfolds only one layer at a time.
 
 *Definition 21.3 (`letrec`, derived form).*
 
@@ -93,7 +93,7 @@ It follows from T-Abs, T-Fix and T-Let (or T-App).
 4. $`K\,(\mathsf{pred}\ 1)\to H\,(\mathsf{pred}\ 1)` by E-App1 over E-FixBeta. Then $`\to H\,0` by E-App2 over E-PredSucc, which is legal because $`H` is a value.
 5. Three more steps reach $`0`.
 
-E-FixBeta is used twice. This matches the two uses of B-Fix in the [Chapter 31](chapter-31/index.html#ch31-s2) derivation of $`K\,\overline{1}\Downarrow 0`. Note that in step 4 call by value evaluates $`\mathsf{pred}\,1` _before_ the call, whereas call by name passes it unevaluated. $`\square`
+E-FixBeta is used twice. This matches the two uses of B-Fix in the [Chapter 33](chapter-33/index.html#ch33-s2) derivation of $`K\,\overline{1}\Downarrow 0`. Note that in step 4 call by value evaluates $`\mathsf{pred}\,1` _before_ the call, whereas call by name passes it unevaluated. $`\square`
 
 *Example 21.5 (A well-typed divergent term).* Let $`\Omega_T=\mathsf{fix}\,(\lambda x{:}T.x)`. T-Fix gives $`\vdash\Omega_T:T` for _every_ type $`T`. By E-FixBeta, $`\Omega_T\to[x\mapsto\Omega_T]x=\Omega_T`, so its only evaluation sequence is infinite. Because $`T` is arbitrary, $`\Omega_{\mathsf{Bool}}` “proves” Bool. Under the [Curry–Howard correspondence](chapter-20/index.html#ch20-s4) it proves _any_ proposition, including $`\mathsf{Empty}`. The logic becomes inconsistent. We return to this in §21.8. $`\square`
 
@@ -208,7 +208,7 @@ No new substitution lemma is needed. E-UnfldFld substitutes nothing, and _type_ 
 
 $$`\frac{\Gamma\vdash t:S\quad S\equiv T}{\Gamma\vdash t:T}\;\textsf{T-Eq}`
 
-Here $`\equiv` relates $`\mu X.T` to $`[X\mapsto\mu X.T]T` and is closed under the type constructors. For this variant we restrict recursive types to be _contractive_: every recursive cycle in $`\mu X.T` must pass through at least one type constructor ($`\to`, $`\times`, $`+`, etc.), ruling out degenerate types such as $`\mu X.X` whose repeated unfolding never exposes a constructor and therefore fails to determine a constructor-labelled regular tree (and would otherwise let a naive memoized check equate $`\mu X.X` with arbitrary types). On contractive types, we decide $`\equiv` by taking the greatest fixed point: two types are equal when their infinite unfoldings, read as regular trees, coincide (TAPL Ch. 21; coinduction as contrasted with initial algebras in [Chapter 29](chapter-29/index.html)). The rule T-Eq is _not syntax-directed_, so the inversion lemmas of [Chapters 19–20](chapter-20/index.html) (“exactly one rule concludes this form”) fail. That is the price of equi-recursion.
+Here $`\equiv` relates $`\mu X.T` to $`[X\mapsto\mu X.T]T` and is closed under the type constructors. For this variant we restrict recursive types to be _contractive_: every recursive cycle in $`\mu X.T` must pass through at least one type constructor ($`\to`, $`\times`, $`+`, etc.), ruling out degenerate types such as $`\mu X.X` whose repeated unfolding never exposes a constructor and therefore fails to determine a constructor-labelled regular tree (and would otherwise let a naive memoized check equate $`\mu X.X` with arbitrary types). On contractive types, we decide $`\equiv` by taking the greatest fixed point: two types are equal when their infinite unfoldings, read as regular trees, coincide (TAPL Ch. 21; coinduction as contrasted with initial algebras in [Chapter 31](chapter-31/index.html)). The rule T-Eq is _not syntax-directed_, so the inversion lemmas of [Chapters 19–20](chapter-20/index.html) (“exactly one rule concludes this form”) fail. That is the price of equi-recursion.
 
 *Table 21.1 (Iso-recursive vs equi-recursive).*
 
@@ -267,14 +267,14 @@ where a constructor without arguments uses $`\mathsf{Unit}`. Each constructor $`
 * *Sum* = choice of constructor (the tag of [C.4](lambda-card/index.html#lambda-c4)).
 * *Product* = the fields carried by a constructor.
 * *$`\mu`* = the self-reference that allows unbounded size.
-* The _algebraic_ in ADT refers to the polynomial shape $`1+N\times X`. This is the functor whose initial algebra [Chapter 29](chapter-29/index.html) studies for expressions (and whose structural-recursion theme was previewed in [Chapter 13](chapter-13/index.html) and [Appendix A](appendix-a1/index.html)).
+* The _algebraic_ in ADT refers to the polynomial shape $`1+N\times X`. This is the functor whose initial algebra [Chapter 31](chapter-31/index.html) studies for expressions (and whose structural-recursion theme was previewed in [Chapter 13](chapter-13/index.html) and [Appendix A](appendix-a1/index.html)).
 
 *Table 21.2 (Structural recursion vs general recursion).*
 
 :::table +header
 *
   * Aspect
-  * Structural recursion (fold over an ADT; [Ch. 1](chapter-01/index.html), [Ch. 29](chapter-29/index.html))
+  * Structural recursion (fold over an ADT; [Ch. 1](chapter-01/index.html), [Ch. 31](chapter-31/index.html))
   * General recursion ($`\mathsf{fix}`)
 *
   * Recursive call on
@@ -291,7 +291,7 @@ where a constructor without arguments uses $`\mathsf{Unit}`. Each constructor $`
 *
   * Reasoning principle
   * structural induction
-  * induction on evaluation derivations / fixed-point induction ([Ch. 30](chapter-30/index.html))
+  * induction on evaluation derivations / fixed-point induction ([Ch. 32](chapter-32/index.html))
 *
   * Logical reading (Curry–Howard)
   * consistent (proof by induction)
@@ -303,10 +303,10 @@ where a constructor without arguments uses $`\mathsf{Unit}`. Each constructor $`
 *
   * Semantics
   * set-theoretic functions
-  * partial functions; least fixed points in domains ([Ch. 31](chapter-31/index.html))
+  * partial functions; least fixed points in domains ([Ch. 33](chapter-33/index.html))
 :::
 
-Note also the contrast with the semantics of [Chapter 31](chapter-31/index.html#ch31-s1). There, $`\mathsf{fix}` is evaluated by name with B-Fix ($`t_1\,(\mathsf{fix}\,t_1)\Downarrow v\ \Rightarrow\ \mathsf{fix}\,t_1\Downarrow v`). Here it is evaluated by value with E-FixBeta. The two rules agree on the countdown but differ on strictness of arguments (Exercise 21.6).
+Note also the contrast with the semantics of [Chapter 33](chapter-33/index.html#ch33-s1). There, $`\mathsf{fix}` is evaluated by name with B-Fix ($`t_1\,(\mathsf{fix}\,t_1)\Downarrow v\ \Rightarrow\ \mathsf{fix}\,t_1\Downarrow v`). Here it is evaluated by value with E-FixBeta. The two rules agree on the countdown but differ on strictness of arguments (Exercise 21.6).
 
 # Scope, counterexamples, and why termination disappears
 %%%
@@ -319,7 +319,7 @@ tag := "ch21-s8"
    One E-AppAbs step and one E-UnfldFld step return to $`\Omega'` (Exercise 21.4). The type $`D` is _negative_: $`X` occurs to the left of an arrow. Restricting to _strictly positive_ occurrences, as Lean’s inductive types do, rules out this term.
 3. *Even $`\mathsf{fix}` can be encoded.* At any function type $`T_1\to T_2`, the typed call-by-value Z combinator, built from $`D=\mu X.\,X\to(T_1\to T_2)`, is a closed term of type $`((T_1\to T_2)\to(T_1\to T_2))\to(T_1\to T_2)` that unfolds one step on demand without diverging before its argument arrives (Exercise 21.7). Under call by name the un-expanded Y combinator suffices at any type $`T`.
 4. *What survives.* Type safety survives: Theorems 21.6 and 21.13 hold. Determinacy of a step survives too, since each new form has disjoint rules. What fails is _normalization_. The planned Part 3 chapter on strong normalization proves that STLC without $`\mathsf{fix}` and $`\mu` is strongly normalizing, and its logical-relation proof fails exactly at T-Fix and at negative $`\mu`.
-5. *Bridge to Chapter 31.* If programs can diverge, a semantics must assign them a meaning. [Chapter 31](chapter-31/index.html) interprets $`\mathsf{fix}\,t` as the least fixed point $`\bigsqcup_n f^n(\bot)` in a domain, and $`\Omega_{\mathsf{Nat}}` as $`\bot`. [Chapters 32–33](chapter-32/index.html) prove that this meaning agrees with evaluation.
+5. *Bridge to Chapter 33.* If programs can diverge, a semantics must assign them a meaning. [Chapter 33](chapter-33/index.html) interprets $`\mathsf{fix}\,t` as the least fixed point $`\bigsqcup_n f^n(\bot)` in a domain, and $`\Omega_{\mathsf{Nat}}` as $`\bot`. [Chapters 34–35](chapter-34/index.html) prove that this meaning agrees with evaluation.
 
 # Exercises
 %%%
@@ -332,7 +332,7 @@ number := false
 * *Exercise 21.3 (★★).* Prove that T-LetRec is derivable. _Hint:_ expand Definition 21.3 and use weakening ([Chapter 18](chapter-18/index.html)) for $`t_2`.
 * *Exercise 21.4 (★★).* Type $`\omega` and $`\Omega'` of §21.8 and show $`\Omega'\to^2\Omega'`. _Hint:_ the unfolding of $`D` is $`D\to T`.
 * *Exercise 21.5 (★★).* State and prove the substitution case for $`\mathsf{fold}`/$`\mathsf{unfold}` needed by Theorem 21.13. _Hint:_ the annotations are closed types and contain no term variables.
-* *Exercise 21.6 (★★).* Find a term that converges under the call-by-name B-Fix/B-App rules of [Chapter 31](chapter-31/index.html#ch31-s1) but diverges under the call-by-value rules of this chapter. _Hint:_ $`(\lambda y{:}\mathsf{Nat}.0)\,\Omega_{\mathsf{Nat}}`.
+* *Exercise 21.6 (★★).* Find a term that converges under the call-by-name B-Fix/B-App rules of [Chapter 33](chapter-33/index.html#ch33-s1) but diverges under the call-by-value rules of this chapter. _Hint:_ $`(\lambda y{:}\mathsf{Nat}.0)\,\Omega_{\mathsf{Nat}}`.
 * *Exercise 21.7 (★★★).* Using $`D=\mu X.\,X\to(T_1\to T_2)`, define a closed call-by-value fixed-point combinator $`Z_{T_1,T_2}:((T_1\to T_2)\to(T_1\to T_2))\to(T_1\to T_2)` such that for every generator value $`g` and argument value $`v:T_1`, $`(Z_{T_1,T_2}\,g)\,v` reduces in our call-by-value semantics to $`(g\,(\lambda y{:}T_1.\,(\mathsf{unfold}\,[D]\,w)\,w\,y))\,v` where $`w` is the folded self-applicator of type $`D`. Also explain why, for $`D'=\mu X.\,X\to T`, the simpler call-by-name combinator $`Y_T=\lambda g{:}T\to T.\,(\lambda x{:}D'.\,g\,((\mathsf{unfold}\,[D']\,x)\,x))\,(\mathsf{fold}\,[D']\,(\lambda x{:}D'.\,g\,((\mathsf{unfold}\,[D']\,x)\,x)))` diverges immediately under call by value. _Hint:_ η-expand the inner self-application to $`\lambda y{:}T_1.\,(\mathsf{unfold}\,[D]\,x)\,x\,y`.
 * *Exercise 21.8 (★★★).* Show that the T-Eq system of §21.6 fails syntax-directed inversion. Exhibit a value of type $`\mu X.\mathsf{Nat}\to X` that is an abstraction. _Hint:_ this is exactly what Lemma 21.12(c) forbids in the iso-recursive system.
 
@@ -375,7 +375,7 @@ tag := "ch21-notes"
 number := false
 %%%
 
-The `fix`, `letrec`, and recursive-type rules follow Pierce, _Types and Programming Languages_, §11.11 and Chapters 20–21, and Harper, _Practical Foundations for Programming Languages_. T-Fix and the countdown $`K` connect directly to [Chapter 31](chapter-31/index.html#ch31-s1). All four named results in this chapter are proved on paper only; none are formalized in Lean yet.
+The `fix`, `letrec`, and recursive-type rules follow Pierce, _Types and Programming Languages_, §11.11 and Chapters 20–21, and Harper, _Practical Foundations for Programming Languages_. T-Fix and the countdown $`K` connect directly to [Chapter 33](chapter-33/index.html#ch33-s1). All four named results in this chapter are proved on paper only; none are formalized in Lean yet.
 
 * *Theorem 21.6 (Progress and preservation with `fix`):* Paper proof only.
 * *Lemma 21.7 (Inversion for `fix`):* Paper proof only.

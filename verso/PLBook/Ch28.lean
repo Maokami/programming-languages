@@ -1,357 +1,467 @@
 import PLBook.Disclosure
 
 open Verso.Genre Manual
-open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "Representation Independence" =>
+#doc (Manual) "Linear and Ownership Types" =>
 %%%
 tag := "ch28"
 file := "chapter-28"
 %%%
 
-Session 26 hid the representation of a counter behind the type $`\mathit{Counter}`. A second package of the same type can represent the count $`n` by a pair of numbers. A client unpacks either package without knowing which one it unpacked. The client of [Chapter 26, Example 26.8](chapter-26/index.html#ch26-s2) evaluates to $`\mathsf{succ}\ 0` with both packages. Does every client give the same result with both? Typing alone cannot answer. A package whose read operation always returns $`0` also has type $`\mathit{Counter}`, and the same client gives $`0` with it. This session answers the question by relating the two representations and checking the relation once for each operation.
+:::chapterGuide
+*In this chapter.* Part 2 · control and effects. Make the structural rules of contexts explicit, remove weakening and contraction to build the dual-context linear lambda calculus ([C.9](lambda-card/index.html#lambda-c9)), prove linear substitution and resource safety, and compare linear and affine types with Rust’s ownership model.
 
-# Two counters and a relation
+*Limit of Chapters 18–27.* Every typing rule since [Chapter 18](chapter-18/index.html) lets a variable be used any number of times: weakening ([Chapter 18, Lemma 18.9](chapter-18/index.html#ch18-s2)) and silent context copying make the type system blind to how often a value is used. [Chapter 25](chapter-25/index.html) showed that aliasing one cell is fine for type safety, yet makes “who may free this cell” unanswerable.
+
+*Next.* [Chapter 29](chapter-29/index.html) collects what type safety does and does not guarantee; this chapter supplies a second guarantee, _resource safety_, proved with the same progress-and-preservation pattern.
+:::
+
+*Lean 4* · Paper proof only (6 numbered lemmas, theorems and corollaries: Lemmas 28.11–28.14, Theorem 28.15, Corollary 28.17; see [Sources and Formalization](chapter-28/index.html#ch28-notes)).
+
+# Motivation: resources that must be used exactly once
 %%%
 tag := "ch28-s1"
 %%%
 
-[Session 26, §26.2](chapter-26/index.html#ch26-s2) defined the interface and the first package:
+Engineers manage values that are not freely copyable:
 
-$$`T_{\mathrm c}=X\times((X\to X)\times(X\to\mathsf{Nat})),\qquad\mathit{Counter}=\{\exists X,T_{\mathrm c}\},\qquad\mathit{counter}=\{{*}\mathsf{Nat},v_0\}\ \mathsf{as}\ \mathit{Counter},`
+* *Memory.* A heap block must be freed exactly once. Freeing it zero times leaks; freeing it twice corrupts the allocator; using it after freeing reads garbage.
+* *Locks.* An acquired lock must be released exactly once on every path.
+* *Handles.* A file descriptor, DMA buffer, or hardware channel must be closed once, and nobody may write to it after it is closed.
 
-where $`v_0=\{0,\{\mathit{inc},\mathit{read}\}\}`, $`\mathit{inc}=\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` and $`\mathit{read}=\lambda x{:}\mathsf{Nat}.x`. The second package keeps the count in the first component of a pair. The second component also counts the increments, and no operation reads it.
+In the typed language of [Chapters 17–26](chapter-17/index.html) (cards [C.2](lambda-card/index.html#lambda-c2)–[C.6](lambda-card/index.html#lambda-c6)), none of these disciplines can be stated. The term
 
-$$`\mathit{inc}'=\lambda y{:}\mathsf{Nat}\times\mathsf{Nat}.\{\mathsf{succ}\ y.1,\ \mathsf{succ}\ y.2\},\qquad\mathit{read}'=\lambda y{:}\mathsf{Nat}\times\mathsf{Nat}.y.1,`
+$$`\lambda h{:}\mathsf{Handle}.\ \{\mathsf{close}\ h,\ \mathsf{close}\ h\}`
 
-$$`v_0'=\{\{0,0\},\{\mathit{inc}',\mathit{read}'\}\},\qquad\mathit{counter}'=\{{*}\mathsf{Nat}\times\mathsf{Nat},v_0'\}\ \mathsf{as}\ \mathit{Counter}.`
+is well typed by T-Abs and T-Pair, because the context $`h{:}\mathsf{Handle}` is copied unchanged into both premises. The term $`\lambda h{:}\mathsf{Handle}.\ \mathsf{unit}` is also well typed: T-Unit ignores the context, which is exactly the content of weakening.
 
-The typing rules of C.2–C.4 give $`v_0'` the type $`[X\mapsto\mathsf{Nat}\times\mathsf{Nat}]T_{\mathrm c}`, so T-Pack gives $`\vdash\mathit{counter}':\mathit{Counter}`. The client $`\mathsf{let}\ \{X,c\}=\mathit{counter}'\ \mathsf{in}\ c.2.2\ (c.2.1\ c.1)` reaches $`\{\mathsf{succ}\ 0,\mathsf{succ}\ 0\}.1` and then the value $`\mathsf{succ}\ 0`, as the client of Example 26.8 does with $`\mathit{counter}`.
+The question of this chapter is: _which rules of the type system let a variable be duplicated or discarded, and what do we gain by removing them?_ The answer is that these permissions are three *structural rules*, and that a calculus without them proves a theorem—every linear variable is used exactly once—that ordinary type safety cannot express.
 
-Read Nat as the set $`\mathbb N` and pairs as ordered pairs. The *natural counter* has the start value $`0\in\mathbb N`, the increment $`n\mapsto n+1` and the read operation $`n\mapsto n`. The *pair counter* has the start value $`(0,0)\in\mathbb N\times\mathbb N`, the increment $`(a,b)\mapsto(a+1,b+1)` and the read operation $`(a,b)\mapsto a`. A number $`n` and a pair $`(a,b)` represent the same count when $`n=a`. Write
-
-$$`n\approx(a,b)\iff n=a\qquad(n,a,b\in\mathbb N).`
-
-So $`3\approx(3,3)` and also $`3\approx(3,0)`: the relation ignores the second component, which no operation reads. The start values are related, since $`0\approx(0,0)`. The two increments map related elements to related elements, and the two read operations give equal numbers on related elements. §28.4 checks these facts in detail.
-
-A client that only increments and reads can be described without terms.
-
-*Definition 28.1 (Client trees).* First restrict attention to clients that can only return the current count, tick the counter and continue, or choose what to do next by testing whether the count is zero. A *client tree* $`k` records one such choice at each node:
-
-$$`k ::= \mathsf{done}\mid\mathsf{adv}\ k\mid\mathsf{test}\ k\ k`
-
-Let $`A` be a set with functions $`f:A\to A` (the increment) and $`g:A\to\mathbb N` (the read operation). The *counter observation* $`\mathrm{obs}(k,d)\in\mathbb N` of a tree $`k` from an element $`d\in A` (an observation in the sense of [Chapter 6, §6.1](chapter-06/index.html#ch06-s1)) is defined by structural recursion on $`k`:
-
-$$`\begin{aligned}
-\mathrm{obs}(\mathsf{done},d)&=g(d),\\
-\mathrm{obs}(\mathsf{adv}\ k_1,d)&=\mathrm{obs}(k_1,f(d)),\\
-\mathrm{obs}(\mathsf{test}\ k_1\ k_2,d)&=\mathrm{obs}(k_1,d)\text{ if }g(d)=0,\text{ and }\mathrm{obs}(k_2,d)\text{ otherwise.}
-\end{aligned}`
-
-For a second set $`A'` with $`f':A'\to A'` and $`g':A'\to\mathbb N`, write $`\mathrm{obs}'` for the observation built from $`f'` and $`g'`.
-
-For example, take $`k=\mathsf{test}\ (\mathsf{adv}\ \mathsf{done})\ \mathsf{done}` and the natural counter from $`0`. The reading $`g(0)` is $`0`, so $`\mathrm{obs}(k,0)=\mathrm{obs}(\mathsf{adv}\ \mathsf{done},0)=\mathrm{obs}(\mathsf{done},1)=1`. For the pair counter from $`(0,0)`, the reading is $`0` as well, and $`\mathrm{obs}'(k,(0,0))=\mathrm{obs}'(\mathsf{done},(1,1))=1`.
-
-*Proposition 28.2 (Client trees agree on related elements).* Let $`A,f,g` and $`A',f',g'` be as in Definition 28.1, and let $`R\subseteq A\times A'`. Suppose that for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`, both $`f(d)\mathrel{R}f'(d')` and $`g(d)=g'(d')`. Then $`\mathrm{obs}(k,d)=\mathrm{obs}'(k,d')` for every client tree $`k` and all $`d\mathrel{R}d'`.
-
-*Proof.* By structural induction on $`k`, with the induction property
-
-$$`Q(k)\coloneqq\forall d\in A,\ \forall d'\in A',\ d\mathrel{R}d'\Rightarrow\mathrm{obs}(k,d)=\mathrm{obs}'(k,d').`
-
-For $`\mathsf{done}`, fix $`d\mathrel{R}d'`. The second assumption gives $`g(d)=g'(d')`, which is the claim. For $`\mathsf{adv}\ k_1`, fix $`d\mathrel{R}d'`. The first assumption gives $`f(d)\mathrel{R}f'(d')`, and $`Q(k_1)` applied to this new pair gives $`\mathrm{obs}(k_1,f(d))=\mathrm{obs}'(k_1,f'(d'))`, which is the claim. For $`\mathsf{test}\ k_1\ k_2`, fix $`d\mathrel{R}d'`. Since $`g(d)=g'(d')`, both sides choose the same subtree $`k_i`, and $`Q(k_i)` applied to $`(d,d')` gives the claim. $`\square`
-
-The case $`\mathsf{adv}\ k_1` uses the induction hypothesis at a new pair of elements. So $`Q(k)` must quantify over all related pairs, not only over the start values. For the two counters, take $`R` to be $`\approx` and start from $`0\approx(0,0)`.
-
-The Lean code below checks Proposition 28.2. Reading it is optional. Its three tree forms are, in order, $`\mathsf{done}`, $`\mathsf{adv}` and $`\mathsf{test}`. A set is a Lean type, and a relation is a predicate on two arguments.
-
-```lean
-namespace CounterClients
-inductive Client where
-  | read
-  | next (rest : Client)
-  | branchZero (yes no : Client)
-
-def observe {S : Type} (step : S → S) (readout : S → Nat) :
-    Client → S → Nat
-  | .read, s => readout s
-  | .next k, s => observe step readout k (step s)
-  | .branchZero yes no, s =>
-    if readout s = 0 then observe step readout yes s
-    else observe step readout no s
-
-theorem simulation {S T : Type} (ss : S → S) (ts : T → T)
-    (sr : S → Nat) (tr : T → Nat) (R : S → T → Prop)
-    (stepEq : ∀ s t, R s t → R (ss s) (ts t))
-    (readEq : ∀ s t, R s t → sr s = tr t)
-    (k : Client) (s : S) (t : T) (h : R s t) :
-    observe ss sr k s = observe ts tr k t := by
-  induction k generalizing s t with
-  | read => exact readEq s t h
-  | next k ih => exact ih _ _ (stepEq s t h)
-  | branchZero yes no ihYes ihNo =>
-    simp only [observe, readEq s t h]
-    split
-    · exact ihYes _ _ h
-    · exact ihNo _ _ h
-end CounterClients
-```
-
-# Meaning of types and terms
+# Structural rules made explicit
 %%%
 tag := "ch28-s2"
 %%%
 
-A client tree cannot hand an operation to a function. The following term does. Its variables $`\mathit{start}`, $`\mathit{tick}` and $`\mathit{get}` stand for the start value, the increment and the read operation. It passes the increment to a function that applies its argument twice:
+In the presentation of [C.3](lambda-card/index.html#lambda-c3), the structural behaviour of contexts is _admissible_: it is never written as a rule but proved as a lemma. [Chapter 18](chapter-18/index.html#ch18-s2) proved permutation (Lemma 18.7) and weakening (Lemma 18.9); contraction is hidden in the fact that T-App and T-If pass the same $`\Gamma` to every premise. To remove these behaviours, we first state them as explicit rules.
 
-$$`t_{\mathrm h}=\mathit{get}\ (u\ \mathit{tick}),\qquad u=\lambda h{:}X\to X.\,h\ (h\ \mathit{start}).`
+*Definition 28.1 (Structural rules).* For a typing judgment $`\Gamma\vdash t:T` over contexts that are sequences, the three structural rules are
 
-To compare the results of such clients, each type gets a set and each term an element of that set.
+$$`\frac{\Gamma_1,y{:}U,x{:}S,\Gamma_2\vdash t:T}{\Gamma_1,x{:}S,y{:}U,\Gamma_2\vdash t:T}\;\textsf{S-Exch}\qquad
+\frac{\Gamma\vdash t:T}{\Gamma,x{:}U\vdash t:T}\;\textsf{S-Weak}\qquad
+\frac{\Gamma,x_1{:}U,x_2{:}U\vdash t:T}{\Gamma,x{:}U\vdash [x_1\mapsto x][x_2\mapsto x]t:T}\;\textsf{S-Contr}`
 
-*Definition 28.3 (Client fragment).* The types and terms of the *client fragment* are
+with $`x\notin\mathrm{dom}(\Gamma)` in S-Weak and S-Contr.
 
-$$`T ::= X\mid\mathsf{Nat}\mid T\to T\qquad\qquad t ::= x\mid\lambda x{:}T.t\mid t\ t`
+*Example 28.2.* In the C.3 system, the judgment $`h{:}\mathsf{Handle}\vdash\{\mathsf{close}\ h,\mathsf{close}\ h\}:\mathsf{Unit}\times\mathsf{Unit}` can be read as: derive $`h_1{:}\mathsf{Handle},h_2{:}\mathsf{Handle}\vdash\{\mathsf{close}\ h_1,\mathsf{close}\ h_2\}:\mathsf{Unit}\times\mathsf{Unit}` (each variable used once), then apply S-Contr. Likewise $`h{:}\mathsf{Handle}\vdash\mathsf{unit}:\mathsf{Unit}` is $`\vdash\mathsf{unit}:\mathsf{Unit}` followed by S-Weak. So “close twice” _is_ contraction and “never close” _is_ weakening.
 
-Here $`X` is one fixed type variable. The typing judgment $`\Gamma\vdash t:T` is derived by T-Var, T-Abs and T-App of [C.3](lambda-card/index.html#lambda-c3), with contexts that bind term variables only. The type $`X` behaves like a base type. It stands for the abstract type in the body of an unpacking ([C.7](lambda-card/index.html#lambda-c7)). The *counter context* is
+*Definition 28.3 (Substructural type systems).* A type system is *substructural* if it omits at least one of S-Exch, S-Weak, S-Contr (for some types). Table 28.1 summarizes the standard family.
 
-$$`\Gamma_{\mathrm{ctr}}=\mathit{start}{:}X,\ \mathit{tick}{:}X\to X,\ \mathit{get}{:}X\to\mathsf{Nat}.`
+*Table 28.1 (The substructural family).*
 
-A *client body* is a term $`t` with $`\Gamma_{\mathrm{ctr}}\vdash t:T` for some type $`T` of the fragment.
+:::table +header
+*
+  * System
+  * Exchange
+  * Weakening (discard)
+  * Contraction (copy)
+  * Discipline on a variable
+*
+  * Ordinary (unrestricted, C.3)
+  * yes
+  * yes
+  * yes
+  * any number of uses
+*
+  * Affine
+  * yes
+  * yes
+  * no
+  * at most once
+*
+  * Relevant
+  * yes
+  * no
+  * yes
+  * at least once
+*
+  * Linear
+  * yes
+  * no
+  * no
+  * exactly once
+*
+  * Ordered
+  * no
+  * no
+  * no
+  * exactly once, in order
+:::
 
-A client $`\mathsf{let}\ \{X,c\}=p\ \mathsf{in}\ t_2` of Session 26 uses the package through $`c.1`, $`c.2.1` and $`c.2.2`. Suppose $`t_2` uses $`c` only in these three forms and lies otherwise in the fragment. Replacing the three forms by $`\mathit{start}`, $`\mathit{tick}` and $`\mathit{get}` gives a client body. The body $`c.2.2\ (c.2.1\ c.1)` of Proposition 26.2 becomes $`\mathit{get}\ (\mathit{tick}\ \mathit{start})`.
+This chapter develops linear types in detail and affine types in §28.7; relevant and ordered systems are included only for orientation.
 
-For example, $`\Gamma_{\mathrm{ctr}}\vdash t_{\mathrm h}:\mathsf{Nat}`. T-Var and T-App twice give $`\Gamma_{\mathrm{ctr}},h{:}X\to X\vdash h\ (h\ \mathit{start}):X`. T-Abs gives $`\Gamma_{\mathrm{ctr}}\vdash u:(X\to X)\to X`. T-App with $`\mathit{tick}:X\to X` gives $`u\ \mathit{tick}:X`, and T-App with $`\mathit{get}:X\to\mathsf{Nat}` gives the type Nat.
-
-*Definition 28.4 (Meaning).* Let $`A` be a set, the meaning of $`X`. The *meaning* of a type is a set:
-
-$$`\llbracket X\rrbracket_A=A,\qquad\llbracket\mathsf{Nat}\rrbracket_A=\mathbb N,\qquad\llbracket T_1\to T_2\rrbracket_A=\text{the set of all functions from }\llbracket T_1\rrbracket_A\text{ to }\llbracket T_2\rrbracket_A.`
-
-An *environment* for a context $`\Gamma` at $`A` is a function $`\rho` on $`\mathrm{dom}(\Gamma)` with $`\rho(x)\in\llbracket T\rrbracket_A` for each binding $`x{:}T` of $`\Gamma`. The environment $`\rho[x\mapsto d]` maps $`x` to $`d` and agrees with $`\rho` at every other variable. For a derivation of $`\Gamma\vdash t:T` and an environment $`\rho` for $`\Gamma` at $`A`, the *meaning* $`\llbracket t\rrbracket_A\rho\in\llbracket T\rrbracket_A` is defined by recursion on the derivation, with one clause for each rule:
-
-$$`\begin{aligned}
-\llbracket x\rrbracket_A\rho&=\rho(x)&&\textsf{T-Var}\\
-\llbracket\lambda x{:}T_1.t_2\rrbracket_A\rho&=\text{the function }d\mapsto\llbracket t_2\rrbracket_A(\rho[x\mapsto d])\text{ on }\llbracket T_1\rrbracket_A&&\textsf{T-Abs}\\
-\llbracket t_1\ t_2\rrbracket_A\rho&=(\llbracket t_1\rrbracket_A\rho)(\llbracket t_2\rrbracket_A\rho)&&\textsf{T-App}
-\end{aligned}`
-
-Each clause gives an element of the right set. At T-Var, the binding $`x{:}T` of $`\Gamma` gives $`\rho(x)\in\llbracket T\rrbracket_A`. At T-Abs, $`\rho[x\mapsto d]` is an environment for $`\Gamma,x{:}T_1` for each $`d\in\llbracket T_1\rrbracket_A`, since $`x\notin\mathrm{dom}(\Gamma)` (C.3). So the body has a meaning in $`\llbracket T_2\rrbracket_A`. At T-App, the operator means a function from $`\llbracket T_{11}\rrbracket_A` to $`\llbracket T_{12}\rrbracket_A`, and the operand means an element of $`\llbracket T_{11}\rrbracket_A`. Every function counts, and the fragment has no recursion, so every typed term has a meaning. The meaning does not evaluate the term. It reads the term as a description of an element of a set.
-
-The two counters of §28.1 give two environments for $`\Gamma_{\mathrm{ctr}}`, one at $`\mathbb N` and one at $`\mathbb N\times\mathbb N`:
-
-$$`\rho_{\mathrm N}:\quad\mathit{start}\mapsto 0,\quad\mathit{tick}\mapsto(n\mapsto n+1),\quad\mathit{get}\mapsto(n\mapsto n),`
-
-$$`\rho_{\mathrm P}:\quad\mathit{start}\mapsto(0,0),\quad\mathit{tick}\mapsto((a,b)\mapsto(a+1,b+1)),\quad\mathit{get}\mapsto((a,b)\mapsto a).`
-
-Compute the meaning of $`t_{\mathrm h}` in both. In the environment $`\rho_{\mathrm N}[h\mapsto\varphi]`, the body $`h\ (h\ \mathit{start})` means $`\varphi(\varphi(0))`. So $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}` is the function $`\varphi\mapsto\varphi(\varphi(0))` on the functions from $`\mathbb N` to $`\mathbb N`. Applied to $`n\mapsto n+1` it gives $`2`, and the read operation gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N}\rho_{\mathrm N}=2`. In the same way, $`\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` is the function $`\varphi'\mapsto\varphi'(\varphi'((0,0)))` on the functions from $`\mathbb N\times\mathbb N` to itself. Applied to the increment it gives $`(2,2)`, and the read operation gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}=2`. The two meanings of $`u` are functions on different sets, so they are not equal. Yet $`t_{\mathrm h}` gives the same number. §28.3 says how the two meanings of $`u` correspond.
-
-# The logical relation and the fundamental theorem
+# The linear lambda calculus
 %%%
 tag := "ch28-s3"
 %%%
 
-Fix two sets $`A,A'` and a relation $`R\subseteq A\times A'`. In the example, $`A=\mathbb N`, $`A'=\mathbb N\times\mathbb N` and $`R` is $`\approx`.
+We keep exchange, so contexts are treated as finite _sets_ of bindings with distinct variables (in [Chapter 18](chapter-18/index.html#ch18-s2) permutation was admissible; here we build it into the definition of contexts). We drop weakening and contraction from the linear part, and recover unrestricted use through an explicit modality $`!`.
 
-*Definition 28.5 (Logical relation).* For each type $`T` of the fragment, a relation $`R_T\subseteq\llbracket T\rrbracket_A\times\llbracket T\rrbracket_{A'}` is defined by recursion on $`T`:
+*Definition 28.4 (Syntax of linear types and terms).*
 
-$$`R_X=R,\qquad R_{\mathsf{Nat}}=\{(n,n)\mid n\in\mathbb N\},`
+$$`T ::= \mathsf{Unit}\mid \mathsf{Bool}\mid T\multimap T\mid T\otimes T\mid\ !T`
 
-$$`\varphi\mathrel{R_{T_1\to T_2}}\varphi'\iff\text{for all }d\in\llbracket T_1\rrbracket_A\text{ and }d'\in\llbracket T_1\rrbracket_{A'},\ d\mathrel{R_{T_1}}d'\Rightarrow\varphi(d)\mathrel{R_{T_2}}\varphi'(d').`
+$$`t ::= x\mid \mathsf{unit}\mid \mathsf{true}\mid\mathsf{false}\mid \mathsf{if}\ t\ \mathsf{then}\ t\ \mathsf{else}\ t\mid \lambda x{:}T.t\mid t\ t\mid \{t,t\}\mid \mathsf{let}\ \{x,y\}=t\ \mathsf{in}\ t\mid\ !t\mid \mathsf{let}\ !x=t\ \mathsf{in}\ t`
 
-The family of relations $`R_T` is the *logical relation* built from $`R`. Environments $`\rho` for $`\Gamma` at $`A` and $`\rho'` for $`\Gamma` at $`A'` are *related*, written $`\rho\mathrel{R_\Gamma}\rho'`, if $`\rho(x)\mathrel{R_T}\rho'(x)` for every binding $`x{:}T` of $`\Gamma`.
+$$`v ::= \mathsf{unit}\mid\mathsf{true}\mid\mathsf{false}\mid \lambda x{:}T.t\mid \{v,v\}\mid\ !t`
 
-At $`X` the logical relation is the chosen relation. At Nat it is equality, because a number is what a client observes. At an arrow type it says that related arguments give related results. The arrow clause uses only $`R_{T_1}` and $`R_{T_2}` at the smaller types, so the recursion is well founded.
+$`T_1\multimap T_2` (“lollipop”) is the type of *linear functions*: they use their argument exactly once. $`T_1\otimes T_2` is the *tensor* pair: both components are consumed together by the pattern $`\mathsf{let}\ \{x,y\}=t_1\ \mathsf{in}\ t_2`, which binds $`x` and $`y` in $`t_2`. There are no projections $`t.1`, $`t.2`, because a projection would discard the other component. $`!T` (“of course $`T`”) is the type of *unrestricted* values; $`\mathsf{let}\ !x=t_1\ \mathsf{in}\ t_2` binds $`x` in $`t_2` as an unrestricted variable. Free variables $`\mathrm{FV}`, alpha-equivalence and capture-avoiding substitution extend [C.1](lambda-card/index.html#lambda-c1)/[C.3](lambda-card/index.html#lambda-c3), the two `let` forms being binders.
 
-Take $`R` to be $`\approx` and write $`\approx_T` for $`R_T`. Unfold the arrow clause. Then $`\rho_{\mathrm N}(\mathit{tick})\approx_{X\to X}\rho_{\mathrm P}(\mathit{tick})` says that the two increments map related elements to related elements, and $`\rho_{\mathrm N}(\mathit{get})\approx_{X\to\mathsf{Nat}}\rho_{\mathrm P}(\mathit{get})` says that the two read operations give equal numbers on related elements. These are the two assumptions of Proposition 28.2. So $`\rho_{\mathrm N}\approx_{\Gamma_{\mathrm{ctr}}}\rho_{\mathrm P}` says that the start values are related and that both assumptions hold.
+_Notation note on $`!`._ The linear modality $`!T` and promotion form $`!t` are unrelated to the reference dereference operator $`{!}t` of [C.6](lambda-card/index.html#lambda-c6). Where references and linear modalities are discussed together (§28.9), we keep the C.6 spacing $`{!}r` for dereference and write $`!(\mathsf{ref}\ h)` and $`\mathsf{let}\ !r=\cdots` for the modality.
 
-*Theorem 28.6 (Fundamental theorem).* For all sets $`A,A'`, every relation $`R\subseteq A\times A'`, every derivation of $`\Gamma\vdash t:T` in the client fragment, and all environments $`\rho` for $`\Gamma` at $`A` and $`\rho'` for $`\Gamma` at $`A'`: if $`\rho\mathrel{R_\Gamma}\rho'`, then $`\llbracket t\rrbracket_A\rho\mathrel{R_T}\llbracket t\rrbracket_{A'}\rho'`.
+*Definition 28.5 (Dual contexts and context split).* A judgment has the form $`\Delta;\Gamma\vdash t:T`, where:
 
-The theorem is called the *fundamental theorem* of the logical relation: every well-typed term is related to itself. Fix $`A`, $`A'` and $`R`. We prove $`P(D)` for every derivation $`D` by induction on $`D`, with the induction property
+* $`\Delta` is the *unrestricted context*: bindings $`x{:}T` that may be used any number of times, including zero;
+* $`\Gamma` is the *linear context*: bindings that must be used exactly once;
+* $`\mathrm{dom}(\Delta)\cap\mathrm{dom}(\Gamma)=\varnothing`.
 
-$$`P(D)\coloneqq\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t\rrbracket_A\rho\mathrel{R_T}\llbracket t\rrbracket_{A'}\rho'.`
+We write $`\Gamma=\Gamma_1\uplus\Gamma_2` (*context split*) when $`\Gamma=\Gamma_1\cup\Gamma_2` and $`\mathrm{dom}(\Gamma_1)\cap\mathrm{dom}(\Gamma_2)=\varnothing`. Every linear binding goes to exactly one side. Because contexts are finite sets with distinct variables, disjoint union $`\uplus` has identity $`\varnothing` and is commutative and associative whenever the participating domains are pairwise disjoint: if $`(\Gamma_a\uplus\Gamma_b)\uplus\Gamma_c` is defined, then $`\Gamma_a\uplus(\Gamma_b\uplus\Gamma_c)` and $`(\Gamma_a\uplus\Gamma_c)\uplus\Gamma_b` are defined and equal to it.
 
-Read $`\Gamma,t,T` from the conclusion $`\Gamma\vdash t:T` of $`D`. The variables $`\rho` and $`\rho'` range over the environments for $`\Gamma` at $`A` and at $`A'`.
+_Convention on binders and fresh names._ The binder rules below extend $`\Gamma` or $`\Delta` with a variable $`x`. As in C.3, the extension is formed only when $`x\notin\mathrm{dom}(\Delta)\cup\mathrm{dom}(\Gamma)`, renaming a bound variable when necessary. When a proof below (Lemma 28.11) chooses a _fresh_ variable, it picks one occurring nowhere in the entire derivation under construction, and when two premises introduce fresh variables, their introduced variable sets are pairwise disjoint and disjoint from all contexts.
 
-*Variable.* Suppose $`D` ends with T-Var. Then $`t=x` with $`x{:}T` in $`\Gamma`. Fix $`\rho\mathrel{R_\Gamma}\rho'`. The two meanings are $`\rho(x)` and $`\rho'(x)`, and $`\rho(x)\mathrel{R_T}\rho'(x)` because the environments are related.
+*Definition 28.6 (Linear typing rules; [C.9](lambda-card/index.html#lambda-c9)).*
 
-*Application.* Suppose $`D` ends with T-App. Then $`t=t_1\ t_2` and $`T=T_{12}`, and the premises are $`D_1:\Gamma\vdash t_1:T_{11}\to T_{12}` and $`D_2:\Gamma\vdash t_2:T_{11}`. Their induction hypotheses are
+$$`\frac{}{\Delta;\,x{:}T\vdash x:T}\;\textsf{L-Var}\qquad
+\frac{x{:}T\in\Delta}{\Delta;\,\varnothing\vdash x:T}\;\textsf{L-UVar}`
 
-$$`\begin{aligned}
-P(D_1)&:\quad\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t_1\rrbracket_A\rho\mathrel{R_{T_{11}\to T_{12}}}\llbracket t_1\rrbracket_{A'}\rho',\\
-P(D_2)&:\quad\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t_2\rrbracket_A\rho\mathrel{R_{T_{11}}}\llbracket t_2\rrbracket_{A'}\rho'.
-\end{aligned}`
+$$`\frac{}{\Delta;\varnothing\vdash\mathsf{unit}:\mathsf{Unit}}\;\textsf{L-Unit}\qquad
+\frac{}{\Delta;\varnothing\vdash\mathsf{true}:\mathsf{Bool}}\;\textsf{L-True}\qquad
+\frac{}{\Delta;\varnothing\vdash\mathsf{false}:\mathsf{Bool}}\;\textsf{L-False}`
 
-Fix $`\rho\mathrel{R_\Gamma}\rho'`. $`P(D_1)` relates the two meanings of $`t_1` at $`T_{11}\to T_{12}`, and $`P(D_2)` relates the two meanings of $`t_2` at $`T_{11}`. The arrow clause, applied to the second pair, gives $`(\llbracket t_1\rrbracket_A\rho)(\llbracket t_2\rrbracket_A\rho)\mathrel{R_{T_{12}}}(\llbracket t_1\rrbracket_{A'}\rho')(\llbracket t_2\rrbracket_{A'}\rho')`. By Definition 28.4 these are the two meanings of $`t_1\ t_2`.
+$$`\frac{\Delta;\Gamma_1\vdash t_1:\mathsf{Bool}\quad \Delta;\Gamma_2\vdash t_2:T\quad \Delta;\Gamma_2\vdash t_3:T}{\Delta;\Gamma_1\uplus\Gamma_2\vdash\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3:T}\;\textsf{L-If}`
 
-*Abstraction.* Suppose $`D` ends with T-Abs. Then $`t=\lambda x{:}T_1.t_2` and $`T=T_1\to T_2`, and the premise is $`D_2:\Gamma,x{:}T_1\vdash t_2:T_2`. Its induction hypothesis is
+$$`\frac{\Delta;\Gamma,x{:}T_1\vdash t_2:T_2}{\Delta;\Gamma\vdash\lambda x{:}T_1.t_2:T_1\multimap T_2}\;\textsf{L-Abs}\qquad
+\frac{\Delta;\Gamma_1\vdash t_1:T_{11}\multimap T_{12}\quad\Delta;\Gamma_2\vdash t_2:T_{11}}{\Delta;\Gamma_1\uplus\Gamma_2\vdash t_1\,t_2:T_{12}}\;\textsf{L-App}`
 
-$$`P(D_2):\quad\forall\eta,\eta',\ \eta\mathrel{R_{\Gamma,x:T_1}}\eta'\Rightarrow\llbracket t_2\rrbracket_A\eta\mathrel{R_{T_2}}\llbracket t_2\rrbracket_{A'}\eta'.`
+$$`\frac{\Delta;\Gamma_1\vdash t_1:T_1\quad\Delta;\Gamma_2\vdash t_2:T_2}{\Delta;\Gamma_1\uplus\Gamma_2\vdash\{t_1,t_2\}:T_1\otimes T_2}\;\textsf{L-Pair}\qquad
+\frac{\Delta;\Gamma_1\vdash t_1:T_1\otimes T_2\quad\Delta;\Gamma_2,x{:}T_1,y{:}T_2\vdash t_2:T}{\Delta;\Gamma_1\uplus\Gamma_2\vdash\mathsf{let}\ \{x,y\}=t_1\ \mathsf{in}\ t_2:T}\;\textsf{L-LetPair}`
 
-1. Fix $`\rho\mathrel{R_\Gamma}\rho'`. By the arrow clause we must show: for all $`d\in\llbracket T_1\rrbracket_A` and $`d'\in\llbracket T_1\rrbracket_{A'}` with $`d\mathrel{R_{T_1}}d'`, we have $`\llbracket t_2\rrbracket_A(\rho[x\mapsto d])\mathrel{R_{T_2}}\llbracket t_2\rrbracket_{A'}(\rho'[x\mapsto d'])`. Fix such $`d` and $`d'`.
-2. The extended environments are related at $`\Gamma,x{:}T_1`. At $`x` they give $`d` and $`d'`, which are related at $`T_1`. At each binding $`y{:}S` of $`\Gamma` they give $`\rho(y)` and $`\rho'(y)`, because $`y\neq x`, and these are related at $`S` because $`\rho\mathrel{R_\Gamma}\rho'`.
-3. $`P(D_2)` with $`\eta=\rho[x\mapsto d]` and $`\eta'=\rho'[x\mapsto d']` gives the claim of step 1. $`\square`
+$$`\frac{\Delta;\varnothing\vdash t:T}{\Delta;\varnothing\vdash\ !t:\ !T}\;\textsf{L-Bang}\qquad
+\frac{\Delta;\Gamma_1\vdash t_1:\ !T_1\quad \Delta,x{:}T_1;\Gamma_2\vdash t_2:T}{\Delta;\Gamma_1\uplus\Gamma_2\vdash\mathsf{let}\ !x=t_1\ \mathsf{in}\ t_2:T}\;\textsf{L-LetBang}`
 
-The abstraction case applies the induction hypothesis to the extended environments, not to $`\rho` and $`\rho'`. This is why $`P(D)` quantifies over environments. In the same way, $`Q(k)` in Proposition 28.2 quantified over related elements, and [Session 3, Theorem 3.7](chapter-03/index.html#ch03-s2) quantified the final state inside its induction property.
+Read the rules against card C.3:
 
-The Lean code below checks Theorem 28.6. Reading it is optional. It represents a typing derivation directly, as a term indexed by its context and its type. A variable is represented by its position in the context, counted from the most recent binding, so variable names play no role. The types are the abstract type, Nat and arrows. A set is a Lean type, and the meaning of an arrow type is the Lean function type. The meaning of types, environments and their extension, the meaning of terms, the logical relation and related environments follow Definitions 28.4 and 28.5. The last declaration is Theorem 28.6, and its three cases are the three cases above.
+1. *L-Var demands the linear context be exactly $`x{:}T`.* In T-Var any context containing $`x{:}T` suffices; that is weakening built into the leaf. Here an unused extra linear binding makes the leaf inapplicable.
+2. *Every multi-premise rule splits $`\Gamma`.* T-App copies $`\Gamma`; L-App divides it. That is the removal of contraction.
+3. *$`\Delta` is copied everywhere,* and L-UVar uses an unrestricted variable without consuming anything. So $`\Delta` keeps all three structural rules.
+4. *L-If gives both branches the same $`\Gamma_2`.* Only one branch runs, so each branch must consume the same linear resources. This is an _additive_ use, not a split.
+5. *L-Bang requires an empty linear context.* A value that may be copied cannot capture something that must be used once.
 
-```lean
-namespace TypedCounter
+*Example 28.7 (Accepted).* With $`\Delta=\varnothing`:
 
-inductive Ty where
-  | rep | nat | arr (a b : Ty)
+$$`\frac{\dfrac{\dfrac{}{\varnothing;\,y{:}T_2\vdash y:T_2}\;\textsf{L-Var}\quad\dfrac{}{\varnothing;\,x{:}T_1\vdash x:T_1}\;\textsf{L-Var}}{\varnothing;\,x{:}T_1,y{:}T_2\vdash\{y,x\}:T_2\otimes T_1}\;\textsf{L-Pair}}{\varnothing;\,\varnothing\vdash \lambda x{:}T_1.\lambda y{:}T_2.\{y,x\}:T_1\multimap T_2\multimap T_2\otimes T_1}\;\textsf{L-Abs}\times 2`
 
-def Val (S : Type) : Ty → Type
-  | .rep => S
-  | .nat => Nat
-  | .arr a b => Val S a → Val S b
+The split at L-Pair is $`\{x{:}T_1,y{:}T_2\}=\{y{:}T_2\}\uplus\{x{:}T_1\}`.
 
-def Rel {S T : Type} (R : S → T → Prop) :
-    (a : Ty) → Val S a → Val T a → Prop
-  | .rep => R
-  | .nat => Eq
-  | .arr a b => fun f g =>
-      ∀ x y, Rel R a x y → Rel R b (f x) (g y)
+*Example 28.8 (Rejected).* $`\lambda x{:}T.\{x,x\}` has no type $`T\multimap T\otimes T`: L-Pair would need $`x{:}T=\Gamma_1\uplus\Gamma_2` with both $`\Gamma_i` containing $`x`, impossible. $`\lambda x{:}T.\mathsf{unit}` has no type $`T\multimap\mathsf{Unit}`: L-Abs needs $`\varnothing;x{:}T\vdash\mathsf{unit}:\mathsf{Unit}`, but L-Unit requires an empty linear context. These are Example 28.2’s “close twice” and “never close”, now refused.
 
-inductive Var : List Ty → Ty → Type where
-  | here : Var (a :: Γ) a
-  | there : Var Γ a → Var (b :: Γ) a
+*Example 28.9 (Recovering copying through $`!`).*
 
-inductive Term : List Ty → Ty → Type where
-  | var : Var Γ a → Term Γ a
-  | lam : Term (a :: Γ) b → Term Γ (.arr a b)
-  | app : Term Γ (.arr a b) → Term Γ a → Term Γ b
+$$`\varnothing;\varnothing\vdash\lambda z{:}\,!T.\ \mathsf{let}\ !x=z\ \mathsf{in}\ \{x,x\}:\ !T\multimap T\otimes T.`
 
-abbrev Env (S : Type) (Γ : List Ty) :=
-  ∀ {a}, Var Γ a → Val S a
+L-LetBang moves $`x` into $`\Delta`; both components use L-UVar with an empty linear context, and $`\varnothing\uplus\varnothing=\varnothing`. Duplication is permitted only for values _declared_ duplicable.
 
-def extend (ρ : Env S Γ) (x : Val S a) : Env S (a :: Γ)
-  | _, .here => x
-  | _, .there i => ρ i
+*Table 28.2 (Ordinary function versus linear function).*
 
-def denote {S : Type} : Term Γ a → Env S Γ → Val S a
-  | .var i, ρ => ρ i
-  | .lam body, ρ => fun x => denote body (extend ρ x)
-  | .app f u, ρ => denote f ρ (denote u ρ)
+:::table +header
+*
+  * Aspect
+  * $`T_1\to T_2` (C.3)
+  * $`T_1\multimap T_2`
+  * $`!T_1\multimap T_2`
+*
+  * Argument may be discarded
+  * yes
+  * no
+  * yes
+*
+  * Argument may be copied
+  * yes
+  * no
+  * yes
+*
+  * Context in application
+  * copied to both sides
+  * split $`\Gamma_1\uplus\Gamma_2`
+  * split; argument built in empty $`\Gamma`
+*
+  * Logical reading ([Ch. 20](chapter-20/index.html))
+  * intuitionistic implication
+  * linear implication
+  * Girard’s embedding of $`\to`
+:::
 
-def EnvRel (R : S → T → Prop) (ρ : Env S Γ) (η : Env T Γ) :=
-  ∀ {a} (i : Var Γ a), Rel R a (ρ i) (η i)
+The last column is the standard translation of intuitionistic $`T_1\to T_2` into $`!T_1\multimap T_2` (stated here without proof).
 
-theorem fundamental (R : S → T → Prop) (e : Term Γ a)
-    (ρ : Env S Γ) (η : Env T Γ) (h : EnvRel R ρ η) :
-    Rel R a (denote e ρ) (denote e η) := by
-  induction e with
-  | var i => exact h i
-  | app f u ihf ihu => exact ihf ρ η h _ _ (ihu ρ η h)
-  | lam body ih =>
-    intro x y hxy
-    apply ih (extend ρ x) (extend η y)
-    intro t i
-    cases i with
-    | here => exact hxy
-    | there j => exact h j
-
-end TypedCounter
-```
-
-# Representation independence
+# Evaluation
 %%%
 tag := "ch28-s4"
 %%%
 
-Two implementations of an abstract type are *representation independent* when every client gives the same observable result with either of them. Here an implementation of the counter is an environment for $`\Gamma_{\mathrm{ctr}}`, and the observable result of a client body of type Nat is its meaning, a number.
+*Definition 28.10 (Call-by-value evaluation).* Congruence rules are those of C.1–C.2 (E-App1, E-App2, E-If) plus left-to-right congruences for pairs (E-Pair1, E-Pair2) and for the scrutinee of each `let` (E-LetPair1, E-LetBang1). Computation rules are E-IfTrue, E-IfFalse, and
 
-*Corollary 28.7 (Representation independence).* Let $`\rho` and $`\rho'` be environments for $`\Gamma_{\mathrm{ctr}}` at sets $`A` and $`A'`, and let $`R\subseteq A\times A'`. Suppose
+$$`\frac{}{(\lambda x{:}T.t_{12})\,v_2\to[x\mapsto v_2]t_{12}}\;\textsf{E-AppAbs}\qquad
+\frac{}{\mathsf{let}\ \{x,y\}=\{v_1,v_2\}\ \mathsf{in}\ t\to[x\mapsto v_1][y\mapsto v_2]t}\;\textsf{E-LetPair}`
 
-* (i) $`\rho(\mathit{start})\mathrel{R}\rho'(\mathit{start})`;
-* (ii) for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`: $`\rho(\mathit{tick})(d)\mathrel{R}\rho'(\mathit{tick})(d')`;
-* (iii) for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`: $`\rho(\mathit{get})(d)=\rho'(\mathit{get})(d')`.
+$$`\frac{}{\mathsf{let}\ !x=\ !t_1\ \mathsf{in}\ t_2\to[x\mapsto t_1]t_2}\;\textsf{E-LetBang}`
 
-Then $`\llbracket t\rrbracket_A\rho=\llbracket t\rrbracket_{A'}\rho'` for every client body $`t` with $`\Gamma_{\mathrm{ctr}}\vdash t:\mathsf{Nat}`. The conditions hold for $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}` and $`\approx`.
+Note that $`!t` is a value and E-LetBang substitutes the _unevaluated_ body $`t_1`: a duplicable value is a suspended computation that every use runs afresh. An alternative design evaluates under $`!` so that only $`!v` is a value; that choice changes E-LetBang to substitute values only, while keeping the same Lemma 28.12 because every value is a term.
 
-*Proof.* By Definition 28.5, $`\rho\mathrel{R_{\Gamma_{\mathrm{ctr}}}}\rho'` requires $`\rho(\mathit{start})\mathrel{R_X}\rho'(\mathit{start})`, $`\rho(\mathit{tick})\mathrel{R_{X\to X}}\rho'(\mathit{tick})` and $`\rho(\mathit{get})\mathrel{R_{X\to\mathsf{Nat}}}\rho'(\mathit{get})`. Since $`R_X=R` and $`R_{\mathsf{Nat}}` is equality, the arrow clause turns these three requirements into (i), (ii) and (iii). So $`\rho\mathrel{R_{\Gamma_{\mathrm{ctr}}}}\rho'`. Theorem 28.6 with $`\Gamma=\Gamma_{\mathrm{ctr}}` and $`T=\mathsf{Nat}` gives $`\llbracket t\rrbracket_A\rho\mathrel{R_{\mathsf{Nat}}}\llbracket t\rrbracket_{A'}\rho'`, which is the claimed equality. It remains to check (i)–(iii) for the two counters.
+# Key results
+%%%
+tag := "ch28-s5"
+%%%
 
-The quantifier over clients in Corollary 28.7 ranges over the typed fragment of Definition 28.3. In that fragment a client can manipulate the hidden type through the supplied operations. At the hidden type $`X` the two representations need only be related; at the observable type $`\mathsf{Nat}` the relation is equality. Extending this result to clients using references or type abstraction would require cases for those constructs in the fundamental theorem.
+Four lemmas generalize [Chapter 18](chapter-18/index.html) to split contexts; the main theorem then states both type safety and resource safety.
 
-*The increment.* We must show (ii) for $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}` and $`\approx`, that is, $`\rho_{\mathrm N}(\mathit{tick})\approx_{X\to X}\rho_{\mathrm P}(\mathit{tick})`.
+*Lemma 28.11 (Linear substitution).* If $`\Delta;\Gamma_1,x{:}U\vdash t:T` and $`\Delta;\Gamma_2\vdash s:U`, and $`\Gamma_1\uplus\Gamma_2` is defined, then $`\Delta;\Gamma_1\uplus\Gamma_2\vdash[x\mapsto s]t:T`.
 
-1. Here $`A=\mathbb N` and $`A'=\mathbb N\times\mathbb N`. Fix $`n\in\mathbb N` and $`(a,b)\in\mathbb N\times\mathbb N` with $`n\approx(a,b)`. By the definition of $`\approx`, $`n=a`.
-2. By the definitions of $`\rho_{\mathrm N}` and $`\rho_{\mathrm P}`, $`\rho_{\mathrm N}(\mathit{tick})(n)=n+1` and $`\rho_{\mathrm P}(\mathit{tick})(a,b)=(a+1,b+1)`.
-3. By the definition of $`\approx`, $`n+1\approx(a+1,b+1)` holds if and only if $`n+1=a+1`.
-4. From $`n=a` in step 1, $`n+1=a+1`. So $`n+1\approx(a+1,b+1)`.
-5. The numbers $`n,a,b` were arbitrary, so (ii) holds.
+*Lemma 28.12 (Unrestricted substitution).* If $`\Delta,x{:}U;\Gamma\vdash t:T` and $`\Delta;\varnothing\vdash s:U`, then $`\Delta;\Gamma\vdash[x\mapsto s]t:T`.
 
-*Start value.* (i) is $`0\approx(0,0)`, which holds because $`0=0`. *Read operation.* For (iii), fix $`n\approx(a,b)`, so $`n=a`. Then $`\rho_{\mathrm N}(\mathit{get})(n)=n` and $`\rho_{\mathrm P}(\mathit{get})(a,b)=a`, and these are equal. $`\square`
+*Lemma 28.13 (Unrestricted weakening).* If $`\Delta;\Gamma\vdash t:T` and $`y\notin\mathrm{dom}(\Delta)\cup\mathrm{dom}(\Gamma)`, then $`\Delta,y{:}U;\Gamma\vdash t:T`, by a derivation of the same height.
 
-For the client body $`t_{\mathrm h}` of §28.2, Corollary 28.7 gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N}\rho_{\mathrm N}=\llbracket t_{\mathrm h}\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` without computing either side. §28.2 computed $`2` for both. Inside the proof, Theorem 28.6 relates the two meanings of $`u` at $`(X\to X)\to X`: the functions $`\varphi\mapsto\varphi(\varphi(0))` and $`\varphi'\mapsto\varphi'(\varphi'((0,0)))` map related increments to related elements (Exercise 28.1).
+There is deliberately _no_ linear weakening lemma: Example 28.8 is its counterexample.
 
-*What the corollary does not say.* First, the result type matters. The client body $`\mathit{start}` has type $`X`. Theorem 28.6 gives only $`0\approx(0,0)`, and the two meanings, a number and a pair, differ. The escape condition of Session 26 rejects every client whose result type mentions $`X`. For a type $`T` without $`X`, the relation $`R_T` is equality (Exercise 28.3). So every client body whose type satisfies the escape condition has equal meanings in related environments.
+*Lemma 28.14 (Linear variables occur once per branch choice).* Suppose $`\Delta;\Gamma\vdash t:T`. Then:
 
-Second, the corollary compares meanings, not evaluations. Suppose we want to conclude that every client evaluates to the same value with $`\mathit{counter}` and with $`\mathit{counter}'`. We also need that the evaluation of a client computes its meaning. Sessions 32–32 prove a theorem of this kind, adequacy, for PCF. For the client of Proposition 26.2 the two agree: it evaluates to $`\mathsf{succ}\ 0` with both packages, and its body $`\mathit{get}\ (\mathit{tick}\ \mathit{start})` means $`1` in both environments.
+* (a) $`\mathrm{FV}(t)\subseteq\mathrm{dom}(\Delta)\cup\mathrm{dom}(\Gamma)`.
+* (b) For every $`x\in\mathrm{dom}(\Gamma)` and every choice of one branch (`then` or `else`) at each `if` subterm of $`t`, $`x` occurs free _exactly once_ in the resulting branch slice of $`t`. In particular, if $`t` contains no `if`, $`x` occurs free in $`t` exactly once.
 
-Third, the fragment is small. Numbers and pairs each add cases to the proof of Theorem 28.6 (Exercises 28.3 and 28.4). Recursion needs the domains of Sessions 30–30. Type abstraction is discussed under Further Reading.
+*Theorem 28.15 (Type safety and resource safety for the linear calculus).*
 
-Fourth, the relation must be found. Theorem 28.6 holds for every $`R`, but the corollary needs an $`R` that satisfies (i)–(iii). If some client body of type Nat has different meanings in $`\rho` and $`\rho'`, then no such relation exists (Exercise 28.2).
+* (a) _Progress._ If $`\varnothing;\varnothing\vdash t:T`, then $`t` is a value or $`t\to t'` for some $`t'`.
+* (b) _Preservation with exact linear context._ If $`\Delta;\Gamma\vdash t:T` and $`t\to t'`, then $`\Delta;\Gamma\vdash t':T`—with the _same_ linear context $`\Gamma`.
+* (c) _Resource safety._ Consequently, for every closed well-typed $`t` and every reduct $`t'` with $`t\to^* t'`: whenever a subterm of $`t'` is typed in a sub-derivation with a linear binding $`x{:}U`, $`x` is consumed by its body exactly once in every branch choice in the sense of Lemma 28.14—no linear resource introduced by a binder is ever duplicated or silently dropped by evaluation.
+
+Part (c) is the precise form of “used exactly once” we can prove in a pure substitution calculus; §28.9 discusses why stronger, run-time formulations need a resource-instrumented operational semantics.
+
+# Proof strategy and proofs
+%%%
+tag := "ch28-s6"
+%%%
+
+*Proof strategy.* Preservation (b) reduces, as in [Chapter 19](chapter-19/index.html#ch19-s4), to substitution at each computation rule. What is new is that the induction must _track the split_. We prove Lemma 28.13 and Lemma 28.14 first by direct induction on derivations (neither depends on substitution). Then in Lemma 28.11 we induct on the derivation $`D` of $`\Delta;\Gamma_1,x{:}U\vdash t:T`, with $`\Gamma_1`, $`\Gamma_2`, and $`s` universally quantified inside the induction property—exactly the lesson of [Chapter 18, Theorem 18.11](chapter-18/index.html#ch18-s3), because L-Abs extends $`\Gamma_1`. At every splitting rule, $`x{:}U` lands in _exactly one_ premise; we apply the induction hypothesis to that premise with $`\Gamma_2` and leave the other premise untouched (using Lemma 28.14(a) to see that $`x` is not free there). No weakening of the linear context is ever needed, which is why the lemma holds without S-Weak. The only weakening used is for the unrestricted context $`\Delta`, supplied by Lemma 28.13.
+
+*Proof of Lemma 28.13.* Induction on derivations of $`\Delta;\Gamma\vdash t:T`. Since $`\Delta` is copied in every rule, each rule is reapplied with $`\Delta,y{:}U`. At binders (L-Abs, L-LetPair, L-LetBang), rename the bound variable if it equals $`y` (as in [Chapter 18, Lemma 18.8](chapter-18/index.html#ch18-s2)). L-Var and L-UVar never inspect absent bindings. $`\square`
+
+*Proof of Lemma 28.14.* Induction on derivations of $`\Delta;\Gamma\vdash t:T`.
+
+1. *Leaves.* At L-Var, $`t=x` and $`\Gamma=\{x{:}T\}`, so $`\mathrm{FV}(x)=\{x\}` and $`x` occurs free once. At L-UVar, L-Unit, L-True, L-False, $`\Gamma=\varnothing`, so (b) is vacuous and (a) holds immediately.
+2. *Splitting rules (L-App, L-Pair, L-LetPair, L-LetBang).* Both premises satisfy (a), so their union (minus any bound variables) lies in $`\mathrm{dom}(\Delta)\cup\mathrm{dom}(\Gamma_1\uplus\Gamma_2)`. For (b), given $`x\in\mathrm{dom}(\Gamma_1\uplus\Gamma_2)`, disjointness puts $`x` in exactly one of $`\Gamma_1` or $`\Gamma_2`. By (a) and disjointness of $`\Delta`, $`\Gamma_1`, $`\Gamma_2`, $`x` is not free in the other subterm, so every branch choice has $`1+0=1` free occurrence of $`x`.
+3. *L-If.* Here $`\Gamma=\Gamma_1\uplus\Gamma_2`. If $`x\in\mathrm{dom}(\Gamma_1)`, then $`x` occurs once in any branch slice of $`t_1` and not free in $`t_2` or $`t_3` (by (a)). If $`x\in\mathrm{dom}(\Gamma_2)`, then $`x` is not free in $`t_1` and occurs once in every branch slice of $`t_2` and once in every branch slice of $`t_3`; choosing either branch gives $`0+1=1` free occurrence of $`x`.
+4. *L-Abs and L-Bang.* At L-Abs, the bound variable $`y` is distinct from every $`x\in\mathrm{dom}(\Gamma)`, so free occurrences of $`x` in $`\lambda y{:}T_1.t_2` equal those in $`t_2`. At L-Bang, $`\Gamma=\varnothing`, so (b) is vacuous and (a) follows from the premise. $`\square`
+
+*Proof of Lemma 28.11.* Let
+
+$$`S(D)\coloneqq\forall\Gamma_1,\Gamma_2,s.\ D:\Delta;\Gamma_1,x{:}U\vdash t:T\ \wedge\ \Delta;\Gamma_2\vdash s:U\ \wedge\ \Gamma_1\uplus\Gamma_2\text{ defined}\Rightarrow \Delta;\Gamma_1\uplus\Gamma_2\vdash[x\mapsto s]t:T.`
+
+By alpha-equivalence assume every bound variable of $`t` is fresh in the sense of Definition 28.5 (in particular distinct from $`x` and not in $`\mathrm{FV}(s)\cup\mathrm{dom}(\Delta)\cup\mathrm{dom}(\Gamma_2)`). Split on the last rule of $`D`:
+
+1. *L-Var.* The linear context is exactly $`x{:}U`, so $`\Gamma_1=\varnothing`, $`t=x`, $`T=U`. Then $`[x\mapsto s]x=s` and $`\varnothing\uplus\Gamma_2=\Gamma_2`; the second hypothesis is the goal.
+2. *L-UVar, L-Unit, L-True, L-False.* Their linear context is empty, so it cannot contain $`x{:}U`. These cases are impossible. (In the ordinary system these were the cases where substitution did nothing; here they cannot arise, because every linear binding must be used.)
+3. *L-App.* $`t=t_1\,t_2` and $`\Gamma_1,x{:}U=\Gamma_a\uplus\Gamma_b` with premises $`D_1:\Delta;\Gamma_a\vdash t_1:T_{11}\multimap T` and $`D_2:\Delta;\Gamma_b\vdash t_2:T_{11}`. Since $`\uplus` is disjoint, $`x` lies in exactly one of $`\Gamma_a,\Gamma_b`. Say $`\Gamma_a=\Gamma_a',x{:}U` (the other case is symmetric). By Lemma 28.14(a), $`x\notin\mathrm{FV}(t_2)`, so $`[x\mapsto s]t_2=t_2`. Since $`\Gamma_1=\Gamma_a'\uplus\Gamma_b` and $`\Gamma_1\uplus\Gamma_2` is defined, $`\Gamma_a'\uplus\Gamma_2` is defined. $`S(D_1)` gives $`\Delta;\Gamma_a'\uplus\Gamma_2\vdash[x\mapsto s]t_1:T_{11}\multimap T`. L-App with $`D_2` gives the goal over $`(\Gamma_a'\uplus\Gamma_2)\uplus\Gamma_b=\Gamma_1\uplus\Gamma_2`, using associativity and commutativity of $`\uplus` (Definition 28.5).
+4. *L-Pair.* Identical to step 3.
+5. *L-If.* $`\Gamma_1,x{:}U=\Gamma_a\uplus\Gamma_b`, with guard over $`\Gamma_a` and both branches over $`\Gamma_b`. If $`x\in\mathrm{dom}(\Gamma_a)`, substitute in the guard as in step 3; by Lemma 28.14(a), $`x` is not free in either branch. If $`x\in\mathrm{dom}(\Gamma_b)`, apply the induction hypothesis to _both_ branch derivations with the same $`\Gamma_2` while leaving the guard untouched, then reapply L-If. Here $`s` is duplicated syntactically into the two branches, which remains resource-safe because the two branches are additive alternatives—only one runs—matching Lemma 28.14(b).
+6. *L-Abs.* $`t=\lambda y{:}T_1.t_2`, premise $`D_2:\Delta;\Gamma_1,x{:}U,y{:}T_1\vdash t_2:T_2`, $`y` fresh. Apply $`S(D_2)` with $`\Gamma_1,y{:}T_1` in place of $`\Gamma_1` (this is why $`\Gamma_1` is quantified inside $`S`); $`(\Gamma_1,y{:}T_1)\uplus\Gamma_2` is defined because $`y\notin\mathrm{dom}(\Gamma_2)`. Reapply L-Abs; $`[x\mapsto s](\lambda y{:}T_1.t_2)=\lambda y{:}T_1.[x\mapsto s]t_2` since $`y\notin\mathrm{FV}(s)`.
+7. *L-LetPair.* Split as in step 3. If $`x` is in the scrutinee’s part, substitute there. If $`x` is in the body’s part, combine steps 3 and 6: the body context is $`\Gamma_b',x{:}U,y_1{:}T_1,y_2{:}T_2` with $`y_1,y_2` fresh.
+8. *L-LetBang.* Split as in step 3. If $`x` is in the body part, the body’s unrestricted context is $`\Delta,z{:}T_1`; first apply Lemma 28.13 to $`\Delta;\Gamma_2\vdash s:U` to obtain $`\Delta,z{:}T_1;\Gamma_2\vdash s:U` ($`z` fresh), then apply the induction hypothesis.
+9. *L-Bang.* Its linear context is empty, so it cannot contain $`x{:}U`: impossible. $`\square`
+
+*Proof of Lemma 28.12.* Induction on derivations of $`\Delta,x{:}U;\Gamma\vdash t:T`, with $`\Gamma` universally quantified. Here $`x` is unrestricted: at L-UVar on $`x` the linear context is empty and we use $`\Delta;\varnothing\vdash s:U` directly; at splitting rules both premises keep $`\Delta,x{:}U` and we apply the induction hypothesis to _both_, which is legitimate precisely because $`s` was typed with an empty linear context—copying $`s` copies no linear resource. At binders of $`\Delta` (L-LetBang) apply Lemma 28.13 to $`s`. All other cases follow [Chapter 18, Theorem 18.11](chapter-18/index.html#ch18-s3). $`\square`
+
+*Proof of Theorem 28.15(b).* Induction on derivations of $`t\to t'`.
+
+1. *Congruence rules (E-App1, E-App2, E-If, E-Pair1, E-Pair2, E-LetPair1, E-LetBang1).* Inversion of the typing rule gives the split; the induction hypothesis preserves the type of the stepping subterm _with the same linear sub-context_, so the original split is reused unchanged.
+2. *E-AppAbs.* $`t=(\lambda x{:}T_{11}.t_{12})\,v_2`. Inversion of L-App gives $`\Gamma=\Gamma_1\uplus\Gamma_2` with $`\Delta;\Gamma_1\vdash\lambda x{:}T_{11}.t_{12}:T_{11}\multimap T` and $`\Delta;\Gamma_2\vdash v_2:T_{11}`. Inversion of L-Abs gives $`\Delta;\Gamma_1,x{:}T_{11}\vdash t_{12}:T`. Lemma 28.11 gives $`\Delta;\Gamma_1\uplus\Gamma_2\vdash[x\mapsto v_2]t_{12}:T`.
+3. *E-LetPair.* Inversion of L-LetPair and L-Pair gives $`\Gamma=(\Gamma_a\uplus\Gamma_b)\uplus\Gamma_c` with $`v_1` over $`\Gamma_a`, $`v_2` over $`\Gamma_b`, and body over $`\Gamma_c,x{:}T_1,y{:}T_2`. Apply Lemma 28.11 twice (first $`y`, then $`x`), using associativity of $`\uplus`.
+4. *E-LetBang.* Inversion of L-LetBang and L-Bang gives $`\Gamma=\varnothing\uplus\Gamma_2=\Gamma_2`, $`\Delta;\varnothing\vdash t_1:T_1`, and $`\Delta,x{:}T_1;\Gamma_2\vdash t_2:T`. Lemma 28.12 gives $`\Delta;\Gamma_2\vdash[x\mapsto t_1]t_2:T`.
+5. *E-IfTrue and E-IfFalse.* Inversion of L-If and L-True/L-False shows the guard has empty linear context, so $`\Gamma_1=\varnothing` and $`\Gamma=\Gamma_2`; the chosen branch is typed over $`\Gamma_2`. $`\square`
+
+*Proof of Theorem 28.15(a) and (c).* Part (a) follows [Chapter 19, Theorem 19.8](chapter-19/index.html#ch19-s3) with canonical forms extended: a closed value of type $`T_1\multimap T_2` is an abstraction, of $`T_1\otimes T_2` is a pair of values, and of $`!T` is $`!t`. Part (c): by induction on steps using (b), every reduct $`t'` has $`\varnothing;\varnothing\vdash t':T`, and Lemma 28.14 applies to every sub-derivation. $`\square`
+
+# Affine types
+%%%
+tag := "ch28-s7"
+%%%
+
+*Definition 28.16 (Affine calculus).* The affine calculus replaces L-Var, L-Unit, L-True, L-False by versions that allow an arbitrary linear context $`\Gamma` at the leaf (for example, $`\Delta;\Gamma,x{:}T\vdash x:T` and $`\Delta;\Gamma\vdash\mathsf{unit}:\mathsf{Unit}`), equivalently adding S-Weak for the linear context. It keeps the split $`\uplus`, so contraction is still absent.
+
+*Corollary 28.17 (Affine substitution and safety).* Lemma 28.11 and Theorem 28.15(a)–(b) hold for the affine calculus, with “exactly once” in Lemma 28.14(b) and Theorem 28.15(c) weakened to “at most once”. _Proof sketch:_ linear weakening is admissible in the affine calculus (by induction on derivations, enlarging the leaf contexts), and in step 2 of Lemma 28.11 the leaf cases are now possible with $`x\notin\mathrm{FV}(t)`, so $`[x\mapsto s]t=t` and linear weakening by $`\Gamma_2` closes each leaf. $`\square`
+
+Affine types model “may be dropped, never copied”: a value can be moved away, and if it is dropped some implicit action (such as a destructor) handles it.
+
+# Ownership and borrowing: an informal correspondence
+%%%
+tag := "ch28-s8"
+%%%
+
+_This section is an analogy, not a formalization._ The Rust borrow checker includes lifetimes, non-lexical liveness analysis, two-phase borrows, interior mutability and `unsafe` code; none of this is modelled here, and we claim no theorem about Rust.
+
+* *Ownership ≈ affine variables.* Moving a `Vec<u8>` into a function makes the old name unusable: contraction is refused. Letting it go out of scope is permitted: the compiler inserts `drop`, so weakening is allowed at the cost of an implicit destructor call.
+* *`Copy` types ≈ $`!`.* Types such as `u32` and `&T` behave as values in $`\Delta`.
+* *Shared borrows `&T` ≈ temporarily duplicable views.* They resemble a restricted $`!` scoped by a lifetime while the original owner is frozen; no construct in §28.3 captures lifetimes.
+* *Mutable borrows `&mut T` ≈ a linear capability that must be returned.* One can mimic a mutable borrow in the linear calculus by threading: a function $`T\multimap(R\otimes T)` takes the resource and returns it with a result.
+
+*Table 28.3 (Ordinary, affine, linear, and Rust ownership compared).*
+
+:::table +header
+*
+  * Aspect
+  * Ordinary (C.3)
+  * Affine (Def. 28.16)
+  * Linear (Def. 28.6)
+  * Rust ownership (informal)
+*
+  * Copy a variable
+  * free
+  * forbidden
+  * forbidden
+  * only `Copy` types
+*
+  * Discard a variable
+  * free
+  * allowed
+  * forbidden
+  * allowed; `drop` inserted
+*
+  * Duplicable values
+  * all
+  * via $`!`
+  * via $`!`
+  * `Copy`, `&T`
+*
+  * Resource release
+  * not tracked
+  * at most once
+  * exactly once, explicit
+  * at most once, implicit `Drop`
+*
+  * Typical engineering use
+  * pure values
+  * move semantics
+  * must-close handles, session channels
+  * heap memory, `MutexGuard`, file handles
+*
+  * Status in this book
+  * proved ([Ch. 19](chapter-19/index.html))
+  * Corollary 28.17
+  * Theorem 28.15
+  * analogy only
+:::
+
+The lock example illustrates the difference. In Rust, `MutexGuard` is affine and releasing happens in `Drop`. A _linear_ lock type would force the program to call `unlock` explicitly on every path—exactly what L-If’s shared branch context enforces.
+
+# Scope, counterexamples, and the bridge to Chapter 29
+%%%
+tag := "ch28-s9"
+%%%
+
+* *No linear weakening (contrast with Chapter 18).* [Chapter 18, Lemma 18.9](chapter-18/index.html#ch18-s2) holds here for $`\Delta` only (Lemma 28.13); Example 28.8 refutes it for $`\Gamma`.
+* *References break naive linearity.* Adding [C.6](lambda-card/index.html#lambda-c6)’s $`\mathsf{ref}` with an unrestricted $`\mathsf{Ref}\ T` lets a linear value be stored in a cell and read twice: $`\mathsf{let}\ !r=\ !(\mathsf{ref}\ h)\ \mathsf{in}\ \{{!}r,{!}r\}` (here $`!` is the linear modality and $`{!}r` is C.6 dereference). Linear references require that $`\mathsf{Ref}` of a linear type itself be linear (Exercise 28.7).
+* *Recursion.* [Chapter 21](chapter-21/index.html)’s $`\mathsf{fix}` needs its function argument inside $`!`; a linear $`\mathsf{fix}` would unfold a linear value arbitrarily many times.
+* *What Theorem 28.15(c) does not say.* Our evaluation substitutes; it has no explicit `free` or `close` operation, so “the handle is closed exactly once” is a statement about variable uses, not about a run-time log of operations. A resource-instrumented operational semantics (such as a store whose cells are removed on consumption) is needed for that stronger theorem.
+
+*Table 28.4 (Type safety versus resource safety).*
+
+:::table +header
+*
+  * Aspect
+  * Type safety ([Ch. 19](chapter-19/index.html))
+  * Resource safety (Theorem 28.15(c))
+*
+  * Excludes
+  * stuck terms
+  * duplicated or discarded linear resources
+*
+  * Key lemma
+  * substitution with weakening
+  * substitution preserving the split
+*
+  * Context in preservation
+  * same $`\Gamma` (may grow by weakening)
+  * exactly the same linear $`\Gamma`
+:::
+
+[Chapter 29](chapter-29/index.html) collects what type safety _says_: it rules out stuck states, and nothing more. This chapter shows that by tuning the structural rules a type system can establish a second class of guarantees—about resource usage—with the same progress-and-preservation proof shape.
 
 # Exercises
 %%%
-tag := "ch28-s5"
+tag := "ch28-ex"
 number := false
 %%%
 
-*28.1.* Let $`u=\lambda h{:}X\to X.\,h\ (h\ \mathit{start})`. (a) Show directly from Definition 28.5 that $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}\approx_{(X\to X)\to X}\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}`. (b) What does Theorem 28.6 give for the client body $`\mathit{tick}\ \mathit{start}`? Is it an equality?
+*28.1.* (★) Derive $`\varnothing;\varnothing\vdash\lambda p{:}T_1\otimes T_2.\ \mathsf{let}\ \{x,y\}=p\ \mathsf{in}\ \{y,x\}:T_1\otimes T_2\multimap T_2\otimes T_1`, writing every context split. _Hint:_ the only nontrivial split is at L-Pair.
 
-*28.2.* Let $`\rho_{\mathrm Z}` agree with $`\rho_{\mathrm P}` except that $`\rho_{\mathrm Z}(\mathit{get})` is the constant function $`(a,b)\mapsto 0`. (a) Find a client body of type Nat whose meanings in $`\rho_{\mathrm N}` and $`\rho_{\mathrm Z}` differ. (b) Conclude that no relation $`R\subseteq\mathbb N\times(\mathbb N\times\mathbb N)` satisfies (i)–(iii) of Corollary 28.7 for $`\rho_{\mathrm N}` and $`\rho_{\mathrm Z}`. (c) For $`R` equal to $`\approx`, which condition fails, and at which pair?
+*28.2.* (★) Show that no linear typing derivation types $`\lambda f{:}T\multimap T.\lambda x{:}T.f\,(f\,x)` at $`(T\multimap T)\multimap T\multimap T`, and give a version using $`!` that is typable. _Hint:_ $`f` would need to appear in both sides of a split.
 
-*28.3.* (a) Show by induction on $`T`: if $`X` does not occur in $`T`, then $`\llbracket T\rrbracket_A=\llbracket T\rrbracket_{A'}` and $`R_T` is equality on this set. (b) Add the constant $`0` and the form $`\mathsf{succ}\ t` of [C.2](lambda-card/index.html#lambda-c2) to the fragment, with the rules T-Zero and T-Succ and the meanings $`\llbracket 0\rrbracket_A\rho=0` and $`\llbracket\mathsf{succ}\ t_1\rrbracket_A\rho=\llbracket t_1\rrbracket_A\rho+1`. Prove the two new cases of Theorem 28.6.
+*28.3.* (★★) Prove Lemma 28.13 in full, including the renaming case at L-LetPair.
 
-*28.4.* Add the product type $`T\times T`, pairs and projections of [C.4](lambda-card/index.html#lambda-c4) to the fragment, with $`\llbracket T_1\times T_2\rrbracket_A=\llbracket T_1\rrbracket_A\times\llbracket T_2\rrbracket_A`. Give the clause for $`R_{T_1\times T_2}` and prove the cases T-Pair and T-Proj1. Then show that the two packages of §28.1 give related environments for the context $`c{:}T_{\mathrm c}`.
+*28.4.* (★★) Complete step 7 of the proof of Lemma 28.11 (L-LetPair), stating which linear context goes to which premise.
 
-*Further problem.* A third package of type $`\mathit{Counter}` has the representation type Nat, the start value $`\mathsf{succ}\ 0`, the increment $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` and the read operation $`\lambda x{:}\mathsf{Nat}.\mathsf{pred}\ x`. As sets, its start value is $`1`, its increment is $`m\mapsto m+1`, and its read operation maps $`m` to $`m-1` when $`m\geq 1` and $`0` to $`0`. Find a relation between the natural counter and this counter that satisfies (i)–(iii), and conclude for client trees and for client bodies. Is equality on $`\mathbb N` such a relation?
+*28.5.* (★★) Prove that in the affine calculus (Definition 28.16) linear weakening is admissible and Lemma 28.11 holds, pinpointing where linear weakening is used. _Hint:_ check the leaf cases that were impossible in the linear calculus.
+
+*28.6.* (★★) Design a linear $`\mathsf{Handle}` API: $`\mathsf{open}:\mathsf{Unit}\multimap\mathsf{Handle}`, $`\mathsf{write}:\mathsf{Handle}\multimap\mathsf{Bool}\multimap\mathsf{Handle}`, $`\mathsf{close}:\mathsf{Handle}\multimap\mathsf{Unit}`. Type a program that writes twice then closes, and show that a program that writes after closing is untypable.
+
+*28.7.* (★★★) Add linear references and show that the counterexample of §28.9 is excluded. _Hint:_ require that $`\mathsf{ref}\ t` inherits the linear context of $`t` (so L-Bang cannot wrap a term capturing linear $`h`) and that dereferencing a linear cell consumes or swaps its contents.
+
+*28.8.* (★★★) Why does L-If share $`\Gamma_2` between branches instead of splitting it? Give a program that becomes untypable under splitting and one that leaks or duplicates a resource if the two branches use different contexts.
 
 ::::proofExercise
-The counter (§28.4). Write the two implementations as environments $`\rho_{\mathrm N}` (representation $`\mathbb N`) and $`\rho_{\mathrm P}` (representation $`\mathbb N\times\mathbb N`), and the relation $`n\approx(a,b)\iff n=a`. Prove in five numbered steps that the two increments are related at $`X\to X`. The start value and the read operation take one line each.
+(a) Prove the L-App and L-If cases (steps 3 and 5) of Lemma 28.11 (linear substitution), stating where Lemma 28.14(a) and associativity/commutativity of $`\uplus` are used. (b) Prove the E-AppAbs and E-LetPair cases of Theorem 28.15(b) (preservation with exact linear context).
 
 :::disclosure
 Proof outline
 
-Give each type a set and each typed term an element of that set (Definition 28.4). Lift $`R` to every type: $`R` itself at $`X`, equality at Nat, and at an arrow type, related arguments give related results (Definition 28.5). Theorem 28.6 is proved by induction on the typing derivation. Its induction property quantifies over related environments, because the abstraction case applies the induction hypothesis to two extended environments. For Corollary 28.7, the three conditions say exactly that the two environments are related, and the relation at Nat is equality.
+Lemma 28.11 (L-App): disjointness puts $`x` in exactly one of $`\Gamma_a,\Gamma_b`; Lemma 28.14(a) shows $`x` is not free in the other subterm; apply the IH to the subterm containing $`x` and reassemble $`(\Gamma_a'\uplus\Gamma_2)\uplus\Gamma_b=\Gamma_1\uplus\Gamma_2`. Lemma 28.11 (L-If): if $`x\in\mathrm{dom}(\Gamma_b)`, apply the IH to both branches with the same $`\Gamma_2` and reapply L-If. Theorem 28.15(b): invert L-App + L-Abs (or L-LetPair + L-Pair) and invoke Lemma 28.11 once (or twice), keeping the exact linear context $`\Gamma`.
 :::
 ::::
 
 # Reading for the Seminar
 %%%
-tag := "ch28-s6"
+tag := "ch28-seminar"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Write the two counters as the environments $`\rho_{\mathrm N}` and $`\rho_{\mathrm P}`, and write the relation $`\approx`. Write $`\llbracket T\rrbracket_A` for $`X`, Nat and $`X\to X`. Compute the meaning of $`t_{\mathrm h}` in both environments.
+*Definitions · 10 minutes.* Write Definition 28.1 (S-Exch, S-Weak, S-Contr) and Table 28.1, then check Example 28.2 and Example 28.8 to see why “close twice” is contraction and “never close” is weakening.
 
-*Joint proof · 30 minutes.* Write Definition 28.5 and unfold it at $`X\to X` and at $`X\to\mathsf{Nat}`. Then prove the increment case in five steps, the start value and the read operation in one line each, and the application of Theorem 28.6 to $`t_{\mathrm h}`. With the remaining time, go through the abstraction case of Theorem 28.6, keeping both extended environments on the board.
+*Joint proof · 30 minutes.* Prove Lemma 28.14(a)–(b) for L-App and L-If, then prove steps 1–6 of Lemma 28.11 (focusing on L-App and L-If) and steps 2–4 of Theorem 28.15(b).
 
-*Proof review · 20 minutes.* Do Exercise 28.2: replace the read operation of the pair counter by the constant zero function and find the condition that fails. Explain why the induction property of Theorem 28.6 quantifies over environments, and compare the case $`\mathsf{adv}\ k_1` of Proposition 28.2. The System F remark under Further Reading is optional.
+*Proof review · 20 minutes.* Contrast linear and affine systems via Corollary 28.17 and Table 28.3, walk through the §28.9 reference counterexample, and compare Table 28.4 with [Chapter 19](chapter-19/index.html). Lemmas 28.12–28.13 and Exercise 28.4 are self-study.
 
-*Facilitator’s hint.* Keep two columns on the board, one for each implementation, and write related elements on the same row. To check a relation at an arrow type, take one row of related arguments and produce one row of related results.
+*Facilitator’s hint.* Ask why step 5 of Lemma 28.11 duplicates $`s` syntactically without breaking linearity: L-If’s branches are mutually exclusive at run time, so only one copy of $`s` can ever execute.
 
 # Solutions and Further Reading
 %%%
-tag := "ch28-s7"
+tag := "ch28-sol"
 number := false
 %%%
 
-*28.1.* (a) $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}` is $`\varphi\mapsto\varphi(\varphi(0))` and $`\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` is $`\varphi'\mapsto\varphi'(\varphi'((0,0)))`. Fix $`\varphi\approx_{X\to X}\varphi'`. Since $`0\approx(0,0)`, the arrow clause gives $`\varphi(0)\approx\varphi'((0,0))`. Applying it again gives $`\varphi(\varphi(0))\approx\varphi'(\varphi'((0,0)))`. This is the arrow clause at $`(X\to X)\to X`. (b) $`\Gamma_{\mathrm{ctr}}\vdash\mathit{tick}\ \mathit{start}:X`, so Theorem 28.6 gives $`1\approx(1,1)`. The meanings are a number and a pair, so they are not equal. A client cannot return this value, because its type mentions $`X`.
+*28.1.* At the outer L-Abs, extend to $`\varnothing;p{:}T_1\otimes T_2`. At L-LetPair, split $`\{p{:}T_1\otimes T_2\}=\{p{:}T_1\otimes T_2\}\uplus\varnothing`: the scrutinee uses L-Var on $`p`, and the body is typed under $`\varnothing;x{:}T_1,y{:}T_2`. At L-Pair, split $`\{x{:}T_1,y{:}T_2\}=\{y{:}T_2\}\uplus\{x{:}T_1\}` and finish with L-Var on $`y` and on $`x`.
 
-*28.2.* (a) The body $`\mathit{get}\ (\mathit{tick}\ \mathit{start})` means $`1` in $`\rho_{\mathrm N}` and $`0` in $`\rho_{\mathrm Z}`. (b) If some $`R` satisfied (i)–(iii), Corollary 28.7 would give $`1=0`. (c) Conditions (i) and (ii) hold as in §28.4, because $`\rho_{\mathrm Z}` agrees with $`\rho_{\mathrm P}` at $`\mathit{start}` and $`\mathit{tick}`. Condition (iii) fails at $`1\approx(1,1)`: the left read gives $`1` and the right read gives $`0`. It holds at the pairs $`0\approx(0,b)`.
+*28.2.* Applying L-Abs twice requires $`\varnothing;f{:}T\multimap T,x{:}T\vdash f\,(f\,x):T`. L-App must split $`\{f,x\}=\Gamma_1\uplus\Gamma_2` with $`f\in\mathrm{dom}(\Gamma_1)` (to type the outer $`f`) and $`f\in\mathrm{dom}(\Gamma_2)` (to type $`f\,x`), contradicting $`\mathrm{dom}(\Gamma_1)\cap\mathrm{dom}(\Gamma_2)=\varnothing`. With $`!`, the term $`\lambda f{:}\,!(T\multimap T).\,\lambda x{:}T.\,\mathsf{let}\ !g=f\ \mathsf{in}\ g\,(g\,x)` has type $`!(T\multimap T)\multimap T\multimap T`: L-LetBang moves $`g` into $`\Delta` and $`x` is used once in the inner application.
 
-*28.3.* (a) If $`X` does not occur in $`T`, then $`T` is Nat, or $`T=T_1\to T_2` with $`X` in neither $`T_1` nor $`T_2`. For Nat, both sets are $`\mathbb N` and $`R_{\mathsf{Nat}}` is equality. For an arrow, the induction hypothesis gives $`\llbracket T_i\rrbracket_A=\llbracket T_i\rrbracket_{A'}` with equality as $`R_{T_i}`, for $`i=1,2`. So the two sets of functions coincide, and $`\varphi\mathrel{R_{T_1\to T_2}}\varphi'` says $`\varphi(d)=\varphi'(d)` for every $`d`. Two functions on the same set are equal exactly when they agree at every argument. (b) Case T-Zero: both meanings are $`0`, which are related at Nat. Case T-Succ: the premise has type Nat, so its induction hypothesis gives $`\llbracket t_1\rrbracket_A\rho=\llbracket t_1\rrbracket_{A'}\rho'` for related $`\rho,\rho'`. Adding one to both sides gives equal numbers.
+*28.3.* Induct on derivations of $`\Delta;\Gamma\vdash t:T`. In the L-LetPair case, the premise is $`\Delta;\Gamma_2,x_1{:}T_1,x_2{:}T_2\vdash t_2:T`. If $`y\in\{x_1,x_2\}`, first rename the colliding binder to a fresh variable not in $`\mathrm{dom}(\Delta)\cup\mathrm{dom}(\Gamma)\cup\{y,x_1,x_2\}` (height-preserving renaming as in [Chapter 18, Lemma 18.8](chapter-18/index.html#ch18-s2)); then $`y` is disjoint from the extended context, so the induction hypothesis gives $`\Delta,y{:}U;\Gamma_2,x_1'{:}T_1,x_2'{:}T_2\vdash t_2':T` of the same height, and L-LetPair concludes.
 
-*28.4.* Define $`(d_1,d_2)\mathrel{R_{T_1\times T_2}}(d_1',d_2')` if $`d_1\mathrel{R_{T_1}}d_1'` and $`d_2\mathrel{R_{T_2}}d_2'`. The pair $`\{t_1,t_2\}` means $`(\llbracket t_1\rrbracket_A\rho,\llbracket t_2\rrbracket_A\rho)`, and $`t_1.1` means the first component of $`\llbracket t_1\rrbracket_A\rho`. Case T-Pair: the two induction hypotheses relate the components, so the pairs are related. Case T-Proj1: the induction hypothesis relates the two pairs, and the product clause relates their first components. For the context $`c{:}T_{\mathrm c}`, the environments map $`c` to $`(0,(n\mapsto n+1,\ n\mapsto n))` and to $`((0,0),((a,b)\mapsto(a+1,b+1),\ (a,b)\mapsto a))`. By the product and arrow clauses, these are related at $`T_{\mathrm c}` exactly when (i)–(iii) hold, which §28.4 checked.
+*28.4.* Let $`\Gamma_1,x{:}U=\Gamma_a\uplus\Gamma_b` with $`D_1:\Delta;\Gamma_a\vdash t_1:T_1\otimes T_2` and $`D_2:\Delta;\Gamma_b,y_1{:}T_1,y_2{:}T_2\vdash t_2:T` ($`y_1,y_2` fresh). If $`\Gamma_a=\Gamma_a',x{:}U`, then $`x\notin\mathrm{FV}(t_2)` by Lemma 28.14(a); $`S(D_1)` yields $`\Delta;\Gamma_a'\uplus\Gamma_2\vdash[x\mapsto s]t_1:T_1\otimes T_2`, and L-LetPair with $`D_2` yields the goal over $`(\Gamma_a'\uplus\Gamma_2)\uplus\Gamma_b=\Gamma_1\uplus\Gamma_2`. If $`\Gamma_b=\Gamma_b',x{:}U`, then $`x\notin\mathrm{FV}(t_1)`; apply $`S(D_2)` with $`\Gamma_b',y_1{:}T_1,y_2{:}T_2` in place of $`\Gamma_1` (valid since $`y_1,y_2\notin\mathrm{dom}(\Gamma_2)`), yielding $`\Delta;(\Gamma_b'\uplus\Gamma_2),y_1{:}T_1,y_2{:}T_2\vdash[x\mapsto s]t_2:T`, and L-LetPair with $`D_1` yields the goal over $`\Gamma_a\uplus(\Gamma_b'\uplus\Gamma_2)=\Gamma_1\uplus\Gamma_2`.
 
-*Further problem.* Relate $`n` to $`m` when $`m=n+1`. (i) $`0` is related to $`1`. (ii) If $`m=n+1`, then $`m+1=(n+1)+1`. (iii) If $`m=n+1`, then $`m\geq 1` and the right read gives $`m-1=n`, which is the left read. Proposition 28.2 and Corollary 28.7 apply. Equality is not such a relation: it fails (i), because $`0\neq 1`. Both representation sets are $`\mathbb N`. The relation, not the set, records which elements represent the same count.
+*28.5.* First prove linear weakening: if $`\Delta;\Gamma\vdash t:T` and $`\Gamma\uplus\Gamma'` is defined (and disjoint from $`\Delta`), then $`\Delta;\Gamma\uplus\Gamma'\vdash t:T` (induct on derivations: the affine leaf rules absorb $`\Gamma'`, and splitting rules route $`\Gamma'` to one premise, while L-If passes $`\Gamma'` to both branches). Then in Lemma 28.11 step 2, when $`D` ends with an affine leaf rule (L-Var on a variable $`z\neq x`, L-UVar, L-Unit, L-True, L-False), $`x\notin\mathrm{FV}(t)` so $`[x\mapsto s]t=t`, and replacing $`x{:}U` by $`\Gamma_2` in the leaf context directly gives $`\Delta;\Gamma_1\uplus\Gamma_2\vdash t:T` (equivalently, re-derive over $`\Gamma_1` and apply linear weakening by $`\Gamma_2`).
 
-*Further reading · System F.* Theorem 28.6 gives the single type variable $`X` the relation $`R` and keeps Nat fixed. Reynolds’s abstraction theorem extends this idea to System F (Session 26). Each type variable, bound by $`\forall` or $`\exists`, is interpreted by an arbitrary relation, and the arrow clause stays as in Definition 28.5. Two values of a universal type are related when, for every two types and every relation between them, their instances at those types are related. Two packages of an existential type are related when some relation between their representations relates their components. The second clause is Corollary 28.7 built into the logical relation. For all of System F the meaning of types can no longer be plain sets, and the relations are usually defined on closed terms through evaluation. As an example of the first clause, let $`p` be a closed term of type $`\forall X.X\to X` in System F without recursion. The abstraction theorem relates $`p` to itself. Fix a type, a value $`a` of that type, and the relation that relates $`a` to $`a` and nothing else. The two instances of $`p` at that type are related at $`X\to X`, and $`a` is related to $`a`. So the results of applying the two instances to $`a` are related, and each result is $`a`. The term $`p` behaves as the identity. Pfenning’s notes develop representation independence and parametricity along these lines. [Pfenning, Representation Independence, §1.](https://www.cs.cmu.edu/~fp/courses/15814-f25/lectures/16-independence.pdf) [Pfenning, Parametricity.](https://www.cs.cmu.edu/~fp/courses/15814-f19/lectures/16-parametricity.pdf)
+*28.6.* Threading the handle through each write gives $`\lambda u{:}\mathsf{Unit}.\,\mathsf{close}\ (\mathsf{write}\ (\mathsf{write}\ (\mathsf{open}\ u)\ \mathsf{true})\ \mathsf{false}):\mathsf{Unit}\multimap\mathsf{Unit}` (or using `let`-style beta-redexes to name intermediate handles $`h_0,h_1,h_2`). Writing after closing, such as $`(\lambda u{:}\mathsf{Unit}.\,\mathsf{write}\ h\ \mathsf{true})\ (\mathsf{close}\ h)`, requires $`h` in both premises of L-App, which is rejected by context splitting.
 
-*Further reading · Normalization.* Why does a proof of termination need a clause about function application? In the pure, simply typed language of [Session 19](chapter-19/index.html#ch19), an abstraction is already a value. Knowing that its evaluation terminates tells us nothing yet about what happens when we call it. Pierce, _Types and Programming Languages_, §12.1, strengthens the induction claim by defining a predicate $`R_T` on closed terms of type $`T`. At a base type it requires evaluation to a value. At $`A\to B` it requires both termination and the following property: for every $`u` satisfying $`R_A`, the application $`t\,u` satisfies $`R_B`. Both predicates on the right concern smaller types.
+*28.7.* Give `ref` the linear rule: from $`\Delta;\Gamma\vdash t:T`, conclude $`\Delta;\Gamma\vdash\mathsf{ref}\ t:\mathsf{Ref}\ T`. Then `ref h` requires $`\Gamma=\{h{:}\mathsf{Handle}\}`, so L-Bang cannot apply to `ref h` (L-Bang requires an empty linear context $`\varnothing`), immediately rejecting $`!(\mathsf{ref}\ h)`. For reading a cell holding a linear value, ordinary dereference `{!}r` would copy the stored linear value while leaving it in the store; a sound linear reference either replaces `{!}r` with a consuming `free` or a linear `swap` operation $`\mathsf{Ref}\ T\otimes T\multimap\mathsf{Ref}\ T\otimes T`.
 
-For example, suppose $`f` satisfies $`R_{A\to A}` and $`u` satisfies $`R_A`. Apply the arrow clause once to obtain $`R_A(f\,u)` and again to obtain $`R_A(f\,(f\,u))`. Mere termination of $`f` and $`u` would not justify either inference. The general proof substitutes closed terms satisfying the corresponding predicates for the free variables of a well-typed term. With the empty substitution it gives termination for closed programs. This is a unary predicate on terms; Definition 28.5 instead relates two interpretations of a term. They use the same idea at an arrow type: test a function on arguments satisfying the hypothesis.
+*28.8.* If L-If split $`\Gamma_2` into $`\Gamma_2'\uplus\Gamma_2''` across the `then` and `else` branches, then $`\lambda h{:}\mathsf{Handle}.\,\mathsf{if}\ b\ \mathsf{then}\ \mathsf{close}\ h\ \mathsf{else}\ \mathsf{close}\ h` would become untypable because $`h` cannot appear in both $`\Gamma_2'` and $`\Gamma_2''`. Conversely, if the two branches were allowed unrelated linear contexts $`\Gamma_2` and $`\Gamma_3`, then $`\lambda h{:}\mathsf{Handle}.\,\mathsf{if}\ b\ \mathsf{then}\ \mathsf{close}\ h\ \mathsf{else}\ \mathsf{unit}` would type-check and silently leak $`h` whenever $`b=\mathsf{false}`.
+
+*Further reading.* Girard, “Linear Logic” (1987); Wadler, “Linear types can change the world!” (1990); Walker, “Substructural Type Systems”, Chapter 1 of Pierce (ed.), _Advanced Topics in Types and Programming Languages_ (2005), whose dual-context presentation this chapter follows in spirit; Harper, _Practical Foundations for Programming Languages_. For Rust, the Rust Reference and the RustBelt project (Jung et al., 2018) give a real formal account; this chapter does not reproduce it.
 
 # Sources and Formalization
 %%%
@@ -359,8 +469,13 @@ tag := "ch28-notes"
 number := false
 %%%
 
-The statements and proofs are this book’s, over the set meaning of Definition 28.4. They follow Frank Pfenning’s lecture notes on representation independence, whose §3 chooses a relation between two representations of an abstract type. TAPL §24.2 builds a counter as an abstract data type with records. Session 26 and this session write it with pairs. The Lean code in §28.1 and §28.3 checks Proposition 28.2 and Theorem 28.6 over definitions local to those sections. [Pfenning, Representation Independence, §3.](https://www.cs.cmu.edu/~fp/courses/15814-f25/lectures/16-independence.pdf) [Pfenning, Parametricity.](https://www.cs.cmu.edu/~fp/courses/15814-f19/lectures/16-parametricity.pdf)
+Walker, “Substructural Type Systems”, in Pierce (ed.), _Advanced Topics in Types and Programming Languages_ (2005), Ch. 1; Girard (1987); Wadler (1990). [Source sections](lambda-card/index.html#lambda-sources)
 
-* *Proposition 28.2.* Formulated in this book. Checked in Lean ([`simulation`](lean/CounterClients.html#simulation)) in [§28.1](chapter-28/index.html#ch28-s1).
-* *Theorem 28.6.* Formulated in this book. Checked in Lean ([`fundamental`](lean/TypedCounter.html#fundamental)) in [§28.3](chapter-28/index.html#ch28-s3).
-* *Corollary 28.7.* Formulated in this book. Paper proof only ([§28.4](chapter-28/index.html#ch28-s4)).
+* *Lemma 28.11 (Linear substitution).* Formulated in this book following Walker (ATTAPL Ch. 1). Paper proof only ([§28.6](chapter-28/index.html#ch28-s6)).
+* *Lemma 28.12 (Unrestricted substitution).* Formulated in this book following Walker (ATTAPL Ch. 1). Paper proof only ([§28.6](chapter-28/index.html#ch28-s6)).
+* *Lemma 28.13 (Unrestricted weakening).* Formulated in this book following Walker (ATTAPL Ch. 1). Paper proof only ([§28.6](chapter-28/index.html#ch28-s6)).
+* *Lemma 28.14 (Linear variables occur once per branch choice).* Formulated in this book. Paper proof only ([§28.6](chapter-28/index.html#ch28-s6)).
+* *Theorem 28.15 (Type safety and resource safety).* Formulated in this book following Walker (ATTAPL Ch. 1). Paper proof only ([§28.6](chapter-28/index.html#ch28-s6)).
+* *Corollary 28.17 (Affine substitution and safety).* Formulated in this book. Paper proof only ([§28.7](chapter-28/index.html#ch28-s7)).
+
+No Lean module covers this chapter yet; all results in this chapter are paper proofs.

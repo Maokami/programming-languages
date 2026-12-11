@@ -13,10 +13,10 @@ file := "chapter-26"
 
 *Limit of Chapters 23–25.* `let`-polymorphism only generalizes `let`-bound names during inference, while ordinary abstractions still fix one parameter type and cannot hide a representation type behind an abstract interface.
 
-*Next.* [Chapter 27](chapter-27/index.html) closes Part 2, and [Chapter 28](chapter-28/index.html) proves by logical relations that no client can distinguish two packages of the same existential type. Later in v2.0, planned Chapter 27 adds non-local control (exceptions, CPS) and planned Chapter 28 restricts structural rules for linear and ownership types.
+*Next.* [Chapter 27](chapter-27/index.html) adds non-local control (exceptions and CPS), [Chapter 28](chapter-28/index.html) restricts structural rules for linear and ownership types, [Chapter 29](chapter-29/index.html) closes Part 2, and [Chapter 30](chapter-30/index.html) proves by logical relations that no client can distinguish two packages of the same existential type.
 :::
 
-*Lean 4* · Paper proof only (4 lemmas and theorems: Theorem 26.9, Lemma 26.10, Lemma 26.11, Theorem 26.12; the representation-independence results that build on this chapter are checked in [Chapter 28](chapter-28/index.html); see [Sources and Formalization](chapter-26/index.html#ch26-notes)).
+*Lean 4* · Paper proof only (4 lemmas and theorems: Theorem 26.9, Lemma 26.10, Lemma 26.11, Theorem 26.12; the representation-independence results that build on this chapter are checked in [Chapter 30](chapter-30/index.html); see [Sources and Formalization](chapter-26/index.html#ch26-notes)).
 
 # Motivation: one parameter type is not enough
 %%%
@@ -297,13 +297,13 @@ For each rule, the IH states $`P(D_i)` for every premise derivation $`D_i`.
 
 *Why preservation uses the empty context.* In context $`X`, $`\mathsf{ref}\ (\lambda x{:}X.x)` has type $`\mathsf{Ref}\ (X\to X)` and steps to a fresh location $`l`, which by T-Loc would need $`\Sigma'(l)=X\to X`. [C.7](lambda-card/index.html#lambda-c7) requires every cell type to be closed. In the empty context every well-formed type is closed, so allocation can extend $`\Sigma` with the stored value's type.
 
-*Theorem 26.12 (Row 6 · Universal and existential types).* Read as in [C.8](lambda-card/index.html#lambda-c8), with $`\Gamma=\varnothing` for preservation.
+*Theorem 26.12 (Row 8 · Universal and existential types).* Read as in [C.8](lambda-card/index.html#lambda-c8), with $`\Gamma=\varnothing` for preservation.
 
 * _Canonical forms._ If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\forall X.T_{12}`, then $`v=\lambda X.t_{12}`. If $`\varnothing\mid\Sigma\vdash v:\{\exists X,T_{12}\}`, then $`v=\{{*}T_{11},v_{12}\}\ \mathsf{as}\ \{\exists X,T_{12}\}` for some type $`T_{11}` and value $`v_{12}`.
 * _Progress._ T-TAbs: a value. T-TApp: steps by E-TApp or E-TappTabs. T-Pack: a value or steps by E-Pack. T-Unpack: steps by E-Unpack or E-UnpackPack.
 * _Preservation._ E-TappTabs: $`\Sigma'=\Sigma`, by Lemma 26.11. E-UnpackPack: $`\Sigma'=\Sigma`, by the term substitution lemma (C.8 Row 2), Lemma 26.11 and the escape condition, which gives $`[X\mapsto T_{11}]T_2=T_2`. E-TApp, E-Pack, E-Unpack: premise.
 
-*Strategy and status.* The cases are stated, not fully proved, in this chapter. "Premise" means: apply the IH to the evaluation premise, take its $`\Sigma'`, and rebuild with the same rule. In the E-UnpackPack case, Lemma 26.11 types the result at $`[X\mapsto T_{11}]T_2`; under the substitution convention of §26.2 the binder $`X` is fresh for $`T_{11}`, and only the escape condition makes this equal to the unpacking's type $`T_2`. For $`\mathit{leak}` without the condition, $`T_2` would be $`X` while the result $`v_0.1` has type Nat, so preservation would fail at the first step. Row 6 adds two value forms; each earlier canonical-forms statement gains two exclusion cases (no type abstraction has type Nat; no package has a function type).
+*Strategy and status.* The cases are stated, not fully proved, in this chapter. "Premise" means: apply the IH to the evaluation premise, take its $`\Sigma'`, and rebuild with the same rule. In the E-UnpackPack case, Lemma 26.11 types the result at $`[X\mapsto T_{11}]T_2`; under the substitution convention of §26.2 the binder $`X` is fresh for $`T_{11}`, and only the escape condition makes this equal to the unpacking's type $`T_2`. For $`\mathit{leak}` without the condition, $`T_2` would be $`X` while the result $`v_0.1` has type Nat, so preservation would fail at the first step. Row 8 adds two value forms; each earlier canonical-forms statement gains two exclusion cases (no type abstraction has type Nat; no package has a function type).
 
 # Scope, counterexamples and the bridge
 %%%
@@ -318,7 +318,7 @@ The results of this chapter say less than they may seem to.
 * *Safety is not abstraction (Theorem 26.12).* Safety says well-typed clients do not get stuck. It does not say that two packages with different representations are indistinguishable to clients. That stronger claim needs a relation between two runs.
 * *No inference.* Unlike Chapter 23, all type arguments are explicit; full type inference for System F is undecidable (Wells 1999; see Further Reading).
 
-These limits lead in three directions. Later in v2.0, planned Chapter 27 adds exceptions and continuations, where polymorphic answer types ($`\forall R.(T\to R)\to R`) appear in CPS and follow the same well-formedness discipline, and planned Chapter 28 keeps the type language while restricting _how often_ a variable may be used, turning hidden representations into owned resources. [Chapter 28](chapter-28/index.html) of this edition answers the abstraction question: it defines a binary logical relation by induction on types and proves that clients of two related counter implementations observe the same results.
+These limits lead in three directions. [Chapter 27](chapter-27/index.html) adds exceptions and continuations, where polymorphic answer types ($`\forall R.(T\to R)\to R`) appear in CPS and follow the same well-formedness discipline; [Chapter 28](chapter-28/index.html) keeps the type language while restricting _how often_ a variable may be used, turning hidden representations into owned resources; and [Chapter 30](chapter-30/index.html) answers the abstraction question by defining a binary logical relation by induction on types and proving that clients of two related counter implementations observe the same results.
 
 # Exercises
 %%%
@@ -407,7 +407,7 @@ number := false
 
 Benjamin C. Pierce, _Types and Programming Languages_ (TAPL). Universal types follow System F (§23.3), with progress and preservation in §23.5. Existential types follow §24.1; §24.2 builds a counter as an abstract data type with records, while this book uses pairs. $`\mathit{twice}` appears in §23.4 as double. TAPL obtains the escape condition from the scope of $`X`; this book writes it as a premise of T-Unpack and adds explicit wf premises to T-TApp and T-Pack (consistent with C.7). [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-No Lean module covers this chapter. The client-equivalence results that build on it are checked in [Chapter 28](chapter-28/index.html).
+No Lean module covers this chapter. The client-equivalence results that build on it are checked in [Chapter 30](chapter-30/index.html).
 
 * *Example 26.5.* Formulated in this book. Paper proof only ([§26.1](chapter-26/index.html#ch26-s1)).
 * *Example 26.8.* Formulated in this book. Paper proof only ([§26.2](chapter-26/index.html#ch26-s2)).

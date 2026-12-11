@@ -15,7 +15,7 @@ file := "chapter-18"
 
 *Limit of Chapter 17.* The Boolean and natural-number language of [Chapter 17](chapter-17/index.html) has no variables, so contexts stay empty and no evaluation rule substitutes a term for a variable.
 
-*Next.* [Chapter 19](chapter-19/index.html) applies the substitution lemma (Theorem 18.11) to E-AppAbs to prove preservation and type safety for the simply typed lambda calculus. Later in v2.0, planned Chapter 28 on linear and ownership types revisits the structural rules compared here and restricts contraction and weakening.
+*Next.* [Chapter 19](chapter-19/index.html) applies the substitution lemma (Theorem 18.11) to E-AppAbs to prove preservation and type safety for the simply typed lambda calculus. Later, [Chapter 28](chapter-28/index.html) (linear and ownership types) revisits the structural rules compared here and restricts contraction and weakening.
 :::
 
 *Lean 4* · [STLC.lean](lean/STLC.html) (6 of 7 results: context scoping, closedness, exchange, weakening, substitution lemma, and closed substitution in de Bruijn representation; named parameter renaming is paper-only)
@@ -104,7 +104,7 @@ tag := "ch18-s2-intuition"
 
 The bindings of $`\Gamma_2` can be listed in another order, for instance $`n{:}\mathsf{Nat},z{:}\mathsf{Bool},x{:}\mathsf{Nat}`. Each leaf of $`E_2` still finds its binding, so the same three leaves and T-If derive the same judgment over the reordered context. Similarly, $`n{:}\mathsf{Nat}\vdash\mathsf{succ}\ n:\mathsf{Nat}` has a derivation of height 1 (T-Var, T-Succ); adding $`z{:}\mathsf{Bool}` to both of its contexts gives a derivation of $`n{:}\mathsf{Nat},z{:}\mathsf{Bool}\vdash\mathsf{succ}\ n:\mathsf{Nat}`, again of height 1.
 
-These are two of the classic *structural rules*: rules that manipulate the context without looking at the term. A third, contraction, merges two assumptions of the same type. In our system contraction is invisible, since a formed context never binds a variable twice and one binding may be looked up any number of times. Planned v2.0 Chapter 28 makes all three visible and then _restricts_ them.
+These are two of the classic *structural rules*: rules that manipulate the context without looking at the term. A third, contraction, merges two assumptions of the same type. In our system contraction is invisible, since a formed context never binds a variable twice and one binding may be looked up any number of times. [Chapter 28](chapter-28/index.html) makes all three visible and then _restricts_ them.
 
 :::table +header
 *
@@ -112,7 +112,7 @@ These are two of the classic *structural rules*: rules that manipulate the conte
   * Context change
   * Status in STLC (this chapter)
   * What it means for a program
-  * Status under linear / affine types (v2.0 Ch. 28)
+  * Status under linear / affine types (Ch. 28)
 *
   * Exchange (permutation)
   * $`\Gamma,x{:}A,y{:}B,\Delta\ \leadsto\ \Gamma,y{:}B,x{:}A,\Delta`
@@ -133,7 +133,7 @@ These are two of the classic *structural rules*: rules that manipulate the conte
   * *Dropped* by both linear and affine types (“use at most once”); this is Rust’s move semantics
 :::
 
-The comparison is the reason planned v2.0 Chapter 28 exists: memory safety by ownership is obtained precisely by refusing contraction (no silent copies of an owned pointer) and, for linear types, weakening (no silent leaks).
+The comparison is the reason [Chapter 28](chapter-28/index.html) exists: memory safety by ownership is obtained precisely by refusing contraction (no silent copies of an owned pointer) and, for linear types, weakening (no silent leaks).
 
 ## Formal statements and proofs
 %%%
@@ -355,7 +355,7 @@ number := false
 
 *18.4.* Let $`\Delta` be a sequence of bindings. Prove by induction on derivations, without heights and without Lemma 18.7: if $`\Gamma,x{:}S,\Delta\vdash t:T` and $`\Gamma\vdash s:S`, then $`\Gamma,\Delta\vdash[x\mapsto s]t:T`. Which case uses weakening, and how many times?
 
-*18.5 (Structural rules, preview of v2.0 Ch. 28).* Using the comparison table of §18.2, find a term typable in STLC whose derivation uses one assumption twice, and one whose derivation uses an assumption zero times. Which of them would a linear type system reject, and which would an affine one reject?
+*18.5 (Structural rules, preview of Ch. 28).* Using the comparison table of §18.2, find a term typable in STLC whose derivation uses one assumption twice, and one whose derivation uses an assumption zero times. Which of them would a linear type system reject, and which would an affine one reject?
 
 *Further problem.* Let $`\Gamma=f{:}\mathsf{Nat}\to\mathsf{Bool}` and $`V=\lambda y{:}\mathsf{Nat}.\,f\,y`. Consider $`(\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda f{:}\mathsf{Nat}.\,g\,f)\,V`. Derive its type under $`\Gamma`, take the E-AppAbs step, and follow the abstraction case of Theorem 18.11 through the remaining binder. What would literal replacement of $`g` by $`V` produce?
 
@@ -375,7 +375,7 @@ tag := "ch18-s6"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Draw $`E_2` and $`E` (Example 18.2), write the context at every node, and compute heights (Definition 18.3). State Lemmas 18.7 and 18.9 for the contexts of the opening example. Walk through the structural-rules table, flagging contraction for planned v2.0 Chapter 28.
+*Definitions · 10 minutes.* Draw $`E_2` and $`E` (Example 18.2), write the context at every node, and compute heights (Definition 18.3). State Lemmas 18.7 and 18.9 for the contexts of the opening example. Walk through the structural-rules table, flagging contraction for [Chapter 28](chapter-28/index.html).
 
 *Joint proof · 30 minutes.* On the board: write $`P(D)` and present the variable case of Theorem 18.11; then the abstraction case in six steps. Before step 5, ask in which context $`s` must be typed and why the hypothesis cannot be applied to $`D_2` directly. Lemmas 18.8 and 18.9 are self-study reading.
 
@@ -397,7 +397,7 @@ number := false
 
 *18.4.* Take $`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma,\Delta\vdash[x\mapsto s]t:T)`, with $`\Gamma,\Delta` read from $`D`. In the variable case $`w=x`, $`T=S`, and $`\Gamma,\Delta\vdash s:S` follows by Lemma 18.9 applied once per binding of $`\Delta` (each variable of $`\Delta` is fresh because $`\Gamma,x{:}S,\Delta` is formed). For $`w\neq x` the binding of $`w` lies in $`\Gamma,\Delta`. In the abstraction case the premise $`\Gamma,x{:}S,\Delta,y{:}T_1\vdash t_2:T_2` already has the required form with $`\Delta,y{:}T_1`, so the hypothesis of the immediate premise applies; Lemma 18.4 gives $`y\notin\mathrm{FV}(s)`, and T-Abs closes. Induction on derivations suffices. Theorem 18.11 is the case $`\Delta=\emptyset`. Weakening has moved from the abstraction case to the variable case, $`|\Delta|` times.
 
-*18.5.* $`\lambda x{:}\mathsf{Nat}.\,\mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ x\ \mathsf{else}\ \mathsf{pred}\ x` looks up $`x` more than once (contraction): rejected by both linear and affine systems. $`\lambda x{:}\mathsf{Nat}.\,0` never looks up $`x` (weakening): rejected by linear, accepted by affine systems. Planned v2.0 Chapter 28 makes this precise (with an additive treatment of conditionals).
+*18.5.* $`\lambda x{:}\mathsf{Nat}.\,\mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ x\ \mathsf{else}\ \mathsf{pred}\ x` looks up $`x` more than once (contraction): rejected by both linear and affine systems. $`\lambda x{:}\mathsf{Nat}.\,0` never looks up $`x` (weakening): rejected by linear, accepted by affine systems. [Chapter 28](chapter-28/index.html) makes this precise (with an additive treatment of conditionals).
 
 *Further problem.* Since $`f\in\mathrm{dom}(\Gamma)`, the derivation uses $`\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda w{:}\mathsf{Nat}.\,g\,w`, typed $`(\mathsf{Nat}\to\mathsf{Bool})\to(\mathsf{Nat}\to\mathsf{Bool})`; and $`\Gamma\vdash V:\mathsf{Nat}\to\mathsf{Bool}`. T-App types the application at $`\mathsf{Nat}\to\mathsf{Bool}`. E-AppAbs gives $`[g\mapsto V](\lambda w{:}\mathsf{Nat}.\,g\,w)=\lambda w{:}\mathsf{Nat}.\,V\,w` since $`w\neq g`, $`w\notin\mathrm{FV}(V)=\{f\}`. In Theorem 18.11 with $`x=g`, step 4 gives $`\Gamma,w{:}\mathsf{Nat}\vdash V:\mathsf{Nat}\to\mathsf{Bool}`; step 5 yields $`\Gamma,w{:}\mathsf{Nat}\vdash V\,w:\mathsf{Bool}`; T-Abs restores the original type. Literal replacement in $`\lambda f{:}\mathsf{Nat}.\,g\,f` would give $`\lambda f{:}\mathsf{Nat}.\,(\lambda y{:}\mathsf{Nat}.\,f\,y)\,f`: the free $`f` of $`V` is captured, $`f\,y` applies a number, and the result has no type. The step happens under the nonempty $`\Gamma`, as preservation for every context permits.
 

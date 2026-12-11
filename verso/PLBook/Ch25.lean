@@ -13,7 +13,7 @@ file := "chapter-25"
 
 *Limit of Chapters 17–24.* Every binding in Chapters 14–24 is immutable, and none of the typing rules can assign a type to a run-time store location created by allocation.
 
-*Next.* [Chapter 26](chapter-26/index.html) replaces implicit `let`-generalization with explicit System F quantifiers; later in v2.0, planned Chapter 27 adds non-local control and planned Chapter 28 addresses explicit deallocation with linear and ownership types.
+*Next.* [Chapter 26](chapter-26/index.html) replaces implicit `let`-generalization with explicit System F quantifiers; [Chapter 27](chapter-27/index.html) adds non-local control and [Chapter 28](chapter-28/index.html) addresses explicit deallocation with linear and ownership types.
 :::
 
 *Lean 4* · Paper proof only (8 lemmas, theorems and corollaries: Lemmas 25.5–25.8, Theorems 25.9–25.10, Corollary 25.11, Theorem 25.12; see [Sources and Formalization](chapter-25/index.html#ch25-notes)).
@@ -177,7 +177,7 @@ Let $`\Sigma_1=(\varnothing,l{:}\mathsf{Nat})`. Then $`\varnothing\mid\Sigma_1\v
 
 *Proof.* (b) By Lemma 25.5(a), every type of a location has the form $`\mathsf{Ref}\ \Sigma(l)`. (a) By the grammar of values, $`v` is a boolean, a numeric value, an abstraction, $`\mathsf{unit}`, a pair, an injection, or a location. The rules that type the non-location forms are T-True, T-False, T-Zero, T-Succ, T-Abs, T-Unit, T-Pair, T-Inl and T-Inr. None of them concludes a Ref type, so $`v` is a location $`l`. Lemma 25.5(a) then gives $`\mathsf{Ref}\ T_1=\mathsf{Ref}\ \Sigma(l)`, hence $`\Sigma(l)=T_1`. $`\square`
 
-By (b), the canonical-forms lemmas of Rows 1–4 in [C.8](lambda-card/index.html#lambda-c8) keep their proofs, because the new kind of value never has their types.
+By (b), the canonical-forms lemmas of Rows 1–5 in [C.8](lambda-card/index.html#lambda-c8) keep their proofs, because the new kind of value never has their types.
 
 *Theorem 25.9 (Progress).* For every term $`t`, type $`T` and store typing $`\Sigma`: if $`\varnothing\mid\Sigma\vdash t:T`, then either $`t` is a value, or for every store $`\mu` with $`\varnothing\mid\Sigma\vdash\mu` there exist $`t'` and $`\mu'` with $`t\mid\mu\to t'\mid\mu'`.
 
@@ -187,7 +187,7 @@ By (b), the canonical-forms lemmas of Rows 1–4 in [C.8](lambda-card/index.html
 
 $$`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\ \text{is a value}\ \lor\ \forall\mu,\ (\varnothing\mid\Sigma\vdash\mu)\Rightarrow\exists t',\mu',\ t\mid\mu\to t'\mid\mu'\bigr).`
 
-We prove $`P(D)` by induction on $`D`. The cases of Rows 1–4 are those of Chapters 17–20 and 23, with the store passed along. Lemma 25.8(b) excludes locations wherever those cases use canonical forms. In each new case below, assume $`\Gamma=\varnothing` and fix $`\mu` with $`\varnothing\mid\Sigma\vdash\mu`.
+We prove $`P(D)` by induction on $`D`. The cases of Rows 1–5 are those of Chapters 17–21 and 23, with the store passed along. Lemma 25.8(b) excludes locations wherever those cases use canonical forms. In each new case below, assume $`\Gamma=\varnothing` and fix $`\mu` with $`\varnothing\mid\Sigma\vdash\mu`.
 
 1. T-Loc: $`t=l` is a value.
 2. T-Ref: $`t=\mathsf{ref}\ t_1`. If $`t_1` is a value $`v_1`, choose $`l\notin\mathrm{dom}(\mu)`. Such an $`l` exists, because $`\mathrm{dom}(\mu)` is finite and there are infinitely many locations. Then E-RefV applies. Otherwise the induction hypothesis gives $`t_1\mid\mu\to t_1'\mid\mu'`, and E-Ref applies.
@@ -241,7 +241,7 @@ $$`Q(E_1):\ \forall\Sigma_0,S,\ (\Gamma\mid\Sigma_0\vdash t_1:S\land\Gamma\mid\S
 
 E-Assign2, E-Ref and E-Deref are handled in the same way. In E-Assign2 the sibling that Lemma 25.6 retypes is the value $`v_1`.
 
-_Rows 1–4._ Every earlier computation rule keeps the store, so we take $`\Sigma'=\Sigma`. E-AppAbs, E-CaseInl, E-CaseInr and E-LetV use the substitution lemma ([Chapter 18, Theorem 18.11](chapter-18/index.html#ch18-s3)) with $`\Sigma` fixed. Its proof, and the proof of the weakening lemma it uses, gain the cases T-Loc, T-Ref, T-Deref and T-Assign. The case T-Loc is immediate because $`[x\mapsto s]l=l` and T-Loc does not read the context. Every earlier congruence rule is treated like E-Assign1. Applying $`Q(E)` at the given $`\Sigma` and $`T` finishes the proof. $`\square`
+_Rows 1–5._ Every earlier computation rule keeps the store, so we take $`\Sigma'=\Sigma`. E-AppAbs, E-CaseInl, E-CaseInr and E-LetV use the substitution lemma ([Chapter 18, Theorem 18.11](chapter-18/index.html#ch18-s3)) with $`\Sigma` fixed. Its proof, and the proof of the weakening lemma it uses, gain the cases T-Loc, T-Ref, T-Deref and T-Assign. The case T-Loc is immediate because $`[x\mapsto s]l=l` and T-Loc does not read the context. Every earlier congruence rule is treated like E-Assign1. Applying $`Q(E)` at the given $`\Sigma` and $`T` finishes the proof. $`\square`
 
 *Corollary 25.11 (Safety with a store).* If $`\varnothing\mid\Sigma\vdash t:T`, $`\varnothing\mid\Sigma\vdash\mu` and $`t\mid\mu\to^*t'\mid\mu'`, then either $`t'` is a value or $`t'\mid\mu'` takes a step. In particular this holds for every program, taking $`\Sigma=\mu=\varnothing`.
 
@@ -254,13 +254,13 @@ $$`R(\pi)\coloneqq\forall\Sigma,\ (\varnothing\mid\Sigma\vdash t:T\land\varnothi
 3. For a path $`t\mid\mu\to t_1\mid\mu_1\to^*t'\mid\mu'`, Theorem 25.10 at $`\Gamma=\varnothing` gives $`\Sigma_1\supseteq\Sigma` that types $`t_1` and $`\mu_1`. The induction hypothesis at $`\Sigma_1` gives the required $`\Sigma'`.
 4. Theorem 25.9 at the final $`\Sigma'` finishes the proof. $`\square`
 
-*Row 5 · References · Chapter 25* of [C.8](lambda-card/index.html#lambda-c8):
+*Row 7 · References · Chapter 25* of [C.8](lambda-card/index.html#lambda-c8):
 
 * _Canonical forms:_ Lemma 25.8.
 * _Progress:_ freshness of a location from finiteness, and $`l\in\mathrm{dom}(\Sigma)=\mathrm{dom}(\mu)`.
 * _Preservation:_ E-RefV extends $`\Sigma`; E-Assign uses Lemma 25.7; congruence rules use Lemma 25.6.
 
-From this chapter on, Rows 1–4 are restated in the store form.
+From this chapter on, Rows 1–5 are restated in the store form.
 
 # Monotone store typing, invariance, and the value restriction
 %%%
@@ -370,7 +370,7 @@ Both rows express one lesson of this chapter: _immutability is what licenses fle
 tag := "ch25-s4-scope"
 %%%
 
-Theorems 25.9–25.10 do not promise termination. The cyclic cell of §25.1 yields a well-typed program that never stops (see Solutions), which is recursion through the store. The theorems do not say that a store determines its store typing (Exercise 25.3). They say nothing about deallocation: with explicit `free`, a location could leave $`\mathrm{dom}(\mu)` while remaining in $`\Sigma`, and Lemma 25.8 would no longer give a defined cell. Later in v2.0, planned Chapter 28 returns to that problem with linear and ownership types. Freshness is essential: dropping $`l\notin\mathrm{dom}(\mu)` breaks step 3 of the E-RefV case (Exercise 25.2). Finally, the value restriction is a remedy for implicit generalization. [Chapter 26](chapter-26/index.html) makes quantification explicit in System F, where $`\Lambda X.t` is itself a value and the same tension reappears in a cleaner form.
+Theorems 25.9–25.10 do not promise termination. The cyclic cell of §25.1 yields a well-typed program that never stops (see Solutions), which is recursion through the store. The theorems do not say that a store determines its store typing (Exercise 25.3). They say nothing about deallocation: with explicit `free`, a location could leave $`\mathrm{dom}(\mu)` while remaining in $`\Sigma`, and Lemma 25.8 would no longer give a defined cell. [Chapter 28](chapter-28/index.html) returns to that problem with linear and ownership types. Freshness is essential: dropping $`l\notin\mathrm{dom}(\mu)` breaks step 3 of the E-RefV case (Exercise 25.2). Finally, the value restriction is a remedy for implicit generalization. [Chapter 26](chapter-26/index.html) makes quantification explicit in System F, where $`\Lambda X.t` is itself a value and the same tension reappears in a cleaner form.
 
 # Exercises
 %%%
