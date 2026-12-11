@@ -240,7 +240,7 @@ def notification(pr, published=False, record=None, revision=None):
     if published and revision:
         lines.append(f'게시 리비전 [{revision[:7]}](https://github.com/{REPO}/commit/{revision})')
         target = record.get('target') or ''
-        if re.fullmatch(r'(?:ko/)?chapter-(?:0[1-9]|[12][0-9]|3[0-8])/#ch[0-9]{2}[-a-z0-9]*', target):
+        if re.fullmatch(r'(?:ko/)?(?:chapter-(?:0[1-9]|[12][0-9]|3[0-8])/#ch[0-9]{2}[-a-z0-9]*|appendix-a[1-7]/#app-a[1-7][-a-z0-9]*)', target):
             lines.append('[교재 문단 보기](https://maokami.github.io/programming-languages/' + target + ')')
         if disposition == 'change' and record.get('kind') == 'issue':
             lines.append('PR의 해결 이슈로 연결된 Issue는 병합할 때 닫힙니다. '

@@ -12,6 +12,9 @@ import re
 ROOT = Path(__file__).resolve().parent
 BOOK = ROOT / 'PLBook'
 KOREAN = BOOK / 'Translations'
+CHAPTER_RANGE = range(1, 32)
+APPENDIX_UNITS = tuple(f'A{i}' for i in range(1, 8))
+ALL_UNITS = (*CHAPTER_RANGE, *APPENDIX_UNITS)
 ROW = re.compile(r'^\*\n  \* (.+)\n  \* (.+)\n  \* (.+)\n  \* (.+)$', re.M)
 PROTECTED = re.compile(r'```[^\n]*\n.*?\n```|\$\$?`[^`]+`|`[^`]+`|\]\([^ )]+\)', re.S)
 HEADER = re.compile(r'-- English SHA-256: ([0-9a-f]{64})\n-- Terminology SHA-256: ([0-9a-f]{64})\n')
@@ -20,6 +23,21 @@ KOREAN_CHAR = re.compile('[가-힣]')
 
 def digest(text):
     return hashlib.sha256(text.encode()).hexdigest()
+
+
+def parse_unit(value):
+    text = str(value).strip()
+    if re.fullmatch(r'[Aa][1-7]', text):
+        return text.upper()
+    if re.fullmatch(r'\d{1,2}', text):
+        number = int(text)
+        if number in CHAPTER_RANGE:
+            return number
+    raise argparse.ArgumentTypeError(f'Expected chapter 1–31 or appendix A1–A7, got {value!r}')
+
+
+def format_unit(unit):
+    return unit if isinstance(unit, str) else f'{unit:02}'
 
 
 @lru_cache(maxsize=1)
@@ -66,7 +84,7 @@ def stamps(source):
 
 
 def chapter_paths(n):
-    name = f'Ch{n:02}.lean'
+    name = f'App{n}.lean' if isinstance(n, str) else f'Ch{n:02}.lean'
     return BOOK / name, KOREAN / name
 
 
@@ -80,8 +98,10 @@ def state(n):
     return 'current' if header.groups() == stamps(en.read_text()) else 'stale'
 
 
-def queue():
-    states = {n: state(n) for n in range(1, 39)}
+def queue(include_appendix=False):
+    # Keep default queue limited to numbered chapters for Continuous Korean translation workflow compatibility.
+    units = ALL_UNITS if include_appendix else CHAPTER_RANGE
+    states = {n: state(n) for n in units}
     return [n for status in ('stale', 'missing') for n in states if states[n] == status]
 
 
@@ -128,9 +148,9 @@ def check_pair(english, korean):
             raise ValueError(f'Unit {i}: changed heading or list structure')
         if re.search('[A-Za-z]{2}', a) and not KOREAN_CHAR.search(b):
             raise ValueError(f'Unit {i}: missing Korean prose')
-        if Counter(re.findall(r'(?<![0-9])\d+(?:\.\d+)+', a)) != Counter(re.findall(r'(?<![0-9])\d+(?:\.\d+)+', b)):
+        if Counter(re.findall(r'(?<![0-9])(?:A\.)?\d+(?:\.\d+)+', a)) != Counter(re.findall(r'(?<![0-9])(?:A\.)?\d+(?:\.\d+)+', b)):
             raise ValueError(f'Unit {i}: changed definition, theorem, or section number')
-        label = re.match(r'^(?:\* )?\*([A-Z][a-z]+) (\d+(?:\.\d+)+)', a)
+        label = re.match(r'^(?:\* )?\*([A-Z][a-z]+) ((?:A\.)?\d+(?:\.\d+)+)', a)
         if label and label[1] in RESULT and not re.match(
                 r'^(?:\* )?\*' + RESULT[label[1]] + ' ' + re.escape(label[2]) + r'\b', b):
             raise ValueError(f'Unit {i}: changed numbered result kind')
@@ -168,8 +188,8 @@ def home_stamp():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     options = parser.add_mutually_exclusive_group()
-    options.add_argument('--chapter', type=int, choices=range(1, 39))
-    options.add_argument('--check', type=int, choices=range(1, 39))
+    options.add_argument('--chapter', type=parse_unit)
+    options.add_argument('--check', type=parse_unit)
     options.add_argument('--queue', action='store_true')
     options.add_argument('--terms', action='store_true')
     options.add_argument('--home-stamp', action='store_true')
@@ -186,7 +206,7 @@ def main():
     elif args.terms:
         print(json.dumps(list(terms().values()), ensure_ascii=False, indent=2))
     elif args.queue:
-        print(' '.join(f'{n:02}' for n in queue()))
+        print(' '.join(format_unit(n) for n in queue()))
     else:
         if home_stamp() not in (KOREAN / 'home.html').read_text().splitlines():
             raise ValueError('Review the Korean home against PLBook.lean, then update its --home-stamp')
@@ -196,7 +216,7 @@ def main():
                 os.environ['TRANSLATION_BASE'] + '...HEAD', '--', 'verso/PLBook/Translations'],
                 cwd=ROOT.parent, text=True).splitlines()
             changed = {Path(p).name for p in paths}
-        for n in range(1, 39):
+        for n in ALL_UNITS:
             if chapter_paths(n)[1].name in changed or state(n) == 'current':
                 verify(n)
         print('Current Korean chapters verified. Outstanding chapters:', *queue())

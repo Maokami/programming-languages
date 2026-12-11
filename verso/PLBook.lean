@@ -29,13 +29,13 @@ import PLBook.Ch28
 import PLBook.Ch29
 import PLBook.Ch30
 import PLBook.Ch31
-import PLBook.Ch32
-import PLBook.Ch33
-import PLBook.Ch34
-import PLBook.Ch35
-import PLBook.Ch36
-import PLBook.Ch37
-import PLBook.Ch38
+import PLBook.AppA1
+import PLBook.AppA2
+import PLBook.AppA3
+import PLBook.AppA4
+import PLBook.AppA5
+import PLBook.AppA6
+import PLBook.AppA7
 import PLBook.LanguageCard
 import PLBook.MachineCard
 import PLBook.LambdaCard
@@ -212,7 +212,7 @@ The same theorem shape returns throughout the book: _two independent description
   * 35–36
 :::
 
-*P.4 How to read this book.* Each chapter is designed for a one-hour seminar, with a proof or calculation to work through together. It is also written to be read alone: [Chapters 1–12](chapter-01/index.html) already follow the v2.0 chapter format—each opens with a position box and a Lean 4 verification summary badge, places collapsible Lean 4 formalization cards directly beneath checked results, and ends with exercises and a section called _Sources and Formalization_.
+*P.4 How to read this book.* Each chapter is designed for a one-hour seminar, with a proof or calculation to work through together. It is also written to be read alone: [Chapters 1–13](chapter-01/index.html) (all of Part 1) follow the v2.0 chapter format—each opens with a position box and a Lean 4 verification summary badge, places collapsible Lean 4 formalization cards directly beneath checked results, and ends with exercises and a section called _Sources and Formalization_.
 
 *Table P.5 (Reading paths, v2.0 numbering).*
 
@@ -241,14 +241,14 @@ The same theorem shape returns throughout the book: _two independent description
 
 Three reference cards collect the rules: the [IMP card](imp-card/index.html) for Part 1, the [stack machine card](machine-card/index.html) for Appendix A, and the [lambda calculus card](lambda-card/index.html) for Parts 2–3. The [glossary](glossary/index.html) gives the Korean equivalent of each technical term. The _Sources and Formalization_ notes tell you, result by result, whether a proof is checked in Lean or given on paper only.
 
-*P.5 From the 38-chapter edition to v2.0.* Version 2.0 reorganizes the book into 37 chapters and a seven-chapter Appendix A, starting Part 2 at Chapter 14 instead of Chapter 22. The migration is being carried out in stages: this preface, the Part 1 Introduction, and [Chapters 1–12](chapter-01/index.html) already reflect v2.0, while the expression-fold chapter sits at [Chapter 13](chapter-13/index.html) ahead of the expression compiler until it moves to Chapter 32. Chapters 14–38 in the table of contents below keep their v1.2 URLs until later stages. Table P.6 maps v2.0 chapters to the current 38-chapter layout.
+*P.5 From the 38-chapter edition to v2.0.* Version 2.0 reorganizes the book into 37 chapters and a seven-chapter Appendix A, starting Part 2 at Chapter 14 instead of Chapter 22. The migration is being carried out in stages: this preface, the Part 1 Introduction, and all of Part 1 ([Chapters 1–13](chapter-01/index.html)) are now in v2.0 form; the seven IMP compiler and static analysis chapters have moved to [Appendix A (A.1–A.7)](appendix-a1/index.html); Part 2 begins immediately at [Chapter 14](chapter-14/index.html) ([Chapters 14–24](chapter-14/index.html)); and Part 3 ([Chapters 25–31](chapter-25/index.html)) already places expression folds at [Chapter 26](chapter-26/index.html) between representation independence and function domains. The six new v2.0 chapters in Parts 2–3 will be inserted in subsequent stages. Table P.6 maps the full v2.0 roadmap to the current 31-chapter + Appendix A layout.
 
 *Table P.6 (v2.0 chapter mapping).*
 
 :::table +header
 *
   * v2.0
-  * Current (v1.2)
+  * Current (31 ch. + App. A)
   * Change
 *
   * 1–2
@@ -272,67 +272,67 @@ Three reference cards collect the rules: the [IMP card](imp-card/index.html) for
   * revised for v2.0 with Lean 4 cards; $`\mathrm{wlp}` calculation rules, loop fixed-point equation, VCG soundness, $`\mathrm{wp}`/$`\mathrm{wlp}` relation and total-to-partial validity verified in Lean
 *
   * 13
-  * 21
-  * conclusion of Part 1 and bridge to Appendix A
+  * 13 (old 21)
+  * conclusion of Part 1 and bridge to Appendix A, with Lean 4 cards
 *
   * 14–15
-  * 22–23
-  * adds a confluence intuition section
+  * 14–15 (old 22–23)
+  * Part 2 starts immediately at Ch. 14; confluence intuition to be added in Ch. 15
 *
   * 16
   * —
-  * new: environments, closures, CEK machine
+  * planned new: environments, closures, CEK machine
 *
   * 17–20
-  * 24–27
+  * 16–19 (old 24–27)
   * type safety for Bool/Nat, STLC, products and sums
 *
   * 21
   * —
-  * new: `fix`, recursive types, ADTs
+  * planned new: `fix`, recursive types, ADTs
 *
   * 22–23
-  * 28–29
+  * 20–21 (old 28–29)
   * type inference, unification, let-polymorphism
 *
   * 24
   * —
-  * new: subtyping and variance
+  * planned new: subtyping and variance
 *
   * 25–26
-  * 30–31
+  * 22–23 (old 30–31)
   * references, value restriction, System F, existential types
 *
   * 27–28
   * —
-  * new: exceptions and CPS; linear and ownership types
+  * planned new: exceptions and CPS; linear and ownership types
 *
   * 29
-  * 32
+  * 24 (old 32)
   * conclusion of Part 2
 *
   * 30
   * —
-  * new: unary logical relations, strong normalization
+  * planned new: unary logical relations, strong normalization
 *
   * 31
-  * 33
+  * 25 (old 33)
   * binary logical relations, representation independence
 *
   * 32
-  * 13 (old 4)
-  * preserved at Ch. 13 before moving to Part 3: initial algebras, fold, and categorical link
+  * 26 (old 4/13)
+  * moved to Part 3 ahead of function domains: expression folds and initial algebras
 *
   * 33–36
-  * 34–37
+  * 27–30 (old 34–37)
   * function domains, PCF, computational adequacy I–II
 *
   * 37
-  * 38
-  * full abstraction and modern PL horizons
+  * 31 (old 38)
+  * using adequacy, full abstraction and modern PL horizons
 *
   * A.1–A.7
-  * 14–20
+  * A.1–A.7 (old 14–20)
   * preserved as Appendix A (IMP compiler and static analysis)
 :::
 
@@ -445,7 +445,7 @@ Chapter 13 puts the answers side by side and shows how they support the compiler
   * ○
 :::
 
-*I.3 What Chapters 1–2 build.* [Chapters 1–12](chapter-01/index.html) all follow the v2.0 standard: a single unified numbering counter per chapter, a position box and Lean 4 verification badge at the top, and collapsible Lean 4 formalization cards beneath every machine-checked result. This section reads Chapters 1–2 against the Part 1 map.
+*I.3 What Chapters 1–2 build.* [Chapters 1–13](chapter-01/index.html) all follow the v2.0 standard: a single unified numbering counter per chapter, a position box and Lean 4 verification badge at the top, and collapsible Lean 4 formalization cards beneath every machine-checked result. This section reads Chapters 1–2 against the Part 1 map.
 
 In *Chapter 1*, expressions are finite trees given by an inductive definition (Definition 1.1), and structural induction proves claims about all of them. A state is a total function $`\sigma:\mathrm{Name}\to\mathbb Z` with update $`\sigma[x\mapsto n]` (Definition 1.2). The chapter then gives two descriptions of an expression’s value: the function $`\mathrm{eval}` (Definition 1.3, §1.2) and the evaluation rules for the judgment $`\sigma\vdash e\Downarrow n` (Definition 1.5, §1.3), compared side by side in Table 1.1. Section 1.4 proves that the rules derive exactly the value $`\mathrm{eval}` computes (Theorem 1.7, Corollary 1.8), and §1.5 shows that the value depends only on the free variables (Definition 1.9, Lemma 1.10, Corollary 1.11). Against the map, $`\mathrm{eval}` is already a small denotational semantics: putting $`[\![e]\!](\sigma)=\mathrm{eval}(e,\sigma)` yields the compositional equation
 
@@ -571,19 +571,19 @@ We begin in [Chapter 1](chapter-01/index.html) with simple arithmetic expression
 
 {include 1 PLBook.Ch31}
 
-{include 1 PLBook.Ch32}
+{include 1 PLBook.AppA1}
 
-{include 1 PLBook.Ch33}
+{include 1 PLBook.AppA2}
 
-{include 1 PLBook.Ch34}
+{include 1 PLBook.AppA3}
 
-{include 1 PLBook.Ch35}
+{include 1 PLBook.AppA4}
 
-{include 1 PLBook.Ch36}
+{include 1 PLBook.AppA5}
 
-{include 1 PLBook.Ch37}
+{include 1 PLBook.AppA6}
 
-{include 1 PLBook.Ch38}
+{include 1 PLBook.AppA7}
 
 {include 1 PLBook.LanguageCard}
 

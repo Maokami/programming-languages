@@ -1,4 +1,4 @@
--- English SHA-256: 77630588e485234a86a30b6f07db3ea5e56c9a86a8a97d6eb57262296db71e7e
+-- English SHA-256: cf7711117fee305b6a4d60ac44feb20b315944cd6b5e9a1d4688216c85d70bb1
 -- Terminology SHA-256: 228baac2c492ec83e58ad2af4f3a7c3fde34ffbe7bf3ed8413c29b805f285dc1
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
@@ -483,7 +483,7 @@ $$`\mathrm{wlp}(W,Q)=(\mathrm{T}_b\Rightarrow\mathrm{wlp}(c,\mathrm{wlp}(W,Q)))\
 
 *표시적 읽기.* [9장 정리 9.6](chapter-09/index.html#ch09-s3)의 대응($`\sigma\vdash c\Downarrow\sigma'`일 필요충분조건은 $`f_c(\sigma)=\sigma'`)에 의해, $`\mathrm{wlp}(c,Q)(\sigma)`는 $`f_c(\sigma)=\bot`이거나 $`Q(f_c(\sigma))`일 때, 그리고 그때에만 성립한다. 따라서 $`\mathrm{wlp}(c,\cdot)`는 $`\bot`도 받아들이는 것으로 셈한, $`f_c`에 의한 $`Q`의 역상이다.
 
-*단언 안의 묶인 이름.* 정의 10.4에서 $`\varphi` 안의 양화사는 정수 위를 움직이고 어떤 프로그램 이름도 묶지 않으므로, 치환은 바인더를 만나지 않는다. 식이 프로그램 이름을 묶는 언어에서는 *포획 회피 치환*이 필요하다([22장](chapter-22/index.html), v2.0의 14장).
+*단언 안의 묶인 이름.* 정의 10.4에서 $`\varphi` 안의 양화사는 정수 위를 움직이고 어떤 프로그램 이름도 묶지 않으므로, 치환은 바인더를 만나지 않는다. 식이 프로그램 이름을 묶는 언어에서는 *포획 회피 치환*이 필요하다([14장](chapter-14/index.html)).
 
 # 연습문제
 %%%
@@ -563,7 +563,7 @@ number := false
 
 *더 읽을거리 · 기원과 참고 문헌.* C. A. R. Hoare, “An axiomatic basis for computer programming,” _CACM_ 12(10), 1969는 삼중항과 대입 공리의 원전이다. E. W. Dijkstra, “Guarded commands, nondeterminacy and formal derivation of programs,” _CACM_ 18(8), 1975는 최약 사전 조건을 술어 변환기로 도입했다(전체 정확성 판본). Nipkow와 Klein의 _Concrete Semantics_ §12.2는 구문적 단언과 의미적 단언을 대조하고, §12.3.1은 최약 자유 사전 조건(거기서는 `wp`로 표기)으로 Hoare 논리의 완전성을 증명한다. Winskel의 _The Formal Semantics of Programming Languages_는 Hoare 규칙과 완전성을 전개하며, _Software Foundations_ 2권(PLF)은 Coq로 기계화한 서술을 제공한다. [Concrete Semantics, §§12.2–12.3](https://concrete-semantics.org/concrete-semantics.pdf)
 
-*더 읽을거리 · 단언 안의 묶인 이름.* 정의 10.4에서 $`\varphi` 안의 양화사는 정수 위를 움직이고 프로그램 이름을 묶지 않으므로 치환은 바인더를 만나지 않는다. 프로그램 이름을 묶을 수 있는 단언 언어에서 사후 조건 $`\exists y,\ x<y`와 명령 `x := y`를 생각해 보자. 그대로 치환하면 $`\exists y,\ y<y`(어디서나 거짓)가 되지만, 묶인 변수를 먼저 바꾸어 치환하면 $`\exists z,\ y<z`(어디서나 참)를 얻는다. 정의 10.4에서는 이 사후 조건이 $`\varphi(n_1)\coloneqq\exists k\in\mathbb Z,\ n_1<k`로 둔 $`\varphi(x)`이므로 보조정리 10.9가 곧바로 $`\varphi(y)`를 준다. [22장](chapter-22/index.html)에서 포획 회피 치환을 자세히 다룬다.
+*더 읽을거리 · 단언 안의 묶인 이름.* 정의 10.4에서 $`\varphi` 안의 양화사는 정수 위를 움직이고 프로그램 이름을 묶지 않으므로 치환은 바인더를 만나지 않는다. 프로그램 이름을 묶을 수 있는 단언 언어에서 사후 조건 $`\exists y,\ x<y`와 명령 `x := y`를 생각해 보자. 그대로 치환하면 $`\exists y,\ y<y`(어디서나 거짓)가 되지만, 묶인 변수를 먼저 바꾸어 치환하면 $`\exists z,\ y<z`(어디서나 참)를 얻는다. 정의 10.4에서는 이 사후 조건이 $`\varphi(n_1)\coloneqq\exists k\in\mathbb Z,\ n_1<k`로 둔 $`\varphi(x)`이므로 보조정리 10.9가 곧바로 $`\varphi(y)`를 준다. [14장](chapter-14/index.html)에서 포획 회피 치환을 자세히 다룬다.
 
 # 출처와 형식화
 %%%

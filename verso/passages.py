@@ -7,7 +7,7 @@ import re
 ELEMENT = re.compile(r'<h[1-3]\b[^>]*\bid="(?P<section>[^"]+)"[^>]*>|'
                      r'<(?P<tag>p|pre)(?P<attrs>\s[^>]*|)>(?P<body>.*?)</(?P=tag)>', re.S)
 LABEL = re.compile(r'<strong>\s*(Definition|Lemma|Theorem|Proposition|Corollary|Example|Exercise)'
-                   r'\s+(\d+(?:\.\d+)+)\b')
+                   r'\s+((?:A\.)?\d+(?:\.\d+)+)\b')
 
 # Keep previously shared Chapter 1 links attached to the same result after
 # reordering and unifying Chapter 1's counter. The proof-status list uses the same keys.
@@ -31,8 +31,8 @@ DISAMBIGUATED_ANCHORS = {
     'ch11-s2-p-definition-11-2': 'ch11-s2-p-definition-11-2-invariant',
 }
 
-# Keep previously published anchors in Chapters 2, 3, 7-12, and 21 pointing to the
-# same result after renumbering, while letting new links use the current ID.
+# Keep previously published anchors in Chapters 2, 3, 7-13, 26, and Appendix A
+# pointing to the same result after renumbering, while letting new links use the current ID.
 PUBLISHED_ALIASES = {
     'ch02-s2-p-definition-2-3': ('ch02-s2-p-definition-2-1',),
     'ch02-s3-p-lemma-2-6': ('ch02-s3-p-proposition-2-2',),
@@ -90,10 +90,33 @@ PUBLISHED_ALIASES = {
     'ch12-s3-p-definition-12-4': ('ch12-s2-p-definition-12-2',),
     'ch12-s5-p-theorem-12-7': ('ch12-s3-p-theorem-12-3',),
     'ch12-notes-p-theorem-12-7': ('ch12-notes-p-theorem-12-3',),
-    'ch21-s1-p-theorem-5-8': ('ch21-s1-p-theorem-6-2',),
-    'ch21-notes-p-theorem-5-8': ('ch21-notes-p-theorem-6-2',),
-    'ch21-s1-p-theorem-9-6': ('ch21-s1-p-theorem-10-2', 'ch21-s1-p-theorem-9-2'),
-    'ch21-notes-p-theorem-9-6': ('ch21-notes-p-theorem-10-2', 'ch21-notes-p-theorem-9-2'),
+    # New Chapter 13 absorbs old Chapter 21 (Part 1 conclusion) historical anchors.
+    'ch13-s2-p-theorem-13-2': ('ch21-s1-p-theorem-5-8', 'ch21-s1-p-theorem-6-2'),
+    'ch13-notes-p-theorem-13-2': ('ch21-notes-p-theorem-5-8', 'ch21-notes-p-theorem-6-2'),
+    'ch13-s2-p-theorem-13-3': ('ch21-s1-p-theorem-9-6', 'ch21-s1-p-theorem-10-2', 'ch21-s1-p-theorem-9-2'),
+    'ch13-notes-p-theorem-13-3': ('ch21-notes-p-theorem-9-6', 'ch21-notes-p-theorem-10-2', 'ch21-notes-p-theorem-9-2'),
+    'ch13-s5-p-theorem-13-11': ('ch21-s1-p-theorem-16-2',),
+    'ch13-notes-p-theorem-13-11': ('ch21-notes-p-theorem-16-2',),
+    'ch13-s5-p-theorem-13-16': ('ch21-s1-p-theorem-20-2',),
+    'ch13-notes-p-theorem-13-16': ('ch21-notes-p-theorem-20-2',),
+    # Relocated Fold chapter (old Ch. 13 -> Ch. 26).
+    'ch26-s2-p-theorem-26-1': ('ch13-s2-p-theorem-13-1',),
+    'ch26-notes-p-theorem-26-1': ('ch13-notes-p-theorem-13-1',),
+    # Preserved Appendix A chapters (old Ch. 14–20 -> App. A.1–A.7).
+    'app-a1-s3-p-corollary-a-1-4': ('ch14-s3-p-corollary-14-4',),
+    'app-a1-notes-p-corollary-a-1-4': ('ch14-notes-p-corollary-14-4',),
+    'app-a2-s2-p-theorem-a-2-2': ('ch15-s2-p-theorem-15-2',),
+    'app-a2-notes-p-theorem-a-2-2': ('ch15-notes-p-theorem-15-2',),
+    'app-a3-s2-p-theorem-a-3-2': ('ch16-s2-p-theorem-16-2',),
+    'app-a3-notes-p-theorem-a-3-2': ('ch16-notes-p-theorem-16-2',),
+    'app-a4-s3-p-theorem-a-4-8': ('ch17-s3-p-theorem-17-8',),
+    'app-a4-notes-p-theorem-a-4-8': ('ch17-notes-p-theorem-17-8',),
+    'app-a5-s3-p-theorem-a-5-4': ('ch18-s3-p-theorem-18-4',),
+    'app-a5-notes-p-theorem-a-5-4': ('ch18-notes-p-theorem-18-4',),
+    'app-a6-s3-p-theorem-a-6-6': ('ch19-s3-p-theorem-19-6',),
+    'app-a6-notes-p-theorem-a-6-6': ('ch19-notes-p-theorem-19-6',),
+    'app-a7-s2-p-theorem-a-7-2': ('ch20-s2-p-theorem-20-2',),
+    'app-a7-notes-p-theorem-a-7-2': ('ch20-notes-p-theorem-20-2',),
 }
 
 
@@ -117,7 +140,7 @@ def address_passages(page):
         if not text:
             return match[0]
         label = LABEL.match(content)
-        key = (label[1].lower() + '-' + label[2].replace('.', '-') if label
+        key = (label[1].lower() + '-' + label[2].lower().replace('.', '-') if label
                else hashlib.sha256(text.encode()).hexdigest()[:12])
         if label and section.startswith('ch01-'):
             key = CH01_PUBLISHED_KEYS.get(key, key)

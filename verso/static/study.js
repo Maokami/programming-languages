@@ -2,6 +2,7 @@
   const panel = document.querySelector('main .study');
   if (!panel) return;
   const {session, thread, revision, intakeEndpoint} = panel.dataset;
+  const chapterSlug = panel.dataset.slug || ('chapter-' + session);
   const korean = document.documentElement.lang === 'ko';
   const t = (en, ko) => korean ? ko : en;
   const edition = korean ? 'ko/' : '';
@@ -9,7 +10,7 @@
   const url = new URL(location.href);
   const headings = [...main.querySelectorAll('h1[id],h2[id],h3[id]')].filter(h => !panel.contains(h));
   const title = h => h.textContent.replace(/🔗/g, '').trim();
-  const tag = 'Session ' + session;
+  const tag = panel.dataset.tag || ('Session ' + session);
   const repo = 'https://github.com/Maokami/programming-languages';
   const link = (text, href) => Object.assign(document.createElement('a'), {textContent: text, href});
   function sectionAt(node) {
@@ -29,7 +30,7 @@
     if (location) return location[1] === session;
     const field = /^Session:\s*(\d{1,2})\s*$/im.exec(item.body || '');
     if (field) return Number(field[1]) === Number(session);
-    const chapter = '/chapter-' + session + '/';
+    const chapter = '/' + chapterSlug + '/';
     const roots = ['https://maokami.github.io/programming-languages', 'https://maokami.github.io/pl-semantics-seminar'];
     return item.title.startsWith('[' + tag + ']') || roots.some(root =>
       [root + chapter, root + '/ko' + chapter].some(url => (item.body || '').includes(url)));
@@ -273,7 +274,7 @@
     status.textContent = '';
     const h = sectionAt(block);
     selected = {id:h.id, passage:block.id, quote};
-    const u = new URL('https://maokami.github.io/programming-languages/' + edition + 'chapter-' + session + '/');
+    const u = new URL('https://maokami.github.io/programming-languages/' + edition + chapterSlug + '/');
     u.hash = block.id;
     copy.href = u.href;
     if (!intakeEndpoint) {

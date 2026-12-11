@@ -481,7 +481,7 @@ This equation does not compute $`\mathrm{wlp}(W,Q)`. It has the same circular sh
 
 *Denotational reading.* By the correspondence of [Chapter 9, Theorem 9.6](chapter-09/index.html#ch09-s3) ($`\sigma\vdash c\Downarrow\sigma'` exactly when $`f_c(\sigma)=\sigma'`), $`\mathrm{wlp}(c,Q)(\sigma)` holds exactly when $`f_c(\sigma)=\bot` or $`Q(f_c(\sigma))`. So $`\mathrm{wlp}(c,\cdot)` is the inverse image of $`Q` under $`f_c`, with $`\bot` counted as acceptable.
 
-*Bound names in assertions.* In Definition 10.4, quantifiers inside $`\varphi` range over integers and bind no program name, so substitution never meets a binder. Languages in which a formula binds a program name need *capture-avoiding substitution* ([Chapter 22](chapter-22/index.html), Chapter 14 in v2.0).
+*Bound names in assertions.* In Definition 10.4, quantifiers inside $`\varphi` range over integers and bind no program name, so substitution never meets a binder. Languages in which a formula binds a program name need *capture-avoiding substitution* ([Chapter 14](chapter-14/index.html)).
 
 # Exercises
 %%%
@@ -561,7 +561,7 @@ number := false
 
 *Further reading · Origins and references.* C. A. R. Hoare, “An axiomatic basis for computer programming,” _CACM_ 12(10), 1969, introduces triples and the assignment axiom. E. W. Dijkstra, “Guarded commands, nondeterminacy and formal derivation of programs,” _CACM_ 18(8), 1975, introduces weakest preconditions as predicate transformers (in the total-correctness form). Nipkow and Klein, _Concrete Semantics_, §12.2 contrasts syntactic and semantic assertions, and §12.3.1 uses weakest liberal preconditions (written `wp` there) to prove completeness of Hoare logic. Winskel, _The Formal Semantics of Programming Languages_, develops Hoare rules and completeness, and _Software Foundations_, vol. 2 (PLF), gives a mechanized treatment in Coq. [Concrete Semantics, §§12.2–12.3](https://concrete-semantics.org/concrete-semantics.pdf)
 
-*Further reading · Names bound inside assertions.* Under Definition 10.4 a quantifier inside $`\varphi` ranges over integers and binds no program name, so substitution never meets a binder. In an assertion language that can bind program names, take the postcondition $`\exists y,\ x<y` and the command `x := y`: blind replacement gives $`\exists y,\ y<y` (false everywhere), whereas renaming the bound variable first gives $`\exists z,\ y<z` (true everywhere). Under Definition 10.4 the postcondition is $`\varphi(x)` with $`\varphi(n_1)\coloneqq\exists k\in\mathbb Z,\ n_1<k`, and Lemma 10.9 gives $`\varphi(y)` directly. [Chapter 22](chapter-22/index.html) treats capture-avoiding substitution in detail.
+*Further reading · Names bound inside assertions.* Under Definition 10.4 a quantifier inside $`\varphi` ranges over integers and binds no program name, so substitution never meets a binder. In an assertion language that can bind program names, take the postcondition $`\exists y,\ x<y` and the command `x := y`: blind replacement gives $`\exists y,\ y<y` (false everywhere), whereas renaming the bound variable first gives $`\exists z,\ y<z` (true everywhere). Under Definition 10.4 the postcondition is $`\varphi(x)` with $`\varphi(n_1)\coloneqq\exists k\in\mathbb Z,\ n_1<k`, and Lemma 10.9 gives $`\varphi(y)` directly. [Chapter 14](chapter-14/index.html) treats capture-avoiding substitution in detail.
 
 # Sources and Formalization
 %%%

@@ -2,171 +2,185 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "Typechecking and Inference" =>
+#doc (Manual) "Recursion and Evaluation in PCF" =>
 %%%
 tag := "ch28"
 file := "chapter-28"
 %%%
 
-The annotation in $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` tells a checker the type of $`x` before it looks at the body. Erase it. In $`(\lambda x.\mathsf{succ}\ x)\,0` the type of $`x` is still forced, because $`\mathsf{succ}` requires a number. In $`\lambda f.\lambda x.f\,(f\,x)` nothing requires Bool or Nat. The two uses of $`f` force only that the result type of $`f` be its parameter type. Write these requirements as equations between types. A substitution for the unknown types that makes both sides of every equation identical is a *unifier*. Searching for one is called *unification*. The algorithm either reports that none exists or returns one from which every other solution can be obtained by further substitution.
+A recursive function can be run, and it can be given a meaning. Take the function $`K` of §28.1, which counts its argument down to zero and returns zero. Evaluating $`K\ \overline{1}` unfolds the recursive definition twice. To compute the meaning of $`K` at 1, we start from the function that knows no results and apply the recursive definition repeatedly; the approximation at stage 2 is the first that answers at 1. This session defines both computations for PCF and proves that they never disagree: a term that evaluates to a value has the same meaning as that value.
 
-# Checking annotated terms
+# PCF
 %%%
 tag := "ch28-s1"
 %%%
 
-In this section terms are those of [C.2](lambda-card/index.html#lambda-c2) and [C.3](lambda-card/index.html#lambda-c3) without $`\mathsf{unit}`, so every abstraction carries its parameter type. Types are built from Bool, Nat and $`\to`. For each form of term exactly one typing rule has a conclusion of that form.
+PCF is the typed language of Booleans, natural numbers and functions from the [Lambda language card](lambda-card/index.html), with three changes. Evaluation is big-step and evaluates an application by name, $`\mathsf{pred}\ 0` has no evaluation, and there is a new way to express a recursive call. Given a function body written in terms of a proposed recursive function, the *recursion operator* $`\mathsf{fix}` supplies the recursive function itself when the definition is unfolded.
 
-Take $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0` in the empty context. T-Abs reads the parameter type Nat from the annotation, and T-Var and T-Succ type the body at Nat, so the operator has type $`\mathsf{Nat}\to\mathsf{Nat}`. T-Zero gives the operand type Nat. T-App requires the operand type to be the domain of the operator type. Both are Nat, so the term has type Nat. Each step looked up the context, read the annotation, or compared two types already computed.
+*Definition 28.1 (Types, terms and values).*
 
-*Definition 28.1 (The checker).* The function $`\mathrm{check}` takes a context $`\Gamma` and an annotated term $`t`, and returns a type or fails:
+$$`T ::= \mathsf{Bool}\mid\mathsf{Nat}\mid T\to T`
 
-$$`\begin{aligned}
-\mathrm{check}(\Gamma,x)&=T&&\text{if }x{:}T\in\Gamma\\
-\mathrm{check}(\Gamma,\lambda x{:}T_1.t_2)&=T_1\to T_2&&\text{if }\mathrm{check}((\Gamma,x{:}T_1),t_2)=T_2\\
-\mathrm{check}(\Gamma,t_1\,t_2)&=T_{12}&&\text{if }\mathrm{check}(\Gamma,t_1)=T_{11}\to T_{12}\text{ and }\mathrm{check}(\Gamma,t_2)=T_{11}\\
-\mathrm{check}(\Gamma,\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3)&=T&&\text{if }\mathrm{check}(\Gamma,t_1)=\mathsf{Bool},\ \mathrm{check}(\Gamma,t_2)=T\text{ and }\mathrm{check}(\Gamma,t_3)=T\\
-\mathrm{check}(\Gamma,\mathsf{succ}\ t_1)&=\mathsf{Nat}&&\text{if }\mathrm{check}(\Gamma,t_1)=\mathsf{Nat}
-\end{aligned}`
+$$`t ::= x\mid\lambda x{:}T.t\mid t\ t\mid\mathsf{true}\mid\mathsf{false}\mid\mathsf{if}\ t\ \mathsf{then}\ t\ \mathsf{else}\ t\mid 0\mid\mathsf{succ}\ t\mid\mathsf{pred}\ t\mid\mathsf{iszero}\ t\mid\mathsf{fix}\ t`
 
-The clauses for $`\mathsf{true}`, $`\mathsf{false}`, $`0`, $`\mathsf{pred}` and $`\mathsf{iszero}` follow T-True, T-False, T-Zero, T-Pred and T-IsZero in the same way. In every other case $`\mathrm{check}` fails. For example, on $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,\mathsf{true}` the application clause compares Nat with Bool and fails. As in C.3, the extension $`\Gamma,x{:}T_1` renames the parameter if $`x\in\mathrm{dom}(\Gamma)`. Each recursive call is on an immediate subterm, so $`\mathrm{check}` terminates.
+$$`v ::= \mathsf{true}\mid\mathsf{false}\mid nv\mid\lambda x{:}T.t\qquad\qquad nv ::= 0\mid\mathsf{succ}\ nv`
 
-*Proposition 28.2 (Correctness of the checker).* For every context $`\Gamma`, annotated term $`t` and type $`T`: $`\mathrm{check}(\Gamma,t)=T` if and only if $`\Gamma\vdash t:T`.
+All forms except $`\mathsf{fix}\ t` are those of C.2–C.3, with the same free variables, alpha-equivalence and substitution. The form $`\mathsf{fix}\ t` binds no variable, so $`[x\mapsto s](\mathsf{fix}\ t)=\mathsf{fix}\ ([x\mapsto s]t)`. For a natural number $`n`, the *numeral* $`\overline{n}` is the numeric value with $`n` successors: $`\overline{0}=0` and $`\overline{n+1}=\mathsf{succ}\ \overline{n}`. Every numeric value is a numeral.
 
-*Proof.* (⇒) By structural induction on $`t`, with $`P(t)\coloneqq\forall\Gamma,\ \forall T,\ \mathrm{check}(\Gamma,t)=T\Rightarrow\Gamma\vdash t:T`. The conditions of each clause are the premises of the one typing rule for that form, and the induction hypotheses turn the recursive results into derivations of them. The abstraction clause calls $`\mathrm{check}` under $`\Gamma,x{:}T_1`, so $`\Gamma` must be quantified inside $`P(t)`. (⇐) By induction on the derivation of $`\Gamma\vdash t:T`. In the T-App case the induction hypotheses give $`\mathrm{check}(\Gamma,t_1)=T_{11}\to T_{12}` and $`\mathrm{check}(\Gamma,t_2)=T_{11}`, so the application clause returns $`T_{12}`. The other cases are similar. $`\square`
+*Definition 28.2 (Typing).* The judgment $`\Gamma\vdash t:T` is defined by the rules of C.2, the rules T-Var, T-Abs and T-App of C.3, and
 
-Since $`\mathrm{check}(\Gamma,t)` has at most one result, a term has at most one type under $`\Gamma`. When $`\mathrm{check}` fails, the term has no type under $`\Gamma`.
+$$`\frac{\Gamma\vdash t_1:T_1\to T_1}{\Gamma\vdash\mathsf{fix}\ t_1:T_1}\;\textsf{T-Fix}`
 
-Every test in Definition 28.1 compares types that are already known. The type of a parameter is known because the abstraction carries it. Without the annotation, the checker reaches the body of $`\lambda x.t_2` before anything is known about $`x`. Inference instead gives $`x` a type variable, turns each comparison into an equation, and solves the equations after it has visited the whole term.
+Each form of term is the conclusion of exactly one typing rule. So a term has at most one typing derivation in a given context, and at most one type. Let
 
-# Constraints and the unification algorithm
+$$`G=\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\ \lambda x{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ 0\ \mathsf{else}\ f\ (\mathsf{pred}\ x),\qquad K=\mathsf{fix}\ G.`
+
+Under $`f{:}\mathsf{Nat}\to\mathsf{Nat},x{:}\mathsf{Nat}` the conditional has type Nat. T-Abs twice gives $`\vdash G:(\mathsf{Nat}\to\mathsf{Nat})\to(\mathsf{Nat}\to\mathsf{Nat})`, and T-Fix gives $`\vdash K:\mathsf{Nat}\to\mathsf{Nat}`. The term $`G` describes a function in terms of a given function $`f`. The term $`K` is the function that $`G` describes in terms of itself. We call $`K` the *countdown*: it counts its argument down to zero and returns zero.
+
+*Definition 28.3 (Evaluation).* The judgment $`t\Downarrow v`, read “$`t` evaluates to $`v`”, is defined by the following rules.
+
+$$`\frac{}{v\Downarrow v}\;\textsf{B-Value}\qquad\frac{t_1\Downarrow nv_1}{\mathsf{succ}\ t_1\Downarrow\mathsf{succ}\ nv_1}\;\textsf{B-Succ}\qquad\frac{t_1\Downarrow\mathsf{succ}\ nv_1}{\mathsf{pred}\ t_1\Downarrow nv_1}\;\textsf{B-PredSucc}`
+
+$$`\frac{t_1\Downarrow 0}{\mathsf{iszero}\ t_1\Downarrow\mathsf{true}}\;\textsf{B-IszeroZero}\qquad\frac{t_1\Downarrow\mathsf{succ}\ nv_1}{\mathsf{iszero}\ t_1\Downarrow\mathsf{false}}\;\textsf{B-IszeroSucc}`
+
+$$`\frac{t_1\Downarrow\mathsf{true}\quad t_2\Downarrow v}{\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\Downarrow v}\;\textsf{B-IfTrue}\qquad\frac{t_1\Downarrow\mathsf{false}\quad t_3\Downarrow v}{\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\Downarrow v}\;\textsf{B-IfFalse}`
+
+$$`\frac{t_1\Downarrow\lambda x{:}T_{11}.t_{12}\quad[x\mapsto t_2]t_{12}\Downarrow v}{t_1\ t_2\Downarrow v}\;\textsf{B-App}\qquad\frac{t_1\ (\mathsf{fix}\ t_1)\Downarrow v}{\mathsf{fix}\ t_1\Downarrow v}\;\textsf{B-Fix}`
+
+Following the source, a judgment $`t\Downarrow v` is formed only when $`\vdash t:T` and $`\vdash v:T` for one type $`T`. A rule instance may be used only if each of its judgments has this form. So every term in a derivation is closed and typable.
+
+B-App substitutes the operand $`t_2` without evaluating it, as in call by name. B-Fix unfolds the recursion once: to evaluate $`\mathsf{fix}\ t_1`, evaluate $`t_1` applied to $`\mathsf{fix}\ t_1`. No rule evaluates the body of an abstraction. There is no rule for $`\mathsf{pred}\ 0`, unlike E-PredZero in C.2. We follow the source: $`\mathsf{pred}\ 0` has no evaluation.
+
+For example, let $`\Omega=\mathsf{fix}\ (\lambda x{:}\mathsf{Nat}.x)`, so that $`\vdash\Omega:\mathsf{Nat}`. From here on $`\Omega` names this typed term, not the untyped term $`(\lambda x.x\,x)\,(\lambda x.x\,x)` of [C.1](lambda-card/index.html#lambda-c1), which has no type. Then $`(\lambda y{:}\mathsf{Nat}.0)\ \Omega\Downarrow 0` by B-App. Its first premise is $`\lambda y{:}\mathsf{Nat}.0\Downarrow\lambda y{:}\mathsf{Nat}.0` by B-Value, and its second is $`[y\mapsto\Omega]0=0\Downarrow 0` by B-Value. The operand $`\Omega` is never evaluated. Indeed $`\Omega` has no evaluation. Suppose $`D` is a derivation of $`\Omega\Downarrow v` of least height, as in Session 2, §2.4. Since $`\Omega` is not a value, $`D` ends with B-Fix. Its premise $`(\lambda x{:}\mathsf{Nat}.x)\ \Omega\Downarrow v` ends with B-App, whose second premise is $`[x\mapsto\Omega]x=\Omega\Downarrow v`. That premise has a derivation of smaller height than $`D`, which contradicts the choice of $`D`.
+
+# Evaluating a recursive function
 %%%
 tag := "ch28-s2"
 %%%
 
-From now on terms are unannotated and types may contain type variables. This session uses the following part of [C.5](lambda-card/index.html#lambda-c5):
+Substituting $`K` for $`f` in the body of $`G` gives the abstraction $`H`:
 
-$$`T ::= X\mid\mathsf{Bool}\mid\mathsf{Nat}\mid T\to T\qquad t ::= x\mid\lambda x.t\mid t\ t\mid\mathsf{true}\mid\mathsf{false}\mid\mathsf{if}\ t\ \mathsf{then}\ t\ \mathsf{else}\ t\mid 0\mid\mathsf{succ}\ t\mid\mathsf{pred}\ t\mid\mathsf{iszero}\ t`
+$$`H=\lambda x{:}\mathsf{Nat}.\,H_x,\qquad H_u=\mathsf{if}\ \mathsf{iszero}\ u\ \mathsf{then}\ 0\ \mathsf{else}\ K\ (\mathsf{pred}\ u).`
 
-Unit, pairs and the product case of $`\mathrm{unify}` are left out. Exercise 28.4 adds the product case. Write $`\mathrm{FV}(C)` for the set of type variables occurring in a constraint set $`C`. In a constraint set, $`S=T` is an equation that may or may not hold. Everywhere else an equals sign between two types states that they are identical.
+For a closed term $`u`, $`[x\mapsto u]H_x=H_u`. The following thirteen judgments form a derivation of $`K\ \overline{1}\Downarrow 0`. Each line names its rule and the lines of its premises.
 
-Constraint typing $`\Gamma\vdash t:S\mid_{\mathcal X}C` visits a term once, as $`\mathrm{check}` does. Where $`\mathrm{check}` compares two types, it adds an equation to $`C`. Where $`\mathrm{check}` reads an annotation, CT-AbsInf uses a fresh type variable. The rules for functions are:
+1. $`G\Downarrow G` by B-Value.
+2. $`H\Downarrow H` by B-Value.
+3. $`G\ K\Downarrow H` by B-App from 1 and 2. The body of $`G` with $`K` for $`f` is $`H`.
+4. $`K\Downarrow H` by B-Fix from 3, because $`K=\mathsf{fix}\ G` and $`G\ (\mathsf{fix}\ G)=G\ K`.
+5. $`\overline{1}\Downarrow\mathsf{succ}\ 0` by B-Value, because $`\overline{1}=\mathsf{succ}\ 0`.
+6. $`\mathsf{iszero}\ \overline{1}\Downarrow\mathsf{false}` by B-IszeroSucc from 5.
+7. $`\mathsf{pred}\ \overline{1}\Downarrow 0` by B-PredSucc from 5.
+8. $`\mathsf{iszero}\ (\mathsf{pred}\ \overline{1})\Downarrow\mathsf{true}` by B-IszeroZero from 7.
+9. $`0\Downarrow 0` by B-Value.
+10. $`H_{\mathsf{pred}\ \overline{1}}\Downarrow 0` by B-IfTrue from 8 and 9.
+11. $`K\ (\mathsf{pred}\ \overline{1})\Downarrow 0` by B-App from 4 and 10.
+12. $`H_{\overline{1}}\Downarrow 0` by B-IfFalse from 6 and 11.
+13. $`K\ \overline{1}\Downarrow 0` by B-App from 4 and 12.
 
-$$`\frac{x{:}T\in\Gamma}{\Gamma\vdash x:T\mid_{\varnothing}\varnothing}\;\textsf{CT-Var}\qquad\frac{\Gamma,x{:}X\vdash t_2:T_2\mid_{\mathcal X}C\quad X\ \text{fresh}}{\Gamma\vdash\lambda x.t_2:X\to T_2\mid_{\mathcal X\cup\{X\}}C}\;\textsf{CT-AbsInf}`
+Line 4 is a premise twice, at lines 11 and 13. Drawn as a tree, the derivation contains two copies of lines 1–4, so B-Fix is used twice: once for the outer call and once for the recursive call. Neither copy assumes that a call of $`K` terminates, since lines 1–4 stop at the abstraction $`H`. Call by name passes $`\mathsf{pred}\ \overline{1}`, not $`0`, to the recursive call (line 11), and its value is computed only when the guard inspects it (line 7). The branch $`K\ (\mathsf{pred}\ (\mathsf{pred}\ \overline{1}))` is never evaluated, because B-IfTrue has no premise for it. For every $`n`, $`K\ \overline{n}\Downarrow 0` with $`n+1` uses of B-Fix (Exercise 28.2).
 
-$$`\frac{\Gamma\vdash t_1:T_1\mid_{\mathcal X_1}C_1\quad\Gamma\vdash t_2:T_2\mid_{\mathcal X_2}C_2\quad X\ \text{fresh}}{\Gamma\vdash t_1\,t_2:X\mid_{\mathcal X_1\cup\mathcal X_2\cup\{X\}}C_1\cup C_2\cup\{T_1=T_2\to X\}}\;\textsf{CT-App}`
-
-The constant rules give Bool or Nat with no equations. CT-Succ, CT-Pred and CT-IsZero add $`T=\mathsf{Nat}` for the type $`T` of the argument, and CT-If adds $`T_1=\mathsf{Bool}` and $`T_2=T_3`. Let $`s=(\lambda x.\mathsf{succ}\ x)\,0`. Reading the derivation from the root, CT-App chooses the fresh $`Y` and CT-AbsInf the fresh $`X`:
-
-$$`\begin{aligned}
-x{:}X&\vdash x:X\mid_{\varnothing}\varnothing&&\textsf{CT-Var}\\
-x{:}X&\vdash\mathsf{succ}\ x:\mathsf{Nat}\mid_{\varnothing}\{X=\mathsf{Nat}\}&&\textsf{CT-Succ}\\
-&\vdash\lambda x.\mathsf{succ}\ x:X\to\mathsf{Nat}\mid_{\{X\}}\{X=\mathsf{Nat}\}&&\textsf{CT-AbsInf}\\
-&\vdash 0:\mathsf{Nat}\mid_{\varnothing}\varnothing&&\textsf{CT-Zero}\\
-&\vdash s:Y\mid_{\{X,Y\}}C_s&&\textsf{CT-App}
-\end{aligned}`
-
-Here $`C_s=\{X=\mathsf{Nat},\ X\to\mathsf{Nat}=\mathsf{Nat}\to Y\}`. The second equation records the comparison that $`\mathrm{check}` made at the application. The substitution $`[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]` unifies $`C_s`, and it maps the type $`Y` of $`s` to Nat, the type of the annotated term.
-
-*Substitutions.* By C.5, $`(\sigma\circ\gamma)T=\sigma(\gamma T)`, so $`\gamma` acts first. Two substitutions are *equal* if they give identical results on every type. A substitution leaves Bool and Nat unchanged and acts on $`S\to T` by acting on $`S` and on $`T`. So, by structural induction on types, two substitutions that agree on every type variable are equal. For example, $`[Y\mapsto\mathsf{Nat}]\circ[X\mapsto\mathsf{Nat}]=[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`. Hence $`[X\mapsto\mathsf{Nat}]\sqsubseteq[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`.
-
-*Running unify.* The function $`\mathrm{unify}` of C.5 selects an equation $`S=T` of $`C`, and $`C'` is the set of the other equations. Any equation may be selected. Fix one rule for this choice, so that $`\mathrm{unify}` is a function. Theorem 28.3 holds for every such rule. On $`C_s`:
-
-$$`\begin{aligned}
-\mathrm{unify}(C_s)&=\mathrm{unify}(\{\mathsf{Nat}\to\mathsf{Nat}=\mathsf{Nat}\to Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{second case, on }X=\mathsf{Nat}\\
-&=\mathrm{unify}(\{\mathsf{Nat}=\mathsf{Nat},\ \mathsf{Nat}=Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{arrow case}\\
-&=\mathrm{unify}(\{\mathsf{Nat}=Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{first case}\\
-&=[Y\mapsto\mathsf{Nat}]\circ[X\mapsto\mathsf{Nat}]&&\text{third case, and }\mathrm{unify}(\varnothing)=[\,]
-\end{aligned}`
-
-*The board term.* Let $`u=\lambda f.\lambda x.f\,(f\,x)`. Reading the derivation from the root, CT-AbsInf gives $`f` the fresh $`X` and $`x` the fresh $`Y`. Let $`\Gamma=f{:}X,x{:}Y`.
-
-1. CT-Var gives $`\Gamma\vdash f:X\mid_{\varnothing}\varnothing` and $`\Gamma\vdash x:Y\mid_{\varnothing}\varnothing`.
-2. CT-App with the fresh $`Z_1` gives $`\Gamma\vdash f\,x:Z_1\mid_{\{Z_1\}}\{X=Y\to Z_1\}`.
-3. CT-App with the fresh $`Z_2`, the operator $`f` of step 1 and the operand $`f\,x` of step 2 gives $`\Gamma\vdash f\,(f\,x):Z_2\mid_{\{Z_1,Z_2\}}C_u`, where $`C_u=\{X=Y\to Z_1,\ X=Z_1\to Z_2\}`. Both occurrences of $`f` receive the same $`X` from $`\Gamma`, so both equations constrain $`X`.
-4. CT-AbsInf twice gives $`\vdash u:X\to Y\to Z_2\mid_{\{X,Y,Z_1,Z_2\}}C_u`.
-5. Run $`\mathrm{unify}` on $`C_u`. Select $`X=Y\to Z_1`. The second case applies, since $`X\notin\mathrm{FV}(Y\to Z_1)=\{Y,Z_1\}`. It gives $`\mathrm{unify}(C_u)=\mathrm{unify}(\{Y\to Z_1=Z_1\to Z_2\})\circ[X\mapsto Y\to Z_1]`.
-6. The arrow case gives $`\mathrm{unify}(\{Y=Z_1,\ Z_1=Z_2\})`.
-7. Select $`Y=Z_1`. The second case gives $`\mathrm{unify}(\{Z_1=Z_2\})\circ[Y\mapsto Z_1]`, since $`[Y\mapsto Z_1]` leaves $`Z_1=Z_2` unchanged.
-8. Select $`Z_1=Z_2`. The second case gives $`\mathrm{unify}(\varnothing)\circ[Z_1\mapsto Z_2]=[Z_1\mapsto Z_2]`.
-
-Hence $`\mathrm{unify}(C_u)=[Z_1\mapsto Z_2]\circ[Y\mapsto Z_1]\circ[X\mapsto Y\to Z_1]`. To write it as one map, apply the factors to each variable, rightmost first. For instance, $`X` becomes $`Y\to Z_1`, then $`Z_1\to Z_1`, then $`Z_2\to Z_2`. So
-
-$$`\mathrm{unify}(C_u)=[X\mapsto Z_2\to Z_2,\ Y\mapsto Z_2,\ Z_1\mapsto Z_2],`
-
-and it maps the type $`X\to Y\to Z_2` of $`u` to $`(Z_2\to Z_2)\to Z_2\to Z_2`. The composition matters. The three bindings applied at once, $`[X\mapsto Y\to Z_1,Y\mapsto Z_1,Z_1\mapsto Z_2]`, map $`X` to $`Y\to Z_1` but $`Y\to Z_1` to $`Z_1\to Z_2`, so they do not unify $`C_u`.
-
-Another unifier of $`C_u` is $`\sigma'=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},\ Y\mapsto\mathsf{Nat},\ Z_1\mapsto\mathsf{Nat},\ Z_2\mapsto\mathsf{Nat}]`. It equals $`[Z_2\mapsto\mathsf{Nat}]\circ\mathrm{unify}(C_u)`, since both map $`X` to $`\mathsf{Nat}\to\mathsf{Nat}` and $`Y,Z_1,Z_2` to Nat. So $`\mathrm{unify}(C_u)\sqsubseteq\sigma'`. On the other hand, $`\mathrm{unify}` fails on $`\{X=X\to Y\}`, the constraint set of $`\lambda x.x\,x`: the unknown on the left already occurs inside the type on the right. No finite type can contain itself as a proper part. Testing for this occurrence is the *occurs check*, which rules out the second case; no other case applies. It also fails on $`\{\mathsf{Bool}=\mathsf{Nat}\}`, the constraint set of $`\mathsf{succ}\ \mathsf{true}`.
-
-# Correctness of unification
+# The meaning of a term
 %%%
 tag := "ch28-s3"
 %%%
 
-The *size* of a type counts its nodes: $`\mathrm{size}(X)=\mathrm{size}(\mathsf{Bool})=\mathrm{size}(\mathsf{Nat})=1` and $`\mathrm{size}(S\to T)=1+\mathrm{size}(S)+\mathrm{size}(T)`. Let $`\mathrm{size}(C)` be the sum of the sizes of both sides of all equations of $`C`. The *degree* of $`C` is the pair $`(|\mathrm{FV}(C)|,\mathrm{size}(C))`. Pairs are compared lexicographically: one pair is smaller than another if its first component is smaller, or if the first components are equal and its second component is smaller. In the run on $`C_u` the degrees are $`(4,8)`, $`(3,6)`, $`(3,4)`, $`(2,2)` and $`(0,0)`, each smaller than the one before.
+*Definition 28.4 (Domains and environments).* $`\mathbb{N}_\bot` is the flat domain of natural numbers ([Session 27, §27.1](chapter-27/index.html#ch27-s1)): the set $`\mathbb{N}` with a new least element $`\bot`, in which distinct numbers are incomparable. $`\mathbb{B}_\bot` is the flat domain on $`\mathbb{B}=\{\mathrm{tt},\mathrm{ff}\}`. Each type $`T` gives a domain $`\llbracket T\rrbracket`:
 
-*Theorem 28.3 (Unification).* For every constraint set $`C`:
-(a) the computation of $`\mathrm{unify}(C)` terminates, by failing or by returning a substitution;
-(b) if $`\mathrm{unify}(C)` returns $`\sigma`, then $`\sigma` unifies $`C`;
-(c) if $`\sigma'` unifies $`C`, then $`\mathrm{unify}(C)` returns a substitution $`\sigma` with $`\sigma\sqsubseteq\sigma'`.
-Consequently $`\mathrm{unify}(C)` fails exactly when $`C` has no unifier. Otherwise it returns a principal unifier of $`C`.
+$$`\llbracket\mathsf{Nat}\rrbracket=\mathbb{N}_\bot,\qquad\llbracket\mathsf{Bool}\rrbracket=\mathbb{B}_\bot,\qquad\llbracket T_1\to T_2\rrbracket=\text{the continuous functions from }\llbracket T_1\rrbracket\text{ to }\llbracket T_2\rrbracket\text{, ordered pointwise.}`
 
-*Proof of (a).* Each case of $`\mathrm{unify}` stops or calls $`\mathrm{unify}` once on a set of smaller degree. The first case removes an equation $`S=S`: no type variable is added and the size drops. The second case removes $`X`: the set $`[X\mapsto T]C'` contains no $`X`, because $`X\notin\mathrm{FV}(T)`, and no type variable outside $`\mathrm{FV}(C)`, so the first component drops. The third case is the same with $`S` in place of $`T`. The arrow case adds no type variable and removes two arrow nodes. A sequence of degrees that decreases at every call is finite: the first component can drop at most $`|\mathrm{FV}(C)|` times, and between two drops the second component, a natural number, drops at every call. $`\square`
+As in [Session 25, Definition 25.4](chapter-25/index.html#ch25-s2), an environment for a context $`\Gamma` is a function $`\rho` on $`\mathrm{dom}(\Gamma)` with $`\rho(x)\in\llbracket T\rrbracket` for each binding $`x{:}T` of $`\Gamma`. The empty context has one environment, the empty function $`\rho_\varnothing`. The environment $`\rho[x\mapsto d]` maps $`x` to $`d` and agrees with $`\rho` at every other variable. It updates an environment, whereas $`[x\mapsto s]t` substitutes in a term. The truth values $`\mathrm{tt},\mathrm{ff}` are distinct from the terms $`\mathsf{true},\mathsf{false}`, and the number $`n` is distinct from the numeral $`\overline{n}`.
 
-Let $`k(C)` be the number of calls of $`\mathrm{unify}` in the computation of $`\mathrm{unify}(C)`, the first call included. By (a) it is a natural number. If the first call makes a recursive call on a set $`C''`, then $`k(C'')=k(C)-1`. Parts (b) and (c) are proved by induction on $`k(C)`.
+*Definition 28.5 (Meaning).* For $`\Gamma\vdash t:T` and an environment $`\rho` for $`\Gamma`, the meaning $`\llbracket t\rrbracket\rho\in\llbracket T\rrbracket` (as in Session 25, now in domains) is defined by structural recursion on $`t`. Here $`n` ranges over $`\mathbb{N}`.
 
-*Proof of (b).* The induction property is $`B(C)\coloneqq\forall\sigma,\ (\mathrm{unify}(C)=\sigma)\Rightarrow\sigma\text{ unifies }C`. For $`C=\varnothing`, $`[\,]` unifies $`\varnothing`. In the first case $`\sigma=\mathrm{unify}(C')` unifies $`C'` by $`B(C')`, and $`\sigma S=\sigma T` because $`S` and $`T` are identical. In the second case $`\sigma=\sigma_1\circ[X\mapsto T]`, where $`\sigma_1=\mathrm{unify}([X\mapsto T]C')` unifies $`[X\mapsto T]C'` by the induction hypothesis. For each equation $`U_1=U_2` of $`C'`, $`\sigma U_1=\sigma_1([X\mapsto T]U_1)=\sigma_1([X\mapsto T]U_2)=\sigma U_2`. For the selected equation, $`\sigma X=\sigma_1T=\sigma_1([X\mapsto T]T)=\sigma T`, because $`X\notin\mathrm{FV}(T)`. The third case is symmetric. In the arrow case $`\sigma` unifies $`C'\cup\{S_1=T_1,S_2=T_2\}` by the induction hypothesis, so $`\sigma(S_1\to S_2)=\sigma S_1\to\sigma S_2=\sigma T_1\to\sigma T_2=\sigma(T_1\to T_2)`. $`\square`
+$$`\begin{aligned}
+&\llbracket x\rrbracket\rho=\rho(x)\qquad\llbracket 0\rrbracket\rho=0\qquad\llbracket\mathsf{true}\rrbracket\rho=\mathrm{tt}\qquad\llbracket\mathsf{false}\rrbracket\rho=\mathrm{ff}\\
+&\llbracket\lambda x{:}T_1.t_2\rrbracket\rho=\text{the function }d\mapsto\llbracket t_2\rrbracket(\rho[x\mapsto d])\text{ on }\llbracket T_1\rrbracket\\
+&\llbracket t_1\ t_2\rrbracket\rho=(\llbracket t_1\rrbracket\rho)(\llbracket t_2\rrbracket\rho)\\
+&\llbracket\mathsf{fix}\ t_1\rrbracket\rho=\mathrm{lfp}(\llbracket t_1\rrbracket\rho)
+\end{aligned}`
 
-In the run on $`C_u`, the selected equation $`X=Y\to Z_1` holds under $`\sigma'`: both sides become $`\mathsf{Nat}\to\mathsf{Nat}`. So replacing $`X` by $`Y\to Z_1` before applying $`\sigma'` changes nothing. For example, $`\sigma'([X\mapsto Y\to Z_1](X\to Z_2))=\sigma'((Y\to Z_1)\to Z_2)=(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}=\sigma'(X\to Z_2)`.
+$$`\llbracket\mathsf{succ}\ t_1\rrbracket\rho=\begin{cases}n+1&\text{if }\llbracket t_1\rrbracket\rho=n\\\bot&\text{if }\llbracket t_1\rrbracket\rho=\bot\end{cases}\qquad\llbracket\mathsf{pred}\ t_1\rrbracket\rho=\begin{cases}n&\text{if }\llbracket t_1\rrbracket\rho=n+1\\\bot&\text{if }\llbracket t_1\rrbracket\rho\in\{0,\bot\}\end{cases}`
 
-*Lemma 28.4 (Solved variable).* For every substitution $`\sigma'`, type variable $`X` and types $`T,U`: if $`\sigma'X=\sigma'T`, then $`\sigma'([X\mapsto T]U)=\sigma'U`.
+$$`\llbracket\mathsf{iszero}\ t_1\rrbracket\rho=\begin{cases}\mathrm{tt}&\text{if }\llbracket t_1\rrbracket\rho=0\\\mathrm{ff}&\text{if }\llbracket t_1\rrbracket\rho=n+1\\\bot&\text{if }\llbracket t_1\rrbracket\rho=\bot\end{cases}\qquad\llbracket\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\rrbracket\rho=\begin{cases}\llbracket t_2\rrbracket\rho&\text{if }\llbracket t_1\rrbracket\rho=\mathrm{tt}\\\llbracket t_3\rrbracket\rho&\text{if }\llbracket t_1\rrbracket\rho=\mathrm{ff}\\\bot&\text{if }\llbracket t_1\rrbracket\rho=\bot\end{cases}`
 
-*Proof.* By structural induction on $`U`. If $`U=X`, then $`\sigma'([X\mapsto T]X)=\sigma'T=\sigma'X`. If $`U` is another type variable, Bool or Nat, then $`[X\mapsto T]U=U`. If $`U=U_1\to U_2`, the induction hypotheses for $`U_1` and $`U_2` give $`\sigma'([X\mapsto T]U)=\sigma'([X\mapsto T]U_1)\to\sigma'([X\mapsto T]U_2)=\sigma'U_1\to\sigma'U_2=\sigma'U`. $`\square`
+For a closed term $`t`, write $`\llbracket t\rrbracket` for $`\llbracket t\rrbracket\rho_\varnothing`. The abstraction clause must give a continuous function, and the fix clause needs $`\llbracket t_1\rrbracket\rho` to be continuous. The source proves, by induction on $`t`, that $`\llbracket t\rrbracket\rho` is continuous in each value $`\rho(x)`. We use this fact without proof. Two further facts follow from the clauses by induction. First, $`\llbracket\overline{n}\rrbracket=n` for every $`n`. Second, $`\llbracket t\rrbracket\rho` depends only on the values of $`\rho` at the free variables of $`t`, so $`\llbracket t\rrbracket\rho=\llbracket t\rrbracket` when $`t` is closed.
 
-*Proof of (c).* The induction property is
+Now compute the meaning of $`G`. Let $`F=\llbracket G\rrbracket`. For $`g\in\llbracket\mathsf{Nat}\to\mathsf{Nat}\rrbracket` and $`d\in\mathbb{N}_\bot`, the abstraction clause twice gives $`F(g)(d)=\llbracket\mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ 0\ \mathsf{else}\ f\ (\mathsf{pred}\ x)\rrbracket\rho` with $`\rho=\rho_\varnothing[f\mapsto g][x\mapsto d]`. The iszero clause gives $`\mathrm{tt}` at $`d=0`, $`\mathrm{ff}` at $`d=k+1` and $`\bot` at $`d=\bot`. The conditional clause then gives three cases.
 
-$$`Q(C)\coloneqq\forall\sigma',\ (\sigma'\text{ unifies }C)\Rightarrow\mathrm{unify}(C)\text{ returns some }\sigma\text{ with }\sigma\sqsubseteq\sigma'.`
+1. $`F(g)(\bot)=\bot`.
+2. $`F(g)(0)=\llbracket 0\rrbracket\rho=0`.
+3. $`F(g)(k+1)=\llbracket f\ (\mathsf{pred}\ x)\rrbracket\rho=g(\llbracket\mathsf{pred}\ x\rrbracket\rho)=g(k)`.
 
-The induction hypothesis is $`Q(C'')` for the set $`C''` of the recursive call. Fix $`\sigma'` that unifies $`C`. Before the general variable case, follow it on the first call of the run on $`C_u`, with the unifier $`\sigma'` of §28.2. There $`[X\mapsto Y\to Z_1]C'=\{Y\to Z_1=Z_1\to Z_2\}`, and $`\sigma'` maps both of its sides to $`\mathsf{Nat}\to\mathsf{Nat}`. The recursive call returns $`\sigma_1=[Z_1\mapsto Z_2]\circ[Y\mapsto Z_1]`, and $`\sigma'=\gamma\circ\sigma_1` with $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`. Here $`\gamma` must map $`X`, because $`\sigma_1` leaves $`X` unchanged. At $`X` the composite $`\gamma\circ\sigma_1\circ[X\mapsto Y\to Z_1]` gives $`\gamma(Z_2\to Z_2)=\mathsf{Nat}\to\mathsf{Nat}=\sigma'X`.
+By the fix clause, $`\llbracket K\rrbracket=\mathrm{lfp}(F)=\bigsqcup_j g_j`. Here $`g_0` is the least element of $`\llbracket\mathsf{Nat}\to\mathsf{Nat}\rrbracket`, the function with value $`\bot` everywhere, and $`g_{j+1}=F(g_j)`. We call $`g_j` the approximation of $`\llbracket K\rrbracket` at stage $`j`. The three cases above are the three clauses of the countdown operator of [Session 27, §27.2](chapter-27/index.html#ch27-s2), so $`g_j` is the function $`z_j` there, and the first part of Proposition 28.6 restates Lemma 27.6(c). At input 1, case 3 and then case 2 give
 
-*Variable case.* Suppose $`\mathrm{unify}` selects $`X=T` with $`X\notin\mathrm{FV}(T)`, so the second case applies and $`C=\{X=T\}\cup C'`. We must show that $`\mathrm{unify}(C)` returns some $`\sigma` with $`\sigma\sqsubseteq\sigma'`.
+$$`g_0(1)=\bot,\qquad g_1(1)=g_0(0)=\bot,\qquad g_2(1)=g_1(0)=F(g_0)(0)=0.`
 
-1. $`\sigma'` unifies the selected equation, so $`\sigma'X=\sigma'T`.
-2. Let $`U_1=U_2` be an equation of $`C'`. By Lemma 28.4 with step 1, and since $`\sigma'` unifies $`C'`, $`\sigma'([X\mapsto T]U_1)=\sigma'U_1=\sigma'U_2=\sigma'([X\mapsto T]U_2)`. So $`\sigma'` unifies $`[X\mapsto T]C'`.
-3. The computation of $`\mathrm{unify}(C)` calls $`\mathrm{unify}([X\mapsto T]C')`. Apply the induction hypothesis $`Q([X\mapsto T]C')` to $`\sigma'` and step 2. It gives that $`\mathrm{unify}([X\mapsto T]C')` returns some $`\sigma_1`, and that $`\sigma'=\gamma\circ\sigma_1` for some substitution $`\gamma`.
-4. By the second case of $`\mathrm{unify}`, $`\mathrm{unify}(C)` returns $`\sigma=\sigma_1\circ[X\mapsto T]`. It remains to show $`\sigma'=\gamma\circ\sigma`. We compare both sides on each type variable.
-5. For a type variable $`Z\neq X`: $`(\gamma\circ\sigma)Z=\gamma(\sigma_1([X\mapsto T]Z))=\gamma(\sigma_1Z)=\sigma'Z`, by step 3.
-6. For $`X`: $`(\gamma\circ\sigma)X=\gamma(\sigma_1([X\mapsto T]X))=\gamma(\sigma_1T)=\sigma'T=\sigma'X`, by step 3 applied to the type $`T` and then step 1.
-7. By steps 5 and 6 the two substitutions agree on every type variable, so $`\sigma'=\gamma\circ\sigma`. That is, $`\sigma\sqsubseteq\sigma'`.
+The table shows the first four stages at four inputs.
 
-*Other cases.* If $`C=\varnothing`, then $`\mathrm{unify}(C)=[\,]` and $`\sigma'=\sigma'\circ[\,]`. In the first case $`\sigma'` unifies $`C'`, and $`Q(C')` gives the result, since $`\mathrm{unify}(C)=\mathrm{unify}(C')`. The third case is the variable case with the two sides exchanged. In the arrow case $`\sigma'S_1\to\sigma'S_2=\sigma'T_1\to\sigma'T_2`. Two arrow types are identical only if their domains are identical and their codomains are identical. So $`\sigma'` unifies $`C'\cup\{S_1=T_1,S_2=T_2\}`, and the induction hypothesis for that set gives the result.
+$$`\begin{array}{c|cccc} j & g_j(\bot) & g_j(0) & g_j(1) & g_j(2)\\ \hline 0 & \bot & \bot & \bot & \bot\\ 1 & \bot & 0 & \bot & \bot\\ 2 & \bot & 0 & 0 & \bot\\ 3 & \bot & 0 & 0 & 0 \end{array}`
 
-*Failure cannot occur.* Suppose $`\mathrm{unify}` reaches fail at the selected equation $`S=T`. Since no earlier case applies, one of the following holds. (i) $`S` is a type variable $`X`, $`X\in\mathrm{FV}(T)`, and $`T` is not $`X`. Then $`T` is an arrow containing $`X`, and structural induction on $`T` gives $`\mathrm{size}(\sigma'T)>\mathrm{size}(\sigma'X)`, contradicting $`\sigma'X=\sigma'T`. (ii) $`T` is a type variable that occurs in $`S`, and $`S` is not that variable. This is (i) with the sides exchanged. (iii) Neither side is a type variable, and their outermost constructors, among Bool, Nat and $`\to`, differ. A substitution keeps the outermost constructor of a type that is not a variable, so $`\sigma'S` and $`\sigma'T` differ, a contradiction. This completes the proof of (c). $`\square`
+The first answer at input 1 appears at stage 2. The derivation of $`K\ \overline{1}\Downarrow 0` in §28.2 used B-Fix twice.
 
-*The consequence.* If $`C` has no unifier, then by (b) $`\mathrm{unify}(C)` cannot return a substitution, so by (a) it fails. If $`C` has a unifier, then by (c) $`\mathrm{unify}(C)` returns some $`\sigma`, which unifies $`C` by (b). Since $`\mathrm{unify}(C)` has only one result, (c) gives $`\sigma\sqsubseteq\sigma''` for every unifier $`\sigma''` of $`C`. So $`\sigma` is a principal unifier. $`\square`
+*Proposition 28.6 (Approximations of the countdown).* For every natural number $`j`, $`g_j(\bot)=\bot`, and for every natural number $`k`, $`g_j(k)=0` if $`k<j` and $`g_j(k)=\bot` if $`k\ge j`. Consequently $`\llbracket K\rrbracket(\bot)=\bot`, and $`\llbracket K\ \overline{k}\rrbracket=\llbracket K\rrbracket(k)=0` for every natural number $`k`.
 
-# Principal types
+*Proof.* By induction on $`j` with the property
+
+$$`Q(j)\coloneqq g_j(\bot)=\bot\ \wedge\ \forall k\in\mathbb{N},\ \bigl(k<j\Rightarrow g_j(k)=0\bigr)\wedge\bigl(k\ge j\Rightarrow g_j(k)=\bot\bigr).`
+
+$`Q(0)` holds because $`g_0` has value $`\bot` everywhere and no $`k` satisfies $`k<0`. Assume $`Q(j)`. Case 1 gives $`g_{j+1}(\bot)=\bot`. Case 2 gives $`g_{j+1}(0)=0`, and $`0<j+1`. Case 3 gives $`g_{j+1}(k+1)=g_j(k)`. By $`Q(j)` this is $`0` if $`k<j`, that is, if $`k+1<j+1`, and $`\bot` if $`k\ge j`, that is, if $`k+1\ge j+1`. So $`Q(j+1)` holds.
+
+A least upper bound in a function domain is computed at each input (Session 27). At $`\bot` every $`g_j` gives $`\bot`. At $`k` the values are $`\bot` for $`j\le k` and $`0` for $`j>k`, and their least upper bound in $`\mathbb{N}_\bot` is $`0`. Finally $`\llbracket K\ \overline{k}\rrbracket=\llbracket K\rrbracket(\llbracket\overline{k}\rrbracket)=\llbracket K\rrbracket(k)` by the application clause. $`\square`
+
+# Soundness of evaluation
 %%%
 tag := "ch28-s4"
 %%%
 
-The type $`(Z_2\to Z_2)\to Z_2\to Z_2` computed for $`u` in §28.2 is a type of $`u`: under $`f{:}Z_2\to Z_2,x{:}Z_2`, T-App twice types $`f\,(f\,x)` at $`Z_2`, and T-Abs twice gives the rest. So is its image $`(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}` under $`[Z_2\mapsto\mathsf{Nat}]`. Every image has the form $`(U\to U)\to U\to U`, so $`(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Bool}\to\mathsf{Nat}` is not one. The following results say that the types of $`u` are exactly these images.
+Proposition 28.6 gives $`\llbracket K\ \overline{1}\rrbracket=0`, and §28.2 derives $`K\ \overline{1}\Downarrow 0`. The two computations agree. Theorem 28.8 says that they always agree. Its B-App case needs one lemma. For example, substituting $`\overline{2}` for $`x` in $`\mathsf{succ}\ x` gives $`\llbracket\mathsf{succ}\ \overline{2}\rrbracket=3`, and the meaning of $`\mathsf{succ}\ x` in an environment that maps $`x` to $`\llbracket\overline{2}\rrbracket=2` is also $`3`.
 
-*Proposition 28.5 (Constraint typing).* Let $`\vdash t:S\mid_{\mathcal X}C`.
-(a) If $`\sigma` unifies $`C`, then $`\vdash t:\sigma S`.
-(b) If $`\vdash t:T`, then some unifier $`\sigma'` of $`C` satisfies $`\sigma'S=T`.
+*Lemma 28.7 (Substitution).* Let $`\Gamma,x{:}S\vdash t:T` and $`\vdash s:S`. Then for every environment $`\rho` for $`\Gamma`,
 
-*Proof of (a).* We prove that if $`\Gamma\vdash t:S\mid_{\mathcal X}C` and $`\sigma` unifies $`C`, then $`\sigma\Gamma\vdash t:\sigma S`, by induction on the constraint typing derivation. CT-AbsInf: the induction hypothesis gives $`\sigma\Gamma,x{:}\sigma X\vdash t_2:\sigma T_2`, and the unannotated T-Abs with parameter type $`\sigma X` gives $`\sigma\Gamma\vdash\lambda x.t_2:\sigma(X\to T_2)`. CT-App: $`\sigma` unifies $`C_1`, $`C_2` and $`T_1=T_2\to X`, so the induction hypotheses give $`\sigma\Gamma\vdash t_1:\sigma T_2\to\sigma X` and $`\sigma\Gamma\vdash t_2:\sigma T_2`, and T-App gives $`\sigma\Gamma\vdash t_1\,t_2:\sigma X`. The other rules are similar, using $`\sigma\mathsf{Bool}=\mathsf{Bool}` and $`\sigma\mathsf{Nat}=\mathsf{Nat}`. $`\square`
+$$`\llbracket[x\mapsto s]t\rrbracket\rho=\llbracket t\rrbracket(\rho[x\mapsto\llbracket s\rrbracket]).`
 
-Part (b) is stated without proof. Its proof gives each fresh type variable the type found at its place in the given derivation of $`\vdash t:T` (Further Reading).
+The left side is defined because $`\Gamma\vdash[x\mapsto s]t:T` by the substitution lemma of Session 17, whose T-Fix case is immediate. The source states this property, in its chapter 6, for an open term $`s`.
 
-*Corollary 28.6 (Principal types).* Let $`\vdash t:S\mid_{\mathcal X}C`. If $`\mathrm{unify}(C)` fails, then $`t` has no type. If $`\mathrm{unify}(C)` returns $`\sigma`, then $`\vdash t:\sigma S`, and for every type $`T` with $`\vdash t:T` there is a substitution $`\gamma` with $`T=\gamma(\sigma S)`. Moreover $`\sigma S` is a principal type of $`t` (C.5).
+*Proof.* By induction on $`t`, with the property $`\forall\Gamma,T,\rho,\ (\Gamma,x{:}S\vdash t:T)\Rightarrow\llbracket[x\mapsto s]t\rrbracket\rho=\llbracket t\rrbracket(\rho[x\mapsto\llbracket s\rrbracket])`. If $`t=x`, both sides are $`\llbracket s\rrbracket`, because $`s` is closed. If $`t` is another variable $`y`, both sides are $`\rho(y)`. If $`t=\lambda y{:}T_1.t_2`, rename $`y` so that $`y\neq x`; since $`s` is closed, no other renaming is needed. At each $`d\in\llbracket T_1\rrbracket` the left side gives $`\llbracket[x\mapsto s]t_2\rrbracket(\rho[y\mapsto d])`. Apply the induction hypothesis for $`t_2` with the context $`\Gamma,y{:}T_1` (permuting the bindings, Session 17) and the environment $`\rho[y\mapsto d]`. It gives $`\llbracket t_2\rrbracket(\rho[y\mapsto d][x\mapsto\llbracket s\rrbracket])`. Updates at the distinct variables $`x` and $`y` commute, so this is the right side at $`d`. Every other form binds no variable. Substitution acts on each immediate subterm, and the clause for the form combines the meanings of the immediate subterms in the same environment. Apply the induction hypothesis to each immediate subterm. $`\square`
 
-*Proof.* If $`\vdash t:T`, Proposition 28.5(b) gives a unifier $`\sigma'` of $`C` with $`\sigma'S=T`, so $`\mathrm{unify}(C)` does not fail by Theorem 28.3. If $`\mathrm{unify}(C)` returns $`\sigma`, then $`\sigma` unifies $`C` by Theorem 28.3(b), and $`\vdash t:\sigma S` by Proposition 28.5(a). Given $`\vdash t:T`, take $`\sigma'` as before. Theorem 28.3(c) gives $`\sigma'=\gamma\circ\sigma` for some $`\gamma`, so $`T=\sigma'S=\gamma(\sigma S)`. Finally, every solution $`(\sigma'',T'')` for $`(\varnothing,t,S,C)` has $`\sigma''` unifying $`C`, so $`\sigma\sqsubseteq\sigma''` by Theorem 28.3(c), and $`(\sigma,\sigma S)` is a principal solution. $`\square`
+*Theorem 28.8 (Soundness of evaluation).* For every closed term $`t`, type $`T` and value $`v`, if $`\vdash t:T` and $`t\Downarrow v`, then $`\llbracket t\rrbracket=\llbracket v\rrbracket`.
 
-*What is proved and what is stated.* Theorem 28.3 is proved completely in §28.3, and Proposition 28.5(a) above. Proposition 28.5(b) is only stated. The corollary uses it for two claims: that $`t` has no type when $`\mathrm{unify}(C)` fails, and that every type of $`t` is some $`\gamma(\sigma S)`. Its other claims rest on proved results only.
+We prove $`P(D)` for every derivation $`D`, by induction on $`D`. For $`D` with conclusion $`t\Downarrow v`, the induction property is
 
-For annotated terms Proposition 28.2 gives at most one type. An unannotated term can have many: $`\lambda x.x` has types $`\mathsf{Nat}\to\mathsf{Nat}` and $`\mathsf{Bool}\to\mathsf{Bool}`. The principal type takes the place of the unique type, since every type of the term is obtained from it by a substitution.
+$$`P(D)\coloneqq\llbracket t\rrbracket=\llbracket v\rrbracket.`
+
+Both sides are defined, because every judgment of a derivation concerns closed typable terms (Definition 28.3).
+
+*B-Fix.* Suppose $`D` ends with B-Fix. Then $`t=\mathsf{fix}\ t_1` with $`\vdash t_1:T\to T`, and the premise of $`D` is $`D_1:t_1\ (\mathsf{fix}\ t_1)\Downarrow v`. Its induction hypothesis is
+
+$$`P(D_1):\quad\llbracket t_1\ (\mathsf{fix}\ t_1)\rrbracket=\llbracket v\rrbracket.`
+
+We must show $`\llbracket\mathsf{fix}\ t_1\rrbracket=\llbracket v\rrbracket`. Write $`f=\llbracket t_1\rrbracket`, a continuous function on $`\llbracket T\rrbracket`.
+
+1. The fix clause of Definition 28.5 gives $`\llbracket\mathsf{fix}\ t_1\rrbracket=\mathrm{lfp}(f)`.
+2. The fixed-point equation of Session 27 gives $`\mathrm{lfp}(f)=f(\mathrm{lfp}(f))`.
+3. By step 1, $`f(\mathrm{lfp}(f))=\llbracket t_1\rrbracket(\llbracket\mathsf{fix}\ t_1\rrbracket)`. The application clause gives $`\llbracket t_1\rrbracket(\llbracket\mathsf{fix}\ t_1\rrbracket)=\llbracket t_1\ (\mathsf{fix}\ t_1)\rrbracket`.
+4. Apply $`P(D_1)`: $`\llbracket t_1\ (\mathsf{fix}\ t_1)\rrbracket=\llbracket v\rrbracket`.
+
+Together, $`\llbracket\mathsf{fix}\ t_1\rrbracket=\mathrm{lfp}(f)=f(\mathrm{lfp}(f))=\llbracket t_1\ (\mathsf{fix}\ t_1)\rrbracket=\llbracket v\rrbracket`. Steps 1–3 prove the *unfolding equation* $`\llbracket\mathsf{fix}\ t_1\rrbracket=\llbracket t_1\ (\mathsf{fix}\ t_1)\rrbracket`. It is the meaning of one use of B-Fix.
+
+*Check on the countdown.* In §28.2, B-Fix is used at line 4, with $`t_1=G`. There the unfolding equation reads $`\llbracket K\rrbracket=\llbracket G\ K\rrbracket=F(\llbracket K\rrbracket)`, and the B-Fix case concludes $`\llbracket K\rrbracket=\llbracket H\rrbracket`. Applied to line 13, the theorem gives $`\llbracket K\ \overline{1}\rrbracket=\llbracket 0\rrbracket=0`. Proposition 28.6 obtains the same value as the least upper bound $`\bigsqcup_j g_j(1)`, reached at $`g_2(1)=0`. The theorem predicts the value. It does not say at which stage the value appears.
+
+*B-App.* Suppose $`D` ends with B-App. Then $`t=t_1\ t_2`, and the premises are $`D_1:t_1\Downarrow\lambda x{:}T_{11}.t_{12}` and $`D_2:[x\mapsto t_2]t_{12}\Downarrow v`. By Definition 28.3 and inversion of T-App and T-Abs, $`\vdash t_2:T_{11}` and $`x{:}T_{11}\vdash t_{12}:T`. The application clause, $`P(D_1)`, the abstraction clause, Lemma 28.7 with the empty context, and $`P(D_2)` give, in this order,
+
+$$`\llbracket t_1\ t_2\rrbracket=\llbracket t_1\rrbracket(\llbracket t_2\rrbracket)=\llbracket\lambda x{:}T_{11}.t_{12}\rrbracket(\llbracket t_2\rrbracket)=\llbracket t_{12}\rrbracket(\rho_\varnothing[x\mapsto\llbracket t_2\rrbracket])=\llbracket[x\mapsto t_2]t_{12}\rrbracket=\llbracket v\rrbracket.`
+
+The operand $`t_2` is never evaluated. Its meaning enters only through Lemma 28.7, and it may be $`\bot`.
+
+*The remaining rules.* For B-Value, $`t=v`. For B-IfTrue, $`P(D_1)` gives $`\llbracket t_1\rrbracket=\llbracket\mathsf{true}\rrbracket=\mathrm{tt}`, so the conditional clause gives $`\llbracket t\rrbracket=\llbracket t_2\rrbracket`, and $`P(D_2)` gives $`\llbracket t_2\rrbracket=\llbracket v\rrbracket`. B-IfFalse is symmetric. In the four rules for numbers, the numeric value $`nv_1` is a numeral $`\overline{n}`, so $`\llbracket nv_1\rrbracket=n`. For B-Succ, $`P(D_1)` gives $`\llbracket t_1\rrbracket=n`, so $`\llbracket\mathsf{succ}\ t_1\rrbracket=n+1=\llbracket\mathsf{succ}\ nv_1\rrbracket`. For B-PredSucc, $`P(D_1)` gives $`\llbracket t_1\rrbracket=n+1`, so $`\llbracket\mathsf{pred}\ t_1\rrbracket=n=\llbracket nv_1\rrbracket`. For B-IszeroZero and B-IszeroSucc, $`P(D_1)` gives $`\llbracket t_1\rrbracket=0` and $`\llbracket t_1\rrbracket=n+1`, and the iszero clause gives $`\mathrm{tt}=\llbracket\mathsf{true}\rrbracket` and $`\mathrm{ff}=\llbracket\mathsf{false}\rrbracket`. This proves $`P(D)` for every derivation $`D`, and hence the theorem. $`\square`
+
+*Scope of the theorem.* Theorem 28.8 runs from evaluation to meaning. It can still show that a term has no evaluation. If $`\Omega\Downarrow v`, then $`\vdash v:\mathsf{Nat}`, so $`v` is a numeral $`\overline{m}` by canonical forms, and the theorem gives $`\llbracket\Omega\rrbracket=m`. But $`\llbracket\Omega\rrbracket` is the least fixed point of the identity on $`\mathbb{N}_\bot`, which is $`\bot`. So $`\Omega` has no evaluation, as §28.1 showed with heights. The converse of the theorem fails at function types. The values $`\lambda x{:}\mathsf{Nat}.x` and $`\lambda x{:}\mathsf{Nat}.\mathsf{pred}\ (\mathsf{succ}\ x)` have the same meaning, the identity on $`\mathbb{N}_\bot`, but each evaluates only to itself. At type Nat the converse holds: if $`\vdash t:\mathsf{Nat}` and $`\llbracket t\rrbracket=n`, then $`t\Downarrow\overline{n}`. This is computational adequacy, proved in [Sessions 29–30](chapter-29/index.html).
+
+For the countdown term of §28.2 we started with an evaluation and computed the same result in the model. Suppose instead that only the mathematical calculation is available. To recover a derivation from the calculation requires [computational adequacy](chapter-29/index.html#ch29-s1), whose conclusion is about observable ground results.
 
 # Exercises
 %%%
@@ -174,23 +188,23 @@ tag := "ch28-s5"
 number := false
 %%%
 
-*28.1.* A faulty checker returns $`T_{11}` instead of $`T_{12}` in the application clause of Definition 28.1. Find a closed annotated term on which it returns a type that the term does not have. Would tests that only apply identity functions find the error?
+*28.1.* Find the least stage $`j` with $`g_j(3)=0`. In the derivation of $`K\ \overline{3}\Downarrow 0`, list the terms that the guards inspect, the value each guard obtains, and the number of uses of B-Fix.
 
-*28.2.* Generate the constraints of $`\lambda f.\lambda x.f\,x`, run $`\mathrm{unify}`, and give the principal type. Which equation fixes the type of $`f`?
+*28.2.* Prove $`K\ \overline{n}\Downarrow 0` for every natural number $`n`. Induction on $`n` with the property $`K\ \overline{n}\Downarrow 0` fails at the recursive call. Find the failing step, and strengthen the property to every closed $`u` with $`u\Downarrow\overline{n}`.
 
-*28.3.* Generate the constraints of $`0\ \mathsf{true}` and of $`\lambda x.x\,x`. For each, explain why $`\mathrm{unify}` reaches fail, and name the subcase of “Failure cannot occur” in §28.3 that excludes a unifier.
+*28.3.* Evaluate $`(\lambda y{:}\mathsf{Nat}.0)\ \Omega`. The meaning of $`\lambda y{:}\mathsf{Nat}.0` is the constant function $`c_0` of Session 27, with $`c_0(d)=0` for every $`d\in\mathbb{N}_\bot`. Compare $`c_0` with $`\llbracket K\rrbracket`. Use Theorem 28.8 to show that $`K\ \Omega` has no evaluation.
 
-*28.4.* Add the types $`S\times T` and the product case of C.5 to $`\mathrm{unify}`. Extend the proofs of Lemma 28.4 and of parts (a), (b) and (c) of Theorem 28.3.
+*28.4.* Replace B-App by a call-by-value rule with the three premises $`t_1\Downarrow\lambda x{:}T_{11}.t_{12}`, $`t_2\Downarrow v_2` and $`[x\mapsto v_2]t_{12}\Downarrow v`. Prove the new case of Theorem 28.8. Then find a closed term of type Nat whose meaning is a number but which has no evaluation under the new rule.
 
-*Further problem.* Find the principal type of $`\lambda x.\lambda f.f\,(f\,x)`. Can the term have type $`\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}`? Locate the equation at which $`\mathrm{unify}` fails, and explain why typing the inner application $`f\,x` alone does not reveal the problem.
+*Further problem.* Write $`\mathsf{not}\ u` for $`\mathsf{if}\ u\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`. Let $`E=\mathsf{fix}\ (\lambda f{:}\mathsf{Nat}\to\mathsf{Bool}.\ \lambda x{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{not}\ (f\ (\mathsf{pred}\ x)))`, and let $`e_j` be the approximations of $`\llbracket E\rrbracket`. Prove by induction on $`j` that $`e_j(\bot)=\bot`, that $`e_j(k)` is $`\mathrm{tt}` for even $`k` and $`\mathrm{ff}` for odd $`k` when $`k<j`, and that $`e_j(k)=\bot` when $`k\ge j`. Then prove, without Sessions 29–30, that $`E\ \overline{n}\Downarrow\mathsf{true}` for even $`n` and $`E\ \overline{n}\Downarrow\mathsf{false}` for odd $`n`.
 
 ::::proofExercise
-Two parts. First, generate the constraints of $`u=\lambda f.\lambda x.f\,(f\,x)` and run $`\mathrm{unify}` on them (§28.2, steps 1–8). Second, the variable case of Theorem 28.3(c) (§28.3, steps 1–7): from $`\sigma'X=\sigma'T`, show that $`\sigma'` unifies $`[X\mapsto T]C'`, apply the induction hypothesis, and compare $`\gamma\circ\sigma_1\circ[X\mapsto T]` with $`\sigma'` on each type variable.
+B-Fix. First derive $`K\ \overline{1}\Downarrow 0` for the countdown $`K` (§28.2) and compute its approximations $`g_0,g_1,g_2` at the inputs 0 and 1 (§28.3). Then prove the B-Fix case and read it at line 4 of the derivation, where B-Fix is used.
 
 :::disclosure
 Proof outline
 
-(a) Each recursive call lowers the number of type variables, or keeps it and lowers the total size of the types. (b) and (c) by induction on the number of calls $`k(C)`. For (c) the induction property is $`Q(C)\coloneqq\forall\sigma',\ (\sigma'\text{ unifies }C)\Rightarrow\mathrm{unify}(C)\text{ returns some }\sigma\text{ with }\sigma\sqsubseteq\sigma'`. The variable case uses Lemma 28.4. Failure cannot occur, because a substitution keeps outermost constructors and cannot make a type identical to a larger type containing it.
+Induct on the derivation $`D` of $`t\Downarrow v` with $`P(D)\coloneqq\llbracket t\rrbracket=\llbracket v\rrbracket`. In each case compute $`\llbracket t\rrbracket` by the clause of Definition 28.5 for the conclusion, and apply the induction hypotheses to the premises. B-App uses Lemma 28.7 (substitution). B-Fix uses the fixed-point equation $`f(\mathrm{lfp}(f))=\mathrm{lfp}(f)`.
 :::
 ::::
 
@@ -200,13 +214,13 @@ tag := "ch28-s6"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Run $`\mathrm{check}` on $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0`. Erase the annotation, generate $`C_s` and run $`\mathrm{unify}` on it. Point to the equation of $`C_s` that records the comparison $`\mathrm{check}` made at the application.
+*Definitions · 10 minutes.* Write the types of $`G` and $`K`. Derive $`K\Downarrow H` (lines 1–4 of §28.2) and say why it assumes nothing about the termination of a call of $`K`. Write the clauses of Definition 28.5 for abstraction, application and $`\mathsf{fix}`.
 
-*Joint proof · 30 minutes.* One person generates $`C_u` for $`u=\lambda f.\lambda x.f\,(f\,x)` and runs $`\mathrm{unify}` (steps 1–8 of §28.2), writing the result as one map. A second writes $`Q(C)` and steps 1–3 of the variable case. A third does steps 4–7, first on the first call of the run on $`C_u` with $`\sigma'` and $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`, then in general.
+*Joint proof · 30 minutes.* One person builds the derivation of $`K\ \overline{1}\Downarrow 0` from the inner guard outward. A second person computes $`g_0,g_1,g_2` at the inputs 0 and 1 from the three cases of $`F`. A third person proves the B-Fix case of Theorem 28.8 and reads it at line 4 of the derivation.
 
-*Proof review · 20 minutes.* Say which claims of Theorem 28.3, Proposition 28.5 and Corollary 28.6 are proved and which are only stated. Do Exercise 28.3 and match each failure with a subcase of the failure argument. Explain what goes wrong if the occurs check is dropped.
+*Proof review · 20 minutes.* Prove the B-App case with Lemma 28.7. Use Exercise 28.4 to locate where call by name enters. Apply Theorem 28.8 to $`K\ \Omega` and explain how a theorem about evaluations shows that a term has none.
 
-*Facilitator’s hint.* In step 6 the substitution $`[X\mapsto T]` acts first and replaces $`X` by $`T`. Step 1 then turns $`\sigma'T` back into $`\sigma'X`.
+*Facilitator’s hint.* Count the unfoldings of $`K` separately from the evaluation of the arithmetic. The input 0 still needs one unfolding.
 
 # Solutions and Further Reading
 %%%
@@ -214,25 +228,19 @@ tag := "ch28-s7"
 number := false
 %%%
 
-*28.1.* Take $`(\lambda x{:}\mathsf{Nat}.\mathsf{true})\,0`. The operator has type $`\mathsf{Nat}\to\mathsf{Bool}` and the operand Nat, so the comparison succeeds. The correct checker returns Bool and the faulty one returns Nat. By Proposition 28.2 the term has type Bool, and a term has at most one type, so Nat is wrong. An identity function has a type $`T\to T` whose domain and codomain coincide, so on its applications both checkers return $`T`. A test needs a function whose domain and codomain differ.
+*28.1.* The least stage is $`j=4`, by Proposition 28.6. The guards inspect $`\overline{3}`, $`\mathsf{pred}\ \overline{3}`, $`\mathsf{pred}\ (\mathsf{pred}\ \overline{3})` and $`\mathsf{pred}\ (\mathsf{pred}\ (\mathsf{pred}\ \overline{3}))`, which evaluate to $`\overline{3}`, $`\overline{2}`, $`\overline{1}` and $`0`. The first three guards give $`\mathsf{false}` and the last gives $`\mathsf{true}`. B-Fix is used four times, once for each call of $`K`.
 
-*28.2.* Give $`f` the type $`X`, $`x` the type $`Y`, and the application the fresh $`Z`. CT-App gives $`C=\{X=Y\to Z\}`, and the term has type $`X\to Y\to Z`. The second case of $`\mathrm{unify}` gives $`[X\mapsto Y\to Z]`, so the principal type is $`(Y\to Z)\to Y\to Z`. The equation $`X=Y\to Z` fixes the type of $`f`.
+*28.2.* With the property $`K\ \overline{n}\Downarrow 0`, the step for $`n+1` must evaluate $`K\ (\mathsf{pred}\ \overline{n+1})`. Its argument is not the numeral $`\overline{n}`, so the induction hypothesis does not apply. Prove instead, by induction on $`n`, the property $`Q'(n)\coloneqq\forall u,\ (u\Downarrow\overline{n})\Rightarrow K\ u\Downarrow 0`. In both cases use B-App with line 4 of §28.2 as its first premise, so it remains to derive $`H_u\Downarrow 0`. For $`n=0`, B-IszeroZero gives $`\mathsf{iszero}\ u\Downarrow\mathsf{true}`, and B-IfTrue with $`0\Downarrow 0` gives $`H_u\Downarrow 0`. For $`n+1`, $`u\Downarrow\mathsf{succ}\ \overline{n}` gives $`\mathsf{iszero}\ u\Downarrow\mathsf{false}` by B-IszeroSucc and $`\mathsf{pred}\ u\Downarrow\overline{n}` by B-PredSucc. $`Q'(n)` applied to $`\mathsf{pred}\ u` gives $`K\ (\mathsf{pred}\ u)\Downarrow 0`, and B-IfFalse gives $`H_u\Downarrow 0`. Take $`u=\overline{n}` with B-Value. Each call adds one copy of line 4, so the derivation of $`K\ \overline{n}\Downarrow 0` uses B-Fix $`n+1` times.
 
-*28.3.* For $`0\ \mathsf{true}`, CT-App with a fresh $`Y` gives $`\{\mathsf{Nat}=\mathsf{Bool}\to Y\}`. Neither side is a type variable and the outermost constructors are Nat and $`\to`, so no case applies. This is subcase (iii). For $`\lambda x.x\,x`, $`x` receives $`X`, and CT-App with a fresh $`Y` gives $`\{X=X\to Y\}`. The occurs check blocks the second case, the third case needs a variable on the right, and the arrow case needs an arrow on the left. This is subcase (i): a unifier $`\sigma'` would need $`\sigma'X=\sigma'(X\to Y)`, whose size is at least $`\mathrm{size}(\sigma'X)+2`.
+*28.3.* $`(\lambda y{:}\mathsf{Nat}.0)\ \Omega\Downarrow 0` by B-App, as in §28.1. The functions $`c_0` and $`\llbracket K\rrbracket` agree at every natural number and differ at $`\bot`: $`c_0(\bot)=0`, while $`\llbracket K\rrbracket(\bot)=\bot` by Proposition 28.6. If $`K\ \Omega\Downarrow v`, then $`v` is a numeral $`\overline{m}` and Theorem 28.8 gives $`\llbracket K\ \Omega\rrbracket=m`. But $`\llbracket K\ \Omega\rrbracket=\llbracket K\rrbracket(\llbracket\Omega\rrbracket)=\llbracket K\rrbracket(\bot)=\bot`. So $`K\ \Omega` has no evaluation. Operationally, the guard of $`H_\Omega` must evaluate $`\Omega`. Applying the two functions to $`\Omega` distinguishes them by evaluation.
 
-*28.4.* Let $`\mathrm{size}(S\times T)=1+\mathrm{size}(S)+\mathrm{size}(T)`. Lemma 28.4 and part (b) gain a case written like the arrow case, with $`\times` for $`\to`. (a) The product case adds no type variable and removes two $`\times` nodes. (c) Two product types are identical only if their components are, so $`\sigma'` unifies the new set and the induction hypothesis applies. In the failure argument, $`\times` is one more outermost constructor that substitutions keep, and the size argument of (i) also covers a variable inside a product.
+*28.4.* The induction hypotheses are $`\llbracket t_1\rrbracket=\llbracket\lambda x{:}T_{11}.t_{12}\rrbracket`, $`\llbracket t_2\rrbracket=\llbracket v_2\rrbracket` and $`\llbracket[x\mapsto v_2]t_{12}\rrbracket=\llbracket v\rrbracket`. Then $`\llbracket t_1\ t_2\rrbracket=\llbracket t_{12}\rrbracket(\rho_\varnothing[x\mapsto\llbracket t_2\rrbracket])=\llbracket t_{12}\rrbracket(\rho_\varnothing[x\mapsto\llbracket v_2\rrbracket])=\llbracket[x\mapsto v_2]t_{12}\rrbracket=\llbracket v\rrbracket`, by Lemma 28.7 with $`s=v_2`. So the call-by-value rule is also sound. The term $`(\lambda y{:}\mathsf{Nat}.0)\ \Omega` has meaning $`0`, but the new rule needs a derivation of $`\Omega\Downarrow v_2`, and there is none. With these meanings, the converse of Theorem 28.8 at type Nat fails for call by value.
 
-*Further problem.* Give $`x` the type $`X`, $`f` the type $`Y`, and the two applications the fresh $`Z_1` and $`Z_2`. Then $`C=\{Y=X\to Z_1,\ Y=Z_1\to Z_2\}` and the term has type $`X\to Y\to Z_2`. Selecting from left to right, $`\mathrm{unify}` returns $`[Z_1\mapsto Z_2]\circ[X\mapsto Z_1]\circ[Y\mapsto X\to Z_1]`, and the principal type is $`Z_2\to(Z_2\to Z_2)\to Z_2`. By Corollary 28.6 every type of the term has the form $`U\to(U\to U)\to U`, and the demanded type would need $`U=\mathsf{Bool}` and $`U=\mathsf{Nat}`. To locate the failure, add $`X\to Y\to Z_2=\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}` to $`C`. The arrow case gives $`X=\mathsf{Bool}`, $`Y=\mathsf{Bool}\to\mathsf{Nat}` and $`Z_2=\mathsf{Nat}`, which turn the two equations for $`f` into $`\mathsf{Bool}\to\mathsf{Nat}=\mathsf{Bool}\to Z_1` and $`\mathsf{Bool}\to\mathsf{Nat}=Z_1\to\mathsf{Nat}`. The first gives $`Z_1=\mathsf{Nat}`, and the second then gives $`\mathsf{Bool}=\mathsf{Nat}`, where $`\mathrm{unify}` fails. The inner application $`f\,x` is well typed with $`x{:}\mathsf{Bool}` and $`f{:}\mathsf{Bool}\to\mathsf{Nat}`. The outer one passes a number to $`f`, whose domain is Bool.
+*Further problem.* The meaning of $`\mathsf{not}\ u` is $`\mathrm{ff}`, $`\mathrm{tt}` or $`\bot` when the meaning of $`u` is $`\mathrm{tt}`, $`\mathrm{ff}` or $`\bot`, by the conditional clause. As for $`F`, the operator of $`E` maps $`e` to the function with value $`\bot` at $`\bot`, $`\mathrm{tt}` at $`0`, and the negation of $`e(k)` at $`k+1`. Induct on $`j` as in Proposition 28.6. For $`k+1<j+1` the hypothesis gives the parity of $`k` at $`e_j(k)`, and negation turns it into the parity of $`k+1`. For $`k+1\ge j+1`, $`e_j(k)=\bot`, and its negation is $`\bot`. For the evaluations, strengthen as in Exercise 28.2: for every closed $`u` with $`u\Downarrow\overline{n}`, $`E\ u` evaluates to $`\mathsf{true}` if $`n` is even and to $`\mathsf{false}` if $`n` is odd. Induct on $`n`, unfolding $`E` with B-Fix and B-App as in lines 1–4 of §28.2. For $`n=0` the guard gives $`\mathsf{true}`, and B-IfTrue returns $`\mathsf{true}`. For $`n+1` the guard gives $`\mathsf{false}` and $`\mathsf{pred}\ u\Downarrow\overline{n}`. The induction hypothesis evaluates $`E\ (\mathsf{pred}\ u)` to the Boolean for the parity of $`n`, and the conditional $`\mathsf{not}` returns the other Boolean.
 
-*Further reading · Comparing types in a checker.* The application clause of Definition 28.1 compares two types node by node. A comparison of outermost constructors alone would accept an operand of type $`(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}` where $`(\mathsf{Nat}\to\mathsf{Bool})\to\mathsf{Nat}` is required. With subtyping the rule T-App itself changes (TAPL, chapter 15). TAPL §10.3 implements the checker, and TAPL §9.3 proves that a term has at most one type.
+*Further reading · Different approximations, the same limit.* Replace the conditional in $`G` by $`\mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ 0\ \mathsf{else}\ 0`. The new operator ignores its argument $`g`, so its approximation at stage 1 is already its least fixed point, which equals $`\llbracket K\rrbracket`. The countdown first answers at input $`k` only at stage $`k+1`. Equal meanings can have different increasing sequences of approximations. In the other direction, $`\lambda y{:}\mathsf{Nat}.\Omega` evaluates to itself, yet its application to $`0` has no evaluation. An evaluation to an abstraction says nothing about its applications, which is why Sessions 29–30 describe a function term by the evaluations of its applications.
 
-*Further reading · Completeness of constraint typing.* Proposition 28.5(b) is proved by induction on the derivation of $`\vdash t:T`, building the unifier as it goes. The parameter variable of each abstraction receives the parameter type that T-Abs chose there, and the result variable of each application receives the type of that application. The type variables of different subderivations are distinct, so the substitutions built for them can be joined into one. TAPL §22.3 proves this for annotated abstractions, and TAPL §22.6 explains why CT-AbsInf behaves the same way.
-
-*Further reading · Choice and renaming.* The rule for choosing an equation can change the result of $`\mathrm{unify}`. For example, $`\mathrm{unify}(\{X=Y\})=[X\mapsto Y]` and $`\mathrm{unify}(\{Y=X\})=[Y\mapsto X]`, although both sets have the same unifiers. Each result is more general than the other: $`[Y\mapsto X]=[Y\mapsto X]\circ[X\mapsto Y]` and $`[X\mapsto Y]=[X\mapsto Y]\circ[Y\mapsto X]`. So principal unifiers are not unique, and neither are principal types: $`(Y\to Y)\to Y\to Y` is as good a principal type of $`u` as $`(Z_2\to Z_2)\to Z_2\to Z_2`.
-
-*Further reading · The occurs check and infinite types.* Subcase (i) of the failure argument rests on types being finite trees. If types could be infinite trees, $`X=X\to Y` would have a unifier mapping $`X` to the infinite tree $`((\cdots\to Y)\to Y)\to Y`. TAPL, chapters 20 and 21, studies such recursive types.
-
-*Further reading · Session 29.* The rule CT-LetGen of C.5 calls $`\mathrm{unify}` on the constraints of the right-hand side of a let, applies the result, and quantifies the type variables that are not free in the context. Session 29 relies on Theorem 28.3 at that step.
+*Further reading · Sources.* The Cambridge notes, chapter 6, also prove that meanings are compositional and use soundness to compare programs in all contexts. PCF comes from G. D. Plotkin, “LCF considered as a programming language”, _Theoretical Computer Science_ 5 (1977). Pierce, _Types and Programming Languages_, §11.11, adds $`\mathsf{fix}` to a call-by-value language with small-step rules. [Cambridge notes.](https://www.cl.cam.ac.uk/teaching/2526/DenotSem/DenSem-Notes.pdf)
 
 # Sources and Formalization
 %%%
@@ -240,10 +248,8 @@ tag := "ch28-notes"
 number := false
 %%%
 
-Pierce, _Types and Programming Languages_ (TAPL): constraint typing in §22.3, unification and its correctness in §22.4, principal types in §22.5, and CT-AbsInf for unannotated abstractions in §22.6. TAPL proves Theorem 28.3 for the same algorithm on the same types, built from type variables, Bool, Nat and $`\to`. TAPL proves the counterparts of Proposition 28.5 and Corollary 28.6 for annotated abstractions. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+Cambridge _Denotational Semantics_ lecture notes for 2025–26 (version of 5 December 2024), §§5.1–5.2 and chapter 6. They define PCF, its evaluation relation and its denotational semantics, and prove that evaluation is sound (their Theorem 28), which is Theorem 28.8. Lemma 28.7 specializes their Proposition 27 to a closed substituting term. We use their rules and semantic clauses and write terms in the notation of the Lambda language card. The countdown example and Proposition 28.6 are this book’s. [Cambridge notes](https://www.cl.cam.ac.uk/teaching/2526/DenotSem/DenSem-Notes.pdf)
 
-* *Proposition 28.2.* Formulated in this book. Paper proof only ([§28.1](chapter-28/index.html#ch28-s1)).
-* *Theorem 28.3.* Source: TAPL §22.4. Paper proof only ([§28.3](chapter-28/index.html#ch28-s3)).
-* *Lemma 28.4.* Formulated in this book. Paper proof only ([§28.3](chapter-28/index.html#ch28-s3)).
-* *Proposition 28.5.* Corresponds to TAPL §22.3. Part (a): Paper proof only ([§28.4](chapter-28/index.html#ch28-s4)). Part (b): Paper proof only (TAPL §22.3 for annotated abstractions; no proof in this book).
-* *Corollary 28.6.* Corresponds to TAPL §22.5. Paper proof only ([§28.4](chapter-28/index.html#ch28-s4)).
+* *Proposition 28.6.* Formulated in this book. Paper proof only ([§28.3](chapter-28/index.html#ch28-s3)).
+* *Lemma 28.7.* Source: Cambridge notes §6.3, Proposition 27, specialized to a closed substituting term. Paper proof only ([§28.4](chapter-28/index.html#ch28-s4)).
+* *Theorem 28.8.* Source: Cambridge notes, Theorem 28. Paper proof only ([§28.4](chapter-28/index.html#ch28-s4)).

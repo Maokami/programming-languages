@@ -2,236 +2,237 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "Constant Propagation" =>
+#doc (Manual) "Progress and Preservation for Functions" =>
 %%%
 tag := "ch18"
 file := "chapter-18"
 %%%
 
-A compiler sees `z := x + 3` after a conditional whose two branches both set $`x` to 4, and replaces it by `z := 7`. The branches set $`y` to different values, so a read of $`y` there could not be replaced. Session 17 explains which facts are known after the conditional: every state that reaches the suffix is described by the abstract state $`\{x\mapsto4\}`. This session defines the rewrite and proves that it is safe. On every terminating execution, the rewritten program ends in the same final state as the original.
+Let $`\mathit{inc}=\lambda z{:}\mathsf{Nat}.\mathsf{succ}\ z`. The term $`(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.f)\ \mathit{inc}\ (\mathsf{pred}\ (\mathsf{succ}\ 0))` has type Nat. It takes three steps and ends at the value $`\mathsf{succ}\ 0`. Every term on the way has type Nat. This session proves that this is no accident: a closed well-typed term is a value or takes a step, and a step keeps the type. The last of the three steps is the delicate one. An application disappears, and the body of $`\mathit{inc}` appears with the argument in place of the parameter. The type of the new term is rebuilt by the substitution lemma of Session 17.
 
-# Rewriting expressions with known constants
+# Functions in the typed language
 %%%
 tag := "ch18-s1"
 %%%
 
-Replacing a read of a variable by a constant known at that point is *constant propagation*. Here it is a *program transformation*: it takes program text as input and produces new program text. Take the abstract state $`A=\{x\mapsto4\}`. Every state $`\sigma\in\gamma(A)` has $`\sigma(x)=4`. In such a state `x + 3` and `7` have the same value, and so do `y + x` and `y + 4`. Replacing the read of $`x` by the literal 4 is *constant propagation*. Computing $`4+3` at compile time is *constant folding*. The read of $`y` stays, because $`A` has no entry for $`y`. A missing entry means that the value is unknown, not that it is zero. Rewriting `y + x` to `4` would change its value at every state in $`\gamma(A)` with $`\sigma(y)\neq0`.
+The typed language of this session consists of the Booleans and natural numbers of [C.2](lambda-card/index.html#lambda-c2) and the functions and Unit of [C.3](lambda-card/index.html#lambda-c3). Its values are $`\mathsf{true}`, $`\mathsf{false}`, the numeric values $`nv`, the abstractions $`\lambda x{:}T.t` and $`\mathsf{unit}`. The typing rules for the new forms are
 
-Folding is done by functions that build an expression and simplify it at the same time. For example, $`3\mathbin{\hat+}4` is the literal 7, while $`y\mathbin{\hat+}4` is the sum $`y+4`.
+$$`\frac{x{:}T\in\Gamma}{\Gamma\vdash x:T}\;\textsf{T-Var}\qquad\frac{\Gamma,x{:}T_1\vdash t_2:T_2}{\Gamma\vdash\lambda x{:}T_1.t_2:T_1\to T_2}\;\textsf{T-Abs}\qquad\frac{\Gamma\vdash t_1:T_{11}\to T_{12}\quad\Gamma\vdash t_2:T_{11}}{\Gamma\vdash t_1\,t_2:T_{12}}\;\textsf{T-App}\qquad\frac{}{\Gamma\vdash\mathsf{unit}:\mathsf{Unit}}\;\textsf{T-Unit}`
 
-*Definition 18.1 (Simplifying constructors).* Six functions build an expression or a guard from its parts: $`e_1\mathbin{\hat+}e_2`, $`e_1\mathbin{\hat-}e_2`, $`e_1\mathbin{\hat=}e_2`, $`e_1\mathbin{\hat\le}e_2`, $`\hat\neg\,b` and $`b_1\mathbin{\hat\land}b_2`. Each returns the plain constructor of A.1 or A.4 applied to its arguments, unless a simplifying equation applies. For literals $`n_1,n_2`, $`n_1\mathbin{\hat+}n_2` and $`n_1\mathbin{\hat-}n_2` are the literals with values $`n_1+n_2` and $`n_1-n_2`. The comparison $`n_1\mathbin{\hat=}n_2` is the guard $`\mathsf{true}` if $`n_1=n_2` and $`\mathsf{false}` otherwise, and $`n_1\mathbin{\hat\le}n_2` likewise. Further, $`\hat\neg\,\mathsf{true}=\mathsf{false}`, $`\hat\neg\,\mathsf{false}=\mathsf{true}`, $`\hat\neg\,\neg b=b`, $`\mathsf{true}\mathbin{\hat\land}b=b\mathbin{\hat\land}\mathsf{true}=b` and $`\mathsf{false}\mathbin{\hat\land}b=b\mathbin{\hat\land}\mathsf{false}=\mathsf{false}`. The arithmetic constructors also drop an added zero and regroup literals: $`e\mathbin{\hat+}0=e`, and $`(x+1)\mathbin{\hat-}(y+1)=x-y`. A function of this kind is a *simplifying constructor*. The complete equations are listed in Solutions and Further Reading. The proofs below use only Lemma 18.1.
+and the evaluation rules for application are
 
-*Lemma 18.1 (Simplifying constructors keep values).* For every state $`\sigma`, all expressions $`e_1,e_2` and all guards $`b,b_1,b_2`,
+$$`\frac{t_1\to t_1'}{t_1\,t_2\to t_1'\,t_2}\;\textsf{E-App1}\qquad\frac{t_2\to t_2'}{v_1\,t_2\to v_1\,t_2'}\;\textsf{E-App2}\qquad\frac{}{(\lambda x{:}T_{11}.t_{12})\,v_2\to[x\mapsto v_2]t_{12}}\;\textsf{E-AppAbs}`
 
-$$`\begin{aligned}
-\mathrm{eval}(e_1\mathbin{\hat+}e_2,\sigma)&=\mathrm{eval}(e_1,\sigma)+\mathrm{eval}(e_2,\sigma), & \mathrm{eval}(e_1\mathbin{\hat-}e_2,\sigma)&=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma),\\
-B(e_1\mathbin{\hat=}e_2,\sigma)&=B(e_1=e_2,\sigma), & B(e_1\mathbin{\hat\le}e_2,\sigma)&=B(e_1\le e_2,\sigma),\\
-B(\hat\neg\,b,\sigma)&=B(\neg b,\sigma), & B(b_1\mathbin{\hat\land}b_2,\sigma)&=B(b_1\land b_2,\sigma).
-\end{aligned}`
+The operand is evaluated only after the operator is a value. A redex is contracted only when its operand is a value. No rule steps inside an abstraction, but T-Abs types its body.
 
-*Proof.* By cases on the equation that defines the left-hand side. A plain constructor gives the right-hand side by A.3 or A.4. Each simplifying equation replaces a term by one with the same value at every state. Regrouping uses associativity and commutativity of integer addition. $`\square`
+Write $`t_0` for the opening term. By the rules for parentheses of the card it is $`((\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.f)\ \mathit{inc})\ (\mathsf{pred}\ (\mathsf{succ}\ 0))`. Its three steps are as follows.
 
-*Definition 18.2 (Constant propagation in expressions and guards).* For an abstract state $`A`, define $`\mathrm{cp}(A,e)` and $`\mathrm{cp}(A,b)` by structural recursion:
+1. $`t_0\to\mathit{inc}\ (\mathsf{pred}\ (\mathsf{succ}\ 0))` by E-App1. The premise $`(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.f)\ \mathit{inc}\to[f\mapsto\mathit{inc}]f=\mathit{inc}` is an instance of E-AppAbs, since $`\mathit{inc}` is a value.
+2. $`\mathit{inc}\ (\mathsf{pred}\ (\mathsf{succ}\ 0))\to\mathit{inc}\ 0` by E-App2, since the operator $`\mathit{inc}` is a value. The premise $`\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0` is an instance of E-PredSucc.
+3. $`\mathit{inc}\ 0\to[z\mapsto 0](\mathsf{succ}\ z)=\mathsf{succ}\ 0` by E-AppAbs.
 
-$$`\begin{aligned}
-\mathrm{cp}(A,n)&=n, & \mathrm{cp}(A,x)&=n\ \text{ if } A \text{ has the entry } x\mapsto n,\quad \mathrm{cp}(A,x)=x\ \text{ if } A \text{ has no entry for } x,\\
-\mathrm{cp}(A,e_1+e_2)&=\mathrm{cp}(A,e_1)\mathbin{\hat+}\mathrm{cp}(A,e_2), & \mathrm{cp}(A,e_1-e_2)&=\mathrm{cp}(A,e_1)\mathbin{\hat-}\mathrm{cp}(A,e_2),\\
-\mathrm{cp}(A,\mathsf{true})&=\mathsf{true}, & \mathrm{cp}(A,\mathsf{false})&=\mathsf{false},\\
-\mathrm{cp}(A,e_1=e_2)&=\mathrm{cp}(A,e_1)\mathbin{\hat=}\mathrm{cp}(A,e_2), & \mathrm{cp}(A,e_1\le e_2)&=\mathrm{cp}(A,e_1)\mathbin{\hat\le}\mathrm{cp}(A,e_2),\\
-\mathrm{cp}(A,\neg b)&=\hat\neg\,\mathrm{cp}(A,b), & \mathrm{cp}(A,b_1\land b_2)&=\mathrm{cp}(A,b_1)\mathbin{\hat\land}\mathrm{cp}(A,b_2).
-\end{aligned}`
+Each of the four terms has type Nat in the empty context. Compare the typing derivations before and after step 3:
 
-With $`A=\{x\mapsto4\}` this gives $`\mathrm{cp}(A,x+3)=4\mathbin{\hat+}3=7` and $`\mathrm{cp}(A,y+x)=y\mathbin{\hat+}4=y+4`. For guards, $`\mathrm{cp}(A,x\le5)=4\mathbin{\hat\le}5=\mathsf{true}`. With $`\{\}` in place of $`A`, no variable is replaced, and only the simplifying constructors change the expression.
+$$`\dfrac{\dfrac{\dfrac{\dfrac{z{:}\mathsf{Nat}\in z{:}\mathsf{Nat}}{z{:}\mathsf{Nat}\vdash z:\mathsf{Nat}}\;\textsf{T-Var}}{z{:}\mathsf{Nat}\vdash\mathsf{succ}\ z:\mathsf{Nat}}\;\textsf{T-Succ}}{\vdash\mathit{inc}:\mathsf{Nat}\to\mathsf{Nat}}\;\textsf{T-Abs}\qquad\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathit{inc}\ 0:\mathsf{Nat}}\;\textsf{T-App}\qquad\qquad\dfrac{\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf{succ}\ 0:\mathsf{Nat}}\;\textsf{T-Succ}`
 
-*Lemma 18.2 (Propagation keeps values).* For every abstract state $`A` and every state $`\sigma\in\gamma(A)`, $`\mathrm{eval}(\mathrm{cp}(A,e),\sigma)=\mathrm{eval}(e,\sigma)` for every expression $`e`, and $`B(\mathrm{cp}(A,b),\sigma)=B(b,\sigma)` for every guard $`b`.
+The right derivation is not a subderivation of the left one. It is the body derivation $`z{:}\mathsf{Nat}\vdash\mathsf{succ}\ z:\mathsf{Nat}` with $`z` replaced by $`0`, the binding $`z{:}\mathsf{Nat}` removed, and the T-Var leaf replaced by the derivation of $`\vdash 0:\mathsf{Nat}`. The substitution lemma performs this rebuilding for every body and every argument.
 
-*Proof.* Fix $`A` and $`\sigma\in\gamma(A)`. Use structural induction on $`e` with $`Q(e)\coloneqq\mathrm{eval}(\mathrm{cp}(A,e),\sigma)=\mathrm{eval}(e,\sigma)`. For a literal, $`\mathrm{cp}(A,n)=n`. For a variable $`x` with an entry $`x\mapsto n` in $`A`, $`\mathrm{eval}(n,\sigma)=n=\sigma(x)`, because $`\sigma` satisfies every entry of $`A`. For a variable without an entry, $`\mathrm{cp}(A,x)=x`. For a sum, the hypotheses are $`Q(e_1)` and $`Q(e_2)`, and
+A proof about all typed terms cannot look at one particular derivation. It reads the premises off the conclusion by inversion. Below the left derivation, the term $`\mathit{inc}\ 0` is an application, so the last rule must be T-App. Its premises give $`\mathit{inc}` a function type and $`0` the matching argument type. The abstraction $`\mathit{inc}` is typed by T-Abs, whose premise types the body under $`z{:}\mathsf{Nat}`.
 
-$$`\begin{aligned}
-\mathrm{eval}(\mathrm{cp}(A,e_1+e_2),\sigma)&=\mathrm{eval}(\mathrm{cp}(A,e_1)\mathbin{\hat+}\mathrm{cp}(A,e_2),\sigma) && \text{Definition 18.2}\\
-&=\mathrm{eval}(\mathrm{cp}(A,e_1),\sigma)+\mathrm{eval}(\mathrm{cp}(A,e_2),\sigma) && \text{Lemma 18.1}\\
-&=\mathrm{eval}(e_1,\sigma)+\mathrm{eval}(e_2,\sigma)=\mathrm{eval}(e_1+e_2,\sigma) && Q(e_1),\ Q(e_2),\ \text{A.3}.
-\end{aligned}`
+*Lemma 18.1 (Inversion for functions).* For every context $`\Gamma` and type $`T`:
 
-A difference is handled in the same way. For guards use structural induction on $`b` with $`Q'(b)\coloneqq B(\mathrm{cp}(A,b),\sigma)=B(b,\sigma)`. The constants are unchanged. A comparison uses Lemma 18.1 and the expression part. Negation and conjunction use Lemma 18.1 and the hypotheses for their operands. $`\square`
+* (a) If $`\Gamma\vdash x:T`, then $`x{:}T\in\Gamma`.
+* (b) If $`\Gamma\vdash\lambda x{:}T_1.t_2:T` and $`x\notin\mathrm{dom}(\Gamma)`, then $`T=T_1\to T_2` for some type $`T_2` with $`\Gamma,x{:}T_1\vdash t_2:T_2`.
+* (c) If $`\Gamma\vdash t_1\,t_2:T`, then there is a type $`U` with $`\Gamma\vdash t_1:U\to T` and $`\Gamma\vdash t_2:U`.
+* (d) If $`\Gamma\vdash\mathsf{unit}:T`, then $`T=\mathsf{Unit}`.
 
-# Rewriting commands
+*Proof.* Each of the four term forms is the conclusion form of exactly one typing rule of C.2–C.3: T-Var, T-Abs, T-App and T-Unit respectively. So a derivation of the judgment ends with that rule, and each claim reads off its premises and its conclusion. In (c), $`U` is the type $`T_{11}` of that instance of T-App. In (b), the convention of C.3 renames the parameter when necessary, so we may assume $`x\notin\mathrm{dom}(\Gamma)`. $`\square`
+
+A function of type $`T_1\to T_2` accepts arguments of type $`T_1`, its *domain*, and any result it returns has type $`T_2`, its *codomain*. This domain is a type; $`\mathrm{dom}(\Gamma)` of C.3 is a set of variables. Types are syntax trees. So $`T_1\to T_2=S_1\to S_2` holds only when $`T_1=S_1` and $`T_2=S_2`, and a function type is never Bool, Nat or Unit.
+
+# Canonical forms and progress
 %%%
 tag := "ch18-s2"
 %%%
 
-Start from $`\{\}` with `x := 4; if x = 4 then y := 1 else y := 2`. Session 17’s transfer gives $`f^{\sharp}_{x:=4}(\{\})=\{x\mapsto4\}`, so the guard of the conditional becomes $`4\mathbin{\hat=}4=\mathsf{true}`. A conditional whose guard is the constant $`\mathsf{true}` can be replaced by its first branch. The result is `x := 4; y := 1`. Two more simplifying constructors do this for conditionals and loops.
+The closed term $`(\mathsf{succ}\ 0)\ 0` is stuck. E-App1 and E-App2 do not apply, because both subterms are values and values do not step ([C.8](lambda-card/index.html#lambda-c8)). E-AppAbs does not apply, because the operator is not an abstraction. The term has no type: by Lemma 18.1(c) its operator would need a type $`U\to T`, but the only rule for $`\mathsf{succ}` gives Nat. Progress must exclude terms like this one. Its application case needs to know that a value of a function type is an abstraction.
 
-*Definition 18.3 (Constant propagation in commands).* For a guard $`b` and commands $`c,d`,
+*Lemma 18.2 (Canonical forms).* Let $`v` be a value.
 
-$$`\widehat{\mathsf{if}}(b,c,d)=\begin{cases}c&\text{if } b \text{ is } \mathsf{true},\\ d&\text{if } b \text{ is } \mathsf{false},\\ \mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d&\text{otherwise,}\end{cases}\qquad
-\widehat{\mathsf{while}}(b,c)=\begin{cases}\mathsf{skip}&\text{if } b \text{ is } \mathsf{false},\\ \mathsf{while}\ b\ \mathsf{do}\ c&\text{otherwise.}\end{cases}`
+* (a) If $`\vdash v:T_1\to T_2`, then $`v=\lambda x{:}T_1.t_2` for some $`x` and $`t_2`.
+* (b) If $`\vdash v:\mathsf{Unit}`, then $`v=\mathsf{unit}`.
+* (c) If $`\vdash v:\mathsf{Bool}`, then $`v=\mathsf{true}` or $`v=\mathsf{false}`. If $`\vdash v:\mathsf{Nat}`, then $`v` is a numeric value.
 
-Here “$`b` is $`\mathsf{true}`” means that $`b` is the constant guard itself, not merely a guard whose value is true. For an abstract state $`A`, define $`\mathrm{cp}(A,c)` by structural recursion:
+*Proof.* A value is $`\mathsf{true}`, $`\mathsf{false}`, a numeric value, an abstraction or $`\mathsf{unit}`. A derivation for one of these forms ends with T-True, T-False, T-Zero or T-Succ, T-Abs, or T-Unit, respectively. Their conclusions give the type Bool, Bool, Nat, a function type and Unit. These types are distinct. So a value of type $`T_1\to T_2` is an abstraction $`\lambda x{:}T_1'.t_2`, and by Lemma 18.1(b) its type is $`T_1'\to T_2'` for some $`T_2'`. Comparing domains gives $`T_1'=T_1`. A value of type Unit is $`\mathsf{unit}`. Part (c) is the canonical forms statement of Session 16. Its proof now also excludes an abstraction and $`\mathsf{unit}`, whose types are a function type and Unit. $`\square`
+
+*Theorem 18.3 (Progress and preservation).*
+
+* (a) Progress. For every term $`t` and type $`T`: if $`\vdash t:T`, then $`t` is a value or there is a term $`t'` with $`t\to t'`.
+* (b) Preservation. For every context $`\Gamma`, terms $`t,t'` and type $`T`: if $`\Gamma\vdash t:T` and $`t\to t'`, then $`\Gamma\vdash t':T`.
+
+*Proof of (a).* We prove $`P(D)` for every typing derivation $`D:\Gamma\vdash t:T` by induction on $`D`, where
+
+$$`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\text{ is a value}\ \vee\ \exists t',\ t\to t'\bigr).`
+
+Statement (a) is $`P(D)` for a derivation $`D` of $`\vdash t:T`. The context is not fixed in the induction, because the premise of T-Abs has the context $`\Gamma,x{:}T_1`.
+
+*T-Var.* Then $`t=x` and $`x{:}T\in\Gamma`. The empty context has no binding, so $`\Gamma\neq\varnothing`. The premise of $`P(D)` is false, and $`P(D)` holds.
+
+*T-Abs and T-Unit.* The term is a value. The hypothesis for the body of an abstraction is not needed, and its context is not empty.
+
+*T-App.* Then $`t=t_1\,t_2` and $`T=T_{12}`, with premises $`D_1:\Gamma\vdash t_1:T_{11}\to T_{12}` and $`D_2:\Gamma\vdash t_2:T_{11}`. The induction hypotheses are
 
 $$`\begin{aligned}
-\mathrm{cp}(A,\mathsf{skip})&=\mathsf{skip}\\
-\mathrm{cp}(A,x:=e)&=(x:=\mathrm{cp}(A,e))\\
-\mathrm{cp}(A,c_1;c_2)&=\mathrm{cp}(A,c_1);\mathrm{cp}(f^{\sharp}_{c_1}(A),c_2)\\
-\mathrm{cp}(A,\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2)&=\widehat{\mathsf{if}}(\mathrm{cp}(A,b),\mathrm{cp}(A,c_1),\mathrm{cp}(A,c_2))\\
-\mathrm{cp}(A,\mathsf{while}\ b\ \mathsf{do}\ c_1)&=\widehat{\mathsf{while}}(\mathrm{cp}(X,b),\mathrm{cp}(X,c_1))\quad\text{where } X=f^{\sharp}_{\mathsf{while}\ b\ \mathsf{do}\ c_1}(A).
+P(D_1)&:\quad(\Gamma=\varnothing)\Rightarrow\bigl(t_1\text{ is a value}\ \vee\ \exists t_1',\ t_1\to t_1'\bigr),\\
+P(D_2)&:\quad(\Gamma=\varnothing)\Rightarrow\bigl(t_2\text{ is a value}\ \vee\ \exists t_2',\ t_2\to t_2'\bigr).
 \end{aligned}`
 
-The second command of a sequence is rewritten with the abstract state after the first. Both branches of a conditional are rewritten with the state before it. The guard and the body of a loop are rewritten with $`X`, the result of the transfer of Session 17 for the whole loop, not with the state at loop entry. By the entry and preservation inclusions of [Session 17, §17.2](chapter-17/index.html#ch17-s2) and Theorem 17.8 for the body, $`X` describes the state at every test of the guard on a run that starts in $`\gamma(A)`. We call $`X` the *loop-head state*.
+Assume $`\Gamma=\varnothing`. Both premises have the context $`\Gamma`, so both hypotheses apply.
 
-*Lemma 18.3 (Executions of the simplified conditional and loop).* For every guard $`b`, all commands $`c,d` and all states $`\sigma,\sigma_1,\sigma'`:
+1. If $`t_1\to t_1'` for some $`t_1'`, then $`t_1\,t_2\to t_1'\,t_2` by E-App1.
+2. Otherwise $`t_1` is a value by $`P(D_1)`. If $`t_2\to t_2'` for some $`t_2'`, then $`t_1\,t_2\to t_1\,t_2'` by E-App2.
+3. Otherwise $`t_2` is a value by $`P(D_2)`. Lemma 18.2(a) applied to $`D_1` gives $`t_1=\lambda x{:}T_{11}.t_{12}` for some $`x` and $`t_{12}`. Then $`t_1\,t_2\to[x\mapsto t_2]t_{12}` by E-AppAbs.
 
-* (a) Let $`k` be $`c` if $`B(b,\sigma)=\mathsf{true}` and $`d` otherwise. If $`\sigma\vdash k\Downarrow\sigma'`, then $`\sigma\vdash\widehat{\mathsf{if}}(b,c,d)\Downarrow\sigma'`.
-* (b) If $`B(b,\sigma)=\mathsf{false}`, then $`\sigma\vdash\widehat{\mathsf{while}}(b,c)\Downarrow\sigma`.
-* (c) If $`B(b,\sigma)=\mathsf{true}`, $`\sigma\vdash c\Downarrow\sigma_1` and $`\sigma_1\vdash\widehat{\mathsf{while}}(b,c)\Downarrow\sigma'`, then $`\sigma\vdash\widehat{\mathsf{while}}(b,c)\Downarrow\sigma'`.
+*Rules of C.2.* These are the progress cases of Row 1 ([C.8](lambda-card/index.html#lambda-c8)), proved in Session 16. The guard of a conditional and the argument of $`\mathsf{succ}`, $`\mathsf{pred}` and $`\mathsf{iszero}` are typed in the same context $`\Gamma`, so their hypotheses apply. The canonical forms they use are Lemma 18.2(c). $`\square`
 
-*Proof.* (a) If $`b` is $`\mathsf{true}`, then $`B(b,\sigma)=\mathsf{true}`, so $`k=c=\widehat{\mathsf{if}}(b,c,d)`. The case $`\mathsf{false}` is symmetric. Otherwise $`\widehat{\mathsf{if}}(b,c,d)` is the plain conditional, and the conditional rule of A.5 applies. (b) If $`b` is $`\mathsf{false}`, the skip rule gives $`\sigma\vdash\mathsf{skip}\Downarrow\sigma`. Otherwise the loop exit rule applies to the plain loop. (c) Since $`B(\mathsf{false},\sigma)=\mathsf{false}`, the guard $`b` is not $`\mathsf{false}`. So $`\widehat{\mathsf{while}}(b,c)` is the plain loop, and the loop iteration rule applies. $`\square`
+Only the T-Var case needs the assumption $`\Gamma=\varnothing` to reach its conclusion. The other cases pass it on to premises with the same context, and the T-App case also uses it to apply Lemma 18.2, which is stated for the empty context. The assumption cannot be dropped. We have $`x{:}\mathsf{Nat}\to\mathsf{Nat}\vdash x\ 0:\mathsf{Nat}` by T-App, and $`x\ 0` is neither a value nor able to step. In its T-App case, the hypothesis for the operator $`x` has a false premise, so it does not say that $`x` is a value or steps.
 
-Parts (b) and (c) say that the simplified loop obeys the two loop rules of A.5.
-
-*A join before a rewrite.* Let $`I=\mathsf{if}\ g=0\ \mathsf{then}\ (x:=4;\ y:=1)\ \mathsf{else}\ (x:=4;\ y:=2)` and consider $`I;\ z:=x+3` from $`\{\}`. The guard $`g=0` becomes $`g\mathbin{\hat=}0`, which is the plain guard $`g=0`, so $`\mathrm{cp}(\{\},I)=I`. The abstract value of the guard is unknown, so Session 17 joins the two branch results: $`f^{\sharp}_{I}(\{\})=\{x\mapsto4,y\mapsto1\}\sqcup\{x\mapsto4,y\mapsto2\}=\{x\mapsto4\}`. The suffix is rewritten with this state:
-
-$$`\mathrm{cp}(\{\},\ I;\ z:=x+3)=I;\ z:=7.`
-
-From a state with $`g=0`, the true branch reaches an intermediate state with $`x=4,y=1`. From a state with $`g=9`, the false branch reaches $`x=4,y=2`. Both intermediate states are described by $`\{x\mapsto4\}`, and in both the original suffix writes $`4+3=7`. The value of $`y` differs between the two states, so replacing a read of $`y` after the join would have no justification.
-
-*A loop.* Let $`W=\mathsf{while}\ x\le y\ \mathsf{do}\ x:=x+1` and consider $`(x:=0;\ y:=2);\ W` from $`\{\}`. Before the loop the abstract state is $`A=\{x\mapsto0,y\mapsto2\}`. Session 17 computes the loop-head state $`X=f^{\sharp}_{W}(A)=\{y\mapsto2\}`. It satisfies the two inclusions of Session 17: $`\gamma(A)\subseteq\gamma(X)`, and $`\gamma(f^{\sharp}_{x:=x+1}(X))\subseteq\gamma(X)` because $`f^{\sharp}_{x:=x+1}(X)=\{y\mapsto2\}`. The guard becomes $`x\mathbin{\hat\le}2`, which is $`x\le2`, and the body is unchanged:
-
-$$`\mathrm{cp}(\{\},\ (x:=0;\ y:=2);\ W)=(x:=0;\ y:=2);\ \mathsf{while}\ x\le2\ \mathsf{do}\ x:=x+1.`
-
-Both programs pass the guard with $`x=0,1,2` and stop with $`x=3`. Suppose instead the guard were rewritten with the entry state $`A`. It would become $`0\mathbin{\hat\le}2=\mathsf{true}`, and the loop would become $`\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ x:=x+1`, which has no terminating execution. The fact $`x=0` holds at the first test of the guard only. The rewritten guard is evaluated at every test.
-
-# Preservation of terminating executions
+# Preservation
 %%%
 tag := "ch18-s3"
 %%%
 
-In the join example, start from a state $`\sigma` with $`\sigma(g)=9`. The original program runs the false branch to a state $`\sigma_1` with $`\sigma_1(x)=4` and $`\sigma_1(y)=2`, then writes 7 to $`z`. The transformed program runs the same branch to the same $`\sigma_1` and writes the literal 7 to $`z`. Both end in $`\sigma_1[z\mapsto7]`. The theorem states this for every program, every abstract state and every terminating execution.
+*Proof of Theorem 18.3(b).* We prove $`Q(E)` for every evaluation derivation $`E:t\to t'` by induction on $`E`, where
 
-The proof uses Session 17, Theorem 17.8: for every command $`c`, abstract state $`A` and states $`\sigma,\sigma'`,
+$$`Q(E)\coloneqq\forall\Gamma\,\forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\vdash t':T).`
 
-$$`\bigl(\sigma\in\gamma(A)\land\sigma\vdash c\Downarrow\sigma'\bigr)\Rightarrow\sigma'\in\gamma(f^{\sharp}_{c}(A)).`
+Read $`t` and $`t'` from the conclusion of $`E`. Both $`\Gamma` and $`T` are quantified inside $`Q(E)`. The congruence cases apply the hypothesis at a type other than $`T`.
 
-*Theorem 18.4 (Preservation of terminating executions).* For every command $`c`, abstract state $`A` and states $`\sigma,\sigma'`, if $`\sigma\in\gamma(A)` and $`\sigma\vdash c\Downarrow\sigma'`, then $`\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'`.
+The computation case uses the substitution lemma of [Session 17](chapter-17/index.html). For every context $`\Gamma`, variable $`x\notin\mathrm{dom}(\Gamma)`, terms $`u,s` and types $`S,T`:
 
-We prove $`P(c)` for every command $`c` by structural induction on $`c` (A.4), with the induction property
+$$`\text{if}\quad\Gamma,x{:}S\vdash u:T\quad\text{and}\quad\Gamma\vdash s:S,\quad\text{then}\quad\Gamma\vdash[x\mapsto s]u:T.`
 
-$$`P(c)\coloneqq\forall A,\sigma,\sigma',\ \bigl(\sigma\in\gamma(A)\land\sigma\vdash c\Downarrow\sigma'\bigr)\Rightarrow\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'.`
+*E-AppAbs.* Suppose $`E` ends with E-AppAbs. Then $`t=(\lambda x{:}T_{11}.t_{12})\,v_2` and $`t'=[x\mapsto v_2]t_{12}`. The rule has no evaluation premise, so there is no induction hypothesis. Fix $`\Gamma` and $`T` and assume
 
-The abstract state is quantified inside $`P(c)`. Definition 18.3 rewrites $`c_2` in a sequence with $`f^{\sharp}_{c_1}(A)` and the body of a loop with $`X`, so the hypotheses must be usable at those states. The induction is on the command, not on the derivation as in Session 3. In a loop iteration, the last premise $`\sigma_1\vdash W\Downarrow\sigma'` concerns the same loop. A hypothesis for it at the abstract state $`X` would speak about $`\mathrm{cp}(X,W)`, whose loop-head state is $`f^{\sharp}_{W}(X)`. To identify it with the loop we are building we would need $`f^{\sharp}_{W}(X)=X`, a fact about how Session 17 computes loop-head states. The loop case instead uses an inner induction with $`X` fixed.
+$$`D:\quad\Gamma\vdash(\lambda x{:}T_{11}.t_{12})\,v_2:T.`
 
-*Skip and assignment.* For skip, the derivation ends with the skip rule, so $`\sigma'=\sigma`, and $`\mathrm{cp}(A,\mathsf{skip})=\mathsf{skip}`. For $`c=(x:=e)`, Session 3, Lemma 3.4 gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. Lemma 18.2 gives $`\mathrm{eval}(\mathrm{cp}(A,e),\sigma)=\mathrm{eval}(e,\sigma)`, so the assignment rule derives $`\sigma\vdash x:=\mathrm{cp}(A,e)\Downarrow\sigma'`.
+Rename the parameter $`x` if necessary so that $`x\notin\mathrm{dom}(\Gamma)`. Up to alpha-equivalence this changes neither $`t` nor $`t'`. We must show $`\Gamma\vdash[x\mapsto v_2]t_{12}:T`.
 
-*Conditional.* Suppose $`c=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`. The induction hypotheses for the branches are
+1. Apply Lemma 18.1(c) to $`D`. There is a type $`U` with (i) $`\Gamma\vdash\lambda x{:}T_{11}.t_{12}:U\to T` and (ii) $`\Gamma\vdash v_2:U`.
+2. Apply Lemma 18.1(b) to (i). There is a type $`T_{12}` with $`U\to T=T_{11}\to T_{12}` and (iii) $`\Gamma,x{:}T_{11}\vdash t_{12}:T_{12}`.
+3. Compare the domains and the codomains in $`U\to T=T_{11}\to T_{12}`. This gives $`U=T_{11}` and $`T=T_{12}`. So (ii) is $`\Gamma\vdash v_2:T_{11}`, and (iii) is $`\Gamma,x{:}T_{11}\vdash t_{12}:T`.
+4. Apply the substitution lemma with $`S\coloneqq T_{11}`, $`u\coloneqq t_{12}` and $`s\coloneqq v_2`. Its premises are (iii) and (ii) in the form of step 3. Its conclusion is $`\Gamma\vdash[x\mapsto v_2]t_{12}:T`, the goal.
 
-$$`\begin{aligned}
-P(c_1)&:\quad\forall A',\sigma'',\sigma''',\ \bigl(\sigma''\in\gamma(A')\land\sigma''\vdash c_1\Downarrow\sigma'''\bigr)\Rightarrow\sigma''\vdash\mathrm{cp}(A',c_1)\Downarrow\sigma''',\\
-P(c_2)&:\quad\forall A',\sigma'',\sigma''',\ \bigl(\sigma''\in\gamma(A')\land\sigma''\vdash c_2\Downarrow\sigma'''\bigr)\Rightarrow\sigma''\vdash\mathrm{cp}(A',c_2)\Downarrow\sigma'''.
-\end{aligned}`
+Inversion types only the body $`t_{12}`, and only under the extra binding $`x{:}T_{11}`. The type of the result comes from the substitution lemma, not from a subderivation of $`D`. Step 4 does not use that $`v_2` is a value. E-AppAbs demands a value to fix when a redex is contracted. The substitution lemma accepts any term of the right type.
 
-1. Fix $`A,\sigma,\sigma'` with $`\sigma\in\gamma(A)` and a derivation $`D:\sigma\vdash c\Downarrow\sigma'`. We must show $`\sigma\vdash\widehat{\mathsf{if}}(\mathrm{cp}(A,b),\mathrm{cp}(A,c_1),\mathrm{cp}(A,c_2))\Downarrow\sigma'`, since this command is $`\mathrm{cp}(A,c)` by Definition 18.3.
-2. $`D` ends with the conditional rule, the only rule of A.5 whose conclusion has a conditional. Inversion gives $`D_1:\sigma\vdash k\Downarrow\sigma'`, where $`k=c_1` if $`B(b,\sigma)=\mathsf{true}` and $`k=c_2` otherwise.
-3. Apply $`P(k)`, the hypothesis of the selected branch, at $`A'=A`, $`\sigma''=\sigma`, $`\sigma'''=\sigma'` to $`\sigma\in\gamma(A)` and $`D_1`. This gives $`\sigma\vdash\mathrm{cp}(A,k)\Downarrow\sigma'`.
-4. Apply Lemma 18.2 to the guard $`b` and $`\sigma\in\gamma(A)`. This gives $`B(\mathrm{cp}(A,b),\sigma)=B(b,\sigma)`. So $`\mathrm{cp}(A,k)` is $`\mathrm{cp}(A,c_1)` if $`B(\mathrm{cp}(A,b),\sigma)=\mathsf{true}` and $`\mathrm{cp}(A,c_2)` otherwise.
-5. Apply Lemma 18.3(a) to the guard $`\mathrm{cp}(A,b)` and the commands $`\mathrm{cp}(A,c_1),\mathrm{cp}(A,c_2)`. By step 4 the command it selects at $`\sigma` is $`\mathrm{cp}(A,k)`, so step 3 is its premise. This gives the claim of step 1.
+In step 3 of §18.1, the case reads $`\Gamma=\varnothing`, $`T_{11}=\mathsf{Nat}`, $`t_{12}=\mathsf{succ}\ z` and $`v_2=0`. Step 2 gives $`T_{12}=\mathsf{Nat}` and $`z{:}\mathsf{Nat}\vdash\mathsf{succ}\ z:\mathsf{Nat}`, and step 4 gives $`\vdash\mathsf{succ}\ 0:\mathsf{Nat}`.
 
-If $`\mathrm{cp}(A,b)` is the constant $`\mathsf{true}`, the transformed command is $`\mathrm{cp}(A,c_1)` alone. Step 4 then gives $`B(b,\sigma)=\mathsf{true}` for every $`\sigma\in\gamma(A)`, so the deleted branch is never selected from a state in $`\gamma(A)`. Both branches are rewritten with the same $`A`, and this case does not need Theorem 17.8.
+The result of E-AppAbs may be larger than the redex and may contain a new redex. Take
 
-*Sequence.* Suppose $`c=c_1;c_2`. The hypotheses $`P(c_1)` and $`P(c_2)` have the form displayed for the conditional. Fix $`A,\sigma,\sigma'` with $`\sigma\in\gamma(A)` and $`D:\sigma\vdash c_1;c_2\Downarrow\sigma'`. We must show $`\sigma\vdash\mathrm{cp}(A,c_1);\mathrm{cp}(f^{\sharp}_{c_1}(A),c_2)\Downarrow\sigma'`. Sequence inversion (Session 2, Lemma 2.6) gives a state $`\sigma_1` with $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash c_2\Downarrow\sigma'`.
+$$`(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda y{:}\mathsf{Nat}.f\ y)\ \mathit{inc}\to\lambda y{:}\mathsf{Nat}.\mathit{inc}\ y.`
 
-1. Apply $`P(c_1)` at $`A,\sigma,\sigma_1` to $`\sigma\in\gamma(A)` and $`D_1`. This gives $`\sigma\vdash\mathrm{cp}(A,c_1)\Downarrow\sigma_1`.
-2. Apply Session 17, Theorem 17.8, to $`\sigma\in\gamma(A)` and $`D_1`. This gives $`\sigma_1\in\gamma(f^{\sharp}_{c_1}(A))`.
-3. Apply $`P(c_2)` at $`f^{\sharp}_{c_1}(A),\sigma_1,\sigma'` to step 2 and $`D_2`. This gives $`\sigma_1\vdash\mathrm{cp}(f^{\sharp}_{c_1}(A),c_2)\Downarrow\sigma'`.
-4. The sequence rule joins steps 1 and 3.
+Here $`T_{11}=\mathsf{Nat}\to\mathsf{Nat}`, $`t_{12}=\lambda y{:}\mathsf{Nat}.f\ y` and $`v_2=\mathit{inc}`. Steps 2 and 3 give $`f{:}\mathsf{Nat}\to\mathsf{Nat}\vdash\lambda y{:}\mathsf{Nat}.f\ y:\mathsf{Nat}\to\mathsf{Nat}` and $`T=\mathsf{Nat}\to\mathsf{Nat}`. Step 4 gives $`\vdash\lambda y{:}\mathsf{Nat}.\mathit{inc}\ y:\mathsf{Nat}\to\mathsf{Nat}`. The result is a value. Its body contains the redex $`\mathit{inc}\ y`, which is contracted only after the function is applied. Inside the proof of the substitution lemma, the step under the binder $`y` uses weakening to type $`\mathit{inc}` in the context $`y{:}\mathsf{Nat}` (Session 17).
 
-Step 2 uses the original derivation $`D_1`, not the transformed one. Step 1 returns exactly the state $`\sigma_1`, so step 3 starts from the same state on both sides. In Session 20 the transformed program may reach a different intermediate state, and the proof will need a relation between the two states.
+*E-App1.* Suppose $`E` ends with E-App1. Then $`t=t_1\,t_2` and $`t'=t_1'\,t_2`, and the premise is $`E_1:t_1\to t_1'` with
 
-*Loop.* Suppose $`c=W=\mathsf{while}\ b\ \mathsf{do}\ c_1` (we write $`c_1` for the body because $`c` names the whole command). The hypothesis is $`P(c_1)`. Fix $`A,\sigma,\sigma'` with $`\sigma\in\gamma(A)` and $`D:\sigma\vdash W\Downarrow\sigma'`. We must show $`\sigma\vdash\mathrm{cp}(A,W)\Downarrow\sigma'`. Let $`X=f^{\sharp}_{W}(A)` and $`W'=\widehat{\mathsf{while}}(\mathrm{cp}(X,b),\mathrm{cp}(X,c_1))`, so $`\mathrm{cp}(A,W)=W'`. Session 17, §17.2, gives the entry and preservation inclusions for the loop-head state:
+$$`Q(E_1):\quad\forall\Gamma'\,\forall S,\ (\Gamma'\vdash t_1:S)\Rightarrow(\Gamma'\vdash t_1':S).`
 
-$$`\text{(i)}\ \ \gamma(A)\subseteq\gamma(X),\qquad\text{(ii)}\ \ \gamma(f^{\sharp}_{c_1}(X))\subseteq\gamma(X).`
+Fix $`\Gamma` and $`T` and assume $`\Gamma\vdash t_1\,t_2:T`. Lemma 18.1(c) gives a type $`U` with $`\Gamma\vdash t_1:U\to T` and $`\Gamma\vdash t_2:U`. Apply $`Q(E_1)` with $`\Gamma'\coloneqq\Gamma` and $`S\coloneqq U\to T`. This gives $`\Gamma\vdash t_1':U\to T`. T-App gives $`\Gamma\vdash t_1'\,t_2:T`.
 
-By induction on loop executions $`E:\sigma''\vdash W\Downarrow\sigma'''` (Session 3, §3.3), with $`X` and $`W'` fixed, we prove
+*E-App2.* As for E-App1, with the hypothesis applied at the domain $`U` (Exercise 18.2).
 
-$$`R(E)\coloneqq\sigma''\in\gamma(X)\Rightarrow\sigma''\vdash W'\Downarrow\sigma'''.`
+*Rules of C.2.* These are the preservation cases of Row 1 ([C.8](lambda-card/index.html#lambda-c8)), proved in Session 16. No typing rule of C.2 inspects the context, so the arbitrary $`\Gamma` is carried through unchanged. $`\square`
 
-If $`E` ends with the loop exit rule, then $`B(b,\sigma'')=\mathsf{false}` and $`\sigma'''=\sigma''`. Lemma 18.2 at $`X` gives $`B(\mathrm{cp}(X,b),\sigma'')=\mathsf{false}`, and Lemma 18.3(b) gives $`\sigma''\vdash W'\Downarrow\sigma''`. If $`E` ends with the loop iteration rule, then $`B(b,\sigma'')=\mathsf{true}` and there are $`E_1:\sigma''\vdash c_1\Downarrow\sigma_1` and $`E_2:\sigma_1\vdash W\Downarrow\sigma'''` with the hypothesis $`R(E_2):\sigma_1\in\gamma(X)\Rightarrow\sigma_1\vdash W'\Downarrow\sigma'''`. Assume $`\sigma''\in\gamma(X)`. We must show $`\sigma''\vdash W'\Downarrow\sigma'''`.
-
-1. Lemma 18.2 at $`X` gives $`B(\mathrm{cp}(X,b),\sigma'')=\mathsf{true}`.
-2. Apply $`P(c_1)` at $`X,\sigma'',\sigma_1` to $`\sigma''\in\gamma(X)` and $`E_1`. This gives $`\sigma''\vdash\mathrm{cp}(X,c_1)\Downarrow\sigma_1`.
-3. Session 17, Theorem 17.8, applied to $`\sigma''\in\gamma(X)` and $`E_1` gives $`\sigma_1\in\gamma(f^{\sharp}_{c_1}(X))`. By (ii), $`\sigma_1\in\gamma(X)`.
-4. Apply $`R(E_2)` to step 3. This gives $`\sigma_1\vdash W'\Downarrow\sigma'''`.
-5. Lemma 18.3(c) with steps 1, 2 and 4 gives $`\sigma''\vdash W'\Downarrow\sigma'''`.
-
-Finally, inclusion (i) gives $`\sigma\in\gamma(X)`, and $`R(D)` gives $`\sigma\vdash W'\Downarrow\sigma'`. Step 3 is where $`X` matters. With the entry state $`A` in place of $`X`, step 3 would need $`\sigma_1\in\gamma(A)`. In the loop of §18.2 this fails after the first iteration, where $`\sigma_1(x)=1`.
-
-This proves $`P(c)` for every command $`c`, which is Theorem 18.4. $`\square`
-
-*Scope.* The theorem assumes a terminating execution of the original program. If the first command of a sequence diverges from $`\sigma`, no state reaches the second command, and the rewritten second command is never run from $`\sigma`. The theorem says nothing about such inputs. The premise $`\sigma\in\gamma(A)` cannot be dropped (Exercise 18.2). The theorem gives one direction only: it does not say that a terminating execution of $`\mathrm{cp}(A,c)` comes from one of $`c` (Further problem).
-
-# Exercises
+# Safety and the safety table
 %%%
 tag := "ch18-s4"
-number := false
 %%%
 
-*18.1.* In the join example, change the false branch to `x := 5; y := 2`. Compute $`f^{\sharp}_{I}(\{\})` and $`\mathrm{cp}(\{\},\ I;\ z:=x+3)`. Give an input on which replacing the suffix by `z := 7` changes the final state.
+The run of $`t_0` in §18.1 never met a stuck term. Theorem 18.3 says that no run of a closed well-typed term does. [Session 16, §16.4](chapter-16/index.html#ch16-s4) derived type safety from Theorems 16.3–16.4; the same argument, written as an induction on the number of steps, gives the following.
 
-*18.2.* Let $`A=\{x\mapsto4\}` and $`c=(z:=x)`. Compute $`\mathrm{cp}(A,c)`. Run both commands from a state with $`\sigma(x)=9`. Which hypothesis of Theorem 18.4 fails?
+*Corollary 18.4 (Safety).* For all terms $`t,t'` and every type $`T`: if $`\vdash t:T` and $`t\to^*t'`, then $`\vdash t':T`, and $`t'` is a value or there is a term $`t''` with $`t'\to t''`.
 
-*18.3.* A compiler keeps a single table while it walks through a program. At a conditional it processes the true branch, then the false branch, and continues after the conditional with the table left by the false branch. Find a program and an input on which this compiler changes the final state. Which step of the sequence case fails?
+*Proof.* Fix $`T`. By induction on the natural number $`n` we prove
 
-*18.4.* Session 20 removes assignments whose results are never read and proves only that final states agree on a set of observed variables. For `x := 1; y := 2` and the observed set $`\{y\}`, show that deleting the first assignment keeps the value of $`y` but not the final state. Why does the conclusion of Theorem 18.4 give agreement on every observed set?
+$$`R(n)\coloneqq\forall t\,\forall t',\ \bigl(\vdash t:T\ \wedge\ t\to^n t'\bigr)\Rightarrow\ \vdash t':T.`
 
-*Further problem.* Let $`c` contain no loop, $`\sigma\in\gamma(A)` and $`\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'`. Prove $`\sigma\vdash c\Downarrow\sigma'`. First show by structural induction that every loop-free command has a terminating execution from every state. Then use Theorem 18.4 and Session 3, Theorem 3.7. Which step fails when $`c` contains a loop?
+$`R(0)` holds because $`t\to^0 t'` means $`t'=t`. Assume $`R(n)`, and let $`t\to t_1` and $`t_1\to^n t'`. Theorem 18.3(b) with $`\Gamma=\varnothing` gives $`\vdash t_1:T`, and $`R(n)` gives $`\vdash t':T`. So $`R(n+1)` holds. Finally, $`t\to^*t'` means $`t\to^n t'` for some $`n`, and Theorem 18.3(a) applied to $`\vdash t':T` gives the last claim. $`\square`
 
-::::proofExercise
-Prove Theorem 18.4 for a conditional. Show that the transformed guard selects the corresponding branch and construct its execution.
+The proof uses only the two parts of Theorem 18.3. Each later row of the safety table therefore needs only its own cases of progress and preservation.
 
-:::disclosure
-Proof outline
+The cases proved in this session form Row 2 of the safety table. In the form of [C.8](lambda-card/index.html#lambda-c8), without stores, the row reads as follows.
 
-Structural induction on $`c` with $`P(c)\coloneqq\forall A,\sigma,\sigma',\ (\sigma\in\gamma(A)\land\sigma\vdash c\Downarrow\sigma')\Rightarrow\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'`. The abstract state is quantified inside $`P(c)`, because the sequence case applies the hypothesis for $`c_2` at $`f^{\sharp}_{c_1}(A)` and the loop case applies the hypothesis for the body at the loop-head state. Session 17, Theorem 17.8, shows that the abstract state used to rewrite the rest of the program describes the intermediate state of a sequence and the state after each iteration of a loop. The loop case adds an inner induction on the loop execution.
-:::
-::::
+*Row 2 · Functions and Unit · Session 18.*
 
-# Reading for the Seminar
+* *Canonical forms.* If $`v` is a value and $`\vdash v:T_1\to T_2`, then $`v=\lambda x{:}T_1.t_2` for some $`x` and $`t_2`. If $`v` is a value and $`\vdash v:\mathsf{Unit}`, then $`v=\mathsf{unit}`.
+* *Progress.* T-Var: no derivation of $`\vdash x:T` exists. T-Abs, T-Unit: the term is a value. T-App: steps by E-App1, E-App2 or E-AppAbs.
+* *Preservation.* E-AppAbs: uses the substitution lemma of Session 17. E-App1, E-App2: premise.
+
+“Premise” means that the case follows from the induction hypothesis for the evaluation premise, with Lemma 18.1(c) and T-App. Adding Row 2 changes Row 1 in two places. Its canonical forms for Bool and Nat must now exclude the new values $`\lambda x{:}T_1.t_2` and $`\mathsf{unit}`, as in the proof of Lemma 18.2. Its preservation cases are now read in an arbitrary context $`\Gamma`.
+
+# Exercises
 %%%
 tag := "ch18-s5"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Compute both abstract branch results of the join example, their join, and the transformed program. Then rewrite the loop example once with the loop-head state and once with the entry state.
+*18.1.* Derive $`\vdash(\lambda f{:}\mathsf{Unit}\to\mathsf{Unit}.f\ \mathsf{unit})\ (\lambda z{:}\mathsf{Unit}.z):\mathsf{Unit}`. Derive its two steps, name the rule of each, and give the type of each term.
 
-*Joint proof · 30 minutes.* Prove the conditional case in five steps. Then prove the sequence case, writing separate lines for the transformed first command and for the fact that the intermediate state lies in $`\gamma(f^{\sharp}_{c_1}(A))`. Apply the hypothesis for $`c_2` only after obtaining both.
+*18.2.* Write the E-App2 case of preservation in the style of the E-App1 case. At which type is the induction hypothesis applied? Is it used that the operator $`v_1` is a value?
 
-*Proof review · 20 minutes.* Rewrite the loop guard with the entry state and run the loop case. Identify the step that can no longer be proved. Use Exercise 18.3 to test the sequence case.
+*18.3.* Show $`x{:}\mathsf{Nat}\vdash(\lambda y{:}\mathsf{Nat}.y)\ (\mathsf{succ}\ x):\mathsf{Nat}`, and show that this term is neither a value nor able to step. Which case of the proof of Theorem 18.3(a) would fail if $`P(D)` did not assume $`\Gamma=\varnothing`?
 
-*Facilitator’s hint.* Ask which abstract state was used to rewrite the code that is about to run. That abstract state must describe the concrete state at that point.
+*18.4.* Add a constant $`\mathsf{bad}` that is a value, with $`\Gamma\vdash\mathsf{bad}:\mathsf{Nat}\to\mathsf{Nat}` for every $`\Gamma` and no evaluation rule. Which statement of this session becomes false? Give a closed well-typed stuck term.
 
-# Solutions and Further Reading
+*Further problem.* Add a constant $`\mathsf{loop}` that is not a value, with $`\Gamma\vdash\mathsf{loop}:\mathsf{Unit}` for every $`\Gamma` and the rule $`\mathsf{loop}\to\mathsf{loop}`. Check progress and preservation. Give a closed well-typed application whose evaluation never reaches a value.
+
+::::proofExercise
+Prove preservation for a step by E-AppAbs. Recover the types of the body and the argument, then type the result of substitution.
+
+:::disclosure
+Proof outline
+
+Progress: induction on the typing derivation $`D:\Gamma\vdash t:T` with $`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\text{ is a value}\vee\exists t',\ t\to t'\bigr)`. The T-App case uses canonical forms (Lemma 18.2). Preservation: induction on the evaluation derivation $`E:t\to t'` with $`Q(E)\coloneqq\forall\Gamma\,\forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\vdash t':T)`. The congruence cases apply the induction hypothesis at the function type or at its domain. The computation case E-AppAbs uses the substitution lemma.
+:::
+::::
+
+# Reading for the Seminar
 %%%
 tag := "ch18-s6"
 number := false
 %%%
 
-*18.1.* $`f^{\sharp}_{I}(\{\})=\{x\mapsto4,y\mapsto1\}\sqcup\{x\mapsto5,y\mapsto2\}=\{\}`, since the two results have no common entry. So $`\mathrm{cp}(\{\},\ I;\ z:=x+3)=I;\ z:=x+3`, because $`x\mathbin{\hat+}3=x+3`. From a state with $`g=9` the false branch sets $`x` to 5 and the original suffix writes 8. Writing 7 would change the final state.
+*Definitions · 10 minutes.* Write T-Abs, T-App, E-AppAbs and the substitution lemma of Session 17. Draw the two derivations of §18.1, for $`\mathit{inc}\ 0` and for $`\mathsf{succ}\ 0`.
 
-*18.2.* $`\mathrm{cp}(A,c)=(z:=4)`. From $`\sigma` with $`\sigma(x)=9` the original ends with $`z=9` and the transformed command with $`z=4`. The state $`\sigma` is not described by $`A`, so the premise $`\sigma\in\gamma(A)` fails. The conclusion fails with it.
+*Joint proof · 30 minutes.* Start from a typing of the redex $`(\lambda x{:}T_{11}.t_{12})\,v_2` at an unknown type $`T`. Invert twice, identify $`U` with $`T_{11}` and $`T_{12}` with $`T`, and instantiate the substitution lemma explicitly. Check the case on the example whose result is an abstraction.
 
-*18.3.* Take $`(\mathsf{if}\ g=0\ \mathsf{then}\ y:=1\ \mathsf{else}\ y:=2);\ z:=y`. The compiler leaves the table $`\{y\mapsto2\}` and rewrites the suffix to `z := 2`. From a state with $`g=0` the original writes 1 to $`z`. Session 17’s transfer gives $`\{y\mapsto1\}\sqcup\{y\mapsto2\}=\{\}` after the conditional. In the sequence case, step 3 needs the intermediate state $`\sigma_1` to be described by the abstract state used for the suffix. Here $`\sigma_1(y)=1`, so $`\sigma_1` is not described by $`\{y\mapsto2\}`, and Theorem 17.8 only gives $`\sigma_1\in\gamma(\{\})`.
+*Proof review · 20 minutes.* Prove the T-App case of progress. Then add the constant of Exercise 18.4 and show which line of that case fails.
 
-*18.4.* From a state with $`\sigma(x)=0`, the original ends with $`x=1,y=2` and the shortened command with $`x=0,y=2`. The values of $`y` agree and the final states differ. Theorem 18.4 gives the same final state $`\sigma'` on both sides. Equal states agree at every variable, hence on every observed set.
+*Facilitator’s hint.* Ask which result provides a typing for the substituted body. Inversion types only the original body, under the extra binding $`x{:}T_{11}`.
 
-*Further problem.* Existence: skip and assignment each have one rule that applies from every state. For $`c_1;c_2`, the hypothesis for $`c_1` gives $`\sigma\vdash c_1\Downarrow\sigma_1`, and the hypothesis for $`c_2` at $`\sigma_1` gives $`\sigma_1\vdash c_2\Downarrow\sigma''`. For a conditional, the hypothesis for the selected branch applies. So $`\sigma\vdash c\Downarrow\sigma''` for some $`\sigma''`. Theorem 18.4 gives $`\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma''`. Determinacy for the command $`\mathrm{cp}(A,c)` gives $`\sigma'=\sigma''`, so $`\sigma\vdash c\Downarrow\sigma'`. With a loop the first step fails: $`c` may have no terminating execution from $`\sigma`, and Theorem 18.4 alone does not exclude that $`\mathrm{cp}(A,c)` has one. Nipkow and Klein prove both directions for their transformation (CS Lemma 10.12).
+# Solutions and Further Reading
+%%%
+tag := "ch18-s7"
+number := false
+%%%
 
-*Further reading · The complete simplifying constructors.* Leroy’s course defines them as follows (§8.1). Write $`\overline{k}` for the literal with value $`k`, and read “$`e` is $`e_1+\overline{m}`” as “$`e` is a sum whose right operand is a literal”. An auxiliary function adds a literal: $`\mathrm{addc}(e,n)` is $`e` if $`n=0`. Otherwise it is $`\overline{m+n}` if $`e` is $`\overline{m}`, $`e_1+\overline{m+n}` if $`e` is $`e_1+\overline{m}`, and $`e+\overline{n}` in all other cases. In the following lists the first matching line applies.
+*18.1.* T-Var and T-Unit give $`f{:}\mathsf{Unit}\to\mathsf{Unit}\vdash f\ \mathsf{unit}:\mathsf{Unit}` by T-App, and T-Abs gives the operator the type $`(\mathsf{Unit}\to\mathsf{Unit})\to\mathsf{Unit}`. T-Var and T-Abs give $`\vdash\lambda z{:}\mathsf{Unit}.z:\mathsf{Unit}\to\mathsf{Unit}`. T-App gives the whole term the type Unit. The first step is by E-AppAbs, to $`(\lambda z{:}\mathsf{Unit}.z)\ \mathsf{unit}`, of type Unit. The second step is by E-AppAbs, to $`\mathsf{unit}`, of type Unit. This value is $`\mathsf{unit}`, as Lemma 18.2(b) requires.
 
-* $`a_1\mathbin{\hat+}a_2`: $`\mathrm{addc}(a_2,m)` if $`a_1=\overline{m}`; $`\mathrm{addc}(a_1,m)` if $`a_2=\overline{m}`; $`\mathrm{addc}(e_1+e_2,m_1+m_2)` if $`a_1=e_1+\overline{m_1}` and $`a_2=e_2+\overline{m_2}`; $`\mathrm{addc}(e_1+a_2,m_1)` if $`a_1=e_1+\overline{m_1}`; $`\mathrm{addc}(a_1+e_2,m_2)` if $`a_2=e_2+\overline{m_2}`; otherwise $`a_1+a_2`.
-* $`a_1\mathbin{\hat-}a_2`: $`\mathrm{addc}(a_1,-m)` if $`a_2=\overline{m}`; $`\mathrm{addc}(e_1-e_2,m_1-m_2)` if $`a_1=e_1+\overline{m_1}` and $`a_2=e_2+\overline{m_2}`; $`\mathrm{addc}(e_1-a_2,m_1)` if $`a_1=e_1+\overline{m_1}`; $`\mathrm{addc}(a_1-e_2,-m_2)` if $`a_2=e_2+\overline{m_2}`; otherwise $`a_1-a_2`.
-* $`a_1\mathbin{\hat=}a_2`: $`\mathsf{true}` or $`\mathsf{false}` if both are literals; $`e_1=\overline{n_2-n_1}` if $`a_1=e_1+\overline{n_1}` and $`a_2=\overline{n_2}`; otherwise $`a_1=a_2`. The constructor $`\hat\le` is the same with $`\le`.
-* $`\hat\neg` and $`\hat\land` are given completely in Definition 18.1.
+*18.2.* Here $`t=v_1\,t_2`, $`t'=v_1\,t_2'`, and the premise is $`E_2:t_2\to t_2'` with $`Q(E_2):\forall\Gamma'\,\forall S,\ (\Gamma'\vdash t_2:S)\Rightarrow(\Gamma'\vdash t_2':S)`. Fix $`\Gamma` and $`T` and assume $`\Gamma\vdash v_1\,t_2:T`. Lemma 18.1(c) gives $`U` with $`\Gamma\vdash v_1:U\to T` and $`\Gamma\vdash t_2:U`. Apply $`Q(E_2)` with $`\Gamma'\coloneqq\Gamma` and $`S\coloneqq U`, the domain. This gives $`\Gamma\vdash t_2':U`, and T-App gives $`\Gamma\vdash v_1\,t_2':T`. The fact that $`v_1` is a value is not used.
 
-*Further reading · A coarser analysis.* In _Concrete Semantics_, §10.2, the table after a loop is the table before it with every variable assigned in the body removed. Leroy’s loop-head state can keep more. For $`\mathsf{while}\ b\ \mathsf{do}\ (y:=2;\ x:=x+1)` entered with $`\{y\mapsto2\}`, the loop-head state is $`\{y\mapsto2\}`, because each iteration assigns the same constant to $`y`. The coarser table forgets $`y`. Nipkow and Klein also leave guards unchanged, and fold a sum only when both operands fold to literals. In return they prove that the two commands have the same terminating executions from states that the table describes, using equivalence of commands under a precondition (CS §10.2.3).
+*18.3.* In the context $`x{:}\mathsf{Nat}`, T-Var and T-Abs give $`\lambda y{:}\mathsf{Nat}.y` the type $`\mathsf{Nat}\to\mathsf{Nat}`, and T-Var and T-Succ give $`\mathsf{succ}\ x` the type Nat. T-App gives Nat. The term is an application, so it is not a value. E-App1 needs a step of the operator, which is a value and cannot step ([C.8](lambda-card/index.html#lambda-c8)). E-App2 needs a step of $`\mathsf{succ}\ x`, which needs a step of $`x` by E-Succ, and no rule steps a variable. E-AppAbs needs the operand to be a value, and $`\mathsf{succ}\ x` is not a numeric value. Without the assumption $`\Gamma=\varnothing`, the T-Var case would have to show that $`x` is a value or steps, and it is neither. In this term that case is reached through T-App, step 2, and then T-Succ.
+
+*18.4.* Lemma 18.2(a) becomes false: $`\mathsf{bad}` is a value of type $`\mathsf{Nat}\to\mathsf{Nat}` that is not an abstraction. Step 3 of the T-App case of progress fails with it. The term $`\mathsf{bad}\ 0` has type Nat, is not a value, and cannot step: both subterms are values, and its operator is not an abstraction. Preservation is unaffected, because no evaluation rule was added.
+
+*Further problem.* Preservation gains the case $`\mathsf{loop}\to\mathsf{loop}`. The only typing rule for $`\mathsf{loop}` gives Unit, and the target is the same term, so the typing is reused. The congruence cases are unchanged. In the substitution lemma the constant is a new case with no variables, so substitution leaves it unchanged. Progress gains the case of the new typing rule, which supplies the step $`\mathsf{loop}\to\mathsf{loop}`. The constant is not a value, so canonical forms are unchanged. Take $`(\lambda u{:}\mathsf{Unit}.\mathsf{unit})\ \mathsf{loop}`, of type Unit. Its operand is not a value, so E-AppAbs does not apply. Its only step is by E-App2 and returns the same term. By induction on $`n`, every $`t'` with $`(\lambda u{:}\mathsf{Unit}.\mathsf{unit})\ \mathsf{loop}\to^n t'` is that term, which is not a value. Progress and preservation therefore hold for a language with a nonterminating term. They do not say that evaluation terminates.
+
+*Further reading · Typing inspects code that evaluation never reaches.* The term $`(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.0)\ (\lambda z{:}\mathsf{Nat}.z\ 0)` steps to $`0` by E-AppAbs and never gets stuck. It has no type. The operand needs $`z{:}\mathsf{Nat}\vdash z\ 0:T` for some $`T`, and Lemma 18.1(c) would require $`z` to have a function type, but T-Var gives Nat. With the operand $`\lambda z{:}\mathsf{Nat}.z` instead, the term has type Nat. Both terms take the same single step, and only the second is covered by Theorem 18.3. A well-typed closed term never reaches a stuck term. One run that does not get stuck is no evidence of a type.
+
+*Further reading · Closed instances of open terms.* Progress could also be stated for closed instances of open typed terms. The term $`x\ 0` with $`x{:}\mathsf{Nat}\to\mathsf{Nat}` cannot step, but its instance $`[x\mapsto\mathit{inc}](x\ 0)=\mathit{inc}\ 0` can. Such a statement needs, for each free variable, a closed value of its type to substitute.
+
+*Further reading · Normalization.* In the typed language of this session every closed well-typed term evaluates to a value. This is normalization for the evaluation strategy of this language, a separate theorem proved by a different method (TAPL §12.1). [Section 23’s further reading](chapter-15/index.html#ch15-s6) explains how the choice of reduction relation affects what counts as a normal form. Progress and preservation do not bound the number of steps, as the Further problem shows. TAPL §11.11 adds a typed fixed-point operator, which keeps safety and loses termination.
+
+TAPL §9.3 proves the theorems of this session for functions with Booleans. TAPL §11.2 adds Unit. [Table of contents.](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
 # Sources and Formalization
 %%%
@@ -239,9 +240,9 @@ tag := "ch18-notes"
 number := false
 %%%
 
-Xavier Leroy’s _Compiler Verification_ course, constant propagation (§§8.1–8.3 of its Lean port). The simplifying constructors, the transformation $`\mathrm{cp}`, Lemmas 18.1–18.3 and Theorem 18.4 are taken from there. The abstract states and the transfer $`f^{\sharp}_{c}(A)` come from the same chapter, as presented in Session 17. Nipkow and Klein prove, for a simpler analysis that forgets every variable assigned in a loop body and a transformation that leaves guards unchanged, that the original and the transformed command have the same terminating executions from every state that the table describes. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, §10.2, p. 163](https://concrete-semantics.org/concrete-semantics.pdf#page=173)
+Benjamin C. Pierce, _Types and Programming Languages_ (TAPL), §9.3. Pierce proves inversion, canonical forms, progress and preservation for functions with Booleans. Our typed language also has the natural numbers, whose cases are those of TAPL §8.3 and Session 16, and Unit (TAPL §11.2), whose cases are immediate. Lemmas 18.1–18.2 and Theorem 18.3 have the same form for this larger language. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-* *Lemma 18.1.* Externally checked: the statement matches a declaration of Leroy’s course ([`mk_PLUS_sound`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L95), [`mk_MINUS_sound`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L103), [`mk_EQUAL_sound`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L144), [`mk_LESSEQUAL_sound`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L149), [`mk_NOT_sound`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L154), [`mk_AND_sound`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L159) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 18.2.* Externally checked: the statement matches a declaration of Leroy’s course ([`cp_aexp_sound`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L555), [`cp_bexp_sound`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L563) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 18.3.* Externally checked: the statement matches a declaration of Leroy’s course ([`cexec_mk_IFTHENELSE`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L179), [`cexec_mk_WHILE_done`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L185), [`cexec_mk_WHILE_loop`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L191) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 18.4.* Corresponds to CS Lemma 10.12. Externally checked: the statement matches a declaration of Leroy’s course ([`cp_com_correct_terminating`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L602) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 18.1.* Corresponds to TAPL §9.3 for functions. The other constructs follow §§8.3 and 11.2. Paper proof only ([§18.1](chapter-18/index.html#ch18-s1)).
+* *Lemma 18.2.* Corresponds to TAPL §9.3 for functions. The other constructs follow §§8.3 and 11.2. Paper proof only ([§18.2](chapter-18/index.html#ch18-s2)).
+* *Theorem 18.3.* Corresponds to TAPL §9.3 for functions. The other constructs follow §§8.3 and 11.2. Paper proof only ([§18.2](chapter-18/index.html#ch18-s2)–[§18.3](chapter-18/index.html#ch18-s3)).
+* *Corollary 18.4.* Formulated in this book. Paper proof only ([§18.4](chapter-18/index.html#ch18-s4)).

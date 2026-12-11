@@ -2,157 +2,77 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "Type Abstraction: System F and Existential Types" =>
+#doc (Manual) "Using Adequacy" =>
 %%%
 tag := "ch31"
 file := "chapter-31"
 %%%
 
-The terms $`\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)` and $`\lambda f{:}\mathsf{Bool}\to\mathsf{Bool}.\lambda x{:}\mathsf{Bool}.f\ (f\ x)` both apply a function twice. They differ only in their annotations, yet the typed language of Session 30 needs both, because an abstraction has one parameter type. This session adds a type parameter. The single term $`\mathit{twice}` takes a type as its first argument, and its caller writes $`\mathit{twice}\ [\mathsf{Nat}]` or $`\mathit{twice}\ [\mathsf{Bool}]`. The session also adds the reverse arrangement, in which the implementer chooses a type and hides it. A counter represented by a number is given to clients that know only that some type has a start value, an increment and a read operation. It can return a number through the read operation. Returning the raw start value would expose the locally bound representation type in the result type.
+Session 28 built a thirteen-line derivation of $`K\ \overline{1}\Downarrow 0` by hand. A program that adds two numbers by recursion needs a longer one: evaluated at $`\overline{2}` and $`\overline{1}`, it calls itself three times. Adequacy replaces that derivation by a calculation of the meaning. This session computes the meaning of the addition program and concludes what it evaluates to. Then it shows that two different programs have equal meanings and concludes that they evaluate to the same numeral.
 
-# Type abstraction and type application
+# Computing a meaning
 %%%
 tag := "ch31-s1"
 %%%
 
-[C.7](lambda-card/index.html#lambda-c7) adds type variables $`X,Y,Z` to the types. Two of its term forms concern universal types. A *type abstraction* $`\lambda X.t` binds the type variable $`X` in the types written in $`t`. A *type application* $`t\ [T]` supplies the type argument $`T`. A *universal type* $`\forall X.T` is the type of a type abstraction whose body has type $`T` for every choice of $`X`. A term now has two kinds of binder. In $`\mathit{twice}=\lambda X.\lambda f{:}X\to X.\lambda x{:}X.f\ (f\ x)` the binder $`\lambda X` binds the three occurrences of $`X` in the annotations. The binders $`\lambda f` and $`\lambda x` bind the occurrences of $`f` and $`x` in the body $`f\ (f\ x)`.
+Two theorems connect evaluation and meaning. Soundness (Session 28, Theorem 28.8) goes from evaluation to meaning: if $`\vdash t:T` and $`t\Downarrow v`, then $`\llbracket t\rrbracket=\llbracket v\rrbracket`. Adequacy goes back, at ground types only. For example, $`\llbracket K\ \overline{1}\rrbracket=0` by Session 28, Proposition 28.6, and adequacy alone gives $`K\ \overline{1}\Downarrow 0`.
 
-A context may now bind type variables: $`\Gamma ::= \cdots\mid\Gamma,X`. A type is *well formed* in $`\Gamma` if each of its free type variables is bound in $`\Gamma`. Every type written in a term must be well formed in the context of the rule that inspects it (C.7). For example, $`X\vdash\lambda x{:}X.x:X\to X` by T-Var and T-Abs, but $`\lambda x{:}X.x` has no type in the empty context, where $`X` is not well formed. The extension $`\Gamma,X` requires $`X\notin\mathrm{dom}(\Gamma)`, and a bound type variable is renamed when necessary. The rules for the new forms are:
+*Theorem 29.1 (Computational adequacy), restated.* Let $`t` be a closed term. If $`\vdash t:\mathsf{Nat}` and $`\llbracket t\rrbracket=n` for a natural number $`n`, then $`t\Downarrow\overline{n}`. If $`\vdash t:\mathsf{Bool}` and $`\llbracket t\rrbracket=\mathrm{tt}`, then $`t\Downarrow\mathsf{true}`. If $`\vdash t:\mathsf{Bool}` and $`\llbracket t\rrbracket=\mathrm{ff}`, then $`t\Downarrow\mathsf{false}`.
 
-$$`\frac{\Gamma,X\vdash t_2:T_2}{\Gamma\vdash\lambda X.t_2:\forall X.T_2}\;\textsf{T-TAbs}\qquad\frac{\Gamma\vdash t_1:\forall X.T_{12}}{\Gamma\vdash t_1\ [T_2]:[X\mapsto T_2]T_{12}}\;\textsf{T-TApp}`
+Every use of the theorem checks three premises. First, the term is closed: evaluation is defined only for closed terms (Definition 28.3), and a term with a free variable has a meaning only in an environment. Second, the term has a ground type, Nat or Bool: §31.3 shows that at a function type equal meanings do not give equal values. Third, the meaning is a number or a truth value. When the meaning is $`\bot`, adequacy concludes nothing, and Session 30, §30.4 uses soundness to show that the term has no evaluation. We apply the theorem to the following closed terms.
 
-$$`\frac{t_1\to t_1'}{t_1\ [T_2]\to t_1'\ [T_2]}\;\textsf{E-TApp}\qquad\frac{}{(\lambda X.t_{12})\ [T_2]\to[X\mapsto T_2]t_{12}}\;\textsf{E-TappTabs}`
+$$`J=\lambda p{:}\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}.\ \lambda x{:}\mathsf{Nat}.\ \lambda y{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ y\ \mathsf{else}\ \mathsf{succ}\ (p\ (\mathsf{pred}\ x)\ y),\qquad A=\mathsf{fix}\ J.`
 
-T-TAbs types the body under the extra binding $`X`. T-TApp substitutes the type argument into the body of the universal type. E-TappTabs substitutes it into the body of the type abstraction, where it replaces $`X` in every annotation. No rule steps inside a type abstraction, so $`\lambda X.t` is a value whatever $`t` is.
+The arrow associates to the right and application to the left, so $`A\ \overline{2}\ \overline{1}` is $`(A\ \overline{2})\ \overline{1}`. Under $`p{:}\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat},\,x{:}\mathsf{Nat},\,y{:}\mathsf{Nat}` the conditional has type Nat. T-Abs three times and T-Fix give $`\vdash A:\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}`, and T-App twice gives $`\vdash A\ \overline{2}\ \overline{1}:\mathsf{Nat}`. We call $`A` the addition term. On numerals it moves one successor at a time from its first argument to the result. Let $`\Phi=\llbracket J\rrbracket` and $`a=\llbracket A\rrbracket`. Write $`\mathit{inc}` for the function on $`\mathbb{N}_\bot` (not the term $`\mathit{inc}` of Session 25) with $`\mathit{inc}(n)=n+1` and $`\mathit{inc}(\bot)=\bot`, so that the succ clause of Definition 28.5 reads $`\llbracket\mathsf{succ}\ t_1\rrbracket\rho=\mathit{inc}(\llbracket t_1\rrbracket\rho)`. For $`g\in\llbracket\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}\rrbracket` and $`d,e\in\mathbb{N}_\bot`, the abstraction clause three times gives $`\Phi(g)(d)(e)=\llbracket\mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ y\ \mathsf{else}\ \mathsf{succ}\ (p\ (\mathsf{pred}\ x)\ y)\rrbracket\rho` with $`\rho=\rho_\varnothing[p\mapsto g][x\mapsto d][y\mapsto e]`. The iszero and conditional clauses give three cases, as for the countdown in Session 28, §28.3. The fix clause gives $`a=\mathrm{lfp}(\Phi)`, and the fixed-point equation gives $`a=\Phi(a)`, so the cases with $`g=a` describe $`a` itself.
 
-Take the identity $`\mathit{id}=\lambda X.\lambda x{:}X.x`. T-Var gives $`X,\ x{:}X\vdash x:X`, T-Abs gives $`X\vdash\lambda x{:}X.x:X\to X`, and T-TAbs gives $`\vdash\mathit{id}:\forall X.X\to X`. Since $`[X\mapsto\mathsf{Nat}](X\to X)=\mathsf{Nat}\to\mathsf{Nat}`, T-TApp gives $`\vdash\mathit{id}\ [\mathsf{Nat}]:\mathsf{Nat}\to\mathsf{Nat}`. The term $`\mathit{id}\ [\mathsf{Nat}]\ 0` takes two steps:
+1. $`\Phi(g)(\bot)(e)=\bot`.
+2. $`\Phi(g)(0)(e)=\llbracket y\rrbracket\rho=e`.
+3. $`\Phi(g)(k+1)(e)=\mathit{inc}(\llbracket p\ (\mathsf{pred}\ x)\ y\rrbracket\rho)=\mathit{inc}(g(k)(e))`, because $`\llbracket\mathsf{pred}\ x\rrbracket\rho=k`.
 
-$$`\mathit{id}\ [\mathsf{Nat}]\ 0\ \to\ (\lambda x{:}\mathsf{Nat}.x)\ 0\ \to\ 0.`
+*Evaluating the sum.* We must show $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}`.
 
-The first step is E-TappTabs, lifted by E-App1. It replaces a type variable in an annotation. The second step is E-AppAbs. It replaces a term variable in the body.
+1. The term $`A\ \overline{2}\ \overline{1}` is closed, and $`\vdash A\ \overline{2}\ \overline{1}:\mathsf{Nat}` (shown above).
+2. The equation $`a=\Phi(a)` and case 2 with $`e=1` give $`a(0)(1)=\Phi(a)(0)(1)=1`.
+3. The equation $`a=\Phi(a)`, case 3 with $`k=0` and step 2 give $`a(1)(1)=\mathit{inc}(a(0)(1))=\mathit{inc}(1)=2`.
+4. The equation $`a=\Phi(a)`, case 3 with $`k=1` and step 3 give $`a(2)(1)=\mathit{inc}(a(1)(1))=\mathit{inc}(2)=3`.
+5. The application clause twice and $`\llbracket\overline{n}\rrbracket=n` give $`\llbracket A\ \overline{2}\ \overline{1}\rrbracket=a(\llbracket\overline{2}\rrbracket)(\llbracket\overline{1}\rrbracket)=a(2)(1)=3`.
+6. Apply Theorem 29.1 at type Nat with $`t=A\ \overline{2}\ \overline{1}` and $`n=3`. Steps 1 and 5 supply its premises. So $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}`.
 
-*Proposition 31.1 (Typing and instantiating twice).*
+No derivation was built. A derivation of $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}` uses B-Fix once for each call of $`A`, three times in all, as the derivation for $`K\ \overline{1}` in Session 28, §28.2 used it twice. Adequacy says that such a derivation exists, not how large it is. Steps 2–4 used only the fixed-point equation, not the fact that $`a` is the least fixed point. Leastness matters when the equation does not fix the value: for $`\Omega=\mathsf{fix}\ (\lambda x{:}\mathsf{Nat}.x)` the equation holds for every element of $`\mathbb{N}_\bot`, and only leastness gives $`\llbracket\Omega\rrbracket=\bot`.
 
-* (a) $`\vdash\mathit{twice}:\forall X.(X\to X)\to X\to X`.
-* (b) $`\vdash\mathit{twice}\ [\mathsf{Nat}]:(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}`.
-* (c) $`\mathit{twice}\ [\mathsf{Nat}]\to\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)`, and the result has the type in (b).
+*Lemma 31.1 (Meaning of the addition term).* For all natural numbers $`m,n`, $`a(m)(n)=m+n`. For every $`d\in\mathbb{N}_\bot`, $`a(\bot)(d)=\bot` and $`a(d)(\bot)=\bot`.
 
-*Proof.* We must derive two typings and one step. The arrow associates to the right, so $`(X\to X)\to X\to X` is $`(X\to X)\to(X\to X)`. Write $`\Gamma_{\mathrm{tw}}=X,\ f{:}X\to X,\ x{:}X`. This context is well formed, because $`X\to X` and $`X` are well formed in the context $`X`. Each line names its rule and the lines of its premises.
+*Proof.* Case 1 and $`a=\Phi(a)` give $`a(\bot)(d)=\bot`. The rest is an induction on $`m` with
 
-1. $`\Gamma_{\mathrm{tw}}\vdash x:X` by T-Var, since $`x{:}X\in\Gamma_{\mathrm{tw}}`.
-2. $`\Gamma_{\mathrm{tw}}\vdash f:X\to X` by T-Var, since $`f{:}X\to X\in\Gamma_{\mathrm{tw}}`.
-3. $`\Gamma_{\mathrm{tw}}\vdash f\ x:X` by T-App from 2 and 1.
-4. $`\Gamma_{\mathrm{tw}}\vdash f\ (f\ x):X` by T-App from 2 and 3.
-5. $`X,\ f{:}X\to X\vdash\lambda x{:}X.f\ (f\ x):X\to X` by T-Abs from 4.
-6. $`X\vdash\lambda f{:}X\to X.\lambda x{:}X.f\ (f\ x):(X\to X)\to X\to X` by T-Abs from 5.
-7. $`\vdash\mathit{twice}:\forall X.(X\to X)\to X\to X` by T-TAbs from 6. This is (a).
-8. $`\vdash\mathit{twice}\ [\mathsf{Nat}]:(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}` by T-TApp from 7, since $`[X\mapsto\mathsf{Nat}]((X\to X)\to X\to X)=(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}`. The type argument Nat is well formed in the empty context. This is (b).
-9. The term $`\mathit{twice}\ [\mathsf{Nat}]` has the form $`(\lambda X.t_{12})\ [T_2]` with $`t_{12}=\lambda f{:}X\to X.\lambda x{:}X.f\ (f\ x)` and $`T_2=\mathsf{Nat}`. E-TappTabs gives $`\mathit{twice}\ [\mathsf{Nat}]\to[X\mapsto\mathsf{Nat}]t_{12}`. The substitution replaces $`X` in the annotations $`X\to X` and $`X`. The body $`f\ (f\ x)` contains no type and is unchanged. So the result is $`\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)`.
-10. Lines 1–6 with Nat in place of $`X`, and without the binding $`X`, derive $`\vdash\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x):(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}`. This is the type of line 8, which proves (c). $`\square`
+$$`R(m)\coloneqq a(m)(\bot)=\bot\ \wedge\ \forall n\in\mathbb{N},\ a(m)(n)=m+n.`
 
-T-TAbs is used once, at line 7. It applies only after $`f` and $`x` have been discharged, because the premise of T-TAbs has $`X` as its last binding, and the bindings of $`f` and $`x` mention $`X`, so they lie to its right. Line 10 is an instance of Lemma 31.4 in §31.3: substituting a well-formed type for a type variable turns a derivation into a derivation.
+Case 2 gives $`a(0)(e)=e` for every $`e\in\mathbb{N}_\bot`, hence $`R(0)`. Assume $`R(m)`. Case 3 gives $`a(m+1)(e)=\mathit{inc}(a(m)(e))`. At $`e=\bot`, $`R(m)` gives $`\mathit{inc}(\bot)=\bot`. At $`e=n`, $`R(m)` gives $`\mathit{inc}(m+n)=(m+1)+n`. So $`R(m+1)` holds. $`\square`
 
-Three variations fail. Let $`\mathit{inc}=\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x`. The term $`\mathit{twice}\ \mathit{inc}` has no type: T-App needs an operator of function type, and T-TAbs, the only rule for a type abstraction, gives $`\mathit{twice}` a universal type. The text $`\mathit{twice}\ [0]` is not a term, because only a type may stand in brackets. The term $`\mathit{twice}\ [Y]` has no type in the empty context, because $`Y` is not well formed there.
-
-# Packages and unpacking
+# Equal meanings
 %%%
 tag := "ch31-s2"
 %%%
 
-A universal type lets the caller choose a type. An existential type lets the implementer choose it and hide it. A *package* $`\{{*}U,t_2\}\ \mathsf{as}\ \{\exists X,T_2\}` pairs a type $`U`, its *representation type*, with a term $`t_2` of type $`[X\mapsto U]T_2`. Its type, the *existential type* $`\{\exists X,T_2\}`, records only that $`t_2` has type $`T_2` for some choice of $`X`.
+Compare $`A\ \overline{2}\ \overline{1}` with $`A\ \overline{1}\ \overline{2}`. Lemma 31.1 gives both the meaning 3. A derivation for the first uses B-Fix three times, and its innermost call returns $`\overline{1}`. A derivation for the second uses B-Fix twice, and its innermost call returns $`\overline{2}`. The derivations differ, and both terms evaluate to $`\overline{3}`. The general fact uses both directions between evaluation and meaning.
 
-The annotation after $`\mathsf{as}` decides what is hidden. The pair $`\{0,\mathsf{succ}\ 0\}` has type $`\mathsf{Nat}\times\mathsf{Nat}`. This type is $`[X\mapsto\mathsf{Nat}](X\times\mathsf{Nat})`, and also $`[X\mapsto\mathsf{Nat}](\mathsf{Nat}\times X)` and $`[X\mapsto\mathsf{Nat}](X\times X)`. So T-Pack below types three packages with the same representation type and the same pair: $`\{{*}\mathsf{Nat},\{0,\mathsf{succ}\ 0\}\}` with the annotation $`\{\exists X,X\times\mathsf{Nat}\}`, with $`\{\exists X,\mathsf{Nat}\times X\}`, or with $`\{\exists X,X\times X\}`. A client of the first may use the second component as a number, but the first only as a value of the unknown type $`X`. A client of the third learns that the two components have the same type, and nothing else.
+*Corollary 31.2 (Equal meanings at type Nat).* Let $`t` and $`t'` be closed terms with $`\vdash t:\mathsf{Nat}`, $`\vdash t':\mathsf{Nat}` and $`\llbracket t\rrbracket=\llbracket t'\rrbracket`. Then for every natural number $`n`, $`t\Downarrow\overline{n}` if and only if $`t'\Downarrow\overline{n}`.
 
-*Unpacking* $`\mathsf{let}\ \{X,x\}=t_1\ \mathsf{in}\ t_2` evaluates $`t_1` to a package and binds both of its parts in $`t_2`: the type variable $`X` and the term variable $`x`. We call a term that unpacks a package a *client* of the package. Inside $`t_2` the type variable $`X` is the *abstract type*. The client may use it, but no rule identifies it with the representation type. The side condition $`X\notin\mathrm{FV}(T_2)` of T-Unpack is the *escape condition*: the type of the body may not mention the abstract type. The rules are:
+*Proof.* Fix $`n` and assume $`t\Downarrow\overline{n}`. We must show $`t'\Downarrow\overline{n}`. (1) Theorem 28.8 gives $`\llbracket t\rrbracket=\llbracket\overline{n}\rrbracket=n`. (2) The premise $`\llbracket t\rrbracket=\llbracket t'\rrbracket` gives $`\llbracket t'\rrbracket=n`. (3) Theorem 29.1 at type Nat, applied to the closed term $`t'`, gives $`t'\Downarrow\overline{n}`. The converse is (1)–(3) with $`t` and $`t'` exchanged. $`\square`
 
-$$`\frac{\Gamma\vdash t_2:[X\mapsto U]T_2}{\Gamma\vdash\{{*}U,t_2\}\ \mathsf{as}\ \{\exists X,T_2\}:\{\exists X,T_2\}}\;\textsf{T-Pack}\qquad\frac{\Gamma\vdash t_1:\{\exists X,T_{12}\}\quad\Gamma,X,x{:}T_{12}\vdash t_2:T_2\quad X\notin\mathrm{FV}(T_2)}{\Gamma\vdash\mathsf{let}\ \{X,x\}=t_1\ \mathsf{in}\ t_2:T_2}\;\textsf{T-Unpack}`
+Since $`t\Downarrow v` requires $`\vdash v:\mathsf{Nat}` (Definition 28.3) and every value of type Nat is a numeral (C.8, Row 1), the corollary also says that $`t` has an evaluation exactly when $`t'` has one. Now let $`u` and $`w` be any closed terms of type Nat. By Lemma 31.1, $`a(d)(e)=a(e)(d)` for all $`d,e\in\mathbb{N}_\bot`: both sides are $`m+n` when $`d=m` and $`e=n` are numbers, and $`\bot` otherwise. The application clause gives $`\llbracket A\ u\ w\rrbracket=a(\llbracket u\rrbracket)(\llbracket w\rrbracket)=a(\llbracket w\rrbracket)(\llbracket u\rrbracket)=\llbracket A\ w\ u\rrbracket`. By Corollary 31.2, for every $`n`, $`A\ u\ w\Downarrow\overline{n}` if and only if $`A\ w\ u\Downarrow\overline{n}`. We did not need to know whether $`u` and $`w` have evaluations. For $`u=\Omega` and $`w=\overline{0}`, Lemma 31.1 gives both terms the meaning $`\bot`, so by Session 30, §30.4 neither has an evaluation. Operationally, $`A\ \Omega\ \overline{0}` fails in its guard, which must evaluate $`\Omega`, and $`A\ \overline{0}\ \Omega` fails in its result, which is $`\Omega`. A proof of the equivalence from the evaluation rules alone would have to compare derivations of different shapes for every $`u` and $`w`.
 
-$$`\frac{t_{12}\to t_{12}'}{\{{*}T_{11},t_{12}\}\ \mathsf{as}\ T_1\to\{{*}T_{11},t_{12}'\}\ \mathsf{as}\ T_1}\;\textsf{E-Pack}\qquad\frac{t_1\to t_1'}{\mathsf{let}\ \{X,x\}=t_1\ \mathsf{in}\ t_2\to\mathsf{let}\ \{X,x\}=t_1'\ \mathsf{in}\ t_2}\;\textsf{E-Unpack}`
-
-$$`\frac{}{\mathsf{let}\ \{X,x\}=(\{{*}T_{11},v_{12}\}\ \mathsf{as}\ T_1)\ \mathsf{in}\ t_2\to[X\mapsto T_{11}][x\mapsto v_{12}]t_2}\;\textsf{E-UnpackPack}`
-
-The counter of C.7 has a start value, an increment and a read operation, written as nested pairs. Let
-
-$$`\mathit{inc}=\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x,\qquad\mathit{read}=\lambda x{:}\mathsf{Nat}.x,\qquad v_0=\{0,\{\mathit{inc},\mathit{read}\}\},`
-
-$$`T_{\mathrm c}=X\times((X\to X)\times(X\to\mathsf{Nat})),\qquad\mathit{Counter}=\{\exists X,T_{\mathrm c}\},\qquad\mathit{counter}=\{{*}\mathsf{Nat},v_0\}\ \mathsf{as}\ \mathit{Counter}.`
-
-For a term $`c` of type $`T_{\mathrm c}`, the start value is $`c.1`, the increment is $`c.2.1` and the read operation is $`c.2.2`. Projections associate to the left, so $`c.2.1` is $`(c.2).1`. The representation type of $`\mathit{counter}` is Nat, and the type $`\mathit{Counter}` hides it.
-
-*Proposition 31.2 (Unpacking the counter).* Let $`\mathit{client}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.2.2\ (c.2.1\ c.1)`.
-
-* (a) $`\vdash\mathit{counter}:\mathit{Counter}`.
-* (b) $`\vdash\mathit{client}:\mathsf{Nat}`.
-* (c) $`\mathit{client}\to v_0.2.2\ (v_0.2.1\ v_0.1)` by E-UnpackPack.
-
-*Proof.* We must derive two typings and one step. For (a):
-
-1. $`\vdash 0:\mathsf{Nat}` by T-Zero.
-2. $`\vdash\mathit{inc}:\mathsf{Nat}\to\mathsf{Nat}` by T-Var, T-Succ and T-Abs, and $`\vdash\mathit{read}:\mathsf{Nat}\to\mathsf{Nat}` by T-Var and T-Abs.
-3. $`\vdash\{\mathit{inc},\mathit{read}\}:(\mathsf{Nat}\to\mathsf{Nat})\times(\mathsf{Nat}\to\mathsf{Nat})` by T-Pair from 2.
-4. $`\vdash v_0:\mathsf{Nat}\times((\mathsf{Nat}\to\mathsf{Nat})\times(\mathsf{Nat}\to\mathsf{Nat}))` by T-Pair from 1 and 3. This type is $`[X\mapsto\mathsf{Nat}]T_{\mathrm c}`.
-5. $`\vdash\mathit{counter}:\mathit{Counter}` by T-Pack from 4, with $`U=\mathsf{Nat}` and $`T_2=T_{\mathrm c}`.
-
-For (b), write $`\Gamma_{\mathrm c}=X,\ c{:}T_{\mathrm c}`. This context is well formed, because $`T_{\mathrm c}` mentions only $`X`.
-
-6. $`\Gamma_{\mathrm c}\vdash c:X\times((X\to X)\times(X\to\mathsf{Nat}))` by T-Var.
-7. $`\Gamma_{\mathrm c}\vdash c.1:X` by T-Proj1 from 6.
-8. $`\Gamma_{\mathrm c}\vdash c.2:(X\to X)\times(X\to\mathsf{Nat})` by T-Proj2 from 6.
-9. $`\Gamma_{\mathrm c}\vdash c.2.1:X\to X` by T-Proj1 from 8, and $`\Gamma_{\mathrm c}\vdash c.2.2:X\to\mathsf{Nat}` by T-Proj2 from 8.
-10. $`\Gamma_{\mathrm c}\vdash c.2.1\ c.1:X` by T-App from 9 and 7.
-11. $`\Gamma_{\mathrm c}\vdash c.2.2\ (c.2.1\ c.1):\mathsf{Nat}` by T-App from 9 and 10.
-12. $`\vdash\mathit{client}:\mathsf{Nat}` by T-Unpack from 5 and 11, with $`T_{12}=T_{\mathrm c}` and $`T_2=\mathsf{Nat}`. The escape condition holds, since $`\mathrm{FV}(\mathsf{Nat})=\varnothing`.
-
-For (c):
-
-13. The term $`\mathit{client}` has the form of the left side of E-UnpackPack with $`T_{11}=\mathsf{Nat}`, $`v_{12}=v_0` and $`t_2=c.2.2\ (c.2.1\ c.1)`. The rule gives $`\mathit{client}\to[X\mapsto\mathsf{Nat}][c\mapsto v_0]t_2`. Term substitution gives $`[c\mapsto v_0]t_2=v_0.2.2\ (v_0.2.1\ v_0.1)`. This term contains no type variable, so $`[X\mapsto\mathsf{Nat}]` leaves it unchanged. $`\square`
-
-Line 10 is where the abstract type does its work. The increment takes an $`X` and returns an $`X`, and the start value is an $`X`, so the two fit without the client knowing that $`X` is Nat. After the step the abstract type is gone. The result $`v_0.2.2\ (v_0.2.1\ v_0.1)` is an ordinary term of type Nat, and seven more steps lead to $`\mathsf{succ}\ 0` (Exercise 31.1).
-
-Inside the body the client cannot use what the package hides. The term $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \mathsf{succ}\ (c.1)` has no type. T-Succ would need $`\Gamma_{\mathrm c}\vdash c.1:\mathsf{Nat}`, but T-Var and T-Proj1 give $`c.1` only the type $`X`, and the type variable $`X` is not the type Nat. Evaluation would have no trouble: the term reaches $`\mathsf{succ}\ 0` in two steps. Typing rejects it because it relies on the representation type.
-
-# The escape condition and the safety table
+# What adequacy does not give
 %%%
 tag := "ch31-s3"
 %%%
 
-Unpacking a package gives the client a name $`X` for the representation type, valid inside the body. The escape condition keeps this name from leaving the body in the type of the result.
+Adequacy concludes only at ground types. Consider $`\lambda x{:}\mathsf{Nat}.\ A\ x\ \overline{0}` and $`\lambda x{:}\mathsf{Nat}.\ x`. By the abstraction clause and Lemma 31.1, the first means $`d\mapsto a(d)(0)`, which maps each number $`m` to $`m+0=m` and $`\bot` to $`\bot`. So both terms mean the identity on $`\mathbb{N}_\bot`. Both are values, and a value evaluates only to itself. So the two terms have equal meanings and evaluate to different values. At a function type Theorem 29.1 has no conclusion. Equal meanings give equal results only under ground observation: for every closed $`u` of type Nat, the application clause gives $`\llbracket(\lambda x{:}\mathsf{Nat}.\ A\ x\ \overline{0})\ u\rrbracket=\llbracket(\lambda x{:}\mathsf{Nat}.\ x)\ u\rrbracket`, and Corollary 31.2 applies to the two applications.
 
-*Proposition 31.3 (The escape condition rejects a client).* Let $`\mathit{leak}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.1`. There is no type $`T` with $`\vdash\mathit{leak}:T`.
+A *closing context* for a term of type $`T` is a program with a hole that, when filled by a term of that type in the specified context, gives a closed, well-typed program. Two closed PCF terms of the same type are *contextually equivalent* if, in every such context of ground result type, the programs they give have the same observations: each numeral or Boolean is obtained from one exactly when it is obtained from the other.
 
-*Proof.* We must show that no derivation $`D` of $`\vdash\mathit{leak}:T` exists, for any type $`T`. Suppose $`D` is such a derivation.
+For example, take the context $`C[\square]=\square\ \overline{0}`, which applies the function in its hole to zero. Filling the hole with the identity gives $`(\lambda x{:}\mathsf{Nat}.x)\ \overline{0}\Downarrow\overline{0}`. Filling it with the successor function gives $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\ \overline{0}\Downarrow\overline{1}`. This one context distinguishes the two functions, so they are not contextually equivalent.
 
-1. The only typing rule whose conclusion is an unpacking is T-Unpack. So $`D` ends with T-Unpack, and its premises give a type $`T_{12}` with $`\vdash\mathit{counter}:\{\exists X,T_{12}\}` and $`X,\ c{:}T_{12}\vdash c.1:T`, and the escape condition $`X\notin\mathrm{FV}(T)`.
-2. The only typing rule whose conclusion is a package is T-Pack, and it gives the package the type written after $`\mathsf{as}`. So $`\{\exists X,T_{12}\}=\mathit{Counter}`, and $`T_{12}=T_{\mathrm c}`. The second premise of step 1 is therefore $`\Gamma_{\mathrm c}\vdash c.1:T`.
-3. The only typing rule whose conclusion is a first projection is T-Proj1. So $`\Gamma_{\mathrm c}\vdash c:T\times S` for some type $`S`.
-4. The only typing rule whose conclusion is a variable is T-Var. So $`c{:}T\times S\in\Gamma_{\mathrm c}`. The only binding of $`c` in $`\Gamma_{\mathrm c}` is $`c{:}X\times((X\to X)\times(X\to\mathsf{Nat}))`. Comparing first components gives $`T=X`.
-5. Then $`\mathrm{FV}(T)=\{X\}`, and the escape condition of step 1 fails. So $`D` does not exist. $`\square`
-
-Renaming the bound type variable does not help. For $`\mathsf{let}\ \{Y,c\}=\mathit{counter}\ \mathsf{in}\ c.1`, step 4 gives $`T=Y`, and $`Y\notin\mathrm{FV}(Y)` fails again. Evaluation alone notices nothing: $`\mathit{leak}\to v_0.1\to 0` by E-UnpackPack and E-PairBeta1.
-
-Without the escape condition, typing would accept terms that get stuck. Let $`\mathit{not}=\lambda b{:}\mathsf{Bool}.\mathsf{if}\ b\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`, and take two packages of the same existential type:
-
-$$`p_{\mathsf N}=\{{*}\mathsf{Nat},\{0,\mathit{inc}\}\}\ \mathsf{as}\ \{\exists X,X\times(X\to X)\},\qquad p_{\mathsf B}=\{{*}\mathsf{Bool},\{\mathsf{true},\mathit{not}\}\}\ \mathsf{as}\ \{\exists X,X\times(X\to X)\}.`
-
-Drop the escape condition from T-Unpack. Then $`\mathsf{let}\ \{X,d\}=p_{\mathsf B}\ \mathsf{in}\ d.2` gets the type $`X\to X`, and $`\mathsf{let}\ \{X,c\}=p_{\mathsf N}\ \mathsf{in}\ c.1` gets the type $`X`. T-App accepts the first applied to the second, at type $`X`. Four steps, by E-UnpackPack and a pair rule for each operand, lead to $`\mathit{not}\ 0`. E-AppAbs then gives $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`, which is stuck (C.2). The two occurrences of $`X` are two abstract types that share a name. Inside its own body each stands for its own representation type, and outside the bodies nothing tells them apart. The type $`X` of the application is not even well formed in the empty context.
-
-*The safety table.* The steps of Propositions 31.1 and 31.2 kept the type. In line 10 of Proposition 31.1, the derivation of the result came from the derivation of the body by putting Nat in place of $`X`. The next lemma does this in general. It carries the store typing $`\Sigma` of [C.6](lambda-card/index.html#lambda-c6), since the typed language of this session includes references.
-
-*Lemma 31.4 (Type substitution).* For all contexts $`\Gamma`, sequences of bindings $`\Delta`, store typings $`\Sigma`, terms $`t`, types $`S,T` and type variables $`X`: if $`\Gamma,X,\Delta\mid\Sigma\vdash t:T` and $`S` is well formed in $`\Gamma`, then $`\Gamma,[X\mapsto S]\Delta\mid\Sigma\vdash[X\mapsto S]t:[X\mapsto S]T`. Here $`[X\mapsto S]\Delta` substitutes in the types of $`\Delta`.
-
-In line 10 of Proposition 31.1, $`\Gamma` and $`\Delta` are empty, $`\Sigma=\varnothing`, $`S=\mathsf{Nat}`, and the premise is line 6. In an unpacking, $`\Delta` is the binding $`x{:}T_{12}` of the package’s term variable.
-
-Why does preservation for this language use the empty context? In the context $`X`, the identity $`\lambda x{:}X.x` has type $`X\to X` (§31.1). Starting with an empty store, $`\mathsf{ref}\ (\lambda x{:}X.x)` has type $`\mathsf{Ref}\ (X\to X)` and steps to a fresh location $`l`. By T-Loc, giving $`l` that same reference type requires $`\Sigma'(l)=X\to X`. But $`X` is free in this cell type, and [C.7](lambda-card/index.html#lambda-c7) requires every cell type to be closed. In the empty context every well-formed type is closed, so allocation can extend the store typing with the type of the stored value.
-
-*Theorem 31.5 (Row 6 · Universal and existential types).* The entries are read as in [C.8](lambda-card/index.html#lambda-c8), with $`\Gamma=\varnothing` for preservation. This session states them without proof.
-
-* *Canonical forms.* If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\forall X.T_{12}`, then $`v=\lambda X.t_{12}` for some $`t_{12}`. If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\{\exists X,T_{12}\}`, then $`v=\{{*}T_{11},v_{12}\}\ \mathsf{as}\ \{\exists X,T_{12}\}` for a type $`T_{11}` and a value $`v_{12}`.
-* *Progress.* T-TAbs: the term is a value. T-TApp: steps by E-TApp or E-TappTabs. T-Pack: the term is a value or steps by E-Pack. T-Unpack: steps by E-Unpack or E-UnpackPack.
-* *Preservation.* E-TappTabs: $`\Sigma'=\Sigma`, using Lemma 31.4. E-UnpackPack: $`\Sigma'=\Sigma`, using the substitution lemma (C.8, Row 2), Lemma 31.4 and the escape condition, which gives $`[X\mapsto T_{11}]T_2=T_2`. E-TApp, E-Pack, E-Unpack: premise.
-
-As in C.8, “premise” means that the case applies the induction hypothesis to the evaluation premise, takes the store typing $`\Sigma'` that it gives, and rebuilds the typing with the same rule. In the case E-UnpackPack, Lemma 31.4 types the result at $`[X\mapsto T_{11}]T_2`. Only the escape condition makes this the type $`T_2` of the unpacking. For $`\mathit{leak}` without the condition, $`T_2` would be $`X`, while the result $`v_0.1` has type Nat. Preservation would fail at the first step.
-
-Row 6 adds two forms of value, type abstractions and packages. As C.8 requires, each earlier canonical-forms statement gains two exclusion cases. For example, no type abstraction has type Nat, because T-TAbs gives it a universal type, and no package has a function type, because T-Pack gives it an existential type.
+By compositionality (Definition 28.5), substituting closed terms with equal denotations into the same context gives equal denotations for the resulting programs. At ground types evaluation soundness and computational adequacy turn this equality into agreement on every observation. Thus denotational equality implies contextual equivalence. *Full abstraction* requires the converse as well: whenever two denotations differ, some program context must distinguish the terms. Adequacy alone supplies no such context. The semantics of PCF in Session 28 fails this converse. The domain $`\llbracket\mathsf{Bool}\to\mathsf{Bool}\to\mathsf{Bool}\rrbracket` contains a _parallel or_: a function that returns $`\mathrm{tt}` when either argument is $`\mathrm{tt}`, even if the other is $`\bot`. No PCF term has this meaning. Plotkin gave two closed terms whose meanings agree at every function that some PCF term means and differ at parallel or, and he proved that no closed program of ground type tells them apart. The proof lies outside this book (Further Reading).
 
 # Exercises
 %%%
@@ -160,25 +80,19 @@ tag := "ch31-s4"
 number := false
 %%%
 
-*31.1.* (a) Evaluate $`\mathit{twice}\ [\mathsf{Nat}]\ \mathit{inc}\ 0` to a value. (b) Continue the evaluation of $`\mathit{client}` from $`v_0.2.2\ (v_0.2.1\ v_0.1)` to a value. For each step, name the computation rule and the congruence rules that lift it.
+*31.1.* Let $`L=\lambda x{:}\mathsf{Nat}.\ A\ x\ x`. Compute $`\llbracket L\ \overline{3}\rrbracket` with Lemma 31.1 and state what Theorem 29.1 gives. List the three premises you checked.
 
-*31.2.* Let $`U=\forall X.X\to X`. Derive $`\vdash\mathit{id}\ [U]\ \mathit{id}:U` and evaluate the term. Which type replaces $`X` in the step by E-TappTabs?
+*31.2.* Compute $`\llbracket A\ \overline{0}\ (\mathsf{pred}\ \overline{0})\rrbracket`. Which theorem shows that the term has no evaluation, soundness or adequacy? In an attempted derivation, find the judgment that no rule concludes.
 
-*31.3.* Let $`\mathit{both}=\lambda k{:}(\forall X.X\to X).\{k\ [\mathsf{Nat}]\ 0,\ k\ [\mathsf{Bool}]\ \mathsf{true}\}`. Derive its type and evaluate $`\mathit{both}\ \mathit{id}`. Why does the unannotated term $`\lambda k.\{k\ 0,\ k\ \mathsf{true}\}` have no type by the rules of [C.5](lambda-card/index.html#lambda-c5)?
-
-*31.4.* For each body $`t_2` below, give its type under $`\Gamma_{\mathrm c}` and decide whether $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ t_2` has a type. (a) $`c.2.1\ c.1`. (b) $`c.2.2\ c.1`. (c) $`\lambda u{:}\mathsf{Unit}.c.2.2\ (c.2.1\ c.1)`. (d) $`\lambda u{:}\mathsf{Unit}.c.2.1\ c.1`.
-
-*31.5.* Show that $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \mathsf{let}\ \{Y,d\}=\mathit{counter}\ \mathsf{in}\ d.2.2\ (c.2.1\ d.1)` has no type, although both packages are the same. Does its evaluation get stuck?
-
-*Further problem.* Let $`\mathit{next}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \{{*}X,\{c.2.1\ c.1,\ c.2\}\}\ \mathsf{as}\ \mathit{Counter}`. Show $`\vdash\mathit{next}:\mathit{Counter}`, and check the escape condition. Evaluate $`\mathit{next}` to a value, and name the type written in the term that changes in the step by E-UnpackPack. What does $`\mathsf{let}\ \{X,c\}=\mathit{next}\ \mathsf{in}\ c.2.2\ c.1` evaluate to?
+*Further problem.* Without Theorem 29.1, prove that $`u\Downarrow\overline{n}` implies $`A\ u\ \overline{0}\Downarrow\overline{n}` for every closed term $`u` and natural number $`n`. Use induction on $`n` as in Session 28, Exercise 28.2. Then prove the same fact with Lemma 31.1 and Corollary 31.2, and compare what each proof gives.
 
 ::::proofExercise
-Three computations. (1) Derive the type of $`\mathit{twice}` in seven numbered lines, instantiate it at Nat by T-TApp, and take the step by E-TappTabs (§31.1). (2) Type the counter by T-Pack, type the body of $`\mathit{client}` under the context $`X,\ c{:}X\times((X\to X)\times(X\to\mathsf{Nat}))`, close with T-Unpack, and take the step by E-UnpackPack (§31.2). (3) Show by inversion that the body $`c.1` has type $`X`, so the escape condition of T-Unpack fails (§31.3).
+Compute $`\llbracket A\ \overline{2}\ \overline{1}\rrbracket=3` and conclude $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}` (§31.1, six steps). Then prove Corollary 31.2 and apply it to $`A\ u\ w` and $`A\ w\ u` (§31.2).
 
 :::disclosure
 Proof outline
 
-For each form of term exactly one typing rule has a conclusion of that form. A derivation is therefore built from the outermost form of the term inward, and inversion reads it back. Each step is one computation rule that substitutes a type for a type variable: E-TappTabs for a type application, E-UnpackPack for an unpacking. For Proposition 31.3, inversion forces the last rule to be T-Unpack and the type of the body to be $`X`. Theorem 31.5 (Row 6: canonical forms, progress, preservation) is stated without proof. Lemma 31.4 (type substitution) is proved in Further Reading.
+Meanings are computed with the clauses of Definition 28.5 and the fixed-point equation. No evaluation derivation is built. Lemma 31.1 is an induction on the first argument of $`A`. Corollary 31.2 goes from evaluation to meaning by Theorem 28.8 and back by Theorem 29.1.
 :::
 ::::
 
@@ -188,13 +102,13 @@ tag := "ch31-s5"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Instantiate the type parameter of the twice function at Nat. Identify who chooses the type in that application and who chooses the representation when packaging the counter.
+*Definitions · 10 minutes.* State soundness and adequacy side by side with all their premises. Write the three cases of $`\Phi` and the fixed-point equation for $`a`.
 
-*Joint proof · 30 minutes.* Open the counter of §31.2. Write the types of the start value, increment and read operations under the abstract type variable. First type a client that increments once and returns the observation. Then replace the entire client body with the start value. Circle the result type in each derivation and apply the escape condition of T-Unpack. Explain why one result can cross the package boundary.
+*Joint proof · 30 minutes.* One person carries out the six steps of the addition example in §31.1. A second proves Lemma 31.1 and writes $`R(m)` on the board. A third proves Corollary 31.2 and applies it to $`A\ u\ w` and $`A\ w\ u`, including $`u=\Omega` and $`w=\overline{0}`.
 
-*Proof review · 20 minutes.* Reconstruct the first reduction step of the successful client. Identify where the implementation uses Nat and where the client must reason with an arbitrary representation. Use the derivation of Proposition 31.1 and the stuck term in §31.3 for further practice after the meeting.
+*Proof review · 20 minutes.* Compare $`\lambda x{:}\mathsf{Nat}.\ A\ x\ \overline{0}` with $`\lambda x{:}\mathsf{Nat}.\ x` and say which conclusion adequacy does not give. Do Exercise 31.2. Read the paragraph on full abstraction.
 
-*Facilitator’s hint.* Keep two columns on the board: the type that the implementer chose (Nat) and the type that the client may assume ($`X`). A type application lets the caller choose. A package lets the implementer choose.
+*Facilitator’s hint.* Every conclusion about evaluation passes through one of two theorems. Soundness goes from an evaluation to a meaning, and adequacy from a meaning to an evaluation. Name the theorem at each step.
 
 # Solutions and Further Reading
 %%%
@@ -202,43 +116,13 @@ tag := "ch31-s6"
 number := false
 %%%
 
-*31.1.* (a) There are five steps. Every term on the path has type Nat.
+*31.1.* The application and abstraction clauses give $`\llbracket L\ \overline{3}\rrbracket=\llbracket A\ x\ x\rrbracket(\rho_\varnothing[x\mapsto 3])=a(3)(3)=6`. The term $`L\ \overline{3}` is closed. T-App twice and T-Abs give $`\vdash L:\mathsf{Nat}\to\mathsf{Nat}`, and T-App gives $`\vdash L\ \overline{3}:\mathsf{Nat}`. The meaning 6 is a number. Theorem 29.1 gives $`L\ \overline{3}\Downarrow\overline{6}`.
 
-1. $`\mathit{twice}\ [\mathsf{Nat}]\to\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)` by E-TappTabs, lifted by E-App1 twice.
-2. $`(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x))\ \mathit{inc}\to\lambda x{:}\mathsf{Nat}.\mathit{inc}\ (\mathit{inc}\ x)` by E-AppAbs, lifted by E-App1.
-3. $`(\lambda x{:}\mathsf{Nat}.\mathit{inc}\ (\mathit{inc}\ x))\ 0\to\mathit{inc}\ (\mathit{inc}\ 0)` by E-AppAbs.
-4. $`\mathit{inc}\ 0\to\mathsf{succ}\ 0` by E-AppAbs, lifted by E-App2. The term is $`\mathit{inc}\ (\mathsf{succ}\ 0)`.
-5. $`\mathit{inc}\ (\mathsf{succ}\ 0)\to\mathsf{succ}\ (\mathsf{succ}\ 0)` by E-AppAbs.
+*31.2.* The pred clause gives $`\llbracket\mathsf{pred}\ \overline{0}\rrbracket=\bot`, so $`\llbracket A\ \overline{0}\ (\mathsf{pred}\ \overline{0})\rrbracket=a(0)(\bot)=\bot` by Lemma 31.1. Soundness shows that the term has no evaluation: an evaluation would end in a numeral $`\overline{n}`, and Theorem 28.8 would give the meaning $`n\neq\bot`. Adequacy is not used. In an attempted derivation the guard gives $`\mathsf{iszero}\ \overline{0}\Downarrow\mathsf{true}`, and B-IfTrue needs an evaluation of the branch $`y` with $`\mathsf{pred}\ \overline{0}` substituted. No rule concludes $`\mathsf{pred}\ \overline{0}\Downarrow v`: B-PredSucc needs $`\overline{0}\Downarrow\mathsf{succ}\ nv_1`, and $`\overline{0}` evaluates only to itself.
 
-(b) Write $`w=\{\mathit{inc},\mathit{read}\}`, so that $`v_0=\{0,w\}`. There are seven steps, and every term has type Nat.
+*Further problem.* Induct on $`n` with $`Q(n)\coloneqq\forall u,\ (u\Downarrow\overline{n})\Rightarrow A\ u\ \overline{0}\Downarrow\overline{n}`. Unfold $`A` with B-Fix and B-App as in lines 1–4 of Session 28, §28.2, and apply B-App twice. It remains to derive $`\mathsf{if}\ \mathsf{iszero}\ u\ \mathsf{then}\ \overline{0}\ \mathsf{else}\ \mathsf{succ}\ (A\ (\mathsf{pred}\ u)\ \overline{0})\Downarrow\overline{n}`. For $`n=0`, B-IszeroZero and B-IfTrue with $`\overline{0}\Downarrow\overline{0}` give it. For $`n+1`, B-IszeroSucc gives the guard $`\mathsf{false}` and B-PredSucc gives $`\mathsf{pred}\ u\Downarrow\overline{n}`. $`Q(n)` gives $`A\ (\mathsf{pred}\ u)\ \overline{0}\Downarrow\overline{n}`, and B-Succ and B-IfFalse give the result $`\overline{n+1}`. With Lemma 31.1, $`\llbracket A\ u\ \overline{0}\rrbracket=a(\llbracket u\rrbracket)(0)=\llbracket u\rrbracket`, and Corollary 31.2 gives both directions at once, with no strengthened induction. The operational proof gives one direction and builds the derivation.
 
-1. $`v_0.2\to w` by E-PairBeta2, lifted by E-Proj2 and E-App1. The term is $`w.2\ (v_0.2.1\ v_0.1)`.
-2. $`w.2\to\mathit{read}` by E-PairBeta2, lifted by E-App1. The term is $`\mathit{read}\ (v_0.2.1\ v_0.1)`.
-3. $`v_0.2\to w` by E-PairBeta2, lifted by E-Proj1, E-App1 and E-App2. The term is $`\mathit{read}\ (w.1\ v_0.1)`.
-4. $`w.1\to\mathit{inc}` by E-PairBeta1, lifted by E-App1 and E-App2. The term is $`\mathit{read}\ (\mathit{inc}\ v_0.1)`.
-5. $`v_0.1\to 0` by E-PairBeta1, lifted by E-App2 twice. The term is $`\mathit{read}\ (\mathit{inc}\ 0)`.
-6. $`\mathit{inc}\ 0\to\mathsf{succ}\ 0` by E-AppAbs, lifted by E-App2. The term is $`\mathit{read}\ (\mathsf{succ}\ 0)`.
-7. $`\mathit{read}\ (\mathsf{succ}\ 0)\to\mathsf{succ}\ 0` by E-AppAbs.
-
-*31.2.* §31.1 gives $`\vdash\mathit{id}:U`. Since $`[X\mapsto U](X\to X)=U\to U`, T-TApp gives $`\vdash\mathit{id}\ [U]:U\to U`, and T-App with $`\vdash\mathit{id}:U` gives $`\vdash\mathit{id}\ [U]\ \mathit{id}:U`. The term steps to $`(\lambda x{:}U.x)\ \mathit{id}` by E-TappTabs, lifted by E-App1. The universal type $`U` replaces $`X`. E-AppAbs then gives $`\mathit{id}`, a value of type $`U`. A type argument may itself be a universal type.
-
-*31.3.* Under $`k{:}\forall X.X\to X`, T-Var and T-TApp give $`k\ [\mathsf{Nat}]:\mathsf{Nat}\to\mathsf{Nat}` and $`k\ [\mathsf{Bool}]:\mathsf{Bool}\to\mathsf{Bool}`. T-App types the two components at Nat and Bool, T-Pair gives $`\mathsf{Nat}\times\mathsf{Bool}`, and T-Abs gives $`\vdash\mathit{both}:(\forall X.X\to X)\to\mathsf{Nat}\times\mathsf{Bool}`. E-AppAbs gives $`\mathit{both}\ \mathit{id}\to\{\mathit{id}\ [\mathsf{Nat}]\ 0,\ \mathit{id}\ [\mathsf{Bool}]\ \mathsf{true}\}`. The first component takes the two steps of §31.1 under E-Pair1, the second takes two steps under E-Pair2, and the value is $`\{0,\mathsf{true}\}`. In C.5 a parameter $`k` receives one type $`T_1`, a scheme with no quantified variables. T-App on $`k\ 0` and on $`k\ \mathsf{true}` needs $`T_1=\mathsf{Nat}\to S_1` and $`T_1=\mathsf{Bool}\to S_2` for some $`S_1,S_2`, which forces $`\mathsf{Nat}=\mathsf{Bool}`. Only a let-bound variable receives a scheme with quantified variables.
-
-*31.4.* (a) $`X`. Rejected by the escape condition. (b) Nat. Accepted, and the term evaluates to $`0`. (c) $`\mathsf{Unit}\to\mathsf{Nat}`. Accepted, since $`X\notin\mathrm{FV}(\mathsf{Unit}\to\mathsf{Nat})`. E-UnpackPack gives the value $`\lambda u{:}\mathsf{Unit}.v_0.2.2\ (v_0.2.1\ v_0.1)`, which carries the operations of the package in its body. Applied to $`\mathsf{unit}`, it evaluates to $`\mathsf{succ}\ 0`. (d) $`\mathsf{Unit}\to X`. Rejected: the abstract type occurs inside a larger type, and the escape condition excludes every free occurrence.
-
-*31.5.* The inner unpacking types $`d` as $`Y\times((Y\to Y)\times(Y\to\mathsf{Nat}))`, the body of $`\mathit{Counter}` with its bound variable renamed to $`Y`. So $`d.1:Y`, while $`c.2.1:X\to X`. T-App needs the type of the argument to equal the domain, and $`Y` is not $`X`. No rule identifies the two abstract types, although both come from the same package. The evaluation does not get stuck. Two steps by E-UnpackPack give $`v_0.2.2\ (v_0.2.1\ v_0.1)`, and Exercise 31.1(b) continues to $`\mathsf{succ}\ 0`. Typing rejects some terms that run safely.
-
-*Further problem.* Lines 10 and 8 of Proposition 31.2 and T-Pair give $`\Gamma_{\mathrm c}\vdash\{c.2.1\ c.1,\ c.2\}:T_{\mathrm c}`. Rename the bound variable of $`\mathit{Counter}` to $`Y`, so $`\mathit{Counter}=\{\exists Y,[X\mapsto Y]T_{\mathrm c}\}` and $`[Y\mapsto X]([X\mapsto Y]T_{\mathrm c})=T_{\mathrm c}`. T-Pack with the representation type $`X`, which is well formed in $`\Gamma_{\mathrm c}`, gives the package the type $`\mathit{Counter}`. T-Unpack then gives $`\vdash\mathit{next}:\mathit{Counter}`. The escape condition holds, because $`\mathit{Counter}` has no free type variable. E-UnpackPack gives $`\{{*}\mathsf{Nat},\{v_0.2.1\ v_0.1,\ v_0.2\}\}\ \mathsf{as}\ \mathit{Counter}`: the substitution $`[X\mapsto\mathsf{Nat}]` changes the representation type $`X` to Nat. E-Pack then lifts five steps, four in the first component and one in the second, and the value is $`\{{*}\mathsf{Nat},\{\mathsf{succ}\ 0,w\}\}\ \mathsf{as}\ \mathit{Counter}`. The term $`\mathsf{let}\ \{X,c\}=\mathit{next}\ \mathsf{in}\ c.2.2\ c.1` evaluates to $`\mathsf{succ}\ 0`: the new package starts where the old counter stood after one increment. The escape condition does not forbid returning a counter. It forbids a result type that mentions $`X`, and a new package gives the counter the closed type $`\mathit{Counter}`.
-
-*Further reading · Proof of Lemma 31.4.* Fix $`\Gamma`, $`X` and $`S` with $`S` well formed in $`\Gamma`. The proof is by induction on a derivation $`D` of $`\Gamma_D\mid\Sigma\vdash t:T`, with
-
-$$`P(D)\coloneqq\forall\Delta,\ \bigl(\Gamma_D=\Gamma,X,\Delta\bigr)\Rightarrow\bigl(\Gamma,[X\mapsto S]\Delta\mid\Sigma\vdash[X\mapsto S]t:[X\mapsto S]T\bigr),`
-
-where $`\Gamma_D`, $`\Sigma`, $`t` and $`T` are read from the conclusion of $`D`. The sequence $`\Delta` is quantified inside $`P(D)`, because the premises of T-Abs, T-TAbs, T-Unpack, T-Case and T-Let extend the context. In the case T-Var with $`x{:}T\in\Gamma`, the type $`T` is well formed in a part of $`\Gamma`, which does not bind $`X`, so $`[X\mapsto S]T=T`. With $`x{:}T\in\Delta`, the binding $`x{:}[X\mapsto S]T` lies in $`[X\mapsto S]\Delta`. In T-Loc the type comes from $`\Sigma`, whose types are closed. In T-TAbs and T-Unpack the bound type variable $`Y` is renamed so that $`Y\neq X` and $`Y\notin\mathrm{FV}(S)`. The hypothesis then applies with $`\Delta,Y` (and $`\Delta,Y,x{:}T_{12}` for T-Unpack), and the condition $`Y\notin\mathrm{FV}(T_2)` survives the substitution. T-TApp and T-Pack use the equation $`[X\mapsto S]([Y\mapsto T_2]T_{12})=[Y\mapsto[X\mapsto S]T_2]([X\mapsto S]T_{12})` for $`Y\neq X` and $`Y\notin\mathrm{FV}(S)`, proved by structural induction on $`T_{12}`. Every other case applies the hypothesis to each premise and reuses the rule.
-
-*Further reading · Church encodings.* System F can define Booleans and numbers from functions and type abstraction alone (TAPL §23.4). The values $`\lambda X.\lambda x{:}X.\lambda y{:}X.x` and $`\lambda X.\lambda x{:}X.\lambda y{:}X.y` of type $`\forall X.X\to X\to X` select the first or the second of two arguments and play the roles of true and false. The type $`\mathit{CNat}=\forall X.(X\to X)\to X\to X` encodes numbers: the number $`n` is $`\lambda X.\lambda f{:}X\to X.\lambda x{:}X.f\ (\cdots(f\ x))` with $`n` applications of $`f`. So $`\mathit{twice}` encodes 2, and Exercise 31.1(a) converts it to the numeric value $`\mathsf{succ}\ (\mathsf{succ}\ 0)`. The successor is $`\lambda n{:}\mathit{CNat}.\lambda X.\lambda f{:}X\to X.\lambda x{:}X.f\ (n\ [X]\ f\ x)`.
-
-*Further reading · Two implementations.* Two packages of type $`\mathit{Counter}` may use different representation types. [Session 33](chapter-33/index.html) asks when no client can tell two such packages apart. TAPL §24.2 develops abstract data types with existential types, using records.
+*Further reading.* G. D. Plotkin, “LCF considered as a programming language”, _Theoretical Computer Science_ 5 (1977), defines PCF, proves adequacy, and shows with parallel or that the semantics is not fully abstract. The same paper shows that adding a parallel conditional to the language makes the semantics fully abstract. The Cambridge notes treat the question in their chapter on full abstraction. Pierce, _Types and Programming Languages_, §12.1, proves that every well-typed term of the simply typed lambda calculus evaluates to a value. Its proof defines, by recursion on types, a set of terms for each type, and the arrow clause quantifies over the arguments in the set at the argument type, as Definition 29.2 does for related pairs. PCF has no such theorem, because $`\Omega` has no evaluation.
 
 # Sources and Formalization
 %%%
@@ -246,10 +130,8 @@ tag := "ch31-notes"
 number := false
 %%%
 
-Benjamin C. Pierce, _Types and Programming Languages_ (TAPL). The rules of C.7 for universal types are those of System F (§23.3), and §23.5 states progress and preservation for System F. The rules for existential types are those of §24.1, and §24.2 uses them to build a counter as an abstract data type. TAPL’s counter uses records. This book’s counter is written with pairs. TAPL’s examples in §23.4 include $`\mathit{twice}` under the name double. TAPL obtains the escape condition from the scope of $`X`, and C.7 writes it as a premise of T-Unpack. Theorem 31.5 states Row 6 of the safety table without proof. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+Theorem 29.1 is Theorem 31 of the Cambridge _Denotational Semantics_ lecture notes for 2025–26 (version of 5 December 2024). The addition term $`A` is this book’s. [Cambridge notes](https://www.cl.cam.ac.uk/teaching/2526/DenotSem/DenSem-Notes.pdf)
 
-* *Proposition 31.1.* Formulated in this book. Paper proof only ([§31.1](chapter-31/index.html#ch31-s1)).
-* *Proposition 31.2.* Formulated in this book. Paper proof only ([§31.2](chapter-31/index.html#ch31-s2)).
-* *Proposition 31.3.* Formulated in this book. Paper proof only ([§31.3](chapter-31/index.html#ch31-s3)).
-* *Lemma 31.4.* Formulated in this book. Paper proof only ([Solutions and Further Reading](chapter-31/index.html#ch31-s6)).
-* *Theorem 31.5.* Corresponds to TAPL §§23.5, 24.1. Paper proof only (TAPL §§23.5, 24.1; no proof in this book).
+* *Theorem 29.1.* Restated from Session 29; see [its notes](chapter-29/index.html#ch29-notes).
+* *Lemma 31.1.* Formulated in this book. Paper proof only ([§31.1](chapter-31/index.html#ch31-s1)).
+* *Corollary 31.2.* Formulated in this book. Paper proof only ([§31.2](chapter-31/index.html#ch31-s2)).

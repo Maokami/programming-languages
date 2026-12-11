@@ -399,7 +399,7 @@ VCG moves all the creativity into the invariant. The heuristics in Table 11.4 ar
   * parity in Example 11.13 below
   * strengthening breaks entry (VC0)
 *
-  * Abstract interpretation ([Chapters 17–19](chapter-17/index.html))
+  * Abstract interpretation ([Appendix A.4–A.6](appendix-a4/index.html))
   * compute intervals or parities automatically
   * $`0\le i`
   * abstract domain cannot express $`2a=i(i+1)`

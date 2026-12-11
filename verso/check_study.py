@@ -1,9 +1,18 @@
 """Check that published study links match the rendered session."""
 import json
+import re
 from urllib.parse import urlsplit
 from pathlib import Path
 from html.parser import HTMLParser
 
+from editions import (
+    ALL_UNITS,
+    is_appendix,
+    unit_module,
+    unit_session,
+    unit_slug,
+    unit_tag,
+)
 from translation import state
 from study import ReaderLocations
 
@@ -14,12 +23,15 @@ class Chapter(HTMLParser):
     def __init__(self):
         super().__init__()
         self.passages = []
+        self.ids = []
         self.panels = []
         self.links = []
         self.scripts = []
 
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
+        if "id" in a and a["id"]:
+            self.ids.append(a["id"])
         if "data-passage" in a:
             self.passages.append(a["id"])
         if tag == "aside" and "data-session" in a:
@@ -31,56 +43,62 @@ class Chapter(HTMLParser):
 
 
 served_revision = json.loads((ROOT / 'release.json').read_text())['source_commit']
-for i in range(1, 39):
+for u in ALL_UNITS:
     chapter = Chapter()
-    page = (ROOT / f"chapter-{i:02}/index.html").read_text()
+    slug = unit_slug(u)
+    tag = unit_tag(u)
+    session = unit_session(u)
+    module = unit_module(u)
+    page = (ROOT / f"{slug}/index.html").read_text()
     chapter.feed(page)
-    assert page.index('<div class="split-toc">') < page.index('<div class="split-toc book">'), i
-    assert len(chapter.passages) == len(set(chapter.passages)) >= 10, i
-    assert all(anchor.startswith(f"ch{i:02}") for anchor in chapter.passages), i
+    assert page.index('<div class="split-toc">') < page.index('<div class="split-toc book">'), u
+    assert len(chapter.ids) == len(set(chapter.ids)), (u, 'duplicate HTML IDs')
+    assert len(chapter.passages) == len(set(chapter.passages)) >= 10, u
+    assert all(anchor.startswith(tag) for anchor in chapter.passages), u
     assert page.count('class="passage-picker"') == 1
     assert page.count('id="chapter-discussion"') == 1 and '<details class="comments">' not in page
-    assert page.index('class="chapter-questions"') < page.index('id="chapter-discussion"'), i
+    assert page.index('class="chapter-questions"') < page.index('id="chapter-discussion"'), u
     assert page.count('class="giscus"') == page.count('class="question-feed"') == 1
     assert "docs/reader-guide.ko.md" in page
-    if i == 1:
+    if u == 1:
         assert 'ch01-s1-p-definition-1-2' in chapter.passages
-    assert len(chapter.panels) == 1 and chapter.panels[0]["data-session"] == f"{i:02}"
+    assert len(chapter.panels) == 1 and chapter.panels[0]["data-session"] == session
+    assert chapter.panels[0]["data-slug"] == slug
     assert any("programming-languages/issues/new?" in link for link in chapter.links) == (
         'data-intake-endpoint' not in chapter.panels[0])
     revision = chapter.panels[0]["data-revision"]
     composer = f"static/composer.js?rev={revision}"
     assert chapter.scripts.count(composer) == chapter.scripts.count(f"static/study.js?rev={revision}") == 1
     assert chapter.scripts.index("static/study-math.js") < chapter.scripts.index(composer)
-    assert ("static/workbook.js" in chapter.scripts) == (i <= 3)
+    is_lab_chapter = (not is_appendix(u)) and u <= 3
+    assert ("static/workbook.js" in chapter.scripts) == is_lab_chapter
     for section_name in ("Exercises", "Reading for the Seminar", "Solutions and Further Reading", "Sources and Formalization"):
-        assert section_name in page, (i, section_name)
+        assert section_name in page, (u, section_name)
     assert page.count('id="study-together"') == 1
     assert page.index('id="study-together"') > page.rindex('<nav class="prev-next-buttons">')
     for action in ("question", "correction"):
         assert page.count(f'data-compose="{action}"') == 1
-    revision = chapter.panels[0]["data-revision"]
-    assert any(link.endswith(f"/blob/{revision}/verso/PLBook/Ch{i:02}.lean") for link in chapter.links)
+    assert any(link.endswith(f"/blob/{revision}/verso/PLBook/{module}.lean") for link in chapter.links)
     assert page.count('class="correction-feed"') == 1
     assert 'Chapter review decisions' in page and '<details class="feedback-progress">' in page
     assert 'docs/feedback-maintenance.ko.md' in page
-    assert page.count('id="board-exercise"') == 1, i
-    assert '<strong>In this session.</strong>' not in page and 'Board case.</' not in page, i
+    assert page.count('id="board-exercise"') == 1, u
+    assert '<strong>In this session.</strong>' not in page and 'Board case.</' not in page, u
     exercise = page.index('id="board-exercise"')
-    assert 'Exercises<span' in page[page.rindex('<h2 ', 0, exercise):exercise], i
-    assert exercise < page.index('class="reading-detail"', exercise) < page.index('</section>', exercise), i
-    assert (f'Exercises/Session{i:02}.lean' in page) == (i <= 3)
-    assert ('class="lean-lab"' in page) == (i <= 3)
+    assert 'Exercises<span' in page[page.rindex('<h2 ', 0, exercise):exercise], u
+    assert exercise < page.index('class="reading-detail"', exercise) < page.index('</section>', exercise), u
+    assert (f'Exercises/Session{session}.lean' in page) == is_lab_chapter
+    assert ('class="lean-lab"' in page) == is_lab_chapter
     assert [page.index(f'data-kind="{kind}"') for kind in ('exercises', 'solutions', 'seminar', 'sources')] == sorted(
-        page.index(f'data-kind="{kind}"') for kind in ('exercises', 'solutions', 'seminar', 'sources')), i
-    assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="ch{i:02}"'), i
-    if i <= 3:
-        assert exercise < page.index('class="lean-lab"') < page.index('data-kind="solutions"'), i
+        page.index(f'data-kind="{kind}"') for kind in ('exercises', 'solutions', 'seminar', 'sources')), u
+    assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="{tag}"'), u
+    if is_lab_chapter:
+        assert exercise < page.index('class="lean-lab"') < page.index('data-kind="solutions"'), u
     thread = chapter.panels[0]["data-thread"]
     if thread:
         assert any(link.endswith("/discussions/" + thread) for link in chapter.links)
     for edition in ('', 'ko'):
-        path = ROOT / edition / f'chapter-{i:02}/index.html'
+        path = ROOT / edition / f'{slug}/index.html'
         if not path.exists():
             continue
         localized = path.read_text()
@@ -92,7 +110,7 @@ for i in range(1, 39):
         locations.feed(localized[localized.index('<main>'):localized.index('</main>')])
         data = json.loads(registry.read_text())
         assert data['revision'] == served_revision, path
-        assert f'ch{i:02}' in data['anchors'] and len(data['anchors']) >= 10, path
+        assert tag in data['anchors'] and len(data['anchors']) >= 10, path
         assert set(data['anchors']).issubset(locations.anchors), path
 for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workbook.js"):
     assert (ROOT / "static" / asset).is_file(), asset
@@ -161,18 +179,36 @@ HISTORICAL_BOOKMARKS = (
         ("ch12-s3-p-theorem-12-3", "Theorem 12.7", "정리 12.7"),
         ("ch12-notes-p-theorem-12-3", "Hoare.html#totalHoareSound", "Hoare.html#totalHoareSound"),
     )),
-    (21, (
-        ("ch21-s1-p-theorem-6-2", "Theorem 5.8", "Theorem 5.8"),
-        ("ch21-notes-p-theorem-6-2", "Theorem 5.8", "Theorem 5.8"),
-        ("ch21-s1-p-theorem-10-2", "Theorem 9.6", "Theorem 9.6"),
-        ("ch21-notes-p-theorem-10-2", "Theorem 9.6", "Theorem 9.6"),
-        ("ch21-s1-p-theorem-9-2", "Theorem 9.6", "Theorem 9.6"),
-        ("ch21-notes-p-theorem-9-2", "Theorem 9.6", "Theorem 9.6"),
+    (13, (
+        ("ch21-s1-p-theorem-6-2", "Theorem 13.2", "정리 13.2"),
+        ("ch21-notes-p-theorem-6-2", "Paths.html#terminatingEquivalence", "Paths.html#terminatingEquivalence"),
+        ("ch21-s1-p-theorem-10-2", "Theorem 13.3", "정리 13.3"),
+        ("ch21-notes-p-theorem-10-2", "Correspondence.html#executionIffDenotation", "Correspondence.html#executionIffDenotation"),
+        ("ch21-s1-p-theorem-9-2", "Theorem 13.3", "정리 13.3"),
+        ("ch21-notes-p-theorem-9-2", "Correspondence.html#executionIffDenotation", "Correspondence.html#executionIffDenotation"),
+        ("ch21-s1-p-theorem-16-2", "Theorem 13.11", "정리 13.11"),
+        ("ch21-s1-p-theorem-20-2", "Theorem 13.16", "정리 13.16"),
+    )),
+    (26, (
+        ("ch13-s2-p-theorem-13-1", "Theorem 26.1", "정리 26.1"),
+        ("ch13-notes-p-theorem-13-1", "Fold.html#uniqueFold", "Fold.html#uniqueFold"),
+    )),
+    ("A1", (
+        ("ch14-s3-p-corollary-14-4", "Corollary A.1.4", "따름정리 A.1.4"),
+        ("ch14-notes-p-corollary-14-4", "Corollary A.1.4", "따름정리 A.1.4"),
+    )),
+    ("A3", (
+        ("ch16-s2-p-theorem-16-2", "Theorem A.3.2", "정리 A.3.2"),
+        ("ch16-notes-p-theorem-16-2", "Theorem A.3.2", "정리 A.3.2"),
+    )),
+    ("A7", (
+        ("ch20-s2-p-theorem-20-2", "Theorem A.7.2", "정리 A.7.2"),
+        ("ch20-notes-p-theorem-20-2", "Theorem A.7.2", "정리 A.7.2"),
     )),
 )
-for chapter_num, checks in HISTORICAL_BOOKMARKS:
-    translation_state = state(chapter_num)
-    slug = f"chapter-{chapter_num:02}"
+for chapter_unit, checks in HISTORICAL_BOOKMARKS:
+    translation_state = state(chapter_unit)
+    slug = unit_slug(chapter_unit)
     editions = ("", "ko") if translation_state in ("current", "stale") else ("",)
     for edition in editions:
         page = (ROOT / edition / f"{slug}/index.html").read_text()
@@ -187,13 +223,15 @@ for chapter_num, checks in HISTORICAL_BOOKMARKS:
             assert page.count(f'id="{anchor}"') == 1, (edition, slug, anchor)
             paragraph = page.split(f'id="{anchor}"', 1)[1].split("</p>", 1)[0]
             assert expected in paragraph, (edition, slug, anchor, expected)
-print("38 chapters checked, including the three Lean exercises, discussion threads, and preserved historical bookmarks.")
+print("31 chapters and 7 Appendix A chapters checked, including Lean exercises, discussion threads, and preserved historical bookmarks.")
 
-for number in range(1, 39):
-    slug = f'chapter-{number:02}'
+for u in ALL_UNITS:
+    slug = unit_slug(u)
+    tag = unit_tag(u)
+    module = unit_module(u)
     english = (ROOT / slug / 'index.html').read_text()
-    if state(number) != 'current':
-        assert f'ko/index.html#ch{number:02}' in english
+    if state(u) != 'current':
+        assert f'ko/index.html#{tag}' in english, (u, tag)
         continue
     korean = (ROOT / 'ko' / slug / 'index.html').read_text()
     assert f'href="ko/{slug}/index.html">한국어</a>' in english
@@ -202,13 +240,14 @@ for number in range(1, 39):
     en, ko = Chapter(), Chapter()
     en.feed(english)
     ko.feed(korean)
+    assert len(ko.ids) == len(set(ko.ids)), (slug, 'duplicate Korean HTML IDs')
     assert '<strong>이번 시간에 다룰 내용.</strong>' not in korean
     assert korean.count('id="board-exercise"') == 1
     assert english.count('class="reading-detail"') == korean.count('class="reading-detail"')
     assert en.passages == ko.passages, (slug, 'bilingual passage IDs')
     assert en.panels[0]['data-thread'] == ko.panels[0]['data-thread']
     assert en.panels[0]['data-revision'] == ko.panels[0]['data-revision']
-    assert any(f'/PLBook/Translations/Ch{number:02}.lean' in url for url in ko.links)
+    assert any(f'/PLBook/Translations/{module}.lean' in url for url in ko.links)
 print('Korean edition links, passage parity, source revisions and discussion mappings checked.')
 
 # Both language choices should open the same book UI, including when the sidebar is collapsed.
@@ -220,10 +259,43 @@ for relative, alternate in [('index.html', 'ko/index.html'), ('ko/index.html', '
     assert f'href="{alternate}"' in home.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0]
 ko_home = (ROOT / 'ko/index.html').read_text()
 assert '<base href="../">' in ko_home
-for n in range(1, 39):
-    assert ko_home.count(f'id="ch{n:02}"') == 1, n
-print('Both homepages share the reader layout, edition switch and chapter targets.')
+for u in ALL_UNITS:
+    tag = unit_tag(u)
+    assert ko_home.count(f'id="{tag}"') == 1, u
+print('Both homepages share the reader layout, edition switch and chapter/appendix targets.')
 
+# Check zero broken internal relative links across all published book pages.
+page_ids = {}
+for html_file in sorted(ROOT.rglob('index.html')):
+    if 'slides/' in html_file.relative_to(ROOT).as_posix():
+        continue
+    text = html_file.read_text()
+    parser = Chapter()
+    parser.feed(text)
+    page_ids[html_file.resolve()] = set(parser.ids)
+
+for html_file in sorted(ROOT.rglob('index.html')):
+    rel = html_file.relative_to(ROOT).as_posix()
+    if 'slides/' in rel:
+        continue
+    text = html_file.read_text()
+    base_match = re.search(r'<base href="([^"]*)"', text)
+    origin = (html_file.parent / (base_match[1] if base_match else '')).resolve()
+    parser = Chapter()
+    parser.feed(text)
+    for href in parser.links:
+        if not href or href.startswith(('http://', 'https://', 'mailto:', 'javascript:', '#')):
+            continue
+        parsed = urlsplit(href)
+        if parsed.path.startswith('find/') or parsed.path == '':
+            continue
+        target = (origin / parsed.path).resolve()
+        if target.is_dir():
+            target = target / 'index.html'
+        assert target.is_file(), f'Broken internal link in {rel}: {href} -> {target}'
+        if parsed.fragment and target in page_ids and not parsed.fragment.startswith('/'):
+            assert parsed.fragment in page_ids[target], f'Broken fragment in {rel}: {href}'
+print('All internal links and fragments across published HTML pages resolved cleanly.')
 
 # Published Korean search results must point to a real passage in this edition.
 search = json.loads((ROOT / 'ko/search-passages.json').read_text())
@@ -235,5 +307,6 @@ for _, href, snippet in search:
     if dest.path not in pages:
         pages[dest.path] = (ROOT / dest.path).read_text()
     assert f'id="{dest.fragment}"' in pages[dest.path], href
-for name in ('index.html', 'ko/index.html', 'chapter-01/index.html', 'ko/chapter-01/index.html'):
+for name in ('index.html', 'ko/index.html', 'chapter-01/index.html', 'ko/chapter-01/index.html',
+             'chapter-13/index.html', 'ko/chapter-13/index.html', 'appendix-a1/index.html'):
     assert 'maximum-scale=1' not in (ROOT / name).read_text(), name

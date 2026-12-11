@@ -1,172 +1,481 @@
--- English SHA-256: e246aeca30acc5212dae20cd3aba3ef339684d1287ee58eb313d37e984d06e08
--- Terminology SHA-256: c73ef30f1c7a5fb59efddf092f2b1149fba8a0aabab3f932ca5621691e1cc55d
+-- English SHA-256: cc468d83d1700fa23259e3272a158c08a22b79980ce2af43bedbd8b31f3e3e55
+-- Terminology SHA-256: 01f77acacb198917db10bb96a8c89e9c1fc68d6afb36618f411e0bb9d56c4f64
 import PLBook.Disclosure
+import PLBook.IMP.Correspondence
+import PLBook.IMP.Hoare
 import PLBook.IMP.Fold
 
 open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "식의 접기와 그 유일성" =>
+#doc (Manual) "1부가 확립한 것, 그리고 컴파일러와 정적 분석의 자리" =>
 %%%
 tag := "ch13"
 file := "chapter-13"
 %%%
 
-$`\sigma(x)=3`인 상태에서 식 $`x+4`는 7로 평가된다. 이 식의 트리에는 변수, 리터럴, 덧셈에 해당하는 노드가 세 개 있다. 두 계산 모두 잎에서 위로 올라가며 이루어지고, 같은 노드에서 서로 다른 연산을 쓴다.
+> *지도 위치.* 1부를 마무리하는 장이다. [2–12장](chapter-02/index.html)에서 얻은 운영적 의미론(큰걸음·작은걸음), 표시적 의미론, 공리적 의미론의 정리들을 한 지도 위에 모으고, 이어서 IMP 컴파일러와 정적 분석을 다루는 [부록 A](appendix-a1/index.html)를 요약한다.
+>
+> *앞 장의 한계.* 앞 장들은 저마다 자기 정리를 증명했다. 그러나 그 정리들을 한자리에 놓고, 각 정리가 무엇을 비교하며 어떤 전제를 요구하는지 따져 본 장은 없었다.
+>
+> *다음 장 연결.* [14장](chapter-14/index.html)에서는 IMP를 떠나 람다 계산법으로 넘어간다. 그곳에서는 함수가 값이며, 상태 갱신이 하던 역할을 치환이 맡는다.
 
-명령에서 벗어나 [1장 §1.2](chapter-01/index.html#ch01-s2)의 식 평가기로 돌아간다. 1장은 그 네 등식이 유일한 함수를 정한다고 말했고, 일반적인 논증은 이 장으로 미루어 두었다. 같은 생성자에 새 연산을 고르면, 같은 등식을 만족하는 두 번째 함수가 있을 수 없음을 어떻게 보장할 수 있는가?
+*Lean 4 검증:* 6개 선언 Lean으로 검사됨 (재진술 5/13 항목; 부록 A 결과는 Leroy 강좌에서 외부에서 검사됨) · [Correspondence.lean 모듈 보기](lean/Correspondence.html) · [Hoare.lean](lean/Hoare.html) · [Fold.lean](lean/Fold.html)
 
-이 장에서는 각 생성자에 연산을 고르고, 그 연산들이 식 트리 위의 함수를 정확히 하나 정함을 증명한다. 이어서 이 결과로 평가를 접기로 설명하고, 결과 집합이 서로 다른 접기들이 어떻게 관련되는지 묻는다. 14장은 이 유일성을 이용해 식 컴파일러가 정확함을 증명한다.
+$`x,y`를 서로 다른 이름이라 하고, $`c=(y:=x+1;\ x:=0)`, $`\sigma(x)=4`인 상태를 $`\sigma`라 하자. $`c`를 실행하면 $`\sigma'(y)=5`, $`\sigma'(x)=0`인 상태 $`\sigma'`에서 끝난다. 실행이 끝난 뒤에는 $`y`만 읽는다고 하자. 그러면 최적화기는 $`x:=0`을 $`\mathsf{skip}`으로 바꾸어도 된다. 바뀐 프로그램도 $`y=5`로 끝나지만, $`x`에는 값 $`4`가 그대로 남는다. 두 프로그램은 같은가? $`y`에서는 같고 $`x`에서는 다르다.
 
-# 집합 위의 네 연산
+1부에는 “이 둘은 일치한다”는 꼴의 정리가 많다. 이런 정리를 한 줄로 인용하면 두 가지가 가려진다. 정리를 적용하기 전에 무엇을 확인해야 하는지, 그리고 결과의 어느 부분을 비교하는지다. 이 장에서는 1부의 주요 정리마다 이 두 가지를 되살린다. 그런 다음 위의 프로그램 $`c`를 그 정리들 모두에 통과시켜 본다.
+
+# 1부의 지도
 %%%
 tag := "ch13-s1"
 %%%
 
-$`\sigma(x)=3`인 상태 $`\sigma`를 고정하자. $`x+4`를 평가하려면 변수는 조회로, 리터럴은 그 정수로, 뿌리는 정수 덧셈으로 해석한다. 결과는 7이다. $`x-4`의 뿌리에서는 대신 뺄셈을 써서 −1을 얻는다. 이 해석은 $`\mathbb Z`에서 값을 취한다.
+1부는 IMP 명령에 세 가지 방식으로 의미를 준다. 운영적 의미론은 실행을 기술하는데, 실행 전체를 한 번에 기술하거나(큰걸음 의미론) 한 걸음씩 기술한다(작은걸음 의미론). 표시적 의미론은 각 명령에 수학적 함수 하나, 곧 상태 변환기를 대응시킨다. 공리적 의미론은 실행을 언급하지 않고 프로그램에 관한 단언을 유도한다. 네 가지 제시 방식을 표 13.A에 나란히 놓았다.
 
-이항 노드를 포함해 모든 노드를 세려면, 각 잎의 노드 수를 1로 주고 두 이항 노드 어디에서든 자식의 노드 수 $`i,j`를 $`1+i+j`로 결합한다. 그러면 같은 두 트리의 노드 수가 모두 3이 된다. 여기서 결과 집합은 자연수이다.
+*표 13.A (명령의 의미를 제시하는 네 방식).*
 
-$`E`를 1장 정의 1.1의 식들의 집합, $`V`를 변수 이름(문자열)의 집합이라 하자. 집합 $`A`와 다음 네 연산을 고른다.
+:::table +header
+*
+  * 관점
+  * 큰걸음 ([2–3장](chapter-02/index.html))
+  * 작은걸음 ([4장](chapter-04/index.html))
+  * 표시적 ([7–8장](chapter-07/index.html))
+  * 공리적 ([10–12장](chapter-10/index.html))
+*
+  * 기본 판단
+  * $`\sigma\vdash c\Downarrow\sigma'`
+  * $`\langle c,\sigma\rangle\to\langle c',\sigma'\rangle`
+  * $`f_c:\Sigma\to\Sigma_\bot`
+  * $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}`
+*
+  * 실행의 근거
+  * 유한한 유도 트리
+  * 전이로 이루어진 유한 경로
+  * 값 $`f_c(\sigma)`
+  * 없음. 유도 하나가 모든 실행을 다룬다
+*
+  * 비종료
+  * 유도가 존재하지 않는다
+  * 무한 경로
+  * $`f_c(\sigma)=\bot`
+  * 부분 정확성은 무시하고, 전체 정확성은 배제한다
+*
+  * 반복문
+  * 두 개의 while 규칙
+  * 조건문으로 펼침
+  * 펼침 연산자의 최소 고정점 ([8장](chapter-08/index.html))
+  * 불변식 ([11장](chapter-11/index.html)), 변량 ([12장](chapter-12/index.html))
+*
+  * 전형적인 증명
+  * 유도에 대한 귀납법
+  * 경로 길이에 대한 귀납법
+  * 구조적 귀납법과 고정점 추론
+  * Hoare 유도에 대한 귀납법
+:::
 
-$$`L:\mathbb Z\to A,\qquad V_A:V\to A,\qquad P,M:A\times A\to A.`
+1부의 정리들은 이 열들 사이를 잇는 화살표다. 큰걸음 실행은 결정적이고([3장 정리 3.7](chapter-03/index.html#ch03-s2)), 종료하는 실행에서 큰걸음 실행과 작은걸음 경로는 일치하며(정리 13.2, [5장](chapter-05/index.html)), 큰걸음 실행과 표시적 상태 변환기는 양방향으로 대응하고(정리 13.3과 따름정리 13.4, [9장](chapter-09/index.html)), Hoare 논리는 큰걸음 실행에 대해 건전하다(정리 13.5, [11장](chapter-11/index.html)).
 
-고정된 상태에서의 평가에는 $`A=\mathbb Z`를 취한다. 리터럴 연산은 $`L(n)=n`, 변수 연산은 $`V_A(x)=\sigma(x)`이다. 이항 연산은 $`P(a,b)=a+b`와 $`M(a,b)=a-b`이다. 노드 수 세기에는 $`A=\mathbb N`을 취하고 $`L(n)=V_A(x)=1`로 고르며 $`P(i,j)=M(i,j)=1+i+j`로 둔다.
+중심에는 큰걸음 실행이 있다. [3장](chapter-03/index.html)은 큰걸음 실행이 결정적임을, 곧 종료하는 실행의 최종 상태가 정확히 하나임을 보인다. [5장](chapter-05/index.html)은 큰걸음 실행을 작은걸음 경로와, [9장](chapter-09/index.html)은 상태 변환기와, [11장](chapter-11/index.html)은 Hoare 유도와 잇는다. [6장](chapter-06/index.html)은 명령을 큰걸음 동작으로 비교하며, [부록 A](appendix-a1/index.html)의 컴파일러와 정적 분석 정리들도 큰걸음 실행에서 출발한다.
 
-*생성자 등식*은 뿌리가 특정한 생성자 하나인 트리에서 함수의 결과를 지정한다. $`h:E\to A`에 대해 네 등식은 다음과 같다.
-
-$$`\begin{aligned}
-h(n)&=L(n) & h(x)&=V_A(x)\\
-h(e_1+e_2)&=P(h(e_1),h(e_2)) & h(e_1-e_2)&=M(h(e_1),h(e_2)).
-\end{aligned}`
-
-이 등식들은 모든 정수 $`n`, 이름 $`x`, 식의 쌍 $`e_1,e_2`에 대해 성립한다. 정의 1.3에서처럼 왼쪽의 $`n`과 $`x`는 트리 $`\operatorname{lit}(n)`과 $`\operatorname{var}(x)`를 뜻한다. 오른쪽에서 $`L`은 정수를, $`V_A`는 이름을 받는다. 이항 노드에서는 골라 둔 연산이 왼쪽 자식과 오른쪽 자식의 결과를 그 순서대로 받는다. 네 등식을 모두 만족하는 함수를 그 연산들에 대한 *접기*라 한다.
-
-트리 $`\operatorname{add}(\operatorname{lit}(1),\operatorname{lit}(2))`와 $`\operatorname{lit}(3)`은 모든 상태에서 3으로 평가되지만 노드 수는 각각 3과 1이다. 두 트리를 같다고 본다면 노드 수 세기도 두 트리에 같은 결과를 주어야 할 것이다. 구문 트리를 구별해 두면 결합법칙, 교환법칙, 항등원 같은 법칙을 요구하지 않고도 네 연산을 고를 수 있다. 예를 들어 정수 뺄셈은 결합적이지도 교환적이지도 않다.
-
-접기는 평가에서 같은 값을 갖는 트리들을 구별할 수 있다. 결과를 두 글자 `N`과 `X`로 이루어진 유한 단어로 잡자. 모든 리터럴은 한 글자 단어 `N`으로, 모든 변수는 `X`로 보내고, 이항 노드는 두 자식 단어를 주어진 순서대로 이어 붙인 것으로 보낸다. 그러면 트리 $`\operatorname{add}(\operatorname{var}(x),\operatorname{lit}(7))`과 $`\operatorname{add}(\operatorname{lit}(7),\operatorname{var}(x))`는 각각 `XN`과 `NX`를 준다. 정수 덧셈은 모든 상태에서 두 트리에 같은 값을 준다.
-
-트리의 단어에서 길이를 취하면 잎의 개수가 된다. 각 잎이 한 글자씩 기여하고, 이항 노드에서는 이어 붙이기가 두 길이를 더하기 때문이다. 예를 들어 단어 `XN`의 길이는 2이지만 그 트리의 노드는 세 개이다. 따라서 잎 개수 세기 등식은 두 이항 노드 모두에서 보통의 덧셈을 쓴다. 노드 수 세기 연산에 덧붙은 1은 이항 노드 자신을 센 것이다.
-
-# 존재와 유일성
+# 정확성 정리를 읽는 법
 %%%
 tag := "ch13-s2"
 %%%
 
-유일성 증명이 어떻게 작동하는지 보기 위해 $`(x+1)+2`의 트리를 생각하자. 그 뿌리에서의 덧셈 등식은 $`x+1`과 $`2`에서의 결과를 쓴다. 두 후보 접기의 뿌리에서의 결과를 비교하려면 이 두 직접 자식에서 비교하면 된다. 안쪽 덧셈에서는 같은 단계가 $`x`와 $`1`에서의 일치를 쓰며, 이는 잎 등식이 곧바로 준다. 구조적 귀납법은 모든 이항 노드에서 두 자식에서의 등식을 제공한다.
+*정의 13.1 (전제, 관찰, 생략).* 프로그램 실행에 관한 정리로서 “모든 $`\vec v`에 대해 $`H(\vec v)`이면 $`R(\vec v)`”꼴인 것을 생각하자.
 
-*정리 13.1 (접기의 존재와 유일성).* §13.1과 같이 모든 집합 $`A`와 $`L,V_A,P,M`의 선택에 대해, 네 생성자 등식을 모두 만족하는 함수 $`h:E\to A`가 정확히 하나 존재한다.
+1. 정리의 *전제*는 $`H`를 이루는 연언 성분들이다. 정리를 적용하기 전에 이것들을 확인해야 한다.
+2. 정리의 *관찰*은 $`R`이 제약하는 실행의 부분이다. 최종 상태 전체일 수도, 일부 이름의 최종 값일 수도, 기계의 최종 구성일 수도 있다. 이는 [6장 §6.1](chapter-06/index.html#ch06-s1)의 뜻을 넓힌 것이다. 6장의 프로그램 동치는 최종 상태 전체를 관찰한다.
+3. 정리의 *생략*은 실행에 관한 것 가운데 $`R`이 제약하지 않는 모든 것이다.
 
-*존재.* 1장 §1.2처럼 구조적 재귀로 $`h`를 정의한다. 리터럴에서는 $`L(n)`을, 변수에서는 $`V_A(x)`를 돌려주고, 덧셈에서는 두 자식 결과에 $`P`를 적용하며, 뺄셈에서는 그 결과들에 $`M`을 적용한다. 두 이항 경우 모두 왼쪽 자식의 결과가 첫째 인수이고 오른쪽 자식의 결과가 둘째 인수이다. 재귀 호출마다 트리 높이가 작아지므로 모든 유한 트리에 결과가 정의된다. 네 정의 절은 정확히 네 등식을 준다.
+쌍조건문에서는 양쪽이 서로의 전제가 된다.
 
-*유일성.* 같은 등식을 만족하는 다른 함수 $`g:E\to A`를 고정한다. 성질 $`Q(e)\coloneqq g(e)=h(e)`로 구조적 귀납법(1장 §1.1)을 쓴다. 리터럴에서는 양변이 모두 $`L(n)`이다. 변수에서는 양변이 모두 $`V_A(x)`이다.
+1부의 의미론 정리들을 이 꼴로 다시 진술한다. 증명은 각 정리가 속한 장에 그대로 있다.
 
-1. $`e=e_1+e_2`에서 귀납가정은 $`Q(e_1):g(e_1)=h(e_1)`과 $`Q(e_2):g(e_2)=h(e_2)`이다.
-2. $`g`의 생성자 등식에서 $`g(e_1+e_2)=P(g(e_1),g(e_2))`를 얻는다.
-3. $`P`의 왼쪽 인수에는 첫 번째 가정을, 오른쪽 인수에는 두 번째 가정을 대입한다. 결과는 $`P(h(e_1),h(e_2))`이다.
-4. $`h`의 정의 등식이 이 결과를 $`h(e_1+e_2)`와 같다고 한다. 이로써 $`Q(e_1+e_2)`가 증명된다.
+*정리 13.2 (종료하는 실행의 동치; [5장 정리 5.8](chapter-05/index.html#ch05-s3)).* 모든 명령 $`c`와 상태 $`\sigma,\sigma'`에 대해,
 
-$`e=e_1-e_2`에서는 같은 자식 가정으로부터 $`g(e_1-e_2)=M(g(e_1),g(e_2))=M(h(e_1),h(e_2))=h(e_1-e_2)`를 얻는다. 모든 입력에서의 등식은 함수의 등식을 준다. $`\square`
+$$`\sigma\vdash c\Downarrow\sigma'\iff\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle.`
 
-# 접기로서의 평가
+:::disclosure
+Lean 4 형식화 · terminatingEquivalence (Lean으로 검사됨)
+
+```signature
+theorem PLBook.IMP.terminatingEquivalence
+    {s : PLBook.IMP.store} {c : PLBook.IMP.com} {t : PLBook.IMP.store} :
+    PLBook.IMP.cexec s c t ↔ PLBook.IMP.star PLBook.IMP.red (c, s) (.SKIP, t)
+```
+
+`cexec` 유도에 대한 귀납법(`pathFromExecution`)과 길이를 센 경로에 대한 귀납법(`finiteIffLength`와 `executionBeforePath`)을 짝짓는다. [Paths.lean에서 전체 증명 보기](lean/Paths.html#terminatingEquivalence)
+:::
+
+*정리 13.3 (대응; [9장 정리 9.6](chapter-09/index.html#ch09-s3)).* 모든 명령 $`c`와 상태 $`\sigma,\sigma'\in\Sigma`에 대해,
+
+$$`\sigma\vdash c\Downarrow\sigma'\iff f_c(\sigma)=\sigma'.`
+
+*따름정리 13.4 (바닥은 종료하는 실행이 없음을 뜻한다; [9장 따름정리 9.7](chapter-09/index.html#ch09-s6)).* $`f_c(\sigma)=\bot`일 필요충분조건은 $`\sigma\vdash c\Downarrow\sigma'`를 만족하는 상태 $`\sigma'`가 없는 것이다.
+
+:::disclosure
+Lean 4 형식화 · executionIffDenotation, graphAndDivergence, threeSemanticsAgreement (Lean으로 검사됨)
+
+```signature
+theorem PLBook.IMP.executionIffDenotation
+    (c : PLBook.IMP.com) (s t : PLBook.IMP.store) :
+    PLBook.IMP.cexec s c t ↔ PLBook.IMP.denote c s = some t
+```
+
+```signature
+theorem PLBook.IMP.graphAndDivergence (c : PLBook.IMP.com) :
+    (fun p : PLBook.IMP.store × PLBook.IMP.store ↦ PLBook.IMP.denote c p.1 = some p.2) =
+        (fun p ↦ PLBook.IMP.cexec p.1 c p.2) ∧
+    ∀ s, PLBook.IMP.denote c s = none ↔ ¬ ∃ t, PLBook.IMP.cexec s c t
+```
+
+```signature
+theorem PLBook.IMP.threeSemanticsAgreement
+    (c : PLBook.IMP.com) (s t : PLBook.IMP.store) :
+    (PLBook.IMP.denote c s = some t ↔ PLBook.IMP.cexec s c t) ∧
+    (PLBook.IMP.cexec s c t ↔ PLBook.IMP.star PLBook.IMP.red (c, s) (.SKIP, t))
+```
+
+`executionIffDenotation`은 큰걸음 유도와 표시적 의미를 잇고, `graphAndDivergence`는 바닥의 특징짓기를 기록하며, `threeSemanticsAgreement`는 표시적·큰걸음·작은걸음 의미론을 한 진술에 모은다. [Correspondence.lean에서 전체 증명 보기](lean/Correspondence.html#threeSemanticsAgreement)
+:::
+
+*정리 13.5 (Hoare 논리의 건전성; [11장 정리 11.6](chapter-11/index.html#ch11-s4)).* 모든 단언 $`P,Q`와 모든 명령 $`c`에 대해, $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}`이면 $`\models\{P\}\,c\,\{Q\}`이다. 곧 모든 상태 $`\sigma,\sigma'`에 대해 $`\sigma`가 $`P`를 만족하고 $`\sigma\vdash c\Downarrow\sigma'`이면 $`\sigma'`은 $`Q`를 만족한다.
+
+:::disclosure
+Lean 4 형식화 · hoareSound (Lean으로 검사됨)
+
+```signature
+theorem PLBook.IMP.hoareSound
+    {P : PLBook.IMP.Assertion} {c : PLBook.IMP.com} {Q : PLBook.IMP.Assertion}
+    (derivation : PLBook.IMP.Hoare P c Q) :
+    PLBook.IMP.Valid P c Q
+```
+
+`Hoare` 유도에 대해 귀납하며, 반복문 경우에는 `cexec` 유도에 대한 안쪽 귀납법(`loopValid`)을 쓴다. [Hoare.lean에서 전체 증명 보기](lean/Hoare.html#hoareSound)
+:::
+
+*전제를 자세히.* 정리 13.3에서 최종 $`\sigma'`은 상태를 범위로 하며 결코 $`\bot`이 아니다. 반복문의 의미 $`f_W`는 펼침 연산자의 *최소 고정점*이다([8장](chapter-08/index.html#ch08-s5)). 아무 고정점이나 허용한다면 의미에서 유도로 가는 방향은 일반적으로 성립하지 않는다. $`W=\mathsf{while\ true\ do\ skip}`의 펼침 연산자는 각 상태 변환기 $`g`를 $`g` 자신으로 보내므로 모든 상태 변환기가 고정점이다. 항등 함수를 고르면 $`W`가 모든 상태에서 “종료”하게 된다. $`\mathsf{while\ false\ do\ skip}`처럼 고정점이 하나뿐인 반복문도 있으므로, 이 문제는 일부 반복문에서만 생긴다. 최소 고정점을 택하면 모든 반복문에서 한꺼번에 이 문제가 사라진다([9장 §9.6](chapter-09/index.html#ch09-s6)).
+
+정리 13.5는 종류가 다른 근거에서 출발한다. 실행이 아니라 Hoare 증명 체계의 유도다. 실행 하나가 사후 조건을 어기면 삼중항을 반박할 수 있다. 그러나 성공한 실행이 아무리 있어도, 모든 초기 상태에 관한 삼중항의 유도가 생기지는 않는다.
+
+*표 13.B (1부의 의미론 정리).*
+
+:::table +header
+*
+  * 정리
+  * 전제
+  * 관찰
+  * 생략
+*
+  * 정리 13.2
+  * 어느 쪽 형태든 종료하는 실행
+  * 최종 상태. 유도에서는 뿌리에, 경로에서는 끝의 $`\mathsf{skip}` 옆에 있다
+  * 경로 길이, 유도의 높이, 중간 구성. 유도가 없을 때의 무한 경로
+*
+  * 정리 13.3
+  * 유도, 또는 $`\sigma'`이 상태인 $`f_c(\sigma)=\sigma'`. 반복문은 최소 고정점을 쓴다
+  * 결과 $`f_c(\sigma)`가 상태일 때의 그 값
+  * 중간 상태, 걸음 수. 따름정리 13.4에 의해 $`f_c(\sigma)=\bot`은 종료하는 실행이 없다는 사실만 말한다
+*
+  * 정리 13.5
+  * $`\{P\}\,c\,\{Q\}`의 Hoare 유도
+  * $`P`-상태에서 출발해 종료하는 모든 실행은 $`Q`-상태에서 끝난다
+  * 종료. 타당성에서 유도 가능성으로 가는 방향
+:::
+
+# 의미론 정리들에 프로그램 하나를 통과시키기
 %%%
 tag := "ch13-s3"
 %%%
 
-상태를 고정하면 변수를 정수 하나로 해석할 수 있다. 같은 해석이 $`x`에 2와 5를 주는 상태들에서도 작동하게 하려면, 결과가 각 상태에서 어떤 값을 돌려줄지 알려 주어야 한다. 상태에서 정수로 가는 함수는 이 의존성을 유지한다.
+*예 13.6 (계속 쓰는 프로그램).* 동기에서처럼 $`c=(y:=x+1;\ x:=0)`, $`\sigma(x)=4`라 하자. $`\sigma_1=\sigma[y\mapsto5]`, $`\sigma'=\sigma_1[x\mapsto0]`으로 둔다.
 
-$`A=\Sigma\to\mathbb Z`를 택한다. 여기서 $`\Sigma`는 1장 정의 1.2의 상태들의 집합이다. 리터럴은 값이 $`n`인 상수 함수를 주고, 변수는 조회 함수 $`\sigma\mapsto\sigma(x)`를 준다. 두 함수 $`q,r`에 대해 점별 합은 $`\sigma`를 $`q(\sigma)+r(\sigma)`로 보내고 점별 차는 $`\sigma`를 $`q(\sigma)-r(\sigma)`로 보낸다. 따라서 $`x+4`의 접기는 함수 $`\sigma\mapsto\sigma(x)+4`를 준다.
+*증명 전략.* 귀납법은 필요 없다. 각 정리를 세 단계로 쓴다. 양화사를 구체화하고, 전제를 확인하고, 결론을 읽어 낸다. 실행은 IMP 카드 [A.5](imp-card/index.html#imp-a5)–[A.6](imp-card/index.html#imp-a6)의 규칙으로 계산한다.
 
-정의 1.3에 의해 [1장 더 읽을거리](chapter-01/index.html#ch01-s9)의 표시 $`\llbracket e\rrbracket=\bigl(\sigma\mapsto\mathrm{eval}(e,\sigma)\bigr)`는 이 연산들에 대한 네 생성자 등식을 만족한다. 정리 13.1은 $`e\mapsto\llbracket e\rrbracket`가 이 접기와 같다고 한다. 두 자식의 의미만 알면 점별 합이나 차로 부모의 의미를 계산하는 데 필요한 것이 모두 갖추어진다. 1장 §1.2는 이 성질을 합성성이라 불렀다.
+1. *큰걸음.* 대입 규칙으로 $`\sigma\vdash y:=x+1\Downarrow\sigma_1`과 $`\sigma_1\vdash x:=0\Downarrow\sigma'`을 얻는다. 순차 합성 규칙으로 이 둘을 이어 높이 1인 유도 $`D:\sigma\vdash c\Downarrow\sigma'`을 만든다.
+2. *정리 13.2.* $`D`가 왼쪽을 준다. 작은걸음 규칙으로 다음 경로를 얻는다.
 
-§13.1의 고정된 상태에서의 평가 연산을 갖춘 정수는 식 언어의 *대수*를 이룬다. 일반적으로 이런 대수는 집합 하나와 §13.1의 네 연산으로 이루어진다.
+$$`\langle c,\sigma\rangle\to\langle\mathsf{skip};x:=0,\ \sigma_1\rangle\to\langle x:=0,\ \sigma_1\rangle\to\langle\mathsf{skip},\sigma'\rangle.`
 
-식 트리도 대수를 이룬다. 그 연산은 생성자 자체이다. 예를 들어 덧셈 연산은 주어진 두 트리를 자식으로 하는 덧셈 노드를 만든다.
+경로의 간선은 세 개이고 $`D`의 높이는 1이다. 정리가 비교하는 것은 최종 상태 $`\sigma'`뿐이다.
+3. *정리 13.3.* 순차 합성의 의미 정의([7장 정의 7.5–7.6](chapter-07/index.html#ch07-s2))에 따라 $`f_c(\sigma)=f_{x:=0}^\dagger(f_{y:=x+1}(\sigma))=f_{x:=0}^\dagger(\sigma_1)=f_{x:=0}(\sigma_1)=\sigma'`이다. 함수는 $`\sigma`에서 실행이 도달하는 바로 그 상태를 돌려준다.
+4. *정리 13.5.* $`\{x=4\}\ c\ \{y=5\}`를 유도한다. 중간 단언으로 $`y=5`를 쓴다. $`x:=0`에 대입 규칙을 쓰려면 사전 조건 $`(y=5)[0/x]`가 필요한데, 이는 $`y=5`이므로 $`\vdash_{\mathrm H}\{y=5\}\ x:=0\ \{y=5\}`이다. $`y:=x+1`에는 대입 규칙으로 $`\{x+1=5\}\ y:=x+1\ \{y=5\}`를 얻는다. $`x=4`이면 $`x+1=5`이므로 귀결 규칙으로 사전 조건을 $`x=4`로 강화한다. 순차 합성 규칙으로 두 삼중항을 잇는다. 정리 13.5에 의해 이 삼중항은 $`y`의 초기 값이 무엇이든 $`x=4`인 상태에서 출발해 종료하는 모든 실행을 다룬다. 그러나 $`x`의 최종 값에 대해서는 아무것도 말하지 않는다.
 
-두 대수 사이의 사상이 네 연산을 보존하면 *준동형*이다. 예를 들어 고정된 상태에서의 평가 사상을 덧셈 생성자로 만든 트리에 적용하면, 그 자식들에 같은 사상을 적용한 결과의 합이 된다. 트리 대수에서 출발하는 사상의 경우, 네 연산을 모두 보존하는 것은 바로 네 생성자 등식이 요구하는 것이다.
+이처럼 실행 하나에 결과 네 개가 적용된다. 정리 13.2와 13.3은 같은 대상, 곧 최종 상태 $`\sigma'`을 관찰하지만, 이를 서로 다른 표현과 비교한다. 하나는 경로의 끝이고 다른 하나는 함수의 값이다. 정리 13.5는 최종 상태의 성질을 관찰하며, $`x=4`를 만족하는 모든 초기 상태에 대해 양화한다.
 
-정리 13.1은 트리 대수에서 식 언어의 각 대수로 가는 준동형이 정확히 하나 있다고 말한다. 이 성질을 갖는 대수를 *초기 대수*라 한다.
+# 의미론 정리들이 말하지 않는 것
+%%%
+tag := "ch13-s4"
+%%%
 
-범주론의 용어로는 초기 대수에서 주어진 대수로 가는 유일한 사상을 *카타모피즘*이라 한다. 이 장에서는 이 사상을 *접기*라 부른다. 일반적인 서술은 [S1 강의](static/slides/s1/index.html#/15)에 있다.
+*예 13.7 (종료하지 않는 반복문).* $`W=\mathsf{while\ true\ do\ skip}`이라 하자. 이 반복문에는 종료하는 실행이 없다([2장 §2.4](chapter-02/index.html#ch02-s4)). 정리 13.2와 13.3은 쌍조건문이므로 $`W`에 대해서도 무언가를 말한다. $`\langle W,\sigma\rangle`에서 출발하는 어떤 경로도 $`\mathsf{skip}`에 닿지 않으며, 따름정리 13.4에 의해 $`f_W(\sigma)=\bot`이다. 그러나 두 정리 모두 그것만으로는 [4장 예 4.16](chapter-04/index.html#ch04-s3)의 무한 경로를 만들어 내지 않는다. 심화 문제에서 정리 13.2와 진행 보조정리로 이 경로를 만든다. Hoare 논리는 $`\{\mathsf{true}\}\ W\ \{\mathsf{false}\}`를 유도한다. 불변식 $`\mathsf{true}`로 while 규칙을 쓰면 $`\{\mathsf{true}\}\ W\ \{\mathsf{true}\wedge F_{\mathsf{true}}\}`를 얻고, 이 사후 조건은 $`\mathsf{false}`와 동치이다. 이 삼중항이 타당한 것은 오로지 종료하는 실행이 없기 때문이다. 부분 정확성은 종료에 대해 침묵한다.
 
-다시 상태 $`\sigma`를 고정하자. 트리에서 정수로 가는 한 길은 함수로 접은 뒤 그 함수를 $`\sigma`에서 평가하는 것이다. 다른 길은 $`\sigma`에서의 조회를 써서 정수로 곧바로 접는 것이다. $`x-4`와 $`\sigma(x)=3`에서 두 길은 모두 $`-1`을 준다. 사상 $`q\mapsto q(\sigma)`가 어떤 성질을 가지면 모든 트리에서 두 길을 관련지을 수 있겠는가? 연습문제 13.2는 연산을 보존하는 사상에 대한 일반적인 결과를 증명하라고 한다.
+*표 13.C (공리적 부분의 대비 쌍).*
+
+:::table +header
+*
+  * 관점
+  * 부분 정확성 $`\models\{P\}c\{Q\}`
+  * 전체 정확성 $`\models_{\mathrm{tot}}\{P\}c\{Q\}`
+*
+  * 약속
+  * $`P`에서 출발해 종료하는 모든 실행은 $`Q`에서 끝난다
+  * 모든 $`P`-상태에서 어떤 실행이 $`Q`에서 종료한다
+*
+  * $`\{\mathsf{true}\}\ W\ \{\mathsf{false}\}`
+  * 타당하다
+  * 타당하지 않다
+*
+  * 반복문 규칙
+  * 불변식 ([11장](chapter-11/index.html#ch11-s3))
+  * 불변식과 변량 ([12장](chapter-12/index.html#ch12-s3))
+:::
+
+:::table +header
+*
+  * 관점
+  * 건전성
+  * (상대적) 완전성
+*
+  * 방향
+  * 유도 가능 $`\Rightarrow` 타당
+  * 타당 $`\Rightarrow` 유도 가능
+*
+  * 이 책에서
+  * 증명함 (정리 13.5; [정리 12.7](chapter-12/index.html#ch12-s5))
+  * [12장 §12.7](chapter-12/index.html#ch12-s7)에서 논의. 표현력 있는 단언과 타당한 함의에 대한 신탁이 필요하다
+*
+  * 실패한다면
+  * 논리가 거짓 삼중항을 증명한다
+  * 증명이 없는 참 삼중항이 있다
+:::
+
+# 한 절로 보는 부록 A: 컴파일러와 분석
+%%%
+tag := "ch13-s5"
+%%%
+
+[부록 A](appendix-a1/index.html)는 IMP를 스택 기계로 컴파일하는 문제와 정적 분석을 다루는 일곱 장(A.1–A.7)을 보존하며, 모든 정리를 그곳에서 증명한다. 여기서는 각 장마다 한 문단과 핵심 정리 하나만 둔다. 더 깊은 기계 검증 컴파일러 패스와 최적화는 연계 교재 `lean4-compiler-verification`으로 이어진다. 부록의 장 A.1–A.7과 구별하기 위해, 이 절에서는 언어 카드를 _카드 A.n_(IMP)과 _카드 B.n_(기계)으로 적는다.
+
+*접기 (A.1의 선수 정리; [26장](chapter-26/index.html)).* 식 트리 위의 함수는 생성자마다 연산 하나를 정해 주는 방식으로 명세할 수 있다. 고정된 상태에서의 평가, 노드 세기, 식 컴파일러가 모두 이런 꼴이다. [26장](chapter-26/index.html#ch26-s2)(3부의 함수 영역 앞에 배치)은 이런 선택이 언제나 함수를 정확히 하나 결정한다는 사실을 증명하며, 부록 A.1이 이 유일성을 직접 사용한다.
+
+*정리 13.8 (접기의 존재와 유일성; [26장 정리 26.1](chapter-26/index.html#ch26-s2)).* 모든 집합 $`A`와 연산 $`L:\mathbb Z\to A`, $`V_A:V\to A`, $`P,M:A\times A\to A`에 대해, $`h(n)=L(n)`, $`h(x)=V_A(x)`, $`h(e_1+e_2)=P(h(e_1),h(e_2))`, $`h(e_1-e_2)=M(h(e_1),h(e_2))`를 만족하는 $`h:E\to A`가 정확히 하나 존재한다.
+
+:::disclosure
+Lean 4 형식화 · uniqueFold (Lean으로 검사됨)
+
+```signature
+theorem PLBook.IMP.uniqueFold
+    {A : Type u} (ops : PLBook.IMP.Operations A) :
+    ∃ h, PLBook.IMP.constructorEquations ops h ∧
+      ∀ g, PLBook.IMP.constructorEquations ops g → g = h
+```
+
+구조적 재귀로 `fold ops`를 구성하고, `aexp`에 대한 구조적 귀납법과 `funext`로 유일성을 증명한다. [Fold.lean에서 전체 증명 보기](lean/Fold.html#uniqueFold)
+:::
+
+*[부록 A.1](appendix-a1/index.html) · 식 컴파일.* $`\mathrm{cexp}`는 $`\mathsf{push}`, $`\mathsf{load}`, $`\mathsf{plus}`, $`\mathsf{opp}`를 내놓는다. 정확성 진술은 모든 초기 스택에 대해 성립해야 한다. $`e_1+e_2`에서 $`e_2`의 코드는 이미 $`e_1`의 값이 올라가 있는 스택 위에서 실행되기 때문이다.
+
+*정리 13.9 (식 컴파일러; [부록 A.1 따름정리 A.1.4](appendix-a1/index.html#app-a1-s3)).* $`\mathrm{at}(C,\mathit{pc},\mathrm{cexp}(e))`이면, 모든 스택 $`S`에 대해 $`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{cexp}(e)|,\ \mathrm{eval}(e,\sigma)::S,\ \sigma\rangle`이다.
+
+*[부록 A.2](appendix-a2/index.html) · 가드 컴파일.* 가드는 값이 아니라 점프로 컴파일된다. $`\mathrm{cbexp}(b,d_1,d_0)`은 $`b`의 값에 따라 자신의 끝에서 $`d_1` 또는 $`d_0`개 명령어만큼 지난 곳에서 끝난다.
+
+*정리 13.10 (컴파일된 가드의 계약; [부록 A.2 정리 A.2.2](appendix-a2/index.html#app-a2-s2)).* $`K=\mathrm{cbexp}(b,d_1,d_0)`이고 $`\mathrm{at}(C,\mathit{pc},K)`이면 $`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K|+\mathrm{sel}(B(b,\sigma),d_1,d_0),\ S,\ \sigma\rangle`이다.
+
+*[부록 A.3](appendix-a3/index.html) · 명령 컴파일.* 반복문의 코드는 뒤로 가는 분기로 끝난다. 계약은 큰걸음 유도를 따라가며, 유도에 대한 귀납법으로 증명한다.
+
+*정리 13.11 (컴파일된 명령은 계약을 지킨다; [부록 A.3 정리 A.3.2](appendix-a3/index.html#app-a3-s2)).* $`\sigma\vdash c\Downarrow\sigma'`이면, $`\mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))`인 모든 $`C,\mathit{pc},S`에 대해 $`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,S,\sigma'\rangle`이다.
+
+*따름정리 13.12 (프로그램 전체; [부록 A.3 따름정리 A.3.3](appendix-a3/index.html#app-a3-s4)).* $`C=\mathrm{ccom}(c)\mathbin{+\!\!+}[\mathsf{halt}]`, $`\mathit{pc}=0`, $`S=[\,]`이면, 컴파일된 프로그램은 최종 상태 $`\sigma'`으로 정상 종료한다([카드 B.9](machine-card/index.html#machine-b9)).
+
+*[부록 A.4](appendix-a4/index.html) · 추상 해석.* 추상 상태는 유한 개 이름에 대해 알려진 정수 값을 기록한다. 그 구체화 $`\gamma(A)`는 추상 상태가 기술하는 상태들의 집합이다. 추상 전이 $`f^\sharp_c`는 분기의 결과를 이름별로 이음한다.
+
+*정리 13.13 (분석 건전성; [부록 A.4 정리 A.4.8](appendix-a4/index.html#app-a4-s3)).* $`\sigma\in\gamma(A)`이고 $`\sigma\vdash c\Downarrow\sigma'`이면 $`\sigma'\in\gamma(f^\sharp_c(A))`이다.
+
+*[부록 A.5](appendix-a5/index.html) · 상수 전파.* A.4에서 얻은 사실을 이용해 $`\mathrm{cp}(A,c)`는 값이 알려진 이름을 읽는 곳을 리터럴로 바꾸고 상수 부분을 단순화한다.
+
+*정리 13.14 (상수 전파; [부록 A.5 정리 A.5.4](appendix-a5/index.html#app-a5-s3)).* $`\sigma\in\gamma(A)`이고 $`\sigma\vdash c\Downarrow\sigma'`이면 $`\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'`이다.
+
+*[부록 A.6](appendix-a6/index.html) · 생존 분석.* $`\mathrm{live}(c,L)`은 $`c` 다음에 $`L`의 이름들을 읽을 때 $`c` 앞에서 필요한 이름들의 집합이다. 뒤에서부터 계산하며, 반복문에서는 제한 반복으로 계산한다.
+
+*정리 13.15 (루프 머리의 포함 관계; [부록 A.6 정리 A.6.6](appendix-a6/index.html#app-a6-s3)).* $`W=\mathsf{while}\ b\ \mathsf{do}\ c`이고 $`H=\mathrm{live}(W,L)`이면 $`\mathrm{FV}(b)\subseteq H`, $`L\subseteq H`, $`\mathrm{live}(c,H)\subseteq H`이다.
+
+*[부록 A.7](appendix-a7/index.html) · 죽은 대입 제거.* $`\mathrm{elim}(c,L)`은 그 시점의 생존 집합 밖에 있는 이름에 대한 대입을 모두 $`\mathsf{skip}`으로 바꾼다. 증명에는 정리 13.15의 포함 관계만 쓰인다.
+
+*정리 13.16 (죽은 대입 제거; [부록 A.7 정리 A.7.2](appendix-a7/index.html#app-a7-s2)).* $`\sigma\vdash c\Downarrow\sigma'`이고 $`\sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}`이면, $`\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma'''`이고 $`\sigma'|_L=\sigma'''|_L`인 $`\sigma'''`이 존재한다.
+
+*표 13.D (정의 13.1의 관점에서 읽은 부록 정리).*
+
+:::table +header
+*
+  * 정리
+  * 전제
+  * 관찰
+  * 생략
+*
+  * 정리 13.11
+  * $`\sigma\vdash c\Downarrow\sigma'`; $`\mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))`
+  * 끝 위치, 같은 스택, 최종 상태
+  * 블록 안의 구성들; 종료하지 않거나 실패하는 원시 프로그램; 기계 실행에서 원시 실행을 얻는 방향
+*
+  * 정리 13.14
+  * $`\sigma\in\gamma(A)`; $`\sigma\vdash c\Downarrow\sigma'`
+  * 최종 상태 전체
+  * $`\gamma(A)` 밖의 상태; 종료하지 않거나 실패하는 원시 프로그램; 역방향
+*
+  * 정리 13.16
+  * $`\sigma\vdash c\Downarrow\sigma'`; $`\mathrm{live}(c,L)` 위에서의 일치
+  * $`L`에 속한 이름들의 최종 값
+  * $`L` 밖의 이름; 종료하지 않거나 실패하는 원시 프로그램; 역방향
+:::
+
+*예 13.17 (계속 쓰는 프로그램을 부록에 통과시키기).* 예 13.6의 $`c`, $`\sigma`, $`\sigma_1`, $`\sigma'`을 그대로 쓴다.
+
+*정리 13.11.* [카드 B.6](machine-card/index.html#machine-b6)과 [카드 B.8](machine-card/index.html#machine-b8)에 의해 $`\mathrm{ccom}(c)=[\mathsf{load}(x),\mathsf{push}(1),\mathsf{plus},\mathsf{setvar}(y),\mathsf{push}(0),\mathsf{setvar}(x)]`이다. $`C=\mathrm{ccom}(c)\mathbin{+\!\!+}[\mathsf{halt}]`로 두면 [카드 B.4](machine-card/index.html#machine-b4)의 규칙에 의해 다음 경로를 얻는다.
+
+$$`\langle0,[\,],\sigma\rangle\to\langle1,[4],\sigma\rangle\to\langle2,[1,4],\sigma\rangle\to\langle3,[5],\sigma\rangle\to\langle4,[\,],\sigma_1\rangle\to\langle5,[0],\sigma_1\rangle\to\langle6,[\,],\sigma'\rangle,`
+
+그리고 $`C(6)=\mathsf{halt}`이다. 정리가 예측하는 것은 마지막 구성뿐이다. 중간의 스택들은 관찰하지 않는다.
+
+*정리 13.14.* $`A=\{x\mapsto4\}`로 두면 $`\sigma\in\gamma(A)`이고 $`\mathrm{cp}(A,c)=(y:=5;\ x:=0)`이다. 정리에 의해 $`\sigma\vdash(y:=5;\ x:=0)\Downarrow\sigma'`이다. [6장](chapter-06/index.html)에서처럼 관찰 대상은 최종 상태 전체이다.
+
+*정리 13.16 ($`L=\{y\}`, 일곱 단계로).*
+
+1. 끝에서부터 생존 집합을 구한다. $`x\notin\{y\}`이므로 $`\mathrm{live}(x:=0,\{y\})=\{y\}`이다. $`y\in\{y\}`이므로 $`\mathrm{live}(y:=x+1,\{y\})=(\{y\}\smallsetminus\{y\})\cup\mathrm{FV}(x+1)=\{x\}`이다. 따라서 $`\mathrm{live}(c,\{y\})=\{x\}`이다.
+2. $`\mathrm{elim}(c,\{y\})=\mathrm{elim}(y:=x+1,\{y\});\ \mathrm{elim}(x:=0,\{y\})=(y:=x+1;\ \mathsf{skip})`이다. 대입 $`x:=0`은 죽은 대입이다.
+3. 첫째 전제: $`D`가 $`\sigma\vdash c\Downarrow\sigma'`을 유도한다.
+4. 둘째 전제: $`\sigma''(x)=4`, $`\sigma''(y)=100`으로 잡는다. 그러면 $`\sigma|_{\{x\}}=\sigma''|_{\{x\}}`이다. $`y`에서는 아무것도 요구되지 않는다.
+5. 결론: 규칙에 의해 $`\sigma'''=\sigma''[y\mapsto5]`이고 $`\sigma'(y)=5=\sigma'''(y)`이다.
+6. 생략: $`\sigma'(x)=0`이지만 $`\sigma'''(x)=4`이다. $`\sigma''=\sigma`로 잡아도 $`\sigma'''=\sigma_1\neq\sigma'`이다. 정리로부터 $`\sigma'''=\sigma'`을 결론지을 수는 없다.
+7. 표의 행: 전제는 실행과 $`\sigma(x)=\sigma''(x)`이다. 관찰은 $`y`의 최종 값이다. 생략은 $`x`의 최종 값이다.
+
+이것이 동기에서 던진 질문의 답이다. 두 프로그램은 정확히 정리 13.16의 관찰이라는 뜻에서 “일치”한다.
+
+*공통의 한계.* 부록의 세 정리는 모두 $`\sigma\vdash c\Downarrow\sigma'`에서 출발한다. 예 13.7의 $`W`에 대해서는 아무것도 말하지 않는다. 코드 $`\mathrm{ccom}(W)=[\mathsf{branch}(-1)]`이 실제로 영원히 실행되기는 하지만([부록 A.3 §A.3.4](appendix-a3/index.html#app-a3-s4)), 이는 한 프로그램에 대한 계산일 뿐 정리 13.11의 귀결이 아니다. 어느 정리도 목표 실행을 원시 실행으로 바꾸어 주지 않는다. 역방향 결과는 더 읽을거리에 정리해 두었다.
+
+*예 13.18 (실패하는 연산의 추가).* IMP에는 실패하는 실행이 없다([4장 보조정리 4.12](chapter-04/index.html#ch04-progress)). 위의 정리들은 IMP에 대해서만 진술되고 증명되었다. 0으로 나누기처럼 실패할 수 있는 연산을 언어에 추가한다고 하자. 그러면 모든 정리를 확장된 언어에 대해 다시 증명해야 한다. 같은 꼴로 다시 증명한 정리라도 종료하는 원시 실행을 가정하므로, 실패하는 실행에 대해서는 아무것도 보장하지 않는다. 실제로 죽은 대입 $`z:=x/0`을 지우면 실패하는 실행이 종료하는 실행으로 바뀐다([부록 A.7 해답 A.7.4](appendix-a7/index.html#app-a7-s6)). 실패하는 프로그램을 컴파일한 코드는 오류로 멈출 수도 있고 아무 상태에서나 끝날 수도 있다([부록 A.3 §A.3.4](appendix-a3/index.html#app-a3-s4)).
+
+*부록 A를 읽는 법.* 세 갈래의 경로가 있다. 모두 [2–5장](chapter-02/index.html)을 전제로 한다.
+
+:::table +header
+*
+  * 경로
+  * 부록 장
+  * 추가 선수 지식
+*
+  * 컴파일러
+  * [A.1](appendix-a1/index.html) → [A.2](appendix-a2/index.html) → [A.3](appendix-a3/index.html)
+  * 접기 ([26장](chapter-26/index.html), 정리 13.8); [4장](chapter-04/index.html)의 경로
+*
+  * 상수
+  * [A.4](appendix-a4/index.html) → [A.5](appendix-a5/index.html)
+  * [6장](chapter-06/index.html) (관찰); 대비를 위한 [7장](chapter-07/index.html)의 순서
+*
+  * 생존
+  * [A.6](appendix-a6/index.html) → [A.7](appendix-a7/index.html)
+  * [6장](chapter-06/index.html) (관찰)
+:::
+
+# 2부로 가는 다리: 명령에서 함수로
+%%%
+tag := "ch13-s6"
+%%%
+
+IMP에는 전역 상태가 하나뿐이고, 계산에 이름을 붙여 다시 쓰는 수단이 없다. 2부는 람다 계산법에서 시작한다. 그곳에서는 함수가 값이며, 호출은 매개변수를 인자로 치환한다([14장](chapter-14/index.html)). 현재의 2부와 3부로 어떤 생각들이 이어지는지를 표 13.E에 정리했다.
+
+*표 13.E (2–3부에서 이어지는 1부의 생각).*
+
+:::table +header
+*
+  * 1부
+  * 2–3부
+*
+  * 상태 갱신 $`\sigma[x\mapsto n]`
+  * 포획 회피 치환 ([14장](chapter-14/index.html))
+*
+  * 작은걸음 규칙, 순차 합성 문맥 $`\square;c_2`
+  * 평가 전략 ([15장](chapter-15/index.html))
+*
+  * 진행: IMP는 결코 막히지 않는다
+  * 막힌 항이 존재한다. 타입 안전성 = 진행 + 보존 ([16–18장](chapter-16/index.html))
+*
+  * 반복문의 최소 고정점
+  * 함수 영역, Scott 귀납과 PCF ([27–28장](chapter-27/index.html))
+*
+  * 관찰, 프로그램 동치
+  * 표현 독립성 ([25장](chapter-25/index.html)), 적절성을 통한 문맥 동치 ([31장](chapter-31/index.html))
+*
+  * 정리 13.3: 표시와 실행의 일치
+  * PCF의 계산적 적절성 ([29–30장](chapter-29/index.html))
+:::
+
+이 장의 두 질문, 곧 무엇을 확인해야 하고 무엇을 비교하는가는 [24장](chapter-24/index.html)(전체 v2.0 로드맵의 29장)에서 다시 등장한다. 그곳에서는 타입 안전성이 무엇을 말하고 무엇을 말하지 않는지 묻는다.
 
 # 연습문제
 %%%
-tag := "ch13-s4"
+tag := "ch13-s7"
 number := false
 %%%
 
-*13.1.* 트리에 나타나는 변수 이름의 집합을 돌려주는 접기의 연산들을 제시하라.
+*13.1.* $`d=(z:=x;\ \mathsf{if}\ x\le0\ \mathsf{then}\ y:=1\ \mathsf{else}\ y:=2)`이고, $`\sigma(x)=3`이며 다른 모든 이름의 값은 $`0`이라 하자. 다음을 구하라. (a) 정리 13.2의 경로와 그 길이. (b) $`f_d(\sigma)`. (c) $`\mathrm{ccom}(d)`. 또한 $`C=\mathrm{ccom}(d)\mathbin{+\!\!+}[\mathsf{halt}]`, $`\mathit{pc}=0`, $`S=[\,]`에 대해 $`\mathrm{at}(C,0,\mathrm{ccom}(d))`를 확인한 뒤 정리 13.11이 주는 최종 구성. (d) $`L=\{y\}`일 때 $`\mathrm{live}(d,L)`, $`\mathrm{elim}(d,L)`, 그리고 $`\sigma`에서 출발한 $`d`와 $`\mathrm{elim}(d,L)`의 최종 상태가 서로 다른 이름.
 
-*13.2.* $`A,B`가 각각 §13.1과 같은 네 연산을 가지고, $`\varphi:A\to B`가 준동형이어서 네 연산을 모두 보존한다고 하자. 예컨대 $`\varphi(P_A(a,b))=P_B(\varphi(a),\varphi(b))`이고 나머지 세 연산도 마찬가지이다. $`A`로의 접기에 $`\varphi`를 합성하면 $`B`로의 접기가 됨을 증명하라.
+*13.2.* 예 13.6의 $`c,\sigma`로, 전제 하나를 빼면 결론이 성립하지 않음을 보여라. (a) $`L=\{y\}`, $`\sigma''(x)=0`에서의 정리 13.16. (b) $`C=\mathrm{ccom}(c)\mathbin{+\!\!+}[\mathsf{halt}]`를 $`\langle1,[\,],\sigma\rangle`에서 시작할 때의 정리 13.11. (c) 실행이 없는 $`W`에 대한 정리 13.11 (임의의 $`\sigma'`에 대해).
 
-*13.3.* 식의 집합을 순환 대상 $`q=\operatorname{add}(q,q)`로 확장한다면, 그 확장된 집합 위에서 노드 수 세기 등식이 해를 가질 수 없음을 보여라.
+*13.3.* $`L=\{x\}`로 예 13.17을 다시 풀어라. 어느 대입이 남고, 초기 상태에는 어떤 일치가 요구되는가?
 
-*추가 문제.* 동시 접기. $`A`와 $`B`를 §13.1과 같은 네 연산을 가진 임의의 두 집합이라 하자. 한 번 접어서 각 트리에서 원래의 두 접기를 모두 낳도록 $`A\times B` 위의 연산들을 제시하라. 그 결과를 유일성으로 증명하라. 곱의 덧셈이 둘째 성분에서 왼쪽과 오른쪽 자식을 맞바꾼다면 같은 논증이 왜 실패하는가?
+*13.4.* $`W=\mathsf{while\ true\ do\ skip}`에 대해 표 13.B와 13.D를 한 행씩 따라가며 각 정리가 무엇을 주는지 말하라.
+
+*13.5.* 예 13.6의 $`c`에 대해, 끝에서부터 치환한 단언을 계산하여 $`\{x=4\}\ c\ \{y=5\wedge x=0\}`을 유도하라.
+
+*심화 문제.* $`\sigma\vdash c\Downarrow\sigma'`을 만족하는 $`\sigma'`이 없다고 하자. 정리 13.2와 진행 보조정리([4장 보조정리 4.12](chapter-04/index.html#ch04-progress))를 써서 $`\langle c,\sigma\rangle`에서 출발하는 무한 경로를 만들어라. 정리 13.2의 어느 방향을 쓰는가?
 
 ::::proofExercise
-$`g,h:E\to A`가 같은 네 생성자 등식을 만족한다고 하자. 덧셈 노드 $`e_1+e_2`에서 두 귀납가정을 써서 $`g(e_1+e_2)=h(e_1+e_2)`임을 보여라.
-
-:::disclosure
-힌트
-
-$`g`의 덧셈 등식에서 시작하라. $`P`의 두 인수는 무엇인가?
-:::
-
-:::disclosure
-전제
-
-$`P`의 첫째 인수에는 $`g(e_1)=h(e_1)`을, 둘째 인수에는 $`g(e_2)=h(e_2)`를 쓴다.
-:::
-
-:::disclosure
-결론
-
-$`h`의 덧셈 등식은 $`P(h(e_1),h(e_2))=h(e_1+e_2)`를 준다.
-:::
+$`c=(y:=x+1;\ x:=0)`과 관찰 집합 $`\{y\}`에 대해 정리 13.16의 행을 채워라. 생존 집합과 $`\mathrm{elim}(c,\{y\})`를 계산하고, 두 전제를 확인하고, 변환된 명령을 실행한 뒤, 결론이 비교하는 것과 생략하는 것을 밝혀라. 일곱 단계로 전개한다(§13.5, 예 13.17).
 
 :::disclosure
 증명 개요
 
-등식들을 이어서 $`g(e_1+e_2)=P(g(e_1),g(e_2))=P(h(e_1),h(e_2))=h(e_1+e_2)`를 얻는다. 이것이 유일성을 위한 구조적 귀납법의 덧셈 단계이다.
+귀납법은 쓰지 않는다. 각 정리는 세 단계로 적용한다. 양화사를 구체화하고, 전제를 확인하며, 결론을 읽어 낸다. 예제의 실행은 카드 A.5, A.6, B.4의 규칙으로 계산한다.
 :::
 ::::
 
 # 세미나 읽기
 %%%
-tag := "ch13-s5"
+tag := "ch13-s8"
 number := false
 %%%
 
-*정의 · 10분.* 1장의 x + 4 식 트리로 시작한다. 고정된 상태에서 각 잎에 그 값을 배정하고, 이어서 각 잎에 노드 수 1을 배정한다. 같은 트리를 두 해석에서 평가한다. 각 해석에서 네 연산의 타입을 적는다.
+*정의 · 10분.* 표 13.A와 정의 13.1을 확인한다. 정리 13.2, 13.3, 13.5, 13.11, 13.16을 한 열에 적고, 각 전제에 밑줄을 긋고 각 결론의 관찰 대상에 동그라미를 친다.
 
-*공동 증명 · 30분.* 네 연산을 가진 임의의 집합으로의 접기를 구성하여 존재를 증명한다. 둘째 함수에 대해서도 같은 네 등식을 쓴다. 그것을 이용해 두 함수가 모든 트리에서 일치함을 증명한다.
+*공동 증명 · 30분.* 발표자가 예 13.6을 정리 13.2, 13.3, 13.5에 통과시킨 뒤 예 13.17에서 정리 13.16의 행을 일곱 단계로 채운다. 참여자 세 명이 정리 13.11과 13.14의 실행을 계산해 표 13.D의 해당 행을 채운다.
 
-*증명 검토 · 20분.* 덧셈 노드에서 경쟁하는 임의의 함수를 접기와 비교한다. 두 자식에서의 등식을 써서 뿌리의 등식을 정당화한다. 연습문제 13.2는 이 계산을 확장한다.
+*증명 검토 · 20분.* 연습문제 13.2를 풀어 전제를 하나 뺐을 때 결론이 어떻게 깨지는지 확인한다. 이어서 $`\mathsf{while\ true\ do\ skip}`에 대해 연습문제 13.4로 표 13.B와 13.D를 한 행씩 검토한다.
 
-*진행자 힌트.* 유일성에서는 결과 집합을 임의로 둔다. 경쟁하는 함수를 고정하고, 자식의 귀납가정을 쓰기 전에 그 함수 자신의 생성자 등식을 먼저 적용한다.
+*진행자 힌트.* 모든 정리 앞에서 두 가지를 묻는다. 정리를 적용하기 전에 무엇을 확인해야 하는가, 그리고 최종 구성이나 상태의 어느 부분을 비교하는가.
 
 # 해답과 더 읽을거리
 %%%
-tag := "ch13-s6"
+tag := "ch13-s9"
 number := false
 %%%
 
-*13.1.* $`V`의 부분집합을 결과로 쓴다. 리터럴은 공집합을, 변수는 그 단일 원소 집합을 주고, 두 이항 연산은 모두 두 자식 집합의 합집합을 취한다.
+*13.1.* 조건문을 $`I`라 쓰고 $`\sigma_1=\sigma[z\mapsto3]`, $`\sigma_3=\sigma_1[y\mapsto2]`로 둔다. (a) $`\langle d,\sigma\rangle\to\langle\mathsf{skip};I,\sigma_1\rangle\to\langle I,\sigma_1\rangle\to\langle y:=2,\sigma_1\rangle\to\langle\mathsf{skip},\sigma_3\rangle`이며, 간선은 네 개다. (b) $`f_d(\sigma)=f_I^\dagger(\sigma_1)=f_{y:=2}(\sigma_1)=\sigma_3`. (c) $`[\mathsf{load}(x),\mathsf{setvar}(z),\mathsf{load}(x),\mathsf{push}(0),\mathsf{ble}(0,3),\mathsf{push}(1),\mathsf{setvar}(y),\mathsf{branch}(2),\mathsf{push}(2),\mathsf{setvar}(y)]`로 명령어 열 개이다. $`C`는 $`[\,]\mathbin{+\!\!+}\mathrm{ccom}(d)\mathbin{+\!\!+}[\mathsf{halt}]`로 나뉘므로 위치 $`0`에서 배치 전제가 성립한다. 위치 4에서 $`\mathsf{ble}(0,3)`이 스택 맨 위에서 $`n_2=0`을, 그 아래에서 $`n_1=3`을 꺼낸다([카드 B.4](machine-card/index.html#machine-b4)). $`3\le0`이 거짓이므로 실행은 $`4+1+3=8`에서 이어진다. 최종 구성은 $`\langle10,[\,],\sigma_3\rangle`이다. (d) $`\mathrm{live}(I,L)=\{x\}`이고 $`z\notin\{x\}`이므로 $`\mathrm{live}(d,L)=\{x\}`, $`\mathrm{elim}(d,L)=(\mathsf{skip};I)`이다. 이 프로그램은 $`z`에서 값이 $`0`인 $`\sigma[y\mapsto2]`에서 끝나지만 $`\sigma_3(z)=3`이다. 두 최종 상태는 $`z`에서 다르다.
 
-*13.2.* $`h`를 $`A`로의 접기라 하자. 덧셈에서 $`\varphi(h(e_1+e_2))=\varphi(P_A(h(e_1),h(e_2)))=P_B(\varphi(h(e_1)),\varphi(h(e_2)))`이다. 합성 함수의 나머지 세 등식은 $`\varphi`에 대한 해당 가정을 적용하면 따른다. 유일성이 이 합성 함수를 $`B`로의 접기와 같다고 한다.
+*13.2.* (a) $`\mathrm{elim}(c,\{y\})`는 $`\sigma''[y\mapsto1]`에서 끝난다. 결정성([3장 정리 3.7](chapter-03/index.html#ch03-s2))에 의해 이것이 유일한 최종 상태이고 $`1\neq5`이다. (b) $`C(1)=\mathsf{push}(1)`이므로 $`\langle2,[1],\sigma\rangle`가 된다. 그곳에서 $`\mathsf{plus}`는 스택에서 정수를 하나밖에 찾지 못하므로 다음 전이가 없어 오류로 멈추고([카드 B.9](machine-card/index.html#machine-b9)) 위치 $`7`에 닿지 못한다. $`\mathrm{ccom}(c)`는 위치 $`1`이 아니라 위치 $`0`에서 시작하므로 배치 전제가 성립하지 않는다. (c) $`\mathrm{ccom}(W)=[\mathsf{branch}(-1)]`은 $`\mathit{pc}`에서 $`\mathit{pc}+1-1=\mathit{pc}`로 점프한다. 각 구성의 다음 구성은 많아야 하나이므로([카드 B.4](machine-card/index.html#machine-b4)), 실행은 결코 $`\mathit{pc}+1`에 닿지 않는다.
 
-*13.3.* 그 상 $`k`는 $`k = 1 + 2k`를 만족하는 자연수일 텐데, 우변이 더 크므로 불가능하다. 정리는 유한 트리의 자식들의 높이가 엄격히 작다는 사실을 썼다.
+*13.3.* $`\mathrm{live}(x:=0,\{x\})=\varnothing\cup\mathrm{FV}(0)=\varnothing`이다. $`y\notin\varnothing`이므로 $`\mathrm{live}(y:=x+1,\varnothing)=\varnothing`이다. 따라서 $`\mathrm{elim}(c,\{x\})=(\mathsf{skip};\ x:=0)`이다. 일치 전제는 $`\varnothing` 위에서의 일치이므로 모든 $`\sigma''`에 대해 성립한다. 두 프로그램 모두 $`x`의 최종 값은 $`0`이다.
 
-*추가 문제.* $`A`와 $`B`의 연산을 $`L_A,V_A,P_A,M_A`와 $`L_B,V_B,P_B,M_B`라 쓴다. 리터럴은 $`(L_A(n),L_B(n))`으로, 변수는 $`(V_A(x),V_B(x))`로 해석한다. 두 쌍 $`(a,b)`와 $`(a',b')`에 대해 덧셈을 $`(P_A(a,a'),P_B(b,b'))`로 정의한다. 뺄셈도 $`M_A`와 $`M_B`로 같은 순서에 따라 성분별로 정의한다.
+*13.4.* 정리 13.2: 어떤 경로도 $`\mathsf{skip}`에 닿지 않는다. 정리 13.3과 따름정리 13.4: $`f_W(\sigma)=\bot`. 정리 13.5: $`W`에 대해 유도할 수 있는 삼중항은 $`\{\mathsf{true}\}W\{\mathsf{false}\}`를 포함하여 모두 타당하다. 정리 13.11, 13.14, 13.16: 전제가 성립하지 않으므로 아무것도 주지 않는다.
 
-이제 어느 성분으로의 사영이든 네 연산을 모두 보존한다. 리터럴이나 변수의 사영은 그 성분에서의 해석이고, 결합된 쌍의 사영은 사영들을 같은 순서로 결합한 것이다. 각 사영을 곱으로의 접기와 합성한다. 각 합성은 해당 성분의 네 등식을 만족하므로, 유일성에 의해 그 성분의 접기이다. 데카르트 곱에서의 등식은 성분별이므로, 모든 식에 대해 주장한 결과가 증명된다.
+*13.5.* $`(y=5\wedge x=0)[0/x]`는 $`y=5\wedge0=0`이다. 여기에 $`y` 대신 $`x+1`을 치환하면 $`x+1=5\wedge0=0`이고, $`x=4`는 이를 함의한다. 대입 규칙을 두 번, 이어서 귀결 규칙, 마지막으로 순차 합성 규칙을 적용한다.
 
-둘째 성분에서만 두 인수를 맞바꾸면, 둘째 사영이 $`P_B(b',b)=P_B(b,b')`라는 등식으로 덧셈을 보존해야 한다. 생성자 등식은 그런 법칙을 부과하지 않는다. $`B`를 문자열 집합으로 잡고, 리터럴은 십진 표기로 해석하며, 두 이항 연산에는 이어 붙이기를 쓰자. 변수는 빈 단어를 줄 수 있다. 리터럴 1과 2의 합에서 보통의 접기는 `"12"`를 돌려주지만 맞바꾼 성분은 `"21"`을 돌려준다.
+*심화 문제.* $`\langle c,\sigma\rangle\to^*p`인 모든 $`p`에는 다음 구성이 있다. 그렇지 않다면 진행([4장 보조정리 4.12](chapter-04/index.html#ch04-progress))에 의해 $`p=\langle\mathsf{skip},\sigma'\rangle`이고, 정리 13.2의 경로에서 유도로 가는 방향에 의해 $`\sigma\vdash c\Downarrow\sigma'`이 되는데, 이는 가정에서 배제되었다. $`f(0)=\langle c,\sigma\rangle`로 두고 $`f(i+1)`을 $`f(i)`의 다음 구성 하나로 정한다. $`i`에 대한 귀납법으로 각 $`f(i)`는 도달 가능하므로 다음 구성이 존재한다.
 
-*더 읽을거리.* 주최자의 특별 강의 [S1 (초기 대수)](static/slides/s1/index.html#/15)는 정리 13.1의 범주론적 정식화를 제공한다. 합성적 해석과의 비교는 [Reynolds, §§1.1–1.2](https://www.cs.cmu.edu/~jcr/tpl-toc.html)를 보라.
+*더 읽을거리.* Nipkow와 Klein의 _Concrete Semantics_는 컴파일러 정리의 역방향을 증명하고(보조정리 8.18, 110쪽) 두 방향을 정리 8.19(111쪽)로 합친다. 죽은 코드 제거에 대해서는 역방향을 보조정리 10.20(170쪽)으로 증명하며, 따름정리 10.21(171쪽)은 모든 이름을 관찰하여 [6장](chapter-06/index.html)의 뜻에서의 동치를 얻는다. Xavier Leroy의 강의 _Compiler Verification_ 중 컴파일러 장은 발산하는 프로그램을 컴파일한 코드도 발산함을 증명한다. Lean 4로 기계 검증한 더 넓은 컴파일러 패스와 최적화는 연계 교재 `lean4-compiler-verification`에서 다룬다. [Concrete Semantics, §8.4](https://concrete-semantics.org/concrete-semantics.pdf#page=120) · [Concrete Semantics, §10.3](https://concrete-semantics.org/concrete-semantics.pdf#page=180) · [Leroy 강좌, 컴파일러 장](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean)
 
-*컴파일러 미리보기.* $`\sigma(x)=3`인 상태에서 $`x+4`의 트리를 생각하자. 결과가 정수이면 변수 잎은 $`3`, 리터럴 잎은 $`4`, 뿌리는 $`7`을 준다. [기계 카드 B.6](machine-card/index.html#machine-b6)의 컴파일러는 스택 기계 명령어의 리스트로 접는다. 같은 잎들은 $`[\mathsf{load}(x)]`와 $`[\mathsf{push}(4)]`를 준다. 뿌리에서는 두 리스트를 순서대로 이어 붙이고 $`\mathsf{plus}`를 덧붙인다. [기계 카드 B.1](machine-card/index.html#machine-b1)의 기계 명령어를 쓰면, 이 코드는 먼저 상태에서 $`3`을 복사하고 $`4`를 푸시한 뒤, 맨 위 두 정수를 그 합으로 바꾼다. 두 접기는 결과 타입이 다르다. 둘을 비교하기 위해 [14장](chapter-14/index.html#ch14-s1)은 코드를 스택에 대한 연산으로 해석하고, 그것이 임의의 초기 스택 위에 식의 값을 푸시함을 증명한다.
+*더 읽을거리 · 특강 S4.* 특강 [S4 (실패와 합성)](static/slides/s4/index.html)에서는 [7장](chapter-07/index.html)의 상태 변환기에 실패 결과를 더하고 순차 합성 법칙을 증명함으로써, 예 13.18에서 제쳐 둔 실패하는 실행을 다룬다.
 
 # 출처와 형식화
 %%%
@@ -174,6 +483,18 @@ tag := "ch13-notes"
 number := false
 %%%
 
-유일성 논증은 이 장 뒤에 이어지는 초기 대수에 대한 주최자의 특별 강의 S1의 것이다. 여기서는 네 생성자 등식이 Leroy의 IMP의 문자열 이름과 식 트리에 대한 결과를 준다. [출처와 증명 참고문헌](imp-card/index.html#imp-sources)
+이 장에서는 새로운 결과를 증명하지 않는다. 정리 13.2–13.5와 13.8–13.16은 다시 진술한 것이며, 각각 자기 장([5, 9, 11, 26장](chapter-05/index.html)과 [부록 A](appendix-a1/index.html))에 기록된 출처와 증명 상태를 그대로 따른다. 예 13.6과 13.17은 손으로 한 계산이다. [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf#page=120)
 
-* *정리 13.1.* 이 책에서 정식화했다. Lean으로 검사됨 ([`uniqueFold`](lean/Fold.html#uniqueFold) · [IMP 카드 참고문헌](imp-card/index.html#imp-sources)).
+* *정리 13.2.* [5장 정리 5.8](chapter-05/index.html#ch05-notes)의 재진술. Lean으로 검사됨 ([`terminatingEquivalence`](lean/Paths.html#terminatingEquivalence)).
+* *정리 13.3.* [9장 정리 9.6](chapter-09/index.html#ch09-notes)의 재진술. Lean으로 검사됨 ([`executionIffDenotation`](lean/Correspondence.html#executionIffDenotation), [`threeSemanticsAgreement`](lean/Correspondence.html#threeSemanticsAgreement)).
+* *따름정리 13.4.* [9장 따름정리 9.7](chapter-09/index.html#ch09-notes)의 재진술. Lean으로 검사됨 ([`graphAndDivergence`](lean/Correspondence.html#graphAndDivergence)).
+* *정리 13.5.* [11장 정리 11.6](chapter-11/index.html#ch11-notes)의 재진술. Lean으로 검사됨 ([`hoareSound`](lean/Hoare.html#hoareSound)).
+* *정리 13.8.* [26장 정리 26.1](chapter-26/index.html#ch26-notes)의 재진술. Lean으로 검사됨 ([`uniqueFold`](lean/Fold.html#uniqueFold)).
+* *정리 13.9.* [부록 A.1 따름정리 A.1.4](appendix-a1/index.html#app-a1-notes)의 재진술. 외부에서 검사됨.
+* *정리 13.10.* [부록 A.2 정리 A.2.2](appendix-a2/index.html#app-a2-notes)의 재진술. 외부에서 검사됨.
+* *정리 13.11.* [부록 A.3 정리 A.3.2](appendix-a3/index.html#app-a3-notes)의 재진술. 외부에서 검사됨.
+* *따름정리 13.12.* [부록 A.3 따름정리 A.3.3](appendix-a3/index.html#app-a3-notes)의 재진술. 종이 증명만.
+* *정리 13.13.* [부록 A.4 정리 A.4.8](appendix-a4/index.html#app-a4-notes)의 재진술. 외부에서 검사됨.
+* *정리 13.14.* [부록 A.5 정리 A.5.4](appendix-a5/index.html#app-a5-notes)의 재진술. 외부에서 검사됨.
+* *정리 13.15.* [부록 A.6 정리 A.6.6](appendix-a6/index.html#app-a6-notes)의 재진술. 외부에서 검사됨.
+* *정리 13.16.* [부록 A.7 정리 A.7.2](appendix-a7/index.html#app-a7-notes)의 재진술. 외부에서 검사됨.

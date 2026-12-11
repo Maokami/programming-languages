@@ -2,218 +2,237 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "Correctness of Dead-Assignment Elimination" =>
+#doc (Manual) "Typechecking and Inference" =>
 %%%
 tag := "ch20"
 file := "chapter-20"
 %%%
 
-Run `y := x + 1; z := y + 2; x := w` and afterwards read only $`z`. The last assignment cannot change $`z`, so a compiler may replace it by skip. The two programs then end in different states. After the original, $`x` holds the initial value of $`w`. After the transformed program, $`x` keeps its initial value. A correctness theorem must say which names are compared at the end. Its proof must also say on which names the two runs agree at the start, and that set changes from one program point to the next.
+The annotation in $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` tells a checker the type of $`x` before it looks at the body. Erase it. In $`(\lambda x.\mathsf{succ}\ x)\,0` the type of $`x` is still forced, because $`\mathsf{succ}` requires a number. In $`\lambda f.\lambda x.f\,(f\,x)` nothing requires Bool or Nat. The two uses of $`f` force only that the result type of $`f` be its parameter type. Write these requirements as equations between types. A substitution for the unknown types that makes both sides of every equation identical is a *unifier*. Searching for one is called *unification*. The algorithm either reports that none exists or returns one from which every other solution can be obtained by further substitution.
 
-# Observations and the transformation
+# Checking annotated terms
 %%%
 tag := "ch20-s1"
 %%%
 
-Let $`x,y,z,w` be distinct names and let
+In this section terms are those of [C.2](lambda-card/index.html#lambda-c2) and [C.3](lambda-card/index.html#lambda-c3) without $`\mathsf{unit}`, so every abstraction carries its parameter type. Types are built from Bool, Nat and $`\to`. For each form of term exactly one typing rule has a conclusion of that form.
 
-$$`c_0=y:=x+1;\ (z:=y+2;\ x:=w).`
+Take $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0` in the empty context. T-Abs reads the parameter type Nat from the annotation, and T-Var and T-Succ type the body at Nat, so the operator has type $`\mathsf{Nat}\to\mathsf{Nat}`. T-Zero gives the operand type Nat. T-App requires the operand type to be the domain of the operator type. Both are Nat, so the term has type Nat. Each step looked up the context, read the annotation, or compared two types already computed.
 
-The observed set $`L` is the finite set of names whose final values we compare. Take $`L=\{z\}`. [Session 19, Definition 19.2](chapter-19/index.html#ch19-s1) defines the liveness transfer $`\mathrm{live}(c,L)`, the set of names live before $`c` when the names in $`L` are observed after $`c`. We recall its clauses for every command form except the loop. Here $`\mathrm{FV}(b)` is the set of names that occur in the guard $`b` (Definition 19.1).
-
-$$`\begin{aligned}
-\mathrm{live}(\mathsf{skip},L)&=L\\
-\mathrm{live}(x:=e,L)&=(L\smallsetminus\{x\})\cup\mathrm{FV}(e)\quad\text{if}\ x\in L\\
-\mathrm{live}(x:=e,L)&=L\quad\text{if}\ x\notin L\\
-\mathrm{live}(c_1;c_2,L)&=\mathrm{live}(c_1,\mathrm{live}(c_2,L))\\
-\mathrm{live}(\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2,L)&=\mathrm{FV}(b)\cup\mathrm{live}(c_1,L)\cup\mathrm{live}(c_2,L)
-\end{aligned}`
-
-For $`W=\mathsf{while}\ b\ \mathsf{do}\ c`, Definition 19.3 computes the loop-head set $`H=\mathrm{live}(W,L)` by bounded iteration, and [Session 19, Theorem 19.6](chapter-19/index.html#ch19-s3) proves three inclusions:
-
-$$`\text{(1)}\ \ \mathrm{FV}(b)\subseteq H,\qquad\text{(2)}\ \ L\subseteq H,\qquad\text{(3)}\ \ \mathrm{live}(c,H)\subseteq H.`
-
-The proof in §20.2 uses only these inclusions. It never uses the iteration that produced $`H`.
-
-Compute $`\mathrm{live}(c_0,\{z\})` from the end. In $`x:=w` we have $`x\notin\{z\}`, so the set before it is $`\{z\}`. In $`z:=y+2` we have $`z\in\{z\}`, so the set before it is $`(\{z\}\smallsetminus\{z\})\cup\{y\}=\{y\}`. In $`y:=x+1` we have $`y\in\{y\}`, so $`\mathrm{live}(c_0,\{z\})=\{x\}`. Read from right to left as in Session 19:
-
-$$`\{x\}\xleftarrow{\ y:=x+1\ }\{y\}\xleftarrow{\ z:=y+2\ }\{z\}\xleftarrow{\ x:=w\ }\{z\}.`
-
-*Definition 20.1 (Dead-assignment elimination).* For a command $`c` and a finite set of names $`L`, the command $`\mathrm{elim}(c,L)` is defined by structural recursion on $`c`:
+*Definition 20.1 (The checker).* The function $`\mathrm{check}` takes a context $`\Gamma` and an annotated term $`t`, and returns a type or fails:
 
 $$`\begin{aligned}
-\mathrm{elim}(\mathsf{skip},L)&=\mathsf{skip}\\
-\mathrm{elim}(x:=e,L)&=(x:=e)\quad\text{if}\ x\in L\\
-\mathrm{elim}(x:=e,L)&=\mathsf{skip}\quad\text{if}\ x\notin L\\
-\mathrm{elim}(c_1;c_2,L)&=\mathrm{elim}(c_1,\mathrm{live}(c_2,L));\ \mathrm{elim}(c_2,L)\\
-\mathrm{elim}(\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2,L)&=\mathsf{if}\ b\ \mathsf{then}\ \mathrm{elim}(c_1,L)\ \mathsf{else}\ \mathrm{elim}(c_2,L)\\
-\mathrm{elim}(\mathsf{while}\ b\ \mathsf{do}\ c,L)&=\mathsf{while}\ b\ \mathsf{do}\ \mathrm{elim}(c,\mathrm{live}(\mathsf{while}\ b\ \mathsf{do}\ c,L)).
+\mathrm{check}(\Gamma,x)&=T&&\text{if }x{:}T\in\Gamma\\
+\mathrm{check}(\Gamma,\lambda x{:}T_1.t_2)&=T_1\to T_2&&\text{if }\mathrm{check}((\Gamma,x{:}T_1),t_2)=T_2\\
+\mathrm{check}(\Gamma,t_1\,t_2)&=T_{12}&&\text{if }\mathrm{check}(\Gamma,t_1)=T_{11}\to T_{12}\text{ and }\mathrm{check}(\Gamma,t_2)=T_{11}\\
+\mathrm{check}(\Gamma,\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3)&=T&&\text{if }\mathrm{check}(\Gamma,t_1)=\mathsf{Bool},\ \mathrm{check}(\Gamma,t_2)=T\text{ and }\mathrm{check}(\Gamma,t_3)=T\\
+\mathrm{check}(\Gamma,\mathsf{succ}\ t_1)&=\mathsf{Nat}&&\text{if }\mathrm{check}(\Gamma,t_1)=\mathsf{Nat}
 \end{aligned}`
 
-The assignment in $`\mathrm{elim}(x:=e,L)` is *dead* if $`x\notin L`. In a sequence, the first command is transformed with the set live before the second. A loop body is transformed with the loop-head set, because after the body the execution returns to the loop head. Guards are never changed. For the example, $`\mathrm{elim}(c_0,\{z\})=y:=x+1;\ (z:=y+2;\ \mathsf{skip})`.
+The clauses for $`\mathsf{true}`, $`\mathsf{false}`, $`0`, $`\mathsf{pred}` and $`\mathsf{iszero}` follow T-True, T-False, T-Zero, T-Pred and T-IsZero in the same way. In every other case $`\mathrm{check}` fails. For example, on $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,\mathsf{true}` the application clause compares Nat with Bool and fails. As in C.3, the extension $`\Gamma,x{:}T_1` renames the parameter if $`x\in\mathrm{dom}(\Gamma)`. Each recursive call is on an immediate subterm, so $`\mathrm{check}` terminates.
 
-As in [Session 1, §1.5](chapter-01/index.html#ch01-s3), states $`\sigma` and $`\sigma''` agree on a set $`X` of names, written $`\sigma|_X=\sigma''|_X`, if $`\sigma(y)=\sigma''(y)` for every $`y\in X`. Agreement passes to subsets: if $`X\subseteq Y` and $`\sigma|_Y=\sigma''|_Y`, then $`\sigma|_X=\sigma''|_X`.
+*Proposition 20.2 (Correctness of the checker).* For every context $`\Gamma`, annotated term $`t` and type $`T`: $`\mathrm{check}(\Gamma,t)=T` if and only if $`\Gamma\vdash t:T`.
 
-Run $`c_0` from a state $`\sigma` with $`\sigma(x)=4`, $`\sigma(w)=9` and $`0` at every other name. Run $`\mathrm{elim}(c_0,\{z\})` from a state $`\sigma''` with $`\sigma''(x)=4`, $`\sigma''(y)=100`, $`\sigma''(z)=-3`, $`\sigma''(w)=20` and $`0` at every other name. The two states agree on $`\{x\}`. After the first assignment both hold $`5` at $`y`, so they agree on $`\{y\}`. After the second both hold $`7` at $`z`. The original then writes $`9` to $`x`, and the transformed command skips. The final states agree on $`\{z\}`. They differ at $`x` and at $`w`. At each program point the states agree on the set computed for that point.
+*Proof.* (⇒) By structural induction on $`t`, with $`P(t)\coloneqq\forall\Gamma,\ \forall T,\ \mathrm{check}(\Gamma,t)=T\Rightarrow\Gamma\vdash t:T`. The conditions of each clause are the premises of the one typing rule for that form, and the induction hypotheses turn the recursive results into derivations of them. The abstraction clause calls $`\mathrm{check}` under $`\Gamma,x{:}T_1`, so $`\Gamma` must be quantified inside $`P(t)`. (⇐) By induction on the derivation of $`\Gamma\vdash t:T`. In the T-App case the induction hypotheses give $`\mathrm{check}(\Gamma,t_1)=T_{11}\to T_{12}` and $`\mathrm{check}(\Gamma,t_2)=T_{11}`, so the application clause returns $`T_{12}`. The other cases are similar. $`\square`
 
-# Two executions, one induction
+Since $`\mathrm{check}(\Gamma,t)` has at most one result, a term has at most one type under $`\Gamma`. When $`\mathrm{check}` fails, the term has no type under $`\Gamma`.
+
+Every test in Definition 20.1 compares types that are already known. The type of a parameter is known because the abstraction carries it. Without the annotation, the checker reaches the body of $`\lambda x.t_2` before anything is known about $`x`. Inference instead gives $`x` a type variable, turns each comparison into an equation, and solves the equations after it has visited the whole term.
+
+# Constraints and the unification algorithm
 %%%
 tag := "ch20-s2"
 %%%
 
-The guard $`x\le y\land\neg(z=0)` has $`\mathrm{FV}=\{x,y,z\}`. Two states that agree on $`x`, $`y` and $`z` give it the same value, whatever they hold at $`w`.
+From now on terms are unannotated and types may contain type variables. This session uses the following part of [C.5](lambda-card/index.html#lambda-c5):
 
-*Lemma 20.1 (Guard coincidence).* For every guard $`b`, every finite set of names $`X` with $`\mathrm{FV}(b)\subseteq X`, and all states $`\sigma,\sigma''`: if $`\sigma|_X=\sigma''|_X`, then $`B(b,\sigma)=B(b,\sigma'')`.
+$$`T ::= X\mid\mathsf{Bool}\mid\mathsf{Nat}\mid T\to T\qquad t ::= x\mid\lambda x.t\mid t\ t\mid\mathsf{true}\mid\mathsf{false}\mid\mathsf{if}\ t\ \mathsf{then}\ t\ \mathsf{else}\ t\mid 0\mid\mathsf{succ}\ t\mid\mathsf{pred}\ t\mid\mathsf{iszero}\ t`
 
-*Proof.* Agreement passes to the subset $`\mathrm{FV}(b)`. So it suffices to prove $`Q(b)` for every guard $`b` by structural induction on $`b`, where
+Unit, pairs and the product case of $`\mathrm{unify}` are left out. Exercise 20.4 adds the product case. Write $`\mathrm{FV}(C)` for the set of type variables occurring in a constraint set $`C`. In a constraint set, $`S=T` is an equation that may or may not hold. Everywhere else an equals sign between two types states that they are identical.
 
-$$`Q(b)\coloneqq\forall\sigma,\sigma'',\quad\sigma|_{\mathrm{FV}(b)}=\sigma''|_{\mathrm{FV}(b)}\Rightarrow B(b,\sigma)=B(b,\sigma'').`
+Constraint typing $`\Gamma\vdash t:S\mid_{\mathcal X}C` visits a term once, as $`\mathrm{check}` does. Where $`\mathrm{check}` compares two types, it adds an equation to $`C`. Where $`\mathrm{check}` reads an annotation, CT-AbsInf uses a fresh type variable. The rules for functions are:
 
-The constants $`\mathsf{true}` and $`\mathsf{false}` read no state. For $`e_1=e_2` and $`e_1\le e_2`, each $`\mathrm{FV}(e_i)` is a subset of $`\mathrm{FV}(b)`, so Lemma 1.10 gives $`\mathrm{eval}(e_i,\sigma)=\mathrm{eval}(e_i,\sigma'')` for $`i=1,2`, and the comparison receives equal operands. For $`\neg b_1`, the set $`\mathrm{FV}(\neg b_1)` equals $`\mathrm{FV}(b_1)`, and $`Q(b_1)` gives equal values before the negation. For $`b_1\land b_2`, each $`\mathrm{FV}(b_i)` is a subset of $`\mathrm{FV}(b)`, and $`Q(b_1)`, $`Q(b_2)` give equal values of both operands. $`\square`
+$$`\frac{x{:}T\in\Gamma}{\Gamma\vdash x:T\mid_{\varnothing}\varnothing}\;\textsf{CT-Var}\qquad\frac{\Gamma,x{:}X\vdash t_2:T_2\mid_{\mathcal X}C\quad X\ \text{fresh}}{\Gamma\vdash\lambda x.t_2:X\to T_2\mid_{\mathcal X\cup\{X\}}C}\;\textsf{CT-AbsInf}`
 
-*Theorem 20.2 (Correctness of dead-assignment elimination).* For every command $`c`, finite set of names $`L` and states $`\sigma,\sigma',\sigma''`: if $`\sigma\vdash c\Downarrow\sigma'` and $`\sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}`, then some state $`\sigma'''` satisfies $`\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma'''` and $`\sigma'|_L=\sigma'''|_L`.
+$$`\frac{\Gamma\vdash t_1:T_1\mid_{\mathcal X_1}C_1\quad\Gamma\vdash t_2:T_2\mid_{\mathcal X_2}C_2\quad X\ \text{fresh}}{\Gamma\vdash t_1\,t_2:X\mid_{\mathcal X_1\cup\mathcal X_2\cup\{X\}}C_1\cup C_2\cup\{T_1=T_2\to X\}}\;\textsf{CT-App}`
 
-Taking $`\sigma''=\sigma` gives the familiar form: from the same initial state, the transformed command terminates, and its final state agrees with the original one on $`L`. The theorem allows two initial states because the proof needs them. In §20.1 the states after the first assignment differ at $`z` and at $`w`. The sequence case applies an induction hypothesis to such a pair, using only their agreement on $`\{y\}`.
-
-*What the external check assumes.* The Lean development represents a finite set of names by a hash set. It states one fact about these sets as an axiom, without proof: a name belongs to the union of two sets if and only if it belongs to one of them. For the mathematical sets of this book this is the definition of union, and the paper proof below does not need it. The external checks of this session hold relative to this one axiom.
-
-*Proof.* We prove $`P(D)` for every derivation $`D:\sigma\vdash c\Downarrow\sigma'` by induction on $`D` ([Session 3, §3.3](chapter-03/index.html#ch03-s1)). Here $`L` and $`X` range over finite sets of names, and $`\sigma,c,\sigma'` are read from the conclusion of $`D`. If $`L` is finite, so is $`\mathrm{live}(c,L)`, since it is a subset of $`\mathrm{RV}(c)\cup L` ([Session 19, Lemma 19.5](chapter-19/index.html#ch19-s3)). So the hypotheses and Lemma 20.1 may be applied at the sets $`\mathrm{live}(c_2,L)`, $`\mathrm{live}(c,L)` and $`H` used below.
-
-$$`P(D)\coloneqq\forall L,\ \forall\sigma'',\quad\sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}\ \Rightarrow\ \exists\sigma''',\ \bigl(\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma'''\bigr)\land\sigma'|_L=\sigma'''|_L.`
-
-*Assignment.* Suppose $`D` ends with the assignment rule. Then $`c=(x:=e)` and $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. The rule has no execution premises, so there is no induction hypothesis. Fix $`L` and $`\sigma''`, and assume
-
-$$`(\mathrm{A})\qquad\sigma|_{\mathrm{live}(x:=e,L)}=\sigma''|_{\mathrm{live}(x:=e,L)}.`
-
-We must show that some $`\sigma'''` satisfies $`\sigma''\vdash\mathrm{elim}(x:=e,L)\Downarrow\sigma'''` and $`\sigma'|_L=\sigma'''|_L`. Split on whether $`x\in L`.
-
-*Kept subcase.* Suppose $`x\in L`. Then $`\mathrm{elim}(x:=e,L)=(x:=e)` and $`\mathrm{live}(x:=e,L)=(L\smallsetminus\{x\})\cup\mathrm{FV}(e)`.
-
-1. Agreement (A) passes to both parts of the union: $`\sigma|_{\mathrm{FV}(e)}=\sigma''|_{\mathrm{FV}(e)}` and $`\sigma|_{L\smallsetminus\{x\}}=\sigma''|_{L\smallsetminus\{x\}}`.
-2. Apply Lemma 1.10 to the first agreement. This gives $`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma'')`.
-3. Let $`\sigma'''=\sigma''[x\mapsto\mathrm{eval}(e,\sigma'')]`. The assignment rule gives $`\sigma''\vdash x:=e\Downarrow\sigma'''`.
-4. Fix $`y\in L`. We must show $`\sigma'(y)=\sigma'''(y)`. If $`y=x`, then A.2 and step 2 give $`\sigma'(x)=\mathrm{eval}(e,\sigma)=\mathrm{eval}(e,\sigma'')=\sigma'''(x)`. If $`y\neq x`, then $`y\in L\smallsetminus\{x\}`, and A.2 with the second agreement of step 1 gives $`\sigma'(y)=\sigma(y)=\sigma''(y)=\sigma'''(y)`.
-5. Hence $`\sigma'|_L=\sigma'''|_L`.
-
-*Dead subcase.* Suppose $`x\notin L`. Then $`\mathrm{elim}(x:=e,L)=\mathsf{skip}` and $`\mathrm{live}(x:=e,L)=L`.
-
-1. Agreement (A) reads $`\sigma|_L=\sigma''|_L`.
-2. Let $`\sigma'''=\sigma''`. The skip rule gives $`\sigma''\vdash\mathsf{skip}\Downarrow\sigma''`.
-3. Fix $`y\in L`. We must show $`\sigma'(y)=\sigma''(y)`. Since $`y\in L` and $`x\notin L`, we have $`y\neq x`.
-4. By A.2 and $`y\neq x`, $`\sigma'(y)=\sigma[x\mapsto\mathrm{eval}(e,\sigma)](y)=\sigma(y)`. By step 1, $`\sigma(y)=\sigma''(y)`.
-5. Hence $`\sigma'|_L=\sigma'''|_L`.
-
-Neither subcase compares the initial values of $`x`. In the kept subcase, $`x` belongs to the set in (A) only if $`x\in\mathrm{FV}(e)`, as in $`x:=x+1`. In the dead subcase, $`e` is never evaluated on the transformed side, so $`\mathrm{FV}(e)` is not needed. Apart from the equations for $`\mathrm{elim}` and $`\mathrm{live}`, step 3 of the dead subcase is the only place where $`x\notin L` is used.
-
-*Skip.* Then $`\sigma'=\sigma`, $`\mathrm{elim}(\mathsf{skip},L)=\mathsf{skip}` and $`\mathrm{live}(\mathsf{skip},L)=L`. Take $`\sigma'''=\sigma''`. The hypothesis is $`\sigma|_L=\sigma''|_L`, which is $`\sigma'|_L=\sigma'''|_L`.
-
-*Sequence.* Suppose $`D` ends with the sequence rule. Then $`c=c_1;c_2` and the premises are $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash c_2\Downarrow\sigma'`. We write $`X,\sigma_3,\sigma_4` for the bound variables of the hypotheses to keep them apart from $`L,\sigma'',\sigma'''`.
+The constant rules give Bool or Nat with no equations. CT-Succ, CT-Pred and CT-IsZero add $`T=\mathsf{Nat}` for the type $`T` of the argument, and CT-If adds $`T_1=\mathsf{Bool}` and $`T_2=T_3`. Let $`s=(\lambda x.\mathsf{succ}\ x)\,0`. Reading the derivation from the root, CT-App chooses the fresh $`Y` and CT-AbsInf the fresh $`X`:
 
 $$`\begin{aligned}
-P(D_1)&:\ \forall X,\ \forall\sigma_3,\ \sigma|_{\mathrm{live}(c_1,X)}=\sigma_3|_{\mathrm{live}(c_1,X)}\Rightarrow\exists\sigma_4,\ \bigl(\sigma_3\vdash\mathrm{elim}(c_1,X)\Downarrow\sigma_4\bigr)\land\sigma_1|_X=\sigma_4|_X,\\
-P(D_2)&:\ \forall X,\ \forall\sigma_3,\ \sigma_1|_{\mathrm{live}(c_2,X)}=\sigma_3|_{\mathrm{live}(c_2,X)}\Rightarrow\exists\sigma_4,\ \bigl(\sigma_3\vdash\mathrm{elim}(c_2,X)\Downarrow\sigma_4\bigr)\land\sigma'|_X=\sigma_4|_X.
+x{:}X&\vdash x:X\mid_{\varnothing}\varnothing&&\textsf{CT-Var}\\
+x{:}X&\vdash\mathsf{succ}\ x:\mathsf{Nat}\mid_{\varnothing}\{X=\mathsf{Nat}\}&&\textsf{CT-Succ}\\
+&\vdash\lambda x.\mathsf{succ}\ x:X\to\mathsf{Nat}\mid_{\{X\}}\{X=\mathsf{Nat}\}&&\textsf{CT-AbsInf}\\
+&\vdash 0:\mathsf{Nat}\mid_{\varnothing}\varnothing&&\textsf{CT-Zero}\\
+&\vdash s:Y\mid_{\{X,Y\}}C_s&&\textsf{CT-App}
 \end{aligned}`
 
-Fix $`L` and $`\sigma''`, and let $`M=\mathrm{live}(c_2,L)`. Then $`\mathrm{live}(c,L)=\mathrm{live}(c_1,M)` and $`\mathrm{elim}(c,L)=\mathrm{elim}(c_1,M);\mathrm{elim}(c_2,L)`. Assume $`\sigma|_{\mathrm{live}(c_1,M)}=\sigma''|_{\mathrm{live}(c_1,M)}`. Apply $`P(D_1)` at $`X=M`, $`\sigma_3=\sigma''`. This gives a state $`\sigma_2` with $`\sigma''\vdash\mathrm{elim}(c_1,M)\Downarrow\sigma_2` and $`\sigma_1|_M=\sigma_2|_M`. Since $`M=\mathrm{live}(c_2,L)`, apply $`P(D_2)` at $`X=L`, $`\sigma_3=\sigma_2`. This gives $`\sigma'''` with $`\sigma_2\vdash\mathrm{elim}(c_2,L)\Downarrow\sigma'''` and $`\sigma'|_L=\sigma'''|_L`. The sequence rule gives $`\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma'''`. The first hypothesis was used at $`M`, not at $`L`. This is why $`L` is quantified inside $`P(D)`.
+Here $`C_s=\{X=\mathsf{Nat},\ X\to\mathsf{Nat}=\mathsf{Nat}\to Y\}`. The second equation records the comparison that $`\mathrm{check}` made at the application. The substitution $`[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]` unifies $`C_s`, and it maps the type $`Y` of $`s` to Nat, the type of the annotated term.
 
-*Conditional.* Suppose $`c=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`, let $`k` be the branch selected by $`B(b,\sigma)`, and let $`D_1:\sigma\vdash k\Downarrow\sigma'` be the premise, with
+*Substitutions.* By C.5, $`(\sigma\circ\gamma)T=\sigma(\gamma T)`, so $`\gamma` acts first. Two substitutions are *equal* if they give identical results on every type. A substitution leaves Bool and Nat unchanged and acts on $`S\to T` by acting on $`S` and on $`T`. So, by structural induction on types, two substitutions that agree on every type variable are equal. For example, $`[Y\mapsto\mathsf{Nat}]\circ[X\mapsto\mathsf{Nat}]=[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`. Hence $`[X\mapsto\mathsf{Nat}]\sqsubseteq[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`.
 
-$$`P(D_1):\ \forall X,\ \forall\sigma_3,\ \sigma|_{\mathrm{live}(k,X)}=\sigma_3|_{\mathrm{live}(k,X)}\Rightarrow\exists\sigma_4,\ \bigl(\sigma_3\vdash\mathrm{elim}(k,X)\Downarrow\sigma_4\bigr)\land\sigma'|_X=\sigma_4|_X.`
-
-Fix $`L` and $`\sigma''`, and assume that $`\sigma` and $`\sigma''` agree on $`\mathrm{live}(c,L)=\mathrm{FV}(b)\cup\mathrm{live}(c_1,L)\cup\mathrm{live}(c_2,L)`. Lemma 20.1 gives $`B(b,\sigma'')=B(b,\sigma)`, so the transformed conditional selects $`\mathrm{elim}(k,L)` at $`\sigma''`. Agreement passes to $`\mathrm{live}(k,L)`. Apply $`P(D_1)` at $`X=L`, $`\sigma_3=\sigma''` to get $`\sigma'''` with $`\sigma''\vdash\mathrm{elim}(k,L)\Downarrow\sigma'''` and $`\sigma'|_L=\sigma'''|_L`. The conditional rule finishes the case.
-
-*Loop exit.* Suppose $`D` ends with the loop exit rule. Then $`c=W=\mathsf{while}\ b\ \mathsf{do}\ c_1` (we write $`c_1` for the body because $`c` names the whole command), $`B(b,\sigma)=\mathsf{false}` and $`\sigma'=\sigma`. Fix $`L` and $`\sigma''`, let $`H=\mathrm{live}(W,L)`, and assume $`\sigma|_H=\sigma''|_H`. Then $`\mathrm{elim}(W,L)=\mathsf{while}\ b\ \mathsf{do}\ \mathrm{elim}(c_1,H)`. By inclusion (1), $`\mathrm{FV}(b)\subseteq H`, so Lemma 20.1 gives $`B(b,\sigma'')=\mathsf{false}`. The loop exit rule gives $`\sigma''\vdash\mathrm{elim}(W,L)\Downarrow\sigma''`. Take $`\sigma'''=\sigma''`. By inclusion (2), $`L\subseteq H`, so $`\sigma'|_L=\sigma|_L=\sigma''|_L`.
-
-*Loop iteration.* Suppose $`D` ends with the loop iteration rule. Then $`c=W` as above, $`B(b,\sigma)=\mathsf{true}`, and the premises are $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash W\Downarrow\sigma'`. The hypotheses are
+*Running unify.* The function $`\mathrm{unify}` of C.5 selects an equation $`S=T` of $`C`, and $`C'` is the set of the other equations. Any equation may be selected. Fix one rule for this choice, so that $`\mathrm{unify}` is a function. Theorem 20.3 holds for every such rule. On $`C_s`:
 
 $$`\begin{aligned}
-P(D_1)&:\ \forall X,\ \forall\sigma_3,\ \sigma|_{\mathrm{live}(c_1,X)}=\sigma_3|_{\mathrm{live}(c_1,X)}\Rightarrow\exists\sigma_4,\ \bigl(\sigma_3\vdash\mathrm{elim}(c_1,X)\Downarrow\sigma_4\bigr)\land\sigma_1|_X=\sigma_4|_X,\\
-P(D_2)&:\ \forall X,\ \forall\sigma_3,\ \sigma_1|_{\mathrm{live}(W,X)}=\sigma_3|_{\mathrm{live}(W,X)}\Rightarrow\exists\sigma_4,\ \bigl(\sigma_3\vdash\mathrm{elim}(W,X)\Downarrow\sigma_4\bigr)\land\sigma'|_X=\sigma_4|_X.
+\mathrm{unify}(C_s)&=\mathrm{unify}(\{\mathsf{Nat}\to\mathsf{Nat}=\mathsf{Nat}\to Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{second case, on }X=\mathsf{Nat}\\
+&=\mathrm{unify}(\{\mathsf{Nat}=\mathsf{Nat},\ \mathsf{Nat}=Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{arrow case}\\
+&=\mathrm{unify}(\{\mathsf{Nat}=Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{first case}\\
+&=[Y\mapsto\mathsf{Nat}]\circ[X\mapsto\mathsf{Nat}]&&\text{third case, and }\mathrm{unify}(\varnothing)=[\,]
 \end{aligned}`
 
-Fix $`L` and $`\sigma''`, let $`H=\mathrm{live}(W,L)`, and assume $`\sigma|_H=\sigma''|_H`. We must show that some $`\sigma'''` satisfies $`\sigma''\vdash\mathrm{elim}(W,L)\Downarrow\sigma'''` and $`\sigma'|_L=\sigma'''|_L`.
+*The board term.* Let $`u=\lambda f.\lambda x.f\,(f\,x)`. Reading the derivation from the root, CT-AbsInf gives $`f` the fresh $`X` and $`x` the fresh $`Y`. Let $`\Gamma=f{:}X,x{:}Y`.
 
-1. By inclusion (1), $`\mathrm{FV}(b)\subseteq H`, so Lemma 20.1 gives $`B(b,\sigma'')=\mathsf{true}`.
-2. By inclusion (3), $`\mathrm{live}(c_1,H)\subseteq H`, so agreement passes to $`\mathrm{live}(c_1,H)`. Apply $`P(D_1)` at $`X=H`, $`\sigma_3=\sigma''`. This gives $`\sigma_2` with $`\sigma''\vdash\mathrm{elim}(c_1,H)\Downarrow\sigma_2` and $`\sigma_1|_H=\sigma_2|_H`.
-3. Since $`H=\mathrm{live}(W,L)`, apply $`P(D_2)` at $`X=L`, $`\sigma_3=\sigma_2`. This gives $`\sigma'''` with $`\sigma_2\vdash\mathrm{elim}(W,L)\Downarrow\sigma'''` and $`\sigma'|_L=\sigma'''|_L`.
-4. The loop iteration rule for $`\mathsf{while}\ b\ \mathsf{do}\ \mathrm{elim}(c_1,H)`, with steps 1–3, gives $`\sigma''\vdash\mathrm{elim}(W,L)\Downarrow\sigma'''`.
+1. CT-Var gives $`\Gamma\vdash f:X\mid_{\varnothing}\varnothing` and $`\Gamma\vdash x:Y\mid_{\varnothing}\varnothing`.
+2. CT-App with the fresh $`Z_1` gives $`\Gamma\vdash f\,x:Z_1\mid_{\{Z_1\}}\{X=Y\to Z_1\}`.
+3. CT-App with the fresh $`Z_2`, the operator $`f` of step 1 and the operand $`f\,x` of step 2 gives $`\Gamma\vdash f\,(f\,x):Z_2\mid_{\{Z_1,Z_2\}}C_u`, where $`C_u=\{X=Y\to Z_1,\ X=Z_1\to Z_2\}`. Both occurrences of $`f` receive the same $`X` from $`\Gamma`, so both equations constrain $`X`.
+4. CT-AbsInf twice gives $`\vdash u:X\to Y\to Z_2\mid_{\{X,Y,Z_1,Z_2\}}C_u`.
+5. Run $`\mathrm{unify}` on $`C_u`. Select $`X=Y\to Z_1`. The second case applies, since $`X\notin\mathrm{FV}(Y\to Z_1)=\{Y,Z_1\}`. It gives $`\mathrm{unify}(C_u)=\mathrm{unify}(\{Y\to Z_1=Z_1\to Z_2\})\circ[X\mapsto Y\to Z_1]`.
+6. The arrow case gives $`\mathrm{unify}(\{Y=Z_1,\ Z_1=Z_2\})`.
+7. Select $`Y=Z_1`. The second case gives $`\mathrm{unify}(\{Z_1=Z_2\})\circ[Y\mapsto Z_1]`, since $`[Y\mapsto Z_1]` leaves $`Z_1=Z_2` unchanged.
+8. Select $`Z_1=Z_2`. The second case gives $`\mathrm{unify}(\varnothing)\circ[Z_1\mapsto Z_2]=[Z_1\mapsto Z_2]`.
 
-The hypothesis $`P(D_2)` concerns the same loop $`W`. Induction on command syntax would not supply it.
+Hence $`\mathrm{unify}(C_u)=[Z_1\mapsto Z_2]\circ[Y\mapsto Z_1]\circ[X\mapsto Y\to Z_1]`. To write it as one map, apply the factors to each variable, rightmost first. For instance, $`X` becomes $`Y\to Z_1`, then $`Z_1\to Z_1`, then $`Z_2\to Z_2`. So
 
-This proves $`P(D)` for every derivation $`D`. Given the premises of Theorem 20.2, apply $`P(D)` to $`L` and $`\sigma''`. $`\square`
+$$`\mathrm{unify}(C_u)=[X\mapsto Z_2\to Z_2,\ Y\mapsto Z_2,\ Z_1\mapsto Z_2],`
 
-# What the theorem does not say
+and it maps the type $`X\to Y\to Z_2` of $`u` to $`(Z_2\to Z_2)\to Z_2\to Z_2`. The composition matters. The three bindings applied at once, $`[X\mapsto Y\to Z_1,Y\mapsto Z_1,Z_1\mapsto Z_2]`, map $`X` to $`Y\to Z_1` but $`Y\to Z_1` to $`Z_1\to Z_2`, so they do not unify $`C_u`.
+
+Another unifier of $`C_u` is $`\sigma'=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},\ Y\mapsto\mathsf{Nat},\ Z_1\mapsto\mathsf{Nat},\ Z_2\mapsto\mathsf{Nat}]`. It equals $`[Z_2\mapsto\mathsf{Nat}]\circ\mathrm{unify}(C_u)`, since both map $`X` to $`\mathsf{Nat}\to\mathsf{Nat}` and $`Y,Z_1,Z_2` to Nat. So $`\mathrm{unify}(C_u)\sqsubseteq\sigma'`. On the other hand, $`\mathrm{unify}` fails on $`\{X=X\to Y\}`, the constraint set of $`\lambda x.x\,x`: the unknown on the left already occurs inside the type on the right. No finite type can contain itself as a proper part. Testing for this occurrence is the *occurs check*, which rules out the second case; no other case applies. It also fails on $`\{\mathsf{Bool}=\mathsf{Nat}\}`, the constraint set of $`\mathsf{succ}\ \mathsf{true}`.
+
+# Correctness of unification
 %%%
 tag := "ch20-s3"
 %%%
 
-Theorem 20.2 starts from a terminating run of the original command. If $`c` has no terminating run from $`\sigma`, the theorem says nothing about $`\mathrm{elim}(c,L)` from $`\sigma''`. It also goes in one direction only, from a run of $`c` to a run of $`\mathrm{elim}(c,L)`. Nipkow and Klein prove the converse direction for their optimizer as Lemma 10.20. [Session 21](chapter-21/index.html) collects the premises and observations of this theorem and of the earlier correctness theorems.
+The *size* of a type counts its nodes: $`\mathrm{size}(X)=\mathrm{size}(\mathsf{Bool})=\mathrm{size}(\mathsf{Nat})=1` and $`\mathrm{size}(S\to T)=1+\mathrm{size}(S)+\mathrm{size}(T)`. Let $`\mathrm{size}(C)` be the sum of the sizes of both sides of all equations of $`C`. The *degree* of $`C` is the pair $`(|\mathrm{FV}(C)|,\mathrm{size}(C))`. Pairs are compared lexicographically: one pair is smaller than another if its first component is smaller, or if the first components are equal and its second component is smaller. In the run on $`C_u` the degrees are $`(4,8)`, $`(3,6)`, $`(3,4)`, $`(2,2)` and $`(0,0)`, each smaller than the one before.
 
-The final states agree on $`L`, and in general nowhere else. In §20.1 they differ at $`x` and at $`w`. [Chapter 6, Definition 6.2](chapter-06/index.html#ch06-s1) calls two commands equivalent only when their final states are equal. Theorem 20.2 compares the names in $`L` only.
+*Theorem 20.3 (Unification).* For every constraint set $`C`:
+(a) the computation of $`\mathrm{unify}(C)` terminates, by failing or by returning a substitution;
+(b) if $`\mathrm{unify}(C)` returns $`\sigma`, then $`\sigma` unifies $`C`;
+(c) if $`\sigma'` unifies $`C`, then $`\mathrm{unify}(C)` returns a substitution $`\sigma` with $`\sigma\sqsubseteq\sigma'`.
+Consequently $`\mathrm{unify}(C)` fails exactly when $`C` has no unifier. Otherwise it returns a principal unifier of $`C`.
 
-Expressions and guards always terminate and change no state. So deleting a dead assignment can change only the final value of a name outside $`L`. If evaluating an expression could also print or fail, the deletion could remove that effect (Exercise 20.4).
+*Proof of (a).* Each case of $`\mathrm{unify}` stops or calls $`\mathrm{unify}` once on a set of smaller degree. The first case removes an equation $`S=S`: no type variable is added and the size drops. The second case removes $`X`: the set $`[X\mapsto T]C'` contains no $`X`, because $`X\notin\mathrm{FV}(T)`, and no type variable outside $`\mathrm{FV}(C)`, so the first component drops. The third case is the same with $`S` in place of $`T`. The arrow case adds no type variable and removes two arrow nodes. A sequence of degrees that decreases at every call is finite: the first component can drop at most $`|\mathrm{FV}(C)|` times, and between two drops the second component, a natural number, drops at every call. $`\square`
 
-Compare [Definition 6.2](chapter-06/index.html#ch06-s1): it asks for the same terminating pairs in both directions and observes all names. Theorem 20.2 starts with an original execution, requires initial agreement on the names selected by liveness, and constructs a transformed execution with final agreement on $`L`. An inclusion of complete target behaviors in source behaviors would quantify in the other direction and would need a definition of what counts as a behavior.
+Let $`k(C)` be the number of calls of $`\mathrm{unify}` in the computation of $`\mathrm{unify}(C)`, the first call included. By (a) it is a natural number. If the first call makes a recursive call on a set $`C''`, then $`k(C'')=k(C)-1`. Parts (b) and (c) are proved by induction on $`k(C)`.
 
-# Exercises
+*Proof of (b).* The induction property is $`B(C)\coloneqq\forall\sigma,\ (\mathrm{unify}(C)=\sigma)\Rightarrow\sigma\text{ unifies }C`. For $`C=\varnothing`, $`[\,]` unifies $`\varnothing`. In the first case $`\sigma=\mathrm{unify}(C')` unifies $`C'` by $`B(C')`, and $`\sigma S=\sigma T` because $`S` and $`T` are identical. In the second case $`\sigma=\sigma_1\circ[X\mapsto T]`, where $`\sigma_1=\mathrm{unify}([X\mapsto T]C')` unifies $`[X\mapsto T]C'` by the induction hypothesis. For each equation $`U_1=U_2` of $`C'`, $`\sigma U_1=\sigma_1([X\mapsto T]U_1)=\sigma_1([X\mapsto T]U_2)=\sigma U_2`. For the selected equation, $`\sigma X=\sigma_1T=\sigma_1([X\mapsto T]T)=\sigma T`, because $`X\notin\mathrm{FV}(T)`. The third case is symmetric. In the arrow case $`\sigma` unifies $`C'\cup\{S_1=T_1,S_2=T_2\}` by the induction hypothesis, so $`\sigma(S_1\to S_2)=\sigma S_1\to\sigma S_2=\sigma T_1\to\sigma T_2=\sigma(T_1\to T_2)`. $`\square`
+
+In the run on $`C_u`, the selected equation $`X=Y\to Z_1` holds under $`\sigma'`: both sides become $`\mathsf{Nat}\to\mathsf{Nat}`. So replacing $`X` by $`Y\to Z_1` before applying $`\sigma'` changes nothing. For example, $`\sigma'([X\mapsto Y\to Z_1](X\to Z_2))=\sigma'((Y\to Z_1)\to Z_2)=(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}=\sigma'(X\to Z_2)`.
+
+*Lemma 20.4 (Solved variable).* For every substitution $`\sigma'`, type variable $`X` and types $`T,U`: if $`\sigma'X=\sigma'T`, then $`\sigma'([X\mapsto T]U)=\sigma'U`.
+
+*Proof.* By structural induction on $`U`. If $`U=X`, then $`\sigma'([X\mapsto T]X)=\sigma'T=\sigma'X`. If $`U` is another type variable, Bool or Nat, then $`[X\mapsto T]U=U`. If $`U=U_1\to U_2`, the induction hypotheses for $`U_1` and $`U_2` give $`\sigma'([X\mapsto T]U)=\sigma'([X\mapsto T]U_1)\to\sigma'([X\mapsto T]U_2)=\sigma'U_1\to\sigma'U_2=\sigma'U`. $`\square`
+
+*Proof of (c).* The induction property is
+
+$$`Q(C)\coloneqq\forall\sigma',\ (\sigma'\text{ unifies }C)\Rightarrow\mathrm{unify}(C)\text{ returns some }\sigma\text{ with }\sigma\sqsubseteq\sigma'.`
+
+The induction hypothesis is $`Q(C'')` for the set $`C''` of the recursive call. Fix $`\sigma'` that unifies $`C`. Before the general variable case, follow it on the first call of the run on $`C_u`, with the unifier $`\sigma'` of §20.2. There $`[X\mapsto Y\to Z_1]C'=\{Y\to Z_1=Z_1\to Z_2\}`, and $`\sigma'` maps both of its sides to $`\mathsf{Nat}\to\mathsf{Nat}`. The recursive call returns $`\sigma_1=[Z_1\mapsto Z_2]\circ[Y\mapsto Z_1]`, and $`\sigma'=\gamma\circ\sigma_1` with $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`. Here $`\gamma` must map $`X`, because $`\sigma_1` leaves $`X` unchanged. At $`X` the composite $`\gamma\circ\sigma_1\circ[X\mapsto Y\to Z_1]` gives $`\gamma(Z_2\to Z_2)=\mathsf{Nat}\to\mathsf{Nat}=\sigma'X`.
+
+*Variable case.* Suppose $`\mathrm{unify}` selects $`X=T` with $`X\notin\mathrm{FV}(T)`, so the second case applies and $`C=\{X=T\}\cup C'`. We must show that $`\mathrm{unify}(C)` returns some $`\sigma` with $`\sigma\sqsubseteq\sigma'`.
+
+1. $`\sigma'` unifies the selected equation, so $`\sigma'X=\sigma'T`.
+2. Let $`U_1=U_2` be an equation of $`C'`. By Lemma 20.4 with step 1, and since $`\sigma'` unifies $`C'`, $`\sigma'([X\mapsto T]U_1)=\sigma'U_1=\sigma'U_2=\sigma'([X\mapsto T]U_2)`. So $`\sigma'` unifies $`[X\mapsto T]C'`.
+3. The computation of $`\mathrm{unify}(C)` calls $`\mathrm{unify}([X\mapsto T]C')`. Apply the induction hypothesis $`Q([X\mapsto T]C')` to $`\sigma'` and step 2. It gives that $`\mathrm{unify}([X\mapsto T]C')` returns some $`\sigma_1`, and that $`\sigma'=\gamma\circ\sigma_1` for some substitution $`\gamma`.
+4. By the second case of $`\mathrm{unify}`, $`\mathrm{unify}(C)` returns $`\sigma=\sigma_1\circ[X\mapsto T]`. It remains to show $`\sigma'=\gamma\circ\sigma`. We compare both sides on each type variable.
+5. For a type variable $`Z\neq X`: $`(\gamma\circ\sigma)Z=\gamma(\sigma_1([X\mapsto T]Z))=\gamma(\sigma_1Z)=\sigma'Z`, by step 3.
+6. For $`X`: $`(\gamma\circ\sigma)X=\gamma(\sigma_1([X\mapsto T]X))=\gamma(\sigma_1T)=\sigma'T=\sigma'X`, by step 3 applied to the type $`T` and then step 1.
+7. By steps 5 and 6 the two substitutions agree on every type variable, so $`\sigma'=\gamma\circ\sigma`. That is, $`\sigma\sqsubseteq\sigma'`.
+
+*Other cases.* If $`C=\varnothing`, then $`\mathrm{unify}(C)=[\,]` and $`\sigma'=\sigma'\circ[\,]`. In the first case $`\sigma'` unifies $`C'`, and $`Q(C')` gives the result, since $`\mathrm{unify}(C)=\mathrm{unify}(C')`. The third case is the variable case with the two sides exchanged. In the arrow case $`\sigma'S_1\to\sigma'S_2=\sigma'T_1\to\sigma'T_2`. Two arrow types are identical only if their domains are identical and their codomains are identical. So $`\sigma'` unifies $`C'\cup\{S_1=T_1,S_2=T_2\}`, and the induction hypothesis for that set gives the result.
+
+*Failure cannot occur.* Suppose $`\mathrm{unify}` reaches fail at the selected equation $`S=T`. Since no earlier case applies, one of the following holds. (i) $`S` is a type variable $`X`, $`X\in\mathrm{FV}(T)`, and $`T` is not $`X`. Then $`T` is an arrow containing $`X`, and structural induction on $`T` gives $`\mathrm{size}(\sigma'T)>\mathrm{size}(\sigma'X)`, contradicting $`\sigma'X=\sigma'T`. (ii) $`T` is a type variable that occurs in $`S`, and $`S` is not that variable. This is (i) with the sides exchanged. (iii) Neither side is a type variable, and their outermost constructors, among Bool, Nat and $`\to`, differ. A substitution keeps the outermost constructor of a type that is not a variable, so $`\sigma'S` and $`\sigma'T` differ, a contradiction. This completes the proof of (c). $`\square`
+
+*The consequence.* If $`C` has no unifier, then by (b) $`\mathrm{unify}(C)` cannot return a substitution, so by (a) it fails. If $`C` has a unifier, then by (c) $`\mathrm{unify}(C)` returns some $`\sigma`, which unifies $`C` by (b). Since $`\mathrm{unify}(C)` has only one result, (c) gives $`\sigma\sqsubseteq\sigma''` for every unifier $`\sigma''` of $`C`. So $`\sigma` is a principal unifier. $`\square`
+
+# Principal types
 %%%
 tag := "ch20-s4"
-number := false
 %%%
 
-*20.1.* Observe $`L=\{x,z\}` after $`c_0`. Compute the set at each program point from the end. Which assignments does $`\mathrm{elim}(c_0,L)` keep? On which names must the initial states agree?
+The type $`(Z_2\to Z_2)\to Z_2\to Z_2` computed for $`u` in §20.2 is a type of $`u`: under $`f{:}Z_2\to Z_2,x{:}Z_2`, T-App twice types $`f\,(f\,x)` at $`Z_2`, and T-Abs twice gives the rest. So is its image $`(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}` under $`[Z_2\mapsto\mathsf{Nat}]`. Every image has the form $`(U\to U)\to U\to U`, so $`(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Bool}\to\mathsf{Nat}` is not one. The following results say that the types of $`u` are exactly these images.
 
-*20.2.* Exchange the first two assignments: $`z:=y+2;\ (y:=x+1;\ x:=w)`, with $`L=\{z\}`. Compute the sets and the transformed command. Which initial value determines the final value of $`z`?
+*Proposition 20.5 (Constraint typing).* Let $`\vdash t:S\mid_{\mathcal X}C`.
+(a) If $`\sigma` unifies $`C`, then $`\vdash t:\sigma S`.
+(b) If $`\vdash t:T`, then some unifier $`\sigma'` of $`C` satisfies $`\sigma'S=T`.
 
-*20.3.* A proposed analysis returns $`H'=\mathrm{FV}(b)\cup L` for every loop. It satisfies inclusions (1) and (2) of Theorem 19.6. Take $`L=\{z\}` and $`W=\mathsf{while}\ g\le 0\ \mathsf{do}\ (z:=y;\ g:=g+1)`, with $`g,y,z` distinct, and transform the body with $`H'`. Find states $`\sigma,\sigma''` that agree on $`H'` for which the conclusion of Theorem 20.2 fails. Which step of the loop iteration case breaks?
+*Proof of (a).* We prove that if $`\Gamma\vdash t:S\mid_{\mathcal X}C` and $`\sigma` unifies $`C`, then $`\sigma\Gamma\vdash t:\sigma S`, by induction on the constraint typing derivation. CT-AbsInf: the induction hypothesis gives $`\sigma\Gamma,x{:}\sigma X\vdash t_2:\sigma T_2`, and the unannotated T-Abs with parameter type $`\sigma X` gives $`\sigma\Gamma\vdash\lambda x.t_2:\sigma(X\to T_2)`. CT-App: $`\sigma` unifies $`C_1`, $`C_2` and $`T_1=T_2\to X`, so the induction hypotheses give $`\sigma\Gamma\vdash t_1:\sigma T_2\to\sigma X` and $`\sigma\Gamma\vdash t_2:\sigma T_2`, and T-App gives $`\sigma\Gamma\vdash t_1\,t_2:\sigma X`. The other rules are similar, using $`\sigma\mathsf{Bool}=\mathsf{Bool}` and $`\sigma\mathsf{Nat}=\mathsf{Nat}`. $`\square`
 
-*20.4.* Suppose evaluating an expression could also print a value. Give a dead assignment whose deletion changes what is printed. What must a correctness theorem for that language compare besides the names in $`L`?
+Part (b) is stated without proof. Its proof gives each fresh type variable the type found at its place in the given derivation of $`\vdash t:T` (Further Reading).
 
-*Further problem.* Let $`c` contain no loop. Prove $`\mathrm{live}(\mathrm{elim}(c,L),L)=\mathrm{live}(c,L)` and $`\mathrm{elim}(\mathrm{elim}(c,L),L)=\mathrm{elim}(c,L)` for every $`L`. Explain why the first claim is needed in the sequence case of the second.
+*Corollary 20.6 (Principal types).* Let $`\vdash t:S\mid_{\mathcal X}C`. If $`\mathrm{unify}(C)` fails, then $`t` has no type. If $`\mathrm{unify}(C)` returns $`\sigma`, then $`\vdash t:\sigma S`, and for every type $`T` with $`\vdash t:T` there is a substitution $`\gamma` with $`T=\gamma(\sigma S)`. Moreover $`\sigma S` is a principal type of $`t` (C.5).
 
-::::proofExercise
-Prove Theorem 20.2 for $`x:=e`. Compare the final states on $`L` both when $`x\in L` and when $`x\notin L`.
+*Proof.* If $`\vdash t:T`, Proposition 20.5(b) gives a unifier $`\sigma'` of $`C` with $`\sigma'S=T`, so $`\mathrm{unify}(C)` does not fail by Theorem 20.3. If $`\mathrm{unify}(C)` returns $`\sigma`, then $`\sigma` unifies $`C` by Theorem 20.3(b), and $`\vdash t:\sigma S` by Proposition 20.5(a). Given $`\vdash t:T`, take $`\sigma'` as before. Theorem 20.3(c) gives $`\sigma'=\gamma\circ\sigma` for some $`\gamma`, so $`T=\sigma'S=\gamma(\sigma S)`. Finally, every solution $`(\sigma'',T'')` for $`(\varnothing,t,S,C)` has $`\sigma''` unifying $`C`, so $`\sigma\sqsubseteq\sigma''` by Theorem 20.3(c), and $`(\sigma,\sigma S)` is a principal solution. $`\square`
 
-:::disclosure
-Proof outline
+*What is proved and what is stated.* Theorem 20.3 is proved completely in §20.3, and Proposition 20.5(a) above. Proposition 20.5(b) is only stated. The corollary uses it for two claims: that $`t` has no type when $`\mathrm{unify}(C)` fails, and that every type of $`t` is some $`\gamma(\sigma S)`. Its other claims rest on proved results only.
 
-Induct on $`D:\sigma\vdash c\Downarrow\sigma'` with $`P(D)\coloneqq\forall L,\ \forall\sigma'',\ \sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}\Rightarrow\exists\sigma''',\ (\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma''')\land\sigma'|_L=\sigma'''|_L`. Keep $`L` and $`\sigma''` inside $`P(D)`: the sequence case applies the first hypothesis at the set $`\mathrm{live}(c_2,L)`, and the loop iteration case applies the body hypothesis at the loop-head set. Lemma 20.1 compares guards. The loop cases use only the three inclusions of Theorem 19.6.
-:::
-::::
+For annotated terms Proposition 20.2 gives at most one type. An unannotated term can have many: $`\lambda x.x` has types $`\mathsf{Nat}\to\mathsf{Nat}` and $`\mathsf{Bool}\to\mathsf{Bool}`. The principal type takes the place of the unique type, since every type of the term is obtained from it by a substitution.
 
-# Reading for the Seminar
+# Exercises
 %%%
 tag := "ch20-s5"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Compute the sets of $`c_0` from the end towards the start. Mark the dead assignment and write $`\mathrm{elim}(c_0,\{z\})`.
+*20.1.* A faulty checker returns $`T_{11}` instead of $`T_{12}` in the application clause of Definition 20.1. Find a closed annotated term on which it returns a type that the term does not have. Would tests that only apply identity functions find the error?
 
-*Joint proof · 30 minutes.* Prove the assignment case, both subcases, with two different initial states $`\sigma` and $`\sigma''`. Then do the sequence case and point to the hypothesis that is applied at a set other than $`L`.
+*20.2.* Generate the constraints of $`\lambda f.\lambda x.f\,x`, run $`\mathrm{unify}`, and give the principal type. Which equation fixes the type of $`f`?
 
-*Proof review · 20 minutes.* Rerun the example of §20.1 with other values of $`\sigma''` at $`y`, $`z` and $`w`. In the loop iteration case, name the inclusion of Theorem 19.6 used by each step. Exercise 20.3 shows what happens without inclusion (3).
+*20.3.* Generate the constraints of $`0\ \mathsf{true}` and of $`\lambda x.x\,x`. For each, explain why $`\mathrm{unify}` reaches fail, and name the subcase of “Failure cannot occur” in §20.3 that excludes a unifier.
 
-*Facilitator’s hint.* In the dead subcase, fix an observed name $`y`. The fact $`y\neq x` is exactly what lets the two final lookups be compared.
+*20.4.* Add the types $`S\times T` and the product case of C.5 to $`\mathrm{unify}`. Extend the proofs of Lemma 20.4 and of parts (a), (b) and (c) of Theorem 20.3.
 
-# Solutions and Further Reading
+*Further problem.* Find the principal type of $`\lambda x.\lambda f.f\,(f\,x)`. Can the term have type $`\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}`? Locate the equation at which $`\mathrm{unify}` fails, and explain why typing the inner application $`f\,x` alone does not reveal the problem.
+
+::::proofExercise
+Two parts. First, generate the constraints of $`u=\lambda f.\lambda x.f\,(f\,x)` and run $`\mathrm{unify}` on them (§20.2, steps 1–8). Second, the variable case of Theorem 20.3(c) (§20.3, steps 1–7): from $`\sigma'X=\sigma'T`, show that $`\sigma'` unifies $`[X\mapsto T]C'`, apply the induction hypothesis, and compare $`\gamma\circ\sigma_1\circ[X\mapsto T]` with $`\sigma'` on each type variable.
+
+:::disclosure
+Proof outline
+
+(a) Each recursive call lowers the number of type variables, or keeps it and lowers the total size of the types. (b) and (c) by induction on the number of calls $`k(C)`. For (c) the induction property is $`Q(C)\coloneqq\forall\sigma',\ (\sigma'\text{ unifies }C)\Rightarrow\mathrm{unify}(C)\text{ returns some }\sigma\text{ with }\sigma\sqsubseteq\sigma'`. The variable case uses Lemma 20.4. Failure cannot occur, because a substitution keeps outermost constructors and cannot make a type identical to a larger type containing it.
+:::
+::::
+
+# Reading for the Seminar
 %%%
 tag := "ch20-s6"
 number := false
 %%%
 
-*20.1.* Before $`x:=w`: $`x\in L`, so the set is $`\{z\}\cup\{w\}=\{z,w\}`. Before $`z:=y+2`: $`\{w\}\cup\{y\}=\{y,w\}`. Before $`y:=x+1`: $`\{w\}\cup\{x\}=\{x,w\}`. All three assignments are kept, so $`\mathrm{elim}(c_0,L)=c_0`. The initial states must agree on $`x` and $`w`.
+*Definitions · 10 minutes.* Run $`\mathrm{check}` on $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0`. Erase the annotation, generate $`C_s` and run $`\mathrm{unify}` on it. Point to the equation of $`C_s` that records the comparison $`\mathrm{check}` made at the application.
 
-*20.2.* Before $`x:=w` the set is $`\{z\}`, since $`x\notin\{z\}`. Before $`y:=x+1` it is again $`\{z\}`, since $`y\notin\{z\}`. Before $`z:=y+2` it is $`\{y\}`. The transformed command is $`z:=y+2;\ (\mathsf{skip};\ \mathsf{skip})`. The final $`z` is the initial $`y` plus 2. The initial $`x` does not matter.
+*Joint proof · 30 minutes.* One person generates $`C_u` for $`u=\lambda f.\lambda x.f\,(f\,x)` and runs $`\mathrm{unify}` (steps 1–8 of §20.2), writing the result as one map. A second writes $`Q(C)` and steps 1–3 of the variable case. A third does steps 4–7, first on the first call of the run on $`C_u` with $`\sigma'` and $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`, then in general.
 
-*20.3.* Here $`H'=\{g,z\}`. The body has $`\mathrm{live}(g:=g+1,H')=\{g,z\}` and $`\mathrm{live}(z:=y,\{g,z\})=\{g,y\}`. Both assignments are kept, so the transformed loop is $`W` itself. Let $`\sigma` and $`\sigma''` hold $`0` at $`g` and at $`z`, with $`\sigma(y)=1` and $`\sigma''(y)=2`. They agree on $`H'`. Each run performs one iteration and stops with $`g=1`. The final values of $`z` are $`1` and $`2`. By Session 3, Theorem 3.7, the run from $`\sigma''` is unique, so no state $`\sigma'''` satisfies the conclusion. Step 2 of the loop iteration case breaks: it needs agreement on $`\mathrm{live}(c_1,H')=\{g,y\}`, and agreement on $`H'` says nothing about $`y`. Inclusion (3) of Theorem 19.6 is what step 2 uses.
+*Proof review · 20 minutes.* Say which claims of Theorem 20.3, Proposition 20.5 and Corollary 20.6 are proved and which are only stated. Do Exercise 20.3 and match each failure with a subcase of the failure argument. Explain what goes wrong if the occurs check is dropped.
 
-*20.4.* Take $`L=\varnothing` and an assignment $`x:=e`, where evaluating $`e` prints a value. Then $`\mathrm{elim}(x:=e,\varnothing)=\mathsf{skip}`. The original prints and the transformed command does not, yet the final states agree on $`\varnothing`. A correctness theorem must also compare the printed output. If expressions could fail, Theorem 20.2 would still speak only of runs in which the original terminates. The transformed command could then succeed from a state where the original fails.
+*Facilitator’s hint.* In step 6 the substitution $`[X\mapsto T]` acts first and replaces $`X` by $`T`. Step 1 then turns $`\sigma'T` back into $`\sigma'X`.
 
-*Further problem.* Use structural induction on $`c`, with both claims quantified over all $`L`. Skip is fixed by both functions. A dead assignment becomes skip, and $`\mathrm{live}(\mathsf{skip},L)=L=\mathrm{live}(x:=e,L)`. A kept assignment is unchanged. For a conditional, the guard is kept, and the two branch hypotheses give equal sets and fixed branches. For $`c_1;c_2`, write $`M=\mathrm{live}(c_2,L)`. On the second pass the first command is transformed with $`\mathrm{live}(\mathrm{elim}(c_2,L),L)`, which equals $`M` by the first claim for $`c_2`. Then the hypotheses for $`c_1` at $`M` and for $`c_2` at $`L` give both claims. For loops the computed loop-head set needs a separate argument. _Concrete Semantics_, Exercise 10.13, treats loops for a liveness defined by a least fixed point.
+# Solutions and Further Reading
+%%%
+tag := "ch20-s7"
+number := false
+%%%
 
-*Further reading.* Nipkow and Klein, _Concrete Semantics_, §§10.3–10.4, pp. 164–177. Theorem 10.18 (p. 168) is Theorem 20.2 for the identity transformation: it proves the liveness analysis itself correct. Lemma 10.20 (p. 170) is the converse direction. Corollary 10.21 (p. 171) observes every name and combines both directions into equivalence in the sense of Session 7. With a finite $`L`, Theorem 20.2 gives one of the two inclusions of that equivalence when $`\sigma''=\sigma` and $`L` contains every name assigned in $`c`. The proof also needs the fact that a command does not change a name it never assigns. [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf#page=174)
+*20.1.* Take $`(\lambda x{:}\mathsf{Nat}.\mathsf{true})\,0`. The operator has type $`\mathsf{Nat}\to\mathsf{Bool}` and the operand Nat, so the comparison succeeds. The correct checker returns Bool and the faulty one returns Nat. By Proposition 20.2 the term has type Bool, and a term has at most one type, so Nat is wrong. An identity function has a type $`T\to T` whose domain and codomain coincide, so on its applications both checkers return $`T`. A test needs a function whose domain and codomain differ.
 
-Xavier Leroy’s _Compiler Verification_ course, Lean 4 port by Wojciech Różowski, part 10, liveness analysis and dead code elimination. Compare its proof of the loop iteration case with the four steps above. [Lean course](https://github.com/leanprover/LeroyCompilerVerificationCourse/tree/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01)
+*20.2.* Give $`f` the type $`X`, $`x` the type $`Y`, and the application the fresh $`Z`. CT-App gives $`C=\{X=Y\to Z\}`, and the term has type $`X\to Y\to Z`. The second case of $`\mathrm{unify}` gives $`[X\mapsto Y\to Z]`, so the principal type is $`(Y\to Z)\to Y\to Z`. The equation $`X=Y\to Z` fixes the type of $`f`.
+
+*20.3.* For $`0\ \mathsf{true}`, CT-App with a fresh $`Y` gives $`\{\mathsf{Nat}=\mathsf{Bool}\to Y\}`. Neither side is a type variable and the outermost constructors are Nat and $`\to`, so no case applies. This is subcase (iii). For $`\lambda x.x\,x`, $`x` receives $`X`, and CT-App with a fresh $`Y` gives $`\{X=X\to Y\}`. The occurs check blocks the second case, the third case needs a variable on the right, and the arrow case needs an arrow on the left. This is subcase (i): a unifier $`\sigma'` would need $`\sigma'X=\sigma'(X\to Y)`, whose size is at least $`\mathrm{size}(\sigma'X)+2`.
+
+*20.4.* Let $`\mathrm{size}(S\times T)=1+\mathrm{size}(S)+\mathrm{size}(T)`. Lemma 20.4 and part (b) gain a case written like the arrow case, with $`\times` for $`\to`. (a) The product case adds no type variable and removes two $`\times` nodes. (c) Two product types are identical only if their components are, so $`\sigma'` unifies the new set and the induction hypothesis applies. In the failure argument, $`\times` is one more outermost constructor that substitutions keep, and the size argument of (i) also covers a variable inside a product.
+
+*Further problem.* Give $`x` the type $`X`, $`f` the type $`Y`, and the two applications the fresh $`Z_1` and $`Z_2`. Then $`C=\{Y=X\to Z_1,\ Y=Z_1\to Z_2\}` and the term has type $`X\to Y\to Z_2`. Selecting from left to right, $`\mathrm{unify}` returns $`[Z_1\mapsto Z_2]\circ[X\mapsto Z_1]\circ[Y\mapsto X\to Z_1]`, and the principal type is $`Z_2\to(Z_2\to Z_2)\to Z_2`. By Corollary 20.6 every type of the term has the form $`U\to(U\to U)\to U`, and the demanded type would need $`U=\mathsf{Bool}` and $`U=\mathsf{Nat}`. To locate the failure, add $`X\to Y\to Z_2=\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}` to $`C`. The arrow case gives $`X=\mathsf{Bool}`, $`Y=\mathsf{Bool}\to\mathsf{Nat}` and $`Z_2=\mathsf{Nat}`, which turn the two equations for $`f` into $`\mathsf{Bool}\to\mathsf{Nat}=\mathsf{Bool}\to Z_1` and $`\mathsf{Bool}\to\mathsf{Nat}=Z_1\to\mathsf{Nat}`. The first gives $`Z_1=\mathsf{Nat}`, and the second then gives $`\mathsf{Bool}=\mathsf{Nat}`, where $`\mathrm{unify}` fails. The inner application $`f\,x` is well typed with $`x{:}\mathsf{Bool}` and $`f{:}\mathsf{Bool}\to\mathsf{Nat}`. The outer one passes a number to $`f`, whose domain is Bool.
+
+*Further reading · Comparing types in a checker.* The application clause of Definition 20.1 compares two types node by node. A comparison of outermost constructors alone would accept an operand of type $`(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}` where $`(\mathsf{Nat}\to\mathsf{Bool})\to\mathsf{Nat}` is required. With subtyping the rule T-App itself changes (TAPL, chapter 15). TAPL §10.3 implements the checker, and TAPL §9.3 proves that a term has at most one type.
+
+*Further reading · Completeness of constraint typing.* Proposition 20.5(b) is proved by induction on the derivation of $`\vdash t:T`, building the unifier as it goes. The parameter variable of each abstraction receives the parameter type that T-Abs chose there, and the result variable of each application receives the type of that application. The type variables of different subderivations are distinct, so the substitutions built for them can be joined into one. TAPL §22.3 proves this for annotated abstractions, and TAPL §22.6 explains why CT-AbsInf behaves the same way.
+
+*Further reading · Choice and renaming.* The rule for choosing an equation can change the result of $`\mathrm{unify}`. For example, $`\mathrm{unify}(\{X=Y\})=[X\mapsto Y]` and $`\mathrm{unify}(\{Y=X\})=[Y\mapsto X]`, although both sets have the same unifiers. Each result is more general than the other: $`[Y\mapsto X]=[Y\mapsto X]\circ[X\mapsto Y]` and $`[X\mapsto Y]=[X\mapsto Y]\circ[Y\mapsto X]`. So principal unifiers are not unique, and neither are principal types: $`(Y\to Y)\to Y\to Y` is as good a principal type of $`u` as $`(Z_2\to Z_2)\to Z_2\to Z_2`.
+
+*Further reading · The occurs check and infinite types.* Subcase (i) of the failure argument rests on types being finite trees. If types could be infinite trees, $`X=X\to Y` would have a unifier mapping $`X` to the infinite tree $`((\cdots\to Y)\to Y)\to Y`. TAPL, chapters 20 and 21, studies such recursive types.
+
+*Further reading · Session 21.* The rule CT-LetGen of C.5 calls $`\mathrm{unify}` on the constraints of the right-hand side of a let, applies the result, and quantifies the type variables that are not free in the context. Session 21 relies on Theorem 20.3 at that step.
 
 # Sources and Formalization
 %%%
@@ -221,7 +240,10 @@ tag := "ch20-notes"
 number := false
 %%%
 
-Definition 20.1 is the dead-code elimination of Xavier Leroy’s compiler verification course (Lean port), on the IMP of the language card. Lemma 20.1 and Theorem 20.2 are its lemma on guards and its correctness theorem for terminating runs. The Lean proof assumes one fact about finite sets as an axiom, stated in §20.2. Nipkow and Klein prove the same statement for their optimizer in _Concrete Semantics_, §10.3.3, and note in §10.4.1 that the statement and its proof carry over to the liveness used here. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, §10.3.3, p. 170](https://concrete-semantics.org/concrete-semantics.pdf#page=180)
+Pierce, _Types and Programming Languages_ (TAPL): constraint typing in §22.3, unification and its correctness in §22.4, principal types in §22.5, and CT-AbsInf for unannotated abstractions in §22.6. TAPL proves Theorem 20.3 for the same algorithm on the same types, built from type variables, Bool, Nat and $`\to`. TAPL proves the counterparts of Proposition 20.5 and Corollary 20.6 for annotated abstractions. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-* *Lemma 20.1.* Externally checked: the statement matches a declaration of Leroy’s course ([`beval_agree`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Deadcode.lean#L171) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 20.2.* Corresponds to CS Lemma 10.19. Externally checked: the statement matches a declaration of Leroy’s course ([`dce_correct_terminating`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Deadcode.lean#L208) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Proposition 20.2.* Formulated in this book. Paper proof only ([§20.1](chapter-20/index.html#ch20-s1)).
+* *Theorem 20.3.* Source: TAPL §22.4. Paper proof only ([§20.3](chapter-20/index.html#ch20-s3)).
+* *Lemma 20.4.* Formulated in this book. Paper proof only ([§20.3](chapter-20/index.html#ch20-s3)).
+* *Proposition 20.5.* Corresponds to TAPL §22.3. Part (a): Paper proof only ([§20.4](chapter-20/index.html#ch20-s4)). Part (b): Paper proof only (TAPL §22.3 for annotated abstractions; no proof in this book).
+* *Corollary 20.6.* Corresponds to TAPL §22.5. Paper proof only ([§20.4](chapter-20/index.html#ch20-s4)).

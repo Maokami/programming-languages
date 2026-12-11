@@ -1,184 +1,357 @@
 import PLBook.Disclosure
 
 open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "Weakening and Typed Substitution" =>
+#doc (Manual) "Representation Independence" =>
 %%%
 tag := "ch25"
 file := "chapter-25"
 %%%
 
-To check a term with free variables, record the type assumed for each one. This record is its typing context. Start with the context $`\Gamma` containing just $`n{:}\mathsf{Nat}`. Under the extra binding $`x{:}\mathsf{Nat}`, the term $`\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0` has type $`\mathsf{Bool}\to\mathsf{Nat}`. Under $`\Gamma` alone, $`\mathsf{succ}\ n` has type $`\mathsf{Nat}`. Replace $`x` by $`\mathsf{succ}\ n`. Does $`\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ \mathsf{succ}\ n\ \mathsf{else}\ 0` have type $`\mathsf{Bool}\to\mathsf{Nat}` under $`\Gamma`? Its derivation must type $`\mathsf{succ}\ n` under $`n{:}\mathsf{Nat},z{:}\mathsf{Bool}`, a context with a binding that the given derivation of $`\mathsf{succ}\ n` never saw. This session proves that the answer is always yes.
+Session 23 hid the representation of a counter behind the type $`\mathit{Counter}`. A second package of the same type can represent the count $`n` by a pair of numbers. A client unpacks either package without knowing which one it unpacked. The client of [Session 23, Proposition 23.2](chapter-23/index.html#ch23-s2) evaluates to $`\mathsf{succ}\ 0` with both packages. Does every client give the same result with both? Typing alone cannot answer. A package whose read operation always returns $`0` also has type $`\mathit{Counter}`, and the same client gives $`0` with it. This session answers the question by relating the two representations and checking the relation once for each operation.
 
-# Contexts and derivations
+# Two counters and a relation
 %%%
 tag := "ch25-s1"
 %%%
 
-The typing judgment $`\Gamma\vdash t:T` holds when it has a finite derivation by the rules of C.2 and C.3. It is a relation between contexts, terms and types, defined separately from the syntax of terms. A *typing context* $`\Gamma` is a finite sequence of bindings $`x{:}T` (C.3). The extension $`\Gamma,x{:}T` is formed only when $`x\notin\mathrm{dom}(\Gamma)`, so each variable is bound at most once in a context.
+[Session 23, §23.2](chapter-23/index.html#ch23-s2) defined the interface and the first package:
 
-Let $`\Gamma_2` be the context $`n{:}\mathsf{Nat},x{:}\mathsf{Nat},z{:}\mathsf{Bool}`. The derivation $`E_2` types the body of the opening example. Its leaves are instances of T-Var, T-Var and T-Zero.
+$$`T_{\mathrm c}=X\times((X\to X)\times(X\to\mathsf{Nat})),\qquad\mathit{Counter}=\{\exists X,T_{\mathrm c}\},\qquad\mathit{counter}=\{{*}\mathsf{Nat},v_0\}\ \mathsf{as}\ \mathit{Counter},`
 
-$$`E_2:\quad\frac{\dfrac{z{:}\mathsf{Bool}\in\Gamma_2}{\Gamma_2\vdash z:\mathsf{Bool}}\,\textsf{T-Var}\qquad\dfrac{x{:}\mathsf{Nat}\in\Gamma_2}{\Gamma_2\vdash x:\mathsf{Nat}}\,\textsf{T-Var}\qquad\dfrac{}{\Gamma_2\vdash 0:\mathsf{Nat}}\,\textsf{T-Zero}}{\Gamma_2\vdash\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0:\mathsf{Nat}}\;\textsf{T-If}`
+where $`v_0=\{0,\{\mathit{inc},\mathit{read}\}\}`, $`\mathit{inc}=\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` and $`\mathit{read}=\lambda x{:}\mathsf{Nat}.x`. The second package keeps the count in the first component of a pair. The second component also counts the increments, and no operation reads it.
 
-The derivation $`E` adds one T-Abs node below $`E_2`:
+$$`\mathit{inc}'=\lambda y{:}\mathsf{Nat}\times\mathsf{Nat}.\{\mathsf{succ}\ y.1,\ \mathsf{succ}\ y.2\},\qquad\mathit{read}'=\lambda y{:}\mathsf{Nat}\times\mathsf{Nat}.y.1,`
 
-$$`E:\quad\frac{\Gamma_2\vdash\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0:\mathsf{Nat}}{n{:}\mathsf{Nat},x{:}\mathsf{Nat}\vdash\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0:\mathsf{Bool}\to\mathsf{Nat}}\;\textsf{T-Abs}`
+$$`v_0'=\{\{0,0\},\{\mathit{inc}',\mathit{read}'\}\},\qquad\mathit{counter}'=\{{*}\mathsf{Nat}\times\mathsf{Nat},v_0'\}\ \mathsf{as}\ \mathit{Counter}.`
 
-Read $`E` from the root upwards. T-Abs moves the binding $`z{:}\mathsf{Bool}` from the term into the context of its premise, so all three leaves share $`\Gamma_2`. The leaf for $`z` looks up $`z{:}\mathsf{Bool}`, the leaf for $`x` looks up $`x{:}\mathsf{Nat}`, and no leaf looks up $`n{:}\mathsf{Nat}`. So a typing judgment does not say that every variable of its context occurs in the term. It says that the context supplies the type of every variable that the derivation looks up. Adding a binding for a new variable keeps every lookup. This is weakening (§25.2). Deleting $`x{:}\mathsf{Nat}` destroys the leaf for $`x`. Substitution (§25.3) must replace that leaf by a derivation for the argument.
+The typing rules of C.2–C.4 give $`v_0'` the type $`[X\mapsto\mathsf{Nat}\times\mathsf{Nat}]T_{\mathrm c}`, so T-Pack gives $`\vdash\mathit{counter}':\mathit{Counter}`. The client $`\mathsf{let}\ \{X,c\}=\mathit{counter}'\ \mathsf{in}\ c.2.2\ (c.2.1\ c.1)` reaches $`\{\mathsf{succ}\ 0,\mathsf{succ}\ 0\}.1` and then the value $`\mathsf{succ}\ 0`, as the client of Proposition 23.2 does with $`\mathit{counter}`.
 
-The premise $`x{:}T\in\Gamma` of T-Var is a side condition (A.5). It is checked, not derived, so a T-Var node is a leaf. The *height* $`h(D)` of a typing derivation $`D` is defined as in Session 2, §2.4: zero when its last rule has no typing premise, and otherwise one plus the greatest height of an immediate subderivation. In $`E_2` the three leaves have height 0 and the root has height 1. The derivation $`E` has height 2.
+Read Nat as the set $`\mathbb N` and pairs as ordered pairs. The *natural counter* has the start value $`0\in\mathbb N`, the increment $`n\mapsto n+1` and the read operation $`n\mapsto n`. The *pair counter* has the start value $`(0,0)\in\mathbb N\times\mathbb N`, the increment $`(a,b)\mapsto(a+1,b+1)` and the read operation $`(a,b)\mapsto a`. A number $`n` and a pair $`(a,b)` represent the same count when $`n=a`. Write
 
-In $`E`, the free variables $`z` and $`x` of the body lie in $`\mathrm{dom}(\Gamma_2)=\{n,x,z\}`. The only free variable $`x` of the term at the root lies in $`\mathrm{dom}(n{:}\mathsf{Nat},x{:}\mathsf{Nat})=\{n,x\}`.
+$$`n\approx(a,b)\iff n=a\qquad(n,a,b\in\mathbb N).`
 
-*Lemma 25.1 (Free variables lie in the context).* For every context $`\Gamma`, term $`t` and type $`T`, if $`\Gamma\vdash t:T` then $`\mathrm{FV}(t)\subseteq\mathrm{dom}(\Gamma)`.
+So $`3\approx(3,3)` and also $`3\approx(3,0)`: the relation ignores the second component, which no operation reads. The start values are related, since $`0\approx(0,0)`. The two increments map related elements to related elements, and the two read operations give equal numbers on related elements. §25.4 checks these facts in detail.
 
-*Proof.* Induction on a derivation $`D` of $`\Gamma\vdash t:T`, with $`F(D)\coloneqq\mathrm{FV}(t)\subseteq\mathrm{dom}(\Gamma)`. If $`D` ends with T-Var, then $`t=x` with $`x{:}T\in\Gamma`, so $`\mathrm{FV}(t)=\{x\}\subseteq\mathrm{dom}(\Gamma)`. The constants have no free variables. For T-If, T-Succ, T-Pred, T-IsZero and T-App, every premise has the context $`\Gamma`, and $`\mathrm{FV}(t)` is the union of the free variables of the immediate subterms, so the induction hypotheses give $`F(D)`. If $`D` ends with T-Abs, then $`t=\lambda y{:}T_1.t_2` and the premise $`D_2` derives $`\Gamma,y{:}T_1\vdash t_2:T_2`. Its induction hypothesis is $`F(D_2):\ \mathrm{FV}(t_2)\subseteq\mathrm{dom}(\Gamma)\cup\{y\}`. Hence $`\mathrm{FV}(t)=\mathrm{FV}(t_2)\setminus\{y\}\subseteq\mathrm{dom}(\Gamma)`. $`\square`
+A client that only increments and reads can be described without terms.
 
-With $`\Gamma` empty, Lemma 25.1 says that a term $`t` with $`\vdash t:T` is closed. C.8 uses this remark for progress.
+*Definition 25.1 (Client trees).* First restrict attention to clients that can only return the current count, tick the counter and continue, or choose what to do next by testing whether the count is zero. A *client tree* $`k` records one such choice at each node:
 
-# Permutation and weakening
+$$`k ::= \mathsf{done}\mid\mathsf{adv}\ k\mid\mathsf{test}\ k\ k`
+
+Let $`A` be a set with functions $`f:A\to A` (the increment) and $`g:A\to\mathbb N` (the read operation). The *counter observation* $`\mathrm{obs}(k,d)\in\mathbb N` of a tree $`k` from an element $`d\in A` (an observation in the sense of [Chapter 6, §6.1](chapter-06/index.html#ch06-s1)) is defined by structural recursion on $`k`:
+
+$$`\begin{aligned}
+\mathrm{obs}(\mathsf{done},d)&=g(d),\\
+\mathrm{obs}(\mathsf{adv}\ k_1,d)&=\mathrm{obs}(k_1,f(d)),\\
+\mathrm{obs}(\mathsf{test}\ k_1\ k_2,d)&=\mathrm{obs}(k_1,d)\text{ if }g(d)=0,\text{ and }\mathrm{obs}(k_2,d)\text{ otherwise.}
+\end{aligned}`
+
+For a second set $`A'` with $`f':A'\to A'` and $`g':A'\to\mathbb N`, write $`\mathrm{obs}'` for the observation built from $`f'` and $`g'`.
+
+For example, take $`k=\mathsf{test}\ (\mathsf{adv}\ \mathsf{done})\ \mathsf{done}` and the natural counter from $`0`. The reading $`g(0)` is $`0`, so $`\mathrm{obs}(k,0)=\mathrm{obs}(\mathsf{adv}\ \mathsf{done},0)=\mathrm{obs}(\mathsf{done},1)=1`. For the pair counter from $`(0,0)`, the reading is $`0` as well, and $`\mathrm{obs}'(k,(0,0))=\mathrm{obs}'(\mathsf{done},(1,1))=1`.
+
+*Proposition 25.2 (Client trees agree on related elements).* Let $`A,f,g` and $`A',f',g'` be as in Definition 25.1, and let $`R\subseteq A\times A'`. Suppose that for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`, both $`f(d)\mathrel{R}f'(d')` and $`g(d)=g'(d')`. Then $`\mathrm{obs}(k,d)=\mathrm{obs}'(k,d')` for every client tree $`k` and all $`d\mathrel{R}d'`.
+
+*Proof.* By structural induction on $`k`, with the induction property
+
+$$`Q(k)\coloneqq\forall d\in A,\ \forall d'\in A',\ d\mathrel{R}d'\Rightarrow\mathrm{obs}(k,d)=\mathrm{obs}'(k,d').`
+
+For $`\mathsf{done}`, fix $`d\mathrel{R}d'`. The second assumption gives $`g(d)=g'(d')`, which is the claim. For $`\mathsf{adv}\ k_1`, fix $`d\mathrel{R}d'`. The first assumption gives $`f(d)\mathrel{R}f'(d')`, and $`Q(k_1)` applied to this new pair gives $`\mathrm{obs}(k_1,f(d))=\mathrm{obs}'(k_1,f'(d'))`, which is the claim. For $`\mathsf{test}\ k_1\ k_2`, fix $`d\mathrel{R}d'`. Since $`g(d)=g'(d')`, both sides choose the same subtree $`k_i`, and $`Q(k_i)` applied to $`(d,d')` gives the claim. $`\square`
+
+The case $`\mathsf{adv}\ k_1` uses the induction hypothesis at a new pair of elements. So $`Q(k)` must quantify over all related pairs, not only over the start values. For the two counters, take $`R` to be $`\approx` and start from $`0\approx(0,0)`.
+
+The Lean code below checks Proposition 25.2. Reading it is optional. Its three tree forms are, in order, $`\mathsf{done}`, $`\mathsf{adv}` and $`\mathsf{test}`. A set is a Lean type, and a relation is a predicate on two arguments.
+
+```lean
+namespace CounterClients
+inductive Client where
+  | read
+  | next (rest : Client)
+  | branchZero (yes no : Client)
+
+def observe {S : Type} (step : S → S) (readout : S → Nat) :
+    Client → S → Nat
+  | .read, s => readout s
+  | .next k, s => observe step readout k (step s)
+  | .branchZero yes no, s =>
+    if readout s = 0 then observe step readout yes s
+    else observe step readout no s
+
+theorem simulation {S T : Type} (ss : S → S) (ts : T → T)
+    (sr : S → Nat) (tr : T → Nat) (R : S → T → Prop)
+    (stepEq : ∀ s t, R s t → R (ss s) (ts t))
+    (readEq : ∀ s t, R s t → sr s = tr t)
+    (k : Client) (s : S) (t : T) (h : R s t) :
+    observe ss sr k s = observe ts tr k t := by
+  induction k generalizing s t with
+  | read => exact readEq s t h
+  | next k ih => exact ih _ _ (stepEq s t h)
+  | branchZero yes no ihYes ihNo =>
+    simp only [observe, readEq s t h]
+    split
+    · exact ihYes _ _ h
+    · exact ihNo _ _ h
+end CounterClients
+```
+
+# Meaning of types and terms
 %%%
 tag := "ch25-s2"
 %%%
 
-The bindings of $`\Gamma_2` can be listed in another order, for instance $`n{:}\mathsf{Nat},z{:}\mathsf{Bool},x{:}\mathsf{Nat}`. Each leaf of $`E_2` still finds its binding, so the same three rules and T-If derive the same judgment over the reordered context. A context $`\Delta` is a *permutation* of $`\Gamma` if $`\Delta` and $`\Gamma` consist of the same bindings, possibly in a different order. Then $`\mathrm{dom}(\Delta)=\mathrm{dom}(\Gamma)`.
+A client tree cannot hand an operation to a function. The following term does. Its variables $`\mathit{start}`, $`\mathit{tick}` and $`\mathit{get}` stand for the start value, the increment and the read operation. It passes the increment to a function that applies its argument twice:
 
-*Lemma 25.2 (Permutation).* If $`\Gamma\vdash t:T` and $`\Delta` is a permutation of $`\Gamma`, then $`\Delta\vdash t:T` by a derivation of the same height.
+$$`t_{\mathrm h}=\mathit{get}\ (u\ \mathit{tick}),\qquad u=\lambda h{:}X\to X.\,h\ (h\ \mathit{start}).`
 
-*Proof.* Induction on a derivation $`D` of $`\Gamma\vdash t:T`, with
+To compare the results of such clients, each type gets a set and each term an element of that set.
 
-$$`Q(D)\coloneqq\forall\Delta,\ \Delta\text{ is a permutation of }\Gamma\ \Rightarrow\ \Delta\vdash t:T\text{ by a derivation of height }h(D).`
+*Definition 25.3 (Client fragment).* The types and terms of the *client fragment* are
 
-The permutation is quantified inside $`Q(D)`, because the premise of T-Abs has a longer context. T-Var: $`x{:}T\in\Gamma` gives $`x{:}T\in\Delta`. The axioms of C.2 and T-Unit do not inspect the context. For T-If, T-Succ, T-Pred, T-IsZero and T-App, apply the induction hypothesis of each premise at the same $`\Delta` and use the same rule. T-Abs: the premise $`D_2` derives $`\Gamma,y{:}T_1\vdash t_2:T_2`. Since $`y\notin\mathrm{dom}(\Gamma)=\mathrm{dom}(\Delta)`, the context $`\Delta,y{:}T_1` is formed, and it is a permutation of $`\Gamma,y{:}T_1`. So $`Q(D_2)` gives $`\Delta,y{:}T_1\vdash t_2:T_2` by a derivation of height $`h(D_2)`, and T-Abs gives $`\Delta\vdash t:T`. Each new derivation uses the rule of $`D` at its root, above premises of the same heights, so its height is $`h(D)`. $`\square`
+$$`T ::= X\mid\mathsf{Nat}\mid T\to T\qquad\qquad t ::= x\mid\lambda x{:}T.t\mid t\ t`
 
-Weakening adds a binding $`y{:}U` to every context of a derivation. This fails at a T-Abs node whose parameter is $`y`. Take $`\vdash\lambda y{:}\mathsf{Nat}.\,y:\mathsf{Nat}\to\mathsf{Nat}`, derived by T-Var and T-Abs, and add $`y{:}\mathsf{Bool}`. The premise would need the context $`y{:}\mathsf{Bool},y{:}\mathsf{Nat}`, which is not formed. The same term is written $`\lambda w{:}\mathsf{Nat}.\,w` (C.1), and its derivation has the premise $`y{:}\mathsf{Bool},w{:}\mathsf{Nat}\vdash w:\mathsf{Nat}`. The next lemma performs this renaming in any derivation.
+Here $`X` is one fixed type variable. The typing judgment $`\Gamma\vdash t:T` is derived by T-Var, T-Abs and T-App of [C.3](lambda-card/index.html#lambda-c3), with contexts that bind term variables only. The type $`X` behaves like a base type. It stands for the abstract type in the body of an unpacking ([C.7](lambda-card/index.html#lambda-c7)). The *counter context* is
 
-*Lemma 25.3 (Renaming the parameter).* Let $`D` derive $`\Gamma\vdash t:T` and end with T-Abs, and let $`V` be a finite set of variables. Then $`\Gamma\vdash t:T` has a derivation of height $`h(D)` that ends with T-Abs and whose parameter is not in $`V`.
+$$`\Gamma_{\mathrm{ctr}}=\mathit{start}{:}X,\ \mathit{tick}{:}X\to X,\ \mathit{get}{:}X\to\mathsf{Nat}.`
 
-*Proof.* Let $`t=\lambda w{:}T_1.t_2`, and let $`D_2` derive the premise $`\Gamma,w{:}T_1\vdash t_2:T_2`. Choose a variable $`z\notin V` that occurs nowhere in $`D`. Replace $`w` by $`z` at every occurrence in every judgment of $`D_2`. Because $`z` is new, distinct variables stay distinct. So, by induction on $`D_2`, every side condition $`x{:}T\in\Delta` and every extension remains valid, and every node becomes an instance of the same rule. The context $`\Gamma` does not change, since $`w\notin\mathrm{dom}(\Gamma)`. The result derives $`\Gamma,z{:}T_1\vdash t_2':T_2` with height $`h(D_2)`, where $`t_2'` is $`t_2` with $`w` replaced by $`z`. No abstraction inside $`t_2` has the parameter $`w`, because $`D_2` types each of them under a context that already binds $`w`. So $`t_2'=[w\mapsto z]t_2`, and $`\lambda z{:}T_1.t_2'` is alpha-equivalent to $`\lambda w{:}T_1.t_2`, hence equal to $`t` (C.1). T-Abs completes the derivation. $`\square`
+A *client body* is a term $`t` with $`\Gamma_{\mathrm{ctr}}\vdash t:T` for some type $`T` of the fragment.
 
-For example, $`n{:}\mathsf{Nat}\vdash\mathsf{succ}\ n:\mathsf{Nat}` has a derivation of height 1, by T-Var and T-Succ. Adding $`z{:}\mathsf{Bool}` to both contexts gives a derivation of $`n{:}\mathsf{Nat},z{:}\mathsf{Bool}\vdash\mathsf{succ}\ n:\mathsf{Nat}`, again of height 1.
+A client $`\mathsf{let}\ \{X,c\}=p\ \mathsf{in}\ t_2` of Session 23 uses the package through $`c.1`, $`c.2.1` and $`c.2.2`. Suppose $`t_2` uses $`c` only in these three forms and lies otherwise in the fragment. Replacing the three forms by $`\mathit{start}`, $`\mathit{tick}` and $`\mathit{get}` gives a client body. The body $`c.2.2\ (c.2.1\ c.1)` of Proposition 23.2 becomes $`\mathit{get}\ (\mathit{tick}\ \mathit{start})`.
 
-*Lemma 25.4 (Weakening).* If $`\Gamma\vdash t:T` and $`y\notin\mathrm{dom}(\Gamma)`, then $`\Gamma,y{:}U\vdash t:T` for every type $`U`, by a derivation of the same height.
+For example, $`\Gamma_{\mathrm{ctr}}\vdash t_{\mathrm h}:\mathsf{Nat}`. T-Var and T-App twice give $`\Gamma_{\mathrm{ctr}},h{:}X\to X\vdash h\ (h\ \mathit{start}):X`. T-Abs gives $`\Gamma_{\mathrm{ctr}}\vdash u:(X\to X)\to X`. T-App with $`\mathit{tick}:X\to X` gives $`u\ \mathit{tick}:X`, and T-App with $`\mathit{get}:X\to\mathsf{Nat}` gives the type Nat.
 
-*Proof.* Induction on height. For a derivation $`D` of $`\Gamma\vdash t:T` let
+*Definition 25.4 (Meaning).* Let $`A` be a set, the meaning of $`X`. The *meaning* of a type is a set:
 
-$$`W(D)\coloneqq\forall y,U,\ y\notin\mathrm{dom}(\Gamma)\ \Rightarrow\ \Gamma,y{:}U\vdash t:T\text{ by a derivation of height }h(D).`
+$$`\llbracket X\rrbracket_A=A,\qquad\llbracket\mathsf{Nat}\rrbracket_A=\mathbb N,\qquad\llbracket T_1\to T_2\rrbracket_A=\text{the set of all functions from }\llbracket T_1\rrbracket_A\text{ to }\llbracket T_2\rrbracket_A.`
 
-Let $`D` have height $`h`, and assume $`W(D')` for every derivation $`D'` of height less than $`h`. T-Var: $`x{:}T\in\Gamma` gives $`x{:}T\in(\Gamma,y{:}U)`. The axioms of C.2 and T-Unit: the same axiom. T-If, T-Succ, T-Pred, T-IsZero and T-App: apply $`W` to each premise and use the same rule. T-Abs: by Lemma 25.3 with $`V=\{y\}`, the judgment $`\Gamma\vdash t:T` has a derivation of height $`h` that ends with T-Abs and whose parameter $`z` differs from $`y`. Then $`t=\lambda z{:}T_1.t_2`, and the premise $`D_2'` of that derivation derives $`\Gamma,z{:}T_1\vdash t_2:T_2` with height $`h-1`. Since $`y\notin\mathrm{dom}(\Gamma,z{:}T_1)`, $`W(D_2')` gives $`\Gamma,z{:}T_1,y{:}U\vdash t_2:T_2` with height $`h-1`. The context $`\Gamma,y{:}U,z{:}T_1` is formed, since $`z\notin\mathrm{dom}(\Gamma)` and $`z\neq y`. Lemma 25.2 reorders to it with height $`h-1`, and T-Abs gives $`\Gamma,y{:}U\vdash t:T` with height $`h`. $`\square`
+An *environment* for a context $`\Gamma` at $`A` is a function $`\rho` on $`\mathrm{dom}(\Gamma)` with $`\rho(x)\in\llbracket T\rrbracket_A` for each binding $`x{:}T` of $`\Gamma`. The environment $`\rho[x\mapsto d]` maps $`x` to $`d` and agrees with $`\rho` at every other variable. For a derivation of $`\Gamma\vdash t:T` and an environment $`\rho` for $`\Gamma` at $`A`, the *meaning* $`\llbracket t\rrbracket_A\rho\in\llbracket T\rrbracket_A` is defined by recursion on the derivation, with one clause for each rule:
 
-Here $`D_2'` is the premise of the renamed derivation, not necessarily a subderivation of $`D`. Its height is $`h-1`, so induction on height covers it. Induction on derivations as in Session 1, §1.4 gives hypotheses only for the immediate subderivations of $`D`.
+$$`\begin{aligned}
+\llbracket x\rrbracket_A\rho&=\rho(x)&&\textsf{T-Var}\\
+\llbracket\lambda x{:}T_1.t_2\rrbracket_A\rho&=\text{the function }d\mapsto\llbracket t_2\rrbracket_A(\rho[x\mapsto d])\text{ on }\llbracket T_1\rrbracket_A&&\textsf{T-Abs}\\
+\llbracket t_1\ t_2\rrbracket_A\rho&=(\llbracket t_1\rrbracket_A\rho)(\llbracket t_2\rrbracket_A\rho)&&\textsf{T-App}
+\end{aligned}`
 
-# Substitution preserves typing
+Each clause gives an element of the right set. At T-Var, the binding $`x{:}T` of $`\Gamma` gives $`\rho(x)\in\llbracket T\rrbracket_A`. At T-Abs, $`\rho[x\mapsto d]` is an environment for $`\Gamma,x{:}T_1` for each $`d\in\llbracket T_1\rrbracket_A`, since $`x\notin\mathrm{dom}(\Gamma)` (C.3). So the body has a meaning in $`\llbracket T_2\rrbracket_A`. At T-App, the operator means a function from $`\llbracket T_{11}\rrbracket_A` to $`\llbracket T_{12}\rrbracket_A`, and the operand means an element of $`\llbracket T_{11}\rrbracket_A`. Every function counts, and the fragment has no recursion, so every typed term has a meaning. The meaning does not evaluate the term. It reads the term as a description of an element of a set.
+
+The two counters of §25.1 give two environments for $`\Gamma_{\mathrm{ctr}}`, one at $`\mathbb N` and one at $`\mathbb N\times\mathbb N`:
+
+$$`\rho_{\mathrm N}:\quad\mathit{start}\mapsto 0,\quad\mathit{tick}\mapsto(n\mapsto n+1),\quad\mathit{get}\mapsto(n\mapsto n),`
+
+$$`\rho_{\mathrm P}:\quad\mathit{start}\mapsto(0,0),\quad\mathit{tick}\mapsto((a,b)\mapsto(a+1,b+1)),\quad\mathit{get}\mapsto((a,b)\mapsto a).`
+
+Compute the meaning of $`t_{\mathrm h}` in both. In the environment $`\rho_{\mathrm N}[h\mapsto\varphi]`, the body $`h\ (h\ \mathit{start})` means $`\varphi(\varphi(0))`. So $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}` is the function $`\varphi\mapsto\varphi(\varphi(0))` on the functions from $`\mathbb N` to $`\mathbb N`. Applied to $`n\mapsto n+1` it gives $`2`, and the read operation gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N}\rho_{\mathrm N}=2`. In the same way, $`\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` is the function $`\varphi'\mapsto\varphi'(\varphi'((0,0)))` on the functions from $`\mathbb N\times\mathbb N` to itself. Applied to the increment it gives $`(2,2)`, and the read operation gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}=2`. The two meanings of $`u` are functions on different sets, so they are not equal. Yet $`t_{\mathrm h}` gives the same number. §25.3 says how the two meanings of $`u` correspond.
+
+# The logical relation and the fundamental theorem
 %%%
 tag := "ch25-s3"
 %%%
 
-Return to the opening example: $`\Gamma=n{:}\mathsf{Nat}`, $`S=\mathsf{Nat}`, $`s=\mathsf{succ}\ n` and $`t=\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0`. By the equations of C.1 and C.3, $`[x\mapsto s]t=\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ \mathsf{succ}\ n\ \mathsf{else}\ 0`. With $`\Gamma_3=n{:}\mathsf{Nat},z{:}\mathsf{Bool}`, its body has the following derivation.
+Fix two sets $`A,A'` and a relation $`R\subseteq A\times A'`. In the example, $`A=\mathbb N`, $`A'=\mathbb N\times\mathbb N` and $`R` is $`\approx`.
 
-$$`\frac{\dfrac{z{:}\mathsf{Bool}\in\Gamma_3}{\Gamma_3\vdash z:\mathsf{Bool}}\,\textsf{T-Var}\qquad\dfrac{\dfrac{n{:}\mathsf{Nat}\in\Gamma_3}{\Gamma_3\vdash n:\mathsf{Nat}}\,\textsf{T-Var}}{\Gamma_3\vdash\mathsf{succ}\ n:\mathsf{Nat}}\,\textsf{T-Succ}\qquad\dfrac{}{\Gamma_3\vdash 0:\mathsf{Nat}}\,\textsf{T-Zero}}{\Gamma_3\vdash\mathsf{if}\ z\ \mathsf{then}\ \mathsf{succ}\ n\ \mathsf{else}\ 0:\mathsf{Nat}}\;\textsf{T-If}`
+*Definition 25.5 (Logical relation).* For each type $`T` of the fragment, a relation $`R_T\subseteq\llbracket T\rrbracket_A\times\llbracket T\rrbracket_{A'}` is defined by recursion on $`T`:
 
-T-Abs then gives $`\Gamma\vdash[x\mapsto s]t:\mathsf{Bool}\to\mathsf{Nat}`. Compared with $`E_2`, the context has lost $`x{:}\mathsf{Nat}`. The leaf for $`x` has become the derivation of $`\mathsf{succ}\ n` from the example before Lemma 25.4, weakened by $`z{:}\mathsf{Bool}`. The height has grown from 1 to 2. The argument $`s` is open: it uses $`n` from $`\Gamma`.
+$$`R_X=R,\qquad R_{\mathsf{Nat}}=\{(n,n)\mid n\in\mathbb N\},`
 
-*Theorem 25.5 (Substitution lemma).* For all contexts $`\Gamma`, variables $`x`, terms $`s,t` and types $`S,T`: if $`\Gamma,x{:}S\vdash t:T` and $`\Gamma\vdash s:S`, then $`\Gamma\vdash[x\mapsto s]t:T`.
+$$`\varphi\mathrel{R_{T_1\to T_2}}\varphi'\iff\text{for all }d\in\llbracket T_1\rrbracket_A\text{ and }d'\in\llbracket T_1\rrbracket_{A'},\ d\mathrel{R_{T_1}}d'\Rightarrow\varphi(d)\mathrel{R_{T_2}}\varphi'(d').`
 
-We call Theorem 25.5 the *substitution lemma*, as C.8 does. It concerns typing. The substitution lemma for IMP expressions (Chapter 10, Lemma 10.3) concerns evaluation and is a different statement. Its first hypothesis includes that the context $`\Gamma,x{:}S` is formed, so $`x\notin\mathrm{dom}(\Gamma)`.
+The family of relations $`R_T` is the *logical relation* built from $`R`. Environments $`\rho` for $`\Gamma` at $`A` and $`\rho'` for $`\Gamma` at $`A'` are *related*, written $`\rho\mathrel{R_\Gamma}\rho'`, if $`\rho(x)\mathrel{R_T}\rho'(x)` for every binding $`x{:}T` of $`\Gamma`.
 
-*Proof.* Fix $`x`, $`S` and $`s`. For a derivation $`D` of a judgment $`\Gamma,x{:}S\vdash t:T`, whose context ends with the binding $`x{:}S`, let
+At $`X` the logical relation is the chosen relation. At Nat it is equality, because a number is what a client observes. At an arrow type it says that related arguments give related results. The arrow clause uses only $`R_{T_1}` and $`R_{T_2}` at the smaller types, so the recursion is well founded.
 
-$$`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma\vdash[x\mapsto s]t:T).`
+Take $`R` to be $`\approx` and write $`\approx_T` for $`R_T`. Unfold the arrow clause. Then $`\rho_{\mathrm N}(\mathit{tick})\approx_{X\to X}\rho_{\mathrm P}(\mathit{tick})` says that the two increments map related elements to related elements, and $`\rho_{\mathrm N}(\mathit{get})\approx_{X\to\mathsf{Nat}}\rho_{\mathrm P}(\mathit{get})` says that the two read operations give equal numbers on related elements. These are the two assumptions of Proposition 25.2. So $`\rho_{\mathrm N}\approx_{\Gamma_{\mathrm{ctr}}}\rho_{\mathrm P}` says that the start values are related and that both assumptions hold.
 
-Read $`\Gamma`, $`t` and $`T` from the conclusion of $`D`. We prove $`P(D)` for every such $`D` by induction on its height. Let $`D` have height $`h`, and assume $`P(D')` for every derivation $`D'` of height less than $`h` whose context ends with $`x{:}S`. Assume $`\Gamma\vdash s:S`. We consider the last rule of $`D`.
+*Theorem 25.6 (Fundamental theorem).* For all sets $`A,A'`, every relation $`R\subseteq A\times A'`, every derivation of $`\Gamma\vdash t:T` in the client fragment, and all environments $`\rho` for $`\Gamma` at $`A` and $`\rho'` for $`\Gamma` at $`A'`: if $`\rho\mathrel{R_\Gamma}\rho'`, then $`\llbracket t\rrbracket_A\rho\mathrel{R_T}\llbracket t\rrbracket_{A'}\rho'`.
 
-*Variable.* $`D` ends with T-Var, so $`t` is a variable $`w` with $`w{:}T\in(\Gamma,x{:}S)`. If $`w=x`, then $`T=S`, because $`x\notin\mathrm{dom}(\Gamma)` and $`x{:}S` is the only binding of $`x`. Then $`[x\mapsto s]x=s`, and $`\Gamma\vdash s:S` is the assumption. If $`w\neq x`, then $`w{:}T\in\Gamma` and $`[x\mapsto s]w=w`, so T-Var gives $`\Gamma\vdash w:T`.
+The theorem is called the *fundamental theorem* of the logical relation: every well-typed term is related to itself. Fix $`A`, $`A'` and $`R`. We prove $`P(D)` for every derivation $`D` by induction on $`D`, with the induction property
 
-*Constants.* If $`D` ends with T-True, T-False, T-Zero or T-Unit, then $`[x\mapsto s]t=t` (C.3), and the same axiom gives $`\Gamma\vdash t:T`.
+$$`P(D)\coloneqq\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t\rrbracket_A\rho\mathrel{R_T}\llbracket t\rrbracket_{A'}\rho'.`
 
-*Rules without a binder.* Let $`D` end with T-If, T-Succ, T-Pred, T-IsZero or T-App, with premises $`D_i` deriving $`\Gamma,x{:}S\vdash t_i:T_i` for the immediate subterms $`t_i` of $`t`. For T-App, $`t=t_1\,t_2`, $`T_1=T_{11}\to T_{12}`, $`T_2=T_{11}` and $`T=T_{12}`. Each $`D_i` has height less than $`h`, and its induction hypothesis is
+Read $`\Gamma,t,T` from the conclusion $`\Gamma\vdash t:T` of $`D`. The variables $`\rho` and $`\rho'` range over the environments for $`\Gamma` at $`A` and at $`A'`.
 
-$$`P(D_i):\quad(\Gamma\vdash s:S)\Rightarrow(\Gamma\vdash[x\mapsto s]t_i:T_i).`
+*Variable.* Suppose $`D` ends with T-Var. Then $`t=x` with $`x{:}T` in $`\Gamma`. Fix $`\rho\mathrel{R_\Gamma}\rho'`. The two meanings are $`\rho(x)` and $`\rho'(x)`, and $`\rho(x)\mathrel{R_T}\rho'(x)` because the environments are related.
 
-The assumption gives $`\Gamma\vdash[x\mapsto s]t_i:T_i` for each $`i`. Substitution acts on each immediate subterm (C.1, C.3), so the same rule gives $`\Gamma\vdash[x\mapsto s]t:T`.
+*Application.* Suppose $`D` ends with T-App. Then $`t=t_1\ t_2` and $`T=T_{12}`, and the premises are $`D_1:\Gamma\vdash t_1:T_{11}\to T_{12}` and $`D_2:\Gamma\vdash t_2:T_{11}`. Their induction hypotheses are
 
-*Abstraction.* We must show $`\Gamma\vdash[x\mapsto s](\lambda y{:}T_1.t_2):T_1\to T_2`. Suppose $`D` ends with T-Abs. Then $`t=\lambda y{:}T_1.t_2`, $`T=T_1\to T_2`, and $`D` has one premise $`D_2:\Gamma,x{:}S,y{:}T_1\vdash t_2:T_2` of height $`h-1`. The induction hypothesis will be applied to a derivation $`D_2'` built in step 3, whose context is $`\Gamma,y{:}T_1,x{:}S`. Read with $`\Gamma,y{:}T_1` in place of $`\Gamma`, it is
+$$`\begin{aligned}
+P(D_1)&:\quad\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t_1\rrbracket_A\rho\mathrel{R_{T_{11}\to T_{12}}}\llbracket t_1\rrbracket_{A'}\rho',\\
+P(D_2)&:\quad\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t_2\rrbracket_A\rho\mathrel{R_{T_{11}}}\llbracket t_2\rrbracket_{A'}\rho'.
+\end{aligned}`
 
-$$`P(D_2'):\quad(\Gamma,y{:}T_1\vdash s:S)\Rightarrow(\Gamma,y{:}T_1\vdash[x\mapsto s]t_2:T_2).`
+Fix $`\rho\mathrel{R_\Gamma}\rho'`. $`P(D_1)` relates the two meanings of $`t_1` at $`T_{11}\to T_{12}`, and $`P(D_2)` relates the two meanings of $`t_2` at $`T_{11}`. The arrow clause, applied to the second pair, gives $`(\llbracket t_1\rrbracket_A\rho)(\llbracket t_2\rrbracket_A\rho)\mathrel{R_{T_{12}}}(\llbracket t_1\rrbracket_{A'}\rho')(\llbracket t_2\rrbracket_{A'}\rho')`. By Definition 25.4 these are the two meanings of $`t_1\ t_2`.
 
-1. The context of $`D_2` is formed, so $`y\notin\mathrm{dom}(\Gamma,x{:}S)`. Hence $`y\neq x` and $`y\notin\mathrm{dom}(\Gamma)`.
-2. Lemma 25.1 applied to $`\Gamma\vdash s:S` gives $`\mathrm{FV}(s)\subseteq\mathrm{dom}(\Gamma)`, so $`y\notin\mathrm{FV}(s)`. Together with $`y\neq x`, the abstraction equation of substitution (C.1, C.3) applies without renaming: $`[x\mapsto s](\lambda y{:}T_1.t_2)=\lambda y{:}T_1.\,[x\mapsto s]t_2`.
-3. The context $`\Gamma,y{:}T_1,x{:}S` is formed, by step 1 and $`x\notin\mathrm{dom}(\Gamma)`. It is a permutation of $`\Gamma,x{:}S,y{:}T_1`. Lemma 25.2 applied to $`D_2` gives a derivation $`D_2'` of $`\Gamma,y{:}T_1,x{:}S\vdash t_2:T_2` with height $`h-1`.
-4. Lemma 25.4 applied to $`\Gamma\vdash s:S`, with the new variable $`y` (step 1) and the type $`T_1`, gives $`\Gamma,y{:}T_1\vdash s:S`.
-5. The context of $`D_2'` ends with $`x{:}S`, and its height $`h-1` is less than $`h`. So the induction hypothesis $`P(D_2')` holds. Step 4 supplies its premise, and it gives $`\Gamma,y{:}T_1\vdash[x\mapsto s]t_2:T_2`.
-6. T-Abs, with $`y\notin\mathrm{dom}(\Gamma)` from step 1, gives $`\Gamma\vdash\lambda y{:}T_1.\,[x\mapsto s]t_2:T_1\to T_2`. By step 2 this is $`\Gamma\vdash[x\mapsto s](\lambda y{:}T_1.t_2):T_1\to T_2`.
+*Abstraction.* Suppose $`D` ends with T-Abs. Then $`t=\lambda x{:}T_1.t_2` and $`T=T_1\to T_2`, and the premise is $`D_2:\Gamma,x{:}T_1\vdash t_2:T_2`. Its induction hypothesis is
 
-This proves $`P(D)` for every derivation $`D` whose context ends with $`x{:}S`. Given the two hypotheses of Theorem 25.5, apply $`P(D)` to a derivation $`D` of $`\Gamma,x{:}S\vdash t:T`. $`\square`
+$$`P(D_2):\quad\forall\eta,\eta',\ \eta\mathrel{R_{\Gamma,x:T_1}}\eta'\Rightarrow\llbracket t_2\rrbracket_A\eta\mathrel{R_{T_2}}\llbracket t_2\rrbracket_{A'}\eta'.`
 
-Why is the induction hypothesis not applied to $`D_2` itself? $`P` is stated for derivations whose context ends with $`x{:}S`, and the context of $`D_2` ends with $`y{:}T_1`. Step 3 moves $`x{:}S` to the end. The derivation $`D_2'` is not a subderivation of $`D`, so induction on derivations would not supply $`P(D_2')`. Induction on height does, because Lemma 25.2 keeps the height. The context $`\Gamma` is not fixed before the induction. It is read from $`D`, so the hypothesis for $`D_2'` speaks about the longer context $`\Gamma,y{:}T_1`. A context fixed in advance would give no hypothesis for that context, just as a final state fixed in advance failed in [Session 3, §3.4](chapter-03/index.html#ch03-s2).
+1. Fix $`\rho\mathrel{R_\Gamma}\rho'`. By the arrow clause we must show: for all $`d\in\llbracket T_1\rrbracket_A` and $`d'\in\llbracket T_1\rrbracket_{A'}` with $`d\mathrel{R_{T_1}}d'`, we have $`\llbracket t_2\rrbracket_A(\rho[x\mapsto d])\mathrel{R_{T_2}}\llbracket t_2\rrbracket_{A'}(\rho'[x\mapsto d'])`. Fix such $`d` and $`d'`.
+2. The extended environments are related at $`\Gamma,x{:}T_1`. At $`x` they give $`d` and $`d'`, which are related at $`T_1`. At each binding $`y{:}S` of $`\Gamma` they give $`\rho(y)` and $`\rho'(y)`, because $`y\neq x`, and these are related at $`S` because $`\rho\mathrel{R_\Gamma}\rho'`.
+3. $`P(D_2)` with $`\eta=\rho[x\mapsto d]` and $`\eta'=\rho'[x\mapsto d']` gives the claim of step 1. $`\square`
 
-In the opening example, $`y` is $`z`, $`T_1=\mathsf{Bool}` and $`D_2` is $`E_2`. Step 1 gives $`z\neq x` and $`z\neq n`. Step 2 uses $`\mathrm{FV}(\mathsf{succ}\ n)=\{n\}`. Step 3 reorders $`\Gamma_2` to $`n{:}\mathsf{Nat},z{:}\mathsf{Bool},x{:}\mathsf{Nat}`. Step 4 is the weakened derivation of $`\mathsf{succ}\ n`. Inside step 5, the T-If case and then the variable case with $`w=x` put that derivation at the leaf for $`x`. The result is the derivation displayed above.
+The abstraction case applies the induction hypothesis to the extended environments, not to $`\rho` and $`\rho'`. This is why $`P(D)` quantifies over environments. In the same way, $`Q(k)` in Proposition 25.2 quantified over related elements, and [Session 3, Theorem 3.7](chapter-03/index.html#ch03-s2) quantified the final state inside its induction property.
 
-Session 26 applies Theorem 25.5 to the step E-AppAbs, $`(\lambda x{:}T_{11}.t_{12})\,v_2\to[x\mapsto v_2]t_{12}`, with $`s=v_2`. Preservation in C.8 is stated for every context $`\Gamma`, so $`v_2` may have free variables, as $`s` has here.
+The Lean code below checks Theorem 25.6. Reading it is optional. It represents a typing derivation directly, as a term indexed by its context and its type. A variable is represented by its position in the context, counted from the most recent binding, so variable names play no role. The types are the abstract type, Nat and arrows. A set is a Lean type, and the meaning of an arrow type is the Lean function type. The meaning of types, environments and their extension, the meaning of terms, the logical relation and related environments follow Definitions 25.4 and 25.5. The last declaration is Theorem 25.6, and its three cases are the three cases above.
 
-# Exercises
+```lean
+namespace TypedCounter
+
+inductive Ty where
+  | rep | nat | arr (a b : Ty)
+
+def Val (S : Type) : Ty → Type
+  | .rep => S
+  | .nat => Nat
+  | .arr a b => Val S a → Val S b
+
+def Rel {S T : Type} (R : S → T → Prop) :
+    (a : Ty) → Val S a → Val T a → Prop
+  | .rep => R
+  | .nat => Eq
+  | .arr a b => fun f g =>
+      ∀ x y, Rel R a x y → Rel R b (f x) (g y)
+
+inductive Var : List Ty → Ty → Type where
+  | here : Var (a :: Γ) a
+  | there : Var Γ a → Var (b :: Γ) a
+
+inductive Term : List Ty → Ty → Type where
+  | var : Var Γ a → Term Γ a
+  | lam : Term (a :: Γ) b → Term Γ (.arr a b)
+  | app : Term Γ (.arr a b) → Term Γ a → Term Γ b
+
+abbrev Env (S : Type) (Γ : List Ty) :=
+  ∀ {a}, Var Γ a → Val S a
+
+def extend (ρ : Env S Γ) (x : Val S a) : Env S (a :: Γ)
+  | _, .here => x
+  | _, .there i => ρ i
+
+def denote {S : Type} : Term Γ a → Env S Γ → Val S a
+  | .var i, ρ => ρ i
+  | .lam body, ρ => fun x => denote body (extend ρ x)
+  | .app f u, ρ => denote f ρ (denote u ρ)
+
+def EnvRel (R : S → T → Prop) (ρ : Env S Γ) (η : Env T Γ) :=
+  ∀ {a} (i : Var Γ a), Rel R a (ρ i) (η i)
+
+theorem fundamental (R : S → T → Prop) (e : Term Γ a)
+    (ρ : Env S Γ) (η : Env T Γ) (h : EnvRel R ρ η) :
+    Rel R a (denote e ρ) (denote e η) := by
+  induction e with
+  | var i => exact h i
+  | app f u ihf ihu => exact ihf ρ η h _ _ (ihu ρ η h)
+  | lam body ih =>
+    intro x y hxy
+    apply ih (extend ρ x) (extend η y)
+    intro t i
+    cases i with
+    | here => exact hxy
+    | there j => exact h j
+
+end TypedCounter
+```
+
+# Representation independence
 %%%
 tag := "ch25-s4"
-number := false
 %%%
 
-*25.1.* Let $`\Gamma=f{:}\mathsf{Nat}\to\mathsf{Bool}` and suppose $`\Gamma\vdash s:\mathsf{Nat}`. Follow the proof of Theorem 25.5 for a derivation of $`\Gamma,x{:}\mathsf{Nat}\vdash f\,x:\mathsf{Bool}`. Write both induction hypotheses as formulas, and say which case uses $`\Gamma\vdash s:\mathsf{Nat}`.
+Two implementations of an abstract type are *representation independent* when every client gives the same observable result with either of them. Here an implementation of the counter is an environment for $`\Gamma_{\mathrm{ctr}}`, and the observable result of a client body of type Nat is its meaning, a number.
 
-*25.2.* Let $`\Gamma=y{:}\mathsf{Nat}`. Derive $`\Gamma,x{:}\mathsf{Nat}\vdash\lambda y{:}\mathsf{Bool}.\,x:\mathsf{Bool}\to\mathsf{Nat}`, and name the parameter that its T-Abs node must use. Compute $`[x\mapsto y]` of the term. Then replace $`x` by $`y` literally in $`\lambda y{:}\mathsf{Bool}.\,x` and type the result. Which steps of the abstraction case exclude the second result?
+*Corollary 25.7 (Representation independence).* Let $`\rho` and $`\rho'` be environments for $`\Gamma_{\mathrm{ctr}}` at sets $`A` and $`A'`, and let $`R\subseteq A\times A'`. Suppose
 
-*25.3.* Suppose the extension $`\Gamma,y{:}U` were allowed when $`y\in\mathrm{dom}(\Gamma)`, and T-Var used the rightmost binding of the variable. Give a counterexample to Lemma 25.4. Which case of its proof fails?
+* (i) $`\rho(\mathit{start})\mathrel{R}\rho'(\mathit{start})`;
+* (ii) for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`: $`\rho(\mathit{tick})(d)\mathrel{R}\rho'(\mathit{tick})(d')`;
+* (iii) for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`: $`\rho(\mathit{get})(d)=\rho'(\mathit{get})(d')`.
 
-*25.4.* Let $`\Delta` be a sequence of bindings. Prove by induction on derivations, without heights and without Lemma 25.2: if $`\Gamma,x{:}S,\Delta\vdash t:T` and $`\Gamma\vdash s:S`, then $`\Gamma,\Delta\vdash[x\mapsto s]t:T`. Which case uses weakening, and how many times?
+Then $`\llbracket t\rrbracket_A\rho=\llbracket t\rrbracket_{A'}\rho'` for every client body $`t` with $`\Gamma_{\mathrm{ctr}}\vdash t:\mathsf{Nat}`. The conditions hold for $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}` and $`\approx`.
 
-*Further problem.* Let $`\Gamma=f{:}\mathsf{Nat}\to\mathsf{Bool}` and $`V=\lambda y{:}\mathsf{Nat}.\,f\,y`. Consider $`(\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda f{:}\mathsf{Nat}.\,g\,f)\,V`. Derive its type under $`\Gamma`, take the E-AppAbs step, and follow the abstraction case of Theorem 25.5 through the remaining binder. What would literal replacement of $`g` by $`V` produce?
+*Proof.* By Definition 25.5, $`\rho\mathrel{R_{\Gamma_{\mathrm{ctr}}}}\rho'` requires $`\rho(\mathit{start})\mathrel{R_X}\rho'(\mathit{start})`, $`\rho(\mathit{tick})\mathrel{R_{X\to X}}\rho'(\mathit{tick})` and $`\rho(\mathit{get})\mathrel{R_{X\to\mathsf{Nat}}}\rho'(\mathit{get})`. Since $`R_X=R` and $`R_{\mathsf{Nat}}` is equality, the arrow clause turns these three requirements into (i), (ii) and (iii). So $`\rho\mathrel{R_{\Gamma_{\mathrm{ctr}}}}\rho'`. Theorem 25.6 with $`\Gamma=\Gamma_{\mathrm{ctr}}` and $`T=\mathsf{Nat}` gives $`\llbracket t\rrbracket_A\rho\mathrel{R_{\mathsf{Nat}}}\llbracket t\rrbracket_{A'}\rho'`, which is the claimed equality. It remains to check (i)–(iii) for the two counters.
 
-::::proofExercise
-Prove the abstraction case of the substitution lemma (Theorem 25.5). Write the context needed for the induction hypothesis and justify each change of context before applying T-Abs.
+The quantifier over clients in Corollary 25.7 ranges over the typed fragment of Definition 25.3. In that fragment a client can manipulate the hidden type through the supplied operations. At the hidden type $`X` the two representations need only be related; at the observable type $`\mathsf{Nat}` the relation is equality. Extending this result to clients using references or type abstraction would require cases for those constructs in the fundamental theorem.
 
-:::disclosure
-Proof outline
+*The increment.* We must show (ii) for $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}` and $`\approx`, that is, $`\rho_{\mathrm N}(\mathit{tick})\approx_{X\to X}\rho_{\mathrm P}(\mathit{tick})`.
 
-Fix $`x,S,s`. Induction on the height of a derivation $`D` of $`\Gamma,x{:}S\vdash t:T`, with $`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma\vdash[x\mapsto s]t:T)`, where $`\Gamma,t,T` are read from the conclusion of $`D`. The variable case uses $`\Gamma\vdash s:S` or T-Var. The other cases without a binder rebuild the last rule from the induction hypotheses. In the abstraction case the premise's context ends with the parameter's binding, not with $`x{:}S`. Permutation reorders it without changing the height, so the induction hypothesis is applied to a derivation that is not a subderivation of $`D`. This is why the induction is on height.
-:::
-::::
+1. Here $`A=\mathbb N` and $`A'=\mathbb N\times\mathbb N`. Fix $`n\in\mathbb N` and $`(a,b)\in\mathbb N\times\mathbb N` with $`n\approx(a,b)`. By the definition of $`\approx`, $`n=a`.
+2. By the definitions of $`\rho_{\mathrm N}` and $`\rho_{\mathrm P}`, $`\rho_{\mathrm N}(\mathit{tick})(n)=n+1` and $`\rho_{\mathrm P}(\mathit{tick})(a,b)=(a+1,b+1)`.
+3. By the definition of $`\approx`, $`n+1\approx(a+1,b+1)` holds if and only if $`n+1=a+1`.
+4. From $`n=a` in step 1, $`n+1=a+1`. So $`n+1\approx(a+1,b+1)`.
+5. The numbers $`n,a,b` were arbitrary, so (ii) holds.
 
-# Reading for the Seminar
+*Start value.* (i) is $`0\approx(0,0)`, which holds because $`0=0`. *Read operation.* For (iii), fix $`n\approx(a,b)`, so $`n=a`. Then $`\rho_{\mathrm N}(\mathit{get})(n)=n` and $`\rho_{\mathrm P}(\mathit{get})(a,b)=a`, and these are equal. $`\square`
+
+For the client body $`t_{\mathrm h}` of §25.2, Corollary 25.7 gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N}\rho_{\mathrm N}=\llbracket t_{\mathrm h}\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` without computing either side. §25.2 computed $`2` for both. Inside the proof, Theorem 25.6 relates the two meanings of $`u` at $`(X\to X)\to X`: the functions $`\varphi\mapsto\varphi(\varphi(0))` and $`\varphi'\mapsto\varphi'(\varphi'((0,0)))` map related increments to related elements (Exercise 25.1).
+
+*What the corollary does not say.* First, the result type matters. The client body $`\mathit{start}` has type $`X`. Theorem 25.6 gives only $`0\approx(0,0)`, and the two meanings, a number and a pair, differ. The escape condition of Session 23 rejects every client whose result type mentions $`X`. For a type $`T` without $`X`, the relation $`R_T` is equality (Exercise 25.3). So every client body whose type satisfies the escape condition has equal meanings in related environments.
+
+Second, the corollary compares meanings, not evaluations. Suppose we want to conclude that every client evaluates to the same value with $`\mathit{counter}` and with $`\mathit{counter}'`. We also need that the evaluation of a client computes its meaning. Sessions 29–30 prove a theorem of this kind, adequacy, for PCF. For the client of Proposition 23.2 the two agree: it evaluates to $`\mathsf{succ}\ 0` with both packages, and its body $`\mathit{get}\ (\mathit{tick}\ \mathit{start})` means $`1` in both environments.
+
+Third, the fragment is small. Numbers and pairs each add cases to the proof of Theorem 25.6 (Exercises 25.3 and 25.4). Recursion needs the domains of Sessions 27–28. Type abstraction is discussed under Further Reading.
+
+Fourth, the relation must be found. Theorem 25.6 holds for every $`R`, but the corollary needs an $`R` that satisfies (i)–(iii). If some client body of type Nat has different meanings in $`\rho` and $`\rho'`, then no such relation exists (Exercise 25.2).
+
+# Exercises
 %%%
 tag := "ch25-s5"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Draw $`E_2` and $`E`, write the context at every node, and compute the heights. State Lemmas 25.2 and 25.4 for the contexts of the opening example.
+*25.1.* Let $`u=\lambda h{:}X\to X.\,h\ (h\ \mathit{start})`. (a) Show directly from Definition 25.5 that $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}\approx_{(X\to X)\to X}\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}`. (b) What does Theorem 25.6 give for the client body $`\mathit{tick}\ \mathit{start}`? Is it an equality?
 
-*Joint proof · 30 minutes.* Write $`P(D)` and present the variable case. Then present the abstraction case in six steps. Before step 5, ask the group in which context $`s` must be typed, and why the induction hypothesis cannot be applied to $`D_2` directly.
+*25.2.* Let $`\rho_{\mathrm Z}` agree with $`\rho_{\mathrm P}` except that $`\rho_{\mathrm Z}(\mathit{get})` is the constant function $`(a,b)\mapsto 0`. (a) Find a client body of type Nat whose meanings in $`\rho_{\mathrm N}` and $`\rho_{\mathrm Z}` differ. (b) Conclude that no relation $`R\subseteq\mathbb N\times(\mathbb N\times\mathbb N)` satisfies (i)–(iii) of Corollary 25.7 for $`\rho_{\mathrm N}` and $`\rho_{\mathrm Z}`. (c) For $`R` equal to $`\approx`, which condition fails, and at which pair?
 
-*Proof review · 20 minutes.* Work Exercise 25.2 with and without renaming, and mark the T-Var leaf whose lookup changes. Discuss how Exercise 25.4 removes the need for Lemma 25.2.
+*25.3.* (a) Show by induction on $`T`: if $`X` does not occur in $`T`, then $`\llbracket T\rrbracket_A=\llbracket T\rrbracket_{A'}` and $`R_T` is equality on this set. (b) Add the constant $`0` and the form $`\mathsf{succ}\ t` of [C.2](lambda-card/index.html#lambda-c2) to the fragment, with the rules T-Zero and T-Succ and the meanings $`\llbracket 0\rrbracket_A\rho=0` and $`\llbracket\mathsf{succ}\ t_1\rrbracket_A\rho=\llbracket t_1\rrbracket_A\rho+1`. Prove the two new cases of Theorem 25.6.
 
-*Facilitator’s hint.* Circle the binder that is still in scope after the substitution. Weakening adds exactly its binding to the derivation of $`s`, and permutation moves $`x{:}S` past it.
+*25.4.* Add the product type $`T\times T`, pairs and projections of [C.4](lambda-card/index.html#lambda-c4) to the fragment, with $`\llbracket T_1\times T_2\rrbracket_A=\llbracket T_1\rrbracket_A\times\llbracket T_2\rrbracket_A`. Give the clause for $`R_{T_1\times T_2}` and prove the cases T-Pair and T-Proj1. Then show that the two packages of §25.1 give related environments for the context $`c{:}T_{\mathrm c}`.
 
-# Solutions and Further Reading
+*Further problem.* A third package of type $`\mathit{Counter}` has the representation type Nat, the start value $`\mathsf{succ}\ 0`, the increment $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` and the read operation $`\lambda x{:}\mathsf{Nat}.\mathsf{pred}\ x`. As sets, its start value is $`1`, its increment is $`m\mapsto m+1`, and its read operation maps $`m` to $`m-1` when $`m\geq 1` and $`0` to $`0`. Find a relation between the natural counter and this counter that satisfies (i)–(iii), and conclude for client trees and for client bodies. Is equality on $`\mathbb N` such a relation?
+
+::::proofExercise
+The counter (§25.4). Write the two implementations as environments $`\rho_{\mathrm N}` (representation $`\mathbb N`) and $`\rho_{\mathrm P}` (representation $`\mathbb N\times\mathbb N`), and the relation $`n\approx(a,b)\iff n=a`. Prove in five numbered steps that the two increments are related at $`X\to X`. The start value and the read operation take one line each.
+
+:::disclosure
+Proof outline
+
+Give each type a set and each typed term an element of that set (Definition 25.4). Lift $`R` to every type: $`R` itself at $`X`, equality at Nat, and at an arrow type, related arguments give related results (Definition 25.5). Theorem 25.6 is proved by induction on the typing derivation. Its induction property quantifies over related environments, because the abstraction case applies the induction hypothesis to two extended environments. For Corollary 25.7, the three conditions say exactly that the two environments are related, and the relation at Nat is equality.
+:::
+::::
+
+# Reading for the Seminar
 %%%
 tag := "ch25-s6"
 number := false
 %%%
 
-*25.1.* The derivation ends with T-App. Its premises are $`D_1:\Gamma,x{:}\mathsf{Nat}\vdash f:\mathsf{Nat}\to\mathsf{Bool}` and $`D_2:\Gamma,x{:}\mathsf{Nat}\vdash x:\mathsf{Nat}`, both by T-Var. The hypotheses are $`P(D_1):(\Gamma\vdash s:\mathsf{Nat})\Rightarrow(\Gamma\vdash[x\mapsto s]f:\mathsf{Nat}\to\mathsf{Bool})` and $`P(D_2):(\Gamma\vdash s:\mathsf{Nat})\Rightarrow(\Gamma\vdash[x\mapsto s]x:\mathsf{Nat})`. For $`D_1` the variable case with $`w=f\neq x` gives $`[x\mapsto s]f=f` and $`\Gamma\vdash f:\mathsf{Nat}\to\mathsf{Bool}` by T-Var, without the assumption. For $`D_2` the variable case with $`w=x` gives $`[x\mapsto s]x=s`, and the assumption $`\Gamma\vdash s:\mathsf{Nat}` is the conclusion. T-App gives $`\Gamma\vdash f\,s:\mathsf{Bool}`, and $`f\,s=[x\mapsto s](f\,x)`.
+*Definitions · 10 minutes.* Write the two counters as the environments $`\rho_{\mathrm N}` and $`\rho_{\mathrm P}`, and write the relation $`\approx`. Write $`\llbracket T\rrbracket_A` for $`X`, Nat and $`X\to X`. Compute the meaning of $`t_{\mathrm h}` in both environments.
 
-*25.2.* The context $`\Gamma,x{:}\mathsf{Nat},y{:}\mathsf{Bool}` is not formed, since $`y\in\mathrm{dom}(\Gamma)`. So T-Abs uses the representative $`\lambda w{:}\mathsf{Bool}.\,x` with $`w\notin\{x,y\}`, and its premise $`\Gamma,x{:}\mathsf{Nat},w{:}\mathsf{Bool}\vdash x:\mathsf{Nat}` holds by T-Var. Then $`[x\mapsto y](\lambda w{:}\mathsf{Bool}.\,x)=\lambda w{:}\mathsf{Bool}.\,y`, and Theorem 25.5 gives $`y{:}\mathsf{Nat}\vdash\lambda w{:}\mathsf{Bool}.\,y:\mathsf{Bool}\to\mathsf{Nat}`. Literal replacement gives $`\lambda y{:}\mathsf{Bool}.\,y`, in which $`y` is the parameter. Its type is $`\mathsf{Bool}\to\mathsf{Bool}`: the lookup of $`y{:}\mathsf{Nat}` is lost and the type changes. Step 1 makes the parameter differ from every variable of $`\Gamma`. Step 2 then gives $`y\notin\mathrm{FV}(s)` by Lemma 25.1.
+*Joint proof · 30 minutes.* Write Definition 25.5 and unfold it at $`X\to X` and at $`X\to\mathsf{Nat}`. Then prove the increment case in five steps, the start value and the read operation in one line each, and the application of Theorem 25.6 to $`t_{\mathrm h}`. With the remaining time, go through the abstraction case of Theorem 25.6, keeping both extended environments on the board.
 
-*25.3.* $`y{:}\mathsf{Nat}\vdash\mathsf{succ}\ y:\mathsf{Nat}` by T-Var and T-Succ. Under $`y{:}\mathsf{Nat},y{:}\mathsf{Bool}`, T-Var gives $`y:\mathsf{Bool}`, so T-Succ does not apply and $`\mathsf{succ}\ y` has no type. The T-Var case of Lemma 25.4 fails: the new binding hides the old one, so a lookup in $`\Gamma` is no longer a lookup in $`\Gamma,y{:}U`.
+*Proof review · 20 minutes.* Do Exercise 25.2: replace the read operation of the pair counter by the constant zero function and find the condition that fails. Explain why the induction property of Theorem 25.6 quantifies over environments, and compare the case $`\mathsf{adv}\ k_1` of Proposition 25.2. The System F remark under Further Reading is optional.
 
-*25.4.* For $`D` deriving $`\Gamma,x{:}S,\Delta\vdash t:T`, take $`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma,\Delta\vdash[x\mapsto s]t:T)`, with $`\Gamma` and $`\Delta` read from $`D`. In the variable case with $`w=x`, $`T=S`, and $`\Gamma,\Delta\vdash s:S` follows from $`\Gamma\vdash s:S` by Lemma 25.4, applied once per binding of $`\Delta`. Each variable of $`\Delta` is new, because $`\Gamma,x{:}S,\Delta` is formed. In the variable case with $`w\neq x`, the binding of $`w` lies in $`\Gamma,\Delta`. In the abstraction case the premise $`\Gamma,x{:}S,\Delta,y{:}T_1\vdash t_2:T_2` already has the required form, with $`\Delta,y{:}T_1` in place of $`\Delta`. So the hypothesis of the immediate premise applies. As before, $`y\notin\mathrm{dom}(\Gamma)\cup\{x\}`, Lemma 25.1 gives $`y\notin\mathrm{FV}(s)`, and T-Abs closes the case. Every hypothesis used concerns an immediate subderivation, so induction on derivations suffices. Theorem 25.5 is the case of empty $`\Delta`. Weakening has moved from the abstraction case to the variable case.
+*Facilitator’s hint.* Keep two columns on the board, one for each implementation, and write related elements on the same row. To check a relation at an arrow type, take one row of related arguments and produce one row of related results.
 
-*Further problem.* Since $`f\in\mathrm{dom}(\Gamma)`, T-Abs cannot add $`f{:}\mathsf{Nat}` to a context that contains $`\Gamma`. The derivation uses the representative $`\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda w{:}\mathsf{Nat}.\,g\,w`. Under $`\Gamma,g{:}\mathsf{Nat}\to\mathsf{Bool},w{:}\mathsf{Nat}`, T-Var and T-App give $`g\,w:\mathsf{Bool}`. Two T-Abs nodes give the type $`(\mathsf{Nat}\to\mathsf{Bool})\to(\mathsf{Nat}\to\mathsf{Bool})`. Under $`\Gamma,y{:}\mathsf{Nat}`, T-App gives $`f\,y:\mathsf{Bool}`, so $`\Gamma\vdash V:\mathsf{Nat}\to\mathsf{Bool}` by T-Abs. T-App types the application at $`\mathsf{Nat}\to\mathsf{Bool}`. $`V` is a value, so E-AppAbs gives $`[g\mapsto V](\lambda w{:}\mathsf{Nat}.\,g\,w)`. Since $`w\neq g` and $`w\notin\mathrm{FV}(V)=\{f\}`, this is $`\lambda w{:}\mathsf{Nat}.\,V\,w`. In Theorem 25.5 take $`x=g`, $`S=\mathsf{Nat}\to\mathsf{Bool}` and $`s=V`. In its abstraction case, step 4 gives $`\Gamma,w{:}\mathsf{Nat}\vdash V:\mathsf{Nat}\to\mathsf{Bool}`. Inside step 5, the variable case for $`g` returns this derivation of $`V`, T-Var types $`w`, T-App gives $`\Gamma,w{:}\mathsf{Nat}\vdash V\,w:\mathsf{Bool}`, and T-Abs gives $`\Gamma\vdash\lambda w{:}\mathsf{Nat}.\,V\,w:\mathsf{Nat}\to\mathsf{Bool}`, the type before the step. Literal replacement in $`\lambda f{:}\mathsf{Nat}.\,g\,f` would give $`\lambda f{:}\mathsf{Nat}.\,(\lambda y{:}\mathsf{Nat}.\,f\,y)\,f`. The free $`f` of $`V` is captured by the parameter $`f{:}\mathsf{Nat}`, and $`f\,y` applies a number. The result has no type. Because $`V` is open, this step takes place under the nonempty context $`\Gamma`. Preservation in C.8 is stated for every context.
+# Solutions and Further Reading
+%%%
+tag := "ch25-s7"
+number := false
+%%%
 
-*Further reading · Typing does not determine the substitution.* Let $`\Gamma=y{:}\mathsf{Bool}`, so that $`\Gamma,x{:}\mathsf{Bool}\vdash\lambda w{:}\mathsf{Bool}.\,x:\mathsf{Bool}\to\mathsf{Bool}`. Capture-avoiding substitution gives $`[x\mapsto y](\lambda w{:}\mathsf{Bool}.\,x)=\lambda w{:}\mathsf{Bool}.\,y`, and literal replacement in $`\lambda y{:}\mathsf{Bool}.\,x` gives $`\lambda y{:}\mathsf{Bool}.\,y`. Both have type $`\mathsf{Bool}\to\mathsf{Bool}` under $`\Gamma`. So the capturing result has the type that Theorem 25.5 promises, and a type check of the result cannot detect capture. Evaluation can. Substitute $`\mathsf{true}` for $`y` in both terms and apply each to $`\mathsf{false}`. E-AppAbs gives $`(\lambda w{:}\mathsf{Bool}.\,\mathsf{true})\,\mathsf{false}\to\mathsf{true}` and $`(\lambda y{:}\mathsf{Bool}.\,y)\,\mathsf{false}\to\mathsf{false}`. The free variables of C.1 detect the difference before any step: $`\mathrm{FV}(\lambda w{:}\mathsf{Bool}.\,y)=\{y\}`, while $`\mathrm{FV}(\lambda y{:}\mathsf{Bool}.\,y)=\varnothing`. Theorem 25.5 constrains the type of the result of substitution. It does not specify the operation.
+*25.1.* (a) $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}` is $`\varphi\mapsto\varphi(\varphi(0))` and $`\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` is $`\varphi'\mapsto\varphi'(\varphi'((0,0)))`. Fix $`\varphi\approx_{X\to X}\varphi'`. Since $`0\approx(0,0)`, the arrow clause gives $`\varphi(0)\approx\varphi'((0,0))`. Applying it again gives $`\varphi(\varphi(0))\approx\varphi'(\varphi'((0,0)))`. This is the arrow clause at $`(X\to X)\to X`. (b) $`\Gamma_{\mathrm{ctr}}\vdash\mathit{tick}\ \mathit{start}:X`, so Theorem 25.6 gives $`1\approx(1,1)`. The meanings are a number and a pair, so they are not equal. A client cannot return this value, because its type mentions $`X`.
 
-*Further reading · Nameless and intrinsically typed terms.* In a nameless representation a variable is the position of its binding in the context (TAPL, §6.1). If each term is indexed by its context and its type, every term is typed by construction, and the typing judgment is no longer a separate relation. Weakening becomes a renaming of positions that skips the new binding. Substitution becomes a map from the positions of one context to terms over another. Passing it under a binder weakens every replacement term by the new binding, which is step 4 of the abstraction case. Theorem 25.5 is then the type of the substitution function. This book keeps the typing judgment as a relation separate from the syntax (C.3), and Lemma 25.3 is the form that the identification of alpha-equivalent terms (TAPL, §5.3) takes for derivations.
+*25.2.* (a) The body $`\mathit{get}\ (\mathit{tick}\ \mathit{start})` means $`1` in $`\rho_{\mathrm N}` and $`0` in $`\rho_{\mathrm Z}`. (b) If some $`R` satisfied (i)–(iii), Corollary 25.7 would give $`1=0`. (c) Conditions (i) and (ii) hold as in §25.4, because $`\rho_{\mathrm Z}` agrees with $`\rho_{\mathrm P}` at $`\mathit{start}` and $`\mathit{tick}`. Condition (iii) fails at $`1\approx(1,1)`: the left read gives $`1` and the right read gives $`0`. It holds at the pairs $`0\approx(0,b)`.
+
+*25.3.* (a) If $`X` does not occur in $`T`, then $`T` is Nat, or $`T=T_1\to T_2` with $`X` in neither $`T_1` nor $`T_2`. For Nat, both sets are $`\mathbb N` and $`R_{\mathsf{Nat}}` is equality. For an arrow, the induction hypothesis gives $`\llbracket T_i\rrbracket_A=\llbracket T_i\rrbracket_{A'}` with equality as $`R_{T_i}`, for $`i=1,2`. So the two sets of functions coincide, and $`\varphi\mathrel{R_{T_1\to T_2}}\varphi'` says $`\varphi(d)=\varphi'(d)` for every $`d`. Two functions on the same set are equal exactly when they agree at every argument. (b) Case T-Zero: both meanings are $`0`, which are related at Nat. Case T-Succ: the premise has type Nat, so its induction hypothesis gives $`\llbracket t_1\rrbracket_A\rho=\llbracket t_1\rrbracket_{A'}\rho'` for related $`\rho,\rho'`. Adding one to both sides gives equal numbers.
+
+*25.4.* Define $`(d_1,d_2)\mathrel{R_{T_1\times T_2}}(d_1',d_2')` if $`d_1\mathrel{R_{T_1}}d_1'` and $`d_2\mathrel{R_{T_2}}d_2'`. The pair $`\{t_1,t_2\}` means $`(\llbracket t_1\rrbracket_A\rho,\llbracket t_2\rrbracket_A\rho)`, and $`t_1.1` means the first component of $`\llbracket t_1\rrbracket_A\rho`. Case T-Pair: the two induction hypotheses relate the components, so the pairs are related. Case T-Proj1: the induction hypothesis relates the two pairs, and the product clause relates their first components. For the context $`c{:}T_{\mathrm c}`, the environments map $`c` to $`(0,(n\mapsto n+1,\ n\mapsto n))` and to $`((0,0),((a,b)\mapsto(a+1,b+1),\ (a,b)\mapsto a))`. By the product and arrow clauses, these are related at $`T_{\mathrm c}` exactly when (i)–(iii) hold, which §25.4 checked.
+
+*Further problem.* Relate $`n` to $`m` when $`m=n+1`. (i) $`0` is related to $`1`. (ii) If $`m=n+1`, then $`m+1=(n+1)+1`. (iii) If $`m=n+1`, then $`m\geq 1` and the right read gives $`m-1=n`, which is the left read. Proposition 25.2 and Corollary 25.7 apply. Equality is not such a relation: it fails (i), because $`0\neq 1`. Both representation sets are $`\mathbb N`. The relation, not the set, records which elements represent the same count.
+
+*Further reading · System F.* Theorem 25.6 gives the single type variable $`X` the relation $`R` and keeps Nat fixed. Reynolds’s abstraction theorem extends this idea to System F (Session 23). Each type variable, bound by $`\forall` or $`\exists`, is interpreted by an arbitrary relation, and the arrow clause stays as in Definition 25.5. Two values of a universal type are related when, for every two types and every relation between them, their instances at those types are related. Two packages of an existential type are related when some relation between their representations relates their components. The second clause is Corollary 25.7 built into the logical relation. For all of System F the meaning of types can no longer be plain sets, and the relations are usually defined on closed terms through evaluation. As an example of the first clause, let $`p` be a closed term of type $`\forall X.X\to X` in System F without recursion. The abstraction theorem relates $`p` to itself. Fix a type, a value $`a` of that type, and the relation that relates $`a` to $`a` and nothing else. The two instances of $`p` at that type are related at $`X\to X`, and $`a` is related to $`a`. So the results of applying the two instances to $`a` are related, and each result is $`a`. The term $`p` behaves as the identity. Pfenning’s notes develop representation independence and parametricity along these lines. [Pfenning, Representation Independence, §1.](https://www.cs.cmu.edu/~fp/courses/15814-f25/lectures/16-independence.pdf) [Pfenning, Parametricity.](https://www.cs.cmu.edu/~fp/courses/15814-f19/lectures/16-parametricity.pdf)
+
+*Further reading · Normalization.* Why does a proof of termination need a clause about function application? In the pure, simply typed language of [Session 18](chapter-18/index.html#ch18), an abstraction is already a value. Knowing that its evaluation terminates tells us nothing yet about what happens when we call it. Pierce, _Types and Programming Languages_, §12.1, strengthens the induction claim by defining a predicate $`R_T` on closed terms of type $`T`. At a base type it requires evaluation to a value. At $`A\to B` it requires both termination and the following property: for every $`u` satisfying $`R_A`, the application $`t\,u` satisfies $`R_B`. Both predicates on the right concern smaller types.
+
+For example, suppose $`f` satisfies $`R_{A\to A}` and $`u` satisfies $`R_A`. Apply the arrow clause once to obtain $`R_A(f\,u)` and again to obtain $`R_A(f\,(f\,u))`. Mere termination of $`f` and $`u` would not justify either inference. The general proof substitutes closed terms satisfying the corresponding predicates for the free variables of a well-typed term. With the empty substitution it gives termination for closed programs. This is a unary predicate on terms; Definition 25.5 instead relates two interpretations of a term. They use the same idea at an arrow type: test a function on arguments satisfying the hypothesis.
 
 # Sources and Formalization
 %%%
@@ -186,10 +359,8 @@ tag := "ch25-notes"
 number := false
 %%%
 
-Pierce, _Types and Programming Languages_ (TAPL), §9.3: permutation (Lemma 25.2), weakening (Lemma 25.4) and the preservation of types under substitution (Theorem 25.5) for the simply typed lambda calculus. The proofs here follow the same plan and cover every rule of C.2 and C.3. Lemmas 25.1 and 25.3 make the convention on bound variables of C.1 precise for derivations. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+The statements and proofs are this book’s, over the set meaning of Definition 25.4. They follow Frank Pfenning’s lecture notes on representation independence, whose §3 chooses a relation between two representations of an abstract type. TAPL §24.2 builds a counter as an abstract data type with records. Session 23 and this session write it with pairs. The Lean code in §25.1 and §25.3 checks Proposition 25.2 and Theorem 25.6 over definitions local to those sections. [Pfenning, Representation Independence, §3.](https://www.cs.cmu.edu/~fp/courses/15814-f25/lectures/16-independence.pdf) [Pfenning, Parametricity.](https://www.cs.cmu.edu/~fp/courses/15814-f19/lectures/16-parametricity.pdf)
 
-* *Lemma 25.1.* Formulated in this book. Paper proof only ([§25.1](chapter-25/index.html#ch25-s1)).
-* *Lemma 25.2.* Corresponds to TAPL §9.3. Paper proof only ([§25.2](chapter-25/index.html#ch25-s2)).
-* *Lemma 25.3.* Formulated in this book. Paper proof only ([§25.2](chapter-25/index.html#ch25-s2)).
-* *Lemma 25.4.* Corresponds to TAPL §9.3. Paper proof only ([§25.2](chapter-25/index.html#ch25-s2)).
-* *Theorem 25.5.* Corresponds to TAPL §9.3. Paper proof only ([§25.3](chapter-25/index.html#ch25-s3)).
+* *Proposition 25.2.* Formulated in this book. Checked in Lean ([`simulation`](lean/CounterClients.html#simulation)) in [§25.1](chapter-25/index.html#ch25-s1).
+* *Theorem 25.6.* Formulated in this book. Checked in Lean ([`fundamental`](lean/TypedCounter.html#fundamental)) in [§25.3](chapter-25/index.html#ch25-s3).
+* *Corollary 25.7.* Formulated in this book. Paper proof only ([§25.4](chapter-25/index.html#ch25-s4)).

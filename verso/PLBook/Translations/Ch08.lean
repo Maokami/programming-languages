@@ -1,4 +1,4 @@
--- English SHA-256: b71255d29ee1a49d9c43301a4a0832f77d69f566f45fa33f875c36cd80aa6817
+-- English SHA-256: 1c3bcec8baf3267fc2196c9be775cfe802ab0a324f423bf7f1420f8f3f6f8001
 -- Terminology SHA-256: 485507024b51557fb33600a5d74b7542c66324a4893903181815b7988a265b3c
 import PLBook.Disclosure
 import PLBook.IMP.Denotation
@@ -398,17 +398,17 @@ theorem PLBook.IMP.unfoldContinuous
   * —
 :::
 
-정리 8.13의 일반형은 Kleene 고정점 정리이다. 영역(최소 원소가 있고 모든 증가하는 열이 최소 상계를 가지는 부분 순서) 위에서 모든 연속 함수 $`f`는 최소 고정점 $`\bigsqcup_n f^n(\bot)`을 가진다. 영역 일반론은 [34장](chapter-34/index.html)(v2.0의 33장)에서 전개하며, 여기서는 그 한 사례를 직접 증명했다.
+정리 8.13의 일반형은 Kleene 고정점 정리이다. 영역(최소 원소가 있고 모든 증가하는 열이 최소 상계를 가지는 부분 순서) 위에서 모든 연속 함수 $`f`는 최소 고정점 $`\bigsqcup_n f^n(\bot)`을 가진다. 영역 일반론은 [27장](chapter-27/index.html)(v2.0의 33장)에서 전개하며, 여기서는 그 한 사례를 직접 증명했다.
 
 # 범위, 반례, 9장으로 가는 다리
 %%%
 tag := "ch08-s7"
 %%%
 
-* *극한은 무한하다.* $`\mathsf{while}\ 0<x\ \mathsf{do}\ x:=x-2`에서는 모든 입력에 유한한 첫 단계가 있지만, 모든 $`n`에 대해 $`w_n\ne w_{n+1}`이다(연습문제 8.5). [17–20장](chapter-17/index.html)(v2.0의 부록 A) 정적 분석의 제한 반복처럼 유한 단계에서 멈추는 반복은 무한히 순증가하는 사슬이 없는 순서에 기댄다. $`\Sigma\to\Sigma_\bot`은 그런 순서가 아니다.
+* *극한은 무한하다.* $`\mathsf{while}\ 0<x\ \mathsf{do}\ x:=x-2`에서는 모든 입력에 유한한 첫 단계가 있지만, 모든 $`n`에 대해 $`w_n\ne w_{n+1}`이다(연습문제 8.5). [부록 A.4–A.7](appendix-a4/index.html) 정적 분석의 제한 반복처럼 유한 단계에서 멈추는 반복은 무한히 순증가하는 사슬이 없는 순서에 기댄다. $`\Sigma\to\Sigma_\bot`은 그런 순서가 아니다.
 * *$`\bot`은 두 가지 발산을 하나로 합친다.* 본체가 발산하는 경우(경우 2)와 루프가 끝내 빠져나오지 못하는 경우(경우 3이 끝없이 반복됨)는 모두 $`\bot`을 준다(연습문제 8.6). 표시는 최종 상태가 없다는 _사실_만 기록하고, 그 _이유_는 기록하지 않는다.
 * *단계는 루프마다 따로 있다.* 중첩 루프에서는 루프마다 자기 근사의 열이 있으며, 어느 첨자도 기계 걸음 수를 세지 않는다(연습문제 8.7).
-* *9장으로 가는 다리.* 보조정리 8.6은 이미 단계와 본체 의미의 실행을 연결한다. [9장](chapter-09/index.html)에서는 정리 8.13과 유도에 대한 귀납법으로 $`f_c(\sigma)=\sigma'`일 필요충분조건이 $`\sigma\vdash c\Downarrow\sigma'`임을 증명한다. [34장](chapter-34/index.html)(v2.0의 33장)은 Scott 귀납으로 최소 고정점을 다시 다루고, [35장](chapter-35/index.html)(v2.0의 34장)은 PCF의 `fix`를 같은 방식으로 해석한다.
+* *9장으로 가는 다리.* 보조정리 8.6은 이미 단계와 본체 의미의 실행을 연결한다. [9장](chapter-09/index.html)에서는 정리 8.13과 유도에 대한 귀납법으로 $`f_c(\sigma)=\sigma'`일 필요충분조건이 $`\sigma\vdash c\Downarrow\sigma'`임을 증명한다. [27장](chapter-27/index.html)(v2.0의 33장)은 Scott 귀납으로 최소 고정점을 다시 다루고, [28장](chapter-28/index.html)(v2.0의 34장)은 PCF의 `fix`를 같은 방식으로 해석한다.
 
 # 연습문제
 %%%
