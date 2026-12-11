@@ -63,7 +63,7 @@ A *small-step semantics* (an *operational semantics* of individual steps) fills 
   * structural induction on commands, induction on path length, closed sets for infinite paths
 :::
 
-The last two rows are the point of the chapter. In Part 2 the distinction between _stuck_ and _diverging_ becomes the content of type safety ([Chapter 16](chapter-16/index.html), Chapter 17 in v2.0).
+The last two rows are the point of the chapter. In Part 2 the distinction between _stuck_ and _diverging_ becomes the content of type safety ([Chapter 17](chapter-17/index.html)).
 
 *Roadmap.* §4.1 defines configurations and the step relation. §4.2 joins steps into finite paths and defines termination. §4.3 proves that every unfinished IMP command has exactly one next step. §4.4 describes infinite runs, first by indexing them with natural numbers and then by step-closed sets, and proves that every IMP configuration either terminates or diverges, never both.
 

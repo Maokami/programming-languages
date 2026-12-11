@@ -15,7 +15,7 @@ file := "chapter-05"
 
 *Limit of Chapter 4.* [Chapter 4](chapter-04/index.html) describes a run as a path of transitions, but nothing yet guarantees that these paths end in exactly the states predicted by the execution trees of [Chapter 2](chapter-02/index.html).
 
-*Next.* Theorem 5.8 lets [Chapter 6](chapter-06/index.html) use whichever semantics is convenient. Its two-direction proof pattern returns in [Chapter 9](chapter-09/index.html) (denotational versus operational), in the compiler chapters ([Appendix A.1–A.3](appendix-a1/index.html)), and through evaluation contexts in the CEK machine (Chapter 16 in v2.0).
+*Next.* Theorem 5.8 lets [Chapter 6](chapter-06/index.html) use whichever semantics is convenient. Its two-direction proof pattern returns in [Chapter 9](chapter-09/index.html) (denotational versus operational), in the compiler chapters ([Appendix A.1–A.3](appendix-a1/index.html)), and through evaluation contexts in the CEK machine ([Chapter 16](chapter-16/index.html)).
 :::
 
 *Lean 4* · [Paths.lean](lean/Paths.html) (7 theorems)
@@ -27,7 +27,7 @@ tag := "ch05-s1"
 
 We now have two definitions of what an IMP command does. [Chapter 2 (Definition 2.3)](chapter-02/index.html#ch02-s2) relates a command and an initial state to a final state by a finite execution tree, $`\sigma\vdash c\Downarrow\sigma'`. [Chapter 4 (Definition 4.3)](chapter-04/index.html#ch04-s1) describes the same run as a path of configurations $`\langle c,\sigma\rangle\to\langle c_1,\sigma_1\rangle\to\cdots`. Both sets of rules were written by hand, and nothing in their definitions forces them to describe the same language. Had we written a small-step rule that lets the right operand of a sequence move first, the paths would still look reasonable, yet some programs would end in different states. A semantics is a specification; two specifications of one language must be checked against each other.
 
-The theorem of this chapter is that check. It says that a command started in $`\sigma` has a big-step execution to $`\sigma'` exactly when its small-step path from $`\langle c,\sigma\rangle` reaches $`\langle\mathsf{skip},\sigma'\rangle`. After it is proved, every fact about terminating runs can be established in the semantics where it is easiest and transported to the other. Big-step trees are convenient for induction over whole runs: determinacy ([Chapter 3](chapter-03/index.html)) and the soundness of Hoare logic ([Chapters 10–12](chapter-10/index.html)) are proved on trees. Small-step paths are convenient whenever intermediate states matter: nontermination ([Chapter 4](chapter-04/index.html)), abstract machines (Chapter 16 in v2.0) and compiled code ([Appendix A.1–A.3](appendix-a1/index.html)).
+The theorem of this chapter is that check. It says that a command started in $`\sigma` has a big-step execution to $`\sigma'` exactly when its small-step path from $`\langle c,\sigma\rangle` reaches $`\langle\mathsf{skip},\sigma'\rangle`. After it is proved, every fact about terminating runs can be established in the semantics where it is easiest and transported to the other. Big-step trees are convenient for induction over whole runs: determinacy ([Chapter 3](chapter-03/index.html)) and the soundness of Hoare logic ([Chapters 10–12](chapter-10/index.html)) are proved on trees. Small-step paths are convenient whenever intermediate states matter: nontermination ([Chapter 4](chapter-04/index.html)), abstract machines ([Chapter 16](chapter-16/index.html)) and compiled code ([Appendix A.1–A.3](appendix-a1/index.html)).
 
 The theorem is also the first instance of a pattern that organizes much of this book. [Chapter 9](chapter-09/index.html) proves that the denotational meaning of a command agrees with its big-step execution. [Appendix A.1–A.3](appendix-a1/index.html) prove that the machine code produced by a compiler realizes every big-step execution of the source. Each time there are two descriptions of one behavior, two implications, and an induction on a different object in each direction. The present chapter is the simplest place to learn this pattern, because both sides belong to *operational semantics* and every case is short.
 
@@ -93,7 +93,7 @@ theorem PLBook.IMP.stepInContext
 `ectx` models $`E::=\square\mid E;k` with `ectx.plug`, and `stepInContext` inducts on `E`, returning `h` at `.hole` and wrapping the induction hypothesis in `red_seq_step` at `.seqL`. [View full proof in Paths.lean](lean/Paths.html#stepInContext)
 :::
 
-The same idea organizes Part 2. For call-by-value λ-terms, evaluation contexts $`E::=\square\mid E\,t\mid v\,E` (Chapter 16 in v2.0) pair with a single computation rule $`E[(\lambda x.t)\,v]\to E[[x\mapsto v]t]`; the CEK machine then stores $`E` as an explicit data structure, the continuation.
+The same idea organizes Part 2. For call-by-value λ-terms, evaluation contexts $`E::=\square\mid E\,t\mid v\,E` ([Chapter 16](chapter-16/index.html#ch16-s4)) pair with a single computation rule $`E[(\lambda x.t)\,v]\to E[[x\mapsto v]t]`; the CEK machine then stores $`E` as an explicit data structure, the continuation.
 
 *Table 5.B (Evaluation contexts in IMP versus CBV λ-calculus).*
 
@@ -101,7 +101,7 @@ The same idea organizes Part 2. For call-by-value λ-terms, evaluation contexts 
 *
   * Aspect
   * IMP (this chapter)
-  * CBV λ-calculus (v2.0 Ch. 16)
+  * CBV λ-calculus ([Ch. 16](chapter-16/index.html))
 *
   * Contexts
   * $`E::=\square\mid E;k`
@@ -390,7 +390,7 @@ Converts both terminating small-step paths to big-step derivations via `terminat
 
 This does not by itself imply that the first small step is unique. A different transition system could split into two routes that later rejoin with the same final state; uniqueness of a step is a separate fact ([Chapter 4, Lemma 4.13](chapter-04/index.html#ch04-progress)).
 
-*Bridge.* [Chapter 6](chapter-06/index.html) defines program equivalence through final states, and Theorem 5.8 lets it argue with either semantics. [Chapter 9](chapter-09/index.html) repeats the two-direction pattern between operational and denotational meaning, and [Appendix A.1–A.3](appendix-a1/index.html) use the forward pattern (tree → machine path, with code placed in a larger program just as commands are placed in $`\square;k`). Chapter 16 in v2.0 generalizes Definition 5.2 to λ-terms.
+*Bridge.* [Chapter 6](chapter-06/index.html) defines program equivalence through final states, and Theorem 5.8 lets it argue with either semantics. [Chapter 9](chapter-09/index.html) repeats the two-direction pattern between operational and denotational meaning, and [Appendix A.1–A.3](appendix-a1/index.html) use the forward pattern (tree → machine path, with code placed in a larger program just as commands are placed in $`\square;k`). [Chapter 16](chapter-16/index.html#ch16-s4) generalizes Definition 5.2 to λ-terms.
 
 # Exercises
 %%%

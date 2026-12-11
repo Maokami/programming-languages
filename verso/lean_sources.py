@@ -26,10 +26,18 @@ def write_lean_sources(site):
     out = site / "lean"
     out.mkdir()
     imp = BOOK / "IMP"
-    modules = {p.stem: p.read_text() for p in sorted(imp.glob("*.lean"))}
-    for block in re.findall(r"^```lean\n(.*?)^```$", (BOOK / "Ch25.lean").read_text(), re.M | re.S):
+    lam = BOOK / "Lambda"
+    modules = {}
+    titles = {}
+    for subdir, prefix in ((imp, "PLBook.IMP"), (lam, "PLBook.Lambda")):
+        if subdir.is_dir():
+            for p in sorted(subdir.glob("*.lean")):
+                modules[p.stem] = p.read_text()
+                titles[p.stem] = f"{prefix}.{p.stem}"
+    for block in re.findall(r"^```lean\n(.*?)^```$", (BOOK / "Ch26.lean").read_text(), re.M | re.S):
         namespace = re.search(r"^namespace (\w+)$", block, re.M)[1]
         modules[namespace] = block
+        titles[namespace] = f"Session 26 · {namespace}"
     (out / "source.css").write_text("""
 body {max-width:80rem; margin:auto; padding:1.5rem; font:1rem/1.55 system-ui,sans-serif; color:#192631}
 a {color:#1d567c} nav {margin-bottom:2rem} h1 {font-size:1.6rem}
@@ -55,7 +63,7 @@ code span:target {background:#fff1ac; outline:2px solid #c18b17; scroll-margin-t
         listing = "<pre><code>" + "\n".join(lines) + "\n</code></pre>"
         if name == "Language":
             listing += '<p><a href="LICENSE.txt">License for the adapted IMP definitions</a></p>'
-        title = f"PLBook.IMP.{name}" if (imp / f"{name}.lean").exists() else f"Session 25 · {name}"
+        title = titles[name]
         (out / f"{name}.html").write_text(document(title, listing))
         entries.append(f'<li><a href="{name}.html">{escape(title)}</a></li>')
     (out / "index.html").write_text(document("Lean sources", "<ul>" + "".join(entries) + "</ul>"))

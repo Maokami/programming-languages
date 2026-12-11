@@ -1,6 +1,9 @@
 """Add addressable passages to Verso's chapter HTML, before adding reader controls."""
+from functools import lru_cache
 import hashlib
 from html import unescape
+import json
+from pathlib import Path
 import re
 
 # Verso emits paragraphs and code listings as complete p/pre elements.
@@ -31,15 +34,13 @@ DISAMBIGUATED_ANCHORS = {
     'ch10-s3-p-definition-10-5': 'ch10-s3-p-definition-10-5-triple',
     'ch11-s1-p-definition-11-1': 'ch11-s1-p-definition-11-1-guard',
     'ch11-s2-p-definition-11-2': 'ch11-s2-p-definition-11-2-invariant',
-    'ch14-s3-p-corollary-14-4': 'ch14-s3-p-corollary-14-4-closed',
-    'ch14-notes-p-corollary-14-4': 'ch14-notes-p-corollary-14-4-closed',
 }
 
 # Historical 38-chapter (pre-Phase 3-B) slug ->
 #   (target_slug, old_prefix, new_prefix, old_num, new_num, retired).
-# Chapters 13..31 were reused for new/renumbered chapters; chapters 32..38 were retired.
+# Chapters 13..32 were reused for new/renumbered chapters; chapters 33..38 were retired.
 HISTORICAL_CHAPTER_REDIRECTS = {
-    'chapter-13': ('chapter-26', 'ch13', 'ch26', '13', '26', False),
+    'chapter-13': ('chapter-27', 'ch13', 'ch27', '13', '27', False),
     'chapter-14': ('appendix-a1', 'ch14', 'app-a1', '14', 'a-1', False),
     'chapter-15': ('appendix-a2', 'ch15', 'app-a2', '15', 'a-2', False),
     'chapter-16': ('appendix-a3', 'ch16', 'app-a3', '16', 'a-3', False),
@@ -50,21 +51,21 @@ HISTORICAL_CHAPTER_REDIRECTS = {
     'chapter-21': ('chapter-13', 'ch21', 'ch13', '21', '13', False),
     'chapter-22': ('chapter-14', 'ch22', 'ch14', '22', '14', False),
     'chapter-23': ('chapter-15', 'ch23', 'ch15', '23', '15', False),
-    'chapter-24': ('chapter-16', 'ch24', 'ch16', '24', '16', False),
-    'chapter-25': ('chapter-17', 'ch25', 'ch17', '25', '17', False),
-    'chapter-26': ('chapter-18', 'ch26', 'ch18', '26', '18', False),
-    'chapter-27': ('chapter-19', 'ch27', 'ch19', '27', '19', False),
-    'chapter-28': ('chapter-20', 'ch28', 'ch20', '28', '20', False),
-    'chapter-29': ('chapter-21', 'ch29', 'ch21', '29', '21', False),
-    'chapter-30': ('chapter-22', 'ch30', 'ch22', '30', '22', False),
-    'chapter-31': ('chapter-23', 'ch31', 'ch23', '31', '23', False),
-    'chapter-32': ('chapter-24', 'ch32', 'ch24', '32', '24', True),
-    'chapter-33': ('chapter-25', 'ch33', 'ch25', '33', '25', True),
-    'chapter-34': ('chapter-27', 'ch34', 'ch27', '34', '27', True),
-    'chapter-35': ('chapter-28', 'ch35', 'ch28', '35', '28', True),
-    'chapter-36': ('chapter-29', 'ch36', 'ch29', '36', '29', True),
-    'chapter-37': ('chapter-30', 'ch37', 'ch30', '37', '30', True),
-    'chapter-38': ('chapter-31', 'ch38', 'ch31', '38', '31', True),
+    'chapter-24': ('chapter-17', 'ch24', 'ch17', '24', '17', False),
+    'chapter-25': ('chapter-18', 'ch25', 'ch18', '25', '18', False),
+    'chapter-26': ('chapter-19', 'ch26', 'ch19', '26', '19', False),
+    'chapter-27': ('chapter-20', 'ch27', 'ch20', '27', '20', False),
+    'chapter-28': ('chapter-21', 'ch28', 'ch21', '28', '21', False),
+    'chapter-29': ('chapter-22', 'ch29', 'ch22', '29', '22', False),
+    'chapter-30': ('chapter-23', 'ch30', 'ch23', '30', '23', False),
+    'chapter-31': ('chapter-24', 'ch31', 'ch24', '31', '24', False),
+    'chapter-32': ('chapter-25', 'ch32', 'ch25', '32', '25', False),
+    'chapter-33': ('chapter-26', 'ch33', 'ch26', '33', '26', True),
+    'chapter-34': ('chapter-28', 'ch34', 'ch28', '34', '28', True),
+    'chapter-35': ('chapter-29', 'ch35', 'ch29', '35', '29', True),
+    'chapter-36': ('chapter-30', 'ch36', 'ch30', '36', '30', True),
+    'chapter-37': ('chapter-31', 'ch37', 'ch31', '37', '31', True),
+    'chapter-38': ('chapter-32', 'ch38', 'ch32', '38', '32', True),
 }
 
 RETIRED_CHAPTER_REDIRECTS = {
@@ -139,13 +140,20 @@ PUBLISHED_ALIASES = {
     'ch13-notes-p-theorem-13-11': ('ch21-notes-p-theorem-16-2',),
     'ch13-s5-p-theorem-13-16': ('ch21-s1-p-theorem-20-2',),
     'ch13-notes-p-theorem-13-16': ('ch21-notes-p-theorem-20-2',),
-    # Disambiguated Chapter 14 Corollary 14.4 (old Ch. 22) keeps its own old alias
-    # while leaving ch14-*-p-corollary-14-4 free to redirect to Appendix A.1.
-    'ch14-s3-p-corollary-14-4-closed': ('ch22-s3-p-corollary-22-4',),
-    'ch14-notes-p-corollary-14-4-closed': ('ch22-notes-p-corollary-22-4',),
-    # Relocated Fold chapter (v1.2 Ch. 4 -> old Ch. 13 -> Ch. 26).
-    'ch26-s2-p-theorem-26-1': ('ch13-s2-p-theorem-13-1', 'ch04-s2-p-theorem-4-1'),
-    'ch26-notes-p-theorem-26-1': ('ch13-notes-p-theorem-13-1', 'ch04-notes-p-theorem-4-1'),
+    # Chapter 14 (v2.0 unified counter; preserves Phase 3-B Ch. 14 and old Ch. 22 aliases
+    # while leaving ch14-*-p-corollary-14-4 free to redirect to Appendix A.1).
+    'ch14-s3-p-theorem-14-10': ('ch14-s3-p-theorem-14-3',),
+    'ch14-notes-p-theorem-14-10': ('ch14-notes-p-theorem-14-3',),
+    'ch14-s3-p-corollary-14-12': ('ch22-s3-p-corollary-22-4', 'ch14-s3-p-corollary-14-4-closed'),
+    'ch14-notes-p-corollary-14-12': ('ch22-notes-p-corollary-22-4', 'ch14-notes-p-corollary-14-4-closed'),
+    # Chapter 15 (v2.0 unified counter; preserves Phase 3-B Ch. 15 and old Ch. 23 aliases).
+    'ch15-s3-p-theorem-15-8': ('ch23-s2-p-theorem-23-1', 'ch15-s2-p-theorem-15-1'),
+    'ch15-notes-p-theorem-15-8': ('ch23-notes-p-theorem-23-1', 'ch15-notes-p-theorem-15-1'),
+    'ch15-s4-p-theorem-15-11': ('ch23-s3-p-proposition-23-4', 'ch15-s3-p-proposition-15-4'),
+    'ch15-notes-p-theorem-15-11': ('ch23-notes-p-proposition-23-4', 'ch15-notes-p-proposition-15-4'),
+    # Relocated Fold chapter (v1.2 Ch. 4 -> old Ch. 13 -> Phase 3-B Ch. 26 -> Ch. 27).
+    'ch27-s2-p-theorem-27-1': ('ch26-s2-p-theorem-26-1', 'ch13-s2-p-theorem-13-1', 'ch04-s2-p-theorem-4-1'),
+    'ch27-notes-p-theorem-27-1': ('ch26-notes-p-theorem-26-1', 'ch13-notes-p-theorem-13-1', 'ch04-notes-p-theorem-4-1'),
     # Preserved Appendix A chapters (old Ch. 14–20 -> App. A.1–A.7).
     'app-a1-s3-p-corollary-a-1-4': ('ch14-s3-p-corollary-14-4',),
     'app-a1-notes-p-corollary-a-1-4': ('ch14-notes-p-corollary-14-4',),
@@ -171,6 +179,15 @@ def anchor_chapter_slug(anchor):
     return f'chapter-{match[1]}' if match[1] else f'appendix-{match[2]}'
 
 
+@lru_cache(maxsize=1)
+def historical_passages_31ch():
+    """Load exact unshadowed passage IDs from the 31-chapter edition (Ch. 16–31 -> Ch. 17–32)."""
+    path = Path(__file__).resolve().parent / 'historical-passages-31ch.json'
+    if not path.is_file():
+        return {}
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
 def historical_redirect_config(translated_slugs=(), target_sections=None):
     """Build the single-source-of-truth redirect manifest consumed by the static site."""
     sections_by_slug = target_sections or {}
@@ -183,6 +200,14 @@ def historical_redirect_config(translated_slugs=(), target_sections=None):
             old_slug = anchor_chapter_slug(old_anchor)
             if old_slug and old_slug != target_slug:
                 fragments.setdefault(old_slug, {})[old_anchor] = [target_slug, old_anchor]
+
+    # Exact passage redirects from the immediately preceding 31-chapter edition (Ch. 16–31 -> Ch. 17–32)
+    # take precedence over the older 38-chapter generic prefix rules on reused slugs.
+    for old_slug, entry in historical_passages_31ch().items():
+        target_slug = entry['target']
+        bucket = fragments.setdefault(old_slug, {})
+        for old_anchor, target_anchor in entry['passages'].items():
+            bucket.setdefault(old_anchor, [target_slug, target_anchor])
 
     chapters = {}
     for old_slug, (target, old_prefix, new_prefix, old_num, new_num, retired) in HISTORICAL_CHAPTER_REDIRECTS.items():

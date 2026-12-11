@@ -236,7 +236,7 @@ def generate(site, chrome, ko=False):
         if not intro_parts:
             raise ValueError("Expected an introduction paragraph on the book title page.")
         intro = "".join(f'<p>{html.escape(" ".join(p.split()))}</p>' for p in intro_parts)
-        subtitle = '한국어판 · 1–7회' if ko else 'English edition · Chapters 1–31 & Appendix A'
+        subtitle = '한국어판 · 1–7회' if ko else 'English edition · Chapters 1–32 & Appendix A'
         cover = (f'<section class="print-front"><p class="chapter-no">{subtitle}</p>'
                  f'<h1>{book_title}</h1>{intro}</section>')
         css = CSS + ('@page {@bottom-left {content:"프로그래밍 언어 이론"}}' if ko else '')

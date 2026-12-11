@@ -1,5 +1,5 @@
 -- English SHA-256: 2af1f0b0c5992add4456eac8c25f6b17fc6e0af4a90771afac07cb65f1294e7c
--- Terminology SHA-256: 1a89cb090121b576dc09846a4c267eb876a65a39ff933f0368e080df48eedfdc
+-- Terminology SHA-256: 40afb1646af43f10cc9bcccd9b7437917a222fce7eb380325bf9f7965849f2a4
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
 

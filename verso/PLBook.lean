@@ -30,6 +30,7 @@ import PLBook.Ch28
 import PLBook.Ch29
 import PLBook.Ch30
 import PLBook.Ch31
+import PLBook.Ch32
 import PLBook.AppA1
 import PLBook.AppA2
 import PLBook.AppA3
@@ -137,6 +138,11 @@ The same theorem shape returns throughout the book: _two independent description
   * stack-machine run of the compiled code
   * compiled code reproduces every terminating source execution
 *
+  * Ch. 16
+  * CBV substitution $`\to^*`
+  * CEK machine $`\Rightarrow^*`
+  * both directions, for closed programs (Theorem 16.17)
+*
   * Ch. 34–36
   * PCF denotation
   * PCF evaluation
@@ -207,7 +213,7 @@ The same theorem shape returns throughout the book: _two independent description
   * 35–36
 :::
 
-*P.4 How to read this book.* Each chapter is designed for a one-hour seminar, with a proof or calculation to work through together. It is also written to be read alone: [Chapters 1–13](chapter-01/index.html) (all of Part 1) follow the v2.0 chapter format—each opens with a position box and a Lean 4 verification summary badge, places collapsible Lean 4 formalization cards directly beneath checked results, and ends with exercises and a section called _Sources and Formalization_.
+*P.4 How to read this book.* Each chapter is designed for a one-hour seminar, with a proof or calculation to work through together. It is also written to be read alone: [Chapters 1–16](chapter-01/index.html) (all of Part 1 and the untyped operational core of Part 2) follow the v2.0 chapter format—each opens with a chapter guide and a Lean 4 verification line, places collapsible Lean 4 formalization cards directly beneath checked results, and ends with exercises and a section called _Sources and Formalization_.
 
 *Table P.5 (Reading paths, v2.0 numbering).*
 
@@ -236,14 +242,14 @@ The same theorem shape returns throughout the book: _two independent description
 
 Three reference cards collect the rules: the [IMP card](imp-card/index.html) for Part 1, the [stack machine card](machine-card/index.html) for Appendix A, and the [lambda calculus card](lambda-card/index.html) for Parts 2–3. The [glossary](glossary/index.html) gives the Korean equivalent of each technical term. The _Sources and Formalization_ notes tell you, result by result, whether a proof is checked in Lean or given on paper only.
 
-*P.5 From the 38-chapter edition to v2.0.* Version 2.0 reorganizes the book into 37 chapters and a seven-chapter Appendix A, starting Part 2 at Chapter 14 instead of Chapter 22. The migration is being carried out in stages: this preface, the Part 1 Introduction, and all of Part 1 ([Chapters 1–13](chapter-01/index.html)) are now in v2.0 form; the seven IMP compiler and static analysis chapters have moved to [Appendix A (A.1–A.7)](appendix-a1/index.html); Part 2 begins immediately at [Chapter 14](chapter-14/index.html) ([Chapters 14–24](chapter-14/index.html)); and Part 3 ([Chapters 25–31](chapter-25/index.html)) already places expression folds at [Chapter 26](chapter-26/index.html) between representation independence and function domains. The six new v2.0 chapters in Parts 2–3 will be inserted in subsequent stages. Table P.6 maps the full v2.0 roadmap to the current 31-chapter + Appendix A layout.
+*P.5 From the 38-chapter edition to v2.0.* Version 2.0 reorganizes the book into 37 chapters and a seven-chapter Appendix A, starting Part 2 at Chapter 14 instead of Chapter 22. The migration is being carried out in stages: this preface, the Part 1 and Part 2 Introductions, all of Part 1 ([Chapters 1–13](chapter-01/index.html)), and the untyped operational core of Part 2 ([Chapters 14–16](chapter-14/index.html), including the new CEK machine chapter with [`CEK.lean`](lean/CEK.html)) are now in v2.0 form; the seven IMP compiler and static analysis chapters have moved to [Appendix A (A.1–A.7)](appendix-a1/index.html); the remaining Part 2 chapters occupy [Chapters 17–25](chapter-17/index.html); and Part 3 ([Chapters 26–32](chapter-26/index.html)) places expression folds at [Chapter 27](chapter-27/index.html) between representation independence and function domains. Five remaining new v2.0 chapters in Parts 2–3 will be inserted in subsequent stages. Table P.6 maps the full v2.0 roadmap to the current 32-chapter + Appendix A layout.
 
 *Table P.6 (v2.0 chapter mapping).*
 
 :::table +header
 *
   * v2.0
-  * Current (31 ch. + App. A)
+  * Current (32 ch. + App. A)
   * Change
 *
   * 1–2
@@ -272,14 +278,14 @@ Three reference cards collect the rules: the [IMP card](imp-card/index.html) for
 *
   * 14–15
   * 14–15 (old 22–23)
-  * Part 2 starts immediately at Ch. 14; confluence intuition to be added in Ch. 15
+  * revised for v2.0: binding/substitution in Ch. 14; CBV vs CBN and Church–Rosser confluence via parallel reduction in Ch. 15
 *
   * 16
-  * —
-  * planned new: environments, closures, CEK machine
+  * 16 (new)
+  * new in v2.0: environments, closures, evaluation contexts and the CEK machine, with [`CEK.lean`](lean/CEK.html)
 *
   * 17–20
-  * 16–19 (old 24–27)
+  * 17–20 (old 24–27)
   * type safety for Bool/Nat, STLC, products and sums
 *
   * 21
@@ -287,7 +293,7 @@ Three reference cards collect the rules: the [IMP card](imp-card/index.html) for
   * planned new: `fix`, recursive types, ADTs
 *
   * 22–23
-  * 20–21 (old 28–29)
+  * 21–22 (old 28–29)
   * type inference, unification, let-polymorphism
 *
   * 24
@@ -295,7 +301,7 @@ Three reference cards collect the rules: the [IMP card](imp-card/index.html) for
   * planned new: subtyping and variance
 *
   * 25–26
-  * 22–23 (old 30–31)
+  * 23–24 (old 30–31)
   * references, value restriction, System F, existential types
 *
   * 27–28
@@ -303,7 +309,7 @@ Three reference cards collect the rules: the [IMP card](imp-card/index.html) for
   * planned new: exceptions and CPS; linear and ownership types
 *
   * 29
-  * 24 (old 32)
+  * 25 (old 32)
   * conclusion of Part 2
 *
   * 30
@@ -311,19 +317,19 @@ Three reference cards collect the rules: the [IMP card](imp-card/index.html) for
   * planned new: unary logical relations, strong normalization
 *
   * 31
-  * 25 (old 33)
+  * 26 (old 33)
   * binary logical relations, representation independence
 *
   * 32
-  * 26 (old 4/13)
+  * 27 (old 4/13)
   * moved to Part 3 ahead of function domains: expression folds and initial algebras
 *
   * 33–36
-  * 27–30 (old 34–37)
+  * 28–31 (old 34–37)
   * function domains, PCF, computational adequacy I–II
 *
   * 37
-  * 31 (old 38)
+  * 32 (old 38)
   * using adequacy, full abstraction and modern PL horizons
 *
   * A.1–A.7
@@ -506,6 +512,196 @@ Chapter 2 leaves three questions open, and the following chapters answer them in
 
 We begin in [Chapter 1](chapter-01/index.html) with simple arithmetic expressions, comparing how we compute their values with how we justify those values using rules.
 
+*Part 2 Introduction · Lambda calculus, type systems, control and effects.*
+
+:::chapterGuide
+*In this part.* Part 2 (current [Chapters 14–25](chapter-14/index.html); v2.0 roadmap Chapters 14–29): call-by-value lambda calculus as a fixed core, grown with types, polymorphism, mutable state, and (in planned v2.0 chapters) recursion, subtyping, control and ownership.
+
+*From Part 1.* [Part 1](chapter-01/index.html) gave IMP operational, denotational and axiomatic semantics. Every IMP command runs without static checks; its only failure mode is non-termination.
+
+*Next.* [Chapter 14](chapter-14/index.html) opens with binding and capture-avoiding substitution, [Chapter 15](chapter-15/index.html) compares evaluation strategies and proves confluence, and [Chapter 16](chapter-16/index.html) introduces environments, closures and the CEK machine (with [`CEK.lean`](lean/CEK.html)). [Chapter 25](chapter-25/index.html) closes Part 2 and hands over to Part 3.
+:::
+
+*II.1 Why a new language and the three central questions.* IMP has no functions that take functions, no values that are code, and no way to reject a program before it runs. Compiler, systems and hardware engineers face a richer world every day: a C++ lambda captures variables, a Rust closure moves ownership of a buffer, an OCaml function is rejected because `1 + true` fails type checking, a Java method accepts a `Cat` where an `Animal` is expected, and a C program crashes on a bad dereference. To study these phenomena we switch to the smallest language in which _functions are values_ and a _static judgment_ (a type) predicts dynamic behavior: the call-by-value lambda calculus. Part 2 answers three questions:
+
+1. *How does a term compute?* How does parameter substitution avoid variable capture ([Chapter 14](chapter-14/index.html)), how do call by value, call by name and full beta-reduction relate ([Chapter 15](chapter-15/index.html)), and how does an environment-based abstract machine (CEK) match substitution ([Chapter 16](chapter-16/index.html))?
+2. *What does a type promise?* If a closed term $`t` has type $`T` ($`\vdash t:T`), evaluation never reaches a _stuck_ term (a normal form that is not a value). That slogan—“well-typed programs do not go wrong”—becomes two theorems: _progress_ and _preservation_ ([Chapters 17–20](chapter-17/index.html)).
+3. *How far does that promise survive extension?* Does safety hold when we add type inference and polymorphism ([Chapters 21–22](chapter-21/index.html)), mutable references ([Chapter 23](chapter-23/index.html)), System F and existential types ([Chapter 24](chapter-24/index.html)), and—in the planned v2.0 chapters—general recursion, subtyping, exceptions/CPS and linear types? Where it fails, what restriction (such as the value restriction) restores it?
+
+*II.2 A worked example before the definitions.* Consider $`t = (\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\ f\,(f\,0))\ (\lambda x{:}\mathsf{Nat}.\ \mathsf{succ}\ x)` using the forms of [Lambda Card C.3](lambda-card/index.html#lambda-c3). Writing $`\Gamma = f{:}\mathsf{Nat}\to\mathsf{Nat}` and $`s = \lambda x{:}\mathsf{Nat}.\ \mathsf{succ}\ x`, we derive $`\Gamma\vdash 0:\mathsf{Nat}` (T-Zero), $`\Gamma\vdash f\,0:\mathsf{Nat}` and $`\Gamma\vdash f\,(f\,0):\mathsf{Nat}` (T-Var, T-App), hence $`\vdash \lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\ f\,(f\,0):(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}` (T-Abs), while $`\vdash s:\mathsf{Nat}\to\mathsf{Nat}` (T-Succ, T-Abs), giving $`\vdash t:\mathsf{Nat}` (T-App). Under call by value, evaluation proceeds as in Table II.1:
+
+*Table II.1 (Worked CBV trace of $`t`, every intermediate term having type $`\mathsf{Nat}`).*
+
+:::table +header
+*
+  * Step
+  * Term
+  * Rule
+*
+  * 0
+  * $`(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\ f\,(f\,0))\ s`
+  * —
+*
+  * 1
+  * $`s\,(s\,0)`
+  * E-AppAbs (argument $`s` is a value)
+*
+  * 2
+  * $`s\,(\mathsf{succ}\ 0)`
+  * E-App2, inside it E-AppAbs
+*
+  * 3
+  * $`\mathsf{succ}\ (\mathsf{succ}\ 0)`
+  * E-AppAbs (argument is a numeric value)
+:::
+
+Every intermediate term has type $`\mathsf{Nat}` and the run ends in a value, whereas the untypable term $`\mathsf{succ}\ \mathsf{true}` is stuck and rejected by T-Succ. Notice also step 1: replacing $`f` by $`s` inside the body could capture variables if done naively, which is why Part 2 begins with binding and substitution in [Chapter 14](chapter-14/index.html).
+
+*II.3 Target language, reference card, and two contrasts.* All grammars, judgments and rule names of Part 2 live on the [Lambda Language Card](lambda-card/index.html) ([C.1](lambda-card/index.html#lambda-c1)–[C.8](lambda-card/index.html#lambda-c8)), following Pierce’s _Types and Programming Languages_. The judgments stay fixed throughout: one step $`t\to t'` (extended with a store to $`t\mid\mu\to t'\mid\mu'` in [Chapter 23](chapter-23/index.html)), many steps $`t\to^*t'`, and typing $`\Gamma\vdash t:T` ($`\Gamma\mid\Sigma\vdash t:T` with stores). Part 2 uses two operational models (Table II.2) and two complementary halves of type safety (Table II.3).
+
+*Table II.2 (Substitution model versus CEK environment model).*
+
+:::table +header
+*
+  * Axis
+  * Substitution model (Ch. 14–15, 17–25)
+  * Environment / closure / CEK model (Ch. 16)
+*
+  * Variable binding
+  * parameter replaced in body by $`[x\mapsto v]t`
+  * parameter looked up in an environment $`\rho`
+*
+  * Function value
+  * abstraction $`\lambda x.t`
+  * closure $`\langle\lambda x.t,\rho\rangle`
+*
+  * Where computation continues
+  * congruence rules (evaluation context $`E[\,]`)
+  * explicit continuation stack $`\kappa`
+*
+  * Cost model
+  * copies terms; abstract specification
+  * shares environments; close to real interpreters
+*
+  * Main proof use
+  * progress, preservation, substitution lemma
+  * equivalence with the substitution model (Theorem 16.17)
+:::
+
+*Table II.3 (Progress versus preservation).*
+
+:::table +header
+*
+  * Axis
+  * Progress
+  * Preservation
+*
+  * Premise
+  * $`\vdash t:T`
+  * $`\vdash t:T` and $`t\to t'`
+*
+  * Conclusion
+  * $`t` is a value, or $`t\to t'` for some $`t'`
+  * $`\vdash t':T`
+*
+  * Role in excluding stuck terms
+  * the current term is not stuck
+  * the next term is again typed, so progress applies again
+*
+  * Typical proof
+  * induction on typing derivation + canonical forms
+  * induction on typing derivation (or step) + substitution lemma
+:::
+
+*II.4 Part 2 chapter map.* The spine runs 14 → 17 → 18 → 19 → 20, with 14 → 15 → 16 developing the untyped operational semantics and CEK machine, and the later chapters branching from simple types. Table II.4 distinguishes the chapters currently present in this 32-chapter edition from the four Part 2 chapters planned for subsequent v2.0 stages.
+
+*Table II.4 (Part 2 chapter map: current edition and v2.0 roadmap).*
+
+:::table +header
+*
+  * Current
+  * v2.0
+  * Topic
+  * Key result
+*
+  * [Ch. 14](chapter-14/index.html)
+  * 14
+  * Binding and capture-avoiding substitution
+  * substitution respects alpha-equivalence and free variables
+*
+  * [Ch. 15](chapter-15/index.html)
+  * 15
+  * Evaluation strategies and confluence
+  * CBV/CBN determinacy, $`\Omega` diverges, Church–Rosser via parallel reduction
+*
+  * [Ch. 16](chapter-16/index.html)
+  * 16
+  * Environments, closures, CEK machine
+  * CEK equivalence with CBV substitution ([`CEK.lean`](lean/CEK.html))
+*
+  * [Ch. 17](chapter-17/index.html)
+  * 17
+  * Bool and Nat type safety
+  * canonical forms, progress, preservation
+*
+  * [Ch. 18](chapter-18/index.html)
+  * 18
+  * Weakening, substitution and contexts
+  * typed substitution lemma
+*
+  * [Ch. 19](chapter-19/index.html)
+  * 19
+  * Functions, progress and preservation
+  * type safety of STLC
+*
+  * [Ch. 20](chapter-20/index.html)
+  * 20
+  * Products, sums and Curry–Howard
+  * safety extends; proofs as programs
+*
+  * — (planned)
+  * 21
+  * `fix`, recursive types and ADTs
+  * preservation for `fix`; equi- vs iso-recursive types
+*
+  * [Ch. 21](chapter-21/index.html)
+  * 22
+  * Type checking, constraints and unification
+  * unification soundness, completeness and termination
+*
+  * [Ch. 22](chapter-22/index.html)
+  * 23
+  * Let-polymorphism
+  * Hindley–Milner generalization
+*
+  * — (planned)
+  * 24
+  * Subtyping and variance
+  * progress and preservation under subsumption
+*
+  * [Ch. 23](chapter-23/index.html)
+  * 25
+  * Mutable references and value restriction
+  * preservation under store-typing extension $`\Sigma\subseteq\Sigma'`
+*
+  * [Ch. 24](chapter-24/index.html)
+  * 26
+  * System F and existential types
+  * parametric polymorphism and abstract types
+*
+  * — (planned)
+  * 27–28
+  * Exceptions, CPS; linear and ownership types
+  * first-class continuations; restricted structural rules
+*
+  * [Ch. 25](chapter-25/index.html)
+  * 29
+  * Conclusion of Part 2
+  * synthesis of safety results and bridge to Part 3
+:::
+
+*II.5 Recurring proof techniques, limits, and bridge to Part 3.* Alongside structural induction ([Chapter 1](chapter-01/index.html)) and induction on derivations ([Chapter 3](chapter-03/index.html)), Part 2 adds four staple tools: (1) induction on term size modulo alpha-equivalence ([Chapter 14](chapter-14/index.html)); (2) induction on typing derivations ([Chapters 17–24](chapter-17/index.html)); (3) inversion and canonical forms; and (4) the typed substitution lemma generalized over arbitrary contexts ([Chapter 18](chapter-18/index.html)), later echoed by store-typing extension in [Chapter 23](chapter-23/index.html). Syntactic type safety leaves three questions open—termination (why pure STLC terminates even though safety allows divergence), program equivalence (when two implementations of an abstract type are indistinguishable), and mathematical meaning for recursive programs. Part 3 answers them in turn: [Chapter 26](chapter-26/index.html) proves representation independence via binary logical relations (with unary strong normalization planned ahead of it as v2.0 Chapter 30), [Chapter 27](chapter-27/index.html) studies expression folds and initial algebras, and [Chapters 28–32](chapter-28/index.html) build domain theory and computational adequacy for PCF.
+
 {include 1 PLBook.Ch01}
 
 {include 1 PLBook.Ch02}
@@ -567,6 +763,8 @@ We begin in [Chapter 1](chapter-01/index.html) with simple arithmetic expression
 {include 1 PLBook.Ch30}
 
 {include 1 PLBook.Ch31}
+
+{include 1 PLBook.Ch32}
 
 {include 1 PLBook.AppA1}
 

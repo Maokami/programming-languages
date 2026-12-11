@@ -8,6 +8,7 @@ from urllib.parse import quote, urlsplit
 
 ROOT = Path(__file__).resolve().parent
 IMP_DIR = ROOT / "PLBook" / "IMP"
+LAMBDA_DIR = ROOT / "PLBook" / "Lambda"
 CONFIG_FILE = ROOT / "lean-playground.json"
 
 REPO = "https://github.com/Maokami/programming-languages"
@@ -73,6 +74,24 @@ def imp_modules():
     return {p.stem for p in IMP_DIR.glob("*.lean")}
 
 
+def lean_module_paths():
+    """Return a mapping from Lean module stem to its path relative to verso/PLBook."""
+    paths = {}
+    for subdir in (IMP_DIR, LAMBDA_DIR):
+        if subdir.is_dir():
+            for p in sorted(subdir.glob("*.lean")):
+                paths[p.stem] = f"{subdir.name}/{p.name}"
+    return paths
+
+
+def _resolve_module_relpath(module_name, known_modules):
+    if isinstance(known_modules, dict):
+        return known_modules.get(module_name)
+    if module_name in known_modules:
+        return f"IMP/{module_name}.lean"
+    return None
+
+
 def extract_code_from_lean_html(html_text):
     """Recover plain Lean source code from a generated lean/<Module>.html page."""
     match = re.search(r"<pre><code>(.*?)</code></pre>", html_text, re.S)
@@ -89,9 +108,10 @@ def playground_link(base_url, project, module_name=None, known_imp=None, inline_
     proj = fixed_encode(project)
     if not module_name:
         return f"{base_url}/#project={proj}"
-    known_imp = imp_modules() if known_imp is None else known_imp
-    if module_name in known_imp:
-        raw_url = f"{REPO_RAW_BASE}/verso/PLBook/IMP/{module_name}.lean"
+    known_modules = lean_module_paths() if known_imp is None else known_imp
+    relpath = _resolve_module_relpath(module_name, known_modules)
+    if relpath:
+        raw_url = f"{REPO_RAW_BASE}/verso/PLBook/{relpath}"
         return f"{base_url}/#project={proj}&url={fixed_encode(raw_url)}"
     if inline_sources and module_name in inline_sources:
         return f"{base_url}/#project={proj}&code={fixed_encode(inline_sources[module_name])}"
@@ -150,11 +170,12 @@ def enhance_lean_source_pages(site, base_url, project, known_imp):
             )
         else:
             html_text = inject_head_tag(html_text, js_tag)
-            if page.stem in known_imp:
-                github_url = f"{REPO_BLOB_BASE}/verso/PLBook/IMP/{page.stem}.lean"
+            relpath = _resolve_module_relpath(page.stem, known_imp)
+            if relpath:
+                github_url = f"{REPO_BLOB_BASE}/verso/PLBook/{relpath}"
             else:
                 session_match = re.search(r"<h1>Session (\d+)\s*·", html_text)
-                chapter_file = f"Ch{int(session_match.group(1)):02d}.lean" if session_match else "Ch25.lean"
+                chapter_file = f"Ch{int(session_match.group(1)):02d}.lean" if session_match else "Ch26.lean"
                 github_url = f"{REPO_BLOB_BASE}/verso/PLBook/{chapter_file}"
             buttons = [
                 (
@@ -308,8 +329,8 @@ def enhance_lean_playground(site, config_path=None):
     """Apply Lean viewer, Codespaces, and optional lean4web Playground enhancements to a built site."""
     site = Path(site)
     base_url, project = playground_config(config_path)
-    known_imp = imp_modules()
-    inline_sources = enhance_lean_source_pages(site, base_url, project, known_imp)
+    known_modules = lean_module_paths()
+    inline_sources = enhance_lean_source_pages(site, base_url, project, known_modules)
 
     for rel in ("index.html", "ko/index.html"):
         home = site / rel
@@ -321,6 +342,6 @@ def enhance_lean_playground(site, config_path=None):
                     "appendix-*/index.html", "ko/appendix-*/index.html"):
         for page in sorted(site.glob(pattern)):
             updated = enhance_chapter_page(
-                page.read_text(encoding="utf-8"), base_url, project, known_imp, inline_sources
+                page.read_text(encoding="utf-8"), base_url, project, known_modules, inline_sources
             )
             page.write_text(updated, encoding="utf-8")

@@ -2,148 +2,171 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "Let-Polymorphism" =>
+#doc (Manual) "Typechecking and Inference" =>
 %%%
 tag := "ch21"
 file := "chapter-21"
 %%%
 
-The identity $`\lambda x.x` has type $`\mathsf{Nat}\to\mathsf{Nat}` and type $`\mathsf{Bool}\to\mathsf{Bool}` (C.5). The program $`\mathsf{let}\ \mathit{id}=\lambda x.x\ \mathsf{in}\ \{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\}` evaluates to $`\{0,\mathsf{true}\}`. If the context gives $`\mathit{id}` one type, the first component forces its domain to be Nat and the second forces Bool, so the program has no type. The substituted program $`\{(\lambda x.x)\ 0,(\lambda x.x)\ \mathsf{true}\}` has type $`\mathsf{Nat}\times\mathsf{Bool}`, because the two copies of $`\lambda x.x` are typed separately. This session gives $`\mathit{id}` the type scheme $`\forall X.X\to X`, and each occurrence takes its own instance. The question is which type variables a let may quantify. A type variable that is free in the context may not be quantified. §21.3 shows a program that would otherwise be typed and get stuck.
+The annotation in $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` tells a checker the type of $`x` before it looks at the body. Erase it. In $`(\lambda x.\mathsf{succ}\ x)\,0` the type of $`x` is still forced, because $`\mathsf{succ}` requires a number. In $`\lambda f.\lambda x.f\,(f\,x)` nothing requires Bool or Nat. The two uses of $`f` force only that the result type of $`f` be its parameter type. Write these requirements as equations between types. A substitution for the unknown types that makes both sides of every equation identical is a *unifier*. Searching for one is called *unification*. The algorithm either reports that none exists or returns one from which every other solution can be obtained by further substitution.
 
-# Let in the typed language
+# Checking annotated terms
 %%%
 tag := "ch21-s1"
 %%%
 
-The term $`\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2` binds $`x` in $`t_2` but not in $`t_1` ([C.5](lambda-card/index.html#lambda-c5)). From this session on it belongs to the typed language and to the inference form. No let term is a value. The evaluation rules first evaluate $`t_1` to a value and then substitute it:
+In this section terms are those of [C.2](lambda-card/index.html#lambda-c2) and [C.3](lambda-card/index.html#lambda-c3) without $`\mathsf{unit}`, so every abstraction carries its parameter type. Types are built from Bool, Nat and $`\to`. For each form of term exactly one typing rule has a conclusion of that form.
 
-$$`\frac{}{\mathsf{let}\ x=v_1\ \mathsf{in}\ t_2\to[x\mapsto v_1]t_2}\;\textsf{E-LetV}\qquad\frac{t_1\to t_1'}{\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2\to\mathsf{let}\ x=t_1'\ \mathsf{in}\ t_2}\;\textsf{E-Let}`
+Take $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0` in the empty context. T-Abs reads the parameter type Nat from the annotation, and T-Var and T-Succ type the body at Nat, so the operator has type $`\mathsf{Nat}\to\mathsf{Nat}`. T-Zero gives the operand type Nat. T-App requires the operand type to be the domain of the operator type. Both are Nat, so the term has type Nat. Each step looked up the context, read the annotation, or compared two types already computed.
 
-For example, $`\mathsf{let}\ x=\mathsf{pred}\ (\mathsf{succ}\ 0)\ \mathsf{in}\ \{x,\mathsf{iszero}\ x\}` reaches a value in three steps.
+*Definition 21.1 (The checker).* The function $`\mathrm{check}` takes a context $`\Gamma` and an annotated term $`t`, and returns a type or fails:
 
-1. E-Let, with E-PredSucc as its premise, gives $`\mathsf{let}\ x=0\ \mathsf{in}\ \{x,\mathsf{iszero}\ x\}`.
-2. E-LetV gives $`\{0,\mathsf{iszero}\ 0\}`.
-3. E-Pair2, with E-IszeroZero as its premise, gives the value $`\{0,\mathsf{true}\}`.
+$$`\begin{aligned}
+\mathrm{check}(\Gamma,x)&=T&&\text{if }x{:}T\in\Gamma\\
+\mathrm{check}(\Gamma,\lambda x{:}T_1.t_2)&=T_1\to T_2&&\text{if }\mathrm{check}((\Gamma,x{:}T_1),t_2)=T_2\\
+\mathrm{check}(\Gamma,t_1\,t_2)&=T_{12}&&\text{if }\mathrm{check}(\Gamma,t_1)=T_{11}\to T_{12}\text{ and }\mathrm{check}(\Gamma,t_2)=T_{11}\\
+\mathrm{check}(\Gamma,\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3)&=T&&\text{if }\mathrm{check}(\Gamma,t_1)=\mathsf{Bool},\ \mathrm{check}(\Gamma,t_2)=T\text{ and }\mathrm{check}(\Gamma,t_3)=T\\
+\mathrm{check}(\Gamma,\mathsf{succ}\ t_1)&=\mathsf{Nat}&&\text{if }\mathrm{check}(\Gamma,t_1)=\mathsf{Nat}
+\end{aligned}`
 
-The right-hand side is evaluated once, before it is substituted. In the typed language, let is typed by
+The clauses for $`\mathsf{true}`, $`\mathsf{false}`, $`0`, $`\mathsf{pred}` and $`\mathsf{iszero}` follow T-True, T-False, T-Zero, T-Pred and T-IsZero in the same way. In every other case $`\mathrm{check}` fails. For example, on $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,\mathsf{true}` the application clause compares Nat with Bool and fails. As in C.3, the extension $`\Gamma,x{:}T_1` renames the parameter if $`x\in\mathrm{dom}(\Gamma)`. Each recursive call is on an immediate subterm, so $`\mathrm{check}` terminates.
 
-$$`\frac{\Gamma\vdash t_1:T_1\quad\Gamma,x{:}T_1\vdash t_2:T_2}{\Gamma\vdash\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2:T_2}\;\textsf{T-Let}`
+*Proposition 21.2 (Correctness of the checker).* For every context $`\Gamma`, annotated term $`t` and type $`T`: $`\mathrm{check}(\Gamma,t)=T` if and only if $`\Gamma\vdash t:T`.
 
-In the example, T-Zero, T-Succ and T-Pred give $`\vdash\mathsf{pred}\ (\mathsf{succ}\ 0):\mathsf{Nat}`. T-Var, T-IsZero and T-Pair give $`x{:}\mathsf{Nat}\vdash\{x,\mathsf{iszero}\ x\}:\mathsf{Nat}\times\mathsf{Bool}`. T-Let then gives the let the type $`\mathsf{Nat}\times\mathsf{Bool}`. T-Let is the only typing rule whose conclusion is a let. So inverting $`\Gamma\vdash\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2:T_2` gives a type $`T_1` with $`\Gamma\vdash t_1:T_1` and $`\Gamma,x{:}T_1\vdash t_2:T_2`. The weakening and substitution lemmas of Session 17 gain a T-Let case. It is handled like their T-Abs case, since let binds $`x` in $`t_2` as an abstraction binds its parameter.
+*Proof.* (⇒) By structural induction on $`t`, with $`P(t)\coloneqq\forall\Gamma,\ \forall T,\ \mathrm{check}(\Gamma,t)=T\Rightarrow\Gamma\vdash t:T`. The conditions of each clause are the premises of the one typing rule for that form, and the induction hypotheses turn the recursive results into derivations of them. The abstraction clause calls $`\mathrm{check}` under $`\Gamma,x{:}T_1`, so $`\Gamma` must be quantified inside $`P(t)`. (⇐) By induction on the derivation of $`\Gamma\vdash t:T`. In the T-App case the induction hypotheses give $`\mathrm{check}(\Gamma,t_1)=T_{11}\to T_{12}` and $`\mathrm{check}(\Gamma,t_2)=T_{11}`, so the application clause returns $`T_{12}`. The other cases are similar. $`\square`
 
-*Proposition 21.1 (Row 4 of the safety table).* In the typed language, let adds the following row to the safety table of C.8.
+Since $`\mathrm{check}(\Gamma,t)` has at most one result, a term has at most one type under $`\Gamma`. When $`\mathrm{check}` fails, the term has no type under $`\Gamma`.
 
-* *Canonical forms.* None: no value is a let term.
-* *Progress.* T-Let: the term steps by E-Let or E-LetV.
-* *Preservation.* E-LetV: uses the substitution lemma. E-Let: premise.
+Every test in Definition 21.1 compares types that are already known. The type of a parameter is known because the abstraction carries it. Without the annotation, the checker reaches the body of $`\lambda x.t_2` before anything is known about $`x`. Inference instead gives $`x` a type variable, turns each comparison into an equation, and solves the equations after it has visited the whole term.
 
-*Proof.* Progress is proved by induction on the typing derivation $`D:\Gamma\vdash t:T`, with $`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\ \text{is a value}\ \lor\ \exists t',\ t\to t'\bigr)`, as in [Session 18, Theorem 18.3](chapter-18/index.html#ch18-s2). Suppose $`D` ends with T-Let and $`\Gamma=\varnothing`. Then $`t=\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2`, with premise $`D_1:\ \vdash t_1:T_1`. Its context is empty, so $`P(D_1)` gives $`t_1\ \text{is a value}\ \lor\ \exists t_1',\ t_1\to t_1'`. The premise for $`t_2` has the context $`x{:}T_1`, and its hypothesis is not used. If $`t_1\to t_1'`, E-Let gives $`t\to\mathsf{let}\ x=t_1'\ \mathsf{in}\ t_2`. If $`t_1` is a value $`v_1`, E-LetV gives $`t\to[x\mapsto v_1]t_2`. No canonical form is needed, because E-LetV accepts every value. Preservation is proved by induction on the evaluation derivation $`E:t\to t'`, with $`Q(E)\coloneqq\forall\Gamma\ \forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\vdash t':T)`. Let $`\Gamma\vdash t:T` and invert it. For E-LetV, inversion gives $`\Gamma\vdash v_1:T_1` and $`\Gamma,x{:}T_1\vdash t_2:T`, and the substitution lemma gives $`\Gamma\vdash[x\mapsto v_1]t_2:T`. For E-Let, inversion gives $`\Gamma\vdash t_1:T_1` and $`\Gamma,x{:}T_1\vdash t_2:T`. The hypothesis $`Q(E_1)` for the premise $`E_1:t_1\to t_1'`, at $`\Gamma` and $`T_1`, gives $`\Gamma\vdash t_1':T_1`. T-Let gives $`\Gamma\vdash\mathsf{let}\ x=t_1'\ \mathsf{in}\ t_2:T`. $`\square`
-
-Row 4 adds no value, so the canonical-forms statements of Rows 1–3 gain no case.
-
-# Type schemes and two instances
+# Constraints and the unification algorithm
 %%%
 tag := "ch21-s2"
 %%%
 
-From here on we work in the inference form of C.5. Its typing judgment $`\Gamma\vdash t:T` uses the rules of C.2–C.4 for the unannotated forms, the unannotated T-Abs, and the rules T-VarInst and T-LetGen below. First try T-Let in this form. Let $`\Gamma=\mathit{id}{:}T_1` and suppose $`\Gamma\vdash\{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\}:S`. Inverting T-Pair and then T-App gives $`\Gamma\vdash\mathit{id}:U_1\to S_1` with $`\Gamma\vdash 0:U_1`, and $`\Gamma\vdash\mathit{id}:U_2\to S_2` with $`\Gamma\vdash\mathsf{true}:U_2`. T-Zero and T-True force $`U_1=\mathsf{Nat}` and $`U_2=\mathsf{Bool}`. The only type of $`\mathit{id}` under $`\Gamma` is $`T_1`, so $`\mathsf{Nat}\to S_1=T_1=\mathsf{Bool}\to S_2`. This is impossible. The application $`(\lambda\mathit{id}.\{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\})\ (\lambda x.x)` fails in the same way, because T-Abs also gives its parameter one type.
+From now on terms are unannotated and types may contain type variables. This session uses the following part of [C.5](lambda-card/index.html#lambda-c5):
 
-A single binding can offer a family of types: each use may choose new types for the variables on a specified list. A *type scheme* $`\forall X_1\ldots X_n.T` (C.5) records the common type pattern and lists those *quantified variables* $`X_1,\ldots,X_n`. An *instance* of the scheme is a type $`[X_1\mapsto S_1,\ldots,X_n\mapsto S_n]T`, for any types $`S_1,\ldots,S_n`. For example, the instances of $`\forall X.X\to X` include $`\mathsf{Nat}\to\mathsf{Nat}`, $`\mathsf{Bool}\to\mathsf{Bool}` and $`(Y\to Y)\to(Y\to Y)`. A scheme may also contain type variables that are not quantified. The instances of $`\forall X.X\to X\times Y` include $`\mathsf{Nat}\to\mathsf{Nat}\times Y` and $`\mathsf{Bool}\to\mathsf{Bool}\times Y`. Within one instance, every occurrence of $`X` is replaced by the same type. In every instance, $`Y` stays unchanged. The scheme has $`\mathrm{FV}(\forall X.X\to X\times Y)=\{Y\}`. In the inference form a context binds each variable to a scheme, and $`\mathrm{FV}(\Gamma)` is the union of the free variables of its schemes. A variable bound by an abstraction receives a scheme with no quantified variable, which is a type.
+$$`T ::= X\mid\mathsf{Bool}\mid\mathsf{Nat}\mid T\to T\qquad t ::= x\mid\lambda x.t\mid t\ t\mid\mathsf{true}\mid\mathsf{false}\mid\mathsf{if}\ t\ \mathsf{then}\ t\ \mathsf{else}\ t\mid 0\mid\mathsf{succ}\ t\mid\mathsf{pred}\ t\mid\mathsf{iszero}\ t`
 
-With schemes in the context, two rules replace T-Var and T-Let. For $`n=0` they are T-Var and T-Let.
+Unit, pairs and the product case of $`\mathrm{unify}` are left out. Exercise 21.4 adds the product case. Write $`\mathrm{FV}(C)` for the set of type variables occurring in a constraint set $`C`. In a constraint set, $`S=T` is an equation that may or may not hold. Everywhere else an equals sign between two types states that they are identical.
 
-$$`\frac{x{:}\forall X_1\ldots X_n.T\in\Gamma}{\Gamma\vdash x:[X_1\mapsto T_1,\ldots,X_n\mapsto T_n]T}\;\textsf{T-VarInst}`
+Constraint typing $`\Gamma\vdash t:S\mid_{\mathcal X}C` visits a term once, as $`\mathrm{check}` does. Where $`\mathrm{check}` compares two types, it adds an equation to $`C`. Where $`\mathrm{check}` reads an annotation, CT-AbsInf uses a fresh type variable. The rules for functions are:
 
-$$`\frac{\Gamma\vdash t_1:T_1\quad\Gamma,x{:}\forall X_1\ldots X_n.T_1\vdash t_2:T_2\quad\{X_1,\ldots,X_n\}\cap\mathrm{FV}(\Gamma)=\varnothing}{\Gamma\vdash\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2:T_2}\;\textsf{T-LetGen}`
+$$`\frac{x{:}T\in\Gamma}{\Gamma\vdash x:T\mid_{\varnothing}\varnothing}\;\textsf{CT-Var}\qquad\frac{\Gamma,x{:}X\vdash t_2:T_2\mid_{\mathcal X}C\quad X\ \text{fresh}}{\Gamma\vdash\lambda x.t_2:X\to T_2\mid_{\mathcal X\cup\{X\}}C}\;\textsf{CT-AbsInf}`
 
-T-VarInst types an occurrence of $`x` at an instance of its scheme. T-LetGen performs *generalization*: it quantifies type variables of the type $`T_1` of $`t_1`. Its last premise is the *generalization condition*: no quantified variable may be free in $`\Gamma`. *Let-polymorphism* is the resulting ability to use a let-bound variable at several instances. T-VarInst is the only rule whose conclusion types a variable, and T-LetGen is the only rule whose conclusion types a let.
+$$`\frac{\Gamma\vdash t_1:T_1\mid_{\mathcal X_1}C_1\quad\Gamma\vdash t_2:T_2\mid_{\mathcal X_2}C_2\quad X\ \text{fresh}}{\Gamma\vdash t_1\,t_2:X\mid_{\mathcal X_1\cup\mathcal X_2\cup\{X\}}C_1\cup C_2\cup\{T_1=T_2\to X\}}\;\textsf{CT-App}`
 
-*Typing the polymorphic identity.* We must show $`\vdash\mathsf{let}\ \mathit{id}=\lambda x.x\ \mathsf{in}\ \{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\}:\mathsf{Nat}\times\mathsf{Bool}`. The term is a let, so the derivation ends with T-LetGen. Write $`\Gamma_1=\mathit{id}{:}\forall X.X\to X`.
+The constant rules give Bool or Nat with no equations. CT-Succ, CT-Pred and CT-IsZero add $`T=\mathsf{Nat}` for the type $`T` of the argument, and CT-If adds $`T_1=\mathsf{Bool}` and $`T_2=T_3`. Let $`s=(\lambda x.\mathsf{succ}\ x)\,0`. Reading the derivation from the root, CT-App chooses the fresh $`Y` and CT-AbsInf the fresh $`X`:
 
-1. Right-hand side. T-VarInst with $`n=0` gives $`x{:}X\vdash x:X`. T-Abs gives $`\vdash\lambda x.x:X\to X`.
-2. Generalization condition. The context of the let is empty, and $`\{X\}\cap\mathrm{FV}(\varnothing)=\varnothing`. So T-LetGen may quantify $`X`, and the body is typed under $`\Gamma_1`.
-3. First occurrence. T-VarInst with $`X\mapsto\mathsf{Nat}` gives $`\Gamma_1\vdash\mathit{id}:\mathsf{Nat}\to\mathsf{Nat}`. T-Zero gives $`\Gamma_1\vdash 0:\mathsf{Nat}`, and T-App gives $`\Gamma_1\vdash\mathit{id}\ 0:\mathsf{Nat}`.
-4. Second occurrence. T-VarInst with $`X\mapsto\mathsf{Bool}` gives $`\Gamma_1\vdash\mathit{id}:\mathsf{Bool}\to\mathsf{Bool}`. T-True and T-App give $`\Gamma_1\vdash\mathit{id}\ \mathsf{true}:\mathsf{Bool}`.
-5. T-Pair gives $`\Gamma_1\vdash\{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\}:\mathsf{Nat}\times\mathsf{Bool}`.
-6. T-LetGen, with steps 1, 5 and 2 as its three premises, gives the conclusion shown below.
+$$`\begin{aligned}
+x{:}X&\vdash x:X\mid_{\varnothing}\varnothing&&\textsf{CT-Var}\\
+x{:}X&\vdash\mathsf{succ}\ x:\mathsf{Nat}\mid_{\varnothing}\{X=\mathsf{Nat}\}&&\textsf{CT-Succ}\\
+&\vdash\lambda x.\mathsf{succ}\ x:X\to\mathsf{Nat}\mid_{\{X\}}\{X=\mathsf{Nat}\}&&\textsf{CT-AbsInf}\\
+&\vdash 0:\mathsf{Nat}\mid_{\varnothing}\varnothing&&\textsf{CT-Zero}\\
+&\vdash s:Y\mid_{\{X,Y\}}C_s&&\textsf{CT-App}
+\end{aligned}`
 
-$$`\frac{\vdash\lambda x.x:X\to X\qquad\Gamma_1\vdash\{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\}:\mathsf{Nat}\times\mathsf{Bool}\qquad\{X\}\cap\mathrm{FV}(\varnothing)=\varnothing}{\vdash\mathsf{let}\ \mathit{id}=\lambda x.x\ \mathsf{in}\ \{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\}:\mathsf{Nat}\times\mathsf{Bool}}\;\textsf{T-LetGen}`
+Here $`C_s=\{X=\mathsf{Nat},\ X\to\mathsf{Nat}=\mathsf{Nat}\to Y\}`. The second equation records the comparison that $`\mathrm{check}` made at the application. The substitution $`[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]` unifies $`C_s`, and it maps the type $`Y` of $`s` to Nat, the type of the annotated term.
 
-Steps 3 and 4 choose their instances independently. T-Let would have fixed one type for $`\mathit{id}` in step 2, and the first paragraph of this section shows that no single type serves both steps. The two instances used are also types of $`\lambda x.x` itself in the empty context. §21.3 proves that this holds whenever the generalization condition is met.
+*Substitutions.* By C.5, $`(\sigma\circ\gamma)T=\sigma(\gamma T)`, so $`\gamma` acts first. Two substitutions are *equal* if they give identical results on every type. A substitution leaves Bool and Nat unchanged and acts on $`S\to T` by acting on $`S` and on $`T`. So, by structural induction on types, two substitutions that agree on every type variable are equal. For example, $`[Y\mapsto\mathsf{Nat}]\circ[X\mapsto\mathsf{Nat}]=[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`. Hence $`[X\mapsto\mathsf{Nat}]\sqsubseteq[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`.
 
-# The generalization condition
+*Running unify.* The function $`\mathrm{unify}` of C.5 selects an equation $`S=T` of $`C`, and $`C'` is the set of the other equations. Any equation may be selected. Fix one rule for this choice, so that $`\mathrm{unify}` is a function. Theorem 21.3 holds for every such rule. On $`C_s`:
+
+$$`\begin{aligned}
+\mathrm{unify}(C_s)&=\mathrm{unify}(\{\mathsf{Nat}\to\mathsf{Nat}=\mathsf{Nat}\to Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{second case, on }X=\mathsf{Nat}\\
+&=\mathrm{unify}(\{\mathsf{Nat}=\mathsf{Nat},\ \mathsf{Nat}=Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{arrow case}\\
+&=\mathrm{unify}(\{\mathsf{Nat}=Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{first case}\\
+&=[Y\mapsto\mathsf{Nat}]\circ[X\mapsto\mathsf{Nat}]&&\text{third case, and }\mathrm{unify}(\varnothing)=[\,]
+\end{aligned}`
+
+*The board term.* Let $`u=\lambda f.\lambda x.f\,(f\,x)`. Reading the derivation from the root, CT-AbsInf gives $`f` the fresh $`X` and $`x` the fresh $`Y`. Let $`\Gamma=f{:}X,x{:}Y`.
+
+1. CT-Var gives $`\Gamma\vdash f:X\mid_{\varnothing}\varnothing` and $`\Gamma\vdash x:Y\mid_{\varnothing}\varnothing`.
+2. CT-App with the fresh $`Z_1` gives $`\Gamma\vdash f\,x:Z_1\mid_{\{Z_1\}}\{X=Y\to Z_1\}`.
+3. CT-App with the fresh $`Z_2`, the operator $`f` of step 1 and the operand $`f\,x` of step 2 gives $`\Gamma\vdash f\,(f\,x):Z_2\mid_{\{Z_1,Z_2\}}C_u`, where $`C_u=\{X=Y\to Z_1,\ X=Z_1\to Z_2\}`. Both occurrences of $`f` receive the same $`X` from $`\Gamma`, so both equations constrain $`X`.
+4. CT-AbsInf twice gives $`\vdash u:X\to Y\to Z_2\mid_{\{X,Y,Z_1,Z_2\}}C_u`.
+5. Run $`\mathrm{unify}` on $`C_u`. Select $`X=Y\to Z_1`. The second case applies, since $`X\notin\mathrm{FV}(Y\to Z_1)=\{Y,Z_1\}`. It gives $`\mathrm{unify}(C_u)=\mathrm{unify}(\{Y\to Z_1=Z_1\to Z_2\})\circ[X\mapsto Y\to Z_1]`.
+6. The arrow case gives $`\mathrm{unify}(\{Y=Z_1,\ Z_1=Z_2\})`.
+7. Select $`Y=Z_1`. The second case gives $`\mathrm{unify}(\{Z_1=Z_2\})\circ[Y\mapsto Z_1]`, since $`[Y\mapsto Z_1]` leaves $`Z_1=Z_2` unchanged.
+8. Select $`Z_1=Z_2`. The second case gives $`\mathrm{unify}(\varnothing)\circ[Z_1\mapsto Z_2]=[Z_1\mapsto Z_2]`.
+
+Hence $`\mathrm{unify}(C_u)=[Z_1\mapsto Z_2]\circ[Y\mapsto Z_1]\circ[X\mapsto Y\to Z_1]`. To write it as one map, apply the factors to each variable, rightmost first. For instance, $`X` becomes $`Y\to Z_1`, then $`Z_1\to Z_1`, then $`Z_2\to Z_2`. So
+
+$$`\mathrm{unify}(C_u)=[X\mapsto Z_2\to Z_2,\ Y\mapsto Z_2,\ Z_1\mapsto Z_2],`
+
+and it maps the type $`X\to Y\to Z_2` of $`u` to $`(Z_2\to Z_2)\to Z_2\to Z_2`. The composition matters. The three bindings applied at once, $`[X\mapsto Y\to Z_1,Y\mapsto Z_1,Z_1\mapsto Z_2]`, map $`X` to $`Y\to Z_1` but $`Y\to Z_1` to $`Z_1\to Z_2`, so they do not unify $`C_u`.
+
+Another unifier of $`C_u` is $`\sigma'=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},\ Y\mapsto\mathsf{Nat},\ Z_1\mapsto\mathsf{Nat},\ Z_2\mapsto\mathsf{Nat}]`. It equals $`[Z_2\mapsto\mathsf{Nat}]\circ\mathrm{unify}(C_u)`, since both map $`X` to $`\mathsf{Nat}\to\mathsf{Nat}` and $`Y,Z_1,Z_2` to Nat. So $`\mathrm{unify}(C_u)\sqsubseteq\sigma'`. On the other hand, $`\mathrm{unify}` fails on $`\{X=X\to Y\}`, the constraint set of $`\lambda x.x\,x`: the unknown on the left already occurs inside the type on the right. No finite type can contain itself as a proper part. Testing for this occurrence is the *occurs check*, which rules out the second case; no other case applies. It also fails on $`\{\mathsf{Bool}=\mathsf{Nat}\}`, the constraint set of $`\mathsf{succ}\ \mathsf{true}`.
+
+# Correctness of unification
 %%%
 tag := "ch21-s3"
 %%%
 
-Compare two derivations. In the empty context, $`\vdash\lambda x.x:X\to X`. Replacing $`X` by Bool throughout its derivation gives $`x{:}\mathsf{Bool}\vdash x:\mathsf{Bool}` and $`\vdash\lambda x.x:\mathsf{Bool}\to\mathsf{Bool}`. In the context $`y{:}Y`, T-VarInst gives $`y{:}Y\vdash y:Y`. Replacing $`Y` by Bool in the type alone would give $`y{:}Y\vdash y:\mathsf{Bool}`, which is not derivable. T-VarInst is the only rule for a variable, and the only instance of the scheme $`Y` is $`Y`. Replacing $`Y` in the context as well gives $`y{:}\mathsf{Bool}\vdash y:\mathsf{Bool}`, a judgment under another context. A type variable that is free in the context stands for one type: the type of the value that $`y` will hold. Only type variables that are not free in the context may be replaced in the type alone.
+The *size* of a type counts its nodes: $`\mathrm{size}(X)=\mathrm{size}(\mathsf{Bool})=\mathrm{size}(\mathsf{Nat})=1` and $`\mathrm{size}(S\to T)=1+\mathrm{size}(S)+\mathrm{size}(T)`. Let $`\mathrm{size}(C)` be the sum of the sizes of both sides of all equations of $`C`. The *degree* of $`C` is the pair $`(|\mathrm{FV}(C)|,\mathrm{size}(C))`. Pairs are compared lexicographically: one pair is smaller than another if its first component is smaller, or if the first components are equal and its second component is smaller. In the run on $`C_u` the degrees are $`(4,8)`, $`(3,6)`, $`(3,4)`, $`(2,2)` and $`(0,0)`, each smaller than the one before.
 
-*Substitution on schemes.* Two schemes that differ only in the names of their quantified variables are identified, as alpha-equivalent terms are in [C.1](lambda-card/index.html#lambda-c1). For example, $`\forall X.X\to X` and $`\forall Z.Z\to Z` have the same instances. A type substitution $`\sigma` *avoids* a type variable $`Z` if $`Z\notin\mathrm{dom}(\sigma)` and $`Z` occurs in no type $`\sigma W` with $`W\in\mathrm{dom}(\sigma)`. To apply $`\sigma` to a scheme, first rename its quantified variables to variables that $`\sigma` avoids. Then $`\sigma(\forall X_1\ldots X_n.T)=\forall X_1\ldots X_n.\sigma T`. For example, $`[Y\mapsto X](\forall X.X\to Y)=\forall Z.Z\to X`. Renaming first prevents capture, as in [Session 14, §14.2](chapter-14/index.html#ch14-s2). $`\sigma\Gamma` applies $`\sigma` to each scheme of $`\Gamma`. If no variable of $`\mathrm{dom}(\sigma)` is free in $`\Gamma`, then $`\sigma\Gamma=\Gamma`. Indeed, after renaming, $`\sigma` acts on each scheme $`\forall Y_1\ldots Y_m.U` of $`\Gamma` as on $`U`. A variable of $`\mathrm{dom}(\sigma)` that occurred in $`U` would be one of the $`Y_j`, which $`\sigma` avoids, or free in $`\Gamma`. So $`\sigma U=U`.
+*Theorem 21.3 (Unification).* For every constraint set $`C`:
+(a) the computation of $`\mathrm{unify}(C)` terminates, by failing or by returning a substitution;
+(b) if $`\mathrm{unify}(C)` returns $`\sigma`, then $`\sigma` unifies $`C`;
+(c) if $`\sigma'` unifies $`C`, then $`\mathrm{unify}(C)` returns a substitution $`\sigma` with $`\sigma\sqsubseteq\sigma'`.
+Consequently $`\mathrm{unify}(C)` fails exactly when $`C` has no unifier. Otherwise it returns a principal unifier of $`C`.
 
-*Lemma 21.2 (Typing under a type substitution).* For every context $`\Gamma`, term $`t`, type $`T` and type substitution $`\sigma`: if $`\Gamma\vdash t:T`, then $`\sigma\Gamma\vdash t:\sigma T`.
+*Proof of (a).* Each case of $`\mathrm{unify}` stops or calls $`\mathrm{unify}` once on a set of smaller degree. The first case removes an equation $`S=S`: no type variable is added and the size drops. The second case removes $`X`: the set $`[X\mapsto T]C'` contains no $`X`, because $`X\notin\mathrm{FV}(T)`, and no type variable outside $`\mathrm{FV}(C)`, so the first component drops. The third case is the same with $`S` in place of $`T`. The arrow case adds no type variable and removes two arrow nodes. A sequence of degrees that decreases at every call is finite: the first component can drop at most $`|\mathrm{FV}(C)|` times, and between two drops the second component, a natural number, drops at every call. $`\square`
 
-*Proof.* By induction on the typing derivation $`D` of $`\Gamma\vdash t:T`, with
+Let $`k(C)` be the number of calls of $`\mathrm{unify}` in the computation of $`\mathrm{unify}(C)`, the first call included. By (a) it is a natural number. If the first call makes a recursive call on a set $`C''`, then $`k(C'')=k(C)-1`. Parts (b) and (c) are proved by induction on $`k(C)`.
 
-$$`P(D)\coloneqq\forall\sigma,\ \sigma\Gamma\vdash t:\sigma T.`
+*Proof of (b).* The induction property is $`B(C)\coloneqq\forall\sigma,\ (\mathrm{unify}(C)=\sigma)\Rightarrow\sigma\text{ unifies }C`. For $`C=\varnothing`, $`[\,]` unifies $`\varnothing`. In the first case $`\sigma=\mathrm{unify}(C')` unifies $`C'` by $`B(C')`, and $`\sigma S=\sigma T` because $`S` and $`T` are identical. In the second case $`\sigma=\sigma_1\circ[X\mapsto T]`, where $`\sigma_1=\mathrm{unify}([X\mapsto T]C')` unifies $`[X\mapsto T]C'` by the induction hypothesis. For each equation $`U_1=U_2` of $`C'`, $`\sigma U_1=\sigma_1([X\mapsto T]U_1)=\sigma_1([X\mapsto T]U_2)=\sigma U_2`. For the selected equation, $`\sigma X=\sigma_1T=\sigma_1([X\mapsto T]T)=\sigma T`, because $`X\notin\mathrm{FV}(T)`. The third case is symmetric. In the arrow case $`\sigma` unifies $`C'\cup\{S_1=T_1,S_2=T_2\}` by the induction hypothesis, so $`\sigma(S_1\to S_2)=\sigma S_1\to\sigma S_2=\sigma T_1\to\sigma T_2=\sigma(T_1\to T_2)`. $`\square`
 
-The substitution is quantified inside $`P(D)`, as the final state was in [Session 3, §3.4](chapter-03/index.html#ch03-s2). The case T-LetGen applies the induction hypothesis for its first premise at a substitution other than $`\sigma`.
+In the run on $`C_u`, the selected equation $`X=Y\to Z_1` holds under $`\sigma'`: both sides become $`\mathsf{Nat}\to\mathsf{Nat}`. So replacing $`X` by $`Y\to Z_1` before applying $`\sigma'` changes nothing. For example, $`\sigma'([X\mapsto Y\to Z_1](X\to Z_2))=\sigma'((Y\to Z_1)\to Z_2)=(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}=\sigma'(X\to Z_2)`.
 
-*T-VarInst.* Here $`t=x`, $`x{:}\forall X_1\ldots X_n.U\in\Gamma` and $`T=[X_1\mapsto S_1,\ldots,X_n\mapsto S_n]U`. Rename $`X_1,\ldots,X_n` to variables that $`\sigma` avoids. Then $`x{:}\forall X_1\ldots X_n.\sigma U\in\sigma\Gamma`, and T-VarInst with the types $`\sigma S_1,\ldots,\sigma S_n` gives $`\sigma\Gamma\vdash x:[X_1\mapsto\sigma S_1,\ldots,X_n\mapsto\sigma S_n](\sigma U)`. This type is $`\sigma T`. At an occurrence of $`X_i` in $`U`, both types have $`\sigma S_i`, since $`\sigma X_i=X_i`. At an occurrence of another variable $`W`, both have $`\sigma W`, since $`\sigma W` contains no $`X_i`.
+*Lemma 21.4 (Solved variable).* For every substitution $`\sigma'`, type variable $`X` and types $`T,U`: if $`\sigma'X=\sigma'T`, then $`\sigma'([X\mapsto T]U)=\sigma'U`.
 
-*T-Abs.* Here $`t=\lambda x.t_2`, $`T=T_1\to T_2`, and the premise is $`D_2:\Gamma,x{:}T_1\vdash t_2:T_2`. $`P(D_2)` at $`\sigma` gives $`\sigma\Gamma,x{:}\sigma T_1\vdash t_2:\sigma T_2`. T-Abs gives $`\sigma\Gamma\vdash\lambda x.t_2:\sigma T_1\to\sigma T_2`, which is $`\sigma T`.
+*Proof.* By structural induction on $`U`. If $`U=X`, then $`\sigma'([X\mapsto T]X)=\sigma'T=\sigma'X`. If $`U` is another type variable, Bool or Nat, then $`[X\mapsto T]U=U`. If $`U=U_1\to U_2`, the induction hypotheses for $`U_1` and $`U_2` give $`\sigma'([X\mapsto T]U)=\sigma'([X\mapsto T]U_1)\to\sigma'([X\mapsto T]U_2)=\sigma'U_1\to\sigma'U_2=\sigma'U`. $`\square`
 
-*T-LetGen.* Here $`t=\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2`. The premises are $`D_1:\Gamma\vdash t_1:T_1`, $`D_2:\Gamma,x{:}\forall X_1\ldots X_n.T_1\vdash t_2:T` and $`\{X_1,\ldots,X_n\}\cap\mathrm{FV}(\Gamma)=\varnothing`. Choose distinct variables $`Y_1,\ldots,Y_n` that $`\sigma` avoids and that occur neither in $`\Gamma` nor in $`T_1`. Let $`\rho=[X_1\mapsto Y_1,\ldots,X_n\mapsto Y_n]`.
+*Proof of (c).* The induction property is
 
-1. By the generalization condition, no $`X_i` is free in $`\Gamma`. So $`\rho\Gamma=\Gamma`, and $`P(D_1)` at $`\sigma\circ\rho` gives $`\sigma\Gamma\vdash t_1:\sigma(\rho T_1)`.
-2. Renaming gives $`\forall X_1\ldots X_n.T_1=\forall Y_1\ldots Y_n.\rho T_1`. Since $`\sigma` avoids each $`Y_i`, it maps this scheme to $`\forall Y_1\ldots Y_n.\sigma(\rho T_1)`. $`P(D_2)` at $`\sigma` gives $`\sigma\Gamma,x{:}\forall Y_1\ldots Y_n.\sigma(\rho T_1)\vdash t_2:\sigma T`.
-3. No $`Y_i` is free in $`\sigma\Gamma`, because $`Y_i` does not occur in $`\Gamma` and $`\sigma` introduces no $`Y_i`.
-4. T-LetGen, with steps 1, 2 and 3 as its premises, gives $`\sigma\Gamma\vdash\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2:\sigma T`.
+$$`Q(C)\coloneqq\forall\sigma',\ (\sigma'\text{ unifies }C)\Rightarrow\mathrm{unify}(C)\text{ returns some }\sigma\text{ with }\sigma\sqsubseteq\sigma'.`
 
-*Other rules.* $`\sigma` leaves Bool, Nat and Unit unchanged, $`\sigma(T\to S)=\sigma T\to\sigma S` and $`\sigma(T\times S)=\sigma T\times\sigma S`. So the same rule applies to the induction hypotheses at $`\sigma`. For example, for T-App, $`\sigma\Gamma\vdash t_1:\sigma T_{11}\to\sigma T_{12}` and $`\sigma\Gamma\vdash t_2:\sigma T_{11}` give $`\sigma\Gamma\vdash t_1\ t_2:\sigma T_{12}`. $`\square`
+The induction hypothesis is $`Q(C'')` for the set $`C''` of the recursive call. Fix $`\sigma'` that unifies $`C`. Before the general variable case, follow it on the first call of the run on $`C_u`, with the unifier $`\sigma'` of §21.2. There $`[X\mapsto Y\to Z_1]C'=\{Y\to Z_1=Z_1\to Z_2\}`, and $`\sigma'` maps both of its sides to $`\mathsf{Nat}\to\mathsf{Nat}`. The recursive call returns $`\sigma_1=[Z_1\mapsto Z_2]\circ[Y\mapsto Z_1]`, and $`\sigma'=\gamma\circ\sigma_1` with $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`. Here $`\gamma` must map $`X`, because $`\sigma_1` leaves $`X` unchanged. At $`X` the composite $`\gamma\circ\sigma_1\circ[X\mapsto Y\to Z_1]` gives $`\gamma(Z_2\to Z_2)=\mathsf{Nat}\to\mathsf{Nat}=\sigma'X`.
 
-*Theorem 21.3 (Generalization).* For every context $`\Gamma`, term $`t`, type $`T` and type variables $`X_1,\ldots,X_n`: if $`\Gamma\vdash t:T` and $`\{X_1,\ldots,X_n\}\cap\mathrm{FV}(\Gamma)=\varnothing`, then $`\Gamma\vdash t:[X_1\mapsto S_1,\ldots,X_n\mapsto S_n]T` for all types $`S_1,\ldots,S_n`.
+*Variable case.* Suppose $`\mathrm{unify}` selects $`X=T` with $`X\notin\mathrm{FV}(T)`, so the second case applies and $`C=\{X=T\}\cup C'`. We must show that $`\mathrm{unify}(C)` returns some $`\sigma` with $`\sigma\sqsubseteq\sigma'`.
 
-*Proof.* Let $`\sigma=[X_1\mapsto S_1,\ldots,X_n\mapsto S_n]`. No variable of $`\mathrm{dom}(\sigma)` is free in $`\Gamma`, so $`\sigma\Gamma=\Gamma`. Lemma 21.2 gives $`\sigma\Gamma\vdash t:\sigma T`, that is, $`\Gamma\vdash t:[X_1\mapsto S_1,\ldots,X_n\mapsto S_n]T`. $`\square`
+1. $`\sigma'` unifies the selected equation, so $`\sigma'X=\sigma'T`.
+2. Let $`U_1=U_2` be an equation of $`C'`. By Lemma 21.4 with step 1, and since $`\sigma'` unifies $`C'`, $`\sigma'([X\mapsto T]U_1)=\sigma'U_1=\sigma'U_2=\sigma'([X\mapsto T]U_2)`. So $`\sigma'` unifies $`[X\mapsto T]C'`.
+3. The computation of $`\mathrm{unify}(C)` calls $`\mathrm{unify}([X\mapsto T]C')`. Apply the induction hypothesis $`Q([X\mapsto T]C')` to $`\sigma'` and step 2. It gives that $`\mathrm{unify}([X\mapsto T]C')` returns some $`\sigma_1`, and that $`\sigma'=\gamma\circ\sigma_1` for some substitution $`\gamma`.
+4. By the second case of $`\mathrm{unify}`, $`\mathrm{unify}(C)` returns $`\sigma=\sigma_1\circ[X\mapsto T]`. It remains to show $`\sigma'=\gamma\circ\sigma`. We compare both sides on each type variable.
+5. For a type variable $`Z\neq X`: $`(\gamma\circ\sigma)Z=\gamma(\sigma_1([X\mapsto T]Z))=\gamma(\sigma_1Z)=\sigma'Z`, by step 3.
+6. For $`X`: $`(\gamma\circ\sigma)X=\gamma(\sigma_1([X\mapsto T]X))=\gamma(\sigma_1T)=\sigma'T=\sigma'X`, by step 3 applied to the type $`T` and then step 1.
+7. By steps 5 and 6 the two substitutions agree on every type variable, so $`\sigma'=\gamma\circ\sigma`. That is, $`\sigma\sqsubseteq\sigma'`.
 
-So every instance of a scheme formed by T-LetGen is a type of $`t_1` in the same context. This is what evaluation needs. E-LetV replaces each occurrence of $`x` in $`t_2` by the value $`v_1`. In a derivation by T-LetGen, T-VarInst typed each occurrence at an instance $`S` of $`\forall X_1\ldots X_n.T_1`. Theorem 21.3, applied to the first premise and the generalization condition, gives $`\Gamma\vdash v_1:S`. So each occurrence of $`x` can be replaced by a derivation for $`v_1`. Further Reading states the resulting substitution lemma.
+*Other cases.* If $`C=\varnothing`, then $`\mathrm{unify}(C)=[\,]` and $`\sigma'=\sigma'\circ[\,]`. In the first case $`\sigma'` unifies $`C'`, and $`Q(C')` gives the result, since $`\mathrm{unify}(C)=\mathrm{unify}(C')`. The third case is the variable case with the two sides exchanged. In the arrow case $`\sigma'S_1\to\sigma'S_2=\sigma'T_1\to\sigma'T_2`. Two arrow types are identical only if their domains are identical and their codomains are identical. So $`\sigma'` unifies $`C'\cup\{S_1=T_1,S_2=T_2\}`, and the induction hypothesis for that set gives the result.
 
-*Proposition 21.4 (The condition is needed).* Let $`\textsf{T-LetGen}^{-}` be T-LetGen without its last premise, and let
+*Failure cannot occur.* Suppose $`\mathrm{unify}` reaches fail at the selected equation $`S=T`. Since no earlier case applies, one of the following holds. (i) $`S` is a type variable $`X`, $`X\in\mathrm{FV}(T)`, and $`T` is not $`X`. Then $`T` is an arrow containing $`X`, and structural induction on $`T` gives $`\mathrm{size}(\sigma'T)>\mathrm{size}(\sigma'X)`, contradicting $`\sigma'X=\sigma'T`. (ii) $`T` is a type variable that occurs in $`S`, and $`S` is not that variable. This is (i) with the sides exchanged. (iii) Neither side is a type variable, and their outermost constructors, among Bool, Nat and $`\to`, differ. A substitution keeps the outermost constructor of a type that is not a variable, so $`\sigma'S` and $`\sigma'T` differ, a contradiction. This completes the proof of (c). $`\square`
 
-$$`u=\mathsf{let}\ f=\lambda y.(\mathsf{let}\ k=y\ \mathsf{in}\ k)\ \mathsf{in}\ \mathsf{if}\ f\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}.`
+*The consequence.* If $`C` has no unifier, then by (b) $`\mathrm{unify}(C)` cannot return a substitution, so by (a) it fails. If $`C` has a unifier, then by (c) $`\mathrm{unify}(C)` returns some $`\sigma`, which unifies $`C` by (b). Since $`\mathrm{unify}(C)` has only one result, (c) gives $`\sigma\sqsubseteq\sigma''` for every unifier $`\sigma''` of $`C`. So $`\sigma` is a principal unifier. $`\square`
 
-With $`\textsf{T-LetGen}^{-}` in place of T-LetGen, $`\vdash u:\mathsf{Bool}`. Moreover $`u\to^*\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`, which is stuck.
-
-The function $`\lambda y.(\mathsf{let}\ k=y\ \mathsf{in}\ k)` returns its argument, as $`\lambda x.x` does. The proof gives it the scheme $`\forall Y\,Z.Y\to Z`, which turns a number into a Boolean.
-
-*Typing without the generalization condition.* We must show $`\vdash u:\mathsf{Bool}` with $`\textsf{T-LetGen}^{-}`, and that $`u` reaches a stuck term. Write $`\Gamma_2=y{:}Y`, $`\Gamma_3=y{:}Y,k{:}\forall Y.Y` and $`\Gamma_4=f{:}\forall Y\,Z.Y\to Z`. In $`\Gamma_3` the quantifier binds the same $`Y` that is free in the type of $`y`.
-
-1. T-VarInst with $`n=0` gives $`\Gamma_2\vdash y:Y`.
-2. Quantify $`Y` at the inner let, so that $`k` receives $`\forall Y.Y`. T-LetGen would require $`\{Y\}\cap\mathrm{FV}(\Gamma_2)=\varnothing`, but $`\mathrm{FV}(\Gamma_2)=\{Y\}`. This premise fails, and $`\textsf{T-LetGen}^{-}` does not check it.
-3. T-VarInst with $`Y\mapsto Z` gives $`\Gamma_3\vdash k:Z`.
-4. $`\textsf{T-LetGen}^{-}`, with steps 1 and 3 as premises, gives $`\Gamma_2\vdash\mathsf{let}\ k=y\ \mathsf{in}\ k:Z`. T-Abs gives $`\vdash\lambda y.(\mathsf{let}\ k=y\ \mathsf{in}\ k):Y\to Z`.
-5. The outer let has the empty context, so quantifying $`Y` and $`Z` meets the condition, and $`f` receives $`\forall Y\,Z.Y\to Z`. T-VarInst with $`Y\mapsto\mathsf{Nat}` and $`Z\mapsto\mathsf{Bool}` gives $`\Gamma_4\vdash f:\mathsf{Nat}\to\mathsf{Bool}`. T-Zero and T-App give $`\Gamma_4\vdash f\ 0:\mathsf{Bool}`. T-True, T-False and T-If give $`\Gamma_4\vdash\mathsf{if}\ f\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}:\mathsf{Bool}`. T-LetGen gives $`\vdash u:\mathsf{Bool}`.
-6. Evaluate. E-LetV substitutes the abstraction for $`f` and gives $`\mathsf{if}\ (\lambda y.(\mathsf{let}\ k=y\ \mathsf{in}\ k))\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`. E-If with E-AppAbs as its premise gives $`\mathsf{if}\ (\mathsf{let}\ k=0\ \mathsf{in}\ k)\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`. E-If with E-LetV as its premise gives $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`.
-7. This term is stuck (C.2). It is not a value. Its guard $`0` is a value, so E-If does not apply, and $`0` is neither true nor false, so E-IfTrue and E-IfFalse do not apply. $`\square`
-
-Only step 2 breaks a rule. Step 5 is a correct use of T-LetGen, but it generalizes a wrong type: $`\lambda y.(\mathsf{let}\ k=y\ \mathsf{in}\ k)` has no type $`\mathsf{Nat}\to\mathsf{Bool}` (Exercise 21.4). Once step 2 is allowed, Theorem 21.3 fails. With the condition, step 2 may quantify only variables that do not occur in the type $`S` of $`y`. Every instance of the scheme of $`k` is then $`S`, so every type of $`\lambda y.(\mathsf{let}\ k=y\ \mathsf{in}\ k)` has the form $`S\to S`. The instance of $`f` in step 5 is then $`\mathsf{Nat}\to\mathsf{Nat}`, the guard $`f\ 0` has type Nat, and T-If fails. So $`u` has no type.
-
-# Generalization in inference
+# Principal types
 %%%
 tag := "ch21-s4"
 %%%
 
-Session 20 computes types by constraint typing. Two rules of C.5 handle schemes. CT-VarInst gives each occurrence of a let-bound variable fresh type variables in place of the quantified ones. CT-LetGen types $`\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2` under $`\Gamma` in four steps.
+The type $`(Z_2\to Z_2)\to Z_2\to Z_2` computed for $`u` in §21.2 is a type of $`u`: under $`f{:}Z_2\to Z_2,x{:}Z_2`, T-App twice types $`f\,(f\,x)` at $`Z_2`, and T-Abs twice gives the rest. So is its image $`(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}` under $`[Z_2\mapsto\mathsf{Nat}]`. Every image has the form $`(U\to U)\to U\to U`, so $`(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Bool}\to\mathsf{Nat}` is not one. The following results say that the types of $`u` are exactly these images.
 
-1. Compute $`\Gamma\vdash t_1:S_1\mid_{\mathcal X_1}C_1`.
-2. Compute $`\sigma=\mathrm{unify}(C_1)`. If unification fails, the let has no constraint typing. By [Session 20, Theorem 20.3](chapter-20/index.html#ch20-s3), unification fails exactly when $`C_1` has no unifier, and otherwise $`\sigma` is a principal unifier of $`C_1`.
-3. Quantify $`\{Y_1,\ldots,Y_n\}=\mathrm{FV}(\sigma S_1)\setminus\mathrm{FV}(\sigma\Gamma)`.
-4. Type $`t_2` under $`\sigma\Gamma,x{:}\forall Y_1\ldots Y_n.\sigma S_1`, and keep $`C_1\cup C_2` in the conclusion.
+*Proposition 21.5 (Constraint typing).* Let $`\vdash t:S\mid_{\mathcal X}C`.
+(a) If $`\sigma` unifies $`C`, then $`\vdash t:\sigma S`.
+(b) If $`\vdash t:T`, then some unifier $`\sigma'` of $`C` satisfies $`\sigma'S=T`.
 
-Step 3 is the generalization condition, checked against the solved context $`\sigma\Gamma`. In the identity example, step 1 gives $`\vdash\lambda x.x:X\to X\mid_{\{X\}}\varnothing`. Then $`\sigma=[\,]`, and step 3 quantifies $`\mathrm{FV}(X\to X)\setminus\varnothing=\{X\}`. CT-VarInst gives the two occurrences of $`\mathit{id}` the types $`Y_1\to Y_1` and $`Y_2\to Y_2`. CT-App adds $`Y_1\to Y_1=\mathsf{Nat}\to Z_1` and $`Y_2\to Y_2=\mathsf{Bool}\to Z_2`, and CT-Pair gives the pair the type $`Z_1\times Z_2`. Unification sets $`Y_1=Z_1=\mathsf{Nat}` and $`Y_2=Z_2=\mathsf{Bool}`, so the principal type is $`\mathsf{Nat}\times\mathsf{Bool}`.
+*Proof of (a).* We prove that if $`\Gamma\vdash t:S\mid_{\mathcal X}C` and $`\sigma` unifies $`C`, then $`\sigma\Gamma\vdash t:\sigma S`, by induction on the constraint typing derivation. CT-AbsInf: the induction hypothesis gives $`\sigma\Gamma,x{:}\sigma X\vdash t_2:\sigma T_2`, and the unannotated T-Abs with parameter type $`\sigma X` gives $`\sigma\Gamma\vdash\lambda x.t_2:\sigma(X\to T_2)`. CT-App: $`\sigma` unifies $`C_1`, $`C_2` and $`T_1=T_2\to X`, so the induction hypotheses give $`\sigma\Gamma\vdash t_1:\sigma T_2\to\sigma X` and $`\sigma\Gamma\vdash t_2:\sigma T_2`, and T-App gives $`\sigma\Gamma\vdash t_1\,t_2:\sigma X`. The other rules are similar, using $`\sigma\mathsf{Bool}=\mathsf{Bool}` and $`\sigma\mathsf{Nat}=\mathsf{Nat}`. $`\square`
 
-The solved context matters when unification learns something about a variable of $`\Gamma`. Consider $`\lambda f.\mathsf{let}\ h=\lambda x.f\ x\ \mathsf{in}\ \{h\ 0,h\ \mathsf{true}\}`. CT-AbsInf gives $`f` a fresh variable $`F`. Under $`f{:}F`, step 1 gives $`\lambda x.f\ x:X\to Z\mid_{\{X,Z\}}\{F=X\to Z\}`, where $`X` is the type of $`x` and $`Z` the type of $`f\ x`. Step 2 gives $`\sigma=[F\mapsto X\to Z]`, so $`\sigma S_1=X\to Z` and $`\sigma\Gamma=f{:}X\to Z`. Step 3 quantifies $`\{X,Z\}\setminus\{X,Z\}=\varnothing`, and $`h` receives the type $`X\to Z`. The body then requires $`X=\mathsf{Nat}` and $`X=\mathsf{Bool}`, so the constraint set of the whole term has no unifier. This is correct: $`h` passes both arguments to the one function $`f`.
+Part (b) is stated without proof. Its proof gives each fresh type variable the type found at its place in the given derivation of $`\vdash t:T` (Further Reading).
 
-If step 3 used $`\Gamma` in place of $`\sigma\Gamma`, it would quantify $`\{X,Z\}\setminus\{F\}=\{X,Z\}`, and $`h` would receive $`\forall X\,Z.X\to Z`. The term would then be typed, and so would its application to $`\lambda n.\mathsf{iszero}\ n`. That application reaches $`\{\mathsf{true},\mathsf{iszero}\ \mathsf{true}\}` in seven steps, and this pair is stuck. The equation $`F=X\to Z` concerns the type of $`f`, which is bound outside the let. For the same reason step 4 keeps $`C_1` in the conclusion.
+*Corollary 21.6 (Principal types).* Let $`\vdash t:S\mid_{\mathcal X}C`. If $`\mathrm{unify}(C)` fails, then $`t` has no type. If $`\mathrm{unify}(C)` returns $`\sigma`, then $`\vdash t:\sigma S`, and for every type $`T` with $`\vdash t:T` there is a substitution $`\gamma` with $`T=\gamma(\sigma S)`. Moreover $`\sigma S` is a principal type of $`t` (C.5).
+
+*Proof.* If $`\vdash t:T`, Proposition 21.5(b) gives a unifier $`\sigma'` of $`C` with $`\sigma'S=T`, so $`\mathrm{unify}(C)` does not fail by Theorem 21.3. If $`\mathrm{unify}(C)` returns $`\sigma`, then $`\sigma` unifies $`C` by Theorem 21.3(b), and $`\vdash t:\sigma S` by Proposition 21.5(a). Given $`\vdash t:T`, take $`\sigma'` as before. Theorem 21.3(c) gives $`\sigma'=\gamma\circ\sigma` for some $`\gamma`, so $`T=\sigma'S=\gamma(\sigma S)`. Finally, every solution $`(\sigma'',T'')` for $`(\varnothing,t,S,C)` has $`\sigma''` unifying $`C`, so $`\sigma\sqsubseteq\sigma''` by Theorem 21.3(c), and $`(\sigma,\sigma S)` is a principal solution. $`\square`
+
+*What is proved and what is stated.* Theorem 21.3 is proved completely in §21.3, and Proposition 21.5(a) above. Proposition 21.5(b) is only stated. The corollary uses it for two claims: that $`t` has no type when $`\mathrm{unify}(C)` fails, and that every type of $`t` is some $`\gamma(\sigma S)`. Its other claims rest on proved results only.
+
+For annotated terms Proposition 21.2 gives at most one type. An unannotated term can have many: $`\lambda x.x` has types $`\mathsf{Nat}\to\mathsf{Nat}` and $`\mathsf{Bool}\to\mathsf{Bool}`. The principal type takes the place of the unique type, since every type of the term is obtained from it by a substitution.
 
 # Exercises
 %%%
@@ -151,23 +174,23 @@ tag := "ch21-s5"
 number := false
 %%%
 
-*21.1.* In CT-VarInst, give both occurrences of $`\mathit{id}` in $`\mathsf{let}\ \mathit{id}=\lambda x.x\ \mathsf{in}\ \{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\}` the same variable $`Y`. Write the constraint set of the body and run $`\mathrm{unify}` on it. Which equations conflict?
+*21.1.* A faulty checker returns $`T_{11}` instead of $`T_{12}` in the application clause of Definition 21.1. Find a closed annotated term on which it returns a type that the term does not have. Would tests that only apply identity functions find the error?
 
-*21.2.* Let $`\Gamma=y{:}Y`. (a) Which type variables may T-LetGen quantify in $`\mathsf{let}\ k=\lambda x.y\ \mathsf{in}\ \{k\ 0,k\ \mathsf{true}\}`? Derive the type of this term under $`\Gamma`. (b) Answer the same questions for $`\mathsf{let}\ k=\lambda x.\{x,y\}\ \mathsf{in}\ \{k\ 0,k\ \mathsf{true}\}`. Which components of the result can differ?
+*21.2.* Generate the constraints of $`\lambda f.\lambda x.f\,x`, run $`\mathrm{unify}`, and give the principal type. Which equation fixes the type of $`f`?
 
-*21.3.* Derive $`\vdash\mathsf{let}\ \mathit{id}=\lambda x.x\ \mathsf{in}\ (\mathsf{let}\ h=\mathit{id}\ \mathit{id}\ \mathsf{in}\ \{h\ 0,h\ \mathsf{true}\}):\mathsf{Nat}\times\mathsf{Bool}`. Name the instance at each occurrence of $`\mathit{id}`. Then show that $`\lambda x.x\ x` has no type.
+*21.3.* Generate the constraints of $`0\ \mathsf{true}` and of $`\lambda x.x\,x`. For each, explain why $`\mathrm{unify}` reaches fail, and name the subcase of “Failure cannot occur” in §21.3 that excludes a unifier.
 
-*21.4.* With $`\textsf{T-LetGen}^{-}`, steps 1–4 of the counterexample give $`y{:}Y\vdash\mathsf{let}\ k=y\ \mathsf{in}\ k:Z`. Show that $`y{:}\mathsf{Nat}\vdash\mathsf{let}\ k=y\ \mathsf{in}\ k:\mathsf{Bool}` is not derivable, even with $`\textsf{T-LetGen}^{-}`. Which result of §21.3 fails for $`\textsf{T-LetGen}^{-}`, and at which step of which case does its proof break?
+*21.4.* Add the types $`S\times T` and the product case of C.5 to $`\mathrm{unify}`. Extend the proofs of Lemma 21.4 and of parts (a), (b) and (c) of Theorem 21.3.
 
-*Further problem.* Give a scheme for $`\mathit{dup}` in $`\mathsf{let}\ \mathit{dup}=\lambda x.\{x,x\}\ \mathsf{in}\ \{\mathit{dup}\ 0,\mathit{dup}\ \mathsf{true}\}`, and the type of this term. Can T-LetGen give $`\mathit{dup}` the scheme $`\forall X\,Y.X\to X\times Y`?
+*Further problem.* Find the principal type of $`\lambda x.\lambda f.f\,(f\,x)`. Can the term have type $`\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}`? Locate the equation at which $`\mathrm{unify}` fails, and explain why typing the inner application $`f\,x` alone does not reveal the problem.
 
 ::::proofExercise
-Two derivations in the inference form. (a) Derive $`\vdash\mathsf{let}\ \mathit{id}=\lambda x.x\ \mathsf{in}\ \{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\}:\mathsf{Nat}\times\mathsf{Bool}`, giving each occurrence of $`\mathit{id}` its own instance of $`\forall X.X\to X`. (b) Derive $`\vdash u:\mathsf{Bool}` with the last premise of T-LetGen dropped, mark the generalization that violates it, and evaluate $`u` to the stuck term.
+Two parts. First, generate the constraints of $`u=\lambda f.\lambda x.f\,(f\,x)` and run $`\mathrm{unify}` on them (§21.2, steps 1–8). Second, the variable case of Theorem 21.3(c) (§21.3, steps 1–7): from $`\sigma'X=\sigma'T`, show that $`\sigma'` unifies $`[X\mapsto T]C'`, apply the induction hypothesis, and compare $`\gamma\circ\sigma_1\circ[X\mapsto T]` with $`\sigma'` on each type variable.
 
 :::disclosure
 Proof outline
 
-Lemma 21.2 by induction on the typing derivation $`D` of $`\Gamma\vdash t:T`, with $`P(D)\coloneqq\forall\sigma,\ \sigma\Gamma\vdash t:\sigma T`. Its case T-LetGen renames the quantified variables, and the renaming leaves $`\Gamma` unchanged because of the generalization condition. Theorem 21.3: apply Lemma 21.2 to $`\sigma=[X_1\mapsto S_1,\ldots,X_n\mapsto S_n]`; the condition gives $`\sigma\Gamma=\Gamma`. Proposition 21.4: build the derivation of the counterexample, then apply E-LetV, E-AppAbs and E-LetV.
+(a) Each recursive call lowers the number of type variables, or keeps it and lowers the total size of the types. (b) and (c) by induction on the number of calls $`k(C)`. For (c) the induction property is $`Q(C)\coloneqq\forall\sigma',\ (\sigma'\text{ unifies }C)\Rightarrow\mathrm{unify}(C)\text{ returns some }\sigma\text{ with }\sigma\sqsubseteq\sigma'`. The variable case uses Lemma 21.4. Failure cannot occur, because a substitution keeps outermost constructors and cannot make a type identical to a larger type containing it.
 :::
 ::::
 
@@ -177,13 +200,13 @@ tag := "ch21-s6"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Write $`\forall X.X\to X\times Y` and two of its instances. Circle the variable that never changes. Compute $`\mathrm{FV}` of the context $`y{:}Y,k{:}\forall X.X\to X\times Y`.
+*Definitions · 10 minutes.* Run $`\mathrm{check}` on $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0`. Erase the annotation, generate $`C_s` and run $`\mathrm{unify}` on it. Point to the equation of $`C_s` that records the comparison $`\mathrm{check}` made at the application.
 
-*Joint proof · 30 minutes.* Present the identity example, with each instance of $`\mathit{id}` in its own colour. Then present the counterexample. Stop at step 2 and compute $`\mathrm{FV}(\Gamma_2)` before quantifying. Finish with the three evaluation steps.
+*Joint proof · 30 minutes.* One person generates $`C_u` for $`u=\lambda f.\lambda x.f\,(f\,x)` and runs $`\mathrm{unify}` (steps 1–8 of §21.2), writing the result as one map. A second writes $`Q(C)` and steps 1–3 of the variable case. A third does steps 4–7, first on the first call of the run on $`C_u` with $`\sigma'` and $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`, then in general.
 
-*Proof review · 20 minutes.* Read the T-LetGen case of Lemma 21.2 and locate its one use of the generalization condition. Do Exercise 21.4. Compare the two free-variable computations for $`\lambda f.\mathsf{let}\ h=\lambda x.f\ x\ \mathsf{in}\ \{h\ 0,h\ \mathsf{true}\}` in §21.4.
+*Proof review · 20 minutes.* Say which claims of Theorem 21.3, Proposition 21.5 and Corollary 21.6 are proved and which are only stated. Do Exercise 21.3 and match each failure with a subcase of the failure argument. Explain what goes wrong if the occurs check is dropped.
 
-*Facilitator’s hint.* Before quantifying, list the free variables of every scheme in the context, skipping the quantified variables of each scheme. A variable on that list stands for one type shared with an enclosing binder.
+*Facilitator’s hint.* In step 6 the substitution $`[X\mapsto T]` acts first and replaces $`X` by $`T`. Step 1 then turns $`\sigma'T` back into $`\sigma'X`.
 
 # Solutions and Further Reading
 %%%
@@ -191,25 +214,25 @@ tag := "ch21-s7"
 number := false
 %%%
 
-*21.1.* Both occurrences receive $`Y\to Y`. The body has the constraint set $`\{Y\to Y=\mathsf{Nat}\to Z_1,\ Y\to Y=\mathsf{Bool}\to Z_2\}`. The arrow case of $`\mathrm{unify}` turns it into $`Y=\mathsf{Nat}`, $`Y=Z_1`, $`Y=\mathsf{Bool}` and $`Y=Z_2`. The equations $`Y=\mathsf{Nat}` and $`Y=\mathsf{Bool}` conflict: after one of them is solved, the other becomes an equation between Nat and Bool, and $`\mathrm{unify}` fails. Fresh variables keep the two instances apart, as steps 3 and 4 of the identity example do.
+*21.1.* Take $`(\lambda x{:}\mathsf{Nat}.\mathsf{true})\,0`. The operator has type $`\mathsf{Nat}\to\mathsf{Bool}` and the operand Nat, so the comparison succeeds. The correct checker returns Bool and the faulty one returns Nat. By Proposition 21.2 the term has type Bool, and a term has at most one type, so Nat is wrong. An identity function has a type $`T\to T` whose domain and codomain coincide, so on its applications both checkers return $`T`. A test needs a function whose domain and codomain differ.
 
-*21.2.* (a) Under $`\Gamma`, $`\lambda x.y` has type $`X\to Y`. Since $`\mathrm{FV}(\Gamma)=\{Y\}`, only $`X` may be quantified, and $`k{:}\forall X.X\to Y`. The instances $`\mathsf{Nat}\to Y` and $`\mathsf{Bool}\to Y` give the pair the type $`Y\times Y`, and the let has this type. (b) Now $`\lambda x.\{x,y\}:X\to X\times Y` and $`k{:}\forall X.X\to X\times Y`. The let has type $`(\mathsf{Nat}\times Y)\times(\mathsf{Bool}\times Y)`. The first components follow the argument. The second components are both $`Y`, the one type of $`y`.
+*21.2.* Give $`f` the type $`X`, $`x` the type $`Y`, and the application the fresh $`Z`. CT-App gives $`C=\{X=Y\to Z\}`, and the term has type $`X\to Y\to Z`. The second case of $`\mathrm{unify}` gives $`[X\mapsto Y\to Z]`, so the principal type is $`(Y\to Z)\to Y\to Z`. The equation $`X=Y\to Z` fixes the type of $`f`.
 
-*21.3.* Write $`\Gamma_1=\mathit{id}{:}\forall X.X\to X`. In $`\mathit{id}\ \mathit{id}`, the first occurrence takes the instance $`(Y\to Y)\to(Y\to Y)` and the second takes $`Y\to Y`. T-App gives $`\Gamma_1\vdash\mathit{id}\ \mathit{id}:Y\to Y`. Since $`\mathrm{FV}(\Gamma_1)=\varnothing`, T-LetGen may quantify $`Y`, and $`h{:}\forall Y.Y\to Y`. The body is typed as in steps 3–5 of the identity example, and two uses of T-LetGen give $`\mathsf{Nat}\times\mathsf{Bool}`. For $`\lambda x.x\ x`, T-Abs gives $`x` one type $`T_1`, and T-VarInst gives both occurrences the type $`T_1`. T-App then requires $`T_1=T_1\to S` for some $`S`. A type is never a proper part of itself, so no $`T_1` exists. In $`\mathit{id}\ \mathit{id}` the two instances are different types, and this equation does not arise.
+*21.3.* For $`0\ \mathsf{true}`, CT-App with a fresh $`Y` gives $`\{\mathsf{Nat}=\mathsf{Bool}\to Y\}`. Neither side is a type variable and the outermost constructors are Nat and $`\to`, so no case applies. This is subcase (iii). For $`\lambda x.x\,x`, $`x` receives $`X`, and CT-App with a fresh $`Y` gives $`\{X=X\to Y\}`. The occurs check blocks the second case, the third case needs a variable on the right, and the arrow case needs an arrow on the left. This is subcase (i): a unifier $`\sigma'` would need $`\sigma'X=\sigma'(X\to Y)`, whose size is at least $`\mathrm{size}(\sigma'X)+2`.
 
-*21.4.* Under $`y{:}\mathsf{Nat}`, T-VarInst gives $`y` only the type Nat. Any scheme for $`k` is then $`\forall Z_1\ldots Z_m.\mathsf{Nat}`, whose only instance is Nat, so the let has only the type Nat. Lemma 21.2 with $`\sigma=[Y\mapsto\mathsf{Nat},Z\mapsto\mathsf{Bool}]` would turn the first judgment into the second. So Lemma 21.2 fails for $`\textsf{T-LetGen}^{-}`. Its proof breaks in the case T-LetGen, at step 1: $`\rho\Gamma=\Gamma` needs the quantified variable $`Y` not to be free in $`\Gamma=y{:}Y`. Theorem 21.3 fails with it. By inversion of T-Abs, $`\lambda y.(\mathsf{let}\ k=y\ \mathsf{in}\ k)` has no type $`\mathsf{Nat}\to\mathsf{Bool}`, although step 5 of the counterexample gives $`f` a scheme with this instance.
+*21.4.* Let $`\mathrm{size}(S\times T)=1+\mathrm{size}(S)+\mathrm{size}(T)`. Lemma 21.4 and part (b) gain a case written like the arrow case, with $`\times` for $`\to`. (a) The product case adds no type variable and removes two $`\times` nodes. (c) Two product types are identical only if their components are, so $`\sigma'` unifies the new set and the induction hypothesis applies. In the failure argument, $`\times` is one more outermost constructor that substitutions keep, and the size argument of (i) also covers a variable inside a product.
 
-*Further problem.* $`\vdash\lambda x.\{x,x\}:X\to X\times X`, so $`\mathit{dup}{:}\forall X.X\to X\times X`, and the term has type $`(\mathsf{Nat}\times\mathsf{Nat})\times(\mathsf{Bool}\times\mathsf{Bool})`. The scheme $`\forall X\,Y.X\to X\times Y` would need $`\vdash\lambda x.\{x,x\}:X\to X\times Y`. Inverting T-Abs and T-Pair gives $`x{:}X\vdash x:Y`, but T-VarInst gives $`x` only the type $`X`, and $`X\neq Y`. A quantified variable may change between uses of $`\mathit{dup}`. Within one instance, all its occurrences are replaced by the same type.
+*Further problem.* Give $`x` the type $`X`, $`f` the type $`Y`, and the two applications the fresh $`Z_1` and $`Z_2`. Then $`C=\{Y=X\to Z_1,\ Y=Z_1\to Z_2\}` and the term has type $`X\to Y\to Z_2`. Selecting from left to right, $`\mathrm{unify}` returns $`[Z_1\mapsto Z_2]\circ[X\mapsto Z_1]\circ[Y\mapsto X\to Z_1]`, and the principal type is $`Z_2\to(Z_2\to Z_2)\to Z_2`. By Corollary 21.6 every type of the term has the form $`U\to(U\to U)\to U`, and the demanded type would need $`U=\mathsf{Bool}` and $`U=\mathsf{Nat}`. To locate the failure, add $`X\to Y\to Z_2=\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}` to $`C`. The arrow case gives $`X=\mathsf{Bool}`, $`Y=\mathsf{Bool}\to\mathsf{Nat}` and $`Z_2=\mathsf{Nat}`, which turn the two equations for $`f` into $`\mathsf{Bool}\to\mathsf{Nat}=\mathsf{Bool}\to Z_1` and $`\mathsf{Bool}\to\mathsf{Nat}=Z_1\to\mathsf{Nat}`. The first gives $`Z_1=\mathsf{Nat}`, and the second then gives $`\mathsf{Bool}=\mathsf{Nat}`, where $`\mathrm{unify}` fails. The inner application $`f\,x` is well typed with $`x{:}\mathsf{Bool}` and $`f{:}\mathsf{Bool}\to\mathsf{Nat}`. The outer one passes a number to $`f`, whose domain is Bool.
 
-*Further reading · Typing let by substitution.* TAPL §22.7 first obtains let-polymorphism with a rule that types the body after substitution:
+*Further reading · Comparing types in a checker.* The application clause of Definition 21.1 compares two types node by node. A comparison of outermost constructors alone would accept an operand of type $`(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}` where $`(\mathsf{Nat}\to\mathsf{Bool})\to\mathsf{Nat}` is required. With subtyping the rule T-App itself changes (TAPL, chapter 15). TAPL §10.3 implements the checker, and TAPL §9.3 proves that a term has at most one type.
 
-$$`\frac{\Gamma\vdash[x\mapsto t_1]t_2:T_2\quad\Gamma\vdash t_1:T_1}{\Gamma\vdash\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2:T_2}\;\textsf{T-LetPoly}`
+*Further reading · Completeness of constraint typing.* Proposition 21.5(b) is proved by induction on the derivation of $`\vdash t:T`, building the unifier as it goes. The parameter variable of each abstraction receives the parameter type that T-Abs chose there, and the result variable of each application receives the type of that application. The type variables of different subderivations are distinct, so the substitutions built for them can be joined into one. TAPL §22.3 proves this for annotated abstractions, and TAPL §22.6 explains why CT-AbsInf behaves the same way.
 
-It needs no schemes, but it types $`t_1` once for every occurrence of $`x`. Its second premise types $`t_1` even when $`x` does not occur. The scheme rules type $`t_1` once. Pierce then describes the scheme-based algorithm and discusses its cost.
+*Further reading · Choice and renaming.* The rule for choosing an equation can change the result of $`\mathrm{unify}`. For example, $`\mathrm{unify}(\{X=Y\})=[X\mapsto Y]` and $`\mathrm{unify}(\{Y=X\})=[Y\mapsto X]`, although both sets have the same unifiers. Each result is more general than the other: $`[Y\mapsto X]=[Y\mapsto X]\circ[X\mapsto Y]` and $`[X\mapsto Y]=[X\mapsto Y]\circ[Y\mapsto X]`. So principal unifiers are not unique, and neither are principal types: $`(Y\to Y)\to Y\to Y` is as good a principal type of $`u` as $`(Z_2\to Z_2)\to Z_2\to Z_2`.
 
-*Further reading · Safety for the inference form.* The preservation case E-LetV for T-LetGen needs a substitution lemma for schemes: if $`\Gamma,x{:}\forall X_1\ldots X_n.T_1\vdash t_2:T_2`, $`\Gamma\vdash v_1:T_1` and $`\{X_1,\ldots,X_n\}\cap\mathrm{FV}(\Gamma)=\varnothing`, then $`\Gamma\vdash[x\mapsto v_1]t_2:T_2`. The proof is by induction on the derivation for $`t_2`. At an occurrence of $`x`, T-VarInst used an instance $`S`, and Theorem 21.3 gives $`\Gamma\vdash v_1:S`. A weakening lemma for the inference form extends this to the context of the occurrence. Its T-LetGen case first renames the quantified variables by Lemma 21.2, so that they stay out of the added bindings. Session 22 shows that with references the generalization condition is not enough, and restricts generalization to values.
+*Further reading · The occurs check and infinite types.* Subcase (i) of the failure argument rests on types being finite trees. If types could be infinite trees, $`X=X\to Y` would have a unifier mapping $`X` to the infinite tree $`((\cdots\to Y)\to Y)\to Y`. TAPL, chapters 20 and 21, studies such recursive types.
 
-*Further reading · Damas and Milner.* T-VarInst and T-LetGen are a syntax-directed form of the type system of Luis Damas and Robin Milner, “Principal type-schemes for functional programs”, POPL 1982. In that system, instantiation and generalization are separate rules. The paper proves that its inference algorithm finds a most general type scheme. Its predecessor is Robin Milner, “A theory of type polymorphism in programming”, _Journal of Computer and System Sciences_ 17 (1978).
+*Further reading · Session 22.* The rule CT-LetGen of C.5 calls $`\mathrm{unify}` on the constraints of the right-hand side of a let, applies the result, and quantifies the type variables that are not free in the context. Session 22 relies on Theorem 21.3 at that step.
 
 # Sources and Formalization
 %%%
@@ -217,9 +240,10 @@ tag := "ch21-notes"
 number := false
 %%%
 
-Pierce, _Types and Programming Languages_ (TAPL), §22.7, describes let-polymorphism: at a let, the type variables of the right-hand side that are not free in the context are generalized, and each use of the let-bound variable receives fresh instances. Pierce explains there why variables free in the context must not be generalized. The rules T-VarInst, T-LetGen, CT-VarInst and CT-LetGen are this book’s formulation (C.5), and so are Theorem 21.3 and Propositions 21.1 and 21.4. Lemma 21.2 corresponds to Pierce’s preservation of typing under type substitution, which is stated for terms whose annotations may contain type variables. The let construct and T-Let are those of TAPL §11.5. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+Pierce, _Types and Programming Languages_ (TAPL): constraint typing in §22.3, unification and its correctness in §22.4, principal types in §22.5, and CT-AbsInf for unannotated abstractions in §22.6. TAPL proves Theorem 21.3 for the same algorithm on the same types, built from type variables, Bool, Nat and $`\to`. TAPL proves the counterparts of Proposition 21.5 and Corollary 21.6 for annotated abstractions. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-* *Proposition 21.1.* Formulated in this book. Paper proof only ([§21.1](chapter-21/index.html#ch21-s1)).
-* *Lemma 21.2.* Corresponds to TAPL §22.1. Paper proof only ([§21.3](chapter-21/index.html#ch21-s3)).
-* *Theorem 21.3.* Formulated in this book. Paper proof only ([§21.3](chapter-21/index.html#ch21-s3)).
-* *Proposition 21.4.* Formulated in this book. Paper proof only ([§21.3](chapter-21/index.html#ch21-s3)).
+* *Proposition 21.2.* Formulated in this book. Paper proof only ([§21.1](chapter-21/index.html#ch21-s1)).
+* *Theorem 21.3.* Source: TAPL §22.4. Paper proof only ([§21.3](chapter-21/index.html#ch21-s3)).
+* *Lemma 21.4.* Formulated in this book. Paper proof only ([§21.3](chapter-21/index.html#ch21-s3)).
+* *Proposition 21.5.* Corresponds to TAPL §22.3. Part (a): Paper proof only ([§21.4](chapter-21/index.html#ch21-s4)). Part (b): Paper proof only (TAPL §22.3 for annotated abstractions; no proof in this book).
+* *Corollary 21.6.* Corresponds to TAPL §22.5. Paper proof only ([§21.4](chapter-21/index.html#ch21-s4)).

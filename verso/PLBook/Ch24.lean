@@ -2,74 +2,157 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "What Type Safety Says" =>
+#doc (Manual) "Type Abstraction: System F and Existential Types" =>
 %%%
 tag := "ch24"
 file := "chapter-24"
 %%%
 
-Let $`u=\mathsf{case}\ (\mathsf{inr}\ (\mathsf{ref}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat})\ \mathsf{of}\ \mathsf{inl}\ y\Rightarrow\{y,\mathsf{ref}\ y\}\mid\mathsf{inr}\ x\Rightarrow\{{!}x,x\}`. It has type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. From the empty store it allocates a cell, selects the right branch, reads the cell and ends at a pair. Type safety says that no such run gets stuck. The rows of the safety table behind that claim were proved in Sessions 24, 26, 27, 29 and 30, each for its own language and each with premises hidden in its notation. Session 16 wrote $`\vdash t:T` for a language without variables. Sessions 18 and 19 used the same notation for the empty context. Throughout Part 2, $`\vdash t:T` abbreviates $`\varnothing\mid\varnothing\vdash t:T` (Lambda card, Judgments). From Session 22 the store typing may be nonempty, and progress also needs a well-typed store. This session writes every premise back, runs $`u` through progress and preservation for two steps, and states what type safety does not say.
+The terms $`\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)` and $`\lambda f{:}\mathsf{Bool}\to\mathsf{Bool}.\lambda x{:}\mathsf{Bool}.f\ (f\ x)` both apply a function twice. They differ only in their annotations, yet the typed language of Session 23 needs both, because an abstraction has one parameter type. This session adds a type parameter. The single term $`\mathit{twice}` takes a type as its first argument, and its caller writes $`\mathit{twice}\ [\mathsf{Nat}]` or $`\mathit{twice}\ [\mathsf{Bool}]`. The session also adds the reverse arrangement, in which the implementer chooses a type and hides it. A counter represented by a number is given to clients that know only that some type has a start value, an increment and a read operation. It can return a number through the read operation. Returning the raw start value would expose the locally bound representation type in the result type.
 
-# The safety table with its premises
+# Type abstraction and type application
 %%%
 tag := "ch24-s1"
 %%%
 
-[Session 16, Theorems 16.3–16.4](chapter-16/index.html#ch16-s3) prove progress and preservation for the language of C.2. [Session 18, Theorem 18.3](chapter-18/index.html#ch18-s2) proves them for C.2–C.3, [Session 19, Theorem 19.3](chapter-19/index.html#ch19-s2) for C.2–C.4, and [Session 22, Theorems 22.5–22.6](chapter-22/index.html#ch22-s3) for the typed language of Session 22, which adds let ([Session 21, Proposition 21.1](chapter-21/index.html#ch21-s1)) and references. A later pair is not a corollary of an earlier one. Its canonical-forms lemma must exclude the new values, its substitution lemma has new cases, and from Session 22 its congruence cases use store weakening. For the terms of an earlier session, with $`\Sigma=\varnothing` and the empty store, the statements of Session 22 read as the earlier ones (C.8). We first restate the theorems for the typed language of Session 22. After them, each premise is listed with the place where it was hidden, the entries that use it, and what fails without it.
+[C.7](lambda-card/index.html#lambda-c7) adds type variables $`X,Y,Z` to the types. Two of its term forms concern universal types. A *type abstraction* $`\lambda X.t` binds the type variable $`X` in the types written in $`t`. A *type application* $`t\ [T]` supplies the type argument $`T`. A *universal type* $`\forall X.T` is the type of a type abstraction whose body has type $`T` for every choice of $`X`. A term now has two kinds of binder. In $`\mathit{twice}=\lambda X.\lambda f{:}X\to X.\lambda x{:}X.f\ (f\ x)` the binder $`\lambda X` binds the three occurrences of $`X` in the annotations. The binders $`\lambda f` and $`\lambda x` bind the occurrences of $`f` and $`x` in the body $`f\ (f\ x)`.
 
-*Theorem 22.5 (Progress), restated.* For every term $`t`, type $`T` and store typing $`\Sigma`: if $`\varnothing\mid\Sigma\vdash t:T`, then $`t` is a value or, for every store $`\mu` with $`\varnothing\mid\Sigma\vdash\mu`, there are $`t'` and $`\mu'` with $`t\mid\mu\to t'\mid\mu'`.
+A context may now bind type variables: $`\Gamma ::= \cdots\mid\Gamma,X`. A type is *well formed* in $`\Gamma` if each of its free type variables is bound in $`\Gamma`. Every type written in a term must be well formed in the context of the rule that inspects it (C.7). For example, $`X\vdash\lambda x{:}X.x:X\to X` by T-Var and T-Abs, but $`\lambda x{:}X.x` has no type in the empty context, where $`X` is not well formed. The extension $`\Gamma,X` requires $`X\notin\mathrm{dom}(\Gamma)`, and a bound type variable is renamed when necessary. The rules for the new forms are:
 
-*Theorem 22.6 (Preservation), restated.* For every $`\Gamma`, $`\Sigma`, $`\mu`, $`t`, $`t'`, $`\mu'` and $`T`: if $`\Gamma\mid\Sigma\vdash t:T`, $`\Gamma\mid\Sigma\vdash\mu` and $`t\mid\mu\to t'\mid\mu'`, then there is a store typing $`\Sigma'` with $`\Sigma\subseteq\Sigma'`, $`\Gamma\mid\Sigma'\vdash t':T` and $`\Gamma\mid\Sigma'\vdash\mu'`.
+$$`\frac{\Gamma,X\vdash t_2:T_2}{\Gamma\vdash\lambda X.t_2:\forall X.T_2}\;\textsf{T-TAbs}\qquad\frac{\Gamma\vdash t_1:\forall X.T_{12}}{\Gamma\vdash t_1\ [T_2]:[X\mapsto T_2]T_{12}}\;\textsf{T-TApp}`
 
-*Safety (C.8) with the invariant of Session 22, §22.4.* For every $`\Sigma`, $`\mu`, $`t`, $`t'`, $`\mu'` and $`T`: if $`\varnothing\mid\Sigma\vdash t:T`, $`\varnothing\mid\Sigma\vdash\mu` and $`t\mid\mu\to^*t'\mid\mu'`, then there is a store typing $`\Sigma'` with $`\varnothing\mid\Sigma'\vdash t':T` and $`\varnothing\mid\Sigma'\vdash\mu'`, and $`t'` is a value or $`t'\mid\mu'\to t''\mid\mu''` for some $`t''` and $`\mu''`. C.8 states only the last conclusion. The store typing $`\Sigma'` is the invariant $`R(\pi)` that Session 22, §22.4 proves along the path. A program starts with $`\Sigma=\varnothing` and $`\mu=\varnothing`, which meet both premises.
+$$`\frac{t_1\to t_1'}{t_1\ [T_2]\to t_1'\ [T_2]}\;\textsf{E-TApp}\qquad\frac{}{(\lambda X.t_{12})\ [T_2]\to[X\mapsto T_2]t_{12}}\;\textsf{E-TappTabs}`
 
-* *The empty context.* The language of Session 16 had no variables, and Sessions 18 and 19 wrote $`\vdash t:T` for $`\varnothing\vdash t:T`. A term typed in the empty context is closed ([Session 17, Lemma 17.1](chapter-17/index.html#ch17-s1)). Only the T-Var case of progress needs the premise to reach its conclusion. The other cases pass it on to premises with the same context, and use it to apply canonical forms, which are stated for the empty context. Without it, progress fails for the right branch of $`u`: $`x{:}\mathsf{Ref}\ \mathsf{Nat}\mid\varnothing\vdash\{{!}x,x\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, and $`\{{!}x,x\}` is neither a value nor able to step. In the language of Session 22, preservation holds in every context. Session 23 adds type variables, and its store typing still requires closed cell types. For that language, [C.8](lambda-card/index.html#lambda-c8) takes $`\Gamma=\varnothing` in the preservation statement above. This is the case used at each step of the safety proof.
-* *A well-typed store.* Before Session 22 there was no store: read $`\Sigma=\varnothing` and $`\mu=\varnothing`. Progress uses $`\mathrm{dom}(\mu)=\mathrm{dom}(\Sigma)` for T-Deref and T-Assign. Preservation uses the premise for E-RefV, E-DerefLoc and E-Assign. Without it, the term reached after the first step of $`u`, started in the empty store, gets stuck (§24.2).
-* *A growing store typing.* Preservation gives some $`\Sigma'` with $`\Sigma\subseteq\Sigma'`. Only E-RefV makes it larger. Safety therefore quantifies the store typing inside its induction on paths ([Session 22, §22.4](chapter-22/index.html#ch22-s4)). If $`\Sigma'=\Sigma` were required, preservation would fail at the first step of $`u`: the term reached contains a location, and the empty store typing gives it no type.
-* *The language of the session.* A row that adds forms of value adds exclusion cases to every earlier canonical-forms statement ([Session 18, Lemma 18.2(c)](chapter-18/index.html#ch18-s2); [Session 19, Lemma 19.2(c)](chapter-19/index.html#ch19-s2); [Session 22, Lemma 22.4(b)](chapter-22/index.html#ch22-s3)). A row that adds typing rules adds cases to the substitution lemma ([Session 19, Lemma 19.4](chapter-19/index.html#ch19-s3); [Session 21, §21.1](chapter-21/index.html#ch21-s1); [Session 22, §22.3](chapter-22/index.html#ch22-s3)). From Session 22 the substitution lemma carries a store typing.
+T-TAbs types the body under the extra binding $`X`. T-TApp substitutes the type argument into the body of the universal type. E-TappTabs substitutes it into the body of the type abstraction, where it replaces $`X` in every annotation. No rule steps inside a type abstraction, so $`\lambda X.t` is a value whatever $`t` is.
 
-Collected, the table of [C.8](lambda-card/index.html#lambda-c8) reads as follows. Each row names what its entries use besides inversion and the induction hypothesis. From Session 22, every computation rule of Rows 1–4 keeps the store and takes $`\Sigma'=\Sigma`. Every congruence rule takes $`\Sigma'` from its premise and retypes the other immediate subterms by store weakening ([Session 22, Lemma 22.2](chapter-22/index.html#ch22-s2)).
+Take the identity $`\mathit{id}=\lambda X.\lambda x{:}X.x`. T-Var gives $`X,\ x{:}X\vdash x:X`, T-Abs gives $`X\vdash\lambda x{:}X.x:X\to X`, and T-TAbs gives $`\vdash\mathit{id}:\forall X.X\to X`. Since $`[X\mapsto\mathsf{Nat}](X\to X)=\mathsf{Nat}\to\mathsf{Nat}`, T-TApp gives $`\vdash\mathit{id}\ [\mathsf{Nat}]:\mathsf{Nat}\to\mathsf{Nat}`. The term $`\mathit{id}\ [\mathsf{Nat}]\ 0` takes two steps:
 
-* *Row 1 · Booleans and natural numbers · Session 16.* Canonical forms for Bool and Nat. Progress uses them for the guard of a conditional and the argument of succ, pred and iszero. Preservation uses no lemma.
-* *Row 2 · Functions and Unit · Session 18.* Canonical forms for $`T_1\to T_2` and Unit. Progress: the empty context excludes T-Var, and T-App uses canonical forms. Preservation: E-AppAbs uses the substitution lemma.
-* *Row 3 · Products and sums · Session 19.* Canonical forms for $`T_1\times T_2` and $`T_1+T_2`. Progress: T-Proj1, T-Proj2 and T-Case use them. Preservation: E-CaseInl and E-CaseInr use the substitution lemma.
-* *Row 4 · let · Session 21.* No canonical form. Preservation: E-LetV uses the substitution lemma.
-* *Row 5 · References · Session 22.* Canonical form for $`\mathsf{Ref}\ T_1`: a location $`l` with $`\Sigma(l)=T_1`. Progress: T-Ref needs a fresh location, and T-Deref and T-Assign need the well-typed store. Preservation: E-RefV enlarges $`\Sigma` and uses store weakening, E-DerefLoc uses the well-typed store, and E-Assign uses store update ([Session 22, Lemma 22.3](chapter-22/index.html#ch22-s2)).
-* *Row 6 · Universal and existential types · Session 23.* Stated without proof, with the type substitution lemma ([Session 23, Lemma 23.4 and Theorem 23.5](chapter-23/index.html#ch23-s3)). Its preservation entry also uses the substitution lemma for a language with the forms of C.7, and no session proves the new cases. Safety for the typed language of Session 23 rests on these statements.
+$$`\mathit{id}\ [\mathsf{Nat}]\ 0\ \to\ (\lambda x{:}\mathsf{Nat}.x)\ 0\ \to\ 0.`
 
-# One program, two steps
+The first step is E-TappTabs, lifted by E-App1. It replaces a type variable in an annotation. The second step is E-AppAbs. It replaces a term variable in the body.
+
+*Proposition 24.1 (Typing and instantiating twice).*
+
+* (a) $`\vdash\mathit{twice}:\forall X.(X\to X)\to X\to X`.
+* (b) $`\vdash\mathit{twice}\ [\mathsf{Nat}]:(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}`.
+* (c) $`\mathit{twice}\ [\mathsf{Nat}]\to\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)`, and the result has the type in (b).
+
+*Proof.* We must derive two typings and one step. The arrow associates to the right, so $`(X\to X)\to X\to X` is $`(X\to X)\to(X\to X)`. Write $`\Gamma_{\mathrm{tw}}=X,\ f{:}X\to X,\ x{:}X`. This context is well formed, because $`X\to X` and $`X` are well formed in the context $`X`. Each line names its rule and the lines of its premises.
+
+1. $`\Gamma_{\mathrm{tw}}\vdash x:X` by T-Var, since $`x{:}X\in\Gamma_{\mathrm{tw}}`.
+2. $`\Gamma_{\mathrm{tw}}\vdash f:X\to X` by T-Var, since $`f{:}X\to X\in\Gamma_{\mathrm{tw}}`.
+3. $`\Gamma_{\mathrm{tw}}\vdash f\ x:X` by T-App from 2 and 1.
+4. $`\Gamma_{\mathrm{tw}}\vdash f\ (f\ x):X` by T-App from 2 and 3.
+5. $`X,\ f{:}X\to X\vdash\lambda x{:}X.f\ (f\ x):X\to X` by T-Abs from 4.
+6. $`X\vdash\lambda f{:}X\to X.\lambda x{:}X.f\ (f\ x):(X\to X)\to X\to X` by T-Abs from 5.
+7. $`\vdash\mathit{twice}:\forall X.(X\to X)\to X\to X` by T-TAbs from 6. This is (a).
+8. $`\vdash\mathit{twice}\ [\mathsf{Nat}]:(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}` by T-TApp from 7, since $`[X\mapsto\mathsf{Nat}]((X\to X)\to X\to X)=(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}`. The type argument Nat is well formed in the empty context. This is (b).
+9. The term $`\mathit{twice}\ [\mathsf{Nat}]` has the form $`(\lambda X.t_{12})\ [T_2]` with $`t_{12}=\lambda f{:}X\to X.\lambda x{:}X.f\ (f\ x)` and $`T_2=\mathsf{Nat}`. E-TappTabs gives $`\mathit{twice}\ [\mathsf{Nat}]\to[X\mapsto\mathsf{Nat}]t_{12}`. The substitution replaces $`X` in the annotations $`X\to X` and $`X`. The body $`f\ (f\ x)` contains no type and is unchanged. So the result is $`\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)`.
+10. Lines 1–6 with Nat in place of $`X`, and without the binding $`X`, derive $`\vdash\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x):(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}`. This is the type of line 8, which proves (c). $`\square`
+
+T-TAbs is used once, at line 7. It applies only after $`f` and $`x` have been discharged, because the premise of T-TAbs has $`X` as its last binding, and the bindings of $`f` and $`x` mention $`X`, so they lie to its right. Line 10 is an instance of Lemma 24.4 in §24.3: substituting a well-formed type for a type variable turns a derivation into a derivation.
+
+Three variations fail. Let $`\mathit{inc}=\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x`. The term $`\mathit{twice}\ \mathit{inc}` has no type: T-App needs an operator of function type, and T-TAbs, the only rule for a type abstraction, gives $`\mathit{twice}` a universal type. The text $`\mathit{twice}\ [0]` is not a term, because only a type may stand in brackets. The term $`\mathit{twice}\ [Y]` has no type in the empty context, because $`Y` is not well formed there.
+
+# Packages and unpacking
 %%%
 tag := "ch24-s2"
 %%%
 
-The typing derivation $`D_0` of $`\varnothing\mid\varnothing\vdash u:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` ends with T-Case. Its premises are (i) $`\varnothing\mid\varnothing\vdash\mathsf{inr}\ (\mathsf{ref}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}:\mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}`, by T-Inr above T-Ref above T-Zero; (ii) $`y{:}\mathsf{Nat}\mid\varnothing\vdash\{y,\mathsf{ref}\ y\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, by T-Pair from T-Var and T-Ref; and (iii) $`x{:}\mathsf{Ref}\ \mathsf{Nat}\mid\varnothing\vdash\{{!}x,x\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, by T-Pair from T-Deref and T-Var. Let $`l` be a location, $`\mu_1=(\varnothing,l\mapsto 0)`, $`\Sigma_1=(\varnothing,l{:}\mathsf{Nat})`, and let $`u'` be $`u` with $`\mathsf{ref}\ 0` replaced by $`l`. The two-step example uses Row 3 in the language of Session 22, with every premise written out. Fix a store typing $`\Sigma`.
+A universal type lets the caller choose a type. An existential type lets the implementer choose it and hide it. A *package* $`\{{*}U,t_2\}\ \mathsf{as}\ \{\exists X,T_2\}` pairs a type $`U`, its *representation type*, with a term $`t_2` of type $`[X\mapsto U]T_2`. Its type, the *existential type* $`\{\exists X,T_2\}`, records only that $`t_2` has type $`T_2` for some choice of $`X`.
 
-* *Canonical forms.* For every value $`v`: if $`\varnothing\mid\Sigma\vdash v:T_1\times T_2`, then $`v=\{v_1,v_2\}` for values $`v_1,v_2`. If $`\varnothing\mid\Sigma\vdash v:T_1+T_2`, then $`v` is $`\mathsf{inl}\ v_1\ \mathsf{as}\ T_1+T_2` or $`\mathsf{inr}\ v_2\ \mathsf{as}\ T_1+T_2` for a value $`v_1` or $`v_2`. The proof excludes every other form of value, locations by Session 22, Lemma 22.4(b).
-* *Progress.* Let $`D` derive $`\varnothing\mid\Sigma\vdash t:T` and end with T-Pair, T-Proj1, T-Proj2, T-Inl, T-Inr or T-Case, and let $`\varnothing\mid\Sigma\vdash\mu`. If progress holds for the premises of $`D` whose context is empty, then $`t` is a value or $`t\mid\mu` steps by a rule of C.4.
-* *Preservation.* Let $`\Gamma\mid\Sigma\vdash t:T`, $`\Gamma\mid\Sigma\vdash\mu` and $`t\mid\mu\to t'\mid\mu'` by a rule of C.4. E-PairBeta1 and E-PairBeta2 keep the store and take $`\Sigma'=\Sigma`. So do E-CaseInl and E-CaseInr, which use the substitution lemma with $`\Sigma`. A congruence rule takes $`\Sigma'` and $`\mu'` from the induction hypothesis for its premise and retypes the other immediate subterms under $`\Sigma'` by store weakening.
+The annotation after $`\mathsf{as}` decides what is hidden. The pair $`\{0,\mathsf{succ}\ 0\}` has type $`\mathsf{Nat}\times\mathsf{Nat}`. This type is $`[X\mapsto\mathsf{Nat}](X\times\mathsf{Nat})`, and also $`[X\mapsto\mathsf{Nat}](\mathsf{Nat}\times X)` and $`[X\mapsto\mathsf{Nat}](X\times X)`. So T-Pack below types three packages with the same representation type and the same pair: $`\{{*}\mathsf{Nat},\{0,\mathsf{succ}\ 0\}\}` with the annotation $`\{\exists X,X\times\mathsf{Nat}\}`, with $`\{\exists X,\mathsf{Nat}\times X\}`, or with $`\{\exists X,X\times X\}`. A client of the first may use the second component as a number, but the first only as a value of the unknown type $`X`. A client of the third learns that the two components have the same type, and nothing else.
 
-*The first two steps.* We must show that $`u\mid\varnothing` takes two steps, and that after each step the term has type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` under a store typing that extends the previous one, with a store that is well typed under it. Start with $`\Sigma_0=\varnothing` and $`\mu_0=\varnothing`. This store is well typed, since both domains are empty.
+*Unpacking* $`\mathsf{let}\ \{X,x\}=t_1\ \mathsf{in}\ t_2` evaluates $`t_1` to a package and binds both of its parts in $`t_2`: the type variable $`X` and the term variable $`x`. We call a term that unpacks a package a *client* of the package. Inside $`t_2` the type variable $`X` is the *abstract type*. The client may use it, but no rule identifies it with the representation type. The side condition $`X\notin\mathrm{FV}(T_2)` of T-Unpack is the *escape condition*: the type of the body may not mention the abstract type. The rules are:
 
-1. *Progress at $`u`* (Row 3, T-Case). The context of $`D_0` is empty and $`\varnothing\mid\Sigma_0\vdash\mu_0`. The first part of $`u` is not a value, because $`\mathsf{ref}\ 0` is not. Apply progress to (i), whose context is empty. T-Inr passes to its premise $`\varnothing\mid\Sigma_0\vdash\mathsf{ref}\ 0:\mathsf{Ref}\ \mathsf{Nat}`. By Row 5, T-Ref, $`0` is a value and $`l\notin\mathrm{dom}(\mu_0)`, so E-RefV gives $`\mathsf{ref}\ 0\mid\mu_0\to l\mid\mu_1`. E-Inr and E-Case lift this step to $`u\mid\mu_0\to u'\mid\mu_1`.
-2. *Preservation of step 1, its innermost rule* (Row 5, E-RefV). Since $`l\notin\mathrm{dom}(\mu_0)=\mathrm{dom}(\Sigma_0)`, the store typing $`\Sigma_1=(\Sigma_0,l{:}\mathsf{Nat})` is defined and $`\Sigma_0\subseteq\Sigma_1`. T-Loc gives $`\varnothing\mid\Sigma_1\vdash l:\mathsf{Ref}\ \mathsf{Nat}`. Store weakening types the stored $`0` under $`\Sigma_1`, so $`\varnothing\mid\Sigma_1\vdash\mu_1`.
-3. *Preservation of step 1, its congruence rules* (Row 3, E-Inr and E-Case). Both take $`\Sigma_1` from step 2. T-Inr types $`\mathsf{inr}\ l\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}` under $`\Sigma_1`. Store weakening retypes (ii) and (iii) under $`\Sigma_1`. T-Case gives $`\varnothing\mid\Sigma_1\vdash u':\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`.
-4. *Progress at $`u'`* (Row 3, T-Case). Now $`\Sigma=\Sigma_1`, and $`\varnothing\mid\Sigma_1\vdash\mu_1` by step 2. The first part of $`u'` is a value of type $`\mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}`, so the canonical forms of Row 3 make it an injection of a value. E-CaseInr gives $`u'\mid\mu_1\to[x\mapsto l]\{{!}x,x\}\mid\mu_1`, and $`[x\mapsto l]\{{!}x,x\}=\{{!}l,l\}`.
-5. *Preservation of step 2* (Row 3, E-CaseInr). Session 19, Lemma 19.1(d) and then 19.1(c), read with $`\Sigma_1` and applied to the typing of step 3, give $`\varnothing\mid\Sigma_1\vdash l:\mathsf{Ref}\ \mathsf{Nat}` and $`x{:}\mathsf{Ref}\ \mathsf{Nat}\mid\Sigma_1\vdash\{{!}x,x\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. The substitution lemma with $`\Sigma_1` gives $`\varnothing\mid\Sigma_1\vdash\{{!}l,l\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. The store is unchanged, so $`\Sigma_1` is the new store typing.
-6. *Premises used.* The empty context, in steps 1 and 4: progress was applied to (i) and never to (ii) or (iii), whose contexts are not empty. The well-typed store, in step 2, where $`\mathrm{dom}(\mu_0)=\mathrm{dom}(\Sigma_0)` makes $`\Sigma_1` defined. The growth $`\Sigma_0\subseteq\Sigma_1` and store weakening, in steps 2–3. The canonical forms of Row 3 under $`\Sigma_1\neq\varnothing`, in step 4. The substitution lemma with a store typing, in step 5.
+$$`\frac{\Gamma\vdash t_2:[X\mapsto U]T_2}{\Gamma\vdash\{{*}U,t_2\}\ \mathsf{as}\ \{\exists X,T_2\}:\{\exists X,T_2\}}\;\textsf{T-Pack}\qquad\frac{\Gamma\vdash t_1:\{\exists X,T_{12}\}\quad\Gamma,X,x{:}T_{12}\vdash t_2:T_2\quad X\notin\mathrm{FV}(T_2)}{\Gamma\vdash\mathsf{let}\ \{X,x\}=t_1\ \mathsf{in}\ t_2:T_2}\;\textsf{T-Unpack}`
 
-The run ends with $`\{{!}l,l\}\mid\mu_1\to\{0,l\}\mid\mu_1`, by E-Pair1 above E-DerefLoc (Exercise 24.1). There progress needs a cell at $`l`, and the well-typed store gives $`l\in\mathrm{dom}(\Sigma_1)=\mathrm{dom}(\mu_1)`. Start $`u'` instead in the empty store. Still $`\varnothing\mid\Sigma_1\vdash u':\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, but the empty store is not well typed under $`\Sigma_1`. E-CaseInr gives $`\{{!}l,l\}\mid\varnothing`, which is not a value and has no step: E-Pair1 needs a step of $`{!}l`, which E-DerefLoc gives only with a cell at $`l`, and E-Pair2 needs $`{!}l` to be a value.
+$$`\frac{t_{12}\to t_{12}'}{\{{*}T_{11},t_{12}\}\ \mathsf{as}\ T_1\to\{{*}T_{11},t_{12}'\}\ \mathsf{as}\ T_1}\;\textsf{E-Pack}\qquad\frac{t_1\to t_1'}{\mathsf{let}\ \{X,x\}=t_1\ \mathsf{in}\ t_2\to\mathsf{let}\ \{X,x\}=t_1'\ \mathsf{in}\ t_2}\;\textsf{E-Unpack}`
 
-# What type safety does not say
+$$`\frac{}{\mathsf{let}\ \{X,x\}=(\{{*}T_{11},v_{12}\}\ \mathsf{as}\ T_1)\ \mathsf{in}\ t_2\to[X\mapsto T_{11}][x\mapsto v_{12}]t_2}\;\textsf{E-UnpackPack}`
+
+The counter of C.7 has a start value, an increment and a read operation, written as nested pairs. Let
+
+$$`\mathit{inc}=\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x,\qquad\mathit{read}=\lambda x{:}\mathsf{Nat}.x,\qquad v_0=\{0,\{\mathit{inc},\mathit{read}\}\},`
+
+$$`T_{\mathrm c}=X\times((X\to X)\times(X\to\mathsf{Nat})),\qquad\mathit{Counter}=\{\exists X,T_{\mathrm c}\},\qquad\mathit{counter}=\{{*}\mathsf{Nat},v_0\}\ \mathsf{as}\ \mathit{Counter}.`
+
+For a term $`c` of type $`T_{\mathrm c}`, the start value is $`c.1`, the increment is $`c.2.1` and the read operation is $`c.2.2`. Projections associate to the left, so $`c.2.1` is $`(c.2).1`. The representation type of $`\mathit{counter}` is Nat, and the type $`\mathit{Counter}` hides it.
+
+*Proposition 24.2 (Unpacking the counter).* Let $`\mathit{client}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.2.2\ (c.2.1\ c.1)`.
+
+* (a) $`\vdash\mathit{counter}:\mathit{Counter}`.
+* (b) $`\vdash\mathit{client}:\mathsf{Nat}`.
+* (c) $`\mathit{client}\to v_0.2.2\ (v_0.2.1\ v_0.1)` by E-UnpackPack.
+
+*Proof.* We must derive two typings and one step. For (a):
+
+1. $`\vdash 0:\mathsf{Nat}` by T-Zero.
+2. $`\vdash\mathit{inc}:\mathsf{Nat}\to\mathsf{Nat}` by T-Var, T-Succ and T-Abs, and $`\vdash\mathit{read}:\mathsf{Nat}\to\mathsf{Nat}` by T-Var and T-Abs.
+3. $`\vdash\{\mathit{inc},\mathit{read}\}:(\mathsf{Nat}\to\mathsf{Nat})\times(\mathsf{Nat}\to\mathsf{Nat})` by T-Pair from 2.
+4. $`\vdash v_0:\mathsf{Nat}\times((\mathsf{Nat}\to\mathsf{Nat})\times(\mathsf{Nat}\to\mathsf{Nat}))` by T-Pair from 1 and 3. This type is $`[X\mapsto\mathsf{Nat}]T_{\mathrm c}`.
+5. $`\vdash\mathit{counter}:\mathit{Counter}` by T-Pack from 4, with $`U=\mathsf{Nat}` and $`T_2=T_{\mathrm c}`.
+
+For (b), write $`\Gamma_{\mathrm c}=X,\ c{:}T_{\mathrm c}`. This context is well formed, because $`T_{\mathrm c}` mentions only $`X`.
+
+6. $`\Gamma_{\mathrm c}\vdash c:X\times((X\to X)\times(X\to\mathsf{Nat}))` by T-Var.
+7. $`\Gamma_{\mathrm c}\vdash c.1:X` by T-Proj1 from 6.
+8. $`\Gamma_{\mathrm c}\vdash c.2:(X\to X)\times(X\to\mathsf{Nat})` by T-Proj2 from 6.
+9. $`\Gamma_{\mathrm c}\vdash c.2.1:X\to X` by T-Proj1 from 8, and $`\Gamma_{\mathrm c}\vdash c.2.2:X\to\mathsf{Nat}` by T-Proj2 from 8.
+10. $`\Gamma_{\mathrm c}\vdash c.2.1\ c.1:X` by T-App from 9 and 7.
+11. $`\Gamma_{\mathrm c}\vdash c.2.2\ (c.2.1\ c.1):\mathsf{Nat}` by T-App from 9 and 10.
+12. $`\vdash\mathit{client}:\mathsf{Nat}` by T-Unpack from 5 and 11, with $`T_{12}=T_{\mathrm c}` and $`T_2=\mathsf{Nat}`. The escape condition holds, since $`\mathrm{FV}(\mathsf{Nat})=\varnothing`.
+
+For (c):
+
+13. The term $`\mathit{client}` has the form of the left side of E-UnpackPack with $`T_{11}=\mathsf{Nat}`, $`v_{12}=v_0` and $`t_2=c.2.2\ (c.2.1\ c.1)`. The rule gives $`\mathit{client}\to[X\mapsto\mathsf{Nat}][c\mapsto v_0]t_2`. Term substitution gives $`[c\mapsto v_0]t_2=v_0.2.2\ (v_0.2.1\ v_0.1)`. This term contains no type variable, so $`[X\mapsto\mathsf{Nat}]` leaves it unchanged. $`\square`
+
+Line 10 is where the abstract type does its work. The increment takes an $`X` and returns an $`X`, and the start value is an $`X`, so the two fit without the client knowing that $`X` is Nat. After the step the abstract type is gone. The result $`v_0.2.2\ (v_0.2.1\ v_0.1)` is an ordinary term of type Nat, and seven more steps lead to $`\mathsf{succ}\ 0` (Exercise 24.1).
+
+Inside the body the client cannot use what the package hides. The term $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \mathsf{succ}\ (c.1)` has no type. T-Succ would need $`\Gamma_{\mathrm c}\vdash c.1:\mathsf{Nat}`, but T-Var and T-Proj1 give $`c.1` only the type $`X`, and the type variable $`X` is not the type Nat. Evaluation would have no trouble: the term reaches $`\mathsf{succ}\ 0` in two steps. Typing rejects it because it relies on the representation type.
+
+# The escape condition and the safety table
 %%%
 tag := "ch24-s3"
 %%%
 
-As for IMP in [A.6](imp-card/index.html#imp-a6), call a pair $`t\mid\mu` a configuration. Call it typed under $`\Sigma` at $`T` when $`\varnothing\mid\Sigma\vdash t:T` and $`\varnothing\mid\Sigma\vdash\mu`. Safety speaks about every finite path from a typed program. Each configuration on the path is typed at $`T` under some store typing, and the last one is a value or takes a step. If the path ends at a value $`v`, then $`\varnothing\mid\Sigma'\vdash v:T`, and the canonical forms of $`T` give the shape of $`v`. The run of $`u` ends at $`\{0,l\}`: a pair, as Row 3 requires, of a numeric value and a location with $`\Sigma_1(l)=\mathsf{Nat}`, as Rows 1 and 5 require. Safety says nothing more.
+Unpacking a package gives the client a name $`X` for the representation type, valid inside the body. The escape condition keeps this name from leaving the body in the type of the result.
 
-* *Termination.* For every finite prefix of a run, safety rules out a stuck endpoint. An infinite run can satisfy this requirement at every prefix. The program of the Further problem has type Unit and never stops. Without references, every closed well-typed term of the typed language of Session 21 reaches a value. That is a separate theorem, normalization, with a different proof (TAPL §12.1 proves it for a smaller language), and this book does not prove it.
-* *Which value.* E-RefV may choose any fresh location, so $`u` may also end at $`\{0,l'\}` with $`l'\neq l`. The two results differ by a renaming of locations ([Session 22, Further problem](chapter-22/index.html#ch22-s6)). Safety does not say that the result is unique.
-* *Untyped terms.* Safety assumes a typing. Without one a term may get stuck, as $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` does ([Session 16, §16.1](chapter-16/index.html#ch16-s1)), or may run well: $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}` has no type, yet it steps to $`0` ([Session 16, Exercise 16.2](chapter-16/index.html#ch16-s5)).
-* *The inference form.* Theorems 22.5–22.6 concern the typed language, where T-Let generalizes nothing. Without the value restriction the inference form is not safe ([Session 22, Proposition 22.7](chapter-22/index.html#ch22-s5)). With it, this book does not prove the inference form safe.
+*Proposition 24.3 (The escape condition rejects a client).* Let $`\mathit{leak}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.1`. There is no type $`T` with $`\vdash\mathit{leak}:T`.
+
+*Proof.* We must show that no derivation $`D` of $`\vdash\mathit{leak}:T` exists, for any type $`T`. Suppose $`D` is such a derivation.
+
+1. The only typing rule whose conclusion is an unpacking is T-Unpack. So $`D` ends with T-Unpack, and its premises give a type $`T_{12}` with $`\vdash\mathit{counter}:\{\exists X,T_{12}\}` and $`X,\ c{:}T_{12}\vdash c.1:T`, and the escape condition $`X\notin\mathrm{FV}(T)`.
+2. The only typing rule whose conclusion is a package is T-Pack, and it gives the package the type written after $`\mathsf{as}`. So $`\{\exists X,T_{12}\}=\mathit{Counter}`, and $`T_{12}=T_{\mathrm c}`. The second premise of step 1 is therefore $`\Gamma_{\mathrm c}\vdash c.1:T`.
+3. The only typing rule whose conclusion is a first projection is T-Proj1. So $`\Gamma_{\mathrm c}\vdash c:T\times S` for some type $`S`.
+4. The only typing rule whose conclusion is a variable is T-Var. So $`c{:}T\times S\in\Gamma_{\mathrm c}`. The only binding of $`c` in $`\Gamma_{\mathrm c}` is $`c{:}X\times((X\to X)\times(X\to\mathsf{Nat}))`. Comparing first components gives $`T=X`.
+5. Then $`\mathrm{FV}(T)=\{X\}`, and the escape condition of step 1 fails. So $`D` does not exist. $`\square`
+
+Renaming the bound type variable does not help. For $`\mathsf{let}\ \{Y,c\}=\mathit{counter}\ \mathsf{in}\ c.1`, step 4 gives $`T=Y`, and $`Y\notin\mathrm{FV}(Y)` fails again. Evaluation alone notices nothing: $`\mathit{leak}\to v_0.1\to 0` by E-UnpackPack and E-PairBeta1.
+
+Without the escape condition, typing would accept terms that get stuck. Let $`\mathit{not}=\lambda b{:}\mathsf{Bool}.\mathsf{if}\ b\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`, and take two packages of the same existential type:
+
+$$`p_{\mathsf N}=\{{*}\mathsf{Nat},\{0,\mathit{inc}\}\}\ \mathsf{as}\ \{\exists X,X\times(X\to X)\},\qquad p_{\mathsf B}=\{{*}\mathsf{Bool},\{\mathsf{true},\mathit{not}\}\}\ \mathsf{as}\ \{\exists X,X\times(X\to X)\}.`
+
+Drop the escape condition from T-Unpack. Then $`\mathsf{let}\ \{X,d\}=p_{\mathsf B}\ \mathsf{in}\ d.2` gets the type $`X\to X`, and $`\mathsf{let}\ \{X,c\}=p_{\mathsf N}\ \mathsf{in}\ c.1` gets the type $`X`. T-App accepts the first applied to the second, at type $`X`. Four steps, by E-UnpackPack and a pair rule for each operand, lead to $`\mathit{not}\ 0`. E-AppAbs then gives $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`, which is stuck (C.2). The two occurrences of $`X` are two abstract types that share a name. Inside its own body each stands for its own representation type, and outside the bodies nothing tells them apart. The type $`X` of the application is not even well formed in the empty context.
+
+*The safety table.* The steps of Propositions 24.1 and 24.2 kept the type. In line 10 of Proposition 24.1, the derivation of the result came from the derivation of the body by putting Nat in place of $`X`. The next lemma does this in general. It carries the store typing $`\Sigma` of [C.6](lambda-card/index.html#lambda-c6), since the typed language of this session includes references.
+
+*Lemma 24.4 (Type substitution).* For all contexts $`\Gamma`, sequences of bindings $`\Delta`, store typings $`\Sigma`, terms $`t`, types $`S,T` and type variables $`X`: if $`\Gamma,X,\Delta\mid\Sigma\vdash t:T` and $`S` is well formed in $`\Gamma`, then $`\Gamma,[X\mapsto S]\Delta\mid\Sigma\vdash[X\mapsto S]t:[X\mapsto S]T`. Here $`[X\mapsto S]\Delta` substitutes in the types of $`\Delta`.
+
+In line 10 of Proposition 24.1, $`\Gamma` and $`\Delta` are empty, $`\Sigma=\varnothing`, $`S=\mathsf{Nat}`, and the premise is line 6. In an unpacking, $`\Delta` is the binding $`x{:}T_{12}` of the package’s term variable.
+
+Why does preservation for this language use the empty context? In the context $`X`, the identity $`\lambda x{:}X.x` has type $`X\to X` (§24.1). Starting with an empty store, $`\mathsf{ref}\ (\lambda x{:}X.x)` has type $`\mathsf{Ref}\ (X\to X)` and steps to a fresh location $`l`. By T-Loc, giving $`l` that same reference type requires $`\Sigma'(l)=X\to X`. But $`X` is free in this cell type, and [C.7](lambda-card/index.html#lambda-c7) requires every cell type to be closed. In the empty context every well-formed type is closed, so allocation can extend the store typing with the type of the stored value.
+
+*Theorem 24.5 (Row 6 · Universal and existential types).* The entries are read as in [C.8](lambda-card/index.html#lambda-c8), with $`\Gamma=\varnothing` for preservation. This session states them without proof.
+
+* *Canonical forms.* If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\forall X.T_{12}`, then $`v=\lambda X.t_{12}` for some $`t_{12}`. If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\{\exists X,T_{12}\}`, then $`v=\{{*}T_{11},v_{12}\}\ \mathsf{as}\ \{\exists X,T_{12}\}` for a type $`T_{11}` and a value $`v_{12}`.
+* *Progress.* T-TAbs: the term is a value. T-TApp: steps by E-TApp or E-TappTabs. T-Pack: the term is a value or steps by E-Pack. T-Unpack: steps by E-Unpack or E-UnpackPack.
+* *Preservation.* E-TappTabs: $`\Sigma'=\Sigma`, using Lemma 24.4. E-UnpackPack: $`\Sigma'=\Sigma`, using the substitution lemma (C.8, Row 2), Lemma 24.4 and the escape condition, which gives $`[X\mapsto T_{11}]T_2=T_2`. E-TApp, E-Pack, E-Unpack: premise.
+
+As in C.8, “premise” means that the case applies the induction hypothesis to the evaluation premise, takes the store typing $`\Sigma'` that it gives, and rebuilds the typing with the same rule. In the case E-UnpackPack, Lemma 24.4 types the result at $`[X\mapsto T_{11}]T_2`. Only the escape condition makes this the type $`T_2` of the unpacking. For $`\mathit{leak}` without the condition, $`T_2` would be $`X`, while the result $`v_0.1` has type Nat. Preservation would fail at the first step.
+
+Row 6 adds two forms of value, type abstractions and packages. As C.8 requires, each earlier canonical-forms statement gains two exclusion cases. For example, no type abstraction has type Nat, because T-TAbs gives it a universal type, and no package has a function type, because T-Pack gives it an existential type.
 
 # Exercises
 %%%
@@ -77,19 +160,25 @@ tag := "ch24-s4"
 number := false
 %%%
 
-*24.1.* Take the third step of $`u`, from $`\{{!}l,l\}\mid\mu_1`. Name the entries of Rows 3 and 5 that progress and preservation use, give the store typing after the step, and check the final value against the canonical forms of its type.
+*24.1.* (a) Evaluate $`\mathit{twice}\ [\mathsf{Nat}]\ \mathit{inc}\ 0` to a value. (b) Continue the evaluation of $`\mathit{client}` from $`v_0.2.2\ (v_0.2.1\ v_0.1)` to a value. For each step, name the computation rule and the congruence rules that lift it.
 
-*24.2.* Let $`\mu=(\varnothing,l\mapsto\mathsf{true})`. Is $`\mu` well typed under $`\Sigma_1`? Run $`u'\mid\mu` to a value. Does the run get stuck? Does the final value have type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` under some store typing?
+*24.2.* Let $`U=\forall X.X\to X`. Derive $`\vdash\mathit{id}\ [U]\ \mathit{id}:U` and evaluate the term. Which type replaces $`X` in the step by E-TappTabs?
 
-*Further problem.* Let $`p=\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ (r\mathrel{:=}(\lambda y{:}\mathsf{Unit}.({!}r)\,y);\ ({!}r)\ \mathsf{unit})`. Show that $`\vdash p:\mathsf{Unit}` and that the path from $`p\mid\varnothing` never ends. Give one store typing under which every configuration after the first step is typed. Why does this not contradict safety?
+*24.3.* Let $`\mathit{both}=\lambda k{:}(\forall X.X\to X).\{k\ [\mathsf{Nat}]\ 0,\ k\ [\mathsf{Bool}]\ \mathsf{true}\}`. Derive its type and evaluate $`\mathit{both}\ \mathit{id}`. Why does the unannotated term $`\lambda k.\{k\ 0,\ k\ \mathsf{true}\}` have no type by the rules of [C.5](lambda-card/index.html#lambda-c5)?
+
+*24.4.* For each body $`t_2` below, give its type under $`\Gamma_{\mathrm c}` and decide whether $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ t_2` has a type. (a) $`c.2.1\ c.1`. (b) $`c.2.2\ c.1`. (c) $`\lambda u{:}\mathsf{Unit}.c.2.2\ (c.2.1\ c.1)`. (d) $`\lambda u{:}\mathsf{Unit}.c.2.1\ c.1`.
+
+*24.5.* Show that $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \mathsf{let}\ \{Y,d\}=\mathit{counter}\ \mathsf{in}\ d.2.2\ (c.2.1\ d.1)` has no type, although both packages are the same. Does its evaluation get stuck?
+
+*Further problem.* Let $`\mathit{next}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \{{*}X,\{c.2.1\ c.1,\ c.2\}\}\ \mathsf{as}\ \mathit{Counter}`. Show $`\vdash\mathit{next}:\mathit{Counter}`, and check the escape condition. Evaluate $`\mathit{next}` to a value, and name the type written in the term that changes in the step by E-UnpackPack. What does $`\mathsf{let}\ \{X,c\}=\mathit{next}\ \mathsf{in}\ c.2.2\ c.1` evaluate to?
 
 ::::proofExercise
-Apply row 3 of the safety table to the first two steps of $`u` in §24.2. For each step, establish progress and preservation and identify the premises you used.
+Three computations. (1) Derive the type of $`\mathit{twice}` in seven numbered lines, instantiate it at Nat by T-TApp, and take the step by E-TappTabs (§24.1). (2) Type the counter by T-Pack, type the body of $`\mathit{client}` under the context $`X,\ c{:}X\times((X\to X)\times(X\to\mathsf{Nat}))`, close with T-Unpack, and take the step by E-UnpackPack (§24.2). (3) Show by inversion that the body $`c.1` has type $`X`, so the escape condition of T-Unpack fails (§24.3).
 
 :::disclosure
 Proof outline
 
-No induction. Each entry of the table is applied in three moves: check its premises, name the rule that steps or the lemma that retypes, and read off the next term, store and store typing.
+For each form of term exactly one typing rule has a conclusion of that form. A derivation is therefore built from the outermost form of the term inward, and inversion reads it back. Each step is one computation rule that substitutes a type for a type variable: E-TappTabs for a type application, E-UnpackPack for an unpacking. For Proposition 24.3, inversion forces the last rule to be T-Unpack and the type of the body to be $`X`. Theorem 24.5 (Row 6: canonical forms, progress, preservation) is stated without proof. Lemma 24.4 (type substitution) is proved in Further Reading.
 :::
 ::::
 
@@ -99,13 +188,13 @@ tag := "ch24-s5"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Write Theorems 22.5–22.6 and the safety statement. Underline the premises: a typing, the empty context, a well-typed store, and a store typing $`\Sigma'` with $`\Sigma\subseteq\Sigma'`. For each, name the session whose notation hid it.
+*Definitions · 10 minutes.* Instantiate the type parameter of the twice function at Nat. Identify who chooses the type in that application and who chooses the representation when packaging the counter.
 
-*Joint proof · 30 minutes.* The presenter writes Row 3 with every premise and runs $`u` through the six steps of §24.2, with one column for the term, one for the store and one for the store typing. Participants name the row and the entry at each step. Then do Exercise 24.1 together.
+*Joint proof · 30 minutes.* Open the counter of §24.2. Write the types of the start value, increment and read operations under the abstract type variable. First type a client that increments once and returns the observation. Then replace the entire client body with the start value. Circle the result type in each derivation and apply the escape condition of T-Unpack. Explain why one result can cross the package boundary.
 
-*Proof review · 20 minutes.* For each premise of §24.1, give the example that fails without it. Do Exercise 24.2. Close with the Further problem: a typed program that never stops.
+*Proof review · 20 minutes.* Reconstruct the first reduction step of the successful client. Identify where the implementation uses Nat and where the client must reason with an arbitrary representation. Use the derivation of Proposition 24.1 and the stuck term in §24.3 for further practice after the meeting.
 
-*Facilitator’s hint.* Ask three questions at every step: which row, which entry, and which store typing.
+*Facilitator’s hint.* Keep two columns on the board: the type that the implementer chose (Nat) and the type that the client may assume ($`X`). A type application lets the caller choose. A package lets the implementer choose.
 
 # Solutions and Further Reading
 %%%
@@ -113,13 +202,43 @@ tag := "ch24-s6"
 number := false
 %%%
 
-*24.1.* Progress, Row 3, T-Pair: the first component $`{!}l` is not a value. Row 5, T-Deref: $`l` is a value of type $`\mathsf{Ref}\ \mathsf{Nat}` under $`\Sigma_1`, so it is a location with $`\Sigma_1(l)=\mathsf{Nat}`, and $`l\in\mathrm{dom}(\mu_1)` because $`\mu_1` is well typed. E-DerefLoc gives $`{!}l\mid\mu_1\to 0\mid\mu_1`, and E-Pair1 lifts it to $`\{0,l\}\mid\mu_1`. Preservation: E-DerefLoc takes $`\Sigma'=\Sigma_1`, and $`\mu_1(l)=0` has type $`\Sigma_1(l)=\mathsf{Nat}` because $`\mu_1` is well typed. E-Pair1 takes $`\Sigma_1` from its premise and retypes $`l` by store weakening, here trivially. T-Pair gives $`\varnothing\mid\Sigma_1\vdash\{0,l\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. The value is a pair of values (Row 3) whose first component is a numeric value (Row 1) and whose second is a location with $`\Sigma_1(l)=\mathsf{Nat}` (Row 5).
+*24.1.* (a) There are five steps. Every term on the path has type Nat.
 
-*24.2.* No: $`\mathsf{true}` does not have type $`\Sigma_1(l)=\mathsf{Nat}`. E-CaseInr gives $`\{{!}l,l\}\mid\mu`, and E-Pair1 above E-DerefLoc gives $`\{\mathsf{true},l\}\mid\mu`, a value. The run does not get stuck. But no store typing gives $`\{\mathsf{true},l\}` the type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, since T-Pair would need $`\mathsf{true}` to have type Nat. The run is not stuck, yet the conclusion $`\varnothing\mid\Sigma'\vdash t':T` of safety fails at its end. Safety needs the well-typed store for its typing conclusion, not only for the absence of stuck configurations.
+1. $`\mathit{twice}\ [\mathsf{Nat}]\to\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)` by E-TappTabs, lifted by E-App1 twice.
+2. $`(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x))\ \mathit{inc}\to\lambda x{:}\mathsf{Nat}.\mathit{inc}\ (\mathit{inc}\ x)` by E-AppAbs, lifted by E-App1.
+3. $`(\lambda x{:}\mathsf{Nat}.\mathit{inc}\ (\mathit{inc}\ x))\ 0\to\mathit{inc}\ (\mathit{inc}\ 0)` by E-AppAbs.
+4. $`\mathit{inc}\ 0\to\mathsf{succ}\ 0` by E-AppAbs, lifted by E-App2. The term is $`\mathit{inc}\ (\mathsf{succ}\ 0)`.
+5. $`\mathit{inc}\ (\mathsf{succ}\ 0)\to\mathsf{succ}\ (\mathsf{succ}\ 0)` by E-AppAbs.
 
-*Further problem.* Let $`\Sigma_p=(\varnothing,l{:}\mathsf{Unit}\to\mathsf{Unit})`. T-Abs and T-Ref give $`\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)` the type $`\mathsf{Ref}\ (\mathsf{Unit}\to\mathsf{Unit})`. With $`r` of that type in the context, T-Assign, T-Deref, T-App and the sequencing of C.3 give the body type Unit, and T-Let gives $`\vdash p:\mathsf{Unit}`. The steps: E-RefV under E-Let allocates $`l`; E-LetV substitutes $`l` for $`r`; E-Assign under E-App2 stores $`\lambda y{:}\mathsf{Unit}.({!}l)\,y` at $`l`; E-AppAbs gives $`({!}l)\ \mathsf{unit}`; E-DerefLoc under E-App1 gives $`(\lambda y{:}\mathsf{Unit}.({!}l)\,y)\ \mathsf{unit}`; E-AppAbs gives $`({!}l)\ \mathsf{unit}` again with the same store. The last two steps repeat forever. Every configuration after the first step is typed under $`\Sigma_p`, and [Session 22, §22.1](chapter-22/index.html#ch22-s1) types the stored abstraction. Safety asks only that each configuration on a finite path be typed and be a value or step, and each one steps.
+(b) Write $`w=\{\mathit{inc},\mathit{read}\}`, so that $`v_0=\{0,w\}`. There are seven steps, and every term has type Nat.
 
-*Further reading.* Robin Milner stated the slogan “well-typed programs cannot go wrong” in “A Theory of Type Polymorphism in Programming”, _Journal of Computer and System Sciences_ 17(3), 1978. Andrew Wright and Matthias Felleisen, “A Syntactic Approach to Type Soundness”, _Information and Computation_ 115(1), 1994, proved type soundness syntactically, from facts about single reduction steps. Progress and preservation are a form of that method. TAPL §8.3 presents safety as progress plus preservation, §13.5 extends it to references, and §12.1 proves normalization for functions. [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+1. $`v_0.2\to w` by E-PairBeta2, lifted by E-Proj2 and E-App1. The term is $`w.2\ (v_0.2.1\ v_0.1)`.
+2. $`w.2\to\mathit{read}` by E-PairBeta2, lifted by E-App1. The term is $`\mathit{read}\ (v_0.2.1\ v_0.1)`.
+3. $`v_0.2\to w` by E-PairBeta2, lifted by E-Proj1, E-App1 and E-App2. The term is $`\mathit{read}\ (w.1\ v_0.1)`.
+4. $`w.1\to\mathit{inc}` by E-PairBeta1, lifted by E-App1 and E-App2. The term is $`\mathit{read}\ (\mathit{inc}\ v_0.1)`.
+5. $`v_0.1\to 0` by E-PairBeta1, lifted by E-App2 twice. The term is $`\mathit{read}\ (\mathit{inc}\ 0)`.
+6. $`\mathit{inc}\ 0\to\mathsf{succ}\ 0` by E-AppAbs, lifted by E-App2. The term is $`\mathit{read}\ (\mathsf{succ}\ 0)`.
+7. $`\mathit{read}\ (\mathsf{succ}\ 0)\to\mathsf{succ}\ 0` by E-AppAbs.
+
+*24.2.* §24.1 gives $`\vdash\mathit{id}:U`. Since $`[X\mapsto U](X\to X)=U\to U`, T-TApp gives $`\vdash\mathit{id}\ [U]:U\to U`, and T-App with $`\vdash\mathit{id}:U` gives $`\vdash\mathit{id}\ [U]\ \mathit{id}:U`. The term steps to $`(\lambda x{:}U.x)\ \mathit{id}` by E-TappTabs, lifted by E-App1. The universal type $`U` replaces $`X`. E-AppAbs then gives $`\mathit{id}`, a value of type $`U`. A type argument may itself be a universal type.
+
+*24.3.* Under $`k{:}\forall X.X\to X`, T-Var and T-TApp give $`k\ [\mathsf{Nat}]:\mathsf{Nat}\to\mathsf{Nat}` and $`k\ [\mathsf{Bool}]:\mathsf{Bool}\to\mathsf{Bool}`. T-App types the two components at Nat and Bool, T-Pair gives $`\mathsf{Nat}\times\mathsf{Bool}`, and T-Abs gives $`\vdash\mathit{both}:(\forall X.X\to X)\to\mathsf{Nat}\times\mathsf{Bool}`. E-AppAbs gives $`\mathit{both}\ \mathit{id}\to\{\mathit{id}\ [\mathsf{Nat}]\ 0,\ \mathit{id}\ [\mathsf{Bool}]\ \mathsf{true}\}`. The first component takes the two steps of §24.1 under E-Pair1, the second takes two steps under E-Pair2, and the value is $`\{0,\mathsf{true}\}`. In C.5 a parameter $`k` receives one type $`T_1`, a scheme with no quantified variables. T-App on $`k\ 0` and on $`k\ \mathsf{true}` needs $`T_1=\mathsf{Nat}\to S_1` and $`T_1=\mathsf{Bool}\to S_2` for some $`S_1,S_2`, which forces $`\mathsf{Nat}=\mathsf{Bool}`. Only a let-bound variable receives a scheme with quantified variables.
+
+*24.4.* (a) $`X`. Rejected by the escape condition. (b) Nat. Accepted, and the term evaluates to $`0`. (c) $`\mathsf{Unit}\to\mathsf{Nat}`. Accepted, since $`X\notin\mathrm{FV}(\mathsf{Unit}\to\mathsf{Nat})`. E-UnpackPack gives the value $`\lambda u{:}\mathsf{Unit}.v_0.2.2\ (v_0.2.1\ v_0.1)`, which carries the operations of the package in its body. Applied to $`\mathsf{unit}`, it evaluates to $`\mathsf{succ}\ 0`. (d) $`\mathsf{Unit}\to X`. Rejected: the abstract type occurs inside a larger type, and the escape condition excludes every free occurrence.
+
+*24.5.* The inner unpacking types $`d` as $`Y\times((Y\to Y)\times(Y\to\mathsf{Nat}))`, the body of $`\mathit{Counter}` with its bound variable renamed to $`Y`. So $`d.1:Y`, while $`c.2.1:X\to X`. T-App needs the type of the argument to equal the domain, and $`Y` is not $`X`. No rule identifies the two abstract types, although both come from the same package. The evaluation does not get stuck. Two steps by E-UnpackPack give $`v_0.2.2\ (v_0.2.1\ v_0.1)`, and Exercise 24.1(b) continues to $`\mathsf{succ}\ 0`. Typing rejects some terms that run safely.
+
+*Further problem.* Lines 10 and 8 of Proposition 24.2 and T-Pair give $`\Gamma_{\mathrm c}\vdash\{c.2.1\ c.1,\ c.2\}:T_{\mathrm c}`. Rename the bound variable of $`\mathit{Counter}` to $`Y`, so $`\mathit{Counter}=\{\exists Y,[X\mapsto Y]T_{\mathrm c}\}` and $`[Y\mapsto X]([X\mapsto Y]T_{\mathrm c})=T_{\mathrm c}`. T-Pack with the representation type $`X`, which is well formed in $`\Gamma_{\mathrm c}`, gives the package the type $`\mathit{Counter}`. T-Unpack then gives $`\vdash\mathit{next}:\mathit{Counter}`. The escape condition holds, because $`\mathit{Counter}` has no free type variable. E-UnpackPack gives $`\{{*}\mathsf{Nat},\{v_0.2.1\ v_0.1,\ v_0.2\}\}\ \mathsf{as}\ \mathit{Counter}`: the substitution $`[X\mapsto\mathsf{Nat}]` changes the representation type $`X` to Nat. E-Pack then lifts five steps, four in the first component and one in the second, and the value is $`\{{*}\mathsf{Nat},\{\mathsf{succ}\ 0,w\}\}\ \mathsf{as}\ \mathit{Counter}`. The term $`\mathsf{let}\ \{X,c\}=\mathit{next}\ \mathsf{in}\ c.2.2\ c.1` evaluates to $`\mathsf{succ}\ 0`: the new package starts where the old counter stood after one increment. The escape condition does not forbid returning a counter. It forbids a result type that mentions $`X`, and a new package gives the counter the closed type $`\mathit{Counter}`.
+
+*Further reading · Proof of Lemma 24.4.* Fix $`\Gamma`, $`X` and $`S` with $`S` well formed in $`\Gamma`. The proof is by induction on a derivation $`D` of $`\Gamma_D\mid\Sigma\vdash t:T`, with
+
+$$`P(D)\coloneqq\forall\Delta,\ \bigl(\Gamma_D=\Gamma,X,\Delta\bigr)\Rightarrow\bigl(\Gamma,[X\mapsto S]\Delta\mid\Sigma\vdash[X\mapsto S]t:[X\mapsto S]T\bigr),`
+
+where $`\Gamma_D`, $`\Sigma`, $`t` and $`T` are read from the conclusion of $`D`. The sequence $`\Delta` is quantified inside $`P(D)`, because the premises of T-Abs, T-TAbs, T-Unpack, T-Case and T-Let extend the context. In the case T-Var with $`x{:}T\in\Gamma`, the type $`T` is well formed in a part of $`\Gamma`, which does not bind $`X`, so $`[X\mapsto S]T=T`. With $`x{:}T\in\Delta`, the binding $`x{:}[X\mapsto S]T` lies in $`[X\mapsto S]\Delta`. In T-Loc the type comes from $`\Sigma`, whose types are closed. In T-TAbs and T-Unpack the bound type variable $`Y` is renamed so that $`Y\neq X` and $`Y\notin\mathrm{FV}(S)`. The hypothesis then applies with $`\Delta,Y` (and $`\Delta,Y,x{:}T_{12}` for T-Unpack), and the condition $`Y\notin\mathrm{FV}(T_2)` survives the substitution. T-TApp and T-Pack use the equation $`[X\mapsto S]([Y\mapsto T_2]T_{12})=[Y\mapsto[X\mapsto S]T_2]([X\mapsto S]T_{12})` for $`Y\neq X` and $`Y\notin\mathrm{FV}(S)`, proved by structural induction on $`T_{12}`. Every other case applies the hypothesis to each premise and reuses the rule.
+
+*Further reading · Church encodings.* System F can define Booleans and numbers from functions and type abstraction alone (TAPL §23.4). The values $`\lambda X.\lambda x{:}X.\lambda y{:}X.x` and $`\lambda X.\lambda x{:}X.\lambda y{:}X.y` of type $`\forall X.X\to X\to X` select the first or the second of two arguments and play the roles of true and false. The type $`\mathit{CNat}=\forall X.(X\to X)\to X\to X` encodes numbers: the number $`n` is $`\lambda X.\lambda f{:}X\to X.\lambda x{:}X.f\ (\cdots(f\ x))` with $`n` applications of $`f`. So $`\mathit{twice}` encodes 2, and Exercise 24.1(a) converts it to the numeric value $`\mathsf{succ}\ (\mathsf{succ}\ 0)`. The successor is $`\lambda n{:}\mathit{CNat}.\lambda X.\lambda f{:}X\to X.\lambda x{:}X.f\ (n\ [X]\ f\ x)`.
+
+*Further reading · Two implementations.* Two packages of type $`\mathit{Counter}` may use different representation types. [Session 26](chapter-26/index.html) asks when no client can tell two such packages apart. TAPL §24.2 develops abstract data types with existential types, using records.
 
 # Sources and Formalization
 %%%
@@ -127,8 +246,10 @@ tag := "ch24-notes"
 number := false
 %%%
 
-No new source. Each restated theorem keeps the source and proof status of its session: TAPL §8.3 for Session 16, §9.3 for Sessions 18 and 19, §13.5 for Session 22. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+Benjamin C. Pierce, _Types and Programming Languages_ (TAPL). The rules of C.7 for universal types are those of System F (§23.3), and §23.5 states progress and preservation for System F. The rules for existential types are those of §24.1, and §24.2 uses them to build a counter as an abstract data type. TAPL’s counter uses records. This book’s counter is written with pairs. TAPL’s examples in §23.4 include $`\mathit{twice}` under the name double. TAPL obtains the escape condition from the scope of $`X`, and C.7 writes it as a premise of T-Unpack. Theorem 24.5 states Row 6 of the safety table without proof. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-* *Theorem 22.5.* Restated from Session 22; see [its notes](chapter-22/index.html#ch22-notes).
-* *Theorem 22.6.* Restated from Session 22; see [its notes](chapter-22/index.html#ch22-notes).
-* *Safety (C.8).* Restated from Session 22; see [its notes](chapter-22/index.html#ch22-notes). Formulated in this book from [safety table C.8](lambda-card/index.html#lambda-c8). Paper proof only ([§22.4](chapter-22/index.html#ch22-s4)).
+* *Proposition 24.1.* Formulated in this book. Paper proof only ([§24.1](chapter-24/index.html#ch24-s1)).
+* *Proposition 24.2.* Formulated in this book. Paper proof only ([§24.2](chapter-24/index.html#ch24-s2)).
+* *Proposition 24.3.* Formulated in this book. Paper proof only ([§24.3](chapter-24/index.html#ch24-s3)).
+* *Lemma 24.4.* Formulated in this book. Paper proof only ([Solutions and Further Reading](chapter-24/index.html#ch24-s6)).
+* *Theorem 24.5.* Corresponds to TAPL §§23.5, 24.1. Paper proof only (TAPL §§23.5, 24.1; no proof in this book).

@@ -1,5 +1,5 @@
--- English SHA-256: c964486b355d6c3b48cdffe903ecc4cd54fe38b5229f35ae9dc656598b488a28
--- Terminology SHA-256: 3d5c3345231055c41aa1e9f5683e3e9e71d5d5b775e03b9cfed29b9bd17f23f2
+-- English SHA-256: 6af4ed815831b673f33935b283023f540da39baba1e15a5f56d1b9457bcf2659
+-- Terminology SHA-256: e825e880e110a442e58b92278d6ea900f2a5c8031fa1bfea114764cefb0824b3
 import PLBook.Disclosure
 import PLBook.IMP.Paths
 
@@ -17,7 +17,7 @@ file := "chapter-05"
 
 *4장의 한계.* [4장](chapter-04/index.html)은 실행을 전이의 경로로 기술한다. 그러나 이 경로가 [2장](chapter-02/index.html)의 실행 트리가 예측하는 상태에서 정확히 끝난다는 보장은 아직 없다.
 
-*이어지는 내용.* 정리 5.8 덕분에 [6장](chapter-06/index.html)에서는 두 의미론 가운데 편한 쪽을 골라 쓸 수 있다. 이 장의 양방향 증명 패턴은 [9장](chapter-09/index.html)(표시적 대 운영적), 컴파일러 장들([부록 A.1–A.3](appendix-a1/index.html))에서 다시 쓰이며, 평가 문맥을 통해 CEK 기계(v2.0의 16장)로도 이어진다.
+*이어지는 내용.* 정리 5.8 덕분에 [6장](chapter-06/index.html)에서는 두 의미론 가운데 편한 쪽을 골라 쓸 수 있다. 이 장의 양방향 증명 패턴은 [9장](chapter-09/index.html)(표시적 대 운영적), 컴파일러 장들([부록 A.1–A.3](appendix-a1/index.html))에서 다시 쓰이며, 평가 문맥을 통해 CEK 기계([16장](chapter-16/index.html))로도 이어진다.
 :::
 
 *Lean 4* · [Paths.lean](lean/Paths.html) (7개 정리)
@@ -29,7 +29,7 @@ tag := "ch05-s1"
 
 지금까지 IMP 명령의 동작을 두 가지 방식으로 정의했다. [2장(정의 2.3)](chapter-02/index.html#ch02-s2)은 명령과 초기 상태를 유한한 실행 트리를 통해 최종 상태와 연결한다($`\sigma\vdash c\Downarrow\sigma'`). [4장(정의 4.3)](chapter-04/index.html#ch04-s1)은 같은 실행을 구성의 경로 $`\langle c,\sigma\rangle\to\langle c_1,\sigma_1\rangle\to\cdots`로 기술한다. 두 규칙 집합은 모두 사람이 직접 적은 것이며, 정의만으로는 둘이 같은 언어를 기술한다고 보장할 수 없다. 순차 합성의 오른쪽 피연산자가 먼저 움직이도록 작은걸음 규칙을 잘못 적었다면 경로는 여전히 그럴듯해 보이겠지만 어떤 프로그램은 다른 상태에서 끝나게 된다. 의미론은 명세이다. 한 언어에 명세가 둘 있다면 서로 맞는지 확인해야 한다.
 
-이 장의 정리가 바로 그 확인이다. $`\sigma`에서 시작한 명령이 $`\sigma'`로 가는 큰걸음 실행을 갖는 것은 $`\langle c,\sigma\rangle`에서 출발한 작은걸음 경로가 $`\langle\mathsf{skip},\sigma'\rangle`에 도달하는 것과 정확히 동치이다. 이 정리를 증명하고 나면 종료하는 실행에 관한 사실은 증명하기 쉬운 의미론에서 보이고 다른 의미론으로 옮길 수 있다. 큰걸음 트리는 실행 전체에 대한 귀납에 편리하다. 결정성([3장](chapter-03/index.html))과 Hoare 논리의 건전성([10–12장](chapter-10/index.html))은 트리 위에서 증명한다. 작은걸음 경로는 중간 상태가 중요할 때 편리하다. 비종료([4장](chapter-04/index.html)), 추상 기계(v2.0의 16장), 컴파일된 코드([부록 A.1–A.3](appendix-a1/index.html))가 그런 경우이다.
+이 장의 정리가 바로 그 확인이다. $`\sigma`에서 시작한 명령이 $`\sigma'`로 가는 큰걸음 실행을 갖는 것은 $`\langle c,\sigma\rangle`에서 출발한 작은걸음 경로가 $`\langle\mathsf{skip},\sigma'\rangle`에 도달하는 것과 정확히 동치이다. 이 정리를 증명하고 나면 종료하는 실행에 관한 사실은 증명하기 쉬운 의미론에서 보이고 다른 의미론으로 옮길 수 있다. 큰걸음 트리는 실행 전체에 대한 귀납에 편리하다. 결정성([3장](chapter-03/index.html))과 Hoare 논리의 건전성([10–12장](chapter-10/index.html))은 트리 위에서 증명한다. 작은걸음 경로는 중간 상태가 중요할 때 편리하다. 비종료([4장](chapter-04/index.html)), 추상 기계([16장](chapter-16/index.html)), 컴파일된 코드([부록 A.1–A.3](appendix-a1/index.html))가 그런 경우이다.
 
 이 정리는 이 책의 상당 부분을 관통하는 패턴이 처음 나타나는 사례이기도 하다. [9장](chapter-09/index.html)에서는 명령의 표시적 의미가 큰걸음 실행과 일치함을 증명한다. [부록 A.1–A.3](appendix-a1/index.html)에서는 컴파일러가 만든 기계 코드가 원시 프로그램의 모든 큰걸음 실행을 실현함을 증명한다. 매번 같은 동작에 대한 두 기술이 있고, 함의가 두 방향으로 있으며, 방향마다 서로 다른 대상에 대해 귀납한다. 이 장은 그 패턴을 익히기에 가장 단순한 곳이다. 양쪽이 모두 *운영적 의미론*에 속하고 모든 경우가 짧기 때문이다.
 
@@ -95,7 +95,7 @@ theorem PLBook.IMP.stepInContext
 `ectx`가 $`E::=\square\mid E;k`와 `ectx.plug`를 모델링하며, `stepInContext`는 `E`에 대한 귀납으로 `.hole`에서는 `h`를 돌려주고 `.seqL`에서는 귀납가정을 `red_seq_step`으로 감싼다. [Paths.lean에서 전체 증명 보기](lean/Paths.html#stepInContext)
 :::
 
-같은 아이디어가 2부의 뼈대가 된다. 값 호출 λ-항에 대해 평가 문맥 $`E::=\square\mid E\,t\mid v\,E`(v2.0의 16장)와 단 하나의 계산 규칙 $`E[(\lambda x.t)\,v]\to E[[x\mapsto v]t]`를 쓰며, CEK 기계는 이 $`E`를 명시적인 자료 구조인 연속으로 저장한다.
+같은 아이디어가 2부의 뼈대가 된다. 값 호출 λ-항에 대해 평가 문맥 $`E::=\square\mid E\,t\mid v\,E`([16장](chapter-16/index.html#ch16-s4))와 단 하나의 계산 규칙 $`E[(\lambda x.t)\,v]\to E[[x\mapsto v]t]`를 쓰며, CEK 기계는 이 $`E`를 명시적인 자료 구조인 연속으로 저장한다.
 
 *표 5.B (IMP와 값 호출 λ-계산의 평가 문맥 비교).*
 
@@ -103,7 +103,7 @@ theorem PLBook.IMP.stepInContext
 *
   * 관점
   * IMP (이 장)
-  * 값 호출 λ-계산 (v2.0 16장)
+  * 값 호출 λ-계산 ([16장](chapter-16/index.html))
 *
   * 문맥
   * $`E::=\square\mid E;k`
@@ -392,7 +392,7 @@ theorem PLBook.IMP.terminalUnique
 
 이것만으로 첫 작은걸음이 유일하다는 결론이 나오지는 않는다. 다른 전이 체계라면 두 갈래로 나뉘었다가 같은 최종 상태에서 다시 만날 수도 있다. 한 걸음의 유일성은 별개의 사실이다([4장 보조정리 4.13](chapter-04/index.html#ch04-progress)).
 
-*다리.* [6장](chapter-06/index.html)은 프로그램 동치를 최종 상태로 정의하며 정리 5.8 덕분에 어느 의미론으로든 논증할 수 있다. [9장](chapter-09/index.html)은 운영적 의미와 표시적 의미 사이에서 양방향 패턴을 되풀이한다. [부록 A.1–A.3](appendix-a1/index.html)은 정방향 패턴(트리 → 기계 경로)을 쓰는데, 명령을 $`\square;k`에 넣듯 코드를 더 큰 프로그램 안에 배치한다. v2.0의 16장은 정의 5.2를 λ-항으로 일반화한다.
+*다리.* [6장](chapter-06/index.html)은 프로그램 동치를 최종 상태로 정의하며 정리 5.8 덕분에 어느 의미론으로든 논증할 수 있다. [9장](chapter-09/index.html)은 운영적 의미와 표시적 의미 사이에서 양방향 패턴을 되풀이한다. [부록 A.1–A.3](appendix-a1/index.html)은 정방향 패턴(트리 → 기계 경로)을 쓰는데, 명령을 $`\square;k`에 넣듯 코드를 더 큰 프로그램 안에 배치한다. [16장](chapter-16/index.html#ch16-s4)은 정의 5.2를 λ-항으로 일반화한다.
 
 # 연습문제
 %%%

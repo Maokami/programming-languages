@@ -1,219 +1,534 @@
 import PLBook.Disclosure
+import PLBook.Lambda.CEK
 
 open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "Type Safety for Booleans and Numbers" =>
+#doc (Manual) "Environments, Closures, and Evaluation Contexts (CEK)" =>
 %%%
 tag := "ch16"
 file := "chapter-16"
 %%%
 
-The closed term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` cannot step. Its guard $`0` is a value, but E-IfTrue and E-IfFalse need the guard $`\mathsf{true}` or $`\mathsf{false}`, and E-If needs a step of the guard. The term is not a value either, so evaluation stops without an answer. The term $`\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0` reaches the value $`\mathsf{succ}\ 0` in two steps. The first term has no type, and the second has type Nat. This session proves that a term with a type never reaches a term like the first.
+:::chapterGuide
+*In this chapter.* Part 2 · operational semantics of functions. This is the bridge from the substitution-based calculus ([Chapters 14–15](chapter-14/index.html)) to an environment-based abstract machine, and it is the last chapter of Part 2 without types.
 
-# Values, steps and stuck terms
+*Limit of Chapters 14–15.* Rule E-AppAbs performs $`[x\mapsto v_2]t_{12}` as one atomic step that copies and renames whole terms, while the congruence rules re-derive the position of the next redex from the root at every step. No real implementation works this way.
+
+*Next.* [Chapters 17–20](chapter-17/index.html) add types to the substitution semantics. Theorem 16.17 shows that the CEK machine computes the same answers, so the safety results proved there carry over to the machine. Later in v2.0, the control chapter (planned Chapter 27 on exceptions and CPS) reuses continuations as first-class data.
+:::
+
+*Lean 4* · [CEK.lean](lean/CEK.html) (5 theorems: determinacy, well-formedness preservation, administrative measure, progress, and Example 16.13 trace; unloading and simulation proofs are paper-only)
+
+# Motivation: what substitution hides
 %%%
 tag := "ch16-s1"
 %%%
 
-By [C.2](lambda-card/index.html#lambda-c2), the values are $`\mathsf{true}`, $`\mathsf{false}` and the numeric values $`nv::=0\mid\mathsf{succ}\ nv`. Each evaluation rule is an inference rule as in [A.3](imp-card/index.html#imp-a3), so $`t\to t'` holds exactly when it has a derivation. We call such a derivation an _evaluation derivation_. Every term of C.2 is closed, because the language has no variables.
+[Chapter 15](chapter-15/index.html#ch15-s2) evaluated terms by call by value (CBV) with three rules: E-App1, E-App2, and E-AppAbs ([Lambda Card C.1](lambda-card/index.html#lambda-c1)). Each rule is simple, but read as an algorithm it has two hidden costs.
 
-Consider $`\mathsf{pred}\ (\mathsf{succ}\ (\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0))`. E-PredSucc does not apply yet. It needs $`\mathsf{pred}\ (\mathsf{succ}\ nv_1)`, and the argument of succ is a conditional, not a numeric value. The conditional steps by E-IfTrue. E-Succ lifts this step over succ, and E-Pred lifts the result over pred:
+1. *Substitution is eager copying.* In $`(\lambda x.\,x\,x)\,v` the value $`v` is copied into two places. If $`v` is a large abstraction, each copy may also need its bound variables renamed ([Chapter 14](chapter-14/index.html#ch14-s2)).
+2. *Finding the redex is repeated search.* A step deep inside $`t_1\,t_2` is derived through a tower of congruence rules. The next step rebuilds that tower from the root.
 
-$$`\dfrac{\dfrac{\dfrac{}{\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0\to 0}\;\textsf{E-IfTrue}}{\mathsf{succ}\ (\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0)\to\mathsf{succ}\ 0}\;\textsf{E-Succ}}{\mathsf{pred}\ (\mathsf{succ}\ (\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0))\to\mathsf{pred}\ (\mathsf{succ}\ 0)}\;\textsf{E-Pred}`
+Compilers and interpreters avoid both costs.
 
-This is one step, and its derivation has three rules. The next step is $`\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0` by E-PredSucc with $`nv_1=0`. Its derivation has one rule. The size of the derivation of one step and the number of steps measure different things. Progress and preservation concern one step. Safety concerns any number of steps.
+* Against (1), they _delay_ substitution. They keep a table, the *environment*, that records which value each variable stands for. A variable is looked up only when it is reached.
+* Against (2), they keep an explicit *continuation*, a stack of pending work, so the next redex is always at hand.
 
-Now consider $`\mathsf{pred}\ (\mathsf{succ}\ \mathsf{false})`. The syntax still has pred directly above succ, yet no rule applies.
+A function value then has to carry the table that was current when it was _created_, not the one current when it is _called_. Such a value is a *closure*.
 
-1. E-PredZero needs the argument $`0`.
-2. E-PredSucc needs $`\mathsf{succ}\ nv_1`, and $`\mathsf{false}` is not a numeric value.
-3. E-Pred needs a step $`\mathsf{succ}\ \mathsf{false}\to t_1'`. The only rule whose conclusion starts with succ is E-Succ, and it needs a step from $`\mathsf{false}`. No rule has a conclusion that starts with $`\mathsf{false}`.
+[Chapter 5](chapter-05/index.html#ch05-s2) already met half of this idea. To lift a path of $`c` to a path of $`c;k`, it kept the suffix $`k` fixed and executed inside the hole of $`\square;k`. This chapter generalizes that sequence context in two stages: first to evaluation contexts $`E[\,]` for lambda terms, then to a first-order data structure $`\kappa` that a machine can manipulate.
 
-So the term is a normal form. It is not a value, because no value starts with pred. A closed term that is a normal form but not a value is *stuck* (C.2; compare stuck IMP configurations in [Chapter 4, §4.3](chapter-04/index.html#ch04-progress)). The opening term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` is stuck by the same kind of check. In both terms a value of one kind sits where every rule expects a value of the other kind.
-
-# Typing, inversion and canonical forms
+# Intuition and a first example
 %%%
 tag := "ch16-s2"
 %%%
 
-This session uses the typing rules of C.2 with the empty context and writes $`\vdash t:T`. A term $`t` is *well typed* if $`\vdash t:T` for some type $`T`. The opening term that reaches $`\mathsf{succ}\ 0` has the following typing derivation.
+Let $`\mathsf{K}=\lambda x.\lambda y.x`, and consider the closed term
 
-$$`\dfrac{\dfrac{\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf{iszero}\ 0:\mathsf{Bool}}\;\textsf{T-IsZero}\qquad\dfrac{\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf{succ}\ 0:\mathsf{Nat}}\;\textsf{T-Succ}\qquad\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0:\mathsf{Nat}}\;\textsf{T-If}`
+$$`t_0 \;=\; (\mathsf{K}\;\mathsf{id})\;\mathsf{d}, \qquad \mathsf{id}=\lambda z.z,\quad \mathsf{d}=\lambda u.u\,u.`
 
-The grammar determines which trees are terms. The typing rules are the *static semantics* of this language: they classify those trees without running them. The evaluation rules are its *dynamic semantics*: they determine how a term steps. The opening conditional illustrates why these questions have different answers.
+*Substitution semantics.* E-App1 with E-AppAbs gives $`\mathsf{K}\,\mathsf{id}\to\lambda y.\mathsf{id}`, so $`t_0\to(\lambda y.\mathsf{id})\,\mathsf{d}\to\mathsf{id}`.
 
-The stuck term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` has no type. A derivation would have to end with T-If, the only typing rule whose conclusion is a conditional. Its first premise would be $`\vdash 0:\mathsf{Bool}`. But T-Zero is the only rule whose conclusion types $`0`, and it gives Nat. In the same way $`\mathsf{pred}\ (\mathsf{succ}\ \mathsf{false})` has no type, since T-Succ would need $`\vdash\mathsf{false}:\mathsf{Nat}`. The next lemma records this reasoning once for every form of term.
+*Environment semantics.* Evaluating $`\mathsf{K}\,\mathsf{id}` does not build the term $`\lambda y.\mathsf{id}`. It builds the pair
 
-*Lemma 16.1 (Inversion of typing).* For every type $`T` and all terms $`t_1,t_2,t_3`:
+$$`\langle \lambda y.x,\ \{x\mapsto \langle\lambda z.z,\varnothing\rangle\}\rangle,`
 
-* (a) If $`\vdash\mathsf{true}:T` or $`\vdash\mathsf{false}:T`, then $`T=\mathsf{Bool}`.
-* (b) If $`\vdash\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3:T`, then $`\vdash t_1:\mathsf{Bool}`, $`\vdash t_2:T` and $`\vdash t_3:T`.
-* (c) If $`\vdash 0:T`, then $`T=\mathsf{Nat}`.
-* (d) If $`\vdash\mathsf{succ}\ t_1:T` or $`\vdash\mathsf{pred}\ t_1:T`, then $`T=\mathsf{Nat}` and $`\vdash t_1:\mathsf{Nat}`.
-* (e) If $`\vdash\mathsf{iszero}\ t_1:T`, then $`T=\mathsf{Bool}` and $`\vdash t_1:\mathsf{Nat}`.
+made of the code $`\lambda y.x` and an environment that says what $`x` means. Applying this closure to $`\mathsf{d}` extends that environment with $`y`. The body $`x` is then looked up and yields the closure of $`\mathsf{id}`.
 
-*Proof.* For each form of term, exactly one typing rule of C.2 has a conclusion of that form. By inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)), a derivation of the hypothesis ends with that rule. Its conclusion fixes $`T`, and its premises are the remaining claims. $`\square`
+*Example 16.1 (Why closures must capture their environment).* Let
 
-Compare three guards. The term $`\mathsf{iszero}\ (\mathsf{pred}\ 0)` has type Bool but is not a value. A conditional with this guard steps inside the guard, by E-If. The term $`\mathsf{succ}\ 0` is a value but has type Nat, and no rule selects a branch with it. The term $`\mathsf{true}` is a value and has type Bool, and E-IfTrue applies. Only the two facts together, being a value and having type Bool, give the shape that a computation rule needs. The *canonical forms* of a type are the shapes that a value of that type can have. The next lemma lists them for Bool and Nat.
+$$`t_1=(\lambda x.\,(\lambda f.\,(\lambda x.\,f\,\mathsf{0'})\,\mathsf{1'})\,(\lambda y.x))\,\mathsf{2'},`
 
-*Lemma 16.2 (Canonical forms).* Let $`v` be a value.
+where $`\mathsf{0'},\mathsf{1'},\mathsf{2'}` are three pairwise distinct closed values that serve as labels (for instance $`\mathsf{n'}=\lambda a_1.\cdots\lambda a_{n+1}.a_1`, which are distinct up to alpha-equivalence because each binds a different number of parameters). Under substitution, $`\lambda y.x` becomes $`\lambda y.\mathsf{2'}` before $`f` is ever called, so the result is $`\mathsf{2'}`.
 
-* (a) If $`\vdash v:\mathsf{Bool}`, then $`v=\mathsf{true}` or $`v=\mathsf{false}`.
-* (b) If $`\vdash v:\mathsf{Nat}`, then $`v` is a numeric value.
+A naive interpreter that stores _only the code_ $`\lambda y.x` and, at the call, looks $`x` up in the _caller’s_ table finds the inner binding $`x=\mathsf{1'}` and returns $`\mathsf{1'}`. This is *dynamic scoping* (Definition 16.19). The two strategies disagree, so dynamic scoping is not a correct implementation of the substitution semantics. Closures restore agreement.
 
-*Proof.* By the grammar of values in C.2, $`v` is $`\mathsf{true}`, $`\mathsf{false}`, $`0`, or $`\mathsf{succ}\ nv_1` for a numeric value $`nv_1`. (a) If $`v=0`, Lemma 16.1(c) gives $`\mathsf{Bool}=\mathsf{Nat}`. If $`v=\mathsf{succ}\ nv_1`, Lemma 16.1(d) gives $`\mathsf{Bool}=\mathsf{Nat}`. Both are impossible, so $`v` is $`\mathsf{true}` or $`\mathsf{false}`. (b) If $`v` is $`\mathsf{true}` or $`\mathsf{false}`, Lemma 16.1(a) gives $`\mathsf{Nat}=\mathsf{Bool}`, which is impossible. So $`v` is $`0` or $`\mathsf{succ}\ nv_1`, a numeric value. $`\square`
-
-The hypothesis that $`v` is a value cannot be dropped: $`\vdash\mathsf{iszero}\ 0:\mathsf{Bool}`, and $`\mathsf{iszero}\ 0` is neither $`\mathsf{true}` nor $`\mathsf{false}`.
-
-# Progress and preservation
+# Syntax, environments, and closures
 %%%
 tag := "ch16-s3"
 %%%
 
-Take $`t=\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0` with $`\vdash t:\mathsf{Nat}`. Its guard $`\mathsf{iszero}\ 0` steps to $`\mathsf{true}` by E-IszeroZero, and E-If lifts that step to $`t`. After the step the guard is $`\mathsf{true}`, a value of type Bool, and E-IfTrue applies. The proof of progress follows this pattern: ask the guard first. [Chapter 4](chapter-04/index.html#ch04-progress) used the word progress for IMP configurations. Here it is a property of well-typed terms.
+We work with the untyped terms of [Lambda Card C.1](lambda-card/index.html#lambda-c1), restricted to _closed_ programs.
 
-*Theorem 16.3 (Progress).* For every term $`t` and type $`T`: if $`\vdash t:T`, then $`t` is a value or there is a term $`t'` with $`t\to t'`.
+*Definition 16.2 (Terms and values, recalled).*
 
-We prove $`P(D)` for every typing derivation $`D` by induction on $`D` ([Session 1, §1.4](chapter-01/index.html#ch01-s5)). For $`D:\ \vdash t:T` the induction property is
+$$`t ::= x \mid \lambda x.t \mid t\,t \qquad v ::= \lambda x.t`
 
-$$`P(D)\coloneqq t\ \text{is a value}\ \lor\ \exists t',\ t\to t'.`
+Terms are identified up to alpha-equivalence. $`\mathrm{FV}` and $`[x\mapsto s]t` are as in [Chapter 14](chapter-14/index.html#ch14-s1).
 
-The T-If case uses four rules of C.2, written here with the empty context.
+*Definition 16.3 (Environments and closures).* Machine values (closures) $`w` and environments $`\rho` are defined _simultaneously_ by induction:
 
-$$`\frac{\vdash t_1:\mathsf{Bool}\quad\vdash t_2:T\quad\vdash t_3:T}{\vdash\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3:T}\;\textsf{T-If}\qquad\frac{t_1\to t_1'}{\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to\mathsf{if}\ t_1'\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3}\;\textsf{E-If}`
+$$`w ::= \langle \lambda x.t,\ \rho\rangle \qquad \rho ::= \varnothing \mid \rho[x\mapsto w].`
 
-$$`\frac{}{\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to t_2}\;\textsf{E-IfTrue}\qquad\frac{}{\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to t_3}\;\textsf{E-IfFalse}`
+An environment is a finite map from variables to closures. In $`\rho[x\mapsto w]` the new binding _shadows_ any earlier binding of $`x`. We write $`\mathrm{dom}(\rho)` for the set of variables it binds and $`\rho(x)` for the last binding of $`x`.
 
-*Case T-If.* Suppose $`D` ends with T-If. Then $`t=\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`, and the premises of $`D` are $`D_1:\ \vdash t_1:\mathsf{Bool}`, $`D_2:\ \vdash t_2:T` and $`D_3:\ \vdash t_3:T`. The induction hypothesis for the guard is
+Because the definition is inductive, every closure is a _finite_ tree. This is what makes the structural recursion of Definition 16.14 well founded.
 
-$$`P(D_1):\quad t_1\ \text{is a value}\ \lor\ \exists t_1',\ t_1\to t_1'.`
+*Definition 16.4 (Well-formedness).* We define well-formedness of closures and environments simultaneously, by induction on Definition 16.3.
 
-1. We must show that $`t` is a value or that $`t\to t'` for some $`t'`. No value of C.2 is a conditional, so we must find $`t'`.
-2. Apply $`P(D_1)`. It gives two cases, treated in step 3 and in steps 4–5.
-3. Suppose $`t_1\to t_1'`. E-If, with this step as its premise, gives $`t\to\mathsf{if}\ t_1'\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`.
-4. Suppose $`t_1` is a value. The premise $`D_1` gives $`\vdash t_1:\mathsf{Bool}`. Lemma 16.2(a), applied to the value $`t_1`, gives $`t_1=\mathsf{true}` or $`t_1=\mathsf{false}`.
-5. If $`t_1=\mathsf{true}`, E-IfTrue gives $`t\to t_2`. If $`t_1=\mathsf{false}`, E-IfFalse gives $`t\to t_3`.
+* A closure $`\langle\lambda x.t,\rho\rangle` is _well formed_ if $`\mathrm{FV}(\lambda x.t)\subseteq\mathrm{dom}(\rho)` and $`\rho` is well formed.
+* An environment is _well formed_ if every closure in its range is well formed.
+* A pair $`(t,\rho)` is well formed if $`\mathrm{FV}(t)\subseteq\mathrm{dom}(\rho)` and $`\rho` is well formed.
 
-In every case $`t` steps. Step 4 is the only place where the conclusion $`\vdash t_1:\mathsf{Bool}` of $`D_1` is used; step 2 uses $`D_1` only through its induction hypothesis. The hypotheses $`P(D_2)` and $`P(D_3)` are not used: a branch need not be a value, and need not step, for the conditional to step.
+*Remark (environments are not typing contexts).* [Chapter 18](chapter-18/index.html#ch18-s1) uses typing contexts $`\Gamma`, which forbid repeated names by alpha-renaming. Environments instead allow repeated names, with shadowing, because the machine never renames. Rules that extend $`\rho` therefore need no freshness side condition. This is one practical gain of environments.
 
-*Other cases.* T-True, T-False and T-Zero: $`t` is $`\mathsf{true}`, $`\mathsf{false}` or $`0`, a value. T-Succ: $`t=\mathsf{succ}\ t_1` with $`D_1:\ \vdash t_1:\mathsf{Nat}`. If $`t_1\to t_1'`, E-Succ gives $`t\to\mathsf{succ}\ t_1'`. If $`t_1` is a value, Lemma 16.2(b) makes it a numeric value $`nv_1`. Then $`t=\mathsf{succ}\ nv_1` is a numeric value, so $`t` is a value. T-Pred: $`t=\mathsf{pred}\ t_1` with $`D_1:\ \vdash t_1:\mathsf{Nat}`. If $`t_1\to t_1'`, E-Pred applies. If $`t_1` is a value, Lemma 16.2(b) gives $`t_1=0` or $`t_1=\mathsf{succ}\ nv_1`, and E-PredZero or E-PredSucc applies. T-IsZero: as for T-Pred, with E-IsZero, E-IszeroZero and E-IszeroSucc. This proves $`P(D)` for every $`D`. $`\square`
-
-Preservation follows one step and keeps the type. The term $`t` above steps to $`t'=\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0` by E-If above E-IszeroZero. Lemma 16.1(b) inverts $`\vdash t:\mathsf{Nat}` into $`\vdash\mathsf{iszero}\ 0:\mathsf{Bool}`, $`\vdash\mathsf{succ}\ 0:\mathsf{Nat}` and $`\vdash 0:\mathsf{Nat}`. The guard step keeps the type Bool, since $`\vdash\mathsf{true}:\mathsf{Bool}` by T-True. T-If builds $`\vdash t':\mathsf{Nat}` from the new guard typing and the two old branch typings. The next step, by E-IfTrue, gives $`\mathsf{succ}\ 0`, and its typing is already a premise. For the first step the proof applies T-If again to build a new derivation. For the second it reuses a premise.
-
-*Theorem 16.4 (Preservation).* For all terms $`t,t'` and every type $`T`: if $`\vdash t:T` and $`t\to t'`, then $`\vdash t':T`.
-
-We prove $`Q(E)` for every evaluation derivation $`E` by induction on $`E`. For $`E:t\to t'` the induction property is
-
-$$`Q(E)\coloneqq\forall T,\ (\vdash t:T)\Rightarrow(\vdash t':T).`
-
-The type is quantified inside $`Q(E)`, as the final state was in [Session 3, §3.4](chapter-03/index.html#ch03-s2). The induction hypothesis is then available at the type of the subterm that steps, which may differ from $`T`. In the case E-IsZero below, $`T=\mathsf{Bool}` and the subterm has type Nat.
-
-*E-If.* Here $`t=\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3` and $`t'=\mathsf{if}\ t_1'\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`. The premise of $`E` is $`E_1:t_1\to t_1'`, with $`Q(E_1):\forall S,\ (\vdash t_1:S)\Rightarrow(\vdash t_1':S)`. Let $`\vdash t:T`. Lemma 16.1(b) gives $`\vdash t_1:\mathsf{Bool}`, $`\vdash t_2:T` and $`\vdash t_3:T`. $`Q(E_1)` at $`S=\mathsf{Bool}` gives $`\vdash t_1':\mathsf{Bool}`. T-If gives $`\vdash t':T`.
-
-*E-Succ, E-Pred, E-IsZero.* Here $`t` is $`\mathsf{succ}\ t_1`, $`\mathsf{pred}\ t_1` or $`\mathsf{iszero}\ t_1`, and the premise of $`E` is $`E_1:t_1\to t_1'`. Let $`\vdash t:T`. Lemma 16.1(d) or (e) gives $`\vdash t_1:\mathsf{Nat}` and the value of $`T`. $`Q(E_1)` at $`\mathsf{Nat}` gives $`\vdash t_1':\mathsf{Nat}`, and T-Succ, T-Pred or T-IsZero gives $`\vdash t':T`.
-
-*E-IfTrue, E-IfFalse.* Here $`t=\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3` and $`t'=t_2`, or the guard is $`\mathsf{false}` and $`t'=t_3`. Let $`\vdash t:T`. Lemma 16.1(b) gives $`\vdash t_2:T` and $`\vdash t_3:T`.
-
-*E-PredZero, E-PredSucc.* Let $`\vdash t:T`. Lemma 16.1(d) gives $`T=\mathsf{Nat}`. For $`\mathsf{pred}\ 0\to 0`, T-Zero gives $`\vdash 0:\mathsf{Nat}`. For $`\mathsf{pred}\ (\mathsf{succ}\ nv_1)\to nv_1`, Lemma 16.1(d) also gives $`\vdash\mathsf{succ}\ nv_1:\mathsf{Nat}`, and applied once more it gives $`\vdash nv_1:\mathsf{Nat}`.
-
-*E-IszeroZero, E-IszeroSucc.* Let $`\vdash t:T`. Lemma 16.1(e) gives $`T=\mathsf{Bool}`. The result $`\mathsf{true}` or $`\mathsf{false}` has type Bool by T-True or T-False.
-
-This proves $`Q(E)` for every $`E`. Apply it at the given $`T`. $`\square`
-
-Progress inducts on the typing derivation, because it starts from a typing and must produce a step. Preservation inducts on the evaluation derivation, because it starts from a step.
-
-# Safety and the safety table
+# Evaluation contexts: generalizing sequence contexts
 %%%
 tag := "ch16-s4"
 %%%
 
-On the path $`t\to\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0\to\mathsf{succ}\ 0` every term has type Nat, and only the last is a value. *Type safety* says that this always happens: a well-typed term never reaches a stuck term. [C.8](lambda-card/index.html#lambda-c8) states it, before Session 22, as follows. If $`\vdash t:T` and $`t\to^*t'`, then $`t'` is a value or $`t'\to t''` for some term $`t''`.
+*Definition 16.5 (CBV evaluation contexts).*
 
-For the proof, fix $`T` and show $`\vdash t':T` by induction on the path $`\pi:t\to^*t'` ([A.6](imp-card/index.html#imp-a6)), with $`R(\pi)\coloneqq(\vdash t:T)\Rightarrow(\vdash t':T)`. A path of zero steps has $`t'=t`. A path with first step $`t\to r` and tail $`\pi':r\to^*t'` gives $`\vdash r:T` by Theorem 16.4, and then $`R(\pi')` gives $`\vdash t':T`. Theorem 16.3 applied to $`\vdash t':T` finishes the proof. Progress alone does not suffice. It speaks about a typed term, and only preservation makes the next term typed again.
+$$`E ::= \square \mid E\,t \mid v\,E`
 
-*The safety table.* Sessions 16–23 record their safety proofs in one table, C.8. The table has one row per group of constructs. A row names the session that adds it and has three entries. The canonical-forms entry has one statement per type of the row. The progress entry has one case per typing rule, as in the proof of Theorem 16.3, and names the evaluation rules that supply the step. The preservation entry has one case per evaluation rule, as in the proof of Theorem 16.4, and names each lemma used besides inversion and the induction hypothesis. This session writes the first row.
+$`E[t]` denotes $`E` with its unique hole replaced by $`t`. Filling a hole is literal replacement. It never renames, so it can capture variables. We only fill holes with terms whose free variables are not bound around the hole. This always holds here, because $`E` never places the hole under a $`\lambda`.
 
-*Row 1 · Booleans and natural numbers · Session 16.*
+*Definition 16.6 (Context-based reduction).* $`t\to_{\mathrm{ctx}}t'` holds iff $`t=E[(\lambda x.t_{12})\,v_2]` and $`t'=E[[x\mapsto v_2]t_{12}]` for some $`E`, $`x`, $`t_{12}`, and $`v_2`.
 
-* *Canonical forms.* If $`v` is a value and $`\vdash v:\mathsf{Bool}`, then $`v=\mathsf{true}` or $`v=\mathsf{false}`. If $`v` is a value and $`\vdash v:\mathsf{Nat}`, then $`v` is a numeric value $`nv`.
-* *Progress.* T-True, T-False, T-Zero: the term is a value. T-Succ: $`\mathsf{succ}\ t_1` is a value or steps by E-Succ. T-If: steps by E-If, E-IfTrue or E-IfFalse. T-Pred: steps by E-Pred, E-PredZero or E-PredSucc. T-IsZero: steps by E-IsZero, E-IszeroZero or E-IszeroSucc.
-* *Preservation.* E-IfTrue, E-IfFalse, E-PredZero, E-PredSucc, E-IszeroZero, E-IszeroSucc: no lemma. E-If, E-Succ, E-Pred, E-IsZero: premise.
+*Lemma 16.7 (Contexts express the congruence rules).* For all $`t,t'`: $`t\to t'` (rules of C.1) iff $`t\to_{\mathrm{ctx}}t'`.
 
-In the preservation entry, “no lemma” means that the case uses only inversion of typing (here Lemma 16.1) and a typing rule. “Premise” means that the case applies the induction hypothesis to the evaluation premise and rebuilds the typing with the same rule. From Session 22 every preservation entry also names a store typing, and C.8 lists Row 1 in that form.
+*Proof strategy.* For ($`\Rightarrow`) we induct on the derivation of $`t\to t'`: each congruence rule adds one frame to the context. For ($`\Leftarrow`) we induct on the structure of $`E`: each frame is undone by one congruence rule.
 
-Later sessions add rows: functions and Unit (Session 18), products and sums (Session 19), let (Session 21), references (Session 22), and universal and existential types (Session 23, statements only). A new row can add forms of value. Each earlier canonical-forms statement then gains a case. For example, from Session 18 an abstraction is a value, and the proof of Lemma 16.2(a) must also show that no abstraction has type Bool. C.8 states preservation for every typing context $`\Gamma` ([C.3](lambda-card/index.html#lambda-c3)). The rules of C.2 do not inspect $`\Gamma`, so the proof of Theorem 16.4 works for every $`\Gamma` without change.
+*Proof.*
+
+1. ($`\Rightarrow`) _Case E-AppAbs._ Take $`E=\square`.
+2. _Case E-App1_, with premise $`t_1\to t_1'`. The induction hypothesis gives $`t_1=E_1[r]` and $`t_1'=E_1[r']`. Put $`E=E_1\,t_2`.
+3. _Case E-App2_, with premise $`t_2\to t_2'`. Symmetrically, put $`E=v_1\,E_2`.
+4. ($`\Leftarrow`) _Case $`E=\square`._ The step is E-AppAbs.
+5. _Case $`E=E_1\,t`._ The induction hypothesis gives $`E_1[r]\to E_1[r']`. E-App1 lifts this step.
+6. _Case $`E=v\,E_1`._ E-App2 lifts the step in the same way. $`\square`
+
+*Lemma 16.8 (Unique decomposition).* Every closed term $`t` is either a value, or equal to $`E[(\lambda x.t_{12})\,v_2]` for exactly one context $`E` and one redex.
+
+*Proof sketch.* We use structural induction on $`t`. A closed term is not a variable. An abstraction is a value. For $`t_1\,t_2` there are three cases:
+
+* If $`t_1` is not a value, decompose $`t_1` and use $`E\,t_2`.
+* If $`t_1` is a value and $`t_2` is not, use $`v\,E`.
+* If both are values, the term is itself a redex with $`E=\square`. The value $`t_1` is an abstraction because it is closed.
+
+Uniqueness follows because the three cases are mutually exclusive, and values have no decomposition, since $`E` never enters a $`\lambda`. This is the determinacy result of [Chapter 15](chapter-15/index.html#ch15-s3) restated.
+
+*Table 16.A (Comparison with Chapter 5).*
+
+:::table +header
+*
+  * Aspect
+  * Chapter 5 (IMP)
+  * This chapter (λ, CBV)
+*
+  * Context
+  * $`\square;k` (one frame shape)
+  * $`E::=\square\mid E\,t\mid v\,E`
+*
+  * What fills the hole
+  * the residual command
+  * the term under evaluation
+*
+  * Lifting lemma
+  * [Lemma 5.6](chapter-05/index.html#ch05-s2) (path lifting)
+  * Lemma 16.7 / Exercise 16.4
+*
+  * Written inside-out as a stack
+  * suffix $`k`
+  * continuation $`\kappa` (Definition 16.9)
+:::
+
+# The CEK machine
+%%%
+tag := "ch16-s5"
+%%%
+
+Read $`E` from the hole outward and you get a stack of frames. That stack is the *K*ontinuation. CEK keeps the *C*ontrol (the current term), the *E*nvironment, and the continuation, following Felleisen and Friedman.
+
+*Definition 16.9 (Continuations).*
+
+$$`\kappa ::= \mathsf{halt} \mid \mathsf{arg}(t,\rho,\kappa) \mid \mathsf{fn}(w,\kappa)`
+
+* $`\mathsf{arg}(t,\rho,\kappa)` means: “I am evaluating an operator; next evaluate the operand $`t` in $`\rho`.”
+* $`\mathsf{fn}(w,\kappa)` means: “the operator evaluated to $`w`; I am evaluating its operand.”
+
+*Definition 16.10 (States).* A state is either an _eval_ state $`\langle t,\rho,\kappa\rangle` or a _return_ state $`\langle\!\langle w,\kappa\rangle\!\rangle`. The initial state for a closed $`t` is $`\langle t,\varnothing,\mathsf{halt}\rangle`. A state $`\langle\!\langle w,\mathsf{halt}\rangle\!\rangle` is _final_.
+
+*Definition 16.11 (CEK transitions $`\Rightarrow`).*
+
+$$`\begin{array}{lll}
+\langle x,\rho,\kappa\rangle & \Rightarrow \langle\!\langle \rho(x),\kappa\rangle\!\rangle & \textsf{M-Var}\quad (x\in\mathrm{dom}(\rho))\\
+\langle \lambda x.t,\rho,\kappa\rangle & \Rightarrow \langle\!\langle \langle\lambda x.t,\rho\rangle,\kappa\rangle\!\rangle & \textsf{M-Abs}\\
+\langle t_1\,t_2,\rho,\kappa\rangle & \Rightarrow \langle t_1,\rho,\mathsf{arg}(t_2,\rho,\kappa)\rangle & \textsf{M-App}\\
+\langle\!\langle w,\mathsf{arg}(t_2,\rho,\kappa)\rangle\!\rangle & \Rightarrow \langle t_2,\rho,\mathsf{fn}(w,\kappa)\rangle & \textsf{M-Arg}\\
+\langle\!\langle w_2,\mathsf{fn}(\langle\lambda x.t_{12},\rho'\rangle,\kappa)\rangle\!\rangle & \Rightarrow \langle t_{12},\rho'[x\mapsto w_2],\kappa\rangle & \textsf{M-Call}
+\end{array}`
+
+Three points about these rules:
+
+* *Static scoping.* M-Call uses the closure’s _own_ environment $`\rho'`, never the caller’s.
+* *No freshness condition.* No rule performs substitution or renaming, so no rule needs a fresh-variable side condition. (This contrasts with the constraint-generation rules of [Chapter 21](chapter-21/index.html) — planned Chapter 22 in v2.0. There, “fresh” means _never used anywhere in the whole generation_, and the sets of variables generated by different premises must be pairwise disjoint. That convention belongs before the constraint rules and is not needed here.)
+* *Determinism by construction.* At most one rule applies to each state: the left-hand sides do not overlap.
+
+*Lemma 16.12 (CEK determinacy).* For all states $`S,S_1,S_2`, if $`S\Rightarrow S_1` and $`S\Rightarrow S_2`, then $`S_1=S_2`. Consequently, if $`S\Rightarrow^*\langle\!\langle w_1,\mathsf{halt}\rangle\!\rangle` and $`S\Rightarrow^*\langle\!\langle w_2,\mathsf{halt}\rangle\!\rangle`, then $`w_1=w_2`.
+
+*Proof.* Case analysis on the two derivations of $`S\Rightarrow S_1` and $`S\Rightarrow S_2`: each syntactic shape of $`S` matches at most one rule, and in `M-Var` the lookup $`\rho(x)` is a function. Multi-step uniqueness then follows by induction on the first run, using the fact that final states $`\langle\!\langle w,\mathsf{halt}\rangle\!\rangle` have no outgoing transition. $`\square`
+
+:::disclosure
+Lean 4 formalization · `step_det` and `star_det_final`
+
+```signature
+theorem PLBook.CEK.step_det
+    {s s₁ s₂ : PLBook.CEK.State}
+    (h₁ : PLBook.CEK.Step s s₁)
+    (h₂ : PLBook.CEK.Step s s₂) : s₁ = s₂
+```
+
+```signature
+theorem PLBook.CEK.star_det_final :
+    ∀ {s : PLBook.CEK.State} {w₁ w₂ : PLBook.CEK.Clo},
+      PLBook.CEK.Star s (PLBook.CEK.State.ret w₁ PLBook.CEK.Kont.halt) →
+      PLBook.CEK.Star s (PLBook.CEK.State.ret w₂ PLBook.CEK.Kont.halt) →
+      w₁ = w₂
+```
+
+One-step determinacy follows directly by case splitting on the two `Step` derivations; multi-step determinacy inducts on `Star` with the target generalized and applies `final_no_step` at the base case. [View full proof in CEK.lean](lean/CEK.html#step_det)
+:::
+
+*Example 16.13 (Trace of $`t_0=(\mathsf{K}\,\mathsf{id})\,\mathsf{d}`).* Abbreviations:
+
+* $`c_K=\langle\lambda x.\lambda y.x,\varnothing\rangle`, $`c_{id}=\langle\lambda z.z,\varnothing\rangle`, $`c_d=\langle\lambda u.u\,u,\varnothing\rangle`;
+* $`\rho_1=\varnothing[x\mapsto c_{id}]`;
+* $`c_1=\langle\lambda y.x,\rho_1\rangle`, $`\kappa_1=\mathsf{arg}(\mathsf{d},\varnothing,\mathsf{halt})`.
+
+*Table 16.B (CEK trace of $`(\mathsf{K}\,\mathsf{id})\,\mathsf{d}`).*
+
+:::table +header
+*
+  * Step
+  * State
+  * Rule
+*
+  * 0
+  * $`\langle(\mathsf{K}\,\mathsf{id})\,\mathsf{d},\varnothing,\mathsf{halt}\rangle`
+  * `M-App`
+*
+  * 1
+  * $`\langle\mathsf{K}\,\mathsf{id},\varnothing,\mathsf{arg}(\mathsf{d},\varnothing,\mathsf{halt})\rangle`
+  * `M-App`
+*
+  * 2
+  * $`\langle\mathsf{K},\varnothing,\mathsf{arg}(\mathsf{id},\varnothing,\kappa_1)\rangle`
+  * `M-Abs`
+*
+  * 3
+  * $`\langle\!\langle c_K,\mathsf{arg}(\mathsf{id},\varnothing,\kappa_1)\rangle\!\rangle`
+  * `M-Arg`
+*
+  * 4
+  * $`\langle\mathsf{id},\varnothing,\mathsf{fn}(c_K,\kappa_1)\rangle`
+  * `M-Abs`
+*
+  * 5
+  * $`\langle\!\langle c_{id},\mathsf{fn}(c_K,\kappa_1)\rangle\!\rangle`
+  * `M-Call`
+*
+  * 6
+  * $`\langle\lambda y.x,\rho_1,\kappa_1\rangle`
+  * `M-Abs`
+*
+  * 7
+  * $`\langle\!\langle c_1,\mathsf{arg}(\mathsf{d},\varnothing,\mathsf{halt})\rangle\!\rangle`
+  * `M-Arg`
+*
+  * 8
+  * $`\langle\mathsf{d},\varnothing,\mathsf{fn}(c_1,\mathsf{halt})\rangle`
+  * `M-Abs`
+*
+  * 9
+  * $`\langle\!\langle c_d,\mathsf{fn}(c_1,\mathsf{halt})\rangle\!\rangle`
+  * `M-Call`
+*
+  * 10
+  * $`\langle x,\rho_1[y\mapsto c_d],\mathsf{halt}\rangle`
+  * `M-Var`
+*
+  * 11
+  * $`\langle\!\langle c_{id},\mathsf{halt}\rangle\!\rangle`
+  * final
+:::
+
+The substitution semantics took 2 steps, and the machine took 11. Exactly two of the machine’s steps (5 and 9) are `M-Call`, one for each E-AppAbs step. The other steps are “administrative”: they search for the redex and look up variables. Theorem 16.17 makes this correspondence precise.
+
+:::disclosure
+Lean 4 formalization · `example_t0_trace`
+
+```signature
+theorem PLBook.CEK.example_t0_trace :
+    PLBook.CEK.Star
+      (PLBook.CEK.State.ev PLBook.CEK.tmT0 PLBook.CEK.Env.nil PLBook.CEK.Kont.halt)
+      (PLBook.CEK.State.ret
+        (PLBook.CEK.Clo.mk "z" (PLBook.CEK.Tm.var "z") PLBook.CEK.Env.nil)
+        PLBook.CEK.Kont.halt)
+```
+
+The proof replays the exact 11 constructors of Table 16.B from `tmT0` to the final closure for `id`. [View full proof in CEK.lean](lean/CEK.html#example_t0_trace)
+:::
+
+# Correctness: the closure interpretation
+%%%
+tag := "ch16-s6"
+%%%
+
+To compare a machine state with a term, we read the closure back as a term by performing all the delayed substitutions.
+
+*Definition 16.14 (Unloading).* By simultaneous structural recursion on Definition 16.3:
+
+$$`\begin{aligned}
+\|\langle\lambda x.t,\rho\rangle\| &= \rho^*(\lambda x.t)\\
+\rho^*(t) &= [x_1\mapsto\|w_1\|]\cdots[x_n\mapsto\|w_n\|]\,t \quad\text{for }\rho=\varnothing[x_1\mapsto w_1]\cdots[x_n\mapsto w_n]
+\end{aligned}`
+
+The innermost substitution is the _latest_ binding, $`x_n`. That one is applied first, so it wins over earlier bindings of the same name. Because every $`\|w_i\|` is closed (Lemma 16.15), the substitutions commute up to shadowing, and $`\rho^*(t)` is closed whenever $`(t,\rho)` is well formed.
+
+Continuations unload to evaluation contexts:
+
+$$`\|\mathsf{halt}\|=\square,\qquad \|\mathsf{arg}(t,\rho,\kappa)\|=\|\kappa\|[\square\,\rho^*(t)],\qquad \|\mathsf{fn}(w,\kappa)\|=\|\kappa\|[\|w\|\,\square].`
+
+States unload to terms: $`\|\langle t,\rho,\kappa\rangle\|=\|\kappa\|[\rho^*(t)]` and $`\|\langle\!\langle w,\kappa\rangle\!\rangle\|=\|\kappa\|[\|w\|]`.
+
+*Lemma 16.15 (Closedness).* If $`w` is well formed, then $`\|w\|` is a closed value. If $`(t,\rho)` is well formed, then $`\rho^*(t)` is closed.
+
+*Proof sketch.* Simultaneous induction on Definition 16.3. Each $`[x_i\mapsto\|w_i\|]` removes $`x_i` from the free variables and adds none, since $`\|w_i\|` is closed by the induction hypothesis and [Chapter 14, Theorem 14.10](chapter-14/index.html#ch14-s3).
+
+*Lemma 16.16 (Environment extension).* Suppose $`\langle\lambda x.t_{12},\rho'\rangle` and $`w_2` are well formed. Write $`\rho'^*(\lambda x.t_{12})=\lambda z.s` (with $`z` chosen fresh for $`\rho'` and $`t_{12}` by alpha-equivalence). Then
+
+$$`(\rho'[x\mapsto w_2])^*(t_{12}) = [z\mapsto\|w_2\|]s.`
+
+In particular, choosing the bound name $`x` itself to be fresh for $`\rho'` gives $`\rho'^*(\lambda x.t_{12})=\lambda x.\rho'^*(t_{12})` and $`(\rho'[x\mapsto w_2])^*(t_{12})=[x\mapsto\|w_2\|](\rho'^*(t_{12}))`.
+
+*Proof sketch.* By alpha-equivalence of $`\lambda x.t_{12}`, rename the bound parameter to a variable $`z` not in $`\mathrm{dom}(\rho')` and not free in $`t_{12}` (so $`\lambda x.t_{12}=\lambda z.[x\mapsto z]t_{12}`). Because every closure in $`\rho'` unloads to a closed value (Lemma 16.15), $`z` does not occur free in any term substituted by $`\rho'^*`. Pushing $`\rho'^*` under $`\lambda z` therefore needs no further renaming, giving $`\rho'^*(\lambda z.t')=\lambda z.\rho'^*(t')`. Now iterate [Chapter 15, Lemma 15.21](chapter-15/index.html#ch15-s6) (composition of substitutions, valid because every substituted term is closed and $`z\notin\mathrm{dom}(\rho')`) across the bindings of $`\rho'` to commute $`[z\mapsto\|w_2\|]` past every binding in $`\rho'^*`.
+
+*Theorem 16.17 (Correctness of CEK).* Let $`t` be closed and $`v` a value. Then
+
+$$`t\to^* v \quad\iff\quad \exists w.\ \langle t,\varnothing,\mathsf{halt}\rangle\Rightarrow^*\langle\!\langle w,\mathsf{halt}\rangle\!\rangle \ \text{ and }\ \|w\|=v.`
+
+*Proof strategy.* We relate each machine step to _zero or one_ substitution steps. One direction is a _simulation_; the other needs a measure.
+
+* *Simulation.* Every machine step preserves well-formedness and either leaves the unloaded term unchanged (administrative steps) or performs exactly one $`\to` step (`M-Call`).
+* *Measure.* Administrative steps cannot go on forever without an `M-Call`. Without this, the machine could stall forever on a term that $`\to` evaluates to a value.
+
+The induction for ($`\Rightarrow`) is on the length of $`t\to^* v`, with the property quantified over _all_ states that unload to the current term. This is the same “quantify inside” lesson as [Chapter 3’s determinacy proof](chapter-03/index.html#ch03-s2): a fixed state would not match the next induction hypothesis.
+
+*Proof.*
+
+1. *(Invariant)* Every state reachable from $`\langle t,\varnothing,\mathsf{halt}\rangle` is well formed. _Case analysis on the five rules._ `M-Var` uses $`x\in\mathrm{dom}(\rho)`, which holds by the invariant. `M-Call` uses the closure’s well-formedness, which guarantees $`\mathrm{FV}(t_{12})\subseteq\mathrm{dom}(\rho')\cup\{x\}`.
+2. *(Administrative steps)* For `M-Var`, `M-Abs`, `M-App`, and `M-Arg`, if $`S\Rightarrow S'` then $`\|S\|=\|S'\|`: `M-Var` uses $`\rho^*(x)=\|\rho(x)\|` by Definition 16.14; `M-Abs` uses $`\rho^*(\lambda x.t)=\|\langle\lambda x.t,\rho\rangle\|`; `M-App` uses $`\rho^*(t_1t_2)=\rho^*(t_1)\,\rho^*(t_2)` together with the plug equation for $`\mathsf{arg}`; and `M-Arg` unloads both sides to $`\|\kappa\|[\|w\|\,\rho^*(t_2)]`.
+3. *(Call step)* For `M-Call`, $`\|S\|\to\|S'\|`. We have $`\|S\|=\|\kappa\|[(\lambda z.s)\,\|w_2\|]`, where $`\|w_2\|` is a value by Lemma 16.15. By Lemma 16.16, $`\|S'\|=\|\kappa\|[[z\mapsto\|w_2\|]s]`. Lemma 16.7, applied with $`E=\|\kappa\|`, gives one E-AppAbs step.
+4. *(Measure)* Define $`m(\langle t,\rho,\kappa\rangle)=2|t|+|\kappa|` and $`m(\langle\!\langle w,\kappa\rangle\!\rangle)=|\kappa|`, where $`|t|` is the size of $`t` ([Chapter 14, Definition 14.4](chapter-14/index.html#ch14-s1)) and the continuation weight is given by $`|\mathsf{halt}|=0`, $`|\mathsf{arg}(t,\rho,\kappa)|=2|t|+1+|\kappa|`, and $`|\mathsf{fn}(w,\kappa)|=|\kappa|`. Each administrative step strictly decreases $`m` (by 2 on `M-Var`, by $`2|t|\ge 2` on `M-Abs`, by 1 on `M-App`, and by 1 on `M-Arg`; see Exercise 16.8). Hence every maximal run of administrative steps is finite.
+5. *(Progress of the machine)* A well-formed state that is not final has a transition. Case on the state: variables are in the domain by well-formedness; abstractions and applications always step; a return state with $`\mathsf{arg}` or $`\mathsf{fn}` on top steps because every closure wraps an abstraction.
+6. *($`\Leftarrow`)* Given a run to $`\langle\!\langle w,\mathsf{halt}\rangle\!\rangle`, steps 2–3 give $`t=\|\langle t,\varnothing,\mathsf{halt}\rangle\|\to^*\|\langle\!\langle w,\mathsf{halt}\rangle\!\rangle\|=\|w\|`.
+7. *($`\Rightarrow`)* We prove $`Q(n)` by induction on $`n`, where $`Q(n)` states: for all well-formed $`S`, if $`\|S\|\to^n v` then $`S\Rightarrow^*\langle\!\langle w,\mathsf{halt}\rangle\!\rangle` with $`\|w\|=v`. Given $`S`, run administrative steps; by step 4 they stop at some $`S_1` with $`\|S_1\|=\|S\|`. By step 5, $`S_1` is either final or about to take `M-Call`. If $`S_1` is final, then $`\|S_1\|` is a value, so $`n=0` because values are normal forms, giving $`v=\|S_1\|=\|w\|`. Otherwise $`S_1\Rightarrow S_2` by `M-Call` and $`\|S_1\|\to\|S_2\|`; since $`\|S_1\|` is a redex inside a context it is not a value, so $`n\ge 1`. By determinacy ([Chapter 15, Theorem 15.8](chapter-15/index.html#ch15-s3)), $`\|S_2\|\to^{n-1}v`, and $`Q(n-1)` applied to $`S_2` completes the induction.
+8. Instantiate step 7 with the initial state $`\langle t,\varnothing,\mathsf{halt}\rangle`, whose unloading is $`\varnothing^*(t)=t`. $`\square`
+
+:::disclosure
+Lean 4 formalization · `wf_preservation`, `admin_measure_decreases`, and `progress`
+
+```signature
+theorem PLBook.CEK.wf_preservation
+    {s s' : PLBook.CEK.State}
+    (hwf : PLBook.CEK.WFState s)
+    (hstep : PLBook.CEK.Step s s') : PLBook.CEK.WFState s'
+```
+
+```signature
+theorem PLBook.CEK.admin_measure_decreases
+    {s s' : PLBook.CEK.State}
+    (h : PLBook.CEK.AdminStep s s') : s'.measure < s.measure
+```
+
+```signature
+theorem PLBook.CEK.progress
+    {s : PLBook.CEK.State}
+    (hwf : PLBook.CEK.WFState s) :
+    s.isFinal ∨ ∃ s', PLBook.CEK.Step s s'
+```
+
+These three theorems formalize steps 1, 4, and 5 of Theorem 16.17 directly over the CEK transition relation without named-variable substitution; the unloading equations and simulation steps (2–3 and 6–8) remain paper proofs. [View full proof in CEK.lean](lean/CEK.html#wf_preservation)
+:::
+
+*Corollary 16.18 (Divergence agrees).* A closed term $`t` diverges under CBV iff the machine runs forever from $`\langle t,\varnothing,\mathsf{halt}\rangle`.
+
+*Proof.* Divergence of the machine means infinitely many `M-Call` steps (by step 4 of Theorem 16.17), hence an infinite $`\to` path by step 3. Conversely, if the machine halted, the result would contradict divergence by step 6 of Theorem 16.17 together with determinacy ([Chapter 15, Theorem 15.8](chapter-15/index.html#ch15-s3)). $`\square`
+
+# Dynamic scoping: the counterexample made formal
+%%%
+tag := "ch16-s7"
+%%%
+
+*Definition 16.19 (Dynamic-scope machine).* Replace closures by bare abstractions. Keep one current environment, and change the call rule to
+
+$$`\langle\!\langle w_2,\mathsf{fn}(\lambda x.t_{12},\kappa)\rangle\!\rangle_\rho \Rightarrow_{\mathrm{dyn}} \langle t_{12},\rho[x\mapsto w_2],\kappa\rangle,`
+
+where $`\rho` is the environment at the _call site_.
+
+*Theorem 16.20 (Failure of dynamic scoping).* Theorem 16.17 fails for $`\Rightarrow_{\mathrm{dyn}}`.
+
+*Proof.* Run the term $`t_1` of Example 16.1. When $`f` is called, the caller’s environment maps $`x\mapsto\mathsf{1'}`, so the body $`x` of $`\lambda y.x` yields $`\mathsf{1'}`. But $`t_1\to^*\mathsf{2'}\ne\mathsf{1'}`. $`\square`
+
+*Table 16.C (Substitution versus CEK closures versus dynamic scoping).*
+
+:::table +header
+*
+  * Aspect
+  * Substitution (Ch. 14–15)
+  * CEK closures (this chapter)
+  * Dynamic scope
+*
+  * Function value
+  * $`\lambda x.t` (closed)
+  * $`\langle\lambda x.t,\rho\rangle`
+  * $`\lambda x.t` (open)
+*
+  * Free variable resolved at
+  * substitution time
+  * definition site (via $`\rho`)
+  * call site
+*
+  * Renaming / freshness
+  * needed (capture avoidance)
+  * not needed
+  * not needed
+*
+  * Cost of a β-step
+  * copy of body
+  * $`O(1)`, extend $`\rho`
+  * $`O(1)`
+*
+  * Finding next redex
+  * re-derive congruence tower
+  * top of $`\kappa`
+  * top of $`\kappa`
+*
+  * Agrees with C.1?
+  * by definition
+  * yes (Theorem 16.17)
+  * no (Theorem 16.20)
+:::
+
+*Table 16.D (Evaluation context versus continuation).*
+
+:::table +header
+*
+  * Aspect
+  * $`E` (Definition 16.5)
+  * $`\kappa` (Definition 16.9)
+*
+  * Orientation
+  * outside-in (root to hole)
+  * inside-out (hole to root)
+*
+  * Contents
+  * terms
+  * terms plus environments, closures
+*
+  * Role
+  * specification (proofs)
+  * implementation (machine)
+*
+  * Link
+  * $`\|\kappa\|=E` (Definition 16.14)
+  * inverse view of the same frames
+:::
+
+# Scope, limits, and bridge
+%%%
+tag := "ch16-s8"
+%%%
+
+* *Scope.* We treat only closed programs of untyped C.1 under CBV. Adding the constants of [C.2](lambda-card/index.html#lambda-c2) adds frames such as $`\mathsf{if}(t_2,t_3,\rho,\kappa)` and is routine (Exercise 16.6).
+* *Space.* Closures can keep whole environments alive, and real implementations trim them to the free variables (_flat closures_). The machine is tail-recursive: `M-Call` does not push a frame.
+* *Call by name* needs closures for _operands_ as well (_thunks_). The result is the Krivine machine, which is beyond this chapter.
+* *Bridge.* [Chapters 17–20](chapter-17/index.html) prove safety for the substitution semantics. By Theorem 16.17, a well-typed program also never reaches a stuck CEK state; Exercise 16.7 makes this precise. Later in v2.0 (planned Chapter 27 on exceptions and CPS), $`\kappa` becomes first-class: capturing $`\kappa` gives `call/cc`, and discarding frames up to a handler gives exceptions.
 
 # Exercises
 %%%
-tag := "ch16-s5"
+tag := "ch16-s9"
 number := false
 %%%
 
-*16.1.* Reduce $`\mathsf{if}\ \mathsf{iszero}\ (\mathsf{pred}\ (\mathsf{succ}\ 0))\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0` to a value. For each step, list the rules of its derivation and give the type of the term reached.
+*16.1 (★).* Trace $`(\lambda x.x\,x)(\lambda y.y)` on the CEK machine. Count the `M-Call` steps and compare with $`\to`. _Hint:_ expect two calls.
 
-*16.2.* Give a conditional that has no type but steps to a numeric value. Name the typing premise that fails. Does the example contradict Theorem 16.3 or Theorem 16.4?
+*16.2 (★).* Give $`\|S\|` for every state in rows 3, 7, and 10 of Example 16.13, and check step 2 of the proof of Theorem 16.17.
 
-*16.3.* Remove the premise $`\vdash t_1:\mathsf{Bool}` from T-If and keep every other rule. (a) Give a type for $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`. (b) Which theorem fails? At which numbered step does the T-If case break? (c) Does Theorem 16.4 still hold?
+*16.3 (★★).* Prove Lemma 16.8 in full. _Hint:_ structural induction; closedness rules out variables at the head.
 
-*16.4.* Write the E-If case of Theorem 16.4 as numbered steps, in the style of the T-If case. Write $`Q(E_1)` as a formula and name the type at which you apply it.
+*16.4 (★★).* Prove a lifting lemma: $`t\to^n t'` implies $`E[t]\to^n E[t']`. Compare with path lifting in [Chapter 5](chapter-05/index.html#ch05-s2).
 
-*Further problem.* Keep the rules of C.2 and add the rule $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to\mathsf{true}`. Give a well-typed term for which preservation fails. Does progress still hold? Is one-step evaluation still deterministic, in the sense of [Session 15, Theorem 15.1](chapter-15/index.html#ch15-s2): at most one $`t'` with $`t\to t'` for each $`t`?
+*16.5 (★★).* Find the smallest term (by size) on which dynamic and static scope disagree. _Hint:_ a free variable must be shadowed between definition and call.
+
+*16.6 (★★).* Extend CEK with $`\mathsf{true},\mathsf{false},\mathsf{if}`, and restate Theorem 16.17. _Hint:_ add one frame and one unloading equation.
+
+*16.7 (★★★).* Using Theorem 16.17 and type safety ([Chapter 19, Theorem 19.3](chapter-19/index.html#ch19-s2)), show that for well-typed closed $`t` every reachable CEK state is final or has a transition. _Hint:_ states never stall; combine step 5 of the proof with preservation.
 
 ::::proofExercise
-Prove progress for a conditional typed by T-If. If the guard can step, construct the next step. If it is a value, which forms can it have?
+*16.8 (★★★ · Measure for administrative steps).* Complete step 4 of the proof of Theorem 16.17: verify that the measure $`m(\langle t,\rho,\kappa\rangle)=2|t|+|\kappa|`, $`m(\langle\!\langle w,\kappa\rangle\!\rangle)=|\kappa|` with $`|\mathsf{halt}|=0`, $`|\mathsf{arg}(t,\rho,\kappa)|=2|t|+1+|\kappa|`, and $`|\mathsf{fn}(w,\kappa)|=|\kappa|` strictly decreases on all four administrative rules (`M-Var`, `M-Abs`, `M-App`, `M-Arg`), and explain why assigning weight $`1` to $`\mathsf{fn}` frames would break `M-Arg`.
 
 :::disclosure
-Proof outline
+Hint and check
 
-Canonical forms: list the forms of value and exclude the wrong ones with the inversion Lemma 16.1. Progress: induction on the typing derivation $`D` of $`\vdash t:T` with $`P(D)\coloneqq t\ \text{is a value}\ \lor\ \exists t',\ t\to t'`. Preservation: induction on the evaluation derivation $`E` of $`t\to t'` with $`Q(E)\coloneqq\forall T,\ (\vdash t:T)\Rightarrow(\vdash t':T)`. Each preservation case inverts the typing of $`t` and builds a typing of $`t'`.
+Compute $`m(S)-m(S')` on each rule using $`|t_1\,t_2|=1+|t_1|+|t_2|` and $`|x|=1`:
+`M-Var` drops $`2|x|=2`;
+`M-Abs` drops $`2|\lambda x.t|=2+2|t|\ge 4`;
+`M-App` replaces $`2(1+|t_1|+|t_2|)+|\kappa|` by $`2|t_1|+(2|t_2|+1+|\kappa|)`, dropping $`1`;
+`M-Arg` replaces $`2|t_2|+1+|\kappa|` by $`2|t_2|+|\kappa|` because $`|\mathsf{fn}(w,\kappa)|=|\kappa|`, dropping $`1`.
+If $`\mathsf{fn}` had weight $`1`, then `M-Arg` would preserve $`m` instead of decreasing it (unless $`\mathsf{arg}` carried $`+2`). Compare your calculation with [`admin_measure_decreases`](lean/CEK.html#admin_measure_decreases).
 :::
 ::::
 
 # Reading for the Seminar
 %%%
-tag := "ch16-s6"
+tag := "ch16-s10"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Classify $`\mathsf{true}`, $`\mathsf{iszero}\ (\mathsf{pred}\ 0)` and $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` as a value, a term that steps, or a stuck term. Draw the typing derivation of the opening example.
+*Definitions · 10 minutes.* Trace $`(\mathsf{K}\,\mathsf{id})\,\mathsf{d}` in Example 16.13 on the board without consulting Table 16.B, pointing out where each closure captures its environment and where `M-Call` restores it.
 
-*Joint proof · 30 minutes.* Prove Lemma 16.2(a) from the list of values. Then present the T-If case of progress in five steps, marking the step where Lemma 16.2 applies.
+*Joint proof · 30 minutes.* Prove Lemma 16.7 and Theorem 16.17 steps 1–5 together, checking why the induction in step 7 must quantify over _all_ states unloading to the current term.
 
-*Proof review · 20 minutes.* Do Exercise 16.3 and locate the broken step. Contrast it with Exercise 16.2, where a branch that evaluation discards is ill typed. Write Row 1 of the safety table on the board.
-
-*Facilitator’s hint.* The induction hypothesis for the guard is a disjunction. Only its value branch permits the use of canonical forms.
+*Counterexample · 15 minutes.* Run $`t_1` of Example 16.1 under both static and dynamic scoping (Theorem 16.20), and explain why closures fix the mismatch without needing any alpha-renaming at runtime.
 
 # Solutions and Further Reading
 %%%
-tag := "ch16-s7"
+tag := "ch16-s11"
 number := false
 %%%
 
-*16.1.* There are three steps.
+*16.1.* Letting $`\omega_{\mathrm{id}}=\lambda x.x\,x` and $`\mathsf{id}=\lambda y.y`, the machine evaluates $`\omega_{\mathrm{id}}` to a closure, evaluates $`\mathsf{id}` to a closure $`c_{\mathrm{id}}`, executes the first `M-Call` into $`x\,x` with $`[x\mapsto c_{\mathrm{id}}]`, looks up $`x` twice, executes the second `M-Call` into $`y` with $`[y\mapsto c_{\mathrm{id}}]`, and returns $`c_{\mathrm{id}}`. Two `M-Call` steps match the two E-AppAbs steps $`(\lambda x.x\,x)\,\mathsf{id}\to\mathsf{id}\,\mathsf{id}\to\mathsf{id}`.
 
-1. $`\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0` by E-PredSucc, lifted by E-IsZero and then E-If. The term reached is $`\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`.
-2. $`\mathsf{iszero}\ 0\to\mathsf{true}` by E-IszeroZero, lifted by E-If. The term reached is $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`.
-3. E-IfTrue gives $`0`.
+*16.2.* Row 3: $`\|\langle\!\langle c_K,\mathsf{arg}(\mathsf{id},\varnothing,\kappa_1)\rangle\!\rangle\|=(\mathsf{K}\,\mathsf{id})\,\mathsf{d}`. Row 7: $`\|\langle\!\langle c_1,\mathsf{arg}(\mathsf{d},\varnothing,\mathsf{halt})\rangle\!\rangle\|=(\lambda y.\mathsf{id})\,\mathsf{d}`. Row 10: $`\|\langle x,\rho_1[y\mapsto c_d],\mathsf{halt}\rangle\|=\mathsf{id}`. Each adjacent administrative step keeps the unloaded term unchanged; only `M-Call` (steps 5 and 9) changes it.
 
-Every term on the path has type Nat, and every guard on it has type Bool.
+*16.4.* Induct on $`n`. For $`n=0`, $`E[t]=E[t]`. For $`n=j+1`, split off $`t\to t_1` and lift that single step with Lemma 16.7 to $`E[t]\to E[t_1]`; the induction hypothesis lifts $`t_1\to^j t'` to $`E[t_1]\to^j E[t']`.
 
-*16.2.* $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}\to 0` by E-IfTrue. T-If needs both branches at one type, but by Lemma 16.1 the term $`0` has only type Nat and $`\mathsf{false}` only type Bool. Neither theorem is contradicted, since both assume $`\vdash t:T`. The example shows that the typing rules reject some terms that evaluate to a value.
+*16.8.* See the proof exercise disclosure and [`admin_measure_decreases`](lean/CEK.html#admin_measure_decreases).
 
-*16.3.* (a) T-True, T-False and the reduced T-If give $`\vdash\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}:\mathsf{Bool}`. (b) Progress fails, because this well-typed term is stuck. The T-If case breaks at step 2. The hypothesis $`P(D_1)` belongs to the premise $`D_1:\ \vdash t_1:\mathsf{Bool}`, which no longer exists, so nothing says that the guard is a value or steps. Step 4 breaks as well: even when the guard is a value, as $`0` is here, Lemma 16.2(a) needs $`\vdash t_1:\mathsf{Bool}`. (c) Yes. In the case E-If, T-If is rebuilt from $`\vdash t_2:T` and $`\vdash t_3:T` alone, and the new guard needs no type. The other cases do not use the removed premise.
-
-*16.4.* Suppose $`E` ends with E-If.
-
-1. Then $`t=\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`, $`t'=\mathsf{if}\ t_1'\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`, and the premise is $`E_1:t_1\to t_1'` with $`Q(E_1):\forall S,\ (\vdash t_1:S)\Rightarrow(\vdash t_1':S)`.
-2. Fix $`T` and assume $`\vdash t:T`. We must show $`\vdash t':T`.
-3. Lemma 16.1(b) gives $`\vdash t_1:\mathsf{Bool}`, $`\vdash t_2:T` and $`\vdash t_3:T`.
-4. Apply $`Q(E_1)` at $`S=\mathsf{Bool}` to $`\vdash t_1:\mathsf{Bool}`. This gives $`\vdash t_1':\mathsf{Bool}`.
-5. T-If, applied to $`\vdash t_1':\mathsf{Bool}`, $`\vdash t_2:T` and $`\vdash t_3:T`, gives $`\vdash t':T`.
-
-*Further problem.* Take $`t=\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`. T-If gives $`\vdash t:\mathsf{Nat}`. The new rule gives $`t\to\mathsf{true}`, and $`\mathsf{true}` has only type Bool by Lemma 16.1(a). Preservation requires every step from a well-typed term to keep its type, so this one step refutes it. E-IfTrue still gives $`t\to 0`. Since $`0\neq\mathsf{true}`, the term has two different successors, and one-step evaluation is no longer deterministic. Progress still holds. The proof of Theorem 16.3 uses only rules of C.2, and all of them are still present. Progress asks for some step, not for a unique step or a typed result.
-
-*Further reading · Two inductions.* TAPL §8.3 proves preservation by induction on the typing derivation. Induction on the evaluation derivation, used here, works as well. This chapter uses it because the preservation entries of the safety table have one case per evaluation rule.
-
-*Further reading · Uniqueness of types.* Every term of C.2 has at most one type. The proof is by structural induction on the term, using Lemma 16.1 at each form; TAPL §8.2 gives it. Theorems 16.3–16.4 do not use it. It fails for the unannotated terms of [C.5](lambda-card/index.html#lambda-c5), where $`\vdash\lambda x.x:\mathsf{Nat}\to\mathsf{Nat}` and $`\vdash\lambda x.x:X\to X`.
+*Further reading · Flat closures and the Krivine machine.* Real compilers avoid retaining dead bindings in closures by allocating a vector containing only the values of $`\mathrm{FV}(\lambda x.t)` (*flat closures*). For call by name, delaying argument evaluation pairs each unevaluated operand with its environment in a *thunk*, yielding the Krivine abstract machine.
 
 # Sources and Formalization
 %%%
@@ -221,9 +536,20 @@ tag := "ch16-notes"
 number := false
 %%%
 
-Pierce, _Types and Programming Languages_ (TAPL). The terms, values and evaluation rules of C.2 are those of §§3.2 and 3.5, and the types and typing rules are those of §§8.1–8.2. TAPL writes the typing judgment of this language without a context. With the empty context the rules are the same. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+* Matthias Felleisen and Daniel P. Friedman, _Control Operators, the SECD-Machine, and the λ-Calculus_, in _Formal Description of Programming Concepts III_ (1986), introduces the CEK machine.
+* Matthias Felleisen and Robert Hieb, _The Revised Report on the Syntactic Theories of Sequential Control and State_, Theoretical Computer Science 103(2) (1992), develops evaluation-context calculi.
+* Matthias Felleisen, Robert Bruce Findler, and Matthew Flatt, _Semantics Engineering with PLT Redex_ (MIT Press, 2009), gives a textbook treatment close to the presentation here.
+* Peter J. Landin, _The Mechanical Evaluation of Expressions_, The Computer Journal 6(4) (1964), introduces the SECD machine, the historical ancestor of CEK.
+* Daniel P. Friedman and Mitchell Wand, _Essentials of Programming Languages_ (3rd ed., MIT Press, 2008), and Shriram Krishnamurthi, _Programming Languages: Application and Interpretation_ (PLAI), present environment- and closure-based interpreters.
 
-* *Lemma 16.1.* Source: TAPL §8.2. Paper proof only ([§16.2](chapter-16/index.html#ch16-s2)).
-* *Lemma 16.2.* Source: TAPL §8.3. Paper proof only ([§16.2](chapter-16/index.html#ch16-s2)).
-* *Theorem 16.3.* Source: TAPL §8.3. Paper proof only ([§16.3](chapter-16/index.html#ch16-s3)).
-* *Theorem 16.4.* Source: TAPL §8.3. Paper proof only ([§16.3](chapter-16/index.html#ch16-s3)).
+*Result status in this chapter.*
+
+* *Lemma 16.7 (Contexts express the congruence rules).* Paper proof only ([§16.4](chapter-16/index.html#ch16-s4)).
+* *Lemma 16.8 (Unique decomposition).* Paper proof only ([§16.4](chapter-16/index.html#ch16-s4)).
+* *Lemma 16.12 (CEK determinacy).* Checked in Lean: [`step_det`](lean/CEK.html#step_det), [`final_no_step`](lean/CEK.html#final_no_step), [`star_det_final`](lean/CEK.html#star_det_final) ([§16.5](chapter-16/index.html#ch16-s5)).
+* *Example 16.13 (Trace of $`(\mathsf{K}\,\mathsf{id})\,\mathsf{d}`).* Checked in Lean: [`example_t0_trace`](lean/CEK.html#example_t0_trace) ([§16.5](chapter-16/index.html#ch16-s5)).
+* *Lemma 16.15 (Closedness).* Paper proof only ([§16.6](chapter-16/index.html#ch16-s6)).
+* *Lemma 16.16 (Environment extension).* Paper proof only ([§16.6](chapter-16/index.html#ch16-s6)).
+* *Theorem 16.17 (Correctness of CEK).* Selected cases checked in Lean: steps 1, 4, and 5 via [`wf_preservation`](lean/CEK.html#wf_preservation), [`admin_measure_decreases`](lean/CEK.html#admin_measure_decreases), [`progress`](lean/CEK.html#progress), and [`wf_initial`](lean/CEK.html#wf_initial); unloading and simulation steps (2–3 and 6–8) are paper proof only ([§16.6](chapter-16/index.html#ch16-s6)).
+* *Corollary 16.18 (Divergence agrees).* Paper proof only ([§16.6](chapter-16/index.html#ch16-s6)).
+* *Theorem 16.20 (Failure of dynamic scoping).* Paper proof only ([§16.7](chapter-16/index.html#ch16-s7)).
