@@ -61,7 +61,7 @@ The *loop head* is the point just before each test of the guard. The state there
 
 $$`\mathrm{FV}(b)\cup\mathrm{live}(c,H)\cup\mathrm{live}(\mathsf{skip},L)=\mathrm{FV}(b)\cup L\cup\mathrm{live}(c,H).`
 
-Define $`F(X)=\mathrm{FV}(b)\cup L\cup\mathrm{live}(c,X)` for every set $`X` of names. As in Session 8, $`F` is the *unfolding operator* of $`W`, here acting on sets of names. One more unfolding must not need more than the head provides: $`F(H)\subseteq H`. Since $`F(H)` is a union, this is three inclusions.
+Define $`F(X)=\mathrm{FV}(b)\cup L\cup\mathrm{live}(c,X)` for every set $`X` of names. As in Chapter 8, $`F` is the *unfolding operator* of $`W`, here acting on sets of names. One more unfolding must not need more than the head provides: $`F(H)\subseteq H`. Since $`F(H)` is a union, this is three inclusions.
 
 1. $`\mathrm{FV}(b)\subseteq H` (guard). If two states satisfy $`\sigma|_H=\sigma'|_H` at the head, they agree on the names of every operand of a comparison in $`b`. Lemma 1.10, applied to each operand, gives equal operand values, so $`B(b,\sigma)=B(b,\sigma')`: both runs exit or both iterate.
 2. $`L\subseteq H` (exit). If the guard is false, the state at the head is the final state, so it must already carry $`L`.
@@ -151,7 +151,7 @@ This proves the three inclusions. $`\square`
 
 The proof uses neither the number 20 nor any fact about which post-fixed point the iteration found. The choice of $`D` matters only in the second alternative, for (1), (2) and step 4 (Exercise 19.3). Session 20 uses the three inclusions as §19.2 describes: (1) in both loop cases of its proof to compare the guard values, (2) in the loop exit case and (3) in the loop iteration case.
 
-The operator here acts on sets of names. A set satisfying $`F(H)\subseteq H` contains everything demanded by a further pass around the loop. A smaller such set can allow the transformation to delete more assignments. Safety of deletion needs only the three inclusions above. This is where the analysis differs from the denotation of a loop in [§8.3](chapter-08/index.html#ch08-s3), for which the choice of the least fixed point determines whether an input has a result.
+The operator here acts on sets of names. A set satisfying $`F(H)\subseteq H` contains everything demanded by a further pass around the loop. A smaller such set can allow the transformation to delete more assignments. Safety of deletion needs only the three inclusions above. This is where the analysis differs from the denotation of a loop in [§8.5](chapter-08/index.html#ch08-s5), for which the choice of the least fixed point determines whether an input has a result.
 
 # Exercises
 %%%

@@ -198,7 +198,7 @@ Prove soundness of the while rule. Given the body hypothesis $`V(H_1)`, establis
 :::disclosure
 Proof outline
 
-Induction on the derivation $`H` of $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}` with $`V(H)\coloneqq\forall\sigma,\sigma',\ (P(\sigma)\land\sigma\vdash c\Downarrow\sigma')\Rightarrow Q(\sigma')`. Most cases invert the execution of $`c` and apply the hypotheses of the premises. In the while case a nested induction (Session 9, §9.3), on the height of $`D:\sigma\vdash W\Downarrow\sigma'`, proves $`L(D)\coloneqq P(\sigma)\Rightarrow(P(\sigma')\land B(b,\sigma')=\mathsf{false})`.
+Induction on the derivation $`H` of $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}` with $`V(H)\coloneqq\forall\sigma,\sigma',\ (P(\sigma)\land\sigma\vdash c\Downarrow\sigma')\Rightarrow Q(\sigma')`. Most cases invert the execution of $`c` and apply the hypotheses of the premises. In the while case a nested induction (Chapter 9, §9.3), on the height of $`D:\sigma\vdash W\Downarrow\sigma'`, proves $`L(D)\coloneqq P(\sigma)\Rightarrow(P(\sigma')\land B(b,\sigma')=\mathsf{false})`.
 :::
 ::::
 

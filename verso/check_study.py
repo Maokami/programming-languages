@@ -120,11 +120,32 @@ HISTORICAL_BOOKMARKS = (
         ("ch03-s2-p-theorem-3-2", "Theorem 3.7", "정리 3.7"),
         ("ch03-notes-p-theorem-3-2", "Determinacy.html#deterministic", "Determinacy.html#deterministic"),
     )),
+    (7, (
+        ("ch07-s3-p-theorem-7-5", "Theorem 7.8", "정리 7.8"),
+        ("ch07-notes-p-theorem-7-5", "Denotation.html#sequencingAssoc", "Denotation.html#sequencingAssoc"),
+        ("ch07-s4-p-lemma-7-10", "Lemma 7.17", "보조정리 7.17"),
+        ("ch07-s4-p-proposition-7-11", "Theorem 7.19", "정리 7.19"),
+    )),
+    (8, (
+        ("ch08-s1-p-definition-8-1", "Definition 8.1", "정의 8.1"),
+        ("ch08-s2-p-lemma-8-2", "Lemma 8.7", "보조정리 8.7"),
+        ("ch08-notes-p-lemma-8-2", "Denotation.html#unfoldMono", "Denotation.html#unfoldMono"),
+        ("ch08-s3-p-theorem-8-5", "Theorem 8.13", "정리 8.13"),
+        ("ch08-notes-p-theorem-8-5", "Denotation.html#whileDenotationLeastFixed", "Denotation.html#whileDenotationLeastFixed"),
+    )),
+    (9, (
+        ("ch09-s1-p-lemma-9-1", "Lemma 9.4", "보조정리 9.4"),
+        ("ch09-s1-p-theorem-9-2", "Theorem 9.6", "정리 9.6"),
+        ("ch09-notes-p-theorem-9-2", "Correspondence.html#executionIffDenotation", "Correspondence.html#executionIffDenotation"),
+        ("ch09-s4-p-corollary-9-3", "Corollary 9.7", "따름정리 9.7"),
+    )),
     (21, (
         ("ch21-s1-p-theorem-6-2", "Theorem 5.8", "Theorem 5.8"),
         ("ch21-notes-p-theorem-6-2", "Theorem 5.8", "Theorem 5.8"),
-        ("ch21-s1-p-theorem-10-2", "Theorem 9.2", "Theorem 9.2"),
-        ("ch21-notes-p-theorem-10-2", "Theorem 9.2", "Theorem 9.2"),
+        ("ch21-s1-p-theorem-10-2", "Theorem 9.6", "Theorem 9.6"),
+        ("ch21-notes-p-theorem-10-2", "Theorem 9.6", "Theorem 9.6"),
+        ("ch21-s1-p-theorem-9-2", "Theorem 9.6", "Theorem 9.6"),
+        ("ch21-notes-p-theorem-9-2", "Theorem 9.6", "Theorem 9.6"),
     )),
 )
 for chapter_num, checks in HISTORICAL_BOOKMARKS:
