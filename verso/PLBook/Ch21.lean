@@ -208,7 +208,7 @@ No new substitution lemma is needed. E-UnfldFld substitutes nothing, and _type_ 
 
 $$`\frac{\Gamma\vdash t:S\quad S\equiv T}{\Gamma\vdash t:T}\;\textsf{T-Eq}`
 
-Here $`\equiv` relates $`\mu X.T` to $`[X\mapsto\mu X.T]T` and is closed under the type constructors. To decide $`\equiv`, take the greatest fixed point: two types are equal when their infinite unfoldings, read as regular trees, coincide (TAPL Ch. 21; coinduction as contrasted with initial algebras in [Chapter 28](chapter-28/index.html)). The rule T-Eq is _not syntax-directed_, so the inversion lemmas of [Chapters 19–20](chapter-20/index.html) (“exactly one rule concludes this form”) fail. That is the price of equi-recursion.
+Here $`\equiv` relates $`\mu X.T` to $`[X\mapsto\mu X.T]T` and is closed under the type constructors. For this variant we restrict recursive types to be _contractive_: every recursive cycle in $`\mu X.T` must pass through at least one type constructor ($`\to`, $`\times`, $`+`, etc.), ruling out degenerate types such as $`\mu X.X` whose repeated unfolding never exposes a constructor and therefore fails to determine a constructor-labelled regular tree (and would otherwise let a naive memoized check equate $`\mu X.X` with arbitrary types). On contractive types, we decide $`\equiv` by taking the greatest fixed point: two types are equal when their infinite unfoldings, read as regular trees, coincide (TAPL Ch. 21; coinduction as contrasted with initial algebras in [Chapter 28](chapter-28/index.html)). The rule T-Eq is _not syntax-directed_, so the inversion lemmas of [Chapters 19–20](chapter-20/index.html) (“exactly one rule concludes this form”) fail. That is the price of equi-recursion.
 
 *Table 21.1 (Iso-recursive vs equi-recursive).*
 
@@ -232,7 +232,7 @@ Here $`\equiv` relates $`\mu X.T` to $`[X\mapsto\mu X.T]T` and is closed under t
 *
   * Type equality
   * syntactic (up to alpha)
-  * coinductive equivalence of regular trees
+  * coinductive equivalence of regular trees (for contractive types)
 *
   * Checking cost
   * trivial

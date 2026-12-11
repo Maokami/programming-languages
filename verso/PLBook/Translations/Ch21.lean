@@ -1,5 +1,5 @@
--- English SHA-256: 719e5471800d26a2919f2aebbac226f2690c9f02cb6fb655900237c1bd0a97d1
--- Terminology SHA-256: f3ed010f05f5ef8367b372bec561b32e092a072c06137b833f3a5515056ce536
+-- English SHA-256: cede086ab401de88ffe0d941df0736ca7528afe2ae523240bce73aca0b82054b
+-- Terminology SHA-256: 7a9dff35c8c404ffbeb8faa978ad62d934ec5ebe84a9a63955ad92fe63d2a43e
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -210,7 +210,7 @@ $$`\mathsf{sum}=\mathsf{fix}\,\big(\lambda s{:}\mathsf{NL}\to\mathsf{Nat}.\,\lam
 
 $$`\frac{\Gamma\vdash t:S\quad S\equiv T}{\Gamma\vdash t:T}\;\textsf{T-Eq}`
 
-여기서 $`\equiv`는 $`\mu X.T`를 $`[X\mapsto\mu X.T]T`와 관계 짓고 타입 생성자에 대해 닫혀 있다. $`\equiv`를 판정하려면 최대 고정점을 택한다. 즉 두 타입의 무한 펼침을 정규 트리로 읽었을 때 일치하면 같은 타입으로 본다(TAPL 21장; [28장](chapter-28/index.html)의 초기 대수와 대비되는 공귀납법). T-Eq 규칙은 _구문 주도적이지 않으므로_ [19–20장](chapter-20/index.html)의 역전 보조정리(“이 형태를 결론으로 내는 규칙은 정확히 하나”)가 성립하지 않는다. 이것이 동치 재귀의 대가다.
+여기서 $`\equiv`는 $`\mu X.T`를 $`[X\mapsto\mu X.T]T`와 관계 짓고 타입 생성자에 대해 닫혀 있다. 동치 재귀 변형에서는 재귀 타입에 _수축성(contractiveness)_ 조건을 요구한다. 즉 $`\mu X.T` 안의 모든 재귀 순환은 적어도 하나의 타입 생성자($`\to`, $`\times`, $`+` 등)를 거쳐야 한다. 이 조건은 반복해 펼쳐도 생성자가 드러나지 않아 생성자 라벨이 붙은 정규 트리를 정하지 못하는 $`\mu X.X` 같은 공허한 재귀 타입을 배제하며(그렇지 않으면 단순한 가정 기억 검사가 $`\mu X.X`를 임의의 타입과 같다고 판정할 수 있다), 수축적 타입 위에서 $`\equiv`는 최대 고정점으로 판정한다. 곧 두 타입의 무한 펼침을 정규 트리로 읽었을 때 일치하면 같은 타입으로 본다(TAPL 21장; [28장](chapter-28/index.html)의 초기 대수와 대비되는 공귀납법). T-Eq 규칙은 _구문 주도적이지 않으므로_ [19–20장](chapter-20/index.html)의 역전 보조정리(“이 형태를 결론으로 내는 규칙은 정확히 하나”)가 성립하지 않는다. 이것이 동치 재귀의 대가다.
 
 *표 21.1 (동형 재귀와 동치 재귀).*
 
@@ -234,7 +234,7 @@ $$`\frac{\Gamma\vdash t:S\quad S\equiv T}{\Gamma\vdash t:T}\;\textsf{T-Eq}`
 *
   * 타입 상등
   * 구문적(알파 동치 제외)
-  * 정규 트리의 공귀납적 동치
+  * 정규 트리의 공귀납적 동치(수축적 타입 대상)
 *
   * 검사 비용
   * 자명함
