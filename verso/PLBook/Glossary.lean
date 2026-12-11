@@ -25,9 +25,9 @@ Look up a term in the part where you encountered it. Each row gives the English 
 * *Externally checked* (외부에서 검사됨). The statement matches a checked declaration in the cited development. The linked card gives the repository, revision and declaration.
 * *Paper proof only* (종이 증명만). The note points to the section of this book that gives the proof and identifies any sketch. When the book omits the proof, the note names the source and says “no proof in this book.”
 
-*Numbering.* Appendix A (A.1–A.7) and a few legacy Part 3 sessions number definitions and results with separate counters, so that for example Definition A.1.1 and Lemma A.1.1 both exist. Chapters 1–32 and every other session number all their items with one unified counter.
+*Numbering.* Appendix A (A.1–A.7) numbers definitions and results with separate counters, so that for example Definition A.1.1 and Lemma A.1.1 both exist. Chapters 1–37 all number their items with one unified counter.
 
-*Order conventions.* In [§7.4](chapter-07/index.html#ch07-s4) and [§33.1](chapter-33/index.html#ch33-s1), moving upward in the information order can make an undefined result defined. In [§A.4.1](appendix-a4/index.html#app-a4-s1), moving upward in the precision order can replace a known integer by the unknown abstract value. For type substitutions in [C.5](lambda-card/index.html#lambda-c5), the more general substitution is on the left: the right substitution factors through it.
+*Order conventions.* In [§7.4](chapter-07/index.html#ch07-s4) and [§33.2](chapter-33/index.html#ch33-s1), moving upward in the information order can make an undefined result defined. In [§A.4.1](appendix-a4/index.html#app-a4-s1), moving upward in the precision order can replace a known integer by the unknown abstract value. For type substitutions in [C.5](lambda-card/index.html#lambda-c5), the more general substitution is on the left: the right substitution factors through it.
 
 # Part 1 · IMP
 %%%
@@ -1582,7 +1582,7 @@ number := false
 *
   * fundamental theorem (of a logical relation)
   * 기본 정리
-  * Every well-typed term is related to itself in related environments (Chapter 31), or satisfies `Red_T` under every reducible substitution (Chapter 30). Chapter 36, Theorem 36.2 is the fundamental theorem for the formal approximation relation (the Cambridge notes call it the fundamental property).
+  * Every well-typed term is related to itself in related environments (Chapter 31), or satisfies `Red_T` under every reducible substitution (Chapter 30). Chapter 36, Theorem 36.6 is the fundamental theorem for the formal approximation relation (the Cambridge notes call it the fundamental property).
   * Chapter 30 · [§30.5](chapter-30/index.html#ch30-s5); Chapter 31 · [§31.3](chapter-31/index.html#ch31-s3)
 *
   * logical relation
@@ -1592,7 +1592,7 @@ number := false
 *
   * meaning (of a type, of a term)
   * 의미
-  * `⟦T⟧_A`, the set of a type; `⟦t⟧_A ρ`, the element a typed term describes in an environment. From Chapter 34, ⟦T⟧ is a domain and ⟦t⟧ρ an element of it (Definitions 34.4–34.5).
+  * `⟦T⟧_A`, the set of a type; `⟦t⟧_A ρ`, the element a typed term describes in an environment. From Chapter 34, ⟦T⟧ is a domain and ⟦t⟧ρ an element of it (Definitions 34.7–34.8).
   * Chapter 31 · [§31.2](chapter-31/index.html#ch31-s2)
 *
   * related environments
@@ -1628,47 +1628,47 @@ number := false
   * admissible property
   * 허용 성질
   * A chain-closed property that holds at ⊥.
-  * Chapter 33 · [§33.3](chapter-33/index.html#ch33-s3)
+  * Chapter 33 · [§33.4](chapter-33/index.html#ch33-s3)
 *
   * chain-closed property
   * 사슬 닫힌 성질
   * A property that holds at the least upper bound of every increasing sequence at whose elements it holds.
-  * Chapter 33 · [§33.3](chapter-33/index.html#ch33-s3)
+  * Chapter 33 · [§33.4](chapter-33/index.html#ch33-s3)
 *
   * continuous function
   * 연속 함수
   * A monotone function that preserves least upper bounds of increasing sequences.
-  * Chapter 33 · [§33.1](chapter-33/index.html#ch33-s1)
+  * Chapter 33 · [§33.2](chapter-33/index.html#ch33-s1)
 *
   * domain
   * 영역
   * A partial order with a least element in which every increasing sequence has a least upper bound.
-  * Chapter 33 · [§33.1](chapter-33/index.html#ch33-s1)
+  * Chapter 33 · [§33.2](chapter-33/index.html#ch33-s1)
 *
   * flat domain
   * 평탄 영역
   * A set with ⊥ added below every element and no other strict comparisons. Σ\_⊥ (Chapter 7) and ℕ\_⊥ are instances.
-  * Chapter 33 · [§33.1](chapter-33/index.html#ch33-s1)
+  * Chapter 33 · [§33.2](chapter-33/index.html#ch33-s1)
 *
   * function domain
   * 함수 영역
   * The continuous functions between two domains, ordered pointwise.
-  * Chapter 33 · [§33.2](chapter-33/index.html#ch33-s2)
+  * Chapter 33 · [§33.3](chapter-33/index.html#ch33-s2)
 *
   * monotone function
   * 단조 함수
   * A function with d ⊑ d′ ⇒ f(d) ⊑ f(d′).
-  * Chapter 33 · [§33.1](chapter-33/index.html#ch33-s1)
+  * Chapter 33 · [§33.2](chapter-33/index.html#ch33-s1)
 *
   * Scott induction (fixed-point induction)
   * Scott 귀납 (고정점 귀납)
   * An admissible property preserved by a continuous f holds at lfp(f).
-  * Chapter 33 · [§33.3](chapter-33/index.html#ch33-s3)
+  * Chapter 33 · [§33.4](chapter-33/index.html#ch33-s3)
 *
   * strict function
   * 엄격 함수
   * A function sending ⊥ to ⊥. The word comes from Chapter 7’s strict extension.
-  * Chapter 33 · [§33.1](chapter-33/index.html#ch33-s1)
+  * Chapter 33 · [§33.2](chapter-33/index.html#ch33-s1)
 *
   * numeral
   * 수 항
@@ -1687,7 +1687,7 @@ number := false
 *
   * soundness of evaluation
   * 평가의 건전성
-  * If `t ⇓ v` then `⟦t⟧ = ⟦v⟧` (Theorem 34.8).
+  * If `t ⇓ v` then `⟦t⟧ = ⟦v⟧` (Theorem 34.11).
   * Chapter 34 · [§34.4](chapter-34/index.html#ch34-s4)
 *
   * unfolding equation
@@ -1723,25 +1723,25 @@ number := false
   * closing substitution
   * 닫는 치환
   * One closed term of the declared type for each variable of a context.
-  * Chapter 30 · [§30.5](chapter-30/index.html#ch30-s5); Chapter 36 · [§36.1](chapter-36/index.html#ch36-s1)
+  * Chapter 30 · [§30.5](chapter-30/index.html#ch30-s5); Chapter 36 · [§36.2](chapter-36/index.html#ch36-s1)
 *
   * related environment and substitution
   * 관계된 환경과 치환
   * `ρ(x_i) ◁_{T_i} u_i` for every variable `x_i` of the context.
-  * Chapter 36 · [§36.1](chapter-36/index.html#ch36-s1)
+  * Chapter 36 · [§36.2](chapter-36/index.html#ch36-s1)
 *
   * contextual equivalence
   * 문맥 동치
   * Two closed terms of the same PCF type give the same ground observations in every well-typed closing context of ground result type.
-  * Chapter 37 · [§37.3](chapter-37/index.html#ch37-s3)
+  * Chapter 37 · [§37.4](chapter-37/index.html#ch37-s4)
 *
   * full abstraction
   * 완전 추상화
   * Equality of denotations holds exactly when terms are contextually equivalent for the chosen observations. The PCF model of Chapter 34 validates the direction from equality of denotations to contextual equivalence.
-  * Chapter 37 · [§37.3](chapter-37/index.html#ch37-s3)
+  * Chapter 37 · [§37.5](chapter-37/index.html#ch37-s5)
 *
   * parallel or
   * 병렬 논리합
   * A Boolean function that returns true when either argument is true, even if the other is undefined.
-  * Chapter 37 · [§37.3](chapter-37/index.html#ch37-s3)
+  * Chapter 37 · [§37.5](chapter-37/index.html#ch37-s5)
 :::

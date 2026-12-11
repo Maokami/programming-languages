@@ -86,15 +86,15 @@ Part 3 studies four small object languages: pure STLC under full $`\beta`-reduct
 *
   * Soundness (Ch. 34)
   * Execution $`\Rightarrow` meaning: $`t\Downarrow v\Rightarrow [\![t]\!]=[\![v]\!]`
-  * Holds (Theorem 34.8)
+  * Holds (Theorem 34.11)
 *
   * Computational adequacy (Ch. 35–36)
   * Meaning $`\Rightarrow` execution at ground type: $`[\![t]\!]=[\![v]\!]\Rightarrow t\Downarrow v`
-  * Holds (Theorem 35.1)
+  * Holds (Theorem 35.2)
 *
   * Full abstraction (Ch. 37)
   * Contextual equivalence $`\Leftrightarrow` equal denotations
-  * “$`\Leftarrow`” holds; “$`\Rightarrow`” fails because of parallel OR
+  * “$`\Leftarrow`” holds; “$`\Rightarrow`” fails because of parallel or
 :::
 
 # III.4 Part 3 chapter map
@@ -152,7 +152,7 @@ Chapters 30–31 develop unary and binary logical relations; Chapter 32 is self-
   * [Ch. 37](chapter-37/index.html)
   * Using adequacy, full abstraction and modern PL
   * 36
-  * Semantic contextual-equivalence proofs, parallel OR, and modern research horizons
+  * Semantic contextual-equivalence proofs, parallel or, and modern research horizons
 :::
 
 # III.5 Recurring proof techniques and scope

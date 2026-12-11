@@ -1,4 +1,4 @@
--- English SHA-256: 56ccc8eb193574aed59918e2680da48c242f84fe7e80e00c1c4d5f3886c4d2c6
+-- English SHA-256: 39b0e5d2c2396e871b1759af749fbb6e561a379d5fb7b36bc070168334243b98
 -- Terminology SHA-256: 12fc26cc560cdaa74cdd28d411565d1f4c13108a66ed3a6e03397adf44ea8808
 import PLBook.Disclosure
 
@@ -88,11 +88,11 @@ number := false
 *
   * 건전성 (34장)
   * 실행 $`\Rightarrow` 의미: $`t\Downarrow v\Rightarrow [\![t]\!]=[\![v]\!]`
-  * 성립 (정리 34.8)
+  * 성립 (정리 34.11)
 *
   * 계산적 적절성 (35–36장)
   * 기저 타입에서 의미 $`\Rightarrow` 실행: $`[\![t]\!]=[\![v]\!]\Rightarrow t\Downarrow v`
-  * 성립 (정리 35.1)
+  * 성립 (정리 35.2)
 *
   * 완전 추상화 (37장)
   * 문맥 동치 $`\Leftrightarrow` 표시 상등

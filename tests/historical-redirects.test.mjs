@@ -16,7 +16,7 @@ function loadConfigFromPython() {
 import json, sys
 sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'verso'))})
 import passages
-translated = [f'chapter-{i:02}' for i in range(1, 33)]
+translated = [f'chapter-{i:02}' for i in range(1, 38)]
 target_sections = {
     'chapter-13': ['ch13', 'ch13-s1', 'ch13-s2', 'ch13-s3', 'ch13-s4', 'ch13-s5', 'ch13-s6', 'ch13-notes'],
     'chapter-14': ['ch14', 'ch14-s1', 'ch14-s2', 'ch14-s3', 'ch14-s4', 'ch14-notes'],
@@ -31,11 +31,11 @@ target_sections = {
     'chapter-30': ['ch30', 'ch30-s1', 'ch30-s2', 'ch30-s3', 'ch30-s4', 'ch30-s5', 'ch30-s6', 'ch30-s7', 'ch30-notes'],
     'chapter-31': ['ch31', 'ch31-s1', 'ch31-s2', 'ch31-s3', 'ch31-s4', 'ch31-s5', 'ch31-s6', 'ch31-s7', 'ch31-notes'],
     'chapter-32': ['ch32', 'ch32-s0', 'ch32-s1', 'ch32-s2', 'ch32-s3', 'ch32-s4', 'ch32-s5', 'ch32-s6', 'ch32-s7', 'ch32-s8', 'ch32-notes'],
-    'chapter-33': ['ch33', 'ch33-s1', 'ch33-s2', 'ch33-s3', 'ch33-notes'],
-    'chapter-34': ['ch34', 'ch34-s1', 'ch34-s2', 'ch34-s3', 'ch34-s4', 'ch34-notes'],
-    'chapter-35': ['ch35', 'ch35-s1', 'ch35-s2', 'ch35-s3', 'ch35-notes'],
-    'chapter-36': ['ch36', 'ch36-s1', 'ch36-s2', 'ch36-s3', 'ch36-notes'],
-    'chapter-37': ['ch37', 'ch37-s1', 'ch37-s2', 'ch37-s3', 'ch37-notes'],
+    'chapter-33': ['ch33', 'ch33-s0', 'ch33-s1', 'ch33-s2', 'ch33-s3', 'ch33-s4', 'ch33-notes'],
+    'chapter-34': ['ch34', 'ch34-s1', 'ch34-s2', 'ch34-s3', 'ch34-s4', 'ch34-s5', 'ch34-notes'],
+    'chapter-35': ['ch35', 'ch35-s1', 'ch35-s2', 'ch35-s3', 'ch35-s3b', 'ch35-notes'],
+    'chapter-36': ['ch36', 'ch36-s0', 'ch36-s1', 'ch36-s2', 'ch36-s3', 'ch36-s4', 'ch36-s5', 'ch36-s6', 'ch36-notes'],
+    'chapter-37': ['ch37', 'ch37-s1', 'ch37-s2', 'ch37-s3', 'ch37-s4', 'ch37-s5', 'ch37-s6', 'ch37-s7', 'ch37-notes'],
     'appendix-a1': ['app-a1', 'app-a1-s1', 'app-a1-s2', 'app-a1-s3', 'app-a1-notes'],
     'appendix-a3': ['app-a3', 'app-a3-s1', 'app-a3-s2', 'app-a3-notes'],
     'appendix-a7': ['app-a7', 'app-a7-s1', 'app-a7-s2', 'app-a7-notes'],
@@ -277,6 +277,72 @@ test('old Ch. 22-38 redirect to new Parts 2-3 locations, including retired stubs
       baseURI: BASE,
     }),
     BASE + 'chapter-33/#ch33-s3-p-theorem-33-8',
+  );
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-34',
+      hash: '#ch34-s1-p-proposition-34-4',
+      hasElement: () => false,
+      isKorean: true,
+      pathname: '/programming-languages/ko/chapter-34/',
+      baseURI: BASE,
+    }),
+    BASE + 'ko/chapter-33/#ch33-s1-p-proposition-33-4',
+  );
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-35',
+      hash: '#ch35-s4-p-theorem-35-8',
+      hasElement: () => false,
+      isKorean: true,
+      pathname: '/programming-languages/ko/chapter-35/',
+      baseURI: BASE,
+    }),
+    BASE + 'ko/chapter-34/#ch34-s4-p-theorem-34-8',
+  );
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-35',
+      hash: '#ch35-notes-p-theorem-35-2',
+      hasElement: () => false,
+      isKorean: true,
+      pathname: '/programming-languages/ko/chapter-35/',
+      baseURI: BASE,
+    }),
+    BASE + 'ko/chapter-36/#ch36-notes-p-theorem-36-2',
+  );
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-36',
+      hash: '#ch36-s1-p-theorem-36-1',
+      hasElement: () => false,
+      isKorean: true,
+      pathname: '/programming-languages/ko/chapter-36/',
+      baseURI: BASE,
+    }),
+    BASE + 'ko/chapter-35/#ch35-s1-p-theorem-35-1',
+  );
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-37',
+      hash: '#ch37-s1-p-theorem-37-2',
+      hasElement: () => false,
+      isKorean: true,
+      pathname: '/programming-languages/ko/chapter-37/',
+      baseURI: BASE,
+    }),
+    BASE + 'ko/chapter-36/#ch36-s1-p-theorem-36-2',
+  );
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-38',
+      hash: '#ch38-s1-p-lemma-38-1',
+      hasElement: () => false,
+      isKorean: true,
+      pathname: '/programming-languages/ko/chapter-38/',
+      baseURI: BASE,
+    }),
+    BASE + 'ko/chapter-37/#ch37-s1-p-lemma-37-1',
   );
   assert.equal(
     resolveHistoricalRedirect(CONFIG, {

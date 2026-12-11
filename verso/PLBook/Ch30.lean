@@ -173,7 +173,7 @@ Look back at step 4: proving CR1 at an arrow type requires knowing that $`R_{T_1
 tag := "ch30-s5"
 %%%
 
-Just as in the computational-adequacy proof of [Chapter 36, Definition 36.1](chapter-36/index.html#ch36-s1), an induction over typing derivations must pass through the body of an abstraction, which has a free variable. We therefore prove a statement about open terms under every suitable substitution.
+Just as in the computational-adequacy proof of [Chapter 36, Definition 36.2](chapter-36/index.html#ch36-s1), an induction over typing derivations must pass through the body of an abstraction, which has a free variable. We therefore prove a statement about open terms under every suitable substitution.
 
 *Definition 30.12 (Reducible substitution).* Let $`\Gamma=x_1{:}T_1,\ldots,x_k{:}T_k`. A *reducible substitution* for $`\Gamma` is a list $`\gamma=u_1,\ldots,u_k` of terms (not necessarily closed) with $`u_i\in R_{T_i}` for each $`i`. We write $`\gamma\models\Gamma`, write $`\gamma(t)` for the simultaneous capture-avoiding substitution $`[\vec x\mapsto\vec u]t`, and write $`\gamma,x{\mapsto}u` for the extension of $`\gamma` to $`\Gamma,x{:}T_1`.
 
