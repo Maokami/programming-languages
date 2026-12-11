@@ -1,4 +1,4 @@
--- English SHA-256: 20c2620aa9dfc2fae5e85b52b58fd53b7413c169354be9cb40b8012a4ded2a80
+-- English SHA-256: 0eb4faa4be3705958817ce35e993782110753c3d3ef6c113bf5ec4cfc499ba63
 -- Terminology SHA-256: d7b6b401be561a10fc888738cf52956f14998814765b6a616e821c08903d61e2
 import PLBook.Disclosure
 import PLBook.Lambda.Unify
@@ -385,7 +385,7 @@ $`u`에서 $`f{:}\mathsf{Nat}\to\mathsf{Nat}`, $`x{:}\mathsf{Nat}`인 유도는 
 2. $`\mathrm{unify}(C)=\sigma`이면 $`\sigma`는 $`C`를 단일화하므로(22.8(b)) $`\vdash t:\sigma S`이다(22.9(a)).
 3. $`\vdash t:T`가 주어지면 1단계의 $`\sigma'`을 잡는다. 22.8(c)로 $`\sigma'=\gamma\circ\sigma`를 얻으므로 $`T=\gamma(\sigma S)`. $`\square`
 
-*예 22.11 (추론과 후보 검사).* 추론은 _$`t`의 가장 일반적인 타입은 무엇인가?_를 묻고 $`C`만 단일화한다. 후보 $`T`의 검사는 _$`t`가 타입 $`T`를 가질 수 있는가?_를 묻고 $`C\cup\{S=T\}`를 단일화한다. $`u`에 대해 $`S=X\to Y\to Z_2`이고, $`T=(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Bool}\to\mathsf{Nat}`을 시험해 보자. 새 등식을 먼저 고른다. *arrow* 두 번: $`X=\mathsf{Bool}\to\mathsf{Nat}`, $`Y=\mathsf{Bool}`, $`Z_2=\mathsf{Nat}`. 이들에 *second*를 적용하면 $`C_u`는 $`\{\mathsf{Bool}\to\mathsf{Nat}=\mathsf{Bool}\to Z_1,\ \mathsf{Bool}\to\mathsf{Nat}=Z_1\to\mathsf{Nat}\}`이 된다. *arrow* 다음 *third*로 $`Z_1\mapsto\mathsf{Nat}`이 정해지고 $`\mathsf{Bool}\to\mathsf{Nat}=\mathsf{Nat}\to\mathsf{Nat}`이 남는다. *arrow*는 $`\mathsf{Bool}=\mathsf{Nat}`을 낸다: *fail*, 부분 경우 (iii). 항 $`u`에는 타입이 있다. 추가한 등식 때문에만 집합이 풀리지 않게 되었다. “타입이 없다”와 “_이_ 타입을 가질 수 없다”는 서로 다른 판정이다.
+*예 22.11 (추론과 후보 검사).* 추론은 _$`t`의 가장 일반적인 타입은 무엇인가?_를 묻고 $`C`만 단일화한다. 닫힌(기저) 후보 $`T`의 검사는 _$`t`가 타입 $`T`를 가질 수 있는가?_를 묻고 $`C\cup\{S=T\}`를 단일화한다. ($`T`에 자유 타입 변수가 있으면 추론 변수 $`\mathcal X`를 $`\mathrm{FV}(T)`와 서로소로 잡고 $`\mathrm{FV}(T)`의 모든 변수를 고정(rigid) 상수처럼 취급해야 한다—동치로, 단일화자 $`\sigma`가 $`\mathrm{FV}(T)` 위에서 항등이어야 한다. 고정 조건이 없으면 $`S=A\to A`와 $`C=\varnothing`을 내는 $`\lambda x.x`를 서로 다른 $`X,Y`에 대한 $`X\to Y`로 검사할 때 $`X`와 $`Y`를 같게 놓아 잘못 단일화해 버리지만, 실제로는 $`\nvdash\lambda x.x:X\to Y`이다.) $`u`에 대해 $`S=X\to Y\to Z_2`이고, 기저 후보 $`T=(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Bool}\to\mathsf{Nat}`을 시험해 보자. 새 등식을 먼저 고른다. *arrow* 두 번: $`X=\mathsf{Bool}\to\mathsf{Nat}`, $`Y=\mathsf{Bool}`, $`Z_2=\mathsf{Nat}`. 이들에 *second*를 적용하면 $`C_u`는 $`\{\mathsf{Bool}\to\mathsf{Nat}=\mathsf{Bool}\to Z_1,\ \mathsf{Bool}\to\mathsf{Nat}=Z_1\to\mathsf{Nat}\}`이 된다. *arrow* 다음 *third*로 $`Z_1\mapsto\mathsf{Nat}`이 정해지고 $`\mathsf{Bool}\to\mathsf{Nat}=\mathsf{Nat}\to\mathsf{Nat}`이 남는다. *arrow*는 $`\mathsf{Bool}=\mathsf{Nat}`을 낸다: *fail*, 부분 경우 (iii). 항 $`u`에는 타입이 있다. 추가한 등식 때문에만 집합이 풀리지 않게 되었다. “타입이 없다”와 “_이_ 타입을 가질 수 없다”는 서로 다른 판정이다.
 
 주석 달린 항은 정리 22.2에 의해 많아야 하나의 타입을 갖지만, 주석 없는 항은 여러 타입을 가질 수 있다($`\lambda x.x:\mathsf{Nat}\to\mathsf{Nat}`이고 $`\mathsf{Bool}\to\mathsf{Bool}`). 주 타입이 유일성을 대신한다. 모든 타입이 주 타입의 치환 인스턴스다.
 
@@ -418,7 +418,7 @@ number := false
 
 *22.4.* $`S\times T`와 $`\mathrm{unify}`의 곱 경우를 추가하라. 보조정리 22.7, 정리 22.8(a)–(c), 정의 22.4의 신선성 조건을 규칙 CT-Pair로 확장하라.
 
-*22.5.* (두 단계.) (1) $`\lambda x.\lambda f.f\,(f\,x)`의 주 타입을 구하라. (2) 예 22.11처럼 후보 $`\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}`을 검사하라. 실패하는 등식과 그 부분 경우를 찾아라.
+*22.5.* (두 단계.) (1) $`\lambda x.\lambda f.f\,(f\,x)`의 주 타입을 구하라. (2) 예 22.11처럼 기저 후보 $`\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}`을 검사하고, 실패하는 등식과 그 부분 경우를 찾아라. 기저가 아닌 후보 $`A\to(A\to B)\to B`(서로 다른 $`A,B`)를 검사할 때 $`A`와 $`B`를 왜 고정(rigid)으로 취급해야 하는지 짧게 설명하라.
 
 ::::proofExercise
 두 부분으로 이루어진다. 먼저 $`C_u`를 생성하고 $`\mathrm{unify}`를 실행하라(예 22.6, 1–8단계). 다음으로 정리 22.9(b)의 CT-App 경우(3–6단계)를 증명하되, $`(\dagger)`를 쓰는 곳마다 밝혀라.
@@ -458,7 +458,7 @@ number := false
 
 *22.4.* 곱 경우는 화살표와 같다. 크기는 $`\times` 마디도 센다. 실패 (iii)에 생성자가 하나 늘어난다. CT-Pair는 결과 변수에 관한 조건을 뺀 같은 $`(\dagger)` 조건을 지닌다.
 
-*22.5.* (1) $`x{:}X`, $`f{:}Y`, $`C=\{Y=X\to Z_1,Y=Z_1\to Z_2\}`, 주 타입 $`Z_2\to(Z_2\to Z_2)\to Z_2`. (2) 후보를 덧붙이면 $`X=\mathsf{Bool}`, $`Y=\mathsf{Bool}\to\mathsf{Nat}`, $`Z_2=\mathsf{Nat}`, 이어서 $`Z_1=\mathsf{Nat}`, 이어서 $`\mathsf{Bool}=\mathsf{Nat}`: 부분 경우 (iii). 안쪽 $`f\,x`만으로는 문제가 없다. 바깥 호출이 정의역이 Bool인 $`f`에 Nat을 넘긴다.
+*22.5.* (1) $`x{:}X`, $`f{:}Y`, $`C=\{Y=X\to Z_1,Y=Z_1\to Z_2\}`, 주 타입 $`Z_2\to(Z_2\to Z_2)\to Z_2`. (2) 기저 후보를 덧붙이면 $`X=\mathsf{Bool}`, $`Y=\mathsf{Bool}\to\mathsf{Nat}`, $`Z_2=\mathsf{Nat}`, 이어서 $`Z_1=\mathsf{Nat}`, 이어서 $`\mathsf{Bool}=\mathsf{Nat}`: 부분 경우 (iii). 안쪽 $`f\,x`만으로는 문제가 없다. 바깥 호출이 정의역이 Bool인 $`f`에 Nat을 넘긴다. $`A\to(A\to B)\to B`의 경우 보통의 단일화는 $`A`와 $`B`를 같게 놓아 후보를 잘못 받아들이지만, $`A,B`를 고정하면 $`\mathsf{Bool}=\mathsf{Nat}`과 마찬가지로 $`A=B`가 실패한다.
 
 *더 읽을거리.* TAPL §10.3은 검사기를 구현한다. 서브타이핑([24장](chapter-24/index.html))이 있으면 T-App 자체가 바뀐다. Robinson의 원래 단일화와 Martelli–Montanari의 규칙 기반 제시는 다른 종료성 증명을 준다. TAPL 20–21장은 무한(재귀) 타입을 다룬다.
 
