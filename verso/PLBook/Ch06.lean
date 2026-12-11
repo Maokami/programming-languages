@@ -41,17 +41,17 @@ Every optimization pass, every refactoring tool and every compiler-correctness t
   * the entire final state of each terminating run
   * all initial states
 *
-  * Dead-assignment elimination ([Chapter 20](chapter-20/index.html), Appendix A in v2.0)
+  * Dead-assignment elimination ([Appendix A.7](appendix-a7/index.html))
   * a command and its optimized version
   * the values of a chosen set of names
   * initial states that agree on a computed set of names
 *
-  * Representation independence ([Chapter 33](chapter-33/index.html), Ch. 31 in v2.0)
+  * Representation independence ([Chapter 25](chapter-25/index.html), Ch. 31 in v2.0)
   * two implementations of an abstract type
   * the number a client returns
   * all well-typed clients
 *
-  * Contextual equivalence ([Chapter 38](chapter-38/index.html), Ch. 37 in v2.0)
+  * Contextual equivalence ([Chapter 31](chapter-31/index.html), Ch. 37 in v2.0)
   * two PCF terms
   * a number or truth value
   * all closing contexts of ground type
@@ -77,7 +77,7 @@ The relation $`\equiv` is *program equivalence*. It is reflexive, symmetric and 
 
 *Example 6.3 ($`x := x + 0\equiv\mathsf{skip}`).* The only rule whose conclusion has an assignment at the root is the assignment rule, so every execution of `x := x + 0` from $`\sigma` ends in $`\sigma[x\mapsto\sigma(x)+0]=\sigma`. The only rule for skip also ends in $`\sigma`. Both sets of pairs equal $`\{(\sigma,\sigma)\mid\sigma\in\Sigma\}`. In the transitions of [A.6](imp-card/index.html#imp-a6) the assignment takes one step and skip takes none; Definition 6.2 does not observe this difference.
 
-*Equivalence versus refinement.* Equality in Definition 6.2 requires both inclusions. A *refinement* requires only one: every behavior of the implementation must be permitted by the specification. One must then say what counts as a behavior and which program supplies it. The correctness theorem for compiled commands ([Chapter 16, Theorem 16.2](chapter-16/index.html#ch16-s2), Appendix A in v2.0), for example, starts from a terminating source run and constructs a target run; its direction and its observation are part of its statement.
+*Equivalence versus refinement.* Equality in Definition 6.2 requires both inclusions. A *refinement* requires only one: every behavior of the implementation must be permitted by the specification. One must then say what counts as a behavior and which program supplies it. The correctness theorem for compiled commands ([Appendix A.3, Theorem A.3.2](appendix-a3/index.html#app-a3-s2)), for example, starts from a terminating source run and constructs a target run; its direction and its observation are part of its statement.
 
 # Loop unfolding
 %%%
@@ -196,7 +196,7 @@ Unfolds sequential execution via `sequenceExecution` and rewrites the left comma
 
 With Theorem 6.7 this gives $`(W;a)\equiv(U;a)` for every $`a`.
 
-*Why the entire state is observed.* Step 3 hands the entire intermediate state $`\sigma_1` to the suffix. Suppose we observed only the final value of one name $`x`. For $`y\neq x`, `y := 1` and `y := 2` would count as equivalent, since both leave $`x` unchanged. The suffix `x := y` separates them. With that weaker observation Lemma 6.9 would fail. Dead-assignment elimination ([Chapter 20](chapter-20/index.html), Appendix A in v2.0) observes only a chosen set of names, and compensates by comparing runs from states that agree on a computed set of names.
+*Why the entire state is observed.* Step 3 hands the entire intermediate state $`\sigma_1` to the suffix. Suppose we observed only the final value of one name $`x`. For $`y\neq x`, `y := 1` and `y := 2` would count as equivalent, since both leave $`x` unchanged. The suffix `x := y` separates them. With that weaker observation Lemma 6.9 would fail. Dead-assignment elimination ([Appendix A.7](appendix-a7/index.html)) observes only a chosen set of names, and compensates by comparing runs from states that agree on a computed set of names.
 
 # Congruence: replacement in any position
 %%%
@@ -403,7 +403,7 @@ tag := "ch06-s5"
   * a relation defined through contexts
   * one small observation (one name; a ground value)
   * all contexts and initial states
-  * Theorem 6.18 for IMP; Chapters 33 and 38 (v2.0 Ch. 31, 37)
+  * Theorem 6.18 for IMP; Chapters 25 and 31 (v2.0 Ch. 31, 37)
 :::
 
 Program equivalence is chosen by us, and congruence must then be proved (Theorem 6.16). Contextual equivalence is defined so that it is automatically preserved by contexts, but checking it directly means quantifying over all contexts. In IMP the two coincide.
@@ -420,7 +420,7 @@ Program equivalence is chosen by us, and congruence must then be proved (Theorem
 
 Now call $`c` and $`d` _contextually equivalent_ if, for every context $`C` and state $`\sigma`, $`C[c]` and $`C[d]` can leave the same set of final values in $`r` from $`\sigma`. If $`c\equiv d`, Theorem 6.16 gives $`C[c]\equiv C[d]`, so the final values agree. Conversely, the contexts $`\square;(r:=y)` and Theorem 6.18 give $`c\equiv d`. So in IMP, $`\equiv` is exactly contextual equivalence for this observation.
 
-*Scope.* Step 4 fixes one final state $`\sigma''` for all names, and this needs determinacy. Add the choice command of [Chapter 3, Example 3.11](chapter-03/index.html#ch03-s3). One command sets the values at $`x,y` to $`(0,0)` or $`(1,1)`; another sets them to $`(0,1)` or $`(1,0)`. Each name alone shows the values 0 and 1 after either command, yet only the first can end with equal values at $`x` and $`y`. In [Chapter 33](chapter-33/index.html) (v2.0 Ch. 31) and [Chapter 38](chapter-38/index.html) (v2.0 Ch. 37) the contexts contain functions and types, and showing that a relational or denotational criterion implies contextual equivalence becomes a major theorem.
+*Scope.* Step 4 fixes one final state $`\sigma''` for all names, and this needs determinacy. Add the choice command of [Chapter 3, Example 3.11](chapter-03/index.html#ch03-s3). One command sets the values at $`x,y` to $`(0,0)` or $`(1,1)`; another sets them to $`(0,1)` or $`(1,0)`. Each name alone shows the values 0 and 1 after either command, yet only the first can end with equal values at $`x` and $`y`. In [Chapter 25](chapter-25/index.html) (v2.0 Ch. 31) and [Chapter 31](chapter-31/index.html) (v2.0 Ch. 37) the contexts contain functions and types, and showing that a relational or denotational criterion implies contextual equivalence becomes a major theorem.
 
 # Bridge: the loop as an equation
 %%%

@@ -5,6 +5,7 @@ import os
 import re
 import subprocess
 from html.parser import HTMLParser
+from editions import is_appendix, unit_label_en, unit_module, unit_session, unit_slug, unit_tag
 from review_index import chapter_reviews
 from pathlib import Path
 from urllib.parse import urlencode
@@ -39,8 +40,12 @@ class ReaderLocations(HTMLParser):
             self.anchors.append(attrs['id'])
 
 
+def unit_discussion_tag(unit):
+    return unit_label_en(unit) if is_appendix(unit) else f'Session {unit:02}'
+
+
 def practice(number, ko):
-    if number > 3:
+    if is_appendix(number) or number > 3:
         return ''
     sheet = f'Exercises/Session{number:02}.lean'
     return f"""<div class="lean-lab" data-session="{number:02}" data-revision="{LAB_REVISION}">
@@ -62,14 +67,15 @@ def reading_materials(page, number, ko):
     if len(sections) != 4 or any(page[a.end():b.start()].strip() for a, b in zip(sections, sections[1:])):
         raise ValueError(f'Unexpected supplementary sections in chapter {number}')
     rendered = {}
+    tag = unit_discussion_tag(number)
     for match in sections:
         heading, label, body = match.groups()
         kind = kinds[label]
         if kind == 'exercises':
             body += practice(number, ko)
         elif kind == 'seminar':
-            query = urlencode({'discussions_q': f'category:"Q&A" is:unanswered "Session {number:02}"'})
-            briefs = urlencode({'q': f'is:issue label:"seminar agenda" "Session {number:02}"'})
+            query = urlencode({'discussions_q': f'category:"Q&A" is:unanswered "{tag}"'})
+            briefs = urlencode({'q': f'is:issue label:"seminar agenda" "{tag}"'})
             body += (f'<p class="seminar-links"><a href="{REPO}/discussions?{query}">'
                      f'{"답변을 기다리는 질문" if ko else "Unanswered questions"}</a> · '
                      f'<a href="{REPO}/issues?{briefs}">{"모임 안건" if ko else "Meeting briefs"}</a></p>')
@@ -89,8 +95,13 @@ def chapter_tools(number, title, revision, reviews, ko, thread_title, intake):
     def label(en, kr):
         return kr if ko else en
 
-    tag = f'Session {number:02}'
+    session = unit_session(number)
+    slug = unit_slug(number)
+    tag = unit_discussion_tag(number)
     thread = THREADS.get(str(number))
+    # The deployed reader-intake Worker currently validates numeric chapters (01-38) only.
+    unit_intake = None if is_appendix(number) else intake
+
     def url(path, **fields):
         return html.escape(f'{REPO}/{path}?' + urlencode(fields), quote=True)
 
@@ -101,16 +112,16 @@ def chapter_tools(number, title, revision, reviews, ko, thread_title, intake):
     issue = url('issues/new', title=f'[{tag}] ', template='correction.md', body=issue_body)
     corrections = url('issues', q=f'is:issue label:"textbook feedback" "[{tag}]"')
     proposals = url('pulls', q=f'is:pr label:"reader proposal" "{tag}"')
-    source = f'/{revision}/verso/PLBook/{"Translations/" if ko else ""}Ch{number:02}.lean'
-    workbook_script = '<script defer src="static/workbook.js"></script>' if number <= 3 else ''
-    intake_attrs = f' data-intake-endpoint="{intake[0]}" data-intake-sitekey="{intake[1]}"' if intake else ''
+    source = f'/{revision}/verso/PLBook/{"Translations/" if ko else ""}{unit_module(number)}.lean'
+    workbook_script = '<script defer src="static/workbook.js"></script>' if (not is_appendix(number) and number <= 3) else ''
+    intake_attrs = f' data-intake-endpoint="{unit_intake[0]}" data-intake-sitekey="{unit_intake[1]}"' if unit_intake else ''
 
     def compose(mode, text, href):
-        if intake:
+        if unit_intake:
             return f'<button type="button" data-compose="{mode}">{text}</button>'
         return f'<a data-compose="{mode}" href="{href}">{text}</a>'
 
-    return f"""<aside class="study" lang="{label('en','ko')}" data-session="{number:02}" data-thread="{thread or ''}" data-revision="{revision}" data-english-title="{html.escape(thread_title, quote=True)}" aria-labelledby="study-together"{intake_attrs}>
+    return f"""<aside class="study" lang="{label('en','ko')}" data-session="{session}" data-slug="{slug}" data-tag="{tag}" data-thread="{thread or ''}" data-revision="{revision}" data-english-title="{html.escape(thread_title, quote=True)}" aria-labelledby="study-together"{intake_attrs}>
 <h2 id="study-together" tabindex="-1">{label('Questions and feedback','질문과 의견')}</h2>
 <div class="study-actions">{compose('question', label('Ask a question','질문하기'), ask)}
 {compose('correction', label('Suggest a correction','정정 제안'), issue)}
@@ -134,9 +145,10 @@ def finish_chapters(site, names):
     revision = subprocess.check_output(['git', 'rev-parse', 'HEAD'], cwd=ROOT, text=True).strip()
     intake = reader_intake_config()
     for number, title in names.items():
-        slug = f'chapter-{number:02}/index.html'
+        slug = f'{unit_slug(number)}/index.html'
+        tag = unit_tag(number)
         english = (site / slug).read_text()
-        heading = re.search(r'<h1 id="ch\d+">\s*(.*?)<span class="permalink-widget', english, re.S)
+        heading = re.search(rf'<h1 id="{re.escape(tag)}">\s*(.*?)<span class="permalink-widget', english, re.S)
         thread_title = html.unescape(heading[1].strip())
         for ko, path in ((False, site / slug), (True, site / 'ko' / slug)):
             if not path.exists():

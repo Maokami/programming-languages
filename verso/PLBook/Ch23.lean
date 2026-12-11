@@ -2,126 +2,157 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "Evaluation Strategies" =>
+#doc (Manual) "Type Abstraction: System F and Existential Types" =>
 %%%
 tag := "ch23"
 file := "chapter-23"
 %%%
 
-A function may return without using its operand. The term $`(\lambda y.\lambda z.z)\,\Omega` applies such a function to $`\Omega`, a term that steps to itself forever. Call by value evaluates the operand before it substitutes it, so it repeats the step of $`\Omega` and never returns. Call by name substitutes $`\Omega` unevaluated, and the function discards it in one step. This session states the difference as a theorem about one term and proves it from the rules. The proof needs one more fact: from each term, each strategy allows at most one step.
+The terms $`\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)` and $`\lambda f{:}\mathsf{Bool}\to\mathsf{Bool}.\lambda x{:}\mathsf{Bool}.f\ (f\ x)` both apply a function twice. They differ only in their annotations, yet the typed language of Session 22 needs both, because an abstraction has one parameter type. This session adds a type parameter. The single term $`\mathit{twice}` takes a type as its first argument, and its caller writes $`\mathit{twice}\ [\mathsf{Nat}]` or $`\mathit{twice}\ [\mathsf{Bool}]`. The session also adds the reverse arrangement, in which the implementer chooses a type and hides it. A counter represented by a number is given to clients that know only that some type has a start value, an increment and a read operation. It can return a number through the read operation. Returning the raw start value would expose the locally bound representation type in the result type.
 
-# Two strategies
+# Type abstraction and type application
 %%%
 tag := "ch23-s1"
 %%%
 
-In an application $`t_1\,t_2` we call $`t_1` the *operator* and $`t_2` the *operand*. This operator is a term; the operators of Session 8 are functions on state transformers. Let $`\mathsf{id}=\lambda x.x`. The term
+[C.7](lambda-card/index.html#lambda-c7) adds type variables $`X,Y,Z` to the types. Two of its term forms concern universal types. A *type abstraction* $`\lambda X.t` binds the type variable $`X` in the types written in $`t`. A *type application* $`t\ [T]` supplies the type argument $`T`. A *universal type* $`\forall X.T` is the type of a type abstraction whose body has type $`T` for every choice of $`X`. A term now has two kinds of binder. In $`\mathit{twice}=\lambda X.\lambda f{:}X\to X.\lambda x{:}X.f\ (f\ x)` the binder $`\lambda X` binds the three occurrences of $`X` in the annotations. The binders $`\lambda f` and $`\lambda x` bind the occurrences of $`f` and $`x` in the body $`f\ (f\ x)`.
 
-$$`\mathsf{id}\,(\mathsf{id}\,(\lambda z.\mathsf{id}\,z))`
+A context may now bind type variables: $`\Gamma ::= \cdots\mid\Gamma,X`. A type is *well formed* in $`\Gamma` if each of its free type variables is bound in $`\Gamma`. Every type written in a term must be well formed in the context of the rule that inspects it (C.7). For example, $`X\vdash\lambda x{:}X.x:X\to X` by T-Var and T-Abs, but $`\lambda x{:}X.x` has no type in the empty context, where $`X` is not well formed. The extension $`\Gamma,X` requires $`X\notin\mathrm{dom}(\Gamma)`, and a bound type variable is renamed when necessary. The rules for the new forms are:
 
-contains three places where a function abstraction is applied to an argument. Each such application is a beta *redex*, an expression on which the substitution rule can act if the evaluation strategy permits it. Here they are the whole term, its operand $`\mathsf{id}\,(\lambda z.\mathsf{id}\,z)`, and the term $`\mathsf{id}\,z` inside the abstraction. Contracting a redex $`(\lambda x.t_{12})\,t_2` replaces it by $`[x\mapsto t_2]t_{12}`. Contracting the whole term gives $`[x\mapsto\mathsf{id}\,(\lambda z.\mathsf{id}\,z)]x=\mathsf{id}\,(\lambda z.\mathsf{id}\,z)`. Contracting the operand gives the same term. Contracting $`\mathsf{id}\,z` gives $`\mathsf{id}\,(\mathsf{id}\,(\lambda z.z))`. An *evaluation strategy* is a set of one-step rules that decides which redex is contracted next.
+$$`\frac{\Gamma,X\vdash t_2:T_2}{\Gamma\vdash\lambda X.t_2:\forall X.T_2}\;\textsf{T-TAbs}\qquad\frac{\Gamma\vdash t_1:\forall X.T_{12}}{\Gamma\vdash t_1\ [T_2]:[X\mapsto T_2]T_{12}}\;\textsf{T-TApp}`
 
-This session compares two strategies. Both evaluate the operator first, and neither steps inside an abstraction.
+$$`\frac{t_1\to t_1'}{t_1\ [T_2]\to t_1'\ [T_2]}\;\textsf{E-TApp}\qquad\frac{}{(\lambda X.t_{12})\ [T_2]\to[X\mapsto T_2]t_{12}}\;\textsf{E-TappTabs}`
 
-* *Call by value* is the one-step relation $`t\to t'` of C.1, given by E-App1, E-App2 and E-AppAbs. It contracts a redex only when the operand is a value. It evaluates the operand once the operator is a value.
-* *Call by name* is the one-step relation $`t\to_{\mathrm n}t'` of C.1, given by N-App1 and N-AppAbs. It contracts a redex whatever the operand is. No rule evaluates an operand.
+T-TAbs types the body under the extra binding $`X`. T-TApp substitutes the type argument into the body of the universal type. E-TappTabs substitutes it into the body of the type abstraction, where it replaces $`X` in every annotation. No rule steps inside a type abstraction, so $`\lambda X.t` is a value whatever $`t` is.
 
-$$`\frac{t_1\to t_1'}{t_1\,t_2\to t_1'\,t_2}\;\textsf{E-App1}\qquad\frac{t_2\to t_2'}{v_1\,t_2\to v_1\,t_2'}\;\textsf{E-App2}`
+Take the identity $`\mathit{id}=\lambda X.\lambda x{:}X.x`. T-Var gives $`X,\ x{:}X\vdash x:X`, T-Abs gives $`X\vdash\lambda x{:}X.x:X\to X`, and T-TAbs gives $`\vdash\mathit{id}:\forall X.X\to X`. Since $`[X\mapsto\mathsf{Nat}](X\to X)=\mathsf{Nat}\to\mathsf{Nat}`, T-TApp gives $`\vdash\mathit{id}\ [\mathsf{Nat}]:\mathsf{Nat}\to\mathsf{Nat}`. The term $`\mathit{id}\ [\mathsf{Nat}]\ 0` takes two steps:
 
-$$`\frac{}{(\lambda x.t_{12})\,v_2\to[x\mapsto v_2]t_{12}}\;\textsf{E-AppAbs}`
+$$`\mathit{id}\ [\mathsf{Nat}]\ 0\ \to\ (\lambda x{:}\mathsf{Nat}.x)\ 0\ \to\ 0.`
 
-$$`\frac{t_1\to_{\mathrm n}t_1'}{t_1\,t_2\to_{\mathrm n}t_1'\,t_2}\;\textsf{N-App1}\qquad\frac{}{(\lambda x.t_{12})\,t_2\to_{\mathrm n}[x\mapsto t_2]t_{12}}\;\textsf{N-AppAbs}`
+The first step is E-TappTabs, lifted by E-App1. It replaces a type variable in an annotation. The second step is E-AppAbs. It replaces a term variable in the body.
 
-Write $`t\to_{\mathrm n}^*t'` for zero or more call-by-name steps. Write $`t\to^k s` when $`s` is reached from $`t` in exactly $`k` call-by-value steps, as in A.6 (which writes the number of steps as $`n`). In every rule the left side of the conclusion is an application. So a variable or an abstraction has no step under either strategy. In particular every value is a normal form (C.1).
+*Proposition 23.1 (Typing and instantiating twice).*
 
-Evaluate the example under call by value. E-AppAbs does not apply to the whole term, because its operand $`\mathsf{id}\,(\lambda z.\mathsf{id}\,z)` is not a value. The operator $`\mathsf{id}` is a value, so E-App2 applies. Its premise is the E-AppAbs step $`\mathsf{id}\,(\lambda z.\mathsf{id}\,z)\to[x\mapsto\lambda z.\mathsf{id}\,z]x=\lambda z.\mathsf{id}\,z`. A second E-AppAbs step finishes:
+* (a) $`\vdash\mathit{twice}:\forall X.(X\to X)\to X\to X`.
+* (b) $`\vdash\mathit{twice}\ [\mathsf{Nat}]:(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}`.
+* (c) $`\mathit{twice}\ [\mathsf{Nat}]\to\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)`, and the result has the type in (b).
 
-$$`\mathsf{id}\,(\mathsf{id}\,(\lambda z.\mathsf{id}\,z))\to\mathsf{id}\,(\lambda z.\mathsf{id}\,z)\to\lambda z.\mathsf{id}\,z.`
+*Proof.* We must derive two typings and one step. The arrow associates to the right, so $`(X\to X)\to X\to X` is $`(X\to X)\to(X\to X)`. Write $`\Gamma_{\mathrm{tw}}=X,\ f{:}X\to X,\ x{:}X`. This context is well formed, because $`X\to X` and $`X` are well formed in the context $`X`. Each line names its rule and the lines of its premises.
 
-Under call by name, N-AppAbs contracts the whole term at once. Its operand is substituted as it stands: $`[x\mapsto\mathsf{id}\,(\lambda z.\mathsf{id}\,z)]x=\mathsf{id}\,(\lambda z.\mathsf{id}\,z)`. A second N-AppAbs step finishes:
+1. $`\Gamma_{\mathrm{tw}}\vdash x:X` by T-Var, since $`x{:}X\in\Gamma_{\mathrm{tw}}`.
+2. $`\Gamma_{\mathrm{tw}}\vdash f:X\to X` by T-Var, since $`f{:}X\to X\in\Gamma_{\mathrm{tw}}`.
+3. $`\Gamma_{\mathrm{tw}}\vdash f\ x:X` by T-App from 2 and 1.
+4. $`\Gamma_{\mathrm{tw}}\vdash f\ (f\ x):X` by T-App from 2 and 3.
+5. $`X,\ f{:}X\to X\vdash\lambda x{:}X.f\ (f\ x):X\to X` by T-Abs from 4.
+6. $`X\vdash\lambda f{:}X\to X.\lambda x{:}X.f\ (f\ x):(X\to X)\to X\to X` by T-Abs from 5.
+7. $`\vdash\mathit{twice}:\forall X.(X\to X)\to X\to X` by T-TAbs from 6. This is (a).
+8. $`\vdash\mathit{twice}\ [\mathsf{Nat}]:(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}` by T-TApp from 7, since $`[X\mapsto\mathsf{Nat}]((X\to X)\to X\to X)=(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}`. The type argument Nat is well formed in the empty context. This is (b).
+9. The term $`\mathit{twice}\ [\mathsf{Nat}]` has the form $`(\lambda X.t_{12})\ [T_2]` with $`t_{12}=\lambda f{:}X\to X.\lambda x{:}X.f\ (f\ x)` and $`T_2=\mathsf{Nat}`. E-TappTabs gives $`\mathit{twice}\ [\mathsf{Nat}]\to[X\mapsto\mathsf{Nat}]t_{12}`. The substitution replaces $`X` in the annotations $`X\to X` and $`X`. The body $`f\ (f\ x)` contains no type and is unchanged. So the result is $`\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)`.
+10. Lines 1–6 with Nat in place of $`X`, and without the binding $`X`, derive $`\vdash\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x):(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}`. This is the type of line 8, which proves (c). $`\square`
 
-$$`\mathsf{id}\,(\mathsf{id}\,(\lambda z.\mathsf{id}\,z))\to_{\mathrm n}\mathsf{id}\,(\lambda z.\mathsf{id}\,z)\to_{\mathrm n}\lambda z.\mathsf{id}\,z.`
+T-TAbs is used once, at line 7. It applies only after $`f` and $`x` have been discharged, because the premise of T-TAbs has $`X` as its last binding, and the bindings of $`f` and $`x` mention $`X`, so they lie to its right. Line 10 is an instance of Lemma 23.4 in §23.3: substituting a well-formed type for a type variable turns a derivation into a derivation.
 
-The two paths pass through the same terms, but their first steps contract different redexes. Both stop at $`\lambda z.\mathsf{id}\,z`. It is a value, so neither strategy contracts the redex $`\mathsf{id}\,z` in its body. TAPL §5.1 compares strategies on this term.
+Three variations fail. Let $`\mathit{inc}=\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x`. The term $`\mathit{twice}\ \mathit{inc}` has no type: T-App needs an operator of function type, and T-TAbs, the only rule for a type abstraction, gives $`\mathit{twice}` a universal type. The text $`\mathit{twice}\ [0]` is not a term, because only a type may stand in brackets. The term $`\mathit{twice}\ [Y]` has no type in the empty context, because $`Y` is not well formed there.
 
-# One step at a time
+# Packages and unpacking
 %%%
 tag := "ch23-s2"
 %%%
 
-In the example of §23.1, call by value had only one possible first step. E-AppAbs needs a value operand, and the operand $`\mathsf{id}\,(\lambda z.\mathsf{id}\,z)` is an application. E-App1 needs a step of the operator $`\mathsf{id}`, which is a value. Only E-App2 remains. The same check works for every term. Terms are equal when they are alpha-equivalent (C.1).
+A universal type lets the caller choose a type. An existential type lets the implementer choose it and hide it. A *package* $`\{{*}U,t_2\}\ \mathsf{as}\ \{\exists X,T_2\}` pairs a type $`U`, its *representation type*, with a term $`t_2` of type $`[X\mapsto U]T_2`. Its type, the *existential type* $`\{\exists X,T_2\}`, records only that $`t_2` has type $`T_2` for some choice of $`X`.
 
-*Theorem 23.1 (Determinacy of call by value).* For all terms $`t,t',t''`, if $`t\to t'` and $`t\to t''` then $`t'=t''`.
+The annotation after $`\mathsf{as}` decides what is hidden. The pair $`\{0,\mathsf{succ}\ 0\}` has type $`\mathsf{Nat}\times\mathsf{Nat}`. This type is $`[X\mapsto\mathsf{Nat}](X\times\mathsf{Nat})`, and also $`[X\mapsto\mathsf{Nat}](\mathsf{Nat}\times X)` and $`[X\mapsto\mathsf{Nat}](X\times X)`. So T-Pack below types three packages with the same representation type and the same pair: $`\{{*}\mathsf{Nat},\{0,\mathsf{succ}\ 0\}\}` with the annotation $`\{\exists X,X\times\mathsf{Nat}\}`, with $`\{\exists X,\mathsf{Nat}\times X\}`, or with $`\{\exists X,X\times X\}`. A client of the first may use the second component as a number, but the first only as a value of the unknown type $`X`. A client of the third learns that the two components have the same type, and nothing else.
 
-*Proof.* We prove $`P(D)` for every derivation $`D` of a step, by induction on $`D`. For $`D:t\to t'` the induction property is
+*Unpacking* $`\mathsf{let}\ \{X,x\}=t_1\ \mathsf{in}\ t_2` evaluates $`t_1` to a package and binds both of its parts in $`t_2`: the type variable $`X` and the term variable $`x`. We call a term that unpacks a package a *client* of the package. Inside $`t_2` the type variable $`X` is the *abstract type*. The client may use it, but no rule identifies it with the representation type. The side condition $`X\notin\mathrm{FV}(T_2)` of T-Unpack is the *escape condition*: the type of the body may not mention the abstract type. The rules are:
 
-$$`P(D)\coloneqq\forall s,\ (t\to s)\Rightarrow t'=s.`
+$$`\frac{\Gamma\vdash t_2:[X\mapsto U]T_2}{\Gamma\vdash\{{*}U,t_2\}\ \mathsf{as}\ \{\exists X,T_2\}:\{\exists X,T_2\}}\;\textsf{T-Pack}\qquad\frac{\Gamma\vdash t_1:\{\exists X,T_{12}\}\quad\Gamma,X,x{:}T_{12}\vdash t_2:T_2\quad X\notin\mathrm{FV}(T_2)}{\Gamma\vdash\mathsf{let}\ \{X,x\}=t_1\ \mathsf{in}\ t_2:T_2}\;\textsf{T-Unpack}`
 
-As in Session 3, Theorem 3.7, the other result $`s` is quantified inside $`P(D)`. So an induction hypothesis can be applied to whatever step the second derivation contains. In each case fix $`s` and a second derivation $`E:t\to s`. We must show $`t'=s`. There is one case for each rule that can end $`D`.
+$$`\frac{t_{12}\to t_{12}'}{\{{*}T_{11},t_{12}\}\ \mathsf{as}\ T_1\to\{{*}T_{11},t_{12}'\}\ \mathsf{as}\ T_1}\;\textsf{E-Pack}\qquad\frac{t_1\to t_1'}{\mathsf{let}\ \{X,x\}=t_1\ \mathsf{in}\ t_2\to\mathsf{let}\ \{X,x\}=t_1'\ \mathsf{in}\ t_2}\;\textsf{E-Unpack}`
 
-*E-AppAbs.* Then $`t=(\lambda x.t_{12})\,v_2` and $`t'=[x\mapsto v_2]t_{12}`. The last rule of $`E` is not E-App1, whose premise would be a step of the value $`\lambda x.t_{12}`. It is not E-App2, whose premise would be a step of the value $`v_2`. So $`E` ends with E-AppAbs, and $`s=[x\mapsto v_2]t_{12}=t'`.
+$$`\frac{}{\mathsf{let}\ \{X,x\}=(\{{*}T_{11},v_{12}\}\ \mathsf{as}\ T_1)\ \mathsf{in}\ t_2\to[X\mapsto T_{11}][x\mapsto v_{12}]t_2}\;\textsf{E-UnpackPack}`
 
-*E-App1.* Then $`t=t_1\,t_2` and $`t'=t_1'\,t_2`, and the premise of $`D` is $`D_1:t_1\to t_1'`. Its induction hypothesis is
+The counter of C.7 has a start value, an increment and a read operation, written as nested pairs. Let
 
-$$`P(D_1):\quad\forall s_1,\ (t_1\to s_1)\Rightarrow t_1'=s_1.`
+$$`\mathit{inc}=\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x,\qquad\mathit{read}=\lambda x{:}\mathsf{Nat}.x,\qquad v_0=\{0,\{\mathit{inc},\mathit{read}\}\},`
 
-1. The last rule of $`E` is not E-App2 or E-AppAbs. Both require $`t_1` to be a value, but $`D_1` is a step of $`t_1` and values have no step.
-2. So $`E` ends with E-App1. Inversion gives a premise $`E_1:t_1\to t_1''` and $`s=t_1''\,t_2`.
-3. Apply $`P(D_1)` with $`s_1=t_1''` to $`E_1`. This gives $`t_1'=t_1''`, so $`t'=t_1'\,t_2=t_1''\,t_2=s`.
+$$`T_{\mathrm c}=X\times((X\to X)\times(X\to\mathsf{Nat})),\qquad\mathit{Counter}=\{\exists X,T_{\mathrm c}\},\qquad\mathit{counter}=\{{*}\mathsf{Nat},v_0\}\ \mathsf{as}\ \mathit{Counter}.`
 
-*E-App2.* Then $`t=v_1\,t_2` and $`t'=v_1\,t_2'`, and the premise of $`D` is $`D_2:t_2\to t_2'`, with
+For a term $`c` of type $`T_{\mathrm c}`, the start value is $`c.1`, the increment is $`c.2.1` and the read operation is $`c.2.2`. Projections associate to the left, so $`c.2.1` is $`(c.2).1`. The representation type of $`\mathit{counter}` is Nat, and the type $`\mathit{Counter}` hides it.
 
-$$`P(D_2):\quad\forall s_2,\ (t_2\to s_2)\Rightarrow t_2'=s_2.`
+*Proposition 23.2 (Unpacking the counter).* Let $`\mathit{client}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.2.2\ (c.2.1\ c.1)`.
 
-The last rule of $`E` is not E-App1, whose premise would be a step of the value $`v_1`. It is not E-AppAbs, which requires $`t_2` to be a value, while $`D_2` is a step of $`t_2`. So $`E` ends with E-App2, with a premise $`E_2:t_2\to t_2''` and $`s=v_1\,t_2''`. Apply $`P(D_2)` with $`s_2=t_2''` to $`E_2`. This gives $`t_2'=t_2''`, so $`t'=s`.
+* (a) $`\vdash\mathit{counter}:\mathit{Counter}`.
+* (b) $`\vdash\mathit{client}:\mathsf{Nat}`.
+* (c) $`\mathit{client}\to v_0.2.2\ (v_0.2.1\ v_0.1)` by E-UnpackPack.
 
-This proves $`P(D)` for every $`D`. Let $`D` derive the first step $`t\to t'` of the theorem, and apply $`P(D)` with $`s=t''` to the second step. $`\square`
+*Proof.* We must derive two typings and one step. For (a):
 
-*Proposition 23.2 (Determinacy of call by name).* For all terms $`t,t',t''`, if $`t\to_{\mathrm n}t'` and $`t\to_{\mathrm n}t''` then $`t'=t''`.
+1. $`\vdash 0:\mathsf{Nat}` by T-Zero.
+2. $`\vdash\mathit{inc}:\mathsf{Nat}\to\mathsf{Nat}` by T-Var, T-Succ and T-Abs, and $`\vdash\mathit{read}:\mathsf{Nat}\to\mathsf{Nat}` by T-Var and T-Abs.
+3. $`\vdash\{\mathit{inc},\mathit{read}\}:(\mathsf{Nat}\to\mathsf{Nat})\times(\mathsf{Nat}\to\mathsf{Nat})` by T-Pair from 2.
+4. $`\vdash v_0:\mathsf{Nat}\times((\mathsf{Nat}\to\mathsf{Nat})\times(\mathsf{Nat}\to\mathsf{Nat}))` by T-Pair from 1 and 3. This type is $`[X\mapsto\mathsf{Nat}]T_{\mathrm c}`.
+5. $`\vdash\mathit{counter}:\mathit{Counter}` by T-Pack from 4, with $`U=\mathsf{Nat}` and $`T_2=T_{\mathrm c}`.
 
-*Proof.* Induction on the derivation $`D:t\to_{\mathrm n}t'`, with $`P_{\mathrm n}(D)\coloneqq\forall s,\ (t\to_{\mathrm n}s)\Rightarrow t'=s`. Fix $`s` and $`E:t\to_{\mathrm n}s`. If $`D` ends with N-AppAbs, then $`t=(\lambda x.t_{12})\,t_2`. The derivation $`E` cannot end with N-App1, whose premise would be a step of the value $`\lambda x.t_{12}`. So $`E` also ends with N-AppAbs, and $`s=[x\mapsto t_2]t_{12}=t'`. If $`D` ends with N-App1, then $`t=t_1\,t_2` and $`t'=t_1'\,t_2`, with premise $`D_1:t_1\to_{\mathrm n}t_1'` and induction hypothesis $`P_{\mathrm n}(D_1):\ \forall s_1,\ (t_1\to_{\mathrm n}s_1)\Rightarrow t_1'=s_1`. N-AppAbs would require $`t_1` to be an abstraction, and $`t_1` has a step. So $`E` ends with N-App1 too, with premise $`E_1:t_1\to_{\mathrm n}t_1''` and $`s=t_1''\,t_2`. Apply $`P_{\mathrm n}(D_1)` with $`s_1=t_1''` to $`E_1`. This gives $`t_1'=t_1''`, so $`t'=s`. $`\square`
+For (b), write $`\Gamma_{\mathrm c}=X,\ c{:}T_{\mathrm c}`. This context is well formed, because $`T_{\mathrm c}` mentions only $`X`.
 
-Session 3 proved the same property for the execution of commands. Here it means that under each strategy the steps from a term form a single path: at each term there is at most one next term.
+6. $`\Gamma_{\mathrm c}\vdash c:X\times((X\to X)\times(X\to\mathsf{Nat}))` by T-Var.
+7. $`\Gamma_{\mathrm c}\vdash c.1:X` by T-Proj1 from 6.
+8. $`\Gamma_{\mathrm c}\vdash c.2:(X\to X)\times(X\to\mathsf{Nat})` by T-Proj2 from 6.
+9. $`\Gamma_{\mathrm c}\vdash c.2.1:X\to X` by T-Proj1 from 8, and $`\Gamma_{\mathrm c}\vdash c.2.2:X\to\mathsf{Nat}` by T-Proj2 from 8.
+10. $`\Gamma_{\mathrm c}\vdash c.2.1\ c.1:X` by T-App from 9 and 7.
+11. $`\Gamma_{\mathrm c}\vdash c.2.2\ (c.2.1\ c.1):\mathsf{Nat}` by T-App from 9 and 10.
+12. $`\vdash\mathit{client}:\mathsf{Nat}` by T-Unpack from 5 and 11, with $`T_{12}=T_{\mathrm c}` and $`T_2=\mathsf{Nat}`. The escape condition holds, since $`\mathrm{FV}(\mathsf{Nat})=\varnothing`.
 
-# An unused operand
+For (c):
+
+13. The term $`\mathit{client}` has the form of the left side of E-UnpackPack with $`T_{11}=\mathsf{Nat}`, $`v_{12}=v_0` and $`t_2=c.2.2\ (c.2.1\ c.1)`. The rule gives $`\mathit{client}\to[X\mapsto\mathsf{Nat}][c\mapsto v_0]t_2`. Term substitution gives $`[c\mapsto v_0]t_2=v_0.2.2\ (v_0.2.1\ v_0.1)`. This term contains no type variable, so $`[X\mapsto\mathsf{Nat}]` leaves it unchanged. $`\square`
+
+Line 10 is where the abstract type does its work. The increment takes an $`X` and returns an $`X`, and the start value is an $`X`, so the two fit without the client knowing that $`X` is Nat. After the step the abstract type is gone. The result $`v_0.2.2\ (v_0.2.1\ v_0.1)` is an ordinary term of type Nat, and seven more steps lead to $`\mathsf{succ}\ 0` (Exercise 23.1).
+
+Inside the body the client cannot use what the package hides. The term $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \mathsf{succ}\ (c.1)` has no type. T-Succ would need $`\Gamma_{\mathrm c}\vdash c.1:\mathsf{Nat}`, but T-Var and T-Proj1 give $`c.1` only the type $`X`, and the type variable $`X` is not the type Nat. Evaluation would have no trouble: the term reaches $`\mathsf{succ}\ 0` in two steps. Typing rejects it because it relies on the representation type.
+
+# The escape condition and the safety table
 %%%
 tag := "ch23-s3"
 %%%
 
-Recall $`\Omega=(\lambda x.x\,x)\,(\lambda x.x\,x)` from C.1. Its operand is a value, so E-AppAbs applies. The substitution is computed clause by clause:
+Unpacking a package gives the client a name $`X` for the representation type, valid inside the body. The escape condition keeps this name from leaving the body in the type of the result.
 
-$$`[x\mapsto\lambda x.x\,x](x\,x)=([x\mapsto\lambda x.x\,x]x)\,([x\mapsto\lambda x.x\,x]x)=(\lambda x.x\,x)\,(\lambda x.x\,x)=\Omega.`
+*Proposition 23.3 (The escape condition rejects a client).* Let $`\mathit{leak}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.1`. There is no type $`T` with $`\vdash\mathit{leak}:T`.
 
-So $`\Omega\to\Omega`. The same substitution gives $`\Omega\to_{\mathrm n}\Omega` by N-AppAbs. By Theorem 23.1 and Proposition 23.2 this is the only step from $`\Omega` under either strategy.
+*Proof.* We must show that no derivation $`D` of $`\vdash\mathit{leak}:T` exists, for any type $`T`. Suppose $`D` is such a derivation.
 
-*Definition 23.3 (Divergence).* A term $`t` *diverges* under call by value if there is no normal form $`s` with $`t\to^*s`. It diverges under call by name if there is no normal form $`s` with $`t\to_{\mathrm n}^*s`.
+1. The only typing rule whose conclusion is an unpacking is T-Unpack. So $`D` ends with T-Unpack, and its premises give a type $`T_{12}` with $`\vdash\mathit{counter}:\{\exists X,T_{12}\}` and $`X,\ c{:}T_{12}\vdash c.1:T`, and the escape condition $`X\notin\mathrm{FV}(T)`.
+2. The only typing rule whose conclusion is a package is T-Pack, and it gives the package the type written after $`\mathsf{as}`. So $`\{\exists X,T_{12}\}=\mathit{Counter}`, and $`T_{12}=T_{\mathrm c}`. The second premise of step 1 is therefore $`\Gamma_{\mathrm c}\vdash c.1:T`.
+3. The only typing rule whose conclusion is a first projection is T-Proj1. So $`\Gamma_{\mathrm c}\vdash c:T\times S` for some type $`S`.
+4. The only typing rule whose conclusion is a variable is T-Var. So $`c{:}T\times S\in\Gamma_{\mathrm c}`. The only binding of $`c` in $`\Gamma_{\mathrm c}` is $`c{:}X\times((X\to X)\times(X\to\mathsf{Nat}))`. Comparing first components gives $`T=X`.
+5. Then $`\mathrm{FV}(T)=\{X\}`, and the escape condition of step 1 fails. So $`D` does not exist. $`\square`
 
-For example, $`\Omega` diverges under both strategies. The argument is steps 6–8 below with $`\Omega` in place of $`u`, and for call by name with Proposition 23.2 in place of Theorem 23.1. If a term diverges, every term reachable from it has a next term. By determinacy these terms form one infinite path as in A.6.
+Renaming the bound type variable does not help. For $`\mathsf{let}\ \{Y,c\}=\mathit{counter}\ \mathsf{in}\ c.1`, step 4 gives $`T=Y`, and $`Y\notin\mathrm{FV}(Y)` fails again. Evaluation alone notices nothing: $`\mathit{leak}\to v_0.1\to 0` by E-UnpackPack and E-PairBeta1.
 
-The term $`(\lambda y.\lambda z.z)\,\Omega` of the opening paragraph steps to itself by E-App2 and steps to $`\lambda z.z` by N-AppAbs. The theorem applies it to one more operand, so that call by name takes two steps and uses a congruence rule.
+Without the escape condition, typing would accept terms that get stuck. Let $`\mathit{not}=\lambda b{:}\mathsf{Bool}.\mathsf{if}\ b\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`, and take two packages of the same existential type:
 
-*Theorem 23.4 (Call by name returns where call by value diverges).* Let $`u=(\lambda y.\lambda z.z)\,\Omega\,\mathsf{id}`. (a) Under call by name, $`u\to_{\mathrm n}(\lambda z.z)\,\mathsf{id}\to_{\mathrm n}\mathsf{id}`, and $`\mathsf{id}` is a value. (b) Under call by value, $`u\to u`, and for every natural number $`k` and term $`s`, if $`u\to^k s` then $`s=u`. Hence $`u` diverges under call by value. In particular no value is reachable from $`u`.
+$$`p_{\mathsf N}=\{{*}\mathsf{Nat},\{0,\mathit{inc}\}\}\ \mathsf{as}\ \{\exists X,X\times(X\to X)\},\qquad p_{\mathsf B}=\{{*}\mathsf{Bool},\{\mathsf{true},\mathit{not}\}\}\ \mathsf{as}\ \{\exists X,X\times(X\to X)\}.`
 
-*Proof.* We must show (a) and (b). Application associates to the left, so $`u` is $`((\lambda y.\lambda z.z)\,\Omega)\,\mathsf{id}`. Its operator is $`(\lambda y.\lambda z.z)\,\Omega` and its operand is $`\mathsf{id}`. Steps 1–3 prove (a) and steps 4–8 prove (b). Step 2 builds the first derivation below and step 5 builds the second.
+Drop the escape condition from T-Unpack. Then $`\mathsf{let}\ \{X,d\}=p_{\mathsf B}\ \mathsf{in}\ d.2` gets the type $`X\to X`, and $`\mathsf{let}\ \{X,c\}=p_{\mathsf N}\ \mathsf{in}\ c.1` gets the type $`X`. T-App accepts the first applied to the second, at type $`X`. Four steps, by E-UnpackPack and a pair rule for each operand, lead to $`\mathit{not}\ 0`. E-AppAbs then gives $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`, which is stuck (C.2). The two occurrences of $`X` are two abstract types that share a name. Inside its own body each stands for its own representation type, and outside the bodies nothing tells them apart. The type $`X` of the application is not even well formed in the empty context.
 
-$$`\frac{\dfrac{}{(\lambda y.\lambda z.z)\,\Omega\to_{\mathrm n}\lambda z.z}\;\textsf{N-AppAbs}}{(\lambda y.\lambda z.z)\,\Omega\,\mathsf{id}\to_{\mathrm n}(\lambda z.z)\,\mathsf{id}}\;\textsf{N-App1}`
+*The safety table.* The steps of Propositions 23.1 and 23.2 kept the type. In line 10 of Proposition 23.1, the derivation of the result came from the derivation of the body by putting Nat in place of $`X`. The next lemma does this in general. It carries the store typing $`\Sigma` of [C.6](lambda-card/index.html#lambda-c6), since the typed language of this session includes references.
 
-$$`\frac{\dfrac{\dfrac{}{\Omega\to\Omega}\;\textsf{E-AppAbs}}{(\lambda y.\lambda z.z)\,\Omega\to(\lambda y.\lambda z.z)\,\Omega}\;\textsf{E-App2}}{(\lambda y.\lambda z.z)\,\Omega\,\mathsf{id}\to(\lambda y.\lambda z.z)\,\Omega\,\mathsf{id}}\;\textsf{E-App1}`
+*Lemma 23.4 (Type substitution).* For all contexts $`\Gamma`, sequences of bindings $`\Delta`, store typings $`\Sigma`, terms $`t`, types $`S,T` and type variables $`X`: if $`\Gamma,X,\Delta\mid\Sigma\vdash t:T` and $`S` is well formed in $`\Gamma`, then $`\Gamma,[X\mapsto S]\Delta\mid\Sigma\vdash[X\mapsto S]t:[X\mapsto S]T`. Here $`[X\mapsto S]\Delta` substitutes in the types of $`\Delta`.
 
-1. *Call by name.* The operator $`(\lambda y.\lambda z.z)\,\Omega` is a redex. N-AppAbs gives $`(\lambda y.\lambda z.z)\,\Omega\to_{\mathrm n}[y\mapsto\Omega](\lambda z.z)`. Since $`z\neq y` and $`z\notin\mathrm{FV}(\Omega)=\varnothing`, the abstraction clause of substitution applies: $`[y\mapsto\Omega](\lambda z.z)=\lambda z.\,[y\mapsto\Omega]z=\lambda z.z`.
-2. N-App1, with the step of 1 as its premise, gives $`u\to_{\mathrm n}(\lambda z.z)\,\mathsf{id}`. The operand $`\Omega` has been discarded without a single step of its own.
-3. N-AppAbs gives $`(\lambda z.z)\,\mathsf{id}\to_{\mathrm n}[z\mapsto\mathsf{id}]z=\mathsf{id}`. The term $`\mathsf{id}=\lambda x.x` is an abstraction, hence a value. This proves (a).
-4. *Call by value.* E-AppAbs gives $`\Omega\to\Omega`, by the substitution computed above.
-5. In $`(\lambda y.\lambda z.z)\,\Omega` the operator $`\lambda y.\lambda z.z` is a value. E-App2 with premise 4 gives $`(\lambda y.\lambda z.z)\,\Omega\to(\lambda y.\lambda z.z)\,\Omega`. E-App1 with this step as premise gives $`u\to u`.
-6. Apply Theorem 23.1 to the step $`u\to u` of 5 and any step $`u\to s_1`. This gives $`s_1=u`. So $`u\to u` is the only step from $`u`.
-7. We prove $`Q(k)\coloneqq\forall s,\ (u\to^k s)\Rightarrow s=u` by induction on $`k`. For $`k=0` the path has no step, so $`s=u`. For $`k+1`, a path $`u\to^{k+1}s` consists of a first step $`u\to s_1` and a path $`s_1\to^k s`. Step 6 gives $`s_1=u`, so the second part is a path $`u\to^k s`. The induction hypothesis $`Q(k)` applied to it gives $`s=u`.
-8. By 7, every term $`s` with $`u\to^*s` is $`u` itself, and $`u` is not a normal form by 5. So no normal form is reachable from $`u`, and $`u` diverges under call by value. A value is a normal form, so no value is reachable either. $`\square`
+In line 10 of Proposition 23.1, $`\Gamma` and $`\Delta` are empty, $`\Sigma=\varnothing`, $`S=\mathsf{Nat}`, and the premise is line 6. In an unpacking, $`\Delta` is the binding $`x{:}T_{12}` of the package’s term variable.
 
-Step 6 is where determinacy is used. Step 5 alone shows only that one infinite path exists, the path $`f` with $`f(i)=u` for every $`i`. Without step 6 another path from $`u` might take a different first step and reach a value.
+Why does preservation for this language use the empty context? In the context $`X`, the identity $`\lambda x{:}X.x` has type $`X\to X` (§23.1). Starting with an empty store, $`\mathsf{ref}\ (\lambda x{:}X.x)` has type $`\mathsf{Ref}\ (X\to X)` and steps to a fresh location $`l`. By T-Loc, giving $`l` that same reference type requires $`\Sigma'(l)=X\to X`. But $`X` is free in this cell type, and [C.7](lambda-card/index.html#lambda-c7) requires every cell type to be closed. In the empty context every well-formed type is closed, so allocation can extend the store typing with the type of the stored value.
 
-The difference comes from one rule. N-AppAbs does not inspect its operand, so call by name discards $`\Omega` in step 1. E-AppAbs requires a value operand, so call by value must first evaluate $`\Omega`, and $`\Omega` never becomes a value.
+*Theorem 23.5 (Row 6 · Universal and existential types).* The entries are read as in [C.8](lambda-card/index.html#lambda-c8), with $`\Gamma=\varnothing` for preservation. This session states them without proof.
 
-*What the theorem does not say.* It concerns one term. On the term of §23.1 both strategies reach the same value. Call by name can also diverge: $`\mathsf{id}\,\Omega` diverges under both strategies (Exercise 23.3). When both strategies reach a value, the values can be different terms (Exercise 23.2). When they reach the same value, the numbers of steps can differ (Exercise 23.1). Whether call by name reaches a value whenever call by value does is not proved here (Further Reading).
+* *Canonical forms.* If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\forall X.T_{12}`, then $`v=\lambda X.t_{12}` for some $`t_{12}`. If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\{\exists X,T_{12}\}`, then $`v=\{{*}T_{11},v_{12}\}\ \mathsf{as}\ \{\exists X,T_{12}\}` for a type $`T_{11}` and a value $`v_{12}`.
+* *Progress.* T-TAbs: the term is a value. T-TApp: steps by E-TApp or E-TappTabs. T-Pack: the term is a value or steps by E-Pack. T-Unpack: steps by E-Unpack or E-UnpackPack.
+* *Preservation.* E-TappTabs: $`\Sigma'=\Sigma`, using Lemma 23.4. E-UnpackPack: $`\Sigma'=\Sigma`, using the substitution lemma (C.8, Row 2), Lemma 23.4 and the escape condition, which gives $`[X\mapsto T_{11}]T_2=T_2`. E-TApp, E-Pack, E-Unpack: premise.
+
+As in C.8, “premise” means that the case applies the induction hypothesis to the evaluation premise, takes the store typing $`\Sigma'` that it gives, and rebuilds the typing with the same rule. In the case E-UnpackPack, Lemma 23.4 types the result at $`[X\mapsto T_{11}]T_2`. Only the escape condition makes this the type $`T_2` of the unpacking. For $`\mathit{leak}` without the condition, $`T_2` would be $`X`, while the result $`v_0.1` has type Nat. Preservation would fail at the first step.
+
+Row 6 adds two forms of value, type abstractions and packages. As C.8 requires, each earlier canonical-forms statement gains two exclusion cases. For example, no type abstraction has type Nat, because T-TAbs gives it a universal type, and no package has a function type, because T-Pack gives it an existential type.
 
 # Exercises
 %%%
@@ -129,21 +160,25 @@ tag := "ch23-s4"
 number := false
 %%%
 
-*23.1.* Evaluate $`(\lambda x.x\,x)\,(\mathsf{id}\,\mathsf{id})` under both strategies. Name the rule of each step and count the steps. At which step does call by name copy the operand?
+*23.1.* (a) Evaluate $`\mathit{twice}\ [\mathsf{Nat}]\ \mathit{inc}\ 0` to a value. (b) Continue the evaluation of $`\mathit{client}` from $`v_0.2.2\ (v_0.2.1\ v_0.1)` to a value. For each step, name the computation rule and the congruence rules that lift it.
 
-*23.2.* Evaluate $`(\lambda x.\lambda y.x)\,(\mathsf{id}\,\mathsf{id})` under both strategies until a value is reached. Are the two values the same term?
+*23.2.* Let $`U=\forall X.X\to X`. Derive $`\vdash\mathit{id}\ [U]\ \mathit{id}:U` and evaluate the term. Which type replaces $`X` in the step by E-TappTabs?
 
-*23.3.* Show that $`\mathsf{id}\,\Omega` diverges under both strategies. Then show that $`\lambda z.\Omega` diverges under neither. What kind of rule would have to exist for evaluation to reach the $`\Omega` in its body?
+*23.3.* Let $`\mathit{both}=\lambda k{:}(\forall X.X\to X).\{k\ [\mathsf{Nat}]\ 0,\ k\ [\mathsf{Bool}]\ \mathsf{true}\}`. Derive its type and evaluate $`\mathit{both}\ \mathit{id}`. Why does the unannotated term $`\lambda k.\{k\ 0,\ k\ \mathsf{true}\}` have no type by the rules of [C.5](lambda-card/index.html#lambda-c5)?
 
-*Further problem.* Let $`t=(\lambda y.\lambda z.y)\,\Omega`. Trace $`t` and $`t\,\mathsf{id}` under both strategies. Which of the four evaluations reach a value?
+*23.4.* For each body $`t_2` below, give its type under $`\Gamma_{\mathrm c}` and decide whether $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ t_2` has a type. (a) $`c.2.1\ c.1`. (b) $`c.2.2\ c.1`. (c) $`\lambda u{:}\mathsf{Unit}.c.2.2\ (c.2.1\ c.1)`. (d) $`\lambda u{:}\mathsf{Unit}.c.2.1\ c.1`.
+
+*23.5.* Show that $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \mathsf{let}\ \{Y,d\}=\mathit{counter}\ \mathsf{in}\ d.2.2\ (c.2.1\ d.1)` has no type, although both packages are the same. Does its evaluation get stuck?
+
+*Further problem.* Let $`\mathit{next}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \{{*}X,\{c.2.1\ c.1,\ c.2\}\}\ \mathsf{as}\ \mathit{Counter}`. Show $`\vdash\mathit{next}:\mathit{Counter}`, and check the escape condition. Evaluate $`\mathit{next}` to a value, and name the type written in the term that changes in the step by E-UnpackPack. What does $`\mathsf{let}\ \{X,c\}=\mathit{next}\ \mathsf{in}\ c.2.2\ c.1` evaluate to?
 
 ::::proofExercise
-Theorem 23.4, both parts. Evaluate $`u` step by step under call by name, naming each rule and computing each substitution. Derive the call-by-value step $`u\to u`. Then use Theorem 23.1 and induction on the length of a path to show that call by value never leaves $`u`.
+Three computations. (1) Derive the type of $`\mathit{twice}` in seven numbered lines, instantiate it at Nat by T-TApp, and take the step by E-TappTabs (§23.1). (2) Type the counter by T-Pack, type the body of $`\mathit{client}` under the context $`X,\ c{:}X\times((X\to X)\times(X\to\mathsf{Nat}))`, close with T-Unpack, and take the step by E-UnpackPack (§23.2). (3) Show by inversion that the body $`c.1` has type $`X`, so the escape condition of T-Unpack fails (§23.3).
 
 :::disclosure
 Proof outline
 
-Call by name: N-AppAbs inside N-App1 discards $`\Omega` without evaluating it, and a second N-AppAbs gives $`\mathsf{id}`. Call by value: E-AppAbs gives $`\Omega\to\Omega`, and E-App2 and E-App1 lift this step to $`u\to u`. By Theorem 23.1 it is the only step from $`u`. Induction on $`k` proves $`Q(k)\coloneqq\forall s,\ (u\to^k s)\Rightarrow s=u`.
+For each form of term exactly one typing rule has a conclusion of that form. A derivation is therefore built from the outermost form of the term inward, and inversion reads it back. Each step is one computation rule that substitutes a type for a type variable: E-TappTabs for a type application, E-UnpackPack for an unpacking. For Proposition 23.3, inversion forces the last rule to be T-Unpack and the type of the body to be $`X`. Theorem 23.5 (Row 6: canonical forms, progress, preservation) is stated without proof. Lemma 23.4 (type substitution) is proved in Further Reading.
 :::
 ::::
 
@@ -153,13 +188,13 @@ tag := "ch23-s5"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Write the five rules of §23.1. Evaluate $`\mathsf{id}\,(\mathsf{id}\,(\lambda z.\mathsf{id}\,z))` under both strategies. Name the rule of each step and mark the redex that each first step contracts.
+*Definitions · 10 minutes.* Instantiate the type parameter of the twice function at Nat. Identify who chooses the type in that application and who chooses the representation when packaging the counter.
 
-*Joint proof · 30 minutes.* Theorem 23.4. One person carries out steps 1–3, computing each substitution. Another builds the three-rule derivation of $`u\to u`. A third writes the induction property $`Q(k)` and completes steps 6–8, pointing to the use of Theorem 23.1.
+*Joint proof · 30 minutes.* Open the counter of §23.2. Write the types of the start value, increment and read operations under the abstract type variable. First type a client that increments once and returns the observation. Then replace the entire client body with the start value. Circle the result type in each derivation and apply the escape condition of T-Unpack. Explain why one result can cross the package boundary.
 
-*Proof review · 20 minutes.* Write the E-App1 case of Theorem 23.1 and find the sentence that uses “values have no step”. Then do Exercise 23.1, distinguishing a copy of an unevaluated operand from the reuse of a computed value.
+*Proof review · 20 minutes.* Reconstruct the first reduction step of the successful client. Identify where the implementation uses Nat and where the client must reason with an arbitrary representation. Use the derivation of Proposition 23.1 and the stuck term in §23.3 for further practice after the meeting.
 
-*Facilitator’s hint.* When a term steps to itself, an infinite path exists. To exclude a different path that reaches a value, use determinacy.
+*Facilitator’s hint.* Keep two columns on the board: the type that the implementer chose (Nat) and the type that the client may assume ($`X`). A type application lets the caller choose. A package lets the implementer choose.
 
 # Solutions and Further Reading
 %%%
@@ -167,25 +202,43 @@ tag := "ch23-s6"
 number := false
 %%%
 
-*23.1.* Call by value takes three steps. First, $`(\lambda x.x\,x)\,(\mathsf{id}\,\mathsf{id})\to(\lambda x.x\,x)\,\mathsf{id}` by E-App2 over E-AppAbs. Then $`(\lambda x.x\,x)\,\mathsf{id}\to\mathsf{id}\,\mathsf{id}` by E-AppAbs, since $`[x\mapsto\mathsf{id}](x\,x)=\mathsf{id}\,\mathsf{id}`. Last, $`\mathsf{id}\,\mathsf{id}\to\mathsf{id}` by E-AppAbs. Call by name takes four steps. The first, by N-AppAbs, copies the operand: $`(\lambda x.x\,x)\,(\mathsf{id}\,\mathsf{id})\to_{\mathrm n}(\mathsf{id}\,\mathsf{id})\,(\mathsf{id}\,\mathsf{id})`. Then $`\to_{\mathrm n}\mathsf{id}\,(\mathsf{id}\,\mathsf{id})` by N-App1 over N-AppAbs, $`\to_{\mathrm n}\mathsf{id}\,\mathsf{id}` by N-AppAbs, and $`\to_{\mathrm n}\mathsf{id}` by N-AppAbs. The copy $`\mathsf{id}\,\mathsf{id}` is evaluated twice. Both strategies reach $`\mathsf{id}`.
+*23.1.* (a) There are five steps. Every term on the path has type Nat.
 
-*23.2.* Call by value: $`(\lambda x.\lambda y.x)\,(\mathsf{id}\,\mathsf{id})\to(\lambda x.\lambda y.x)\,\mathsf{id}` by E-App2 over E-AppAbs. Then E-AppAbs gives $`[x\mapsto\mathsf{id}](\lambda y.x)=\lambda y.\mathsf{id}`, since $`y\neq x` and $`y\notin\mathrm{FV}(\mathsf{id})`. Call by name: N-AppAbs gives $`[x\mapsto\mathsf{id}\,\mathsf{id}](\lambda y.x)=\lambda y.\mathsf{id}\,\mathsf{id}` in one step. Both results are values. They are different terms: the body of one is an abstraction, the body of the other an application. Neither strategy steps inside an abstraction, so the difference remains.
+1. $`\mathit{twice}\ [\mathsf{Nat}]\to\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)` by E-TappTabs, lifted by E-App1 twice.
+2. $`(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x))\ \mathit{inc}\to\lambda x{:}\mathsf{Nat}.\mathit{inc}\ (\mathit{inc}\ x)` by E-AppAbs, lifted by E-App1.
+3. $`(\lambda x{:}\mathsf{Nat}.\mathit{inc}\ (\mathit{inc}\ x))\ 0\to\mathit{inc}\ (\mathit{inc}\ 0)` by E-AppAbs.
+4. $`\mathit{inc}\ 0\to\mathsf{succ}\ 0` by E-AppAbs, lifted by E-App2. The term is $`\mathit{inc}\ (\mathsf{succ}\ 0)`.
+5. $`\mathit{inc}\ (\mathsf{succ}\ 0)\to\mathsf{succ}\ (\mathsf{succ}\ 0)` by E-AppAbs.
 
-*23.3.* Under call by value, the operator $`\mathsf{id}` is a value and the operand $`\Omega` is not. E-App2 with premise $`\Omega\to\Omega` gives $`\mathsf{id}\,\Omega\to\mathsf{id}\,\Omega`. Steps 6–8 of Theorem 23.4, with $`\mathsf{id}\,\Omega` in place of $`u`, show that it diverges. Under call by name, N-AppAbs gives $`\mathsf{id}\,\Omega\to_{\mathrm n}[x\mapsto\Omega]x=\Omega`, and from there every step returns $`\Omega` by Proposition 23.2. So $`\mathsf{id}\,\Omega` diverges under call by name as well. The term $`\lambda z.\Omega` is a value, hence a normal form reached in zero steps, so it diverges under neither strategy. To reach the $`\Omega` in its body one would need a congruence rule that steps inside an abstraction, such as: from $`t\to t'` conclude $`\lambda x.t\to\lambda x.t'`. With that rule $`\lambda z.\Omega` would step to itself forever.
+(b) Write $`w=\{\mathit{inc},\mathit{read}\}`, so that $`v_0=\{0,w\}`. There are seven steps, and every term has type Nat.
 
-*Further problem.* Under call by name, N-AppAbs gives $`t\to_{\mathrm n}[y\mapsto\Omega](\lambda z.y)=\lambda z.\Omega`, a value. In $`t\,\mathsf{id}` the same step happens in the operator by N-App1, giving $`(\lambda z.\Omega)\,\mathsf{id}`. Then N-AppAbs gives $`[z\mapsto\mathsf{id}]\Omega=\Omega`, since $`z` does not occur in $`\Omega`. From there the evaluation diverges. Under call by value, $`t\to t` by E-App2 over E-AppAbs, and $`t\,\mathsf{id}\to t\,\mathsf{id}` by E-App1 over that step. By the argument of steps 6–8, both diverge. So only the call-by-name evaluation of $`t` reaches a value. Returning a function and returning the result of calling it are different observations, even though both programs contain $`t`.
+1. $`v_0.2\to w` by E-PairBeta2, lifted by E-Proj2 and E-App1. The term is $`w.2\ (v_0.2.1\ v_0.1)`.
+2. $`w.2\to\mathit{read}` by E-PairBeta2, lifted by E-App1. The term is $`\mathit{read}\ (v_0.2.1\ v_0.1)`.
+3. $`v_0.2\to w` by E-PairBeta2, lifted by E-Proj1, E-App1 and E-App2. The term is $`\mathit{read}\ (w.1\ v_0.1)`.
+4. $`w.1\to\mathit{inc}` by E-PairBeta1, lifted by E-App1 and E-App2. The term is $`\mathit{read}\ (\mathit{inc}\ v_0.1)`.
+5. $`v_0.1\to 0` by E-PairBeta1, lifted by E-App2 twice. The term is $`\mathit{read}\ (\mathit{inc}\ 0)`.
+6. $`\mathit{inc}\ 0\to\mathsf{succ}\ 0` by E-AppAbs, lifted by E-App2. The term is $`\mathit{read}\ (\mathsf{succ}\ 0)`.
+7. $`\mathit{read}\ (\mathsf{succ}\ 0)\to\mathsf{succ}\ 0` by E-AppAbs.
 
-*Further reading · Other strategies.* TAPL §5.1 also describes full beta-reduction, in which any redex may be contracted, and normal order, which contracts the leftmost, outermost redex and also steps inside abstractions. Under full beta-reduction the term of §23.1 has two different next terms, so that relation is not deterministic. TAPL §5.1 also names call by need, a variant of call by name that evaluates an operand at most once and reuses its value.
+*23.2.* §23.1 gives $`\vdash\mathit{id}:U`. Since $`[X\mapsto U](X\to X)=U\to U`, T-TApp gives $`\vdash\mathit{id}\ [U]:U\to U`, and T-App with $`\vdash\mathit{id}:U` gives $`\vdash\mathit{id}\ [U]\ \mathit{id}:U`. The term steps to $`(\lambda x{:}U.x)\ \mathit{id}` by E-TappTabs, lifted by E-App1. The universal type $`U` replaces $`X`. E-AppAbs then gives $`\mathit{id}`, a value of type $`U`. A type argument may itself be a universal type.
 
-*Further reading · The cost of copying.* Let $`A_0=\mathsf{id}` and $`A_{k+1}=\mathsf{id}\,A_k`. Under either strategy $`A_k` reaches $`\mathsf{id}` in exactly $`k` steps (induction on $`k`). Now evaluate $`(\lambda x.x\,x)\,A_k`. Call by value takes $`k` steps to evaluate the operand, then two more: $`k+2` in all. Call by name copies $`A_k` in its first step, evaluates the first copy in $`k` steps, applies the resulting $`\mathsf{id}` in one step, and evaluates the second copy in $`k` steps: $`2k+2` in all. Exercise 23.1 is the case $`k=1`. Call by need would evaluate $`A_k` once, but it needs extra rules to store and reuse a value, so its steps are not counted by these rules.
+*23.3.* Under $`k{:}\forall X.X\to X`, T-Var and T-TApp give $`k\ [\mathsf{Nat}]:\mathsf{Nat}\to\mathsf{Nat}` and $`k\ [\mathsf{Bool}]:\mathsf{Bool}\to\mathsf{Bool}`. T-App types the two components at Nat and Bool, T-Pair gives $`\mathsf{Nat}\times\mathsf{Bool}`, and T-Abs gives $`\vdash\mathit{both}:(\forall X.X\to X)\to\mathsf{Nat}\times\mathsf{Bool}`. E-AppAbs gives $`\mathit{both}\ \mathit{id}\to\{\mathit{id}\ [\mathsf{Nat}]\ 0,\ \mathit{id}\ [\mathsf{Bool}]\ \mathsf{true}\}`. The first component takes the two steps of §23.1 under E-Pair1, the second takes two steps under E-Pair2, and the value is $`\{0,\mathsf{true}\}`. In C.5 a parameter $`k` receives one type $`T_1`, a scheme with no quantified variables. T-App on $`k\ 0` and on $`k\ \mathsf{true}` needs $`T_1=\mathsf{Nat}\to S_1` and $`T_1=\mathsf{Bool}\to S_2` for some $`S_1,S_2`, which forces $`\mathsf{Nat}=\mathsf{Bool}`. Only a let-bound variable receives a scheme with quantified variables.
 
-*Further reading · Evaluation contexts.* A step can be found by marking the hole in which the next redex lies. For call by name the contexts are $`\mathcal E::=\square\mid\mathcal E\,t`. For call by value they are $`\mathcal E::=\square\mid\mathcal E\,t\mid v\,\mathcal E`, where the operator in the last form is already a value. Each form other than $`\square` corresponds to one congruence rule. A step writes the term as a context whose hole holds a redex that the strategy may contract, and contracts that redex in place. Determinacy then says that each term splits in at most one way into a context and such a redex.
+*23.4.* (a) $`X`. Rejected by the escape condition. (b) Nat. Accepted, and the term evaluates to $`0`. (c) $`\mathsf{Unit}\to\mathsf{Nat}`. Accepted, since $`X\notin\mathrm{FV}(\mathsf{Unit}\to\mathsf{Nat})`. E-UnpackPack gives the value $`\lambda u{:}\mathsf{Unit}.v_0.2.2\ (v_0.2.1\ v_0.1)`, which carries the operations of the package in its body. Applied to $`\mathsf{unit}`, it evaluates to $`\mathsf{succ}\ 0`. (d) $`\mathsf{Unit}\to X`. Rejected: the abstract type occurs inside a larger type, and the escape condition excludes every free occurrence.
 
-*Further reading · Which strategy terminates more often.* If a closed term of C.1 reaches a value under call by value, it also reaches a value under call by name, though the values may differ (Exercise 23.2). So no closed term behaves as $`u` does with the two strategies exchanged. This follows from the standardization theorem of the lambda calculus. See G. D. Plotkin, “Call-by-name, call-by-value and the λ-calculus”, _Theoretical Computer Science_ 1 (1975). This book does not prove it. Part 3 returns to call by name: the language PCF of Session 35 evaluates by name.
+*23.5.* The inner unpacking types $`d` as $`Y\times((Y\to Y)\times(Y\to\mathsf{Nat}))`, the body of $`\mathit{Counter}` with its bound variable renamed to $`Y`. So $`d.1:Y`, while $`c.2.1:X\to X`. T-App needs the type of the argument to equal the domain, and $`Y` is not $`X`. No rule identifies the two abstract types, although both come from the same package. The evaluation does not get stuck. Two steps by E-UnpackPack give $`v_0.2.2\ (v_0.2.1\ v_0.1)`, and Exercise 23.1(b) continues to $`\mathsf{succ}\ 0`. Typing rejects some terms that run safely.
 
-*Confluence and normalization.* For a chosen reduction relation, *confluence* means that whenever a term reduces in finitely many steps to each of two terms, both can reduce further, in zero or more steps, to a common term. Determinacy asks only about the uniqueness of the immediate successor. Under full beta-reduction the two distinct successors in §23.1 can both reduce to $`\lambda z.z`. This joins that particular fork. The Church–Rosser theorem establishes confluence for every fork of full beta-reduction. [Kozen’s proof, §3](https://www.cs.cornell.edu/kozen/Papers/ChurchRosser.pdf).
+*Further problem.* Lines 10 and 8 of Proposition 23.2 and T-Pair give $`\Gamma_{\mathrm c}\vdash\{c.2.1\ c.1,\ c.2\}:T_{\mathrm c}`. Rename the bound variable of $`\mathit{Counter}` to $`Y`, so $`\mathit{Counter}=\{\exists Y,[X\mapsto Y]T_{\mathrm c}\}` and $`[Y\mapsto X]([X\mapsto Y]T_{\mathrm c})=T_{\mathrm c}`. T-Pack with the representation type $`X`, which is well formed in $`\Gamma_{\mathrm c}`, gives the package the type $`\mathit{Counter}`. T-Unpack then gives $`\vdash\mathit{next}:\mathit{Counter}`. The escape condition holds, because $`\mathit{Counter}` has no free type variable. E-UnpackPack gives $`\{{*}\mathsf{Nat},\{v_0.2.1\ v_0.1,\ v_0.2\}\}\ \mathsf{as}\ \mathit{Counter}`: the substitution $`[X\mapsto\mathsf{Nat}]` changes the representation type $`X` to Nat. E-Pack then lifts five steps, four in the first component and one in the second, and the value is $`\{{*}\mathsf{Nat},\{\mathsf{succ}\ 0,w\}\}\ \mathsf{as}\ \mathit{Counter}`. The term $`\mathsf{let}\ \{X,c\}=\mathit{next}\ \mathsf{in}\ c.2.2\ c.1` evaluates to $`\mathsf{succ}\ 0`: the new package starts where the old counter stood after one increment. The escape condition does not forbid returning a counter. It forbids a result type that mentions $`X`, and a new package gives the counter the closed type $`\mathit{Counter}`.
 
-A term is *weakly normalizing* for a relation if some finite path reaches a normal form, and *strongly normalizing* if every reduction path is finite. Under full beta-reduction the term $`u` of Theorem 23.4 can reach $`\mathsf{id}` by contracting the outer applications, or keep reducing $`\Omega` forever. It is weakly normalizing and fails strong normalization for that relation. Under call by value the outer application must wait for its operand, so this same term has no path to a normal form.
+*Further reading · Proof of Lemma 23.4.* Fix $`\Gamma`, $`X` and $`S` with $`S` well formed in $`\Gamma`. The proof is by induction on a derivation $`D` of $`\Gamma_D\mid\Sigma\vdash t:T`, with
+
+$$`P(D)\coloneqq\forall\Delta,\ \bigl(\Gamma_D=\Gamma,X,\Delta\bigr)\Rightarrow\bigl(\Gamma,[X\mapsto S]\Delta\mid\Sigma\vdash[X\mapsto S]t:[X\mapsto S]T\bigr),`
+
+where $`\Gamma_D`, $`\Sigma`, $`t` and $`T` are read from the conclusion of $`D`. The sequence $`\Delta` is quantified inside $`P(D)`, because the premises of T-Abs, T-TAbs, T-Unpack, T-Case and T-Let extend the context. In the case T-Var with $`x{:}T\in\Gamma`, the type $`T` is well formed in a part of $`\Gamma`, which does not bind $`X`, so $`[X\mapsto S]T=T`. With $`x{:}T\in\Delta`, the binding $`x{:}[X\mapsto S]T` lies in $`[X\mapsto S]\Delta`. In T-Loc the type comes from $`\Sigma`, whose types are closed. In T-TAbs and T-Unpack the bound type variable $`Y` is renamed so that $`Y\neq X` and $`Y\notin\mathrm{FV}(S)`. The hypothesis then applies with $`\Delta,Y` (and $`\Delta,Y,x{:}T_{12}` for T-Unpack), and the condition $`Y\notin\mathrm{FV}(T_2)` survives the substitution. T-TApp and T-Pack use the equation $`[X\mapsto S]([Y\mapsto T_2]T_{12})=[Y\mapsto[X\mapsto S]T_2]([X\mapsto S]T_{12})` for $`Y\neq X` and $`Y\notin\mathrm{FV}(S)`, proved by structural induction on $`T_{12}`. Every other case applies the hypothesis to each premise and reuses the rule.
+
+*Further reading · Church encodings.* System F can define Booleans and numbers from functions and type abstraction alone (TAPL §23.4). The values $`\lambda X.\lambda x{:}X.\lambda y{:}X.x` and $`\lambda X.\lambda x{:}X.\lambda y{:}X.y` of type $`\forall X.X\to X\to X` select the first or the second of two arguments and play the roles of true and false. The type $`\mathit{CNat}=\forall X.(X\to X)\to X\to X` encodes numbers: the number $`n` is $`\lambda X.\lambda f{:}X\to X.\lambda x{:}X.f\ (\cdots(f\ x))` with $`n` applications of $`f`. So $`\mathit{twice}` encodes 2, and Exercise 23.1(a) converts it to the numeric value $`\mathsf{succ}\ (\mathsf{succ}\ 0)`. The successor is $`\lambda n{:}\mathit{CNat}.\lambda X.\lambda f{:}X\to X.\lambda x{:}X.f\ (n\ [X]\ f\ x)`.
+
+*Further reading · Two implementations.* Two packages of type $`\mathit{Counter}` may use different representation types. [Session 25](chapter-25/index.html) asks when no client can tell two such packages apart. TAPL §24.2 develops abstract data types with existential types, using records.
 
 # Sources and Formalization
 %%%
@@ -193,8 +246,10 @@ tag := "ch23-notes"
 number := false
 %%%
 
-Pierce, _Types and Programming Languages_ (TAPL), §5.1 compares evaluation strategies, among them call by value and call by name, and describes call by name in prose. TAPL §5.3 gives the call-by-value rules of C.1. The term $`\Omega` and the word “diverge” are from TAPL §5.2. The statement and proof of Theorem 23.4 are this book’s, as is determinacy for these rules (Theorem 23.1, Proposition 23.2). Pierce proves determinacy of one-step evaluation for a language of Boolean terms. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+Benjamin C. Pierce, _Types and Programming Languages_ (TAPL). The rules of C.7 for universal types are those of System F (§23.3), and §23.5 states progress and preservation for System F. The rules for existential types are those of §24.1, and §24.2 uses them to build a counter as an abstract data type. TAPL’s counter uses records. This book’s counter is written with pairs. TAPL’s examples in §23.4 include $`\mathit{twice}` under the name double. TAPL obtains the escape condition from the scope of $`X`, and C.7 writes it as a premise of T-Unpack. Theorem 23.5 states Row 6 of the safety table without proof. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-* *Theorem 23.1.* Formulated in this book. Corresponds to TAPL §3.5. Paper proof only ([§23.2](chapter-23/index.html#ch23-s2)).
-* *Proposition 23.2.* Formulated in this book. Corresponds to TAPL §3.5. Paper proof only ([§23.2](chapter-23/index.html#ch23-s2)).
-* *Theorem 23.4.* Formulated in this book. Paper proof only ([§23.3](chapter-23/index.html#ch23-s3)).
+* *Proposition 23.1.* Formulated in this book. Paper proof only ([§23.1](chapter-23/index.html#ch23-s1)).
+* *Proposition 23.2.* Formulated in this book. Paper proof only ([§23.2](chapter-23/index.html#ch23-s2)).
+* *Proposition 23.3.* Formulated in this book. Paper proof only ([§23.3](chapter-23/index.html#ch23-s3)).
+* *Lemma 23.4.* Formulated in this book. Paper proof only ([Solutions and Further Reading](chapter-23/index.html#ch23-s6)).
+* *Theorem 23.5.* Corresponds to TAPL §§23.5, 24.1. Paper proof only (TAPL §§23.5, 24.1; no proof in this book).

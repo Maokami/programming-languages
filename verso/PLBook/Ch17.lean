@@ -2,144 +2,123 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "Abstract Interpretation and Analysis Soundness" =>
+#doc (Manual) "Weakening and Typed Substitution" =>
 %%%
 tag := "ch17"
 file := "chapter-17"
 %%%
 
-Consider the command `if y ≤ 0 then (x := 7; z := 0) else (x := 7; z := 1)`, run from a state about which nothing is known. Which branch runs depends on the value of $`y`, so a compiler cannot decide it. Still, every terminating run ends with 7 at $`x`. A following `w := x + 1` could therefore be compiled as `w := 8`. If the second branch assigned 8 to $`x`, the claim “$`x` is 7” would be false on some runs. This session makes “known” precise, computes the known facts for every command, and proves that they hold in every final state. Session 18 uses these facts to rewrite programs.
+To check a term with free variables, record the type assumed for each one. This record is its typing context. Start with the context $`\Gamma` containing just $`n{:}\mathsf{Nat}`. Under the extra binding $`x{:}\mathsf{Nat}`, the term $`\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0` has type $`\mathsf{Bool}\to\mathsf{Nat}`. Under $`\Gamma` alone, $`\mathsf{succ}\ n` has type $`\mathsf{Nat}`. Replace $`x` by $`\mathsf{succ}\ n`. Does $`\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ \mathsf{succ}\ n\ \mathsf{else}\ 0` have type $`\mathsf{Bool}\to\mathsf{Nat}` under $`\Gamma`? Its derivation must type $`\mathsf{succ}\ n` under $`n{:}\mathsf{Nat},z{:}\mathsf{Bool}`, a context with a binding that the given derivation of $`\mathsf{succ}\ n` never saw. This session proves that the answer is always yes.
 
-# Abstract states
+# Contexts and derivations
 %%%
 tag := "ch17-s1"
 %%%
 
-After the conditional above, the analysis should record one fact, $`x=7`, and nothing about $`y` or $`z`. A finite list of such facts describes a set of states.
+The typing judgment $`\Gamma\vdash t:T` holds when it has a finite derivation by the rules of C.2 and C.3. It is a relation between contexts, terms and types, defined separately from the syntax of terms. A *typing context* $`\Gamma` is a finite sequence of bindings $`x{:}T` (C.3). The extension $`\Gamma,x{:}T` is formed only when $`x\notin\mathrm{dom}(\Gamma)`, so each variable is bound at most once in a context.
 
-*Definition 17.1 (Abstract states and concretization).* An *abstract value* is an integer or the symbol $`\top`, read “unknown”. Write $`\mathbb Z^{\top}=\mathbb Z\cup\{\top\}`. An *abstract state* is a function $`A:\mathrm{Name}\to\mathbb Z^{\top}` with $`A(x)=\top` for all but finitely many names $`x`. Write $`\Sigma^{\sharp}` for the set of abstract states. An *entry* of $`A` is a pair $`x\mapsto n` with $`A(x)=n\in\mathbb Z`. We write an abstract state by listing its entries, as in $`\{x\mapsto7\}`. The abstract state $`\{\}` has no entries. The update $`A[x\mapsto a]` is defined as for states (A.2). When $`a=\top` it removes the entry for $`x`. The *concretization* of $`A` is the set of states
+Let $`\Gamma_2` be the context $`n{:}\mathsf{Nat},x{:}\mathsf{Nat},z{:}\mathsf{Bool}`. The derivation $`E_2` types the body of the opening example. Its leaves are instances of T-Var, T-Var and T-Zero.
 
-$$`\gamma(A)=\{\,\sigma\in\Sigma\mid\sigma(x)=n\ \text{for every entry}\ x\mapsto n\ \text{of}\ A\,\}.`
+$$`E_2:\quad\frac{\dfrac{z{:}\mathsf{Bool}\in\Gamma_2}{\Gamma_2\vdash z:\mathsf{Bool}}\,\textsf{T-Var}\qquad\dfrac{x{:}\mathsf{Nat}\in\Gamma_2}{\Gamma_2\vdash x:\mathsf{Nat}}\,\textsf{T-Var}\qquad\dfrac{}{\Gamma_2\vdash 0:\mathsf{Nat}}\,\textsf{T-Zero}}{\Gamma_2\vdash\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0:\mathsf{Nat}}\;\textsf{T-If}`
 
-We say that $`A` *describes* $`\sigma` when $`\sigma\in\gamma(A)`. For example, $`\gamma(\{x\mapsto7\})` is the set of states with $`\sigma(x)=7`, whatever their values at other names, and $`\gamma(\{\})=\Sigma`.
+The derivation $`E` adds one T-Abs node below $`E_2`:
 
-Take $`A_1=\{x\mapsto3,\ y\mapsto5\}` and $`A_2=\{x\mapsto3\}`. Every entry of $`A_2` is an entry of $`A_1`. A state described by $`A_1` has 3 at $`x`, so it is described by $`A_2`. The state with 3 at $`x` and 8 at $`y` is described by $`A_2` but not by $`A_1`. Thus $`A_1` records more and describes fewer states.
+$$`E:\quad\frac{\Gamma_2\vdash\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0:\mathsf{Nat}}{n{:}\mathsf{Nat},x{:}\mathsf{Nat}\vdash\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0:\mathsf{Bool}\to\mathsf{Nat}}\;\textsf{T-Abs}`
 
-*Definition 17.2 (Precision order and join).* For abstract values $`a,a'` define
+Read $`E` from the root upwards. T-Abs moves the binding $`z{:}\mathsf{Bool}` from the term into the context of its premise, so all three leaves share $`\Gamma_2`. The leaf for $`z` looks up $`z{:}\mathsf{Bool}`, the leaf for $`x` looks up $`x{:}\mathsf{Nat}`, and no leaf looks up $`n{:}\mathsf{Nat}`. So a typing judgment does not say that every variable of its context occurs in the term. It says that the context supplies the type of every variable that the derivation looks up. Adding a binding for a new variable keeps every lookup. This is weakening (§17.2). Deleting $`x{:}\mathsf{Nat}` destroys the leaf for $`x`. Substitution (§17.3) must replace that leaf by a derivation for the argument.
 
-$$`a\sqsubseteq a'\quad\text{means}\quad a'=\top\ \text{or}\ a=a'.`
+The premise $`x{:}T\in\Gamma` of T-Var is a side condition (A.5). It is checked, not derived, so a T-Var node is a leaf. The *height* $`h(D)` of a typing derivation $`D` is defined as in Session 2, §2.4: zero when its last rule has no typing premise, and otherwise one plus the greatest height of an immediate subderivation. In $`E_2` the three leaves have height 0 and the root has height 1. The derivation $`E` has height 2.
 
-For abstract states define $`A\sqsubseteq A'` when $`A(x)\sqsubseteq A'(x)` for every name $`x`. Equivalently, every entry of $`A'` is an entry of $`A`. To combine information from two branches, keep their integer if both know the same one. Otherwise record “unknown”. This operation, the *join* of abstract values, gives $`a\sqcup a'=a` if $`a=a'`, and $`a\sqcup a'=\top` otherwise. The join of abstract states is taken name by name, $`(A\sqcup A')(x)=A(x)\sqcup A'(x)`. Its entries are the entries common to $`A` and $`A'`.
+In $`E`, the free variables $`z` and $`x` of the body lie in $`\mathrm{dom}(\Gamma_2)=\{n,x,z\}`. The only free variable $`x` of the term at the root lies in $`\mathrm{dom}(n{:}\mathsf{Nat},x{:}\mathsf{Nat})=\{n,x\}`.
 
-Read $`A\sqsubseteq A'` as “$`A` is at least as precise as $`A'`”. The smaller side records more entries and describes fewer states. In the example above $`A_1\sqsubseteq A_2`. The greatest abstract state is $`\{\}`. It records nothing and describes every state. This order has the shape of the information order of [Chapter 7, Definition 7.10](chapter-07/index.html#ch07-s4) turned upside down: there $`\bot` is least and the smaller outcome carries less information, while here $`\top` is greatest and the smaller abstract state carries more.
+*Lemma 17.1 (Free variables lie in the context).* For every context $`\Gamma`, term $`t` and type $`T`, if $`\Gamma\vdash t:T` then $`\mathrm{FV}(t)\subseteq\mathrm{dom}(\Gamma)`.
 
-In the opening example the two branches end with $`\{x\mapsto7,\ z\mapsto0\}` and $`\{x\mapsto7,\ z\mapsto1\}`. Their join is $`\{x\mapsto7\}`. It lies above both. Any abstract state above both can contain only common entries, so it lies above the join. The join describes every state that either branch result describes, and more: a state with 7 at $`x` and 5 at $`z` is described by the join but by neither branch result.
+*Proof.* Induction on a derivation $`D` of $`\Gamma\vdash t:T`, with $`F(D)\coloneqq\mathrm{FV}(t)\subseteq\mathrm{dom}(\Gamma)`. If $`D` ends with T-Var, then $`t=x` with $`x{:}T\in\Gamma`, so $`\mathrm{FV}(t)=\{x\}\subseteq\mathrm{dom}(\Gamma)`. The constants have no free variables. For T-If, T-Succ, T-Pred, T-IsZero and T-App, every premise has the context $`\Gamma`, and $`\mathrm{FV}(t)` is the union of the free variables of the immediate subterms, so the induction hypotheses give $`F(D)`. If $`D` ends with T-Abs, then $`t=\lambda y{:}T_1.t_2` and the premise $`D_2` derives $`\Gamma,y{:}T_1\vdash t_2:T_2`. Its induction hypothesis is $`F(D_2):\ \mathrm{FV}(t_2)\subseteq\mathrm{dom}(\Gamma)\cup\{y\}`. Hence $`\mathrm{FV}(t)=\mathrm{FV}(t_2)\setminus\{y\}\subseteq\mathrm{dom}(\Gamma)`. $`\square`
 
-*Lemma 17.3 (Order, join and concretization).* For all abstract states $`A,A'`: (a) if $`A\sqsubseteq A'` then $`\gamma(A)\subseteq\gamma(A')`; (b) $`A\sqsubseteq A\sqcup A'` and $`A'\sqsubseteq A\sqcup A'`; (c) $`A\sqsubseteq\{\}`.
+With $`\Gamma` empty, Lemma 17.1 says that a term $`t` with $`\vdash t:T` is closed. C.8 uses this remark for progress.
 
-*Proof.* (a) Let $`\sigma\in\gamma(A)` and let $`x\mapsto n` be an entry of $`A'`. It is an entry of $`A`, so $`\sigma(x)=n`. (b) Every entry of $`A\sqcup A'` is an entry of $`A` and of $`A'`. (c) $`\{\}` has no entries. $`\square`
-
-# Abstract transfer
+# Permutation and weakening
 %%%
 tag := "ch17-s2"
 %%%
 
-Let $`A=\{x\mapsto7\}`. The expression $`x+1` has the value 8 in every state described by $`A`. The expression $`x+y` has no known value, since $`A` records nothing about $`y`. The guard $`y\le0` has no known value either, so the analysis of the opening conditional must take both branches into account.
+The bindings of $`\Gamma_2` can be listed in another order, for instance $`n{:}\mathsf{Nat},z{:}\mathsf{Bool},x{:}\mathsf{Nat}`. Each leaf of $`E_2` still finds its binding, so the same three rules and T-If derive the same judgment over the reordered context. A context $`\Delta` is a *permutation* of $`\Gamma` if $`\Delta` and $`\Gamma` consist of the same bindings, possibly in a different order. Then $`\mathrm{dom}(\Delta)=\mathrm{dom}(\Gamma)`.
 
-*Definition 17.4 (Abstract evaluation).* For an abstract state $`A`, abstract evaluation follows A.3:
+*Lemma 17.2 (Permutation).* If $`\Gamma\vdash t:T` and $`\Delta` is a permutation of $`\Gamma`, then $`\Delta\vdash t:T` by a derivation of the same height.
 
-$$`\begin{aligned}
-\mathrm{eval}^{\sharp}(n,A)&=n \qquad \mathrm{eval}^{\sharp}(x,A)=A(x)\\
-\mathrm{eval}^{\sharp}(e_1+e_2,A)&=n_1+n_2 \qquad \mathrm{eval}^{\sharp}(e_1-e_2,A)=n_1-n_2.
-\end{aligned}`
+*Proof.* Induction on a derivation $`D` of $`\Gamma\vdash t:T`, with
 
-In the second line $`n_1=\mathrm{eval}^{\sharp}(e_1,A)` and $`n_2=\mathrm{eval}^{\sharp}(e_2,A)` must both be integers. If either is $`\top`, the sum and the difference evaluate to $`\top`. The abstract value $`B^{\sharp}(b,A)` of a guard is $`\mathsf{true}`, $`\mathsf{false}` or $`\top`. The constants give their own values. A comparison compares its two operand values when both are integers. Negation exchanges true and false. Conjunction is computed when both operands have value true or false. In every other case the result is $`\top`.
+$$`Q(D)\coloneqq\forall\Delta,\ \Delta\text{ is a permutation of }\Gamma\ \Rightarrow\ \Delta\vdash t:T\text{ by a derivation of height }h(D).`
 
-*Lemma 17.5 (Soundness of abstract evaluation).* Let $`\sigma\in\gamma(A)`. For every expression $`e` and integer $`n`, if $`\mathrm{eval}^{\sharp}(e,A)=n` then $`\mathrm{eval}(e,\sigma)=n`. For every guard $`b`, if $`B^{\sharp}(b,A)` is $`\mathsf{true}` or $`\mathsf{false}`, then $`B(b,\sigma)=B^{\sharp}(b,A)`.
+The permutation is quantified inside $`Q(D)`, because the premise of T-Abs has a longer context. T-Var: $`x{:}T\in\Gamma` gives $`x{:}T\in\Delta`. The axioms of C.2 and T-Unit do not inspect the context. For T-If, T-Succ, T-Pred, T-IsZero and T-App, apply the induction hypothesis of each premise at the same $`\Delta` and use the same rule. T-Abs: the premise $`D_2` derives $`\Gamma,y{:}T_1\vdash t_2:T_2`. Since $`y\notin\mathrm{dom}(\Gamma)=\mathrm{dom}(\Delta)`, the context $`\Delta,y{:}T_1` is formed, and it is a permutation of $`\Gamma,y{:}T_1`. So $`Q(D_2)` gives $`\Delta,y{:}T_1\vdash t_2:T_2` by a derivation of height $`h(D_2)`, and T-Abs gives $`\Delta\vdash t:T`. Each new derivation uses the rule of $`D` at its root, above premises of the same heights, so its height is $`h(D)`. $`\square`
 
-*Proof.* Structural induction on $`e` with $`Q(e)\coloneqq\forall n,\ \mathrm{eval}^{\sharp}(e,A)=n\Rightarrow\mathrm{eval}(e,\sigma)=n`. For a literal both sides are the literal. For a variable, $`\mathrm{eval}^{\sharp}(x,A)=n` means that $`x\mapsto n` is an entry of $`A`, so $`\sigma(x)=n`. For a sum with integer value $`n`, both operands have integer values $`n_1,n_2` with $`n=n_1+n_2`. Then $`Q(e_1)` and $`Q(e_2)` give $`\mathrm{eval}(e_1,\sigma)=n_1` and $`\mathrm{eval}(e_2,\sigma)=n_2`, and A.3 gives $`\mathrm{eval}(e_1+e_2,\sigma)=n`. Differences are alike. For guards use structural induction on $`b`. Comparisons use the statement for expressions, and negation and conjunction use the hypotheses for their operands. $`\square`
+Weakening adds a binding $`y{:}U` to every context of a derivation. This fails at a T-Abs node whose parameter is $`y`. Take $`\vdash\lambda y{:}\mathsf{Nat}.\,y:\mathsf{Nat}\to\mathsf{Nat}`, derived by T-Var and T-Abs, and add $`y{:}\mathsf{Bool}`. The premise would need the context $`y{:}\mathsf{Bool},y{:}\mathsf{Nat}`, which is not formed. The same term is written $`\lambda w{:}\mathsf{Nat}.\,w` (C.1), and its derivation has the premise $`y{:}\mathsf{Bool},w{:}\mathsf{Nat}\vdash w:\mathsf{Nat}`. The next lemma performs this renaming in any derivation.
 
-For the opening command, start from $`\{\}`. The first branch gives $`\{x\mapsto7\}` and then $`\{x\mapsto7,\ z\mapsto0\}`. The second gives $`\{x\mapsto7,\ z\mapsto1\}`. Since $`\mathrm{eval}^{\sharp}(y,\{\})=\top`, the guard has value $`\top`, and the result is the join $`\{x\mapsto7\}`. After `w := x + 1` the abstract state is $`\{x\mapsto7,\ w\mapsto8\}`.
+*Lemma 17.3 (Renaming the parameter).* Let $`D` derive $`\Gamma\vdash t:T` and end with T-Abs, and let $`V` be a finite set of variables. Then $`\Gamma\vdash t:T` has a derivation of height $`h(D)` that ends with T-Abs and whose parameter is not in $`V`.
 
-*Definition 17.6 (Abstract transfer).* The abstract transfer $`f^{\sharp}_{c}:\Sigma^{\sharp}\to\Sigma^{\sharp}` of a command $`c` is defined by structural recursion on $`c`. For $`I=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`,
+*Proof.* Let $`t=\lambda w{:}T_1.t_2`, and let $`D_2` derive the premise $`\Gamma,w{:}T_1\vdash t_2:T_2`. Choose a variable $`z\notin V` that occurs nowhere in $`D`. Replace $`w` by $`z` at every occurrence in every judgment of $`D_2`. Because $`z` is new, distinct variables stay distinct. So, by induction on $`D_2`, every side condition $`x{:}T\in\Delta` and every extension remains valid, and every node becomes an instance of the same rule. The context $`\Gamma` does not change, since $`w\notin\mathrm{dom}(\Gamma)`. The result derives $`\Gamma,z{:}T_1\vdash t_2':T_2` with height $`h(D_2)`, where $`t_2'` is $`t_2` with $`w` replaced by $`z`. No abstraction inside $`t_2` has the parameter $`w`, because $`D_2` types each of them under a context that already binds $`w`. So $`t_2'=[w\mapsto z]t_2`, and $`\lambda z{:}T_1.t_2'` is alpha-equivalent to $`\lambda w{:}T_1.t_2`, hence equal to $`t` (C.1). T-Abs completes the derivation. $`\square`
 
-$$`\begin{aligned}
-f^{\sharp}_{\mathsf{skip}}(A)&=A\\
-f^{\sharp}_{x:=e}(A)&=A[x\mapsto\mathrm{eval}^{\sharp}(e,A)]\\
-f^{\sharp}_{c_1;c_2}(A)&=f^{\sharp}_{c_2}(f^{\sharp}_{c_1}(A))\\
-f^{\sharp}_{I}(A)&=f^{\sharp}_{c_1}(A)\quad\text{if }B^{\sharp}(b,A)=\mathsf{true}\\
-f^{\sharp}_{I}(A)&=f^{\sharp}_{c_2}(A)\quad\text{if }B^{\sharp}(b,A)=\mathsf{false}\\
-f^{\sharp}_{I}(A)&=f^{\sharp}_{c_1}(A)\sqcup f^{\sharp}_{c_2}(A)\quad\text{if }B^{\sharp}(b,A)=\top.
-\end{aligned}`
+For example, $`n{:}\mathsf{Nat}\vdash\mathsf{succ}\ n:\mathsf{Nat}` has a derivation of height 1, by T-Var and T-Succ. Adding $`z{:}\mathsf{Bool}` to both contexts gives a derivation of $`n{:}\mathsf{Nat},z{:}\mathsf{Bool}\vdash\mathsf{succ}\ n:\mathsf{Nat}`, again of height 1.
 
-For $`W=\mathsf{while}\ b\ \mathsf{do}\ c` and an abstract state $`A`, put $`\Phi_A(X)=A\sqcup f^{\sharp}_{c}(X)` and define the iterates $`X_0=A` and $`X_{j+1}=\Phi_A(X_j)`. Then $`f^{\sharp}_{W}(A)=X_j` for the least $`j<20` with $`X_{j+1}=X_j`. If there is no such $`j`, then $`f^{\sharp}_{W}(A)=\{\}`. Each iterate joins the entry state $`A` with the result of one more abstract run of the body. The guard of the loop is not used. The loop clause applies $`f^{\sharp}_{c}` at abstract states other than $`A`, which the recursion on the body provides.
+*Lemma 17.4 (Weakening).* If $`\Gamma\vdash t:T` and $`y\notin\mathrm{dom}(\Gamma)`, then $`\Gamma,y{:}U\vdash t:T` for every type $`U`, by a derivation of the same height.
 
-Take `x := 0; y := 5; while x ≤ 10 do x := x + 1`. The loop starts from $`A=\{x\mapsto0,\ y\mapsto5\}`. The body gives $`f^{\sharp}_{c}(X_0)=\{x\mapsto1,\ y\mapsto5\}`, so $`X_1=A\sqcup\{x\mapsto1,\ y\mapsto5\}=\{y\mapsto5\}`. Since $`X_1` has no entry for $`x`, $`f^{\sharp}_{c}(X_1)=\{y\mapsto5\}` and $`X_2=\{y\mapsto5\}=X_1`. So $`f^{\sharp}_{W}(A)=\{y\mapsto5\}`. Every run ends with 11 at $`x` and 5 at $`y`, a state this result describes. The entry $`x\mapsto0` of $`A` holds only before the first iteration, and the iteration removes it.
+*Proof.* Induction on height. For a derivation $`D` of $`\Gamma\vdash t:T` let
 
-*Lemma 17.7 (Loop result).* Let $`W=\mathsf{while}\ b\ \mathsf{do}\ c`, let $`A` be an abstract state and let $`X=f^{\sharp}_{W}(A)`. Then $`\Phi_A(X)\sqsubseteq X`.
+$$`W(D)\coloneqq\forall y,U,\ y\notin\mathrm{dom}(\Gamma)\ \Rightarrow\ \Gamma,y{:}U\vdash t:T\text{ by a derivation of height }h(D).`
 
-*Proof.* If $`X=X_j` with $`X_{j+1}=X_j`, then $`\Phi_A(X)=X_{j+1}=X`, and $`\sqsubseteq` is reflexive. Otherwise $`X=\{\}`, and Lemma 17.3(c) applies. $`\square`
+Let $`D` have height $`h`, and assume $`W(D')` for every derivation $`D'` of height less than $`h`. T-Var: $`x{:}T\in\Gamma` gives $`x{:}T\in(\Gamma,y{:}U)`. The axioms of C.2 and T-Unit: the same axiom. T-If, T-Succ, T-Pred, T-IsZero and T-App: apply $`W` to each premise and use the same rule. T-Abs: by Lemma 17.3 with $`V=\{y\}`, the judgment $`\Gamma\vdash t:T` has a derivation of height $`h` that ends with T-Abs and whose parameter $`z` differs from $`y`. Then $`t=\lambda z{:}T_1.t_2`, and the premise $`D_2'` of that derivation derives $`\Gamma,z{:}T_1\vdash t_2:T_2` with height $`h-1`. Since $`y\notin\mathrm{dom}(\Gamma,z{:}T_1)`, $`W(D_2')` gives $`\Gamma,z{:}T_1,y{:}U\vdash t_2:T_2` with height $`h-1`. The context $`\Gamma,y{:}U,z{:}T_1` is formed, since $`z\notin\mathrm{dom}(\Gamma)` and $`z\neq y`. Lemma 17.2 reorders to it with height $`h-1`, and T-Abs gives $`\Gamma,y{:}U\vdash t:T` with height $`h`. $`\square`
 
-By Lemma 17.3(b), $`A\sqsubseteq\Phi_A(X)` and $`f^{\sharp}_{c}(X)\sqsubseteq\Phi_A(X)`. Lemma 17.3(a) turns these and Lemma 17.7 into $`\gamma(A)\subseteq\gamma(\Phi_A(X))\subseteq\gamma(X)` and $`\gamma(f^{\sharp}_{c}(X))\subseteq\gamma(\Phi_A(X))\subseteq\gamma(X)`. We name the two resulting inclusions:
+Here $`D_2'` is the premise of the renamed derivation, not necessarily a subderivation of $`D`. Its height is $`h-1`, so induction on height covers it. Induction on derivations as in Session 1, §1.4 gives hypotheses only for the immediate subderivations of $`D`.
 
-$$`\gamma(A)\subseteq\gamma(X)\quad\text{(entry)},\qquad \gamma(f^{\sharp}_{c}(X))\subseteq\gamma(X)\quad\text{(preservation)}.`
-
-In the example, $`X=\{y\mapsto5\}` and $`f^{\sharp}_{c}(X)=X`. The bound of 20 iterations affects only precision. When none of $`X_0,\ldots,X_{19}` is stable, the result $`\{\}` still satisfies Lemma 17.7.
-
-# Soundness of the analysis
+# Substitution preserves typing
 %%%
 tag := "ch17-s3"
 %%%
 
-In the opening example, a run from a state with $`\sigma(y)=3` takes the second branch and ends with 7 at $`x` and 1 at $`z`. The result $`\{x\mapsto7\}` describes this final state. Theorem 17.8 states this for every command, every terminating run, and every abstract state that describes the initial state.
+Return to the opening example: $`\Gamma=n{:}\mathsf{Nat}`, $`S=\mathsf{Nat}`, $`s=\mathsf{succ}\ n` and $`t=\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0`. By the equations of C.1 and C.3, $`[x\mapsto s]t=\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ \mathsf{succ}\ n\ \mathsf{else}\ 0`. With $`\Gamma_3=n{:}\mathsf{Nat},z{:}\mathsf{Bool}`, its body has the following derivation.
 
-*Theorem 17.8 (Soundness of the analysis).* For every command $`c`, states $`\sigma,\sigma'` and abstract state $`A`, if $`\sigma\vdash c\Downarrow\sigma'` and $`\sigma\in\gamma(A)`, then $`\sigma'\in\gamma(f^{\sharp}_{c}(A))`.
+$$`\frac{\dfrac{z{:}\mathsf{Bool}\in\Gamma_3}{\Gamma_3\vdash z:\mathsf{Bool}}\,\textsf{T-Var}\qquad\dfrac{\dfrac{n{:}\mathsf{Nat}\in\Gamma_3}{\Gamma_3\vdash n:\mathsf{Nat}}\,\textsf{T-Var}}{\Gamma_3\vdash\mathsf{succ}\ n:\mathsf{Nat}}\,\textsf{T-Succ}\qquad\dfrac{}{\Gamma_3\vdash 0:\mathsf{Nat}}\,\textsf{T-Zero}}{\Gamma_3\vdash\mathsf{if}\ z\ \mathsf{then}\ \mathsf{succ}\ n\ \mathsf{else}\ 0:\mathsf{Nat}}\;\textsf{T-If}`
 
-We prove $`P(c)` for every command $`c` by structural induction, with
+T-Abs then gives $`\Gamma\vdash[x\mapsto s]t:\mathsf{Bool}\to\mathsf{Nat}`. Compared with $`E_2`, the context has lost $`x{:}\mathsf{Nat}`. The leaf for $`x` has become the derivation of $`\mathsf{succ}\ n` from the example before Lemma 17.4, weakened by $`z{:}\mathsf{Bool}`. The height has grown from 1 to 2. The argument $`s` is open: it uses $`n` from $`\Gamma`.
 
-$$`P(c)\coloneqq\forall\sigma,\sigma',A,\ \bigl(\sigma\vdash c\Downarrow\sigma'\ \land\ \sigma\in\gamma(A)\bigr)\Rightarrow\sigma'\in\gamma(f^{\sharp}_{c}(A)).`
+*Theorem 17.5 (Substitution lemma).* For all contexts $`\Gamma`, variables $`x`, terms $`s,t` and types $`S,T`: if $`\Gamma,x{:}S\vdash t:T` and $`\Gamma\vdash s:S`, then $`\Gamma\vdash[x\mapsto s]t:T`.
 
-*Skip and assignment.* For skip, inversion gives $`\sigma'=\sigma`, and $`f^{\sharp}_{\mathsf{skip}}(A)=A`. For $`x:=e`, inversion gives $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. Let $`y\mapsto n` be an entry of $`A[x\mapsto\mathrm{eval}^{\sharp}(e,A)]`. If $`y=x`, then $`\mathrm{eval}^{\sharp}(e,A)=n`, and Lemma 17.5 gives $`\sigma'(x)=\mathrm{eval}(e,\sigma)=n`. If $`y\neq x`, then $`y\mapsto n` is an entry of $`A`, so $`\sigma'(y)=\sigma(y)=n`.
+We call Theorem 17.5 the *substitution lemma*, as C.8 does. It concerns typing. The substitution lemma for IMP expressions (Chapter 10, Lemma 10.3) concerns evaluation and is a different statement. Its first hypothesis includes that the context $`\Gamma,x{:}S` is formed, so $`x\notin\mathrm{dom}(\Gamma)`.
 
-*Sequence.* Let $`c=c_1;c_2`. Assume $`\sigma\vdash c_1;c_2\Downarrow\sigma'` and $`\sigma\in\gamma(A)`. Inversion gives a state $`\sigma_1` with $`\sigma\vdash c_1\Downarrow\sigma_1` and $`\sigma_1\vdash c_2\Downarrow\sigma'`. Apply $`P(c_1)` at $`\sigma,\sigma_1,A` to get $`\sigma_1\in\gamma(f^{\sharp}_{c_1}(A))`. Apply $`P(c_2)` at $`\sigma_1,\sigma'` and the abstract state $`f^{\sharp}_{c_1}(A)` to get $`\sigma'\in\gamma(f^{\sharp}_{c_2}(f^{\sharp}_{c_1}(A)))=\gamma(f^{\sharp}_{c_1;c_2}(A))`. The second hypothesis is used at an abstract state other than $`A`. This is why $`P(c)` quantifies $`A`.
+*Proof.* Fix $`x`, $`S` and $`s`. For a derivation $`D` of a judgment $`\Gamma,x{:}S\vdash t:T`, whose context ends with the binding $`x{:}S`, let
 
-*Conditional.* Let $`c=I=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`. The induction hypotheses are as follows. We name the bound states $`\sigma'',\sigma'''` and the bound abstract state $`A'`.
+$$`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma\vdash[x\mapsto s]t:T).`
 
-$$`\begin{aligned}
-P(c_1)&:\quad\forall\sigma'',\sigma''',A',\ \bigl(\sigma''\vdash c_1\Downarrow\sigma'''\land\sigma''\in\gamma(A')\bigr)\Rightarrow\sigma'''\in\gamma(f^{\sharp}_{c_1}(A')),\\
-P(c_2)&:\quad\forall\sigma'',\sigma''',A',\ \bigl(\sigma''\vdash c_2\Downarrow\sigma'''\land\sigma''\in\gamma(A')\bigr)\Rightarrow\sigma'''\in\gamma(f^{\sharp}_{c_2}(A')).
-\end{aligned}`
+Read $`\Gamma`, $`t` and $`T` from the conclusion of $`D`. We prove $`P(D)` for every such $`D` by induction on its height. Let $`D` have height $`h`, and assume $`P(D')` for every derivation $`D'` of height less than $`h` whose context ends with $`x{:}S`. Assume $`\Gamma\vdash s:S`. We consider the last rule of $`D`.
 
-1. Fix $`\sigma,\sigma',A`. Assume $`D:\sigma\vdash I\Downarrow\sigma'` and $`\sigma\in\gamma(A)`. We must show $`\sigma'\in\gamma(f^{\sharp}_{I}(A))`.
-2. The conditional rule is the only rule of A.5 for a conditional. Inversion of $`D` gives $`\sigma\vdash k\Downarrow\sigma'`, where $`k` is $`c_1` if $`B(b,\sigma)=\mathsf{true}` and $`c_2` if $`B(b,\sigma)=\mathsf{false}`.
-3. Apply $`P(k)` with $`\sigma''=\sigma`, $`\sigma'''=\sigma'` and $`A'=A`. This gives $`\sigma'\in\gamma(f^{\sharp}_{k}(A))`.
-4. Case $`B^{\sharp}(b,A)=\mathsf{true}`. Lemma 17.5, applied to $`\sigma\in\gamma(A)`, gives $`B(b,\sigma)=\mathsf{true}`. So $`k=c_1`, and by Definition 17.6 $`f^{\sharp}_{I}(A)=f^{\sharp}_{c_1}(A)=f^{\sharp}_{k}(A)`. Step 3 is the claim.
-5. Case $`B^{\sharp}(b,A)=\mathsf{false}`. In the same way $`B(b,\sigma)=\mathsf{false}`, $`k=c_2` and $`f^{\sharp}_{I}(A)=f^{\sharp}_{k}(A)`.
-6. Case $`B^{\sharp}(b,A)=\top`. Then $`f^{\sharp}_{I}(A)=f^{\sharp}_{c_1}(A)\sqcup f^{\sharp}_{c_2}(A)`. Whether $`k` is $`c_1` or $`c_2`, Lemma 17.3(b) gives $`f^{\sharp}_{k}(A)\sqsubseteq f^{\sharp}_{I}(A)`. Lemma 17.3(a) turns this into $`\gamma(f^{\sharp}_{k}(A))\subseteq\gamma(f^{\sharp}_{I}(A))`. With step 3, $`\sigma'\in\gamma(f^{\sharp}_{I}(A))`.
+*Variable.* $`D` ends with T-Var, so $`t` is a variable $`w` with $`w{:}T\in(\Gamma,x{:}S)`. If $`w=x`, then $`T=S`, because $`x\notin\mathrm{dom}(\Gamma)` and $`x{:}S` is the only binding of $`x`. Then $`[x\mapsto s]x=s`, and $`\Gamma\vdash s:S` is the assumption. If $`w\neq x`, then $`w{:}T\in\Gamma` and $`[x\mapsto s]w=w`, so T-Var gives $`\Gamma\vdash w:T`.
 
-Step 6 does not need to know which branch ran. The analysis sees $`\top` for the guard, while the run computes a definite $`B(b,\sigma)`. Inversion in step 2 already names the branch, and the join lies above both branch results. In steps 4 and 5, Lemma 17.5 excludes a run through the other branch: a guard value known from $`A` is the value in every state that $`A` describes.
+*Constants.* If $`D` ends with T-True, T-False, T-Zero or T-Unit, then $`[x\mapsto s]t=t` (C.3), and the same axiom gives $`\Gamma\vdash t:T`.
 
-*Loop.* Let $`c=W=\mathsf{while}\ b\ \mathsf{do}\ c_1` (we write $`c_1` for the body because $`c` names the whole command). Then $`\Phi_A(X)=A\sqcup f^{\sharp}_{c_1}(X)`, and the hypothesis is $`P(c_1)`. Fix $`A` and put $`X=f^{\sharp}_{W}(A)`. We must show
+*Rules without a binder.* Let $`D` end with T-If, T-Succ, T-Pred, T-IsZero or T-App, with premises $`D_i` deriving $`\Gamma,x{:}S\vdash t_i:T_i` for the immediate subterms $`t_i` of $`t`. For T-App, $`t=t_1\,t_2`, $`T_1=T_{11}\to T_{12}`, $`T_2=T_{11}` and $`T=T_{12}`. Each $`D_i` has height less than $`h`, and its induction hypothesis is
 
-$$`\forall\sigma,\sigma',\ \bigl(\sigma\vdash W\Downarrow\sigma'\ \land\ \sigma\in\gamma(A)\bigr)\Rightarrow\sigma'\in\gamma(X).`
+$$`P(D_i):\quad(\Gamma\vdash s:S)\Rightarrow(\Gamma\vdash[x\mapsto s]t_i:T_i).`
 
-The hypothesis $`P(c_1)` covers executions of the body. A derivation of $`\sigma\vdash W\Downarrow\sigma'` also contains a further execution of $`W`, which no structural hypothesis covers. So we use a second induction, on the derivation $`D:\sigma\vdash W\Downarrow\sigma'` ([Session 3, §3.3](chapter-03/index.html#ch03-s1)), with $`X` fixed:
+The assumption gives $`\Gamma\vdash[x\mapsto s]t_i:T_i` for each $`i`. Substitution acts on each immediate subterm (C.1, C.3), so the same rule gives $`\Gamma\vdash[x\mapsto s]t:T`.
 
-$$`L(D)\coloneqq\sigma\in\gamma(X)\Rightarrow\sigma'\in\gamma(X).`
+*Abstraction.* We must show $`\Gamma\vdash[x\mapsto s](\lambda y{:}T_1.t_2):T_1\to T_2`. Suppose $`D` ends with T-Abs. Then $`t=\lambda y{:}T_1.t_2`, $`T=T_1\to T_2`, and $`D` has one premise $`D_2:\Gamma,x{:}S,y{:}T_1\vdash t_2:T_2` of height $`h-1`. The induction hypothesis will be applied to a derivation $`D_2'` built in step 3, whose context is $`\Gamma,y{:}T_1,x{:}S`. Read with $`\Gamma,y{:}T_1` in place of $`\Gamma`, it is
 
-If $`D` ends with the loop exit rule, then $`\sigma'=\sigma` and $`L(D)` holds. Suppose $`D` ends with the loop iteration rule, with premises $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash W\Downarrow\sigma'`. The hypothesis for $`D_2` is $`L(D_2):\sigma_1\in\gamma(X)\Rightarrow\sigma'\in\gamma(X)`. Assume $`\sigma\in\gamma(X)`.
+$$`P(D_2'):\quad(\Gamma,y{:}T_1\vdash s:S)\Rightarrow(\Gamma,y{:}T_1\vdash[x\mapsto s]t_2:T_2).`
 
-1. Apply $`P(c_1)` with $`\sigma''=\sigma`, $`\sigma'''=\sigma_1` and $`A'=X`. This gives $`\sigma_1\in\gamma(f^{\sharp}_{c_1}(X))`.
-2. The preservation inclusion gives $`\sigma_1\in\gamma(X)`.
-3. $`L(D_2)` gives $`\sigma'\in\gamma(X)`.
+1. The context of $`D_2` is formed, so $`y\notin\mathrm{dom}(\Gamma,x{:}S)`. Hence $`y\neq x` and $`y\notin\mathrm{dom}(\Gamma)`.
+2. Lemma 17.1 applied to $`\Gamma\vdash s:S` gives $`\mathrm{FV}(s)\subseteq\mathrm{dom}(\Gamma)`, so $`y\notin\mathrm{FV}(s)`. Together with $`y\neq x`, the abstraction equation of substitution (C.1, C.3) applies without renaming: $`[x\mapsto s](\lambda y{:}T_1.t_2)=\lambda y{:}T_1.\,[x\mapsto s]t_2`.
+3. The context $`\Gamma,y{:}T_1,x{:}S` is formed, by step 1 and $`x\notin\mathrm{dom}(\Gamma)`. It is a permutation of $`\Gamma,x{:}S,y{:}T_1`. Lemma 17.2 applied to $`D_2` gives a derivation $`D_2'` of $`\Gamma,y{:}T_1,x{:}S\vdash t_2:T_2` with height $`h-1`.
+4. Lemma 17.4 applied to $`\Gamma\vdash s:S`, with the new variable $`y` (step 1) and the type $`T_1`, gives $`\Gamma,y{:}T_1\vdash s:S`.
+5. The context of $`D_2'` ends with $`x{:}S`, and its height $`h-1` is less than $`h`. So the induction hypothesis $`P(D_2')` holds. Step 4 supplies its premise, and it gives $`\Gamma,y{:}T_1\vdash[x\mapsto s]t_2:T_2`.
+6. T-Abs, with $`y\notin\mathrm{dom}(\Gamma)` from step 1, gives $`\Gamma\vdash\lambda y{:}T_1.\,[x\mapsto s]t_2:T_1\to T_2`. By step 2 this is $`\Gamma\vdash[x\mapsto s](\lambda y{:}T_1.t_2):T_1\to T_2`.
 
-Finally let $`D:\sigma\vdash W\Downarrow\sigma'` and $`\sigma\in\gamma(A)`. The entry inclusion gives $`\sigma\in\gamma(X)`, and $`L(D)` gives $`\sigma'\in\gamma(X)`. This completes the induction. $`\square`
+This proves $`P(D)` for every derivation $`D` whose context ends with $`x{:}S`. Given the two hypotheses of Theorem 17.5, apply $`P(D)` to a derivation $`D` of $`\Gamma,x{:}S\vdash t:T`. $`\square`
 
-For a loop, then, two facts about the single abstract state $`X` must be shown. Every state described by $`A` is described by $`X` (entry). One execution of the body from a state described by $`X` ends in a state described by $`X` (preservation). The guard plays no role. The property $`L` keeps $`X` fixed, while $`P` lets the abstract state vary. This is the argument of Chapter 11, §11.4, with $`\gamma(X)` as the loop invariant.
+Why is the induction hypothesis not applied to $`D_2` itself? $`P` is stated for derivations whose context ends with $`x{:}S`, and the context of $`D_2` ends with $`y{:}T_1`. Step 3 moves $`x{:}S` to the end. The derivation $`D_2'` is not a subderivation of $`D`, so induction on derivations would not supply $`P(D_2')`. Induction on height does, because Lemma 17.2 keeps the height. The context $`\Gamma` is not fixed before the induction. It is read from $`D`, so the hypothesis for $`D_2'` speaks about the longer context $`\Gamma,y{:}T_1`. A context fixed in advance would give no hypothesis for that context, just as a final state fixed in advance failed in [Session 3, §3.4](chapter-03/index.html#ch03-s2).
 
-Theorem 17.8 speaks only about terminating executions, and it gives an inclusion. In the opening example the result $`\{x\mapsto7\}` also describes states with 5 at $`z`, which no run reaches. Soundness says that every recorded fact is true. It does not say that every true fact is recorded (Exercise 17.3).
+In the opening example, $`y` is $`z`, $`T_1=\mathsf{Bool}` and $`D_2` is $`E_2`. Step 1 gives $`z\neq x` and $`z\neq n`. Step 2 uses $`\mathrm{FV}(\mathsf{succ}\ n)=\{n\}`. Step 3 reorders $`\Gamma_2` to $`n{:}\mathsf{Nat},z{:}\mathsf{Bool},x{:}\mathsf{Nat}`. Step 4 is the weakened derivation of $`\mathsf{succ}\ n`. Inside step 5, the T-If case and then the variable case with $`w=x` put that derivation at the leaf for $`x`. The result is the derivation displayed above.
 
-Compare this with the [loop denotation in §8.3](chapter-08/index.html#ch08-s3). There an increasing chain in the information order determines the exact outcome at each input. Here $`\gamma(X)` is a *set* of concrete states. For soundness it suffices that it contain the entry states and remain closed under the body from states satisfying the guard. Including extra states can cost the analysis a constant, but preserves this guarantee.
+Session 18 applies Theorem 17.5 to the step E-AppAbs, $`(\lambda x{:}T_{11}.t_{12})\,v_2\to[x\mapsto v_2]t_{12}`, with $`s=v_2`. Preservation in C.8 is stated for every context $`\Gamma`, so $`v_2` may have free variables, as $`s` has here.
 
 # Exercises
 %%%
@@ -147,23 +126,23 @@ tag := "ch17-s4"
 number := false
 %%%
 
-*17.1.* Compute the join of $`\{x\mapsto7,\ y\mapsto2\}` and $`\{x\mapsto7,\ y\mapsto3,\ z\mapsto0\}`. Give a state described by the join but by neither operand.
+*17.1.* Let $`\Gamma=f{:}\mathsf{Nat}\to\mathsf{Bool}` and suppose $`\Gamma\vdash s:\mathsf{Nat}`. Follow the proof of Theorem 17.5 for a derivation of $`\Gamma,x{:}\mathsf{Nat}\vdash f\,x:\mathsf{Bool}`. Write both induction hypotheses as formulas, and say which case uses $`\Gamma\vdash s:\mathsf{Nat}`.
 
-*17.2.* Suppose the transfer of $`x:=e` kept the old entry for $`x` when $`\mathrm{eval}^{\sharp}(e,A)=\top`. Using `x := y` and $`A=\{x\mapsto4\}`, find a run that violates Theorem 17.8. Which sentence of the assignment case fails?
+*17.2.* Let $`\Gamma=y{:}\mathsf{Nat}`. Derive $`\Gamma,x{:}\mathsf{Nat}\vdash\lambda y{:}\mathsf{Bool}.\,x:\mathsf{Bool}\to\mathsf{Nat}`, and name the parameter that its T-Abs node must use. Compute $`[x\mapsto y]` of the term. Then replace $`x` by $`y` literally in $`\lambda y{:}\mathsf{Bool}.\,x` and type the result. Which steps of the abstraction case exclude the second result?
 
-*17.3.* Let $`A` have no entry for $`x`. Compute $`\mathrm{eval}^{\sharp}(x-x,A)` and compare it with $`\mathrm{eval}(x-x,\sigma)`. Does this contradict Theorem 17.8?
+*17.3.* Suppose the extension $`\Gamma,y{:}U` were allowed when $`y\in\mathrm{dom}(\Gamma)`, and T-Var used the rightmost binding of the variable. Give a counterexample to Lemma 17.4. Which case of its proof fails?
 
-*17.4.* Suppose the loop transfer returned $`A` itself. Let $`W` be `while x ≤ 0 do x := x + 1` and $`A=\{x\mapsto0\}`. Find a run of $`W` that violates Theorem 17.8. Which of the two inclusions fails? Compute $`f^{\sharp}_{W}(A)` by Definition 17.6.
+*17.4.* Let $`\Delta` be a sequence of bindings. Prove by induction on derivations, without heights and without Lemma 17.2: if $`\Gamma,x{:}S,\Delta\vdash t:T` and $`\Gamma\vdash s:S`, then $`\Gamma,\Delta\vdash[x\mapsto s]t:T`. Which case uses weakening, and how many times?
 
-*Further problem.* Design two branch results whose join describes states that neither describes. Find an equation between two variables that holds in every state either branch result describes. Prove that no single abstract state describes exactly the union of the two sets of states.
+*Further problem.* Let $`\Gamma=f{:}\mathsf{Nat}\to\mathsf{Bool}` and $`V=\lambda y{:}\mathsf{Nat}.\,f\,y`. Consider $`(\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda f{:}\mathsf{Nat}.\,g\,f)\,V`. Derive its type under $`\Gamma`, take the E-AppAbs step, and follow the abstraction case of Theorem 17.5 through the remaining binder. What would literal replacement of $`g` by $`V` produce?
 
 ::::proofExercise
-Prove soundness of the analysis for a conditional. When the abstract guard is $`\top`, explain why the join still covers the result of the branch that ran.
+Prove the abstraction case of the substitution lemma (Theorem 17.5). Write the context needed for the induction hypothesis and justify each change of context before applying T-Abs.
 
 :::disclosure
 Proof outline
 
-Structural induction on $`c` with $`P(c)\coloneqq\forall\sigma,\sigma',A,\ (\sigma\vdash c\Downarrow\sigma'\land\sigma\in\gamma(A))\Rightarrow\sigma'\in\gamma(f^{\sharp}_{c}(A))`. The abstract state is quantified inside $`P(c)` because the sequence case applies the hypothesis for $`c_2` at $`f^{\sharp}_{c_1}(A)`. In the loop case, fix $`X=f^{\sharp}_{W}(A)` and prove $`\sigma\in\gamma(X)\Rightarrow\sigma'\in\gamma(X)` by a second induction on the loop execution, using Lemma 17.7.
+Fix $`x,S,s`. Induction on the height of a derivation $`D` of $`\Gamma,x{:}S\vdash t:T`, with $`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma\vdash[x\mapsto s]t:T)`, where $`\Gamma,t,T` are read from the conclusion of $`D`. The variable case uses $`\Gamma\vdash s:S` or T-Var. The other cases without a binder rebuild the last rule from the induction hypotheses. In the abstraction case the premise's context ends with the parameter's binding, not with $`x{:}S`. Permutation reorders it without changing the height, so the induction hypothesis is applied to a derivation that is not a subderivation of $`D`. This is why the induction is on height.
 :::
 ::::
 
@@ -173,13 +152,13 @@ tag := "ch17-s5"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Read an abstract state as a list of equations that a state must satisfy. Compute the join in the opening example and the iterates $`X_0,X_1,X_2` of the loop example in §17.2.
+*Definitions · 10 minutes.* Draw $`E_2` and $`E`, write the context at every node, and compute the heights. State Lemmas 17.2 and 17.4 for the contexts of the opening example.
 
-*Joint proof · 30 minutes.* Write $`P(c)` and the two hypotheses of the conditional case. Prove the case for all three values of $`B^{\sharp}(b,A)`. In step 6, consider both branches the run may have taken, and justify the passage to the join by the direction of the order.
+*Joint proof · 30 minutes.* Write $`P(D)` and present the variable case. Then present the abstraction case in six steps. Before step 5, ask the group in which context $`s` must be typed, and why the induction hypothesis cannot be applied to $`D_2` directly.
 
-*Proof review · 20 minutes.* State the two inclusions the loop case needs and check them for the loop example. Use Exercise 17.4 to see which inclusion fails when the loop transfer returns $`A`. Find a state described by a join that no run reaches, and check that it does not contradict Theorem 17.8.
+*Proof review · 20 minutes.* Work Exercise 17.2 with and without renaming, and mark the T-Var leaf whose lookup changes. Discuss how Exercise 17.4 removes the need for Lemma 17.2.
 
-*Facilitator’s hint.* Pick an entry of the join. Which two branch results had to agree on that name and that value?
+*Facilitator’s hint.* Circle the binder that is still in scope after the substitution. Weakening adds exactly its binding to the derivation of $`s`, and permutation moves $`x{:}S` past it.
 
 # Solutions and Further Reading
 %%%
@@ -187,23 +166,19 @@ tag := "ch17-s6"
 number := false
 %%%
 
-*17.1.* The join is $`\{x\mapsto7\}`. A state with 7 at $`x` and 99 at $`y` is described by the join. Whatever its value at $`z`, it is described by neither operand, since $`99\neq2` and $`99\neq3`.
+*17.1.* The derivation ends with T-App. Its premises are $`D_1:\Gamma,x{:}\mathsf{Nat}\vdash f:\mathsf{Nat}\to\mathsf{Bool}` and $`D_2:\Gamma,x{:}\mathsf{Nat}\vdash x:\mathsf{Nat}`, both by T-Var. The hypotheses are $`P(D_1):(\Gamma\vdash s:\mathsf{Nat})\Rightarrow(\Gamma\vdash[x\mapsto s]f:\mathsf{Nat}\to\mathsf{Bool})` and $`P(D_2):(\Gamma\vdash s:\mathsf{Nat})\Rightarrow(\Gamma\vdash[x\mapsto s]x:\mathsf{Nat})`. For $`D_1` the variable case with $`w=f\neq x` gives $`[x\mapsto s]f=f` and $`\Gamma\vdash f:\mathsf{Nat}\to\mathsf{Bool}` by T-Var, without the assumption. For $`D_2` the variable case with $`w=x` gives $`[x\mapsto s]x=s`, and the assumption $`\Gamma\vdash s:\mathsf{Nat}` is the conclusion. T-App gives $`\Gamma\vdash f\,s:\mathsf{Bool}`, and $`f\,s=[x\mapsto s](f\,x)`.
 
-*17.2.* Take $`\sigma` with $`\sigma(x)=4` and $`\sigma(y)=6`. Then $`\sigma\in\gamma(\{x\mapsto4\})`, and the run ends in $`\sigma'=\sigma[x\mapsto6]`. Since $`\mathrm{eval}^{\sharp}(y,A)=\top`, the modified transfer returns $`\{x\mapsto4\}`, which does not describe $`\sigma'`. The failing sentence is the case $`y=x`: it assumes that the entry for $`x` in the result comes from $`\mathrm{eval}^{\sharp}(e,A)=n`. The kept entry $`x\mapsto4` does not.
+*17.2.* The context $`\Gamma,x{:}\mathsf{Nat},y{:}\mathsf{Bool}` is not formed, since $`y\in\mathrm{dom}(\Gamma)`. So T-Abs uses the representative $`\lambda w{:}\mathsf{Bool}.\,x` with $`w\notin\{x,y\}`, and its premise $`\Gamma,x{:}\mathsf{Nat},w{:}\mathsf{Bool}\vdash x:\mathsf{Nat}` holds by T-Var. Then $`[x\mapsto y](\lambda w{:}\mathsf{Bool}.\,x)=\lambda w{:}\mathsf{Bool}.\,y`, and Theorem 17.5 gives $`y{:}\mathsf{Nat}\vdash\lambda w{:}\mathsf{Bool}.\,y:\mathsf{Bool}\to\mathsf{Nat}`. Literal replacement gives $`\lambda y{:}\mathsf{Bool}.\,y`, in which $`y` is the parameter. Its type is $`\mathsf{Bool}\to\mathsf{Bool}`: the lookup of $`y{:}\mathsf{Nat}` is lost and the type changes. Step 1 makes the parameter differ from every variable of $`\Gamma`. Step 2 then gives $`y\notin\mathrm{FV}(s)` by Lemma 17.1.
 
-*17.3.* $`\mathrm{eval}^{\sharp}(x,A)=\top`, so $`\mathrm{eval}^{\sharp}(x-x,A)=\top`, while $`\mathrm{eval}(x-x,\sigma)=0` in every state. There is no contradiction. Lemma 17.5 speaks only when the abstract value is an integer, and Theorem 17.8 only asks that recorded entries be true. A transfer that recognized the repeated operand would also be sound, and more precise.
+*17.3.* $`y{:}\mathsf{Nat}\vdash\mathsf{succ}\ y:\mathsf{Nat}` by T-Var and T-Succ. Under $`y{:}\mathsf{Nat},y{:}\mathsf{Bool}`, T-Var gives $`y:\mathsf{Bool}`, so T-Succ does not apply and $`\mathsf{succ}\ y` has no type. The T-Var case of Lemma 17.4 fails: the new binding hides the old one, so a lookup in $`\Gamma` is no longer a lookup in $`\Gamma,y{:}U`.
 
-*17.4.* From a state with $`\sigma(x)=0` the body runs once and gives $`\sigma_1` with $`\sigma_1(x)=1`. The guard is then false, so $`\sigma'=\sigma_1`, and $`A=\{x\mapsto0\}` does not describe $`\sigma'`. With $`X=A` the entry inclusion holds, but preservation fails. For the body $`c`, which is `x := x + 1`, $`f^{\sharp}_{c}(A)=\{x\mapsto1\}`, and $`\gamma(\{x\mapsto1\})\not\subseteq\gamma(\{x\mapsto0\})`. By Definition 17.6, $`X_1=\{x\mapsto0\}\sqcup\{x\mapsto1\}=\{\}`. Since $`f^{\sharp}_{c}(\{\})=\{\}`, also $`X_2=\{\}=X_1`, so $`f^{\sharp}_{W}(A)=\{\}`.
+*17.4.* For $`D` deriving $`\Gamma,x{:}S,\Delta\vdash t:T`, take $`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma,\Delta\vdash[x\mapsto s]t:T)`, with $`\Gamma` and $`\Delta` read from $`D`. In the variable case with $`w=x`, $`T=S`, and $`\Gamma,\Delta\vdash s:S` follows from $`\Gamma\vdash s:S` by Lemma 17.4, applied once per binding of $`\Delta`. Each variable of $`\Delta` is new, because $`\Gamma,x{:}S,\Delta` is formed. In the variable case with $`w\neq x`, the binding of $`w` lies in $`\Gamma,\Delta`. In the abstraction case the premise $`\Gamma,x{:}S,\Delta,y{:}T_1\vdash t_2:T_2` already has the required form, with $`\Delta,y{:}T_1` in place of $`\Delta`. So the hypothesis of the immediate premise applies. As before, $`y\notin\mathrm{dom}(\Gamma)\cup\{x\}`, Lemma 17.1 gives $`y\notin\mathrm{FV}(s)`, and T-Abs closes the case. Every hypothesis used concerns an immediate subderivation, so induction on derivations suffices. Theorem 17.5 is the case of empty $`\Delta`. Weakening has moved from the abstraction case to the variable case.
 
-*Further problem.* Use the results recording $`(x,y)=(2,3)` and $`(x,y)=(5,6)`, with no other entries. Every state they describe satisfies $`y=x+1`. An abstract state that describes the states of both cannot have an entry for $`x` or $`y`, since each takes two values. It cannot have an entry for another name, which is unrestricted in both sets. So it is $`\{\}`, which describes, for instance, a state with $`(x,y)=(2,6)`. That state violates the equation. The loss comes from describing the result by one abstract state, not from the guard. Even the two exact branch results cannot be joined without it.
+*Further problem.* Since $`f\in\mathrm{dom}(\Gamma)`, T-Abs cannot add $`f{:}\mathsf{Nat}` to a context that contains $`\Gamma`. The derivation uses the representative $`\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda w{:}\mathsf{Nat}.\,g\,w`. Under $`\Gamma,g{:}\mathsf{Nat}\to\mathsf{Bool},w{:}\mathsf{Nat}`, T-Var and T-App give $`g\,w:\mathsf{Bool}`. Two T-Abs nodes give the type $`(\mathsf{Nat}\to\mathsf{Bool})\to(\mathsf{Nat}\to\mathsf{Bool})`. Under $`\Gamma,y{:}\mathsf{Nat}`, T-App gives $`f\,y:\mathsf{Bool}`, so $`\Gamma\vdash V:\mathsf{Nat}\to\mathsf{Bool}` by T-Abs. T-App types the application at $`\mathsf{Nat}\to\mathsf{Bool}`. $`V` is a value, so E-AppAbs gives $`[g\mapsto V](\lambda w{:}\mathsf{Nat}.\,g\,w)`. Since $`w\neq g` and $`w\notin\mathrm{FV}(V)=\{f\}`, this is $`\lambda w{:}\mathsf{Nat}.\,V\,w`. In Theorem 17.5 take $`x=g`, $`S=\mathsf{Nat}\to\mathsf{Bool}` and $`s=V`. In its abstraction case, step 4 gives $`\Gamma,w{:}\mathsf{Nat}\vdash V:\mathsf{Nat}\to\mathsf{Bool}`. Inside step 5, the variable case for $`g` returns this derivation of $`V`, T-Var types $`w`, T-App gives $`\Gamma,w{:}\mathsf{Nat}\vdash V\,w:\mathsf{Bool}`, and T-Abs gives $`\Gamma\vdash\lambda w{:}\mathsf{Nat}.\,V\,w:\mathsf{Nat}\to\mathsf{Bool}`, the type before the step. Literal replacement in $`\lambda f{:}\mathsf{Nat}.\,g\,f` would give $`\lambda f{:}\mathsf{Nat}.\,(\lambda y{:}\mathsf{Nat}.\,f\,y)\,f`. The free $`f` of $`V` is captured by the parameter $`f{:}\mathsf{Nat}`, and $`f\,y` applies a number. The result has no type. Because $`V` is open, this step takes place under the nonempty context $`\Gamma`. Preservation in C.8 is stated for every context.
 
-*Further reading · A lost relation.* Start from $`\{\}` and let one branch set $`(x,y)` to $`(0,0)` and the other to $`(1,1)`. The join is $`\{\}`, which also describes $`(0,1)`. The equation $`x=y` holds after both branches, but no abstract state can record a relation between two names. A later `w := x - y` gives 0 on every run, yet the analysis after the join gives $`\mathrm{eval}^{\sharp}(x-y,\{\})=\top`. A transformation that needs this fact must find it by other means, such as simplifying inside each branch or tracking equalities between variables. Theorem 17.8 still holds. It only gives too little information here.
+*Further reading · Typing does not determine the substitution.* Let $`\Gamma=y{:}\mathsf{Bool}`, so that $`\Gamma,x{:}\mathsf{Bool}\vdash\lambda w{:}\mathsf{Bool}.\,x:\mathsf{Bool}\to\mathsf{Bool}`. Capture-avoiding substitution gives $`[x\mapsto y](\lambda w{:}\mathsf{Bool}.\,x)=\lambda w{:}\mathsf{Bool}.\,y`, and literal replacement in $`\lambda y{:}\mathsf{Bool}.\,x` gives $`\lambda y{:}\mathsf{Bool}.\,y`. Both have type $`\mathsf{Bool}\to\mathsf{Bool}` under $`\Gamma`. So the capturing result has the type that Theorem 17.5 promises, and a type check of the result cannot detect capture. Evaluation can. Substitute $`\mathsf{true}` for $`y` in both terms and apply each to $`\mathsf{false}`. E-AppAbs gives $`(\lambda w{:}\mathsf{Bool}.\,\mathsf{true})\,\mathsf{false}\to\mathsf{true}` and $`(\lambda y{:}\mathsf{Bool}.\,y)\,\mathsf{false}\to\mathsf{false}`. The free variables of C.1 detect the difference before any step: $`\mathrm{FV}(\lambda w{:}\mathsf{Bool}.\,y)=\{y\}`, while $`\mathrm{FV}(\lambda y{:}\mathsf{Bool}.\,y)=\varnothing`. Theorem 17.5 constrains the type of the result of substitution. It does not specify the operation.
 
-*Further reading · Sets of final states.* For a set $`M` of states, let $`\mathrm{post}_c(M)=\{\sigma'\mid\exists\sigma\in M,\ \sigma\vdash c\Downarrow\sigma'\}`. Theorem 17.8 says $`\mathrm{post}_c(\gamma(A))\subseteq\gamma(f^{\sharp}_{c}(A))` for every $`c` and $`A`. In the opening example the inclusion is strict. _Concrete Semantics_, §13.3, builds this view of sets of states into a collecting semantics, and §§13.4–13.5 prove a generic abstract interpreter correct against it.
-
-*Further reading · Iteration without a bound.* Leroy’s course also gives a loop transfer without the bound of 20. It proves that this transfer is monotone, that is, $`A\sqsubseteq A'` implies $`f^{\sharp}_{c}(A)\sqsubseteq f^{\sharp}_{c}(A')`. It also proves that every strictly increasing sequence of abstract states is finite, because each strict step up removes an entry. Iterating $`\Phi_A` from $`A` therefore stops at an $`X` with $`\Phi_A(X)=X`, and this $`X` lies below every abstract state $`Y` with $`\Phi_A(Y)\sqsubseteq Y`. The loop case of §17.3 needs only the entry and preservation inclusions, and the course proves the order facts behind them for this version too. Compare the least fixed point of a loop meaning in [Session 8](chapter-08/index.html), which is approached by approximations that become more defined. Here the iterates become less precise.
-
-*Further reading · Sources.* Nipkow and Klein, _Concrete Semantics_, §10.2, analyse constant propagation with a table of constants. Their Lemma 10.9 (p. 162) has the shape of Theorem 17.8. Their transfer does not evaluate guards and does not iterate at loops. Their §§13.1–13.5 develop abstract interpretation in general, and §13.6.2 (p. 254) obtains constant propagation as an instance. [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf) · [Leroy’s course, constant propagation](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean)
+*Further reading · Nameless and intrinsically typed terms.* In a nameless representation a variable is the position of its binding in the context (TAPL, §6.1). If each term is indexed by its context and its type, every term is typed by construction, and the typing judgment is no longer a separate relation. Weakening becomes a renaming of positions that skips the new binding. Substitution becomes a map from the positions of one context to terms over another. Passing it under a binder weakens every replacement term by the new binding, which is step 4 of the abstraction case. Theorem 17.5 is then the type of the substitution function. This book keeps the typing judgment as a relation separate from the syntax (C.3), and Lemma 17.3 is the form that the identification of alpha-equivalent terms (TAPL, §5.3) takes for derivations.
 
 # Sources and Formalization
 %%%
@@ -211,9 +186,10 @@ tag := "ch17-notes"
 number := false
 %%%
 
-Abstract states, their order and join, abstract evaluation, the abstract transfer of commands with its bounded iteration for loops, and Theorem 17.8 are those of the constant propagation chapter of Xavier Leroy’s _Compiler Verification_ course. Nipkow and Klein prove the same statement for their table of constants. Their transfer always joins at a conditional and, at a loop, forgets every variable assigned in the body. [Source and proof references](imp-card/index.html#imp-sources) · [Leroy’s course, constant propagation](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean) · [Concrete Semantics, §10.2, p. 162](https://concrete-semantics.org/concrete-semantics.pdf#page=172)
+Pierce, _Types and Programming Languages_ (TAPL), §9.3: permutation (Lemma 17.2), weakening (Lemma 17.4) and the preservation of types under substitution (Theorem 17.5) for the simply typed lambda calculus. The proofs here follow the same plan and cover every rule of C.2 and C.3. Lemmas 17.1 and 17.3 make the convention on bound variables of C.1 precise for derivations. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-* *Lemma 17.3.* Externally checked: the statement matches a declaration of Leroy’s course ([`matches_Le`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L245), [`Le_Join_l`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L266), [`Le_Join_r`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L268), [`Le_Top`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L249) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 17.5.* Externally checked: the statement matches a declaration of Leroy’s course ([`Aeval_sound`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L312), [`Beval_sound`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L327) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 17.7.* Externally checked: the statement matches a declaration of Leroy’s course ([`fixpoint_sound`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L411) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 17.8.* Corresponds to CS Lemma 10.9. Externally checked: the statement matches a declaration of Leroy’s course ([`Cexec_sound`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Constprop.lean#L447) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 17.1.* Formulated in this book. Paper proof only ([§17.1](chapter-17/index.html#ch17-s1)).
+* *Lemma 17.2.* Corresponds to TAPL §9.3. Paper proof only ([§17.2](chapter-17/index.html#ch17-s2)).
+* *Lemma 17.3.* Formulated in this book. Paper proof only ([§17.2](chapter-17/index.html#ch17-s2)).
+* *Lemma 17.4.* Corresponds to TAPL §9.3. Paper proof only ([§17.2](chapter-17/index.html#ch17-s2)).
+* *Theorem 17.5.* Corresponds to TAPL §9.3. Paper proof only ([§17.3](chapter-17/index.html#ch17-s3)).

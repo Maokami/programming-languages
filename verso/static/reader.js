@@ -62,6 +62,7 @@ if (location.protocol === 'file:') {
     let id;
     try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
     let target = document.getElementById(id);
+    if (!target && globalThis.plHistoricalRedirects?.check()) return;
     if (target?.dataset.currentPassage) {
       const current = new URL(location.href);
       current.hash = target.dataset.currentPassage;

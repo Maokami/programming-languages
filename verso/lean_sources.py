@@ -27,7 +27,7 @@ def write_lean_sources(site):
     out.mkdir()
     imp = BOOK / "IMP"
     modules = {p.stem: p.read_text() for p in sorted(imp.glob("*.lean"))}
-    for block in re.findall(r"^```lean\n(.*?)^```$", (BOOK / "Ch33.lean").read_text(), re.M | re.S):
+    for block in re.findall(r"^```lean\n(.*?)^```$", (BOOK / "Ch25.lean").read_text(), re.M | re.S):
         namespace = re.search(r"^namespace (\w+)$", block, re.M)[1]
         modules[namespace] = block
     (out / "source.css").write_text("""
@@ -55,7 +55,7 @@ code span:target {background:#fff1ac; outline:2px solid #c18b17; scroll-margin-t
         listing = "<pre><code>" + "\n".join(lines) + "\n</code></pre>"
         if name == "Language":
             listing += '<p><a href="LICENSE.txt">License for the adapted IMP definitions</a></p>'
-        title = f"PLBook.IMP.{name}" if (imp / f"{name}.lean").exists() else f"Session 33 · {name}"
+        title = f"PLBook.IMP.{name}" if (imp / f"{name}.lean").exists() else f"Session 25 · {name}"
         (out / f"{name}.html").write_text(document(title, listing))
         entries.append(f'<li><a href="{name}.html">{escape(title)}</a></li>')
     (out / "index.html").write_text(document("Lean sources", "<ul>" + "".join(entries) + "</ul>"))

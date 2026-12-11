@@ -1,4 +1,4 @@
--- English SHA-256: da65dd21c53b385ad132deb98f88666a9b808e22a45219239d938904588d2429
+-- English SHA-256: 5d673104a99f2e5d90fa71fbb700d9203696f87ad16514b415864a3264d17dd2
 -- Terminology SHA-256: 84c27370821388841faebd085d1186331ce4de941a0601e3d3fb4a213bb58dce
 import PLBook.Disclosure
 import PLBook.IMP.Denotation
@@ -370,7 +370,7 @@ theorem PLBook.IMP.sequencingMono
 *
   * 관점
   * 정보 순서 (정의 7.10)
-  * 정밀도 순서 (추상 해석, [17장](chapter-17/index.html), v2.0의 부록 A)
+  * 정밀도 순서 (추상 해석, [부록 A.4](appendix-a4/index.html))
 *
   * 위로 올라가면
   * 정보가 늘어난다: $`\bot`이 상태가 된다

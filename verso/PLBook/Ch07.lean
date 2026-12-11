@@ -368,7 +368,7 @@ A state result already produced by a sequencing survives when either part become
 *
   * Aspect
   * Information order (Definition 7.10)
-  * Precision order (abstract interpretation, [Ch. 17](chapter-17/index.html), Appendix A in v2.0)
+  * Precision order (abstract interpretation, [Appendix A.4](appendix-a4/index.html))
 *
   * Moving upward
   * adds information: $`\bot` becomes a state

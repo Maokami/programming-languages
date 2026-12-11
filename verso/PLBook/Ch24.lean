@@ -2,218 +2,124 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "Type Safety for Booleans and Numbers" =>
+#doc (Manual) "What Type Safety Says" =>
 %%%
 tag := "ch24"
 file := "chapter-24"
 %%%
 
-The closed term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` cannot step. Its guard $`0` is a value, but E-IfTrue and E-IfFalse need the guard $`\mathsf{true}` or $`\mathsf{false}`, and E-If needs a step of the guard. The term is not a value either, so evaluation stops without an answer. The term $`\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0` reaches the value $`\mathsf{succ}\ 0` in two steps. The first term has no type, and the second has type Nat. This session proves that a term with a type never reaches a term like the first.
+Let $`u=\mathsf{case}\ (\mathsf{inr}\ (\mathsf{ref}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat})\ \mathsf{of}\ \mathsf{inl}\ y\Rightarrow\{y,\mathsf{ref}\ y\}\mid\mathsf{inr}\ x\Rightarrow\{{!}x,x\}`. It has type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. From the empty store it allocates a cell, selects the right branch, reads the cell and ends at a pair. Type safety says that no such run gets stuck. The rows of the safety table behind that claim were proved in Sessions 24, 26, 27, 29 and 30, each for its own language and each with premises hidden in its notation. Session 16 wrote $`\vdash t:T` for a language without variables. Sessions 18 and 19 used the same notation for the empty context. Throughout Part 2, $`\vdash t:T` abbreviates $`\varnothing\mid\varnothing\vdash t:T` (Lambda card, Judgments). From Session 22 the store typing may be nonempty, and progress also needs a well-typed store. This session writes every premise back, runs $`u` through progress and preservation for two steps, and states what type safety does not say.
 
-# Values, steps and stuck terms
+# The safety table with its premises
 %%%
 tag := "ch24-s1"
 %%%
 
-By [C.2](lambda-card/index.html#lambda-c2), the values are $`\mathsf{true}`, $`\mathsf{false}` and the numeric values $`nv::=0\mid\mathsf{succ}\ nv`. Each evaluation rule is an inference rule as in [A.3](imp-card/index.html#imp-a3), so $`t\to t'` holds exactly when it has a derivation. We call such a derivation an _evaluation derivation_. Every term of C.2 is closed, because the language has no variables.
+[Session 16, Theorems 16.3–16.4](chapter-16/index.html#ch16-s3) prove progress and preservation for the language of C.2. [Session 18, Theorem 18.3](chapter-18/index.html#ch18-s2) proves them for C.2–C.3, [Session 19, Theorem 19.3](chapter-19/index.html#ch19-s2) for C.2–C.4, and [Session 22, Theorems 22.5–22.6](chapter-22/index.html#ch22-s3) for the typed language of Session 22, which adds let ([Session 21, Proposition 21.1](chapter-21/index.html#ch21-s1)) and references. A later pair is not a corollary of an earlier one. Its canonical-forms lemma must exclude the new values, its substitution lemma has new cases, and from Session 22 its congruence cases use store weakening. For the terms of an earlier session, with $`\Sigma=\varnothing` and the empty store, the statements of Session 22 read as the earlier ones (C.8). We first restate the theorems for the typed language of Session 22. After them, each premise is listed with the place where it was hidden, the entries that use it, and what fails without it.
 
-Consider $`\mathsf{pred}\ (\mathsf{succ}\ (\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0))`. E-PredSucc does not apply yet. It needs $`\mathsf{pred}\ (\mathsf{succ}\ nv_1)`, and the argument of succ is a conditional, not a numeric value. The conditional steps by E-IfTrue. E-Succ lifts this step over succ, and E-Pred lifts the result over pred:
+*Theorem 22.5 (Progress), restated.* For every term $`t`, type $`T` and store typing $`\Sigma`: if $`\varnothing\mid\Sigma\vdash t:T`, then $`t` is a value or, for every store $`\mu` with $`\varnothing\mid\Sigma\vdash\mu`, there are $`t'` and $`\mu'` with $`t\mid\mu\to t'\mid\mu'`.
 
-$$`\dfrac{\dfrac{\dfrac{}{\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0\to 0}\;\textsf{E-IfTrue}}{\mathsf{succ}\ (\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0)\to\mathsf{succ}\ 0}\;\textsf{E-Succ}}{\mathsf{pred}\ (\mathsf{succ}\ (\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0))\to\mathsf{pred}\ (\mathsf{succ}\ 0)}\;\textsf{E-Pred}`
+*Theorem 22.6 (Preservation), restated.* For every $`\Gamma`, $`\Sigma`, $`\mu`, $`t`, $`t'`, $`\mu'` and $`T`: if $`\Gamma\mid\Sigma\vdash t:T`, $`\Gamma\mid\Sigma\vdash\mu` and $`t\mid\mu\to t'\mid\mu'`, then there is a store typing $`\Sigma'` with $`\Sigma\subseteq\Sigma'`, $`\Gamma\mid\Sigma'\vdash t':T` and $`\Gamma\mid\Sigma'\vdash\mu'`.
 
-This is one step, and its derivation has three rules. The next step is $`\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0` by E-PredSucc with $`nv_1=0`. Its derivation has one rule. The size of the derivation of one step and the number of steps measure different things. Progress and preservation concern one step. Safety concerns any number of steps.
+*Safety (C.8) with the invariant of Session 22, §22.4.* For every $`\Sigma`, $`\mu`, $`t`, $`t'`, $`\mu'` and $`T`: if $`\varnothing\mid\Sigma\vdash t:T`, $`\varnothing\mid\Sigma\vdash\mu` and $`t\mid\mu\to^*t'\mid\mu'`, then there is a store typing $`\Sigma'` with $`\varnothing\mid\Sigma'\vdash t':T` and $`\varnothing\mid\Sigma'\vdash\mu'`, and $`t'` is a value or $`t'\mid\mu'\to t''\mid\mu''` for some $`t''` and $`\mu''`. C.8 states only the last conclusion. The store typing $`\Sigma'` is the invariant $`R(\pi)` that Session 22, §22.4 proves along the path. A program starts with $`\Sigma=\varnothing` and $`\mu=\varnothing`, which meet both premises.
 
-Now consider $`\mathsf{pred}\ (\mathsf{succ}\ \mathsf{false})`. The syntax still has pred directly above succ, yet no rule applies.
+* *The empty context.* The language of Session 16 had no variables, and Sessions 18 and 19 wrote $`\vdash t:T` for $`\varnothing\vdash t:T`. A term typed in the empty context is closed ([Session 17, Lemma 17.1](chapter-17/index.html#ch17-s1)). Only the T-Var case of progress needs the premise to reach its conclusion. The other cases pass it on to premises with the same context, and use it to apply canonical forms, which are stated for the empty context. Without it, progress fails for the right branch of $`u`: $`x{:}\mathsf{Ref}\ \mathsf{Nat}\mid\varnothing\vdash\{{!}x,x\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, and $`\{{!}x,x\}` is neither a value nor able to step. In the language of Session 22, preservation holds in every context. Session 23 adds type variables, and its store typing still requires closed cell types. For that language, [C.8](lambda-card/index.html#lambda-c8) takes $`\Gamma=\varnothing` in the preservation statement above. This is the case used at each step of the safety proof.
+* *A well-typed store.* Before Session 22 there was no store: read $`\Sigma=\varnothing` and $`\mu=\varnothing`. Progress uses $`\mathrm{dom}(\mu)=\mathrm{dom}(\Sigma)` for T-Deref and T-Assign. Preservation uses the premise for E-RefV, E-DerefLoc and E-Assign. Without it, the term reached after the first step of $`u`, started in the empty store, gets stuck (§24.2).
+* *A growing store typing.* Preservation gives some $`\Sigma'` with $`\Sigma\subseteq\Sigma'`. Only E-RefV makes it larger. Safety therefore quantifies the store typing inside its induction on paths ([Session 22, §22.4](chapter-22/index.html#ch22-s4)). If $`\Sigma'=\Sigma` were required, preservation would fail at the first step of $`u`: the term reached contains a location, and the empty store typing gives it no type.
+* *The language of the session.* A row that adds forms of value adds exclusion cases to every earlier canonical-forms statement ([Session 18, Lemma 18.2(c)](chapter-18/index.html#ch18-s2); [Session 19, Lemma 19.2(c)](chapter-19/index.html#ch19-s2); [Session 22, Lemma 22.4(b)](chapter-22/index.html#ch22-s3)). A row that adds typing rules adds cases to the substitution lemma ([Session 19, Lemma 19.4](chapter-19/index.html#ch19-s3); [Session 21, §21.1](chapter-21/index.html#ch21-s1); [Session 22, §22.3](chapter-22/index.html#ch22-s3)). From Session 22 the substitution lemma carries a store typing.
 
-1. E-PredZero needs the argument $`0`.
-2. E-PredSucc needs $`\mathsf{succ}\ nv_1`, and $`\mathsf{false}` is not a numeric value.
-3. E-Pred needs a step $`\mathsf{succ}\ \mathsf{false}\to t_1'`. The only rule whose conclusion starts with succ is E-Succ, and it needs a step from $`\mathsf{false}`. No rule has a conclusion that starts with $`\mathsf{false}`.
+Collected, the table of [C.8](lambda-card/index.html#lambda-c8) reads as follows. Each row names what its entries use besides inversion and the induction hypothesis. From Session 22, every computation rule of Rows 1–4 keeps the store and takes $`\Sigma'=\Sigma`. Every congruence rule takes $`\Sigma'` from its premise and retypes the other immediate subterms by store weakening ([Session 22, Lemma 22.2](chapter-22/index.html#ch22-s2)).
 
-So the term is a normal form. It is not a value, because no value starts with pred. A closed term that is a normal form but not a value is *stuck* (C.2; compare stuck IMP configurations in [Chapter 4, §4.3](chapter-04/index.html#ch04-progress)). The opening term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` is stuck by the same kind of check. In both terms a value of one kind sits where every rule expects a value of the other kind.
+* *Row 1 · Booleans and natural numbers · Session 16.* Canonical forms for Bool and Nat. Progress uses them for the guard of a conditional and the argument of succ, pred and iszero. Preservation uses no lemma.
+* *Row 2 · Functions and Unit · Session 18.* Canonical forms for $`T_1\to T_2` and Unit. Progress: the empty context excludes T-Var, and T-App uses canonical forms. Preservation: E-AppAbs uses the substitution lemma.
+* *Row 3 · Products and sums · Session 19.* Canonical forms for $`T_1\times T_2` and $`T_1+T_2`. Progress: T-Proj1, T-Proj2 and T-Case use them. Preservation: E-CaseInl and E-CaseInr use the substitution lemma.
+* *Row 4 · let · Session 21.* No canonical form. Preservation: E-LetV uses the substitution lemma.
+* *Row 5 · References · Session 22.* Canonical form for $`\mathsf{Ref}\ T_1`: a location $`l` with $`\Sigma(l)=T_1`. Progress: T-Ref needs a fresh location, and T-Deref and T-Assign need the well-typed store. Preservation: E-RefV enlarges $`\Sigma` and uses store weakening, E-DerefLoc uses the well-typed store, and E-Assign uses store update ([Session 22, Lemma 22.3](chapter-22/index.html#ch22-s2)).
+* *Row 6 · Universal and existential types · Session 23.* Stated without proof, with the type substitution lemma ([Session 23, Lemma 23.4 and Theorem 23.5](chapter-23/index.html#ch23-s3)). Its preservation entry also uses the substitution lemma for a language with the forms of C.7, and no session proves the new cases. Safety for the typed language of Session 23 rests on these statements.
 
-# Typing, inversion and canonical forms
+# One program, two steps
 %%%
 tag := "ch24-s2"
 %%%
 
-This session uses the typing rules of C.2 with the empty context and writes $`\vdash t:T`. A term $`t` is *well typed* if $`\vdash t:T` for some type $`T`. The opening term that reaches $`\mathsf{succ}\ 0` has the following typing derivation.
+The typing derivation $`D_0` of $`\varnothing\mid\varnothing\vdash u:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` ends with T-Case. Its premises are (i) $`\varnothing\mid\varnothing\vdash\mathsf{inr}\ (\mathsf{ref}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}:\mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}`, by T-Inr above T-Ref above T-Zero; (ii) $`y{:}\mathsf{Nat}\mid\varnothing\vdash\{y,\mathsf{ref}\ y\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, by T-Pair from T-Var and T-Ref; and (iii) $`x{:}\mathsf{Ref}\ \mathsf{Nat}\mid\varnothing\vdash\{{!}x,x\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, by T-Pair from T-Deref and T-Var. Let $`l` be a location, $`\mu_1=(\varnothing,l\mapsto 0)`, $`\Sigma_1=(\varnothing,l{:}\mathsf{Nat})`, and let $`u'` be $`u` with $`\mathsf{ref}\ 0` replaced by $`l`. The two-step example uses Row 3 in the language of Session 22, with every premise written out. Fix a store typing $`\Sigma`.
 
-$$`\dfrac{\dfrac{\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf{iszero}\ 0:\mathsf{Bool}}\;\textsf{T-IsZero}\qquad\dfrac{\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf{succ}\ 0:\mathsf{Nat}}\;\textsf{T-Succ}\qquad\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0:\mathsf{Nat}}\;\textsf{T-If}`
+* *Canonical forms.* For every value $`v`: if $`\varnothing\mid\Sigma\vdash v:T_1\times T_2`, then $`v=\{v_1,v_2\}` for values $`v_1,v_2`. If $`\varnothing\mid\Sigma\vdash v:T_1+T_2`, then $`v` is $`\mathsf{inl}\ v_1\ \mathsf{as}\ T_1+T_2` or $`\mathsf{inr}\ v_2\ \mathsf{as}\ T_1+T_2` for a value $`v_1` or $`v_2`. The proof excludes every other form of value, locations by Session 22, Lemma 22.4(b).
+* *Progress.* Let $`D` derive $`\varnothing\mid\Sigma\vdash t:T` and end with T-Pair, T-Proj1, T-Proj2, T-Inl, T-Inr or T-Case, and let $`\varnothing\mid\Sigma\vdash\mu`. If progress holds for the premises of $`D` whose context is empty, then $`t` is a value or $`t\mid\mu` steps by a rule of C.4.
+* *Preservation.* Let $`\Gamma\mid\Sigma\vdash t:T`, $`\Gamma\mid\Sigma\vdash\mu` and $`t\mid\mu\to t'\mid\mu'` by a rule of C.4. E-PairBeta1 and E-PairBeta2 keep the store and take $`\Sigma'=\Sigma`. So do E-CaseInl and E-CaseInr, which use the substitution lemma with $`\Sigma`. A congruence rule takes $`\Sigma'` and $`\mu'` from the induction hypothesis for its premise and retypes the other immediate subterms under $`\Sigma'` by store weakening.
 
-The grammar determines which trees are terms. The typing rules are the *static semantics* of this language: they classify those trees without running them. The evaluation rules are its *dynamic semantics*: they determine how a term steps. The opening conditional illustrates why these questions have different answers.
+*The first two steps.* We must show that $`u\mid\varnothing` takes two steps, and that after each step the term has type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` under a store typing that extends the previous one, with a store that is well typed under it. Start with $`\Sigma_0=\varnothing` and $`\mu_0=\varnothing`. This store is well typed, since both domains are empty.
 
-The stuck term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` has no type. A derivation would have to end with T-If, the only typing rule whose conclusion is a conditional. Its first premise would be $`\vdash 0:\mathsf{Bool}`. But T-Zero is the only rule whose conclusion types $`0`, and it gives Nat. In the same way $`\mathsf{pred}\ (\mathsf{succ}\ \mathsf{false})` has no type, since T-Succ would need $`\vdash\mathsf{false}:\mathsf{Nat}`. The next lemma records this reasoning once for every form of term.
+1. *Progress at $`u`* (Row 3, T-Case). The context of $`D_0` is empty and $`\varnothing\mid\Sigma_0\vdash\mu_0`. The first part of $`u` is not a value, because $`\mathsf{ref}\ 0` is not. Apply progress to (i), whose context is empty. T-Inr passes to its premise $`\varnothing\mid\Sigma_0\vdash\mathsf{ref}\ 0:\mathsf{Ref}\ \mathsf{Nat}`. By Row 5, T-Ref, $`0` is a value and $`l\notin\mathrm{dom}(\mu_0)`, so E-RefV gives $`\mathsf{ref}\ 0\mid\mu_0\to l\mid\mu_1`. E-Inr and E-Case lift this step to $`u\mid\mu_0\to u'\mid\mu_1`.
+2. *Preservation of step 1, its innermost rule* (Row 5, E-RefV). Since $`l\notin\mathrm{dom}(\mu_0)=\mathrm{dom}(\Sigma_0)`, the store typing $`\Sigma_1=(\Sigma_0,l{:}\mathsf{Nat})` is defined and $`\Sigma_0\subseteq\Sigma_1`. T-Loc gives $`\varnothing\mid\Sigma_1\vdash l:\mathsf{Ref}\ \mathsf{Nat}`. Store weakening types the stored $`0` under $`\Sigma_1`, so $`\varnothing\mid\Sigma_1\vdash\mu_1`.
+3. *Preservation of step 1, its congruence rules* (Row 3, E-Inr and E-Case). Both take $`\Sigma_1` from step 2. T-Inr types $`\mathsf{inr}\ l\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}` under $`\Sigma_1`. Store weakening retypes (ii) and (iii) under $`\Sigma_1`. T-Case gives $`\varnothing\mid\Sigma_1\vdash u':\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`.
+4. *Progress at $`u'`* (Row 3, T-Case). Now $`\Sigma=\Sigma_1`, and $`\varnothing\mid\Sigma_1\vdash\mu_1` by step 2. The first part of $`u'` is a value of type $`\mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}`, so the canonical forms of Row 3 make it an injection of a value. E-CaseInr gives $`u'\mid\mu_1\to[x\mapsto l]\{{!}x,x\}\mid\mu_1`, and $`[x\mapsto l]\{{!}x,x\}=\{{!}l,l\}`.
+5. *Preservation of step 2* (Row 3, E-CaseInr). Session 19, Lemma 19.1(d) and then 19.1(c), read with $`\Sigma_1` and applied to the typing of step 3, give $`\varnothing\mid\Sigma_1\vdash l:\mathsf{Ref}\ \mathsf{Nat}` and $`x{:}\mathsf{Ref}\ \mathsf{Nat}\mid\Sigma_1\vdash\{{!}x,x\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. The substitution lemma with $`\Sigma_1` gives $`\varnothing\mid\Sigma_1\vdash\{{!}l,l\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. The store is unchanged, so $`\Sigma_1` is the new store typing.
+6. *Premises used.* The empty context, in steps 1 and 4: progress was applied to (i) and never to (ii) or (iii), whose contexts are not empty. The well-typed store, in step 2, where $`\mathrm{dom}(\mu_0)=\mathrm{dom}(\Sigma_0)` makes $`\Sigma_1` defined. The growth $`\Sigma_0\subseteq\Sigma_1` and store weakening, in steps 2–3. The canonical forms of Row 3 under $`\Sigma_1\neq\varnothing`, in step 4. The substitution lemma with a store typing, in step 5.
 
-*Lemma 24.1 (Inversion of typing).* For every type $`T` and all terms $`t_1,t_2,t_3`:
+The run ends with $`\{{!}l,l\}\mid\mu_1\to\{0,l\}\mid\mu_1`, by E-Pair1 above E-DerefLoc (Exercise 24.1). There progress needs a cell at $`l`, and the well-typed store gives $`l\in\mathrm{dom}(\Sigma_1)=\mathrm{dom}(\mu_1)`. Start $`u'` instead in the empty store. Still $`\varnothing\mid\Sigma_1\vdash u':\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, but the empty store is not well typed under $`\Sigma_1`. E-CaseInr gives $`\{{!}l,l\}\mid\varnothing`, which is not a value and has no step: E-Pair1 needs a step of $`{!}l`, which E-DerefLoc gives only with a cell at $`l`, and E-Pair2 needs $`{!}l` to be a value.
 
-* (a) If $`\vdash\mathsf{true}:T` or $`\vdash\mathsf{false}:T`, then $`T=\mathsf{Bool}`.
-* (b) If $`\vdash\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3:T`, then $`\vdash t_1:\mathsf{Bool}`, $`\vdash t_2:T` and $`\vdash t_3:T`.
-* (c) If $`\vdash 0:T`, then $`T=\mathsf{Nat}`.
-* (d) If $`\vdash\mathsf{succ}\ t_1:T` or $`\vdash\mathsf{pred}\ t_1:T`, then $`T=\mathsf{Nat}` and $`\vdash t_1:\mathsf{Nat}`.
-* (e) If $`\vdash\mathsf{iszero}\ t_1:T`, then $`T=\mathsf{Bool}` and $`\vdash t_1:\mathsf{Nat}`.
-
-*Proof.* For each form of term, exactly one typing rule of C.2 has a conclusion of that form. By inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)), a derivation of the hypothesis ends with that rule. Its conclusion fixes $`T`, and its premises are the remaining claims. $`\square`
-
-Compare three guards. The term $`\mathsf{iszero}\ (\mathsf{pred}\ 0)` has type Bool but is not a value. A conditional with this guard steps inside the guard, by E-If. The term $`\mathsf{succ}\ 0` is a value but has type Nat, and no rule selects a branch with it. The term $`\mathsf{true}` is a value and has type Bool, and E-IfTrue applies. Only the two facts together, being a value and having type Bool, give the shape that a computation rule needs. The *canonical forms* of a type are the shapes that a value of that type can have. The next lemma lists them for Bool and Nat.
-
-*Lemma 24.2 (Canonical forms).* Let $`v` be a value.
-
-* (a) If $`\vdash v:\mathsf{Bool}`, then $`v=\mathsf{true}` or $`v=\mathsf{false}`.
-* (b) If $`\vdash v:\mathsf{Nat}`, then $`v` is a numeric value.
-
-*Proof.* By the grammar of values in C.2, $`v` is $`\mathsf{true}`, $`\mathsf{false}`, $`0`, or $`\mathsf{succ}\ nv_1` for a numeric value $`nv_1`. (a) If $`v=0`, Lemma 24.1(c) gives $`\mathsf{Bool}=\mathsf{Nat}`. If $`v=\mathsf{succ}\ nv_1`, Lemma 24.1(d) gives $`\mathsf{Bool}=\mathsf{Nat}`. Both are impossible, so $`v` is $`\mathsf{true}` or $`\mathsf{false}`. (b) If $`v` is $`\mathsf{true}` or $`\mathsf{false}`, Lemma 24.1(a) gives $`\mathsf{Nat}=\mathsf{Bool}`, which is impossible. So $`v` is $`0` or $`\mathsf{succ}\ nv_1`, a numeric value. $`\square`
-
-The hypothesis that $`v` is a value cannot be dropped: $`\vdash\mathsf{iszero}\ 0:\mathsf{Bool}`, and $`\mathsf{iszero}\ 0` is neither $`\mathsf{true}` nor $`\mathsf{false}`.
-
-# Progress and preservation
+# What type safety does not say
 %%%
 tag := "ch24-s3"
 %%%
 
-Take $`t=\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0` with $`\vdash t:\mathsf{Nat}`. Its guard $`\mathsf{iszero}\ 0` steps to $`\mathsf{true}` by E-IszeroZero, and E-If lifts that step to $`t`. After the step the guard is $`\mathsf{true}`, a value of type Bool, and E-IfTrue applies. The proof of progress follows this pattern: ask the guard first. [Chapter 4](chapter-04/index.html#ch04-progress) used the word progress for IMP configurations. Here it is a property of well-typed terms.
+As for IMP in [A.6](imp-card/index.html#imp-a6), call a pair $`t\mid\mu` a configuration. Call it typed under $`\Sigma` at $`T` when $`\varnothing\mid\Sigma\vdash t:T` and $`\varnothing\mid\Sigma\vdash\mu`. Safety speaks about every finite path from a typed program. Each configuration on the path is typed at $`T` under some store typing, and the last one is a value or takes a step. If the path ends at a value $`v`, then $`\varnothing\mid\Sigma'\vdash v:T`, and the canonical forms of $`T` give the shape of $`v`. The run of $`u` ends at $`\{0,l\}`: a pair, as Row 3 requires, of a numeric value and a location with $`\Sigma_1(l)=\mathsf{Nat}`, as Rows 1 and 5 require. Safety says nothing more.
 
-*Theorem 24.3 (Progress).* For every term $`t` and type $`T`: if $`\vdash t:T`, then $`t` is a value or there is a term $`t'` with $`t\to t'`.
-
-We prove $`P(D)` for every typing derivation $`D` by induction on $`D` ([Session 1, §1.4](chapter-01/index.html#ch01-s5)). For $`D:\ \vdash t:T` the induction property is
-
-$$`P(D)\coloneqq t\ \text{is a value}\ \lor\ \exists t',\ t\to t'.`
-
-The T-If case uses four rules of C.2, written here with the empty context.
-
-$$`\frac{\vdash t_1:\mathsf{Bool}\quad\vdash t_2:T\quad\vdash t_3:T}{\vdash\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3:T}\;\textsf{T-If}\qquad\frac{t_1\to t_1'}{\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to\mathsf{if}\ t_1'\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3}\;\textsf{E-If}`
-
-$$`\frac{}{\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to t_2}\;\textsf{E-IfTrue}\qquad\frac{}{\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to t_3}\;\textsf{E-IfFalse}`
-
-*Case T-If.* Suppose $`D` ends with T-If. Then $`t=\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`, and the premises of $`D` are $`D_1:\ \vdash t_1:\mathsf{Bool}`, $`D_2:\ \vdash t_2:T` and $`D_3:\ \vdash t_3:T`. The induction hypothesis for the guard is
-
-$$`P(D_1):\quad t_1\ \text{is a value}\ \lor\ \exists t_1',\ t_1\to t_1'.`
-
-1. We must show that $`t` is a value or that $`t\to t'` for some $`t'`. No value of C.2 is a conditional, so we must find $`t'`.
-2. Apply $`P(D_1)`. It gives two cases, treated in step 3 and in steps 4–5.
-3. Suppose $`t_1\to t_1'`. E-If, with this step as its premise, gives $`t\to\mathsf{if}\ t_1'\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`.
-4. Suppose $`t_1` is a value. The premise $`D_1` gives $`\vdash t_1:\mathsf{Bool}`. Lemma 24.2(a), applied to the value $`t_1`, gives $`t_1=\mathsf{true}` or $`t_1=\mathsf{false}`.
-5. If $`t_1=\mathsf{true}`, E-IfTrue gives $`t\to t_2`. If $`t_1=\mathsf{false}`, E-IfFalse gives $`t\to t_3`.
-
-In every case $`t` steps. Step 4 is the only place where the conclusion $`\vdash t_1:\mathsf{Bool}` of $`D_1` is used; step 2 uses $`D_1` only through its induction hypothesis. The hypotheses $`P(D_2)` and $`P(D_3)` are not used: a branch need not be a value, and need not step, for the conditional to step.
-
-*Other cases.* T-True, T-False and T-Zero: $`t` is $`\mathsf{true}`, $`\mathsf{false}` or $`0`, a value. T-Succ: $`t=\mathsf{succ}\ t_1` with $`D_1:\ \vdash t_1:\mathsf{Nat}`. If $`t_1\to t_1'`, E-Succ gives $`t\to\mathsf{succ}\ t_1'`. If $`t_1` is a value, Lemma 24.2(b) makes it a numeric value $`nv_1`. Then $`t=\mathsf{succ}\ nv_1` is a numeric value, so $`t` is a value. T-Pred: $`t=\mathsf{pred}\ t_1` with $`D_1:\ \vdash t_1:\mathsf{Nat}`. If $`t_1\to t_1'`, E-Pred applies. If $`t_1` is a value, Lemma 24.2(b) gives $`t_1=0` or $`t_1=\mathsf{succ}\ nv_1`, and E-PredZero or E-PredSucc applies. T-IsZero: as for T-Pred, with E-IsZero, E-IszeroZero and E-IszeroSucc. This proves $`P(D)` for every $`D`. $`\square`
-
-Preservation follows one step and keeps the type. The term $`t` above steps to $`t'=\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0` by E-If above E-IszeroZero. Lemma 24.1(b) inverts $`\vdash t:\mathsf{Nat}` into $`\vdash\mathsf{iszero}\ 0:\mathsf{Bool}`, $`\vdash\mathsf{succ}\ 0:\mathsf{Nat}` and $`\vdash 0:\mathsf{Nat}`. The guard step keeps the type Bool, since $`\vdash\mathsf{true}:\mathsf{Bool}` by T-True. T-If builds $`\vdash t':\mathsf{Nat}` from the new guard typing and the two old branch typings. The next step, by E-IfTrue, gives $`\mathsf{succ}\ 0`, and its typing is already a premise. For the first step the proof applies T-If again to build a new derivation. For the second it reuses a premise.
-
-*Theorem 24.4 (Preservation).* For all terms $`t,t'` and every type $`T`: if $`\vdash t:T` and $`t\to t'`, then $`\vdash t':T`.
-
-We prove $`Q(E)` for every evaluation derivation $`E` by induction on $`E`. For $`E:t\to t'` the induction property is
-
-$$`Q(E)\coloneqq\forall T,\ (\vdash t:T)\Rightarrow(\vdash t':T).`
-
-The type is quantified inside $`Q(E)`, as the final state was in [Session 3, §3.4](chapter-03/index.html#ch03-s2). The induction hypothesis is then available at the type of the subterm that steps, which may differ from $`T`. In the case E-IsZero below, $`T=\mathsf{Bool}` and the subterm has type Nat.
-
-*E-If.* Here $`t=\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3` and $`t'=\mathsf{if}\ t_1'\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`. The premise of $`E` is $`E_1:t_1\to t_1'`, with $`Q(E_1):\forall S,\ (\vdash t_1:S)\Rightarrow(\vdash t_1':S)`. Let $`\vdash t:T`. Lemma 24.1(b) gives $`\vdash t_1:\mathsf{Bool}`, $`\vdash t_2:T` and $`\vdash t_3:T`. $`Q(E_1)` at $`S=\mathsf{Bool}` gives $`\vdash t_1':\mathsf{Bool}`. T-If gives $`\vdash t':T`.
-
-*E-Succ, E-Pred, E-IsZero.* Here $`t` is $`\mathsf{succ}\ t_1`, $`\mathsf{pred}\ t_1` or $`\mathsf{iszero}\ t_1`, and the premise of $`E` is $`E_1:t_1\to t_1'`. Let $`\vdash t:T`. Lemma 24.1(d) or (e) gives $`\vdash t_1:\mathsf{Nat}` and the value of $`T`. $`Q(E_1)` at $`\mathsf{Nat}` gives $`\vdash t_1':\mathsf{Nat}`, and T-Succ, T-Pred or T-IsZero gives $`\vdash t':T`.
-
-*E-IfTrue, E-IfFalse.* Here $`t=\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3` and $`t'=t_2`, or the guard is $`\mathsf{false}` and $`t'=t_3`. Let $`\vdash t:T`. Lemma 24.1(b) gives $`\vdash t_2:T` and $`\vdash t_3:T`.
-
-*E-PredZero, E-PredSucc.* Let $`\vdash t:T`. Lemma 24.1(d) gives $`T=\mathsf{Nat}`. For $`\mathsf{pred}\ 0\to 0`, T-Zero gives $`\vdash 0:\mathsf{Nat}`. For $`\mathsf{pred}\ (\mathsf{succ}\ nv_1)\to nv_1`, Lemma 24.1(d) also gives $`\vdash\mathsf{succ}\ nv_1:\mathsf{Nat}`, and applied once more it gives $`\vdash nv_1:\mathsf{Nat}`.
-
-*E-IszeroZero, E-IszeroSucc.* Let $`\vdash t:T`. Lemma 24.1(e) gives $`T=\mathsf{Bool}`. The result $`\mathsf{true}` or $`\mathsf{false}` has type Bool by T-True or T-False.
-
-This proves $`Q(E)` for every $`E`. Apply it at the given $`T`. $`\square`
-
-Progress inducts on the typing derivation, because it starts from a typing and must produce a step. Preservation inducts on the evaluation derivation, because it starts from a step.
-
-# Safety and the safety table
-%%%
-tag := "ch24-s4"
-%%%
-
-On the path $`t\to\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0\to\mathsf{succ}\ 0` every term has type Nat, and only the last is a value. *Type safety* says that this always happens: a well-typed term never reaches a stuck term. [C.8](lambda-card/index.html#lambda-c8) states it, before Session 30, as follows. If $`\vdash t:T` and $`t\to^*t'`, then $`t'` is a value or $`t'\to t''` for some term $`t''`.
-
-For the proof, fix $`T` and show $`\vdash t':T` by induction on the path $`\pi:t\to^*t'` ([A.6](imp-card/index.html#imp-a6)), with $`R(\pi)\coloneqq(\vdash t:T)\Rightarrow(\vdash t':T)`. A path of zero steps has $`t'=t`. A path with first step $`t\to r` and tail $`\pi':r\to^*t'` gives $`\vdash r:T` by Theorem 24.4, and then $`R(\pi')` gives $`\vdash t':T`. Theorem 24.3 applied to $`\vdash t':T` finishes the proof. Progress alone does not suffice. It speaks about a typed term, and only preservation makes the next term typed again.
-
-*The safety table.* Sessions 24–31 record their safety proofs in one table, C.8. The table has one row per group of constructs. A row names the session that adds it and has three entries. The canonical-forms entry has one statement per type of the row. The progress entry has one case per typing rule, as in the proof of Theorem 24.3, and names the evaluation rules that supply the step. The preservation entry has one case per evaluation rule, as in the proof of Theorem 24.4, and names each lemma used besides inversion and the induction hypothesis. This session writes the first row.
-
-*Row 1 · Booleans and natural numbers · Session 24.*
-
-* *Canonical forms.* If $`v` is a value and $`\vdash v:\mathsf{Bool}`, then $`v=\mathsf{true}` or $`v=\mathsf{false}`. If $`v` is a value and $`\vdash v:\mathsf{Nat}`, then $`v` is a numeric value $`nv`.
-* *Progress.* T-True, T-False, T-Zero: the term is a value. T-Succ: $`\mathsf{succ}\ t_1` is a value or steps by E-Succ. T-If: steps by E-If, E-IfTrue or E-IfFalse. T-Pred: steps by E-Pred, E-PredZero or E-PredSucc. T-IsZero: steps by E-IsZero, E-IszeroZero or E-IszeroSucc.
-* *Preservation.* E-IfTrue, E-IfFalse, E-PredZero, E-PredSucc, E-IszeroZero, E-IszeroSucc: no lemma. E-If, E-Succ, E-Pred, E-IsZero: premise.
-
-In the preservation entry, “no lemma” means that the case uses only inversion of typing (here Lemma 24.1) and a typing rule. “Premise” means that the case applies the induction hypothesis to the evaluation premise and rebuilds the typing with the same rule. From Session 30 every preservation entry also names a store typing, and C.8 lists Row 1 in that form.
-
-Later sessions add rows: functions and Unit (Session 26), products and sums (Session 27), let (Session 29), references (Session 30), and universal and existential types (Session 31, statements only). A new row can add forms of value. Each earlier canonical-forms statement then gains a case. For example, from Session 26 an abstraction is a value, and the proof of Lemma 24.2(a) must also show that no abstraction has type Bool. C.8 states preservation for every typing context $`\Gamma` ([C.3](lambda-card/index.html#lambda-c3)). The rules of C.2 do not inspect $`\Gamma`, so the proof of Theorem 24.4 works for every $`\Gamma` without change.
+* *Termination.* For every finite prefix of a run, safety rules out a stuck endpoint. An infinite run can satisfy this requirement at every prefix. The program of the Further problem has type Unit and never stops. Without references, every closed well-typed term of the typed language of Session 21 reaches a value. That is a separate theorem, normalization, with a different proof (TAPL §12.1 proves it for a smaller language), and this book does not prove it.
+* *Which value.* E-RefV may choose any fresh location, so $`u` may also end at $`\{0,l'\}` with $`l'\neq l`. The two results differ by a renaming of locations ([Session 22, Further problem](chapter-22/index.html#ch22-s6)). Safety does not say that the result is unique.
+* *Untyped terms.* Safety assumes a typing. Without one a term may get stuck, as $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` does ([Session 16, §16.1](chapter-16/index.html#ch16-s1)), or may run well: $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}` has no type, yet it steps to $`0` ([Session 16, Exercise 16.2](chapter-16/index.html#ch16-s5)).
+* *The inference form.* Theorems 22.5–22.6 concern the typed language, where T-Let generalizes nothing. Without the value restriction the inference form is not safe ([Session 22, Proposition 22.7](chapter-22/index.html#ch22-s5)). With it, this book does not prove the inference form safe.
 
 # Exercises
 %%%
-tag := "ch24-s5"
+tag := "ch24-s4"
 number := false
 %%%
 
-*24.1.* Reduce $`\mathsf{if}\ \mathsf{iszero}\ (\mathsf{pred}\ (\mathsf{succ}\ 0))\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0` to a value. For each step, list the rules of its derivation and give the type of the term reached.
+*24.1.* Take the third step of $`u`, from $`\{{!}l,l\}\mid\mu_1`. Name the entries of Rows 3 and 5 that progress and preservation use, give the store typing after the step, and check the final value against the canonical forms of its type.
 
-*24.2.* Give a conditional that has no type but steps to a numeric value. Name the typing premise that fails. Does the example contradict Theorem 24.3 or Theorem 24.4?
+*24.2.* Let $`\mu=(\varnothing,l\mapsto\mathsf{true})`. Is $`\mu` well typed under $`\Sigma_1`? Run $`u'\mid\mu` to a value. Does the run get stuck? Does the final value have type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` under some store typing?
 
-*24.3.* Remove the premise $`\vdash t_1:\mathsf{Bool}` from T-If and keep every other rule. (a) Give a type for $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`. (b) Which theorem fails? At which numbered step does the T-If case break? (c) Does Theorem 24.4 still hold?
-
-*24.4.* Write the E-If case of Theorem 24.4 as numbered steps, in the style of the T-If case. Write $`Q(E_1)` as a formula and name the type at which you apply it.
-
-*Further problem.* Keep the rules of C.2 and add the rule $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to\mathsf{true}`. Give a well-typed term for which preservation fails. Does progress still hold? Is one-step evaluation still deterministic, in the sense of [Session 23, Theorem 23.1](chapter-23/index.html#ch23-s2): at most one $`t'` with $`t\to t'` for each $`t`?
+*Further problem.* Let $`p=\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ (r\mathrel{:=}(\lambda y{:}\mathsf{Unit}.({!}r)\,y);\ ({!}r)\ \mathsf{unit})`. Show that $`\vdash p:\mathsf{Unit}` and that the path from $`p\mid\varnothing` never ends. Give one store typing under which every configuration after the first step is typed. Why does this not contradict safety?
 
 ::::proofExercise
-Prove progress for a conditional typed by T-If. If the guard can step, construct the next step. If it is a value, which forms can it have?
+Apply row 3 of the safety table to the first two steps of $`u` in §24.2. For each step, establish progress and preservation and identify the premises you used.
 
 :::disclosure
 Proof outline
 
-Canonical forms: list the forms of value and exclude the wrong ones with the inversion Lemma 24.1. Progress: induction on the typing derivation $`D` of $`\vdash t:T` with $`P(D)\coloneqq t\ \text{is a value}\ \lor\ \exists t',\ t\to t'`. Preservation: induction on the evaluation derivation $`E` of $`t\to t'` with $`Q(E)\coloneqq\forall T,\ (\vdash t:T)\Rightarrow(\vdash t':T)`. Each preservation case inverts the typing of $`t` and builds a typing of $`t'`.
+No induction. Each entry of the table is applied in three moves: check its premises, name the rule that steps or the lemma that retypes, and read off the next term, store and store typing.
 :::
 ::::
 
 # Reading for the Seminar
 %%%
+tag := "ch24-s5"
+number := false
+%%%
+
+*Definitions · 10 minutes.* Write Theorems 22.5–22.6 and the safety statement. Underline the premises: a typing, the empty context, a well-typed store, and a store typing $`\Sigma'` with $`\Sigma\subseteq\Sigma'`. For each, name the session whose notation hid it.
+
+*Joint proof · 30 minutes.* The presenter writes Row 3 with every premise and runs $`u` through the six steps of §24.2, with one column for the term, one for the store and one for the store typing. Participants name the row and the entry at each step. Then do Exercise 24.1 together.
+
+*Proof review · 20 minutes.* For each premise of §24.1, give the example that fails without it. Do Exercise 24.2. Close with the Further problem: a typed program that never stops.
+
+*Facilitator’s hint.* Ask three questions at every step: which row, which entry, and which store typing.
+
+# Solutions and Further Reading
+%%%
 tag := "ch24-s6"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Classify $`\mathsf{true}`, $`\mathsf{iszero}\ (\mathsf{pred}\ 0)` and $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` as a value, a term that steps, or a stuck term. Draw the typing derivation of the opening example.
+*24.1.* Progress, Row 3, T-Pair: the first component $`{!}l` is not a value. Row 5, T-Deref: $`l` is a value of type $`\mathsf{Ref}\ \mathsf{Nat}` under $`\Sigma_1`, so it is a location with $`\Sigma_1(l)=\mathsf{Nat}`, and $`l\in\mathrm{dom}(\mu_1)` because $`\mu_1` is well typed. E-DerefLoc gives $`{!}l\mid\mu_1\to 0\mid\mu_1`, and E-Pair1 lifts it to $`\{0,l\}\mid\mu_1`. Preservation: E-DerefLoc takes $`\Sigma'=\Sigma_1`, and $`\mu_1(l)=0` has type $`\Sigma_1(l)=\mathsf{Nat}` because $`\mu_1` is well typed. E-Pair1 takes $`\Sigma_1` from its premise and retypes $`l` by store weakening, here trivially. T-Pair gives $`\varnothing\mid\Sigma_1\vdash\{0,l\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. The value is a pair of values (Row 3) whose first component is a numeric value (Row 1) and whose second is a location with $`\Sigma_1(l)=\mathsf{Nat}` (Row 5).
 
-*Joint proof · 30 minutes.* Prove Lemma 24.2(a) from the list of values. Then present the T-If case of progress in five steps, marking the step where Lemma 24.2 applies.
+*24.2.* No: $`\mathsf{true}` does not have type $`\Sigma_1(l)=\mathsf{Nat}`. E-CaseInr gives $`\{{!}l,l\}\mid\mu`, and E-Pair1 above E-DerefLoc gives $`\{\mathsf{true},l\}\mid\mu`, a value. The run does not get stuck. But no store typing gives $`\{\mathsf{true},l\}` the type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, since T-Pair would need $`\mathsf{true}` to have type Nat. The run is not stuck, yet the conclusion $`\varnothing\mid\Sigma'\vdash t':T` of safety fails at its end. Safety needs the well-typed store for its typing conclusion, not only for the absence of stuck configurations.
 
-*Proof review · 20 minutes.* Do Exercise 24.3 and locate the broken step. Contrast it with Exercise 24.2, where a branch that evaluation discards is ill typed. Write Row 1 of the safety table on the board.
+*Further problem.* Let $`\Sigma_p=(\varnothing,l{:}\mathsf{Unit}\to\mathsf{Unit})`. T-Abs and T-Ref give $`\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)` the type $`\mathsf{Ref}\ (\mathsf{Unit}\to\mathsf{Unit})`. With $`r` of that type in the context, T-Assign, T-Deref, T-App and the sequencing of C.3 give the body type Unit, and T-Let gives $`\vdash p:\mathsf{Unit}`. The steps: E-RefV under E-Let allocates $`l`; E-LetV substitutes $`l` for $`r`; E-Assign under E-App2 stores $`\lambda y{:}\mathsf{Unit}.({!}l)\,y` at $`l`; E-AppAbs gives $`({!}l)\ \mathsf{unit}`; E-DerefLoc under E-App1 gives $`(\lambda y{:}\mathsf{Unit}.({!}l)\,y)\ \mathsf{unit}`; E-AppAbs gives $`({!}l)\ \mathsf{unit}` again with the same store. The last two steps repeat forever. Every configuration after the first step is typed under $`\Sigma_p`, and [Session 22, §22.1](chapter-22/index.html#ch22-s1) types the stored abstraction. Safety asks only that each configuration on a finite path be typed and be a value or step, and each one steps.
 
-*Facilitator’s hint.* The induction hypothesis for the guard is a disjunction. Only its value branch permits the use of canonical forms.
-
-# Solutions and Further Reading
-%%%
-tag := "ch24-s7"
-number := false
-%%%
-
-*24.1.* There are three steps.
-
-1. $`\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0` by E-PredSucc, lifted by E-IsZero and then E-If. The term reached is $`\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`.
-2. $`\mathsf{iszero}\ 0\to\mathsf{true}` by E-IszeroZero, lifted by E-If. The term reached is $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`.
-3. E-IfTrue gives $`0`.
-
-Every term on the path has type Nat, and every guard on it has type Bool.
-
-*24.2.* $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}\to 0` by E-IfTrue. T-If needs both branches at one type, but by Lemma 24.1 the term $`0` has only type Nat and $`\mathsf{false}` only type Bool. Neither theorem is contradicted, since both assume $`\vdash t:T`. The example shows that the typing rules reject some terms that evaluate to a value.
-
-*24.3.* (a) T-True, T-False and the reduced T-If give $`\vdash\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}:\mathsf{Bool}`. (b) Progress fails, because this well-typed term is stuck. The T-If case breaks at step 2. The hypothesis $`P(D_1)` belongs to the premise $`D_1:\ \vdash t_1:\mathsf{Bool}`, which no longer exists, so nothing says that the guard is a value or steps. Step 4 breaks as well: even when the guard is a value, as $`0` is here, Lemma 24.2(a) needs $`\vdash t_1:\mathsf{Bool}`. (c) Yes. In the case E-If, T-If is rebuilt from $`\vdash t_2:T` and $`\vdash t_3:T` alone, and the new guard needs no type. The other cases do not use the removed premise.
-
-*24.4.* Suppose $`E` ends with E-If.
-
-1. Then $`t=\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`, $`t'=\mathsf{if}\ t_1'\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`, and the premise is $`E_1:t_1\to t_1'` with $`Q(E_1):\forall S,\ (\vdash t_1:S)\Rightarrow(\vdash t_1':S)`.
-2. Fix $`T` and assume $`\vdash t:T`. We must show $`\vdash t':T`.
-3. Lemma 24.1(b) gives $`\vdash t_1:\mathsf{Bool}`, $`\vdash t_2:T` and $`\vdash t_3:T`.
-4. Apply $`Q(E_1)` at $`S=\mathsf{Bool}` to $`\vdash t_1:\mathsf{Bool}`. This gives $`\vdash t_1':\mathsf{Bool}`.
-5. T-If, applied to $`\vdash t_1':\mathsf{Bool}`, $`\vdash t_2:T` and $`\vdash t_3:T`, gives $`\vdash t':T`.
-
-*Further problem.* Take $`t=\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`. T-If gives $`\vdash t:\mathsf{Nat}`. The new rule gives $`t\to\mathsf{true}`, and $`\mathsf{true}` has only type Bool by Lemma 24.1(a). Preservation requires every step from a well-typed term to keep its type, so this one step refutes it. E-IfTrue still gives $`t\to 0`. Since $`0\neq\mathsf{true}`, the term has two different successors, and one-step evaluation is no longer deterministic. Progress still holds. The proof of Theorem 24.3 uses only rules of C.2, and all of them are still present. Progress asks for some step, not for a unique step or a typed result.
-
-*Further reading · Two inductions.* TAPL §8.3 proves preservation by induction on the typing derivation. Induction on the evaluation derivation, used here, works as well. This chapter uses it because the preservation entries of the safety table have one case per evaluation rule.
-
-*Further reading · Uniqueness of types.* Every term of C.2 has at most one type. The proof is by structural induction on the term, using Lemma 24.1 at each form; TAPL §8.2 gives it. Theorems 24.3–24.4 do not use it. It fails for the unannotated terms of [C.5](lambda-card/index.html#lambda-c5), where $`\vdash\lambda x.x:\mathsf{Nat}\to\mathsf{Nat}` and $`\vdash\lambda x.x:X\to X`.
+*Further reading.* Robin Milner stated the slogan “well-typed programs cannot go wrong” in “A Theory of Type Polymorphism in Programming”, _Journal of Computer and System Sciences_ 17(3), 1978. Andrew Wright and Matthias Felleisen, “A Syntactic Approach to Type Soundness”, _Information and Computation_ 115(1), 1994, proved type soundness syntactically, from facts about single reduction steps. Progress and preservation are a form of that method. TAPL §8.3 presents safety as progress plus preservation, §13.5 extends it to references, and §12.1 proves normalization for functions. [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
 # Sources and Formalization
 %%%
@@ -221,9 +127,8 @@ tag := "ch24-notes"
 number := false
 %%%
 
-Pierce, _Types and Programming Languages_ (TAPL). The terms, values and evaluation rules of C.2 are those of §§3.2 and 3.5, and the types and typing rules are those of §§8.1–8.2. TAPL writes the typing judgment of this language without a context. With the empty context the rules are the same. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+No new source. Each restated theorem keeps the source and proof status of its session: TAPL §8.3 for Session 16, §9.3 for Sessions 18 and 19, §13.5 for Session 22. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-* *Lemma 24.1.* Source: TAPL §8.2. Paper proof only ([§24.2](chapter-24/index.html#ch24-s2)).
-* *Lemma 24.2.* Source: TAPL §8.3. Paper proof only ([§24.2](chapter-24/index.html#ch24-s2)).
-* *Theorem 24.3.* Source: TAPL §8.3. Paper proof only ([§24.3](chapter-24/index.html#ch24-s3)).
-* *Theorem 24.4.* Source: TAPL §8.3. Paper proof only ([§24.3](chapter-24/index.html#ch24-s3)).
+* *Theorem 22.5.* Restated from Session 22; see [its notes](chapter-22/index.html#ch22-notes).
+* *Theorem 22.6.* Restated from Session 22; see [its notes](chapter-22/index.html#ch22-notes).
+* *Safety (C.8).* Restated from Session 22; see [its notes](chapter-22/index.html#ch22-notes). Formulated in this book from [safety table C.8](lambda-card/index.html#lambda-c8). Paper proof only ([§22.4](chapter-22/index.html#ch22-s4)).

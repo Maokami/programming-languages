@@ -4,6 +4,8 @@
   const edition = document.documentElement.lang === 'ko' ? 'ko/' : '';
   const t = (en, ko) => edition ? ko : en;
   const {session, revision, intakeEndpoint, intakeSitekey} = panel.dataset;
+  const chapterSlug = panel.dataset.slug || ('chapter-' + session);
+  const chapterTag = panel.dataset.tag || ('Session ' + session);
   const intake = Boolean(intakeEndpoint && intakeSitekey);
   const sections = [...panel.closest('main').querySelectorAll('h1[id], h2[id], h3[id]')].filter(h => !panel.contains(h));
   const root = 'https://github.com/Maokami/programming-languages';
@@ -69,7 +71,7 @@
     choices.querySelector('div').replaceChildren(...formulas.map(tex => formulaButton(tex, tex)));
   }
   for (const h of sections) select.add(new Option(nameOf(h), h.id));
-  const publicChapter = new URL("https://maokami.github.io/programming-languages/" + edition + "chapter-" + session + "/");
+  const publicChapter = new URL("https://maokami.github.io/programming-languages/" + edition + chapterSlug + "/");
   let copiedBody;
   let mode, quoted, passage, focusOrigin, draftScope, currentSelection;
   let attempt, busy, done, widget, challengeToken, challengeLoader;
@@ -131,7 +133,7 @@
       sectionURL.href, 'Session: ' + session, 'Edition: ' + (edition ? 'ko' : 'en'), 'Revision: ' + revision].filter(Boolean).join('\n\n');
     const target = new URL(root + (mode === 'question' ? '/discussions/new' : '/issues/new'));
     target.searchParams.set(mode === 'question' ? 'category' : 'template', mode === 'question' ? 'q-a' : 'correction.md');
-    target.searchParams.set('title', '[Session ' + session + '] ' + subject.value.trim());
+    target.searchParams.set('title', '[' + chapterTag + '] ' + subject.value.trim());
     target.searchParams.set('body', body);
     return {target, body};
   }

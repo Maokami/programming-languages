@@ -2,159 +2,146 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "Compiling Commands" =>
+#doc (Manual) "Type Safety for Booleans and Numbers" =>
 %%%
 tag := "ch16"
 file := "chapter-16"
 %%%
 
-Compile $`x:=0;\ \mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1` and run the code from any state. The code of the loop starts at position 2. The machine passes position 2 three times, with $`x` equal to $`0`, $`1` and $`2`. Each pass begins a run of the loop code that ends at position 10, the end of the program, and each later run is the final part of the earlier ones. To prove that the run from the first pass is correct, we need the same claim for the run from the second pass. That claim is about the code of the whole loop, from the same position, in a different state. It is not a claim about the body. The derivation of the loop execution contains a matching premise: the last premise of the loop iteration rule is an execution of the same loop. This session proves, by induction on that derivation, that the code of every terminating command changes the state as the command does.
+The closed term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` cannot step. Its guard $`0` is a value, but E-IfTrue and E-IfFalse need the guard $`\mathsf{true}` or $`\mathsf{false}`, and E-If needs a step of the guard. The term is not a value either, so evaluation stops without an answer. The term $`\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0` reaches the value $`\mathsf{succ}\ 0` in two steps. The first term has no type, and the second has type Nat. This session proves that a term with a type never reaches a term like the first.
 
-# Compiled commands and their layout
+# Values, steps and stuck terms
 %%%
 tag := "ch16-s1"
 %%%
 
-The compiler for commands ([B.8](machine-card/index.html#machine-b8)) has one clause for each of the five forms of A.4:
+By [C.2](lambda-card/index.html#lambda-c2), the values are $`\mathsf{true}`, $`\mathsf{false}` and the numeric values $`nv::=0\mid\mathsf{succ}\ nv`. Each evaluation rule is an inference rule as in [A.3](imp-card/index.html#imp-a3), so $`t\to t'` holds exactly when it has a derivation. We call such a derivation an _evaluation derivation_. Every term of C.2 is closed, because the language has no variables.
 
-$$`\begin{aligned}
-\mathrm{ccom}(\mathsf{skip})&=[\,]\\
-\mathrm{ccom}(x:=e)&=\mathrm{cexp}(e)\mathbin{+\!\!+}[\mathsf{setvar}(x)]\\
-\mathrm{ccom}(c_1;c_2)&=\mathrm{ccom}(c_1)\mathbin{+\!\!+}\mathrm{ccom}(c_2)\\
-\mathrm{ccom}(\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2)&=\mathrm{cbexp}(b,0,|K_1|+1)\mathbin{+\!\!+}K_1\mathbin{+\!\!+}[\mathsf{branch}(|K_2|)]\mathbin{+\!\!+}K_2\\
-\mathrm{ccom}(\mathsf{while}\ b\ \mathsf{do}\ c)&=K_b\mathbin{+\!\!+}K_c\mathbin{+\!\!+}[\mathsf{branch}(-(|K_b|+|K_c|+1))]
-\end{aligned}`
+Consider $`\mathsf{pred}\ (\mathsf{succ}\ (\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0))`. E-PredSucc does not apply yet. It needs $`\mathsf{pred}\ (\mathsf{succ}\ nv_1)`, and the argument of succ is a conditional, not a numeric value. The conditional steps by E-IfTrue. E-Succ lifts this step over succ, and E-Pred lifts the result over pred:
 
-In the conditional, $`K_1=\mathrm{ccom}(c_1)` and $`K_2=\mathrm{ccom}(c_2)`. In the loop, $`K_c=\mathrm{ccom}(c)` and $`K_b=\mathrm{cbexp}(b,0,|K_c|+1)`. In the examples and proof below, the loop body is named $`c_1`, so its code is $`K_1`. Skip emits nothing. An assignment computes the value of $`e` on the stack and $`\mathsf{setvar}(x)` pops it into $`x`. A sequence places the two blocks one after the other. A conditional and a loop start with the code of their guard, the *test*. A branch instruction with a negative distance is a *backward branch*. The loop ends with one.
+$$`\dfrac{\dfrac{\dfrac{}{\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0\to 0}\;\textsf{E-IfTrue}}{\mathsf{succ}\ (\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0)\to\mathsf{succ}\ 0}\;\textsf{E-Succ}}{\mathsf{pred}\ (\mathsf{succ}\ (\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0))\to\mathsf{pred}\ (\mathsf{succ}\ 0)}\;\textsf{E-Pred}`
 
-Session 15 proved that the test meets a contract ([Definition 15.1 and Theorem 15.2](chapter-15/index.html#ch15-s2)). If $`K=\mathrm{cbexp}(b,d_1,d_0)` and $`\mathrm{at}(C,\mathit{pc},K)`, then for every stack $`S` and state $`\sigma`
+This is one step, and its derivation has three rules. The next step is $`\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0` by E-PredSucc with $`nv_1=0`. Its derivation has one rule. The size of the derivation of one step and the number of steps measure different things. Progress and preservation concern one step. Safety concerns any number of steps.
 
-$$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K|+\mathrm{sel}(B(b,\sigma),d_1,d_0),\,S,\,\sigma\rangle,`
+Now consider $`\mathsf{pred}\ (\mathsf{succ}\ \mathsf{false})`. The syntax still has pred directly above succ, yet no rule applies.
 
-where $`\mathrm{sel}(\beta,d_1,d_0)` is $`d_1` if $`\beta=\mathsf{true}` and $`d_0` if $`\beta=\mathsf{false}`. The command compiler always takes $`d_1=0` and $`d_0=|K_1|+1`. A true guard ends at the end of the test. A false guard skips the next $`|K_1|+1` instructions: the code $`K_1` and the one branch instruction after it.
+1. E-PredZero needs the argument $`0`.
+2. E-PredSucc needs $`\mathsf{succ}\ nv_1`, and $`\mathsf{false}` is not a numeric value.
+3. E-Pred needs a step $`\mathsf{succ}\ \mathsf{false}\to t_1'`. The only rule whose conclusion starts with succ is E-Succ, and it needs a step from $`\mathsf{false}`. No rule has a conclusion that starts with $`\mathsf{false}`.
 
-The *layout* of a compiled command lists where each part of its code starts, relative to the position $`\mathit{pc}` of the block. For a loop $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1` placed at $`\mathit{pc}`:
+So the term is a normal form. It is not a value, because no value starts with pred. A closed term that is a normal form but not a value is *stuck* (C.2; compare stuck IMP configurations in [Chapter 4, §4.3](chapter-04/index.html#ch04-progress)). The opening term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` is stuck by the same kind of check. In both terms a value of one kind sits where every rule expects a value of the other kind.
 
-$$`\begin{aligned}
-&\mathit{pc} &&\text{start of the test } K_b\\
-&\mathit{pc}+|K_b| &&\text{start of the body } K_1\text{, the true exit of } K_b\\
-&\mathit{pc}+|K_b|+|K_1| &&\mathsf{branch}(-(|K_b|+|K_1|+1))\\
-&\mathit{pc}+|K_b|+|K_1|+1 &&\text{end of the block, the false exit of } K_b.
-\end{aligned}`
-
-The test ends at $`\mathit{pc}+|K_b|`. Its true exit $`\mathit{pc}+|K_b|+0` is the start of the body. Its false exit $`\mathit{pc}+|K_b|+(|K_1|+1)` is the end of the block. The backward branch sits at $`\mathit{pc}+|K_b|+|K_1|`. By its rule in [B.4](machine-card/index.html#machine-b4) it continues at
-
-$$`(\mathit{pc}+|K_b|+|K_1|)+1-(|K_b|+|K_1|+1)=\mathit{pc},`
-
-the start of the test. For a conditional at $`\mathit{pc}` write $`K_t=\mathrm{cbexp}(b,0,|K_1|+1)` for its test. Then $`K_1` starts at $`\mathit{pc}+|K_t|`, the instruction $`\mathsf{branch}(|K_2|)` sits at $`\mathit{pc}+|K_t|+|K_1|`, and $`K_2` starts at $`\mathit{pc}+|K_t|+|K_1|+1`. The false exit of the test is the start of $`K_2`. The branch after $`K_1` continues at $`(\mathit{pc}+|K_t|+|K_1|)+1+|K_2|`, the end of the block.
-
-Now take $`c=(x:=0;W)` with $`W=\mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1`. The body code is $`K_1=[\mathsf{load}(x),\mathsf{push}(1),\mathsf{plus},\mathsf{setvar}(x)]`. The test is $`K_b=\mathrm{cbexp}(x\le1,0,5)=[\mathsf{load}(x),\mathsf{push}(1),\mathsf{ble}(0,5)]`. So $`\mathrm{ccom}(W)` has $`3+4+1=8` instructions and ends with $`\mathsf{branch}(-8)`. In $`\mathrm{ccom}(c)` the code $`[\mathsf{push}(0),\mathsf{setvar}(x)]` of $`x:=0` occupies positions 0–1. The loop code starts at $`\mathit{pc}=2`: the test occupies 2–4, the body 5–8, the backward branch sits at 9, and the block ends at 10. The $`\mathsf{ble}(0,5)` at position 4 continues at $`4+1+0=5` or at $`4+1+5=10`. The branch at 9 continues at $`9+1-8=2`.
-
-# The contract of compiled commands
+# Typing, inversion and canonical forms
 %%%
 tag := "ch16-s2"
 %%%
 
-Run the code $`C=\mathrm{ccom}(c)` of the example from a stack $`S` and a state $`\sigma`. Write $`\sigma_0=\sigma[x\mapsto0]`, $`\sigma_1=\sigma[x\mapsto1]` and $`\sigma_2=\sigma[x\mapsto2]`. The run splits into eight paths of $`C`, one after the other. Each line omits the prefix $`C\vdash` of [B.4](machine-card/index.html#machine-b4):
+This session uses the typing rules of C.2 with the empty context and writes $`\vdash t:T`. A term $`t` is *well typed* if $`\vdash t:T` for some type $`T`. The opening term that reaches $`\mathsf{succ}\ 0` has the following typing derivation.
 
-$$`\begin{aligned}
-&\text{(1)}\quad\langle0,S,\sigma\rangle\to^*\langle2,S,\sigma_0\rangle &&\text{code of } x:=0\\
-&\text{(2)}\quad\langle2,S,\sigma_0\rangle\to^*\langle5,S,\sigma_0\rangle &&\text{test: } 0\le1 \text{ holds}\\
-&\text{(3)}\quad\langle5,S,\sigma_0\rangle\to^*\langle9,S,\sigma_1\rangle &&\text{body}\\
-&\text{(4)}\quad\langle9,S,\sigma_1\rangle\to\langle2,S,\sigma_1\rangle &&\mathsf{branch}(-8)\\
-&\text{(5)}\quad\langle2,S,\sigma_1\rangle\to^*\langle5,S,\sigma_1\rangle &&\text{test: } 1\le1 \text{ holds}\\
-&\text{(6)}\quad\langle5,S,\sigma_1\rangle\to^*\langle9,S,\sigma_2\rangle &&\text{body}\\
-&\text{(7)}\quad\langle9,S,\sigma_2\rangle\to\langle2,S,\sigma_2\rangle &&\mathsf{branch}(-8)\\
-&\text{(8)}\quad\langle2,S,\sigma_2\rangle\to^*\langle10,S,\sigma_2\rangle &&\text{test: } 2\le1 \text{ fails}
-\end{aligned}`
+$$`\dfrac{\dfrac{\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf{iszero}\ 0:\mathsf{Bool}}\;\textsf{T-IsZero}\qquad\dfrac{\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf{succ}\ 0:\mathsf{Nat}}\;\textsf{T-Succ}\qquad\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0:\mathsf{Nat}}\;\textsf{T-If}`
 
-Inside a path the test and the body push integers above $`S` and pop them again. At the end of every path the stack is $`S`.
+The grammar determines which trees are terms. The typing rules are the *static semantics* of this language: they classify those trees without running them. The evaluation rules are its *dynamic semantics*: they determine how a term steps. The opening conditional illustrates why these questions have different answers.
 
-The derivation of $`\sigma\vdash c\Downarrow\sigma_2` has the same nesting. Its root uses the sequence rule with the premises $`\sigma\vdash x:=0\Downarrow\sigma_0` and $`E_0:\sigma_0\vdash W\Downarrow\sigma_2`. The derivation $`E_0` uses the loop iteration rule with the premises $`\sigma_0\vdash x:=x+1\Downarrow\sigma_1` and $`E_1:\sigma_1\vdash W\Downarrow\sigma_2`. The derivation $`E_1` uses it again, with $`\sigma_1\vdash x:=x+1\Downarrow\sigma_2` and $`E_2:\sigma_2\vdash W\Downarrow\sigma_2`. The derivation $`E_2` uses the loop exit rule. Each derivation matches a part of the run. The premise $`\sigma\vdash x:=0\Downarrow\sigma_0` matches path (1). $`E_0` matches paths (2)–(8), $`E_1` matches (5)–(8), and $`E_2` matches (8). The three loop derivations concern the same command $`W`. Their parts of the run start at the same position $`2` in different states, and all end at position $`10`.
+The stuck term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` has no type. A derivation would have to end with T-If, the only typing rule whose conclusion is a conditional. Its first premise would be $`\vdash 0:\mathsf{Bool}`. But T-Zero is the only rule whose conclusion types $`0`, and it gives Nat. In the same way $`\mathsf{pred}\ (\mathsf{succ}\ \mathsf{false})` has no type, since T-Succ would need $`\vdash\mathsf{false}:\mathsf{Nat}`. The next lemma records this reasoning once for every form of term.
 
-*Definition 16.1 (Contract of compiled commands).* Let $`K` be code and $`c` a command. We want the compiled block to run to its end, restore the incoming stack and produce the source command’s final state. This must work wherever the block sits in a larger program. The code $`K` *meets the contract* for $`c` if for all states $`\sigma,\sigma'` with $`\sigma\vdash c\Downarrow\sigma'`, and for every code $`C`, position $`\mathit{pc}` and stack $`S` with $`\mathrm{at}(C,\mathit{pc},K)`,
+*Lemma 16.1 (Inversion of typing).* For every type $`T` and all terms $`t_1,t_2,t_3`:
 
-$$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K|,\,S,\,\sigma'\rangle.`
+* (a) If $`\vdash\mathsf{true}:T` or $`\vdash\mathsf{false}:T`, then $`T=\mathsf{Bool}`.
+* (b) If $`\vdash\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3:T`, then $`\vdash t_1:\mathsf{Bool}`, $`\vdash t_2:T` and $`\vdash t_3:T`.
+* (c) If $`\vdash 0:T`, then $`T=\mathsf{Nat}`.
+* (d) If $`\vdash\mathsf{succ}\ t_1:T` or $`\vdash\mathsf{pred}\ t_1:T`, then $`T=\mathsf{Nat}` and $`\vdash t_1:\mathsf{Nat}`.
+* (e) If $`\vdash\mathsf{iszero}\ t_1:T`, then $`T=\mathsf{Bool}` and $`\vdash t_1:\mathsf{Nat}`.
 
-The contract has four parts. The run starts at the first position of $`K` and reaches the position just after its last instruction. The state changes from $`\sigma` to $`\sigma'`, as in the execution of $`c`. The stack is $`S` again. The code around $`K` is arbitrary, so $`K` may be placed anywhere in any program. In the example, $`\mathrm{ccom}(W)` is at position $`2`, and paths (2)–(8) go from $`\langle2,S,\sigma_0\rangle` to $`\langle2+8,S,\sigma_2\rangle`.
+*Proof.* For each form of term, exactly one typing rule of C.2 has a conclusion of that form. By inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)), a derivation of the hypothesis ends with that rule. Its conclusion fixes $`T`, and its premises are the remaining claims. $`\square`
 
-*Theorem 16.2 (Compiled commands meet the contract).* For every command $`c` and states $`\sigma,\sigma'`, if $`\sigma\vdash c\Downarrow\sigma'`, then for every code $`C`, position $`\mathit{pc}` and stack $`S` with $`\mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))`,
+Compare three guards. The term $`\mathsf{iszero}\ (\mathsf{pred}\ 0)` has type Bool but is not a value. A conditional with this guard steps inside the guard, by E-If. The term $`\mathsf{succ}\ 0` is a value but has type Nat, and no rule selects a branch with it. The term $`\mathsf{true}` is a value and has type Bool, and E-IfTrue applies. Only the two facts together, being a value and having type Bool, give the shape that a computation rule needs. The *canonical forms* of a type are the shapes that a value of that type can have. The next lemma lists them for Bool and Nat.
 
-$$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,\,S,\,\sigma'\rangle.`
+*Lemma 16.2 (Canonical forms).* Let $`v` be a value.
 
-In words, $`\mathrm{ccom}(c)` meets the contract for $`c`. The quantifiers over $`C`, $`\mathit{pc}` and $`S` come after the hypothesis $`\sigma\vdash c\Downarrow\sigma'`. In an induction on the derivation of that hypothesis, they therefore belong to the induction property.
+* (a) If $`\vdash v:\mathsf{Bool}`, then $`v=\mathsf{true}` or $`v=\mathsf{false}`.
+* (b) If $`\vdash v:\mathsf{Nat}`, then $`v` is a numeric value.
 
-# Proof by induction on derivations
+*Proof.* By the grammar of values in C.2, $`v` is $`\mathsf{true}`, $`\mathsf{false}`, $`0`, or $`\mathsf{succ}\ nv_1` for a numeric value $`nv_1`. (a) If $`v=0`, Lemma 16.1(c) gives $`\mathsf{Bool}=\mathsf{Nat}`. If $`v=\mathsf{succ}\ nv_1`, Lemma 16.1(d) gives $`\mathsf{Bool}=\mathsf{Nat}`. Both are impossible, so $`v` is $`\mathsf{true}` or $`\mathsf{false}`. (b) If $`v` is $`\mathsf{true}` or $`\mathsf{false}`, Lemma 16.1(a) gives $`\mathsf{Nat}=\mathsf{Bool}`, which is impossible. So $`v` is $`0` or $`\mathsf{succ}\ nv_1`, a numeric value. $`\square`
+
+The hypothesis that $`v` is a value cannot be dropped: $`\vdash\mathsf{iszero}\ 0:\mathsf{Bool}`, and $`\mathsf{iszero}\ 0` is neither $`\mathsf{true}` nor $`\mathsf{false}`.
+
+# Progress and preservation
 %%%
 tag := "ch16-s3"
 %%%
 
-Why induct on the derivation? Consider $`E_0` in the example. Its part of the run, paths (2)–(8), contains paths (5)–(8): a run of the code of $`W` from $`\langle2,S,\sigma_1\rangle`. Structural induction on the command gives, for $`W`, a hypothesis about its body $`x:=x+1` only. That hypothesis covers the body paths (3) and (6), but not the run (5)–(8) of the whole loop. Induction on the length of the machine path is not available either, because that path is what the theorem must construct. The derivation $`E_0` has the premise $`E_1:\sigma_1\vdash W\Downarrow\sigma_2`, which is about $`W` itself, and $`E_1` has smaller height than $`E_0` (A.5). Induction on derivations ([Session 3, §3.3](chapter-03/index.html#ch03-s1)) therefore supplies a hypothesis for $`E_1`, and this hypothesis covers paths (5)–(8).
+Take $`t=\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0` with $`\vdash t:\mathsf{Nat}`. Its guard $`\mathsf{iszero}\ 0` steps to $`\mathsf{true}` by E-IszeroZero, and E-If lifts that step to $`t`. After the step the guard is $`\mathsf{true}`, a value of type Bool, and E-IfTrue applies. The proof of progress follows this pattern: ask the guard first. [Chapter 4](chapter-04/index.html#ch04-progress) used the word progress for IMP configurations. Here it is a property of well-typed terms.
 
-*Proof of Theorem 16.2.* We prove $`P(D)` for every execution derivation $`D` by induction on $`D`. For $`D:\sigma\vdash c\Downarrow\sigma'`, read $`\sigma,c,\sigma'` from the conclusion of $`D`. The induction property is
+*Theorem 16.3 (Progress).* For every term $`t` and type $`T`: if $`\vdash t:T`, then $`t` is a value or there is a term $`t'` with $`t\to t'`.
 
-$$`P(D)\ \coloneqq\ \forall C,\mathit{pc},S,\quad\mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))\ \Longrightarrow\ C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,\,S,\,\sigma'\rangle.`
+We prove $`P(D)` for every typing derivation $`D` by induction on $`D` ([Session 1, §1.4](chapter-01/index.html#ch01-s5)). For $`D:\ \vdash t:T` the induction property is
 
-The position is quantified inside $`P(D)`, as the final state was in [Session 3, §3.4](chapter-03/index.html#ch03-s2). The proof applies the hypotheses at the start of each part of a block: the code of $`c_2` in a sequence starts at $`\mathit{pc}+|K_1|`, not at $`\mathit{pc}`. The code $`C` and the stack $`S` are also inside $`P(D)`, as in the statement of Theorem 16.2. Every hypothesis is in fact applied with the $`C` and the $`S` of its case, because the code of a command starts and ends with the stack it is given. So $`C` and $`S` could be fixed before the induction, as the code and the stack were in Session 15 (Exercise 16.2).
+$$`P(D)\coloneqq t\ \text{is a value}\ \lor\ \exists t',\ t\to t'.`
 
-*Skip and assignment.* If $`D` ends with the skip rule, then $`c=\mathsf{skip}` and $`\sigma'=\sigma`. The block is empty, and the path with zero transitions ends at $`\langle\mathit{pc}+0,S,\sigma'\rangle`. If $`D` ends with the assignment rule, then $`c` is $`x:=e` and $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. Assume $`\mathrm{at}(C,\mathit{pc},\mathrm{cexp}(e)\mathbin{+\!\!+}[\mathsf{setvar}(x)])` and write $`\ell=|\mathrm{cexp}(e)|`. By B.2, fact 2, $`\mathrm{cexp}(e)` is at $`\mathit{pc}`, and by facts 2 and 1, $`C(\mathit{pc}+\ell)=\mathsf{setvar}(x)`. Corollary 14.4 gives $`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+\ell,\mathrm{eval}(e,\sigma)::S,\sigma\rangle`. The rule for $`\mathsf{setvar}` (B.4) adds one transition to $`\langle\mathit{pc}+\ell+1,S,\sigma'\rangle`. Join the two paths (B.5). No hypothesis is used.
+The T-If case uses four rules of C.2, written here with the empty context.
 
-*Sequence (warm-up).* Suppose $`D` ends with the sequence rule. Then $`c=c_1;c_2`, and for some state $`\sigma_1` the premises of $`D` are $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash c_2\Downarrow\sigma'`. Fix $`C,\mathit{pc},S` and assume $`\mathrm{at}(C,\mathit{pc},K_1\mathbin{+\!\!+}K_2)`.
+$$`\frac{\vdash t_1:\mathsf{Bool}\quad\vdash t_2:T\quad\vdash t_3:T}{\vdash\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3:T}\;\textsf{T-If}\qquad\frac{t_1\to t_1'}{\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to\mathsf{if}\ t_1'\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3}\;\textsf{E-If}`
 
-1. By B.2, fact 2, $`\mathrm{at}(C,\mathit{pc},K_1)` and $`\mathrm{at}(C,\mathit{pc}+|K_1|,K_2)`.
-2. $`P(D_1)` at $`C,\mathit{pc},S` gives $`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K_1|,S,\sigma_1\rangle`.
-3. $`P(D_2)` at $`C,\mathit{pc}+|K_1|,S` gives $`C\vdash\langle\mathit{pc}+|K_1|,S,\sigma_1\rangle\to^*\langle\mathit{pc}+|K_1|+|K_2|,S,\sigma'\rangle`.
-4. Join the two paths (B.5). Since $`|\mathrm{ccom}(c)|=|K_1|+|K_2|` (B.2), this is the required path.
+$$`\frac{}{\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to t_2}\;\textsf{E-IfTrue}\qquad\frac{}{\mathsf{if}\ \mathsf{false}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to t_3}\;\textsf{E-IfFalse}`
 
-*Conditional.* Suppose $`D` ends with the conditional rule. Then $`c=\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`, and its premise is $`D_1:\sigma\vdash k\Downarrow\sigma'`, where $`k` is $`c_1` if $`B(b,\sigma)=\mathsf{true}` and $`c_2` otherwise (A.5). Assume $`\mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))`. By B.2, fact 2, the parts are at the positions of the layout in §16.1, and $`C(\mathit{pc}+|K_t|+|K_1|)=\mathsf{branch}(|K_2|)` by fact 1. Theorem 15.2 at $`\mathit{pc}` gives a path to $`\langle\mathit{pc}+|K_t|+\mathrm{sel}(B(b,\sigma),0,|K_1|+1),S,\sigma\rangle`. If $`B(b,\sigma)=\mathsf{true}`, this is the start of $`K_1`, and $`k=c_1`. Then $`P(D_1)` at $`\mathit{pc}+|K_t|` reaches $`\langle\mathit{pc}+|K_t|+|K_1|,S,\sigma'\rangle`, and the branch rule moves to $`\langle\mathit{pc}+|K_t|+|K_1|+1+|K_2|,S,\sigma'\rangle`, the end of the block. If $`B(b,\sigma)=\mathsf{false}`, the path ends at $`\mathit{pc}+|K_t|+|K_1|+1`, the start of $`K_2`, and $`k=c_2`. Then $`P(D_1)` at that position reaches the end of the block with the state $`\sigma'`. In both cases join the paths.
+*Case T-If.* Suppose $`D` ends with T-If. Then $`t=\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`, and the premises of $`D` are $`D_1:\ \vdash t_1:\mathsf{Bool}`, $`D_2:\ \vdash t_2:T` and $`D_3:\ \vdash t_3:T`. The induction hypothesis for the guard is
 
-*Loop exit.* Suppose $`D` ends with the loop exit rule. Then $`c=W=\mathsf{while}\ b\ \mathsf{do}\ c_1`, $`B(b,\sigma)=\mathsf{false}` and $`\sigma'=\sigma`. Assume $`\mathrm{at}(C,\mathit{pc},\mathrm{ccom}(W))`. By B.2, fact 2, $`K_b` is at $`\mathit{pc}`. Theorem 15.2 with $`\mathrm{sel}(\mathsf{false},0,|K_1|+1)=|K_1|+1` gives $`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K_b|+|K_1|+1,S,\sigma\rangle`, which is $`\langle\mathit{pc}+|\mathrm{ccom}(W)|,S,\sigma'\rangle`. No hypothesis is used.
+$$`P(D_1):\quad t_1\ \text{is a value}\ \lor\ \exists t_1',\ t_1\to t_1'.`
 
-*Loop iteration.* Suppose $`D` ends with the loop iteration rule. Then $`c=W=\mathsf{while}\ b\ \mathsf{do}\ c_1` (we write $`c_1` for the body because $`c` names the whole command), and $`D` gives $`B(b,\sigma)=\mathsf{true}`, $`D_1:\sigma\vdash c_1\Downarrow\sigma_1` and $`D_2:\sigma_1\vdash W\Downarrow\sigma'` for some state $`\sigma_1`. Write
+1. We must show that $`t` is a value or that $`t\to t'` for some $`t'`. No value of C.2 is a conditional, so we must find $`t'`.
+2. Apply $`P(D_1)`. It gives two cases, treated in step 3 and in steps 4–5.
+3. Suppose $`t_1\to t_1'`. E-If, with this step as its premise, gives $`t\to\mathsf{if}\ t_1'\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`.
+4. Suppose $`t_1` is a value. The premise $`D_1` gives $`\vdash t_1:\mathsf{Bool}`. Lemma 16.2(a), applied to the value $`t_1`, gives $`t_1=\mathsf{true}` or $`t_1=\mathsf{false}`.
+5. If $`t_1=\mathsf{true}`, E-IfTrue gives $`t\to t_2`. If $`t_1=\mathsf{false}`, E-IfFalse gives $`t\to t_3`.
 
-$$`K_1=\mathrm{ccom}(c_1),\qquad K_b=\mathrm{cbexp}(b,0,|K_1|+1),\qquad d=-(|K_b|+|K_1|+1).`
+In every case $`t` steps. Step 4 is the only place where the conclusion $`\vdash t_1:\mathsf{Bool}` of $`D_1` is used; step 2 uses $`D_1` only through its induction hypothesis. The hypotheses $`P(D_2)` and $`P(D_3)` are not used: a branch need not be a value, and need not step, for the conditional to step.
 
-By B.8, $`\mathrm{ccom}(W)=K_b\mathbin{+\!\!+}K_1\mathbin{+\!\!+}[\mathsf{branch}(d)]`, and $`|\mathrm{ccom}(W)|=|K_b|+|K_1|+1` by B.2. The induction hypotheses are as follows. We name the bound variables $`C',\mathit{pc}',S'` to keep them apart from those of the case.
+*Other cases.* T-True, T-False and T-Zero: $`t` is $`\mathsf{true}`, $`\mathsf{false}` or $`0`, a value. T-Succ: $`t=\mathsf{succ}\ t_1` with $`D_1:\ \vdash t_1:\mathsf{Nat}`. If $`t_1\to t_1'`, E-Succ gives $`t\to\mathsf{succ}\ t_1'`. If $`t_1` is a value, Lemma 16.2(b) makes it a numeric value $`nv_1`. Then $`t=\mathsf{succ}\ nv_1` is a numeric value, so $`t` is a value. T-Pred: $`t=\mathsf{pred}\ t_1` with $`D_1:\ \vdash t_1:\mathsf{Nat}`. If $`t_1\to t_1'`, E-Pred applies. If $`t_1` is a value, Lemma 16.2(b) gives $`t_1=0` or $`t_1=\mathsf{succ}\ nv_1`, and E-PredZero or E-PredSucc applies. T-IsZero: as for T-Pred, with E-IsZero, E-IszeroZero and E-IszeroSucc. This proves $`P(D)` for every $`D`. $`\square`
 
-$$`\begin{aligned}
-P(D_1):\quad&\forall C',\mathit{pc}',S',\ \ \mathrm{at}(C',\mathit{pc}',K_1)\Longrightarrow C'\vdash\langle\mathit{pc}',S',\sigma\rangle\to^*\langle\mathit{pc}'+|K_1|,\,S',\,\sigma_1\rangle,\\
-P(D_2):\quad&\forall C',\mathit{pc}',S',\ \ \mathrm{at}(C',\mathit{pc}',\mathrm{ccom}(W))\Longrightarrow C'\vdash\langle\mathit{pc}',S',\sigma_1\rangle\to^*\langle\mathit{pc}'+|\mathrm{ccom}(W)|,\,S',\,\sigma'\rangle.
-\end{aligned}`
+Preservation follows one step and keeps the type. The term $`t` above steps to $`t'=\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0` by E-If above E-IszeroZero. Lemma 16.1(b) inverts $`\vdash t:\mathsf{Nat}` into $`\vdash\mathsf{iszero}\ 0:\mathsf{Bool}`, $`\vdash\mathsf{succ}\ 0:\mathsf{Nat}` and $`\vdash 0:\mathsf{Nat}`. The guard step keeps the type Bool, since $`\vdash\mathsf{true}:\mathsf{Bool}` by T-True. T-If builds $`\vdash t':\mathsf{Nat}` from the new guard typing and the two old branch typings. The next step, by E-IfTrue, gives $`\mathsf{succ}\ 0`, and its typing is already a premise. For the first step the proof applies T-If again to build a new derivation. For the second it reuses a premise.
 
-1. Fix $`C,\mathit{pc},S` and assume $`\mathrm{at}(C,\mathit{pc},\mathrm{ccom}(W))`. We must show $`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K_b|+|K_1|+1,S,\sigma'\rangle`.
-2. By B.2, fact 2 applied twice, $`\mathrm{at}(C,\mathit{pc},K_b)`, $`\mathrm{at}(C,\mathit{pc}+|K_b|,K_1)` and $`\mathrm{at}(C,\mathit{pc}+|K_b|+|K_1|,[\mathsf{branch}(d)])`. By fact 1, $`C(\mathit{pc}+|K_b|+|K_1|)=\mathsf{branch}(d)`.
-3. Apply Theorem 15.2 to $`K_b` at $`\mathit{pc}` with the stack $`S` and the state $`\sigma`. Since $`B(b,\sigma)=\mathsf{true}`, $`\mathrm{sel}(B(b,\sigma),0,|K_1|+1)=0`. This gives $`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K_b|,S,\sigma\rangle`, which ends at the start of the body.
-4. Apply $`P(D_1)` with $`C'=C`, $`\mathit{pc}'=\mathit{pc}+|K_b|` and $`S'=S`. Its premise holds by step 2. This gives $`C\vdash\langle\mathit{pc}+|K_b|,S,\sigma\rangle\to^*\langle\mathit{pc}+|K_b|+|K_1|,S,\sigma_1\rangle`.
-5. By step 2 and the branch rule (B.4), $`C\vdash\langle\mathit{pc}+|K_b|+|K_1|,S,\sigma_1\rangle\to\langle\mathit{pc}+|K_b|+|K_1|+1+d,S,\sigma_1\rangle`. The target is the start of the loop code: $`(\mathit{pc}+|K_b|+|K_1|)+1-(|K_b|+|K_1|+1)=\mathit{pc}`. So the transition ends at $`\langle\mathit{pc},S,\sigma_1\rangle`. A single transition is a path (B.5).
-6. Apply $`P(D_2)` with $`C'=C`, $`\mathit{pc}'=\mathit{pc}` and $`S'=S`. Its premise $`\mathrm{at}(C,\mathit{pc},\mathrm{ccom}(W))` is the assumption of step 1. This gives $`C\vdash\langle\mathit{pc},S,\sigma_1\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(W)|,S,\sigma'\rangle`, and $`\mathit{pc}+|\mathrm{ccom}(W)|=\mathit{pc}+|K_b|+|K_1|+1`.
-7. Join the paths of steps 3–6 (B.5). The result goes from $`\langle\mathit{pc},S,\sigma\rangle` to $`\langle\mathit{pc}+|K_b|+|K_1|+1,S,\sigma'\rangle`, as required in step 1.
+*Theorem 16.4 (Preservation).* For all terms $`t,t'` and every type $`T`: if $`\vdash t:T` and $`t\to t'`, then $`\vdash t':T`.
 
-Step 6 applies a hypothesis about the loop $`W` itself. $`D_2` is an immediate execution subderivation of $`D`, so its height is smaller (A.5), and $`P(D_2)` is an induction hypothesis. Structural induction on $`c` would offer no such hypothesis. Step 4 applies $`P(D_1)` at the position $`\mathit{pc}+|K_b|`, not at $`\mathit{pc}`. Step 5 is where the layout enters: the equation sends the machine back to the position where step 6 needs the code of $`W`. In the example take $`D=E_0` and $`\mathit{pc}=2`. Steps 3, 4 and 5 are paths (2), (3) and (4), with the intermediate state $`\sigma_1` of the example. Step 6 applies $`P(E_1)` and obtains paths (5)–(8).
+We prove $`Q(E)` for every evaluation derivation $`E` by induction on $`E`. For $`E:t\to t'` the induction property is
 
-This proves $`P(D)` for every derivation $`D`. Theorem 16.2 is $`P(D)` for the given derivation at the given $`C,\mathit{pc},S`. $`\square`
+$$`Q(E)\coloneqq\forall T,\ (\vdash t:T)\Rightarrow(\vdash t':T).`
 
-# What the theorem does not say
+The type is quantified inside $`Q(E)`, as the final state was in [Session 3, §3.4](chapter-03/index.html#ch03-s2). The induction hypothesis is then available at the type of the subterm that steps, which may differ from $`T`. In the case E-IsZero below, $`T=\mathsf{Bool}` and the subterm has type Nat.
+
+*E-If.* Here $`t=\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3` and $`t'=\mathsf{if}\ t_1'\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`. The premise of $`E` is $`E_1:t_1\to t_1'`, with $`Q(E_1):\forall S,\ (\vdash t_1:S)\Rightarrow(\vdash t_1':S)`. Let $`\vdash t:T`. Lemma 16.1(b) gives $`\vdash t_1:\mathsf{Bool}`, $`\vdash t_2:T` and $`\vdash t_3:T`. $`Q(E_1)` at $`S=\mathsf{Bool}` gives $`\vdash t_1':\mathsf{Bool}`. T-If gives $`\vdash t':T`.
+
+*E-Succ, E-Pred, E-IsZero.* Here $`t` is $`\mathsf{succ}\ t_1`, $`\mathsf{pred}\ t_1` or $`\mathsf{iszero}\ t_1`, and the premise of $`E` is $`E_1:t_1\to t_1'`. Let $`\vdash t:T`. Lemma 16.1(d) or (e) gives $`\vdash t_1:\mathsf{Nat}` and the value of $`T`. $`Q(E_1)` at $`\mathsf{Nat}` gives $`\vdash t_1':\mathsf{Nat}`, and T-Succ, T-Pred or T-IsZero gives $`\vdash t':T`.
+
+*E-IfTrue, E-IfFalse.* Here $`t=\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3` and $`t'=t_2`, or the guard is $`\mathsf{false}` and $`t'=t_3`. Let $`\vdash t:T`. Lemma 16.1(b) gives $`\vdash t_2:T` and $`\vdash t_3:T`.
+
+*E-PredZero, E-PredSucc.* Let $`\vdash t:T`. Lemma 16.1(d) gives $`T=\mathsf{Nat}`. For $`\mathsf{pred}\ 0\to 0`, T-Zero gives $`\vdash 0:\mathsf{Nat}`. For $`\mathsf{pred}\ (\mathsf{succ}\ nv_1)\to nv_1`, Lemma 16.1(d) also gives $`\vdash\mathsf{succ}\ nv_1:\mathsf{Nat}`, and applied once more it gives $`\vdash nv_1:\mathsf{Nat}`.
+
+*E-IszeroZero, E-IszeroSucc.* Let $`\vdash t:T`. Lemma 16.1(e) gives $`T=\mathsf{Bool}`. The result $`\mathsf{true}` or $`\mathsf{false}` has type Bool by T-True or T-False.
+
+This proves $`Q(E)` for every $`E`. Apply it at the given $`T`. $`\square`
+
+Progress inducts on the typing derivation, because it starts from a typing and must produce a step. Preservation inducts on the evaluation derivation, because it starts from a step.
+
+# Safety and the safety table
 %%%
 tag := "ch16-s4"
 %%%
 
-A whole program $`c` is compiled to $`\mathrm{ccom}(c)\mathbin{+\!\!+}[\mathsf{halt}]` and started in $`\langle0,[\,],\sigma\rangle` ([B.9](machine-card/index.html#machine-b9)).
+On the path $`t\to\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0\to\mathsf{succ}\ 0` every term has type Nat, and only the last is a value. *Type safety* says that this always happens: a well-typed term never reaches a stuck term. [C.8](lambda-card/index.html#lambda-c8) states it, before Session 22, as follows. If $`\vdash t:T` and $`t\to^*t'`, then $`t'` is a value or $`t'\to t''` for some term $`t''`.
 
-*Corollary 16.3 (Whole programs).* For every command $`c` and states $`\sigma,\sigma'`, if $`\sigma\vdash c\Downarrow\sigma'`, then the machine running $`\mathrm{ccom}(c)\mathbin{+\!\!+}[\mathsf{halt}]` terminates from $`\sigma` with final state $`\sigma'`.
+For the proof, fix $`T` and show $`\vdash t':T` by induction on the path $`\pi:t\to^*t'` ([A.6](imp-card/index.html#imp-a6)), with $`R(\pi)\coloneqq(\vdash t:T)\Rightarrow(\vdash t':T)`. A path of zero steps has $`t'=t`. A path with first step $`t\to r` and tail $`\pi':r\to^*t'` gives $`\vdash r:T` by Theorem 16.4, and then $`R(\pi')` gives $`\vdash t':T`. Theorem 16.3 applied to $`\vdash t':T` finishes the proof. Progress alone does not suffice. It speaks about a typed term, and only preservation makes the next term typed again.
 
-*Proof.* Let $`C=\mathrm{ccom}(c)\mathbin{+\!\!+}[\mathsf{halt}]`. Then $`\mathrm{at}(C,0,C)` holds with two empty lists around $`C`. By B.2, fact 2, $`\mathrm{at}(C,0,\mathrm{ccom}(c))` and $`\mathrm{at}(C,|\mathrm{ccom}(c)|,[\mathsf{halt}])`, and by fact 1, $`C(|\mathrm{ccom}(c)|)=\mathsf{halt}`. Theorem 16.2 with $`\mathit{pc}=0` and $`S=[\,]` gives $`C\vdash\langle0,[\,],\sigma\rangle\to^*\langle|\mathrm{ccom}(c)|,[\,],\sigma'\rangle`. This is termination with final state $`\sigma'` in the sense of B.9. $`\square`
+*The safety table.* Sessions 16–23 record their safety proofs in one table, C.8. The table has one row per group of constructs. A row names the session that adds it and has three entries. The canonical-forms entry has one statement per type of the row. The progress entry has one case per typing rule, as in the proof of Theorem 16.3, and names the evaluation rules that supply the step. The preservation entry has one case per evaluation rule, as in the proof of Theorem 16.4, and names each lemma used besides inversion and the induction hypothesis. This session writes the first row.
 
-The hypothesis $`\sigma\vdash c\Downarrow\sigma'` restricts Theorem 16.2 and Corollary 16.3 to source programs that terminate. B.9 lists three behaviours of the machine. Corollary 16.3 says that a terminating source program yields the first one, with the same final state. The theorem says nothing in the following situations.
+*Row 1 · Booleans and natural numbers · Session 16.*
 
-The direction matters when comparing this result with refinement ([§6.1](chapter-06/index.html#ch06-s1)). Here the given evidence is a terminating source execution. The conclusion supplies a path through compiled code, with the prescribed exit position, stack and state. To establish that every target behavior is allowed by the source, one would have to start with a target behavior.
+* *Canonical forms.* If $`v` is a value and $`\vdash v:\mathsf{Bool}`, then $`v=\mathsf{true}` or $`v=\mathsf{false}`. If $`v` is a value and $`\vdash v:\mathsf{Nat}`, then $`v` is a numeric value $`nv`.
+* *Progress.* T-True, T-False, T-Zero: the term is a value. T-Succ: $`\mathsf{succ}\ t_1` is a value or steps by E-Succ. T-If: steps by E-If, E-IfTrue or E-IfFalse. T-Pred: steps by E-Pred, E-PredZero or E-PredSucc. T-IsZero: steps by E-IsZero, E-IszeroZero or E-IszeroSucc.
+* *Preservation.* E-IfTrue, E-IfFalse, E-PredZero, E-PredSucc, E-IszeroZero, E-IszeroSucc: no lemma. E-If, E-Succ, E-Pred, E-IsZero: premise.
 
-*Diverging source programs.* If $`c` has no terminating execution from $`\sigma`, there is no derivation to start from, and the theorem promises nothing. Take $`\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`. It has no terminating execution ([Session 2, §2.4](chapter-02/index.html#ch02-s4)) and an infinite path from every state ([Chapter 4, Example 4.16](chapter-04/index.html#ch04-s3)). Its body code is empty and $`\mathrm{cbexp}(\mathsf{true},0,1)=[\,]`, so the loop compiles to $`[\mathsf{branch}(-1)]`. In the whole program $`[\mathsf{branch}(-1),\mathsf{halt}]` the branch at position $`0` continues at $`0+1-1=0`. The machine diverges, as the source program does. No result of this session proves that this happens for every diverging program. That needs a different method, which follows the source program step by step (Further Reading).
+In the preservation entry, “no lemma” means that the case uses only inversion of typing (here Lemma 16.1) and a typing rule. “Premise” means that the case applies the induction hypothesis to the evaluation premise and rebuilds the typing with the same rule. From Session 22 every preservation entry also names a store typing, and C.8 lists Row 1 in that form.
 
-*Observable output.* Consider an extension of IMP with a command `print(1)` that emits the integer 1 and leaves the state unchanged. Let `L` be the silent loop just described. Both `L` and `print(1); L` run forever. A reader watching the output can distinguish them: only the second run emits 1. A *trace* records the visible events in execution order, omitting silent steps. In this example the two infinite runs have finite output traces, respectively the empty list and the one-element list containing 1. Deleting the print would preserve the absence of a final state and would change the trace. A compiler theorem for the extended language must specify which events a target run must reproduce and what it means to preserve divergence. Theorem 16.2 concerns the original IMP commands.
-
-*Failing source programs.* A source program fails when it reaches a configuration other than skip that has no transition. IMP has no such program: by [Chapter 4, Lemma 4.12](chapter-04/index.html#ch04-progress), every configuration other than skip has a transition. In a language with a failing operation, such as division by zero, a failing run has no derivation either. The theorem would then say nothing about the compiled code of a failing program. That code could go wrong (B.9) or end with any state.
-
-*The converse.* The theorem turns a source execution into a machine run. It does not turn a machine run into a source execution. Nipkow and Klein prove that converse for their compiler as Lemma 8.18. [Session 21](chapter-21/index.html) collects the premises of this theorem with those of the other correctness theorems of Part 1.
+Later sessions add rows: functions and Unit (Session 18), products and sums (Session 19), let (Session 21), references (Session 22), and universal and existential types (Session 23, statements only). A new row can add forms of value. Each earlier canonical-forms statement then gains a case. For example, from Session 18 an abstraction is a value, and the proof of Lemma 16.2(a) must also show that no abstraction has type Bool. C.8 states preservation for every typing context $`\Gamma` ([C.3](lambda-card/index.html#lambda-c3)). The rules of C.2 do not inspect $`\Gamma`, so the proof of Theorem 16.4 works for every $`\Gamma` without change.
 
 # Exercises
 %%%
@@ -162,21 +149,23 @@ tag := "ch16-s5"
 number := false
 %%%
 
-*16.1.* Compile $`\mathsf{if}\ x=0\ \mathsf{then}\ y:=1\ \mathsf{else}\ y:=2` and place the code at position $`3` of a larger program. Give the start of each part, the end of the block, and the target of each branch instruction. Run the code from states with $`\sigma(x)=0` and $`\sigma(x)=5`. In each run, at which position does the conditional case apply its induction hypothesis?
+*16.1.* Reduce $`\mathsf{if}\ \mathsf{iszero}\ (\mathsf{pred}\ (\mathsf{succ}\ 0))\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0` to a value. For each step, list the rules of its derivation and give the type of the term reached.
 
-*16.2.* Suppose the induction property fixed the position before the induction: $`P_{\mathit{pc}}(D)\coloneqq\forall C,S,\ \mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))\Rightarrow C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,S,\sigma'\rangle`. Which cases of the proof fail, and at which position does each need its hypothesis? Which step of the loop iteration case still goes through? What fails if $`C` and $`S` are fixed instead and the position stays quantified?
+*16.2.* Give a conditional that has no type but steps to a numeric value. Name the typing premise that fails. Does the example contradict Theorem 16.3 or Theorem 16.4?
 
-*16.3.* Suppose the compiler ended every loop with $`\mathsf{branch}(-(|K_b|+|K_1|))`. Compile $`x:=0;\ \mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1` with this change and run it from the stack $`[7]`. Where does the run end, and with which stack and which value of $`x`? What happens from the empty stack? Which step of the loop iteration case fails?
+*16.3.* Remove the premise $`\vdash t_1:\mathsf{Bool}` from T-If and keep every other rule. (a) Give a type for $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`. (b) Which theorem fails? At which numbered step does the T-If case break? (c) Does Theorem 16.4 still hold?
 
-*Further problem.* Add a command $`\mathsf{if}\ b\ \mathsf{then}\ c_1` with two rules: if $`B(b,\sigma)=\mathsf{true}` and $`\sigma\vdash c_1\Downarrow\sigma'`, then $`\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ c_1\Downarrow\sigma'`; if $`B(b,\sigma)=\mathsf{false}`, then $`\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ c_1\Downarrow\sigma`. Compile it to $`\mathrm{cbexp}(b,0,|K_1|)\mathbin{+\!\!+}K_1` with $`K_1=\mathrm{ccom}(c_1)`. Draw its layout and prove the two new cases of Theorem 16.2. Why does this code need no branch instruction of its own?
+*16.4.* Write the E-If case of Theorem 16.4 as numbered steps, in the style of the T-If case. Write $`Q(E_1)` as a formula and name the type at which you apply it.
+
+*Further problem.* Keep the rules of C.2 and add the rule $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\to\mathsf{true}`. Give a well-typed term for which preservation fails. Does progress still hold? Is one-step evaluation still deterministic, in the sense of [Session 15, Theorem 15.1](chapter-15/index.html#ch15-s2): at most one $`t'` with $`t\to t'` for each $`t`?
 
 ::::proofExercise
-Prove Theorem 16.2 for a loop iteration with a true guard. Track the program counter, state and stack through the test, the body and the backward branch. Where can you apply the induction hypothesis for the rest of the loop?
+Prove progress for a conditional typed by T-If. If the guard can step, construct the next step. If it is a value, which forms can it have?
 
 :::disclosure
 Proof outline
 
-Induction on the derivation $`D:\sigma\vdash c\Downarrow\sigma'` with $`P(D)\coloneqq\forall C,\mathit{pc},S,\ \mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))\Rightarrow C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,S,\sigma'\rangle`. Each case splits the block with B.2 and joins paths: Corollary 14.4 for an assignment, Theorem 15.2 for every guard, one transition for each branch instruction, and the induction hypotheses for the parts. The position is quantified inside $`P(D)` because the hypotheses are applied at the start of each part.
+Canonical forms: list the forms of value and exclude the wrong ones with the inversion Lemma 16.1. Progress: induction on the typing derivation $`D` of $`\vdash t:T` with $`P(D)\coloneqq t\ \text{is a value}\ \lor\ \exists t',\ t\to t'`. Preservation: induction on the evaluation derivation $`E` of $`t\to t'` with $`Q(E)\coloneqq\forall T,\ (\vdash t:T)\Rightarrow(\vdash t':T)`. Each preservation case inverts the typing of $`t` and builds a typing of $`t'`.
 :::
 ::::
 
@@ -186,13 +175,13 @@ tag := "ch16-s6"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Write the five clauses of $`\mathrm{ccom}`. Compile $`x:=0;\ \mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1`, mark the layout of the loop, and compute the targets of $`\mathsf{ble}(0,5)` and $`\mathsf{branch}(-8)`.
+*Definitions · 10 minutes.* Classify $`\mathsf{true}`, $`\mathsf{iszero}\ (\mathsf{pred}\ 0)` and $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` as a value, a term that steps, or a stuck term. Draw the typing derivation of the opening example.
 
-*Joint proof · 30 minutes.* Write $`P(D)` with its three quantifiers. Do the sequence case as a warm-up. Then write $`P(D_1)` and $`P(D_2)` for the loop iteration rule and the seven steps of the loop iteration case. Check step 5 on the example.
+*Joint proof · 30 minutes.* Prove Lemma 16.2(a) from the list of values. Then present the T-If case of progress in five steps, marking the step where Lemma 16.2 applies.
 
-*Proof review · 20 minutes.* Do the conditional and loop exit cases. Use Exercise 16.2 to find which quantifier each case needs. Compile $`\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}` and say what Theorem 16.2 says about it.
+*Proof review · 20 minutes.* Do Exercise 16.3 and locate the broken step. Contrast it with Exercise 16.2, where a branch that evaluation discards is ill typed. Write Row 1 of the safety table on the board.
 
-*Facilitator’s hint.* In step 5, ask where the backward branch lands. In step 6, ask which derivation the hypothesis is about, and why it is smaller than $`D` although its command is the same.
+*Facilitator’s hint.* The induction hypothesis for the guard is a disjunction. Only its value branch permits the use of canonical forms.
 
 # Solutions and Further Reading
 %%%
@@ -200,17 +189,31 @@ tag := "ch16-s7"
 number := false
 %%%
 
-*16.1.* Here $`K_1=[\mathsf{push}(1),\mathsf{setvar}(y)]`, $`K_2=[\mathsf{push}(2),\mathsf{setvar}(y)]` and $`K_t=\mathrm{cbexp}(x=0,0,3)=[\mathsf{load}(x),\mathsf{push}(0),\mathsf{beq}(0,3)]`. At position $`3` the test occupies 3–5, $`K_1` occupies 6–7, $`\mathsf{branch}(2)` sits at 8, $`K_2` occupies 9–10, and the block ends at 11. The $`\mathsf{beq}(0,3)` at 5 continues at $`5+1+0=6` or at $`5+1+3=9`. The branch at 8 continues at $`8+1+2=11`. With $`\sigma(x)=0` the test reaches 6, the code of $`y:=1` reaches 8 with $`y=1`, and the branch reaches 11. The hypothesis is applied at position 6, to the premise $`\sigma\vdash y:=1\Downarrow\sigma[y\mapsto1]`. With $`\sigma(x)=5` the test reaches 9, and the code of $`y:=2` reaches 11 with $`y=2`. The hypothesis is applied at position 9.
+*16.1.* There are three steps.
 
-*16.2.* Skip, assignment and loop exit use no hypothesis and still go through. The sequence case needs the hypothesis for $`c_2` at $`\mathit{pc}+|K_1|`. The conditional case needs it at $`\mathit{pc}+|K_t|` or at $`\mathit{pc}+|K_t|+|K_1|+1`. The loop iteration case needs $`P(D_1)` at $`\mathit{pc}+|K_b|` in step 4, so step 4 fails. Step 6 still goes through, because the backward branch returns to $`\mathit{pc}` itself. If $`C` and $`S` are fixed instead, nothing fails: every hypothesis is applied with the code and the stack of its case.
+1. $`\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0` by E-PredSucc, lifted by E-IsZero and then E-If. The term reached is $`\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`.
+2. $`\mathsf{iszero}\ 0\to\mathsf{true}` by E-IszeroZero, lifted by E-If. The term reached is $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`.
+3. E-IfTrue gives $`0`.
 
-*16.3.* The branch at position 9 is now $`\mathsf{branch}(-7)` and continues at $`9+1-7=3`, one instruction after the start of the test. The first iteration runs as before and reaches position 9 with $`x=1` and the stack $`[7]`. The branch moves to 3, where $`\mathsf{push}(1)` gives $`[1,7]`. The $`\mathsf{ble}(0,5)` at 4 pops $`n_2=1` and $`n_1=7`. Since $`7\le1` fails, it continues at $`4+1+5=10` with the empty stack. The run ends at the end of the code with $`x=1`, whereas the source program ends with $`x=2`, and the stack $`[7]` is lost. From the empty stack the $`\mathsf{ble}` at 4 finds only one integer, so that configuration has no transition. In the whole program it goes wrong (B.9). In the loop iteration case the equation of step 5 becomes $`(\mathit{pc}+|K_b|+|K_1|)+1-(|K_b|+|K_1|)=\mathit{pc}+1`. The code of $`W` is not at $`\mathit{pc}+1`, so step 6 cannot apply $`P(D_2)`.
+Every term on the path has type Nat, and every guard on it has type Bool.
 
-*Further problem.* At $`\mathit{pc}` the test $`K_t=\mathrm{cbexp}(b,0,|K_1|)` starts at $`\mathit{pc}`, $`K_1` at $`\mathit{pc}+|K_t|`, and the block ends at $`\mathit{pc}+|K_t|+|K_1|`. The false exit of the test is the end of the block. If $`B(b,\sigma)=\mathsf{true}`, Theorem 15.2 reaches $`\langle\mathit{pc}+|K_t|,S,\sigma\rangle`, the hypothesis for the premise $`\sigma\vdash c_1\Downarrow\sigma'` at $`\mathit{pc}+|K_t|` reaches $`\langle\mathit{pc}+|K_t|+|K_1|,S,\sigma'\rangle`, and the two paths are joined. If $`B(b,\sigma)=\mathsf{false}`, Theorem 15.2 reaches $`\langle\mathit{pc}+|K_t|+|K_1|,S,\sigma\rangle` directly, and $`\sigma'=\sigma`. The two-armed conditional needs $`\mathsf{branch}(|K_2|)` to skip $`K_2` after $`K_1`. Here nothing follows $`K_1` inside the block, so the end of $`K_1` is already the end of the block.
+*16.2.* $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}\to 0` by E-IfTrue. T-If needs both branches at one type, but by Lemma 16.1 the term $`0` has only type Nat and $`\mathsf{false}` only type Bool. Neither theorem is contradicted, since both assume $`\vdash t:T`. The example shows that the typing rules reject some terms that evaluate to a value.
 
-*Further reading · Diverging programs.* The last part of the compiler chapter of Leroy’s _Compiler Verification_ course proves that the code of a diverging program diverges. A big-step derivation cannot describe a run that does not end, so the course uses a small-step semantics. Its configurations hold the command in focus, a continuation that records the pending work, and a state. The course proves that each source step is matched by a finite path of machine transitions, and that a source step matched by an empty path decreases a natural-number measure of the source configuration. For example, the step that moves the focus to the first command of a sequence, and records the second command in the continuation, runs no instruction. The measure cannot decrease forever, so an infinite source run yields an infinite machine run. The same simulation also gives the terminating case for whole programs, stated with this small-step semantics instead of the big-step one. [Leroy’s course, compiler chapter](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean)
+*16.3.* (a) T-True, T-False and the reduced T-If give $`\vdash\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}:\mathsf{Bool}`. (b) Progress fails, because this well-typed term is stuck. The T-If case breaks at step 2. The hypothesis $`P(D_1)` belongs to the premise $`D_1:\ \vdash t_1:\mathsf{Bool}`, which no longer exists, so nothing says that the guard is a value or steps. Step 4 breaks as well: even when the guard is a value, as $`0` is here, Lemma 16.2(a) needs $`\vdash t_1:\mathsf{Bool}`. (c) Yes. In the case E-If, T-If is rebuilt from $`\vdash t_2:T` and $`\vdash t_3:T` alone, and the new guard needs no type. The other cases do not use the removed premise.
 
-*Further reading · Sources.* Nipkow and Klein, _Concrete Semantics_, §8.4, prove Lemma 8.9 by rule induction on the big-step semantics. Their code runs on its own from position $`0`, and Lemma 8.5 composes such runs. They prove the converse, Lemma 8.18, by structural induction on the command, with a nested induction on the length of the machine run in the loop case, and combine both directions in Theorem 8.19. They remark that for a deterministic language such as IMP the converse reduces to preserving termination. Our machine is deterministic too: each configuration has at most one transition (B.4). So when $`\sigma\vdash c\Downarrow\sigma'`, the run of Corollary 16.3 is the only run from $`\langle0,[\,],\sigma\rangle`, and the compiled program can neither diverge nor go wrong from $`\sigma`. This uses a fact about the machine, not Theorem 16.2 alone. [Concrete Semantics, §8.4](https://concrete-semantics.org/concrete-semantics.pdf#page=112) · [Source and Lean names](machine-card/index.html#machine-sources)
+*16.4.* Suppose $`E` ends with E-If.
+
+1. Then $`t=\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`, $`t'=\mathsf{if}\ t_1'\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`, and the premise is $`E_1:t_1\to t_1'` with $`Q(E_1):\forall S,\ (\vdash t_1:S)\Rightarrow(\vdash t_1':S)`.
+2. Fix $`T` and assume $`\vdash t:T`. We must show $`\vdash t':T`.
+3. Lemma 16.1(b) gives $`\vdash t_1:\mathsf{Bool}`, $`\vdash t_2:T` and $`\vdash t_3:T`.
+4. Apply $`Q(E_1)` at $`S=\mathsf{Bool}` to $`\vdash t_1:\mathsf{Bool}`. This gives $`\vdash t_1':\mathsf{Bool}`.
+5. T-If, applied to $`\vdash t_1':\mathsf{Bool}`, $`\vdash t_2:T` and $`\vdash t_3:T`, gives $`\vdash t':T`.
+
+*Further problem.* Take $`t=\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`. T-If gives $`\vdash t:\mathsf{Nat}`. The new rule gives $`t\to\mathsf{true}`, and $`\mathsf{true}` has only type Bool by Lemma 16.1(a). Preservation requires every step from a well-typed term to keep its type, so this one step refutes it. E-IfTrue still gives $`t\to 0`. Since $`0\neq\mathsf{true}`, the term has two different successors, and one-step evaluation is no longer deterministic. Progress still holds. The proof of Theorem 16.3 uses only rules of C.2, and all of them are still present. Progress asks for some step, not for a unique step or a typed result.
+
+*Further reading · Two inductions.* TAPL §8.3 proves preservation by induction on the typing derivation. Induction on the evaluation derivation, used here, works as well. This chapter uses it because the preservation entries of the safety table have one case per evaluation rule.
+
+*Further reading · Uniqueness of types.* Every term of C.2 has at most one type. The proof is by structural induction on the term, using Lemma 16.1 at each form; TAPL §8.2 gives it. Theorems 16.3–16.4 do not use it. It fails for the unannotated terms of [C.5](lambda-card/index.html#lambda-c5), where $`\vdash\lambda x.x:\mathsf{Nat}\to\mathsf{Nat}` and $`\vdash\lambda x.x:X\to X`.
 
 # Sources and Formalization
 %%%
@@ -218,8 +221,9 @@ tag := "ch16-notes"
 number := false
 %%%
 
-The compiler $`\mathrm{ccom}` is that of Leroy’s course, as recorded in the stack machine card. Theorem 16.2 is the correctness theorem for compiled commands, terminating case, in that course. Nipkow and Klein prove the same statement for their compiler. They run the compiled code on its own from position $`0` and place it in a larger program with a separate composition lemma. [Source and Lean names](machine-card/index.html#machine-sources) · [Concrete Semantics, §8.4, p. 103](https://concrete-semantics.org/concrete-semantics.pdf#page=113)
+Pierce, _Types and Programming Languages_ (TAPL). The terms, values and evaluation rules of C.2 are those of §§3.2 and 3.5, and the types and typing rules are those of §§8.1–8.2. TAPL writes the typing judgment of this language without a context. With the empty context the rules are the same. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-* *Definition 16.1.* Formulated in this book.
-* *Theorem 16.2.* Corresponds to CS Lemma 8.9. Externally checked: the statement matches a declaration of Leroy’s course ([`compile_com_correct_terminating`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L475) · [machine-card references](machine-card/index.html#machine-sources)).
-* *Corollary 16.3.* Formulated in this book. Paper proof only ([§16.4](chapter-16/index.html#ch16-s4)).
+* *Lemma 16.1.* Source: TAPL §8.2. Paper proof only ([§16.2](chapter-16/index.html#ch16-s2)).
+* *Lemma 16.2.* Source: TAPL §8.3. Paper proof only ([§16.2](chapter-16/index.html#ch16-s2)).
+* *Theorem 16.3.* Source: TAPL §8.3. Paper proof only ([§16.3](chapter-16/index.html#ch16-s3)).
+* *Theorem 16.4.* Source: TAPL §8.3. Paper proof only ([§16.3](chapter-16/index.html#ch16-s3)).

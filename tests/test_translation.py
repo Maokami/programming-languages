@@ -46,8 +46,9 @@ class TranslationTests(unittest.TestCase):
         with TemporaryDirectory() as tmp:
             site = Path(tmp)
             (site / 'index.html').write_text('<main><div class="titlepage"><h1>Book</h1><p>Preface</p></div></main>')
-            for n in range(1, 39):
-                dest = site / f'chapter-{n:02}' / 'index.html'
+            for u in translation.ALL_UNITS:
+                slug = f'appendix-{u.lower()}' if isinstance(u, str) else f'chapter-{u:02}'
+                dest = site / slug / 'index.html'
                 dest.parent.mkdir()
                 dest.write_text('<main><h1>Chapter</h1></main>')
             with patch.object(korean_site, 'state', lambda n: 'stale' if n == 1 else 'missing'):
@@ -58,6 +59,15 @@ class TranslationTests(unittest.TestCase):
             self.assertIn('location.hash', outdated)
             self.assertFalse((site / 'ko/chapter-02/index.html').exists())
             self.assertIn('ko/index.html#ch02', (site / 'chapter-02/index.html').read_text())
+            self.assertIn('ko/index.html#app-a1', (site / 'appendix-a1/index.html').read_text())
+
+    def test_appendix_unit_parsing_and_numbered_results(self):
+        self.assertEqual(translation.parse_unit('13'), 13)
+        self.assertEqual(translation.parse_unit('a3'), 'A3')
+        translation.check_pair('*Theorem A.3.2 (Compiled commands).* Text.', '*정리 A.3.2 (컴파일된 명령).* 본문.')
+        with self.assertRaises(ValueError):
+            translation.check_pair('*Theorem A.3.2.* Text.', '*보조정리 A.3.2.* 본문.')
+        self.assertTrue(all(isinstance(n, int) for n in translation.queue()))
 
     def test_human_translation_pr_holds_queue(self):
         def pages(url):

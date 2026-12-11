@@ -9,9 +9,9 @@ file := "machine-card"
 number := false
 %%%
 
-B.1–B.6 accompany [Compiling Expressions to a Stack Machine](chapter-14/index.html). B.7 accompanies [Session 15](chapter-15/index.html). B.8–B.9 accompany [Session 16](chapter-16/index.html). The instruction set, the transition rules and the three compilation functions follow Leroy’s course without change: the same instructions, the same order of arguments and the same branch offsets. Expressions, guards, commands, states and evaluation are those of the [IMP language card](imp-card/index.html). Letters: $`C` is the code of a whole program, $`K` a block of code, $`i` an instruction, $`\mathit{pc}` a program counter, $`S` a stack, $`\sigma,\sigma'` states, $`n` an integer and $`d` a branch distance. [English–Korean glossary](glossary/index.html)
+B.1–B.6 accompany [Compiling Expressions to a Stack Machine](appendix-a1/index.html). B.7 accompanies [Appendix A.2](appendix-a2/index.html). B.8–B.9 accompany [Appendix A.3](appendix-a3/index.html). The instruction set, the transition rules and the three compilation functions follow Leroy’s course without change: the same instructions, the same order of arguments and the same branch offsets. Expressions, guards, commands, states and evaluation are those of the [IMP language card](imp-card/index.html). Letters: $`C` is the code of a whole program, $`K` a block of code, $`i` an instruction, $`\mathit{pc}` a program counter, $`S` a stack, $`\sigma,\sigma'` states, $`n` an integer and $`d` a branch distance. [English–Korean glossary](glossary/index.html)
 
-# B.1 Instructions · Session 14
+# B.1 Instructions · Appendix A.1
 %%%
 tag := "machine-b1"
 number := false
@@ -23,9 +23,9 @@ $$`i ::= \mathsf{push}(n)\mid\mathsf{load}(x)\mid\mathsf{setvar}(x)\mid\mathsf{p
 
 Informally, $`\mathsf{push}(n)` pushes the integer $`n` on the stack, and $`\mathsf{load}(x)` pushes the current value of the variable $`x`. $`\mathsf{setvar}(x)` pops an integer and assigns it to $`x`. $`\mathsf{plus}` pops two integers and pushes their sum. $`\mathsf{opp}` pops one integer and pushes its opposite. $`\mathsf{branch}(d)` skips $`d` instructions, forward if $`d>0` and backward if $`d<0`. The conditional branch instruction $`\mathsf{beq}(d_1,d_0)` pops two integers and skips $`d_1` instructions if they are equal and $`d_0` instructions otherwise. $`\mathsf{ble}(d_1,d_0)` does the same with the test “the lower integer is less than or equal to the top integer”. $`\mathsf{halt}` stops the machine. B.4 makes each sentence exact.
 
-There is no subtraction instruction. A branch distance (Session 15) is counted from the instruction that follows the branch. Thus $`\mathsf{branch}(0)` continues with the next instruction.
+There is no subtraction instruction. A branch distance (Appendix A.2) is counted from the instruction that follows the branch. Thus $`\mathsf{branch}(0)` continues with the next instruction.
 
-# B.2 Code and positions · Session 14
+# B.2 Code and positions · Appendix A.1
 %%%
 tag := "machine-b2"
 number := false
@@ -47,7 +47,7 @@ Three facts follow by regrouping the concatenation. The prefix $`C_1` grows by t
 2. If $`\mathrm{at}(C,\mathit{pc},K_1\mathbin{+\!\!+}K_2)`, then $`\mathrm{at}(C,\mathit{pc},K_1)` and $`\mathrm{at}(C,\mathit{pc}+|K_1|,K_2)`.
 3. If $`\mathrm{at}(C,\mathit{pc},K_1\mathbin{+\!\!+}K_2\mathbin{+\!\!+}K_3)`, then $`\mathrm{at}(C,\mathit{pc}+|K_1|,K_2)`.
 
-# B.3 Stacks and machine configurations · Session 14
+# B.3 Stacks and machine configurations · Appendix A.1
 %%%
 tag := "machine-b3"
 number := false
@@ -57,7 +57,7 @@ A *stack* is a finite list of integers with its top on the left. Write $`[\,]` f
 
 A *machine configuration* $`\langle\mathit{pc},S,\sigma\rangle` has three components. The *program counter* $`\mathit{pc}` is the position of the next instruction. The stack $`S` holds intermediate results. The state $`\sigma` (A.2) gives the values of variables. The code $`C` stays fixed during a run and is not part of the configuration.
 
-# B.4 Transitions · Session 14
+# B.4 Transitions · Appendix A.1
 %%%
 tag := "machine-b4"
 number := false
@@ -86,7 +86,7 @@ Only $`\mathsf{setvar}` changes the state. Only the three branch instructions mo
 
 For example, take $`C=[\mathsf{push}(1),\mathsf{load}(x),\mathsf{plus},\mathsf{setvar}(y)]` and a state with $`\sigma(x)=4`. From $`\langle0,[\,],\sigma\rangle` the machine moves to $`\langle1,[1],\sigma\rangle`, $`\langle2,[4,1],\sigma\rangle`, $`\langle3,[5],\sigma\rangle` and $`\langle4,[\,],\sigma[y\mapsto5]\rangle`. At position $`4` the block has finished and the stack is empty. If these four instructions are the entire code, $`C(4)` is undefined and the machine goes wrong. Appending $`\mathsf{halt}` at position $`4` makes the very same path a terminating run under [B.9](machine-card/index.html#machine-b9).
 
-# B.5 Finite paths · Session 14
+# B.5 Finite paths · Appendix A.1
 %%%
 tag := "machine-b5"
 number := false
@@ -96,7 +96,7 @@ A *finite path* of the machine, written $`C\vdash p\to^*q`, is defined as in A.6
 
 Two facts are used in every compiler proof. A single transition is a finite path. If $`C\vdash p\to^*q` and $`C\vdash q\to^*r`, then $`C\vdash p\to^*r`. The second fact, *joining* two paths, is proved by induction on the first path.
 
-# B.6 Compiling arithmetic expressions · Session 14
+# B.6 Compiling arithmetic expressions · Appendix A.1
 %%%
 tag := "machine-b6"
 number := false
@@ -114,15 +114,15 @@ Both operands are compiled first, the left one before the right one, and the ope
 
 $$`\mathrm{cexp}(x-(2+1))=[\mathsf{load}(x),\mathsf{push}(2),\mathsf{push}(1),\mathsf{plus},\mathsf{opp},\mathsf{plus}].`
 
-The code $`\mathrm{cexp}(e)` contains only the instructions $`\mathsf{push}`, $`\mathsf{load}`, $`\mathsf{plus}` and $`\mathsf{opp}`. Session 14 proves that it advances the program counter by $`|\mathrm{cexp}(e)|`, pushes $`\mathrm{eval}(e,\sigma)` on the stack and leaves the state unchanged.
+The code $`\mathrm{cexp}(e)` contains only the instructions $`\mathsf{push}`, $`\mathsf{load}`, $`\mathsf{plus}` and $`\mathsf{opp}`. Appendix A.1 proves that it advances the program counter by $`|\mathrm{cexp}(e)|`, pushes $`\mathrm{eval}(e,\sigma)` on the stack and leaves the state unchanged.
 
-# B.7 Compiling Boolean expressions · Session 15
+# B.7 Compiling Boolean expressions · Appendix A.2
 %%%
 tag := "machine-b7"
 number := false
 %%%
 
-The code $`\mathrm{cbexp}(b,d_1,d_0)` for a guard $`b` (A.4) never puts a truth value on the stack. It is meant to leave the stack and the state unchanged, and then to continue $`d_1` instructions after its own end when $`B(b,\sigma)=\mathsf{true}` and $`d_0` instructions after its own end when $`B(b,\sigma)=\mathsf{false}`. Session 15 proves this. The two branch distances $`d_1,d_0` are integers.
+The code $`\mathrm{cbexp}(b,d_1,d_0)` for a guard $`b` (A.4) never puts a truth value on the stack. It is meant to leave the stack and the state unchanged, and then to continue $`d_1` instructions after its own end when $`B(b,\sigma)=\mathsf{true}` and $`d_0` instructions after its own end when $`B(b,\sigma)=\mathsf{false}`. Appendix A.2 proves this. The two branch distances $`d_1,d_0` are integers.
 
 $$`\begin{aligned}
 \mathrm{cbexp}(\mathsf{true},d_1,d_0)&=[\,]\ \text{ if } d_1=0,\quad\text{otherwise } [\mathsf{branch}(d_1)]\\
@@ -137,13 +137,13 @@ Negation exchanges the two distances. In a conjunction, the code for $`b_1` cont
 
 For example, $`\mathrm{cbexp}(x\le1,0,3)=[\mathsf{load}(x),\mathsf{push}(1),\mathsf{ble}(0,3)]`. With $`\sigma(x)=4` the comparison pops $`n_2=1` and $`n_1=4`. Since $`4\le1` is false, the machine continues three instructions after the end of the block.
 
-# B.8 Compiling commands · Session 16
+# B.8 Compiling commands · Appendix A.3
 %%%
 tag := "machine-b8"
 number := false
 %%%
 
-The code $`\mathrm{ccom}(c)` for a command $`c` (A.4) is meant to change the state as $`c` does, leave the stack unchanged, and finish at its own end. Session 16 proves this for terminating executions.
+The code $`\mathrm{ccom}(c)` for a command $`c` (A.4) is meant to change the state as $`c` does, leave the stack unchanged, and finish at its own end. Appendix A.3 proves this for terminating executions.
 
 $$`\begin{aligned}
 \mathrm{ccom}(\mathsf{skip})&=[\,]\\
@@ -165,7 +165,7 @@ $$`[\mathsf{load}(x),\mathsf{push}(1),\mathsf{ble}(0,5),\mathsf{load}(x),\mathsf
 
 Here $`|K_b|=3` and $`|K_c|=4`. Placed at position $`0`, the false outcome of the test at position $`2` continues at $`2+1+5=8`, the end. The branch at position $`7` continues at $`7+1-8=0`.
 
-# B.9 Whole programs · Session 16
+# B.9 Whole programs · Appendix A.3
 %%%
 tag := "machine-b9"
 number := false
@@ -197,5 +197,5 @@ These references document the formalization. They are optional for seminar prepa
 * $`C\vdash p\to^*q` is [`transitions C p q`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L114), defined as [`star (transition C) p q`](lean/Language.html#star). A single transition as a path is [`star_one`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Sequences.lean#L19). Joining two paths is [`star_trans`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Sequences.lean#L22). An infinite path is [`infseq`](lean/Language.html#infseq).
 * $`\mathrm{cexp}(e)`, $`\mathrm{cbexp}(b,d_1,d_0)` and $`\mathrm{ccom}(c)` are [`compile_aexp e`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L154), [`compile_bexp b d1 d0`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L172) and [`compile_com c`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L191). The compiled whole program is [`compile_program c`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L217).
 * Termination, divergence and going wrong in B.9 are [`machine_terminates`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L122), [`machine_diverges`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L129) and [`machine_goes_wrong`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L135). A configuration with no transition is [`irred (transition C)`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Sequences.lean#L70).
-* Session 14, Corollary 14.4 is [`compile_aexp_correct`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L351). Session 15, Theorem 15.2 is [`compile_bexp_correct`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L404). Session 16, Theorem 16.2 is [`compile_com_correct_terminating`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L475). Each has the same quantifiers, premise and conclusion as the book's statement.
-* Session 14, Definition 14.1 (list execution), Lemma 14.1, Theorem 14.2 and Lemma 14.3 have no counterpart in the source. Their proofs are given on paper in Session 14. Session 15, Definition 15.1 and Session 16, Definition 16.1 restate as definitions the informal specifications in the comments above [`compile_bexp_correct`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L404) and [`compile_com`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L191). Session 16, Corollary 16.3 has no counterpart for the big-step execution of A.5; the source proves the same conclusion, [`machine_terminates (compile_program c) s s'`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L122), from its small-step semantics with continuations as [`compile_program_correct_terminating_2`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L988).
+* Appendix A.1, Corollary A.1.4 is [`compile_aexp_correct`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L351). Appendix A.2, Theorem A.2.2 is [`compile_bexp_correct`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L404). Appendix A.3, Theorem A.3.2 is [`compile_com_correct_terminating`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L475). Each has the same quantifiers, premise and conclusion as the book's statement.
+* Appendix A.1, Definition A.1.1 (list execution), Lemma A.1.1, Theorem A.1.2 and Lemma A.1.3 have no counterpart in the source. Their proofs are given on paper in Appendix A.1. Appendix A.2, Definition A.2.1 and Appendix A.3, Definition A.3.1 restate as definitions the informal specifications in the comments above [`compile_bexp_correct`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L404) and [`compile_com`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L191). Appendix A.3, Corollary A.3.3 has no counterpart for the big-step execution of A.5; the source proves the same conclusion, [`machine_terminates (compile_program c) s s'`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L122), from its small-step semantics with continuations as [`compile_program_correct_terminating_2`](https://github.com/leanprover/LeroyCompilerVerificationCourse/blob/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01/LeroyCompilerVerificationCourse/Compil.lean#L988).

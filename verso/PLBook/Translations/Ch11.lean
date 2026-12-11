@@ -1,4 +1,4 @@
--- English SHA-256: 78109f6d9173012d720203ebf0070ca268087243275e28f0b665c898fc83ab36
+-- English SHA-256: b899deb11ef0eab09424292605b33fb132ed2e788ea29741e730970d95308ca6
 -- Terminology SHA-256: 1a89cb090121b576dc09846a4c267eb876a65a39ff933f0368e080df48eedfdc
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
@@ -401,7 +401,7 @@ VCG를 쓰면 창의성은 모두 불변식으로 옮겨 간다. 표 11.4의 발
   * 아래 예 11.13의 짝수성
   * 강화하면 진입(VC0)이 깨질 수 있다
 *
-  * 추상 해석 ([17–19장](chapter-17/index.html))
+  * 추상 해석 ([부록 A.4–A.6](appendix-a4/index.html))
   * 구간·짝홀성을 자동으로 계산한다
   * $`0\le i`
   * 추상 영역으로는 $`2a=i(i+1)`을 표현할 수 없다

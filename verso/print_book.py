@@ -23,7 +23,7 @@ from urllib.parse import urlparse
 from playwright.sync_api import sync_playwright
 from pypdf import PdfReader, PdfWriter
 
-from editions import chapter_link, chapter_slug, units
+from editions import chapter_link, chapter_slug, is_appendix, unit_label_en, unit_label_ko, unit_short, units
 
 ROOT = Path(__file__).resolve().parent
 TITLE = "Programming Languages"
@@ -129,7 +129,9 @@ EXTRACT = """
    }
  });
  const label = document.createElement('p');
- label.className = 'chapter-no'; label.textContent = ko ? '제' + n + '장' : 'Chapter ' + n;
+ label.className = 'chapter-no';
+ const isApp = typeof n === 'string' && /^A[1-7]$/.test(n);
+ label.textContent = isApp ? (ko ? '부록 A.' + n.slice(1) : 'Appendix A.' + n.slice(1)) : (ko ? '제' + n + '장' : 'Chapter ' + n);
  heading.before(label);
  const article = document.createElement('article'); article.className = 'print-chapter';
  article.id = 'print-ch-' + n;
@@ -201,7 +203,8 @@ def contents(chapters, groups, ko):
             sections.append(f'<h3>{html.escape(title)}</h3><ol class="contents">')
             for n in numbers:
                 name, start = entries[n]
-                sections.append(f'<li><a href="#print-ch-{n}"><span class="chapter-index">{n:02}</span>'
+                index = unit_short(n) if is_appendix(n) else f"{n:02}"
+                sections.append(f'<li><a href="#print-ch-{n}"><span class="chapter-index">{index}</span>'
                                 f'{html.escape(name)}<span class="folio">{start}</span></a></li>')
             sections.append('</ol>')
         result.append("".join(sections) + "</section>")
@@ -233,7 +236,7 @@ def generate(site, chrome, ko=False):
         if not intro_parts:
             raise ValueError("Expected an introduction paragraph on the book title page.")
         intro = "".join(f'<p>{html.escape(" ".join(p.split()))}</p>' for p in intro_parts)
-        subtitle = '한국어판 · 1–7회' if ko else 'English edition · Sessions 1–38'
+        subtitle = '한국어판 · 1–7회' if ko else 'English edition · Chapters 1–31 & Appendix A'
         cover = (f'<section class="print-front"><p class="chapter-no">{subtitle}</p>'
                  f'<h1>{book_title}</h1>{intro}</section>')
         css = CSS + ('@page {@bottom-left {content:"프로그래밍 언어 이론"}}' if ko else '')
@@ -256,7 +259,8 @@ def generate(site, chrome, ko=False):
             handout = chapter_slug(number, ko)
             (directory / f"{handout}.pdf").write_bytes(pdf)
             articles.append(page.locator(".print-chapter").evaluate("el => el.outerHTML"))
-            print(f"{number:02} {title}: {pages} pages", flush=True)
+            label_code = unit_short(number) if is_appendix(number) else f"{number:02}"
+            print(f"{label_code} {title}: {pages} pages", flush=True)
         # Use the already typeset chapter bodies and the same local KaTeX styles.
         page.evaluate("""(body) => {
           document.querySelectorAll('link[rel=stylesheet]').forEach(el => {el.href = el.href;});
@@ -281,7 +285,7 @@ def generate(site, chrome, ko=False):
             parent = writer.add_outline_item(part,entries[next(iter(weeks))][1]-1)
             for n in weeks:
                 title, page_no = entries[n]
-                writer.add_outline_item(f"{n}. {title}", page_no-1, parent=parent)
+                writer.add_outline_item(f"{unit_short(n)}. {title}", page_no-1, parent=parent)
         with (directory / filename).open("wb") as stream:
             writer.write(stream)
         destination = site / "print"

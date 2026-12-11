@@ -14,7 +14,7 @@ file := "chapter-12"
 >
 > *Limit of Chapter 11.* [Chapter 11](chapter-11/index.html)’s while rule proves partial correctness only, so a loop that never stops satisfies every postcondition vacuously.
 >
-> *Link to what follows.* This chapter adds a variant to the while rule, proves soundness for total correctness, pairs $`\mathrm{wlp}` with the terminating weakest precondition $`\mathrm{wp}`, and lays out the soundness and relative-completeness picture gathered across Part 1 in [Chapter 21](chapter-21/index.html) (Chapter 13 in v2.0).
+> *Link to what follows.* This chapter adds a variant to the while rule, proves soundness for total correctness, pairs $`\mathrm{wlp}` with the terminating weakest precondition $`\mathrm{wp}`, and lays out the soundness and relative-completeness picture gathered across Part 1 in [Chapter 13](chapter-13/index.html).
 
 *Lean 4 verification:* 5 declarations checked in Lean (3/6 listed results; remaining items are concrete corollaries or completeness statements) · [Browse Hoare.lean](lean/Hoare.html)
 
@@ -414,7 +414,7 @@ tag := "ch12-s8"
 * *Variants into $`\mathbb N` suffice for IMP but can be inconvenient.* Some loops are naturally measured by pairs ordered lexicographically. Any *well-founded relation* works, with the same proof and strong induction replaced by well-founded induction (see Further reading).
 * *Determinacy is load-bearing.* It is needed in Exercise 12.1, in Lemma 12.11 and in the completeness variant of Theorem 12.13. With `choose`, total correctness needs “all runs terminate,” and the existential definition is wrong.
 * *Weakening the rule breaks soundness.* Replace $`<` by $`\le`, or replace the total premise by a partial one, and soundness fails (Exercises 12.3–12.4).
-* *Bridge.* Part 1 now has three semantics: operational ([Chapters 2–6](chapter-02/index.html)), denotational ([Chapters 7–9](chapter-07/index.html)), and axiomatic ([Chapters 10–12](chapter-10/index.html)). Each comes with a theorem connecting it to the big-step relation. [Chapter 21](chapter-21/index.html) (Chapter 13 in v2.0) assembles these correspondences, and [Chapters 14–20](chapter-14/index.html) (Appendix A in v2.0) turn them into compiler and analysis correctness.
+* *Bridge.* Part 1 now has three semantics: operational ([Chapters 2–6](chapter-02/index.html)), denotational ([Chapters 7–9](chapter-07/index.html)), and axiomatic ([Chapters 10–12](chapter-10/index.html)). Each comes with a theorem connecting it to the big-step relation. [Chapter 13](chapter-13/index.html) assembles these correspondences, and [Appendix A.1–A.7](appendix-a1/index.html) turn them into compiler and analysis correctness.
 
 # Exercises
 %%%

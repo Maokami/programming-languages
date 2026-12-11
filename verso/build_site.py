@@ -1,5 +1,6 @@
 """Build the English textbook and its navigation in site/html-multi."""
 import argparse
+from html import escape
 import json
 import os
 import re
@@ -8,9 +9,14 @@ import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from editions import titles, update_pages
+from editions import ALL_UNITS, titles, unit_label_en, unit_label_ko, unit_slug, update_pages
 from korean_site import publish
 from lean_sources import write_lean_sources
+from passages import (
+    HISTORICAL_CHAPTER_REDIRECTS,
+    RETIRED_CHAPTER_REDIRECTS,
+    historical_redirect_config,
+)
 from study import finish_chapters
 
 ROOT = Path(__file__).resolve().parent
@@ -41,6 +47,11 @@ LINK_TEXT = {
     "ko": ("제3자 고지", "라이선스 안내"),
     "lgpl": ("third-party notices", "License details"),
 }
+READER_SCRIPT = '<script defer="defer" src="static/reader.js"></script>'
+REDIRECT_SCRIPTS = (
+    '<script defer="defer" src="static/historical-redirects-data.js"></script>'
+    '<script defer="defer" src="static/historical-redirects.js"></script>'
+)
 
 
 def link_base(page, html):
@@ -64,6 +75,95 @@ def license_footer(page, html, site):
         details=f'<a href="{LICENSE_URL}">{details}</a>',
     )
     return f'<footer class="license-notice" lang="{language}"><p>{text}</p></footer>'
+
+
+def write_historical_redirects(stage, chapter_titles):
+    """Write the historical redirect manifest, attach it to chapters, and emit retired stubs."""
+    target_sections = {}
+    for target_slug in {entry[0] for entry in HISTORICAL_CHAPTER_REDIRECTS.values()}:
+        page_path = stage / target_slug / "index.html"
+        if not page_path.is_file():
+            continue
+        html = page_path.read_text(encoding="utf-8")
+        main = html[html.index("<main>"):html.index("</main>")]
+        target_sections[target_slug] = re.findall(r'<h[1-3]\b[^>]*\bid="([^"]+)"', main)
+
+    translated_slugs = []
+    for u in ALL_UNITS:
+        slug = unit_slug(u)
+        ko_page = stage / "ko" / slug / "index.html"
+        if ko_page.is_file() and "<main>" in ko_page.read_text(encoding="utf-8"):
+            translated_slugs.append(slug)
+
+    config = historical_redirect_config(translated_slugs, target_sections)
+    payload = json.dumps(config, ensure_ascii=False, separators=(",", ":"))
+    (stage / "static").mkdir(parents=True, exist_ok=True)
+    (stage / "static" / "historical-redirects-data.js").write_text(
+        f"globalThis.PL_HISTORICAL_REDIRECTS = {payload};\n", encoding="utf-8"
+    )
+
+    for u in ALL_UNITS:
+        slug = unit_slug(u)
+        for page_path in (stage / slug / "index.html", stage / "ko" / slug / "index.html"):
+            if not page_path.is_file():
+                continue
+            html = page_path.read_text(encoding="utf-8")
+            if READER_SCRIPT in html and REDIRECT_SCRIPTS not in html:
+                page_path.write_text(
+                    html.replace(READER_SCRIPT, REDIRECT_SCRIPTS + "\n    " + READER_SCRIPT, 1),
+                    encoding="utf-8",
+                )
+
+    unit_by_slug = {unit_slug(u): u for u in ALL_UNITS}
+    translated_set = set(translated_slugs)
+    for old_slug, (target_slug, *_rest) in RETIRED_CHAPTER_REDIRECTS.items():
+        target_unit = unit_by_slug[target_slug]
+        target_title = (
+            chapter_titles.get(target_unit) if isinstance(chapter_titles, dict) else None
+        ) or unit_label_en(target_unit)
+        en_target = f"{target_slug}/index.html"
+        en_stub = (
+            '<!doctype html><html lang="en"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            '<base href="../">'
+            f'<meta name="historical-redirect-slug" content="{old_slug}">'
+            f'<title>Moved · {escape(target_title)}</title>'
+            '<script src="static/historical-redirects-data.js"></script>'
+            '<script src="static/historical-redirects.js"></script>'
+            f'<noscript><meta http-equiv="refresh" content="0; url={en_target}"></noscript>'
+            '</head><body><main>'
+            '<h1>This chapter has moved</h1>'
+            f'<p>Continue to <a id="redirect-target" href="{en_target}">'
+            f'{escape(unit_label_en(target_unit))} · {escape(target_title)}</a>.</p>'
+            '</main></body></html>\n'
+        )
+        en_dest = stage / old_slug / "index.html"
+        en_dest.parent.mkdir(parents=True, exist_ok=True)
+        en_dest.write_text(en_stub, encoding="utf-8")
+
+        ko_target = f"ko/{target_slug}/index.html" if target_slug in translated_set else en_target
+        ko_note = (
+            f'이 장은 <a id="redirect-target" href="{ko_target}">{escape(unit_label_ko(target_unit))}</a>로 이동했습니다.'
+            if target_slug in translated_set
+            else f'이 장은 <a id="redirect-target" href="{ko_target}">{escape(unit_label_ko(target_unit))} (영어 원문)</a>로 이동했습니다.'
+        )
+        ko_stub = (
+            '<!doctype html><html lang="ko"><head><meta charset="utf-8">'
+            '<meta name="viewport" content="width=device-width, initial-scale=1">'
+            '<base href="../../">'
+            f'<meta name="historical-redirect-slug" content="{old_slug}">'
+            '<title>장이 이동했습니다</title>'
+            '<script src="static/historical-redirects-data.js"></script>'
+            '<script src="static/historical-redirects.js"></script>'
+            f'<noscript><meta http-equiv="refresh" content="0; url={ko_target}"></noscript>'
+            '</head><body><main>'
+            '<h1>이 장의 주소가 바뀌었습니다</h1>'
+            f'<p>{ko_note}</p>'
+            '</main></body></html>\n'
+        )
+        ko_dest = stage / "ko" / old_slug / "index.html"
+        ko_dest.parent.mkdir(parents=True, exist_ok=True)
+        ko_dest.write_text(ko_stub, encoding="utf-8")
 
 
 def source_commit():
@@ -99,8 +199,10 @@ def build():
             page.write_text(text)
         update_pages(stage)
         publish(stage, out)
-        finish_chapters(stage, titles())
+        chapter_titles = titles()
+        finish_chapters(stage, chapter_titles)
         write_lean_sources(stage)
+        write_historical_redirects(stage, chapter_titles)
         (stage / "release.json").write_text(
             json.dumps({"source_commit": commit}) + "\n", encoding="utf-8"
         )
