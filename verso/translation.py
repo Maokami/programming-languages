@@ -12,7 +12,7 @@ import re
 ROOT = Path(__file__).resolve().parent
 BOOK = ROOT / 'PLBook'
 KOREAN = BOOK / 'Translations'
-CHAPTER_RANGE = range(1, 32)
+CHAPTER_RANGE = range(1, 33)
 APPENDIX_UNITS = tuple(f'A{i}' for i in range(1, 8))
 ALL_UNITS = (*CHAPTER_RANGE, *APPENDIX_UNITS)
 ROW = re.compile(r'^\*\n  \* (.+)\n  \* (.+)\n  \* (.+)\n  \* (.+)$', re.M)
@@ -33,7 +33,7 @@ def parse_unit(value):
         number = int(text)
         if number in CHAPTER_RANGE:
             return number
-    raise argparse.ArgumentTypeError(f'Expected chapter 1–31 or appendix A1–A7, got {value!r}')
+    raise argparse.ArgumentTypeError(f'Expected chapter 1–32 or appendix A1–A7, got {value!r}')
 
 
 def format_unit(unit):

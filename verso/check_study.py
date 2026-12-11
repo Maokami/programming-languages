@@ -213,8 +213,17 @@ HISTORICAL_BOOKMARKS = (
         ("ch21-s1-p-theorem-16-2", "Theorem 13.11", "정리 13.11"),
         ("ch21-s1-p-theorem-20-2", "Theorem 13.16", "정리 13.16"),
     )),
-    (26, (
-        ("ch13-s2-p-theorem-13-1", "Theorem 26.1", "정리 26.1"),
+    (14, (
+        ("ch22-s3-p-corollary-22-4", "Corollary 14.12", "따름정리 14.12"),
+        ("ch14-s3-p-theorem-14-3", "Theorem 14.10", "정리 14.10"),
+    )),
+    (15, (
+        ("ch23-s2-p-theorem-23-1", "Theorem 15.8", "정리 15.8"),
+        ("ch23-s3-p-proposition-23-4", "Theorem 15.11", "정리 15.11"),
+    )),
+    (27, (
+        ("ch26-s2-p-theorem-26-1", "Theorem 27.1", "정리 27.1"),
+        ("ch13-s2-p-theorem-13-1", "Theorem 27.1", "정리 27.1"),
         ("ch13-notes-p-theorem-13-1", "Fold.html#uniqueFold", "Fold.html#uniqueFold"),
     )),
     ("A1", (
@@ -247,7 +256,7 @@ for chapter_unit, checks in HISTORICAL_BOOKMARKS:
             assert page.count(f'id="{anchor}"') == 1, (edition, slug, anchor)
             paragraph = page.split(f'id="{anchor}"', 1)[1].split("</p>", 1)[0]
             assert expected in paragraph, (edition, slug, anchor, expected)
-print("31 chapters and 7 Appendix A chapters checked, including Lean exercises, discussion threads, and preserved historical bookmarks.")
+print("32 chapters and 7 Appendix A chapters checked, including Lean exercises, discussion threads, and preserved historical bookmarks.")
 
 for u in ALL_UNITS:
     slug = unit_slug(u)
@@ -365,7 +374,7 @@ for home_name in ('index.html', 'ko/index.html'):
     for legacy in ('Map position.', '지도 위치.', '앞선 전제.', '다음 장 연결.'):
         assert legacy not in home, (home_name, legacy)
     assert home.count('<div class="table-scroll"><table class="tabular">') == home.count('<table class="tabular">'), home_name
-for n in range(1, 14):
+for n in range(1, 17):
     for edition in ('', 'ko'):
         page = (ROOT / edition / f'chapter-{n:02}/index.html').read_text()
         assert page.count('<aside class="chapter-guide">') == 1, (edition, n, 'chapter-guide')
@@ -392,4 +401,5 @@ for app_n in range(1, 8):
     assert 'math-block--' in page[:app_pos], (f'appendix-a{app_n}', 'missing math-block')
     assert 'math-block--' not in page[app_pos:], (f'appendix-a{app_n}', 'math-block leaked into appendix')
     assert page.count('<div class="table-scroll"><table class="tabular">') == page.count('<table class="tabular">'), f'appendix-a{app_n}'
+assert (ROOT / 'lean/CEK.html').is_file(), 'missing lean/CEK.html'
 print('Chapter guides, quiet Lean metadata, statement blocks, and table wrappers checked.')

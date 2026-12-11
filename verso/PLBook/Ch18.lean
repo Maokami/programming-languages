@@ -2,237 +2,183 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "Progress and Preservation for Functions" =>
+#doc (Manual) "Weakening and Typed Substitution" =>
 %%%
 tag := "ch18"
 file := "chapter-18"
 %%%
 
-Let $`\mathit{inc}=\lambda z{:}\mathsf{Nat}.\mathsf{succ}\ z`. The term $`(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.f)\ \mathit{inc}\ (\mathsf{pred}\ (\mathsf{succ}\ 0))` has type Nat. It takes three steps and ends at the value $`\mathsf{succ}\ 0`. Every term on the way has type Nat. This session proves that this is no accident: a closed well-typed term is a value or takes a step, and a step keeps the type. The last of the three steps is the delicate one. An application disappears, and the body of $`\mathit{inc}` appears with the argument in place of the parameter. The type of the new term is rebuilt by the substitution lemma of Session 17.
+To check a term with free variables, record the type assumed for each one. This record is its typing context. Start with the context $`\Gamma` containing just $`n{:}\mathsf{Nat}`. Under the extra binding $`x{:}\mathsf{Nat}`, the term $`\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0` has type $`\mathsf{Bool}\to\mathsf{Nat}`. Under $`\Gamma` alone, $`\mathsf{succ}\ n` has type $`\mathsf{Nat}`. Replace $`x` by $`\mathsf{succ}\ n`. Does $`\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ \mathsf{succ}\ n\ \mathsf{else}\ 0` have type $`\mathsf{Bool}\to\mathsf{Nat}` under $`\Gamma`? Its derivation must type $`\mathsf{succ}\ n` under $`n{:}\mathsf{Nat},z{:}\mathsf{Bool}`, a context with a binding that the given derivation of $`\mathsf{succ}\ n` never saw. This session proves that the answer is always yes.
 
-# Functions in the typed language
+# Contexts and derivations
 %%%
 tag := "ch18-s1"
 %%%
 
-The typed language of this session consists of the Booleans and natural numbers of [C.2](lambda-card/index.html#lambda-c2) and the functions and Unit of [C.3](lambda-card/index.html#lambda-c3). Its values are $`\mathsf{true}`, $`\mathsf{false}`, the numeric values $`nv`, the abstractions $`\lambda x{:}T.t` and $`\mathsf{unit}`. The typing rules for the new forms are
+The typing judgment $`\Gamma\vdash t:T` holds when it has a finite derivation by the rules of C.2 and C.3. It is a relation between contexts, terms and types, defined separately from the syntax of terms. A *typing context* $`\Gamma` is a finite sequence of bindings $`x{:}T` (C.3). The extension $`\Gamma,x{:}T` is formed only when $`x\notin\mathrm{dom}(\Gamma)`, so each variable is bound at most once in a context.
 
-$$`\frac{x{:}T\in\Gamma}{\Gamma\vdash x:T}\;\textsf{T-Var}\qquad\frac{\Gamma,x{:}T_1\vdash t_2:T_2}{\Gamma\vdash\lambda x{:}T_1.t_2:T_1\to T_2}\;\textsf{T-Abs}\qquad\frac{\Gamma\vdash t_1:T_{11}\to T_{12}\quad\Gamma\vdash t_2:T_{11}}{\Gamma\vdash t_1\,t_2:T_{12}}\;\textsf{T-App}\qquad\frac{}{\Gamma\vdash\mathsf{unit}:\mathsf{Unit}}\;\textsf{T-Unit}`
+Let $`\Gamma_2` be the context $`n{:}\mathsf{Nat},x{:}\mathsf{Nat},z{:}\mathsf{Bool}`. The derivation $`E_2` types the body of the opening example. Its leaves are instances of T-Var, T-Var and T-Zero.
 
-and the evaluation rules for application are
+$$`E_2:\quad\frac{\dfrac{z{:}\mathsf{Bool}\in\Gamma_2}{\Gamma_2\vdash z:\mathsf{Bool}}\,\textsf{T-Var}\qquad\dfrac{x{:}\mathsf{Nat}\in\Gamma_2}{\Gamma_2\vdash x:\mathsf{Nat}}\,\textsf{T-Var}\qquad\dfrac{}{\Gamma_2\vdash 0:\mathsf{Nat}}\,\textsf{T-Zero}}{\Gamma_2\vdash\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0:\mathsf{Nat}}\;\textsf{T-If}`
 
-$$`\frac{t_1\to t_1'}{t_1\,t_2\to t_1'\,t_2}\;\textsf{E-App1}\qquad\frac{t_2\to t_2'}{v_1\,t_2\to v_1\,t_2'}\;\textsf{E-App2}\qquad\frac{}{(\lambda x{:}T_{11}.t_{12})\,v_2\to[x\mapsto v_2]t_{12}}\;\textsf{E-AppAbs}`
+The derivation $`E` adds one T-Abs node below $`E_2`:
 
-The operand is evaluated only after the operator is a value. A redex is contracted only when its operand is a value. No rule steps inside an abstraction, but T-Abs types its body.
+$$`E:\quad\frac{\Gamma_2\vdash\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0:\mathsf{Nat}}{n{:}\mathsf{Nat},x{:}\mathsf{Nat}\vdash\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0:\mathsf{Bool}\to\mathsf{Nat}}\;\textsf{T-Abs}`
 
-Write $`t_0` for the opening term. By the rules for parentheses of the card it is $`((\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.f)\ \mathit{inc})\ (\mathsf{pred}\ (\mathsf{succ}\ 0))`. Its three steps are as follows.
+Read $`E` from the root upwards. T-Abs moves the binding $`z{:}\mathsf{Bool}` from the term into the context of its premise, so all three leaves share $`\Gamma_2`. The leaf for $`z` looks up $`z{:}\mathsf{Bool}`, the leaf for $`x` looks up $`x{:}\mathsf{Nat}`, and no leaf looks up $`n{:}\mathsf{Nat}`. So a typing judgment does not say that every variable of its context occurs in the term. It says that the context supplies the type of every variable that the derivation looks up. Adding a binding for a new variable keeps every lookup. This is weakening (§18.2). Deleting $`x{:}\mathsf{Nat}` destroys the leaf for $`x`. Substitution (§18.3) must replace that leaf by a derivation for the argument.
 
-1. $`t_0\to\mathit{inc}\ (\mathsf{pred}\ (\mathsf{succ}\ 0))` by E-App1. The premise $`(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.f)\ \mathit{inc}\to[f\mapsto\mathit{inc}]f=\mathit{inc}` is an instance of E-AppAbs, since $`\mathit{inc}` is a value.
-2. $`\mathit{inc}\ (\mathsf{pred}\ (\mathsf{succ}\ 0))\to\mathit{inc}\ 0` by E-App2, since the operator $`\mathit{inc}` is a value. The premise $`\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0` is an instance of E-PredSucc.
-3. $`\mathit{inc}\ 0\to[z\mapsto 0](\mathsf{succ}\ z)=\mathsf{succ}\ 0` by E-AppAbs.
+The premise $`x{:}T\in\Gamma` of T-Var is a side condition (A.5). It is checked, not derived, so a T-Var node is a leaf. The *height* $`h(D)` of a typing derivation $`D` is defined as in Session 2, §2.4: zero when its last rule has no typing premise, and otherwise one plus the greatest height of an immediate subderivation. In $`E_2` the three leaves have height 0 and the root has height 1. The derivation $`E` has height 2.
 
-Each of the four terms has type Nat in the empty context. Compare the typing derivations before and after step 3:
+In $`E`, the free variables $`z` and $`x` of the body lie in $`\mathrm{dom}(\Gamma_2)=\{n,x,z\}`. The only free variable $`x` of the term at the root lies in $`\mathrm{dom}(n{:}\mathsf{Nat},x{:}\mathsf{Nat})=\{n,x\}`.
 
-$$`\dfrac{\dfrac{\dfrac{\dfrac{z{:}\mathsf{Nat}\in z{:}\mathsf{Nat}}{z{:}\mathsf{Nat}\vdash z:\mathsf{Nat}}\;\textsf{T-Var}}{z{:}\mathsf{Nat}\vdash\mathsf{succ}\ z:\mathsf{Nat}}\;\textsf{T-Succ}}{\vdash\mathit{inc}:\mathsf{Nat}\to\mathsf{Nat}}\;\textsf{T-Abs}\qquad\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathit{inc}\ 0:\mathsf{Nat}}\;\textsf{T-App}\qquad\qquad\dfrac{\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf{succ}\ 0:\mathsf{Nat}}\;\textsf{T-Succ}`
+*Lemma 18.1 (Free variables lie in the context).* For every context $`\Gamma`, term $`t` and type $`T`, if $`\Gamma\vdash t:T` then $`\mathrm{FV}(t)\subseteq\mathrm{dom}(\Gamma)`.
 
-The right derivation is not a subderivation of the left one. It is the body derivation $`z{:}\mathsf{Nat}\vdash\mathsf{succ}\ z:\mathsf{Nat}` with $`z` replaced by $`0`, the binding $`z{:}\mathsf{Nat}` removed, and the T-Var leaf replaced by the derivation of $`\vdash 0:\mathsf{Nat}`. The substitution lemma performs this rebuilding for every body and every argument.
+*Proof.* Induction on a derivation $`D` of $`\Gamma\vdash t:T`, with $`F(D)\coloneqq\mathrm{FV}(t)\subseteq\mathrm{dom}(\Gamma)`. If $`D` ends with T-Var, then $`t=x` with $`x{:}T\in\Gamma`, so $`\mathrm{FV}(t)=\{x\}\subseteq\mathrm{dom}(\Gamma)`. The constants have no free variables. For T-If, T-Succ, T-Pred, T-IsZero and T-App, every premise has the context $`\Gamma`, and $`\mathrm{FV}(t)` is the union of the free variables of the immediate subterms, so the induction hypotheses give $`F(D)`. If $`D` ends with T-Abs, then $`t=\lambda y{:}T_1.t_2` and the premise $`D_2` derives $`\Gamma,y{:}T_1\vdash t_2:T_2`. Its induction hypothesis is $`F(D_2):\ \mathrm{FV}(t_2)\subseteq\mathrm{dom}(\Gamma)\cup\{y\}`. Hence $`\mathrm{FV}(t)=\mathrm{FV}(t_2)\setminus\{y\}\subseteq\mathrm{dom}(\Gamma)`. $`\square`
 
-A proof about all typed terms cannot look at one particular derivation. It reads the premises off the conclusion by inversion. Below the left derivation, the term $`\mathit{inc}\ 0` is an application, so the last rule must be T-App. Its premises give $`\mathit{inc}` a function type and $`0` the matching argument type. The abstraction $`\mathit{inc}` is typed by T-Abs, whose premise types the body under $`z{:}\mathsf{Nat}`.
+With $`\Gamma` empty, Lemma 18.1 says that a term $`t` with $`\vdash t:T` is closed. C.8 uses this remark for progress.
 
-*Lemma 18.1 (Inversion for functions).* For every context $`\Gamma` and type $`T`:
-
-* (a) If $`\Gamma\vdash x:T`, then $`x{:}T\in\Gamma`.
-* (b) If $`\Gamma\vdash\lambda x{:}T_1.t_2:T` and $`x\notin\mathrm{dom}(\Gamma)`, then $`T=T_1\to T_2` for some type $`T_2` with $`\Gamma,x{:}T_1\vdash t_2:T_2`.
-* (c) If $`\Gamma\vdash t_1\,t_2:T`, then there is a type $`U` with $`\Gamma\vdash t_1:U\to T` and $`\Gamma\vdash t_2:U`.
-* (d) If $`\Gamma\vdash\mathsf{unit}:T`, then $`T=\mathsf{Unit}`.
-
-*Proof.* Each of the four term forms is the conclusion form of exactly one typing rule of C.2–C.3: T-Var, T-Abs, T-App and T-Unit respectively. So a derivation of the judgment ends with that rule, and each claim reads off its premises and its conclusion. In (c), $`U` is the type $`T_{11}` of that instance of T-App. In (b), the convention of C.3 renames the parameter when necessary, so we may assume $`x\notin\mathrm{dom}(\Gamma)`. $`\square`
-
-A function of type $`T_1\to T_2` accepts arguments of type $`T_1`, its *domain*, and any result it returns has type $`T_2`, its *codomain*. This domain is a type; $`\mathrm{dom}(\Gamma)` of C.3 is a set of variables. Types are syntax trees. So $`T_1\to T_2=S_1\to S_2` holds only when $`T_1=S_1` and $`T_2=S_2`, and a function type is never Bool, Nat or Unit.
-
-# Canonical forms and progress
+# Permutation and weakening
 %%%
 tag := "ch18-s2"
 %%%
 
-The closed term $`(\mathsf{succ}\ 0)\ 0` is stuck. E-App1 and E-App2 do not apply, because both subterms are values and values do not step ([C.8](lambda-card/index.html#lambda-c8)). E-AppAbs does not apply, because the operator is not an abstraction. The term has no type: by Lemma 18.1(c) its operator would need a type $`U\to T`, but the only rule for $`\mathsf{succ}` gives Nat. Progress must exclude terms like this one. Its application case needs to know that a value of a function type is an abstraction.
+The bindings of $`\Gamma_2` can be listed in another order, for instance $`n{:}\mathsf{Nat},z{:}\mathsf{Bool},x{:}\mathsf{Nat}`. Each leaf of $`E_2` still finds its binding, so the same three rules and T-If derive the same judgment over the reordered context. A context $`\Delta` is a *permutation* of $`\Gamma` if $`\Delta` and $`\Gamma` consist of the same bindings, possibly in a different order. Then $`\mathrm{dom}(\Delta)=\mathrm{dom}(\Gamma)`.
 
-*Lemma 18.2 (Canonical forms).* Let $`v` be a value.
+*Lemma 18.2 (Permutation).* If $`\Gamma\vdash t:T` and $`\Delta` is a permutation of $`\Gamma`, then $`\Delta\vdash t:T` by a derivation of the same height.
 
-* (a) If $`\vdash v:T_1\to T_2`, then $`v=\lambda x{:}T_1.t_2` for some $`x` and $`t_2`.
-* (b) If $`\vdash v:\mathsf{Unit}`, then $`v=\mathsf{unit}`.
-* (c) If $`\vdash v:\mathsf{Bool}`, then $`v=\mathsf{true}` or $`v=\mathsf{false}`. If $`\vdash v:\mathsf{Nat}`, then $`v` is a numeric value.
+*Proof.* Induction on a derivation $`D` of $`\Gamma\vdash t:T`, with
 
-*Proof.* A value is $`\mathsf{true}`, $`\mathsf{false}`, a numeric value, an abstraction or $`\mathsf{unit}`. A derivation for one of these forms ends with T-True, T-False, T-Zero or T-Succ, T-Abs, or T-Unit, respectively. Their conclusions give the type Bool, Bool, Nat, a function type and Unit. These types are distinct. So a value of type $`T_1\to T_2` is an abstraction $`\lambda x{:}T_1'.t_2`, and by Lemma 18.1(b) its type is $`T_1'\to T_2'` for some $`T_2'`. Comparing domains gives $`T_1'=T_1`. A value of type Unit is $`\mathsf{unit}`. Part (c) is the canonical forms statement of Session 16. Its proof now also excludes an abstraction and $`\mathsf{unit}`, whose types are a function type and Unit. $`\square`
+$$`Q(D)\coloneqq\forall\Delta,\ \Delta\text{ is a permutation of }\Gamma\ \Rightarrow\ \Delta\vdash t:T\text{ by a derivation of height }h(D).`
 
-*Theorem 18.3 (Progress and preservation).*
+The permutation is quantified inside $`Q(D)`, because the premise of T-Abs has a longer context. T-Var: $`x{:}T\in\Gamma` gives $`x{:}T\in\Delta`. The axioms of C.2 and T-Unit do not inspect the context. For T-If, T-Succ, T-Pred, T-IsZero and T-App, apply the induction hypothesis of each premise at the same $`\Delta` and use the same rule. T-Abs: the premise $`D_2` derives $`\Gamma,y{:}T_1\vdash t_2:T_2`. Since $`y\notin\mathrm{dom}(\Gamma)=\mathrm{dom}(\Delta)`, the context $`\Delta,y{:}T_1` is formed, and it is a permutation of $`\Gamma,y{:}T_1`. So $`Q(D_2)` gives $`\Delta,y{:}T_1\vdash t_2:T_2` by a derivation of height $`h(D_2)`, and T-Abs gives $`\Delta\vdash t:T`. Each new derivation uses the rule of $`D` at its root, above premises of the same heights, so its height is $`h(D)`. $`\square`
 
-* (a) Progress. For every term $`t` and type $`T`: if $`\vdash t:T`, then $`t` is a value or there is a term $`t'` with $`t\to t'`.
-* (b) Preservation. For every context $`\Gamma`, terms $`t,t'` and type $`T`: if $`\Gamma\vdash t:T` and $`t\to t'`, then $`\Gamma\vdash t':T`.
+Weakening adds a binding $`y{:}U` to every context of a derivation. This fails at a T-Abs node whose parameter is $`y`. Take $`\vdash\lambda y{:}\mathsf{Nat}.\,y:\mathsf{Nat}\to\mathsf{Nat}`, derived by T-Var and T-Abs, and add $`y{:}\mathsf{Bool}`. The premise would need the context $`y{:}\mathsf{Bool},y{:}\mathsf{Nat}`, which is not formed. The same term is written $`\lambda w{:}\mathsf{Nat}.\,w` (C.1), and its derivation has the premise $`y{:}\mathsf{Bool},w{:}\mathsf{Nat}\vdash w:\mathsf{Nat}`. The next lemma performs this renaming in any derivation.
 
-*Proof of (a).* We prove $`P(D)` for every typing derivation $`D:\Gamma\vdash t:T` by induction on $`D`, where
+*Lemma 18.3 (Renaming the parameter).* Let $`D` derive $`\Gamma\vdash t:T` and end with T-Abs, and let $`V` be a finite set of variables. Then $`\Gamma\vdash t:T` has a derivation of height $`h(D)` that ends with T-Abs and whose parameter is not in $`V`.
 
-$$`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\text{ is a value}\ \vee\ \exists t',\ t\to t'\bigr).`
+*Proof.* Let $`t=\lambda w{:}T_1.t_2`, and let $`D_2` derive the premise $`\Gamma,w{:}T_1\vdash t_2:T_2`. Choose a variable $`z\notin V` that occurs nowhere in $`D`. Replace $`w` by $`z` at every occurrence in every judgment of $`D_2`. Because $`z` is new, distinct variables stay distinct. So, by induction on $`D_2`, every side condition $`x{:}T\in\Delta` and every extension remains valid, and every node becomes an instance of the same rule. The context $`\Gamma` does not change, since $`w\notin\mathrm{dom}(\Gamma)`. The result derives $`\Gamma,z{:}T_1\vdash t_2':T_2` with height $`h(D_2)`, where $`t_2'` is $`t_2` with $`w` replaced by $`z`. No abstraction inside $`t_2` has the parameter $`w`, because $`D_2` types each of them under a context that already binds $`w`. So $`t_2'=[w\mapsto z]t_2`, and $`\lambda z{:}T_1.t_2'` is alpha-equivalent to $`\lambda w{:}T_1.t_2`, hence equal to $`t` (C.1). T-Abs completes the derivation. $`\square`
 
-Statement (a) is $`P(D)` for a derivation $`D` of $`\vdash t:T`. The context is not fixed in the induction, because the premise of T-Abs has the context $`\Gamma,x{:}T_1`.
+For example, $`n{:}\mathsf{Nat}\vdash\mathsf{succ}\ n:\mathsf{Nat}` has a derivation of height 1, by T-Var and T-Succ. Adding $`z{:}\mathsf{Bool}` to both contexts gives a derivation of $`n{:}\mathsf{Nat},z{:}\mathsf{Bool}\vdash\mathsf{succ}\ n:\mathsf{Nat}`, again of height 1.
 
-*T-Var.* Then $`t=x` and $`x{:}T\in\Gamma`. The empty context has no binding, so $`\Gamma\neq\varnothing`. The premise of $`P(D)` is false, and $`P(D)` holds.
+*Lemma 18.4 (Weakening).* If $`\Gamma\vdash t:T` and $`y\notin\mathrm{dom}(\Gamma)`, then $`\Gamma,y{:}U\vdash t:T` for every type $`U`, by a derivation of the same height.
 
-*T-Abs and T-Unit.* The term is a value. The hypothesis for the body of an abstraction is not needed, and its context is not empty.
+*Proof.* Induction on height. For a derivation $`D` of $`\Gamma\vdash t:T` let
 
-*T-App.* Then $`t=t_1\,t_2` and $`T=T_{12}`, with premises $`D_1:\Gamma\vdash t_1:T_{11}\to T_{12}` and $`D_2:\Gamma\vdash t_2:T_{11}`. The induction hypotheses are
+$$`W(D)\coloneqq\forall y,U,\ y\notin\mathrm{dom}(\Gamma)\ \Rightarrow\ \Gamma,y{:}U\vdash t:T\text{ by a derivation of height }h(D).`
 
-$$`\begin{aligned}
-P(D_1)&:\quad(\Gamma=\varnothing)\Rightarrow\bigl(t_1\text{ is a value}\ \vee\ \exists t_1',\ t_1\to t_1'\bigr),\\
-P(D_2)&:\quad(\Gamma=\varnothing)\Rightarrow\bigl(t_2\text{ is a value}\ \vee\ \exists t_2',\ t_2\to t_2'\bigr).
-\end{aligned}`
+Let $`D` have height $`h`, and assume $`W(D')` for every derivation $`D'` of height less than $`h`. T-Var: $`x{:}T\in\Gamma` gives $`x{:}T\in(\Gamma,y{:}U)`. The axioms of C.2 and T-Unit: the same axiom. T-If, T-Succ, T-Pred, T-IsZero and T-App: apply $`W` to each premise and use the same rule. T-Abs: by Lemma 18.3 with $`V=\{y\}`, the judgment $`\Gamma\vdash t:T` has a derivation of height $`h` that ends with T-Abs and whose parameter $`z` differs from $`y`. Then $`t=\lambda z{:}T_1.t_2`, and the premise $`D_2'` of that derivation derives $`\Gamma,z{:}T_1\vdash t_2:T_2` with height $`h-1`. Since $`y\notin\mathrm{dom}(\Gamma,z{:}T_1)`, $`W(D_2')` gives $`\Gamma,z{:}T_1,y{:}U\vdash t_2:T_2` with height $`h-1`. The context $`\Gamma,y{:}U,z{:}T_1` is formed, since $`z\notin\mathrm{dom}(\Gamma)` and $`z\neq y`. Lemma 18.2 reorders to it with height $`h-1`, and T-Abs gives $`\Gamma,y{:}U\vdash t:T` with height $`h`. $`\square`
 
-Assume $`\Gamma=\varnothing`. Both premises have the context $`\Gamma`, so both hypotheses apply.
+Here $`D_2'` is the premise of the renamed derivation, not necessarily a subderivation of $`D`. Its height is $`h-1`, so induction on height covers it. Induction on derivations as in Session 1, §1.4 gives hypotheses only for the immediate subderivations of $`D`.
 
-1. If $`t_1\to t_1'` for some $`t_1'`, then $`t_1\,t_2\to t_1'\,t_2` by E-App1.
-2. Otherwise $`t_1` is a value by $`P(D_1)`. If $`t_2\to t_2'` for some $`t_2'`, then $`t_1\,t_2\to t_1\,t_2'` by E-App2.
-3. Otherwise $`t_2` is a value by $`P(D_2)`. Lemma 18.2(a) applied to $`D_1` gives $`t_1=\lambda x{:}T_{11}.t_{12}` for some $`x` and $`t_{12}`. Then $`t_1\,t_2\to[x\mapsto t_2]t_{12}` by E-AppAbs.
-
-*Rules of C.2.* These are the progress cases of Row 1 ([C.8](lambda-card/index.html#lambda-c8)), proved in Session 16. The guard of a conditional and the argument of $`\mathsf{succ}`, $`\mathsf{pred}` and $`\mathsf{iszero}` are typed in the same context $`\Gamma`, so their hypotheses apply. The canonical forms they use are Lemma 18.2(c). $`\square`
-
-Only the T-Var case needs the assumption $`\Gamma=\varnothing` to reach its conclusion. The other cases pass it on to premises with the same context, and the T-App case also uses it to apply Lemma 18.2, which is stated for the empty context. The assumption cannot be dropped. We have $`x{:}\mathsf{Nat}\to\mathsf{Nat}\vdash x\ 0:\mathsf{Nat}` by T-App, and $`x\ 0` is neither a value nor able to step. In its T-App case, the hypothesis for the operator $`x` has a false premise, so it does not say that $`x` is a value or steps.
-
-# Preservation
+# Substitution preserves typing
 %%%
 tag := "ch18-s3"
 %%%
 
-*Proof of Theorem 18.3(b).* We prove $`Q(E)` for every evaluation derivation $`E:t\to t'` by induction on $`E`, where
+Return to the opening example: $`\Gamma=n{:}\mathsf{Nat}`, $`S=\mathsf{Nat}`, $`s=\mathsf{succ}\ n` and $`t=\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0`. By the equations of C.1 and C.3, $`[x\mapsto s]t=\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ \mathsf{succ}\ n\ \mathsf{else}\ 0`. With $`\Gamma_3=n{:}\mathsf{Nat},z{:}\mathsf{Bool}`, its body has the following derivation.
 
-$$`Q(E)\coloneqq\forall\Gamma\,\forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\vdash t':T).`
+$$`\frac{\dfrac{z{:}\mathsf{Bool}\in\Gamma_3}{\Gamma_3\vdash z:\mathsf{Bool}}\,\textsf{T-Var}\qquad\dfrac{\dfrac{n{:}\mathsf{Nat}\in\Gamma_3}{\Gamma_3\vdash n:\mathsf{Nat}}\,\textsf{T-Var}}{\Gamma_3\vdash\mathsf{succ}\ n:\mathsf{Nat}}\,\textsf{T-Succ}\qquad\dfrac{}{\Gamma_3\vdash 0:\mathsf{Nat}}\,\textsf{T-Zero}}{\Gamma_3\vdash\mathsf{if}\ z\ \mathsf{then}\ \mathsf{succ}\ n\ \mathsf{else}\ 0:\mathsf{Nat}}\;\textsf{T-If}`
 
-Read $`t` and $`t'` from the conclusion of $`E`. Both $`\Gamma` and $`T` are quantified inside $`Q(E)`. The congruence cases apply the hypothesis at a type other than $`T`.
+T-Abs then gives $`\Gamma\vdash[x\mapsto s]t:\mathsf{Bool}\to\mathsf{Nat}`. Compared with $`E_2`, the context has lost $`x{:}\mathsf{Nat}`. The leaf for $`x` has become the derivation of $`\mathsf{succ}\ n` from the example before Lemma 18.4, weakened by $`z{:}\mathsf{Bool}`. The height has grown from 1 to 2. The argument $`s` is open: it uses $`n` from $`\Gamma`.
 
-The computation case uses the substitution lemma of [Session 17](chapter-17/index.html). For every context $`\Gamma`, variable $`x\notin\mathrm{dom}(\Gamma)`, terms $`u,s` and types $`S,T`:
+*Theorem 18.5 (Substitution lemma).* For all contexts $`\Gamma`, variables $`x`, terms $`s,t` and types $`S,T`: if $`\Gamma,x{:}S\vdash t:T` and $`\Gamma\vdash s:S`, then $`\Gamma\vdash[x\mapsto s]t:T`.
 
-$$`\text{if}\quad\Gamma,x{:}S\vdash u:T\quad\text{and}\quad\Gamma\vdash s:S,\quad\text{then}\quad\Gamma\vdash[x\mapsto s]u:T.`
+We call Theorem 18.5 the *substitution lemma*, as C.8 does. It concerns typing. The substitution lemma for IMP expressions (Chapter 10, Lemma 10.3) concerns evaluation and is a different statement. Its first hypothesis includes that the context $`\Gamma,x{:}S` is formed, so $`x\notin\mathrm{dom}(\Gamma)`.
 
-*E-AppAbs.* Suppose $`E` ends with E-AppAbs. Then $`t=(\lambda x{:}T_{11}.t_{12})\,v_2` and $`t'=[x\mapsto v_2]t_{12}`. The rule has no evaluation premise, so there is no induction hypothesis. Fix $`\Gamma` and $`T` and assume
+*Proof.* Fix $`x`, $`S` and $`s`. For a derivation $`D` of a judgment $`\Gamma,x{:}S\vdash t:T`, whose context ends with the binding $`x{:}S`, let
 
-$$`D:\quad\Gamma\vdash(\lambda x{:}T_{11}.t_{12})\,v_2:T.`
+$$`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma\vdash[x\mapsto s]t:T).`
 
-Rename the parameter $`x` if necessary so that $`x\notin\mathrm{dom}(\Gamma)`. Up to alpha-equivalence this changes neither $`t` nor $`t'`. We must show $`\Gamma\vdash[x\mapsto v_2]t_{12}:T`.
+Read $`\Gamma`, $`t` and $`T` from the conclusion of $`D`. We prove $`P(D)` for every such $`D` by induction on its height. Let $`D` have height $`h`, and assume $`P(D')` for every derivation $`D'` of height less than $`h` whose context ends with $`x{:}S`. Assume $`\Gamma\vdash s:S`. We consider the last rule of $`D`.
 
-1. Apply Lemma 18.1(c) to $`D`. There is a type $`U` with (i) $`\Gamma\vdash\lambda x{:}T_{11}.t_{12}:U\to T` and (ii) $`\Gamma\vdash v_2:U`.
-2. Apply Lemma 18.1(b) to (i). There is a type $`T_{12}` with $`U\to T=T_{11}\to T_{12}` and (iii) $`\Gamma,x{:}T_{11}\vdash t_{12}:T_{12}`.
-3. Compare the domains and the codomains in $`U\to T=T_{11}\to T_{12}`. This gives $`U=T_{11}` and $`T=T_{12}`. So (ii) is $`\Gamma\vdash v_2:T_{11}`, and (iii) is $`\Gamma,x{:}T_{11}\vdash t_{12}:T`.
-4. Apply the substitution lemma with $`S\coloneqq T_{11}`, $`u\coloneqq t_{12}` and $`s\coloneqq v_2`. Its premises are (iii) and (ii) in the form of step 3. Its conclusion is $`\Gamma\vdash[x\mapsto v_2]t_{12}:T`, the goal.
+*Variable.* $`D` ends with T-Var, so $`t` is a variable $`w` with $`w{:}T\in(\Gamma,x{:}S)`. If $`w=x`, then $`T=S`, because $`x\notin\mathrm{dom}(\Gamma)` and $`x{:}S` is the only binding of $`x`. Then $`[x\mapsto s]x=s`, and $`\Gamma\vdash s:S` is the assumption. If $`w\neq x`, then $`w{:}T\in\Gamma` and $`[x\mapsto s]w=w`, so T-Var gives $`\Gamma\vdash w:T`.
 
-Inversion types only the body $`t_{12}`, and only under the extra binding $`x{:}T_{11}`. The type of the result comes from the substitution lemma, not from a subderivation of $`D`. Step 4 does not use that $`v_2` is a value. E-AppAbs demands a value to fix when a redex is contracted. The substitution lemma accepts any term of the right type.
+*Constants.* If $`D` ends with T-True, T-False, T-Zero or T-Unit, then $`[x\mapsto s]t=t` (C.3), and the same axiom gives $`\Gamma\vdash t:T`.
 
-In step 3 of §18.1, the case reads $`\Gamma=\varnothing`, $`T_{11}=\mathsf{Nat}`, $`t_{12}=\mathsf{succ}\ z` and $`v_2=0`. Step 2 gives $`T_{12}=\mathsf{Nat}` and $`z{:}\mathsf{Nat}\vdash\mathsf{succ}\ z:\mathsf{Nat}`, and step 4 gives $`\vdash\mathsf{succ}\ 0:\mathsf{Nat}`.
+*Rules without a binder.* Let $`D` end with T-If, T-Succ, T-Pred, T-IsZero or T-App, with premises $`D_i` deriving $`\Gamma,x{:}S\vdash t_i:T_i` for the immediate subterms $`t_i` of $`t`. For T-App, $`t=t_1\,t_2`, $`T_1=T_{11}\to T_{12}`, $`T_2=T_{11}` and $`T=T_{12}`. Each $`D_i` has height less than $`h`, and its induction hypothesis is
 
-The result of E-AppAbs may be larger than the redex and may contain a new redex. Take
+$$`P(D_i):\quad(\Gamma\vdash s:S)\Rightarrow(\Gamma\vdash[x\mapsto s]t_i:T_i).`
 
-$$`(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda y{:}\mathsf{Nat}.f\ y)\ \mathit{inc}\to\lambda y{:}\mathsf{Nat}.\mathit{inc}\ y.`
+The assumption gives $`\Gamma\vdash[x\mapsto s]t_i:T_i` for each $`i`. Substitution acts on each immediate subterm (C.1, C.3), so the same rule gives $`\Gamma\vdash[x\mapsto s]t:T`.
 
-Here $`T_{11}=\mathsf{Nat}\to\mathsf{Nat}`, $`t_{12}=\lambda y{:}\mathsf{Nat}.f\ y` and $`v_2=\mathit{inc}`. Steps 2 and 3 give $`f{:}\mathsf{Nat}\to\mathsf{Nat}\vdash\lambda y{:}\mathsf{Nat}.f\ y:\mathsf{Nat}\to\mathsf{Nat}` and $`T=\mathsf{Nat}\to\mathsf{Nat}`. Step 4 gives $`\vdash\lambda y{:}\mathsf{Nat}.\mathit{inc}\ y:\mathsf{Nat}\to\mathsf{Nat}`. The result is a value. Its body contains the redex $`\mathit{inc}\ y`, which is contracted only after the function is applied. Inside the proof of the substitution lemma, the step under the binder $`y` uses weakening to type $`\mathit{inc}` in the context $`y{:}\mathsf{Nat}` (Session 17).
+*Abstraction.* We must show $`\Gamma\vdash[x\mapsto s](\lambda y{:}T_1.t_2):T_1\to T_2`. Suppose $`D` ends with T-Abs. Then $`t=\lambda y{:}T_1.t_2`, $`T=T_1\to T_2`, and $`D` has one premise $`D_2:\Gamma,x{:}S,y{:}T_1\vdash t_2:T_2` of height $`h-1`. The induction hypothesis will be applied to a derivation $`D_2'` built in step 3, whose context is $`\Gamma,y{:}T_1,x{:}S`. Read with $`\Gamma,y{:}T_1` in place of $`\Gamma`, it is
 
-*E-App1.* Suppose $`E` ends with E-App1. Then $`t=t_1\,t_2` and $`t'=t_1'\,t_2`, and the premise is $`E_1:t_1\to t_1'` with
+$$`P(D_2'):\quad(\Gamma,y{:}T_1\vdash s:S)\Rightarrow(\Gamma,y{:}T_1\vdash[x\mapsto s]t_2:T_2).`
 
-$$`Q(E_1):\quad\forall\Gamma'\,\forall S,\ (\Gamma'\vdash t_1:S)\Rightarrow(\Gamma'\vdash t_1':S).`
+1. The context of $`D_2` is formed, so $`y\notin\mathrm{dom}(\Gamma,x{:}S)`. Hence $`y\neq x` and $`y\notin\mathrm{dom}(\Gamma)`.
+2. Lemma 18.1 applied to $`\Gamma\vdash s:S` gives $`\mathrm{FV}(s)\subseteq\mathrm{dom}(\Gamma)`, so $`y\notin\mathrm{FV}(s)`. Together with $`y\neq x`, the abstraction equation of substitution (C.1, C.3) applies without renaming: $`[x\mapsto s](\lambda y{:}T_1.t_2)=\lambda y{:}T_1.\,[x\mapsto s]t_2`.
+3. The context $`\Gamma,y{:}T_1,x{:}S` is formed, by step 1 and $`x\notin\mathrm{dom}(\Gamma)`. It is a permutation of $`\Gamma,x{:}S,y{:}T_1`. Lemma 18.2 applied to $`D_2` gives a derivation $`D_2'` of $`\Gamma,y{:}T_1,x{:}S\vdash t_2:T_2` with height $`h-1`.
+4. Lemma 18.4 applied to $`\Gamma\vdash s:S`, with the new variable $`y` (step 1) and the type $`T_1`, gives $`\Gamma,y{:}T_1\vdash s:S`.
+5. The context of $`D_2'` ends with $`x{:}S`, and its height $`h-1` is less than $`h`. So the induction hypothesis $`P(D_2')` holds. Step 4 supplies its premise, and it gives $`\Gamma,y{:}T_1\vdash[x\mapsto s]t_2:T_2`.
+6. T-Abs, with $`y\notin\mathrm{dom}(\Gamma)` from step 1, gives $`\Gamma\vdash\lambda y{:}T_1.\,[x\mapsto s]t_2:T_1\to T_2`. By step 2 this is $`\Gamma\vdash[x\mapsto s](\lambda y{:}T_1.t_2):T_1\to T_2`.
 
-Fix $`\Gamma` and $`T` and assume $`\Gamma\vdash t_1\,t_2:T`. Lemma 18.1(c) gives a type $`U` with $`\Gamma\vdash t_1:U\to T` and $`\Gamma\vdash t_2:U`. Apply $`Q(E_1)` with $`\Gamma'\coloneqq\Gamma` and $`S\coloneqq U\to T`. This gives $`\Gamma\vdash t_1':U\to T`. T-App gives $`\Gamma\vdash t_1'\,t_2:T`.
+This proves $`P(D)` for every derivation $`D` whose context ends with $`x{:}S`. Given the two hypotheses of Theorem 18.5, apply $`P(D)` to a derivation $`D` of $`\Gamma,x{:}S\vdash t:T`. $`\square`
 
-*E-App2.* As for E-App1, with the hypothesis applied at the domain $`U` (Exercise 18.2).
+Why is the induction hypothesis not applied to $`D_2` itself? $`P` is stated for derivations whose context ends with $`x{:}S`, and the context of $`D_2` ends with $`y{:}T_1`. Step 3 moves $`x{:}S` to the end. The derivation $`D_2'` is not a subderivation of $`D`, so induction on derivations would not supply $`P(D_2')`. Induction on height does, because Lemma 18.2 keeps the height. The context $`\Gamma` is not fixed before the induction. It is read from $`D`, so the hypothesis for $`D_2'` speaks about the longer context $`\Gamma,y{:}T_1`. A context fixed in advance would give no hypothesis for that context, just as a final state fixed in advance failed in [Session 3, §3.4](chapter-03/index.html#ch03-s2).
 
-*Rules of C.2.* These are the preservation cases of Row 1 ([C.8](lambda-card/index.html#lambda-c8)), proved in Session 16. No typing rule of C.2 inspects the context, so the arbitrary $`\Gamma` is carried through unchanged. $`\square`
+In the opening example, $`y` is $`z`, $`T_1=\mathsf{Bool}` and $`D_2` is $`E_2`. Step 1 gives $`z\neq x` and $`z\neq n`. Step 2 uses $`\mathrm{FV}(\mathsf{succ}\ n)=\{n\}`. Step 3 reorders $`\Gamma_2` to $`n{:}\mathsf{Nat},z{:}\mathsf{Bool},x{:}\mathsf{Nat}`. Step 4 is the weakened derivation of $`\mathsf{succ}\ n`. Inside step 5, the T-If case and then the variable case with $`w=x` put that derivation at the leaf for $`x`. The result is the derivation displayed above.
 
-# Safety and the safety table
-%%%
-tag := "ch18-s4"
-%%%
-
-The run of $`t_0` in §18.1 never met a stuck term. Theorem 18.3 says that no run of a closed well-typed term does. [Session 16, §16.4](chapter-16/index.html#ch16-s4) derived type safety from Theorems 16.3–16.4; the same argument, written as an induction on the number of steps, gives the following.
-
-*Corollary 18.4 (Safety).* For all terms $`t,t'` and every type $`T`: if $`\vdash t:T` and $`t\to^*t'`, then $`\vdash t':T`, and $`t'` is a value or there is a term $`t''` with $`t'\to t''`.
-
-*Proof.* Fix $`T`. By induction on the natural number $`n` we prove
-
-$$`R(n)\coloneqq\forall t\,\forall t',\ \bigl(\vdash t:T\ \wedge\ t\to^n t'\bigr)\Rightarrow\ \vdash t':T.`
-
-$`R(0)` holds because $`t\to^0 t'` means $`t'=t`. Assume $`R(n)`, and let $`t\to t_1` and $`t_1\to^n t'`. Theorem 18.3(b) with $`\Gamma=\varnothing` gives $`\vdash t_1:T`, and $`R(n)` gives $`\vdash t':T`. So $`R(n+1)` holds. Finally, $`t\to^*t'` means $`t\to^n t'` for some $`n`, and Theorem 18.3(a) applied to $`\vdash t':T` gives the last claim. $`\square`
-
-The proof uses only the two parts of Theorem 18.3. Each later row of the safety table therefore needs only its own cases of progress and preservation.
-
-The cases proved in this session form Row 2 of the safety table. In the form of [C.8](lambda-card/index.html#lambda-c8), without stores, the row reads as follows.
-
-*Row 2 · Functions and Unit · Session 18.*
-
-* *Canonical forms.* If $`v` is a value and $`\vdash v:T_1\to T_2`, then $`v=\lambda x{:}T_1.t_2` for some $`x` and $`t_2`. If $`v` is a value and $`\vdash v:\mathsf{Unit}`, then $`v=\mathsf{unit}`.
-* *Progress.* T-Var: no derivation of $`\vdash x:T` exists. T-Abs, T-Unit: the term is a value. T-App: steps by E-App1, E-App2 or E-AppAbs.
-* *Preservation.* E-AppAbs: uses the substitution lemma of Session 17. E-App1, E-App2: premise.
-
-“Premise” means that the case follows from the induction hypothesis for the evaluation premise, with Lemma 18.1(c) and T-App. Adding Row 2 changes Row 1 in two places. Its canonical forms for Bool and Nat must now exclude the new values $`\lambda x{:}T_1.t_2` and $`\mathsf{unit}`, as in the proof of Lemma 18.2. Its preservation cases are now read in an arbitrary context $`\Gamma`.
+Session 19 applies Theorem 18.5 to the step E-AppAbs, $`(\lambda x{:}T_{11}.t_{12})\,v_2\to[x\mapsto v_2]t_{12}`, with $`s=v_2`. Preservation in C.8 is stated for every context $`\Gamma`, so $`v_2` may have free variables, as $`s` has here.
 
 # Exercises
 %%%
-tag := "ch18-s5"
+tag := "ch18-s4"
 number := false
 %%%
 
-*18.1.* Derive $`\vdash(\lambda f{:}\mathsf{Unit}\to\mathsf{Unit}.f\ \mathsf{unit})\ (\lambda z{:}\mathsf{Unit}.z):\mathsf{Unit}`. Derive its two steps, name the rule of each, and give the type of each term.
+*18.1.* Let $`\Gamma=f{:}\mathsf{Nat}\to\mathsf{Bool}` and suppose $`\Gamma\vdash s:\mathsf{Nat}`. Follow the proof of Theorem 18.5 for a derivation of $`\Gamma,x{:}\mathsf{Nat}\vdash f\,x:\mathsf{Bool}`. Write both induction hypotheses as formulas, and say which case uses $`\Gamma\vdash s:\mathsf{Nat}`.
 
-*18.2.* Write the E-App2 case of preservation in the style of the E-App1 case. At which type is the induction hypothesis applied? Is it used that the operator $`v_1` is a value?
+*18.2.* Let $`\Gamma=y{:}\mathsf{Nat}`. Derive $`\Gamma,x{:}\mathsf{Nat}\vdash\lambda y{:}\mathsf{Bool}.\,x:\mathsf{Bool}\to\mathsf{Nat}`, and name the parameter that its T-Abs node must use. Compute $`[x\mapsto y]` of the term. Then replace $`x` by $`y` literally in $`\lambda y{:}\mathsf{Bool}.\,x` and type the result. Which steps of the abstraction case exclude the second result?
 
-*18.3.* Show $`x{:}\mathsf{Nat}\vdash(\lambda y{:}\mathsf{Nat}.y)\ (\mathsf{succ}\ x):\mathsf{Nat}`, and show that this term is neither a value nor able to step. Which case of the proof of Theorem 18.3(a) would fail if $`P(D)` did not assume $`\Gamma=\varnothing`?
+*18.3.* Suppose the extension $`\Gamma,y{:}U` were allowed when $`y\in\mathrm{dom}(\Gamma)`, and T-Var used the rightmost binding of the variable. Give a counterexample to Lemma 18.4. Which case of its proof fails?
 
-*18.4.* Add a constant $`\mathsf{bad}` that is a value, with $`\Gamma\vdash\mathsf{bad}:\mathsf{Nat}\to\mathsf{Nat}` for every $`\Gamma` and no evaluation rule. Which statement of this session becomes false? Give a closed well-typed stuck term.
+*18.4.* Let $`\Delta` be a sequence of bindings. Prove by induction on derivations, without heights and without Lemma 18.2: if $`\Gamma,x{:}S,\Delta\vdash t:T` and $`\Gamma\vdash s:S`, then $`\Gamma,\Delta\vdash[x\mapsto s]t:T`. Which case uses weakening, and how many times?
 
-*Further problem.* Add a constant $`\mathsf{loop}` that is not a value, with $`\Gamma\vdash\mathsf{loop}:\mathsf{Unit}` for every $`\Gamma` and the rule $`\mathsf{loop}\to\mathsf{loop}`. Check progress and preservation. Give a closed well-typed application whose evaluation never reaches a value.
+*Further problem.* Let $`\Gamma=f{:}\mathsf{Nat}\to\mathsf{Bool}` and $`V=\lambda y{:}\mathsf{Nat}.\,f\,y`. Consider $`(\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda f{:}\mathsf{Nat}.\,g\,f)\,V`. Derive its type under $`\Gamma`, take the E-AppAbs step, and follow the abstraction case of Theorem 18.5 through the remaining binder. What would literal replacement of $`g` by $`V` produce?
 
 ::::proofExercise
-Prove preservation for a step by E-AppAbs. Recover the types of the body and the argument, then type the result of substitution.
+Prove the abstraction case of the substitution lemma (Theorem 18.5). Write the context needed for the induction hypothesis and justify each change of context before applying T-Abs.
 
 :::disclosure
 Proof outline
 
-Progress: induction on the typing derivation $`D:\Gamma\vdash t:T` with $`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\text{ is a value}\vee\exists t',\ t\to t'\bigr)`. The T-App case uses canonical forms (Lemma 18.2). Preservation: induction on the evaluation derivation $`E:t\to t'` with $`Q(E)\coloneqq\forall\Gamma\,\forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\vdash t':T)`. The congruence cases apply the induction hypothesis at the function type or at its domain. The computation case E-AppAbs uses the substitution lemma.
+Fix $`x,S,s`. Induction on the height of a derivation $`D` of $`\Gamma,x{:}S\vdash t:T`, with $`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma\vdash[x\mapsto s]t:T)`, where $`\Gamma,t,T` are read from the conclusion of $`D`. The variable case uses $`\Gamma\vdash s:S` or T-Var. The other cases without a binder rebuild the last rule from the induction hypotheses. In the abstraction case the premise's context ends with the parameter's binding, not with $`x{:}S`. Permutation reorders it without changing the height, so the induction hypothesis is applied to a derivation that is not a subderivation of $`D`. This is why the induction is on height.
 :::
 ::::
 
 # Reading for the Seminar
 %%%
+tag := "ch18-s5"
+number := false
+%%%
+
+*Definitions · 10 minutes.* Draw $`E_2` and $`E`, write the context at every node, and compute the heights. State Lemmas 18.2 and 18.4 for the contexts of the opening example.
+
+*Joint proof · 30 minutes.* Write $`P(D)` and present the variable case. Then present the abstraction case in six steps. Before step 5, ask the group in which context $`s` must be typed, and why the induction hypothesis cannot be applied to $`D_2` directly.
+
+*Proof review · 20 minutes.* Work Exercise 18.2 with and without renaming, and mark the T-Var leaf whose lookup changes. Discuss how Exercise 18.4 removes the need for Lemma 18.2.
+
+*Facilitator’s hint.* Circle the binder that is still in scope after the substitution. Weakening adds exactly its binding to the derivation of $`s`, and permutation moves $`x{:}S` past it.
+
+# Solutions and Further Reading
+%%%
 tag := "ch18-s6"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Write T-Abs, T-App, E-AppAbs and the substitution lemma of Session 17. Draw the two derivations of §18.1, for $`\mathit{inc}\ 0` and for $`\mathsf{succ}\ 0`.
+*18.1.* The derivation ends with T-App. Its premises are $`D_1:\Gamma,x{:}\mathsf{Nat}\vdash f:\mathsf{Nat}\to\mathsf{Bool}` and $`D_2:\Gamma,x{:}\mathsf{Nat}\vdash x:\mathsf{Nat}`, both by T-Var. The hypotheses are $`P(D_1):(\Gamma\vdash s:\mathsf{Nat})\Rightarrow(\Gamma\vdash[x\mapsto s]f:\mathsf{Nat}\to\mathsf{Bool})` and $`P(D_2):(\Gamma\vdash s:\mathsf{Nat})\Rightarrow(\Gamma\vdash[x\mapsto s]x:\mathsf{Nat})`. For $`D_1` the variable case with $`w=f\neq x` gives $`[x\mapsto s]f=f` and $`\Gamma\vdash f:\mathsf{Nat}\to\mathsf{Bool}` by T-Var, without the assumption. For $`D_2` the variable case with $`w=x` gives $`[x\mapsto s]x=s`, and the assumption $`\Gamma\vdash s:\mathsf{Nat}` is the conclusion. T-App gives $`\Gamma\vdash f\,s:\mathsf{Bool}`, and $`f\,s=[x\mapsto s](f\,x)`.
 
-*Joint proof · 30 minutes.* Start from a typing of the redex $`(\lambda x{:}T_{11}.t_{12})\,v_2` at an unknown type $`T`. Invert twice, identify $`U` with $`T_{11}` and $`T_{12}` with $`T`, and instantiate the substitution lemma explicitly. Check the case on the example whose result is an abstraction.
+*18.2.* The context $`\Gamma,x{:}\mathsf{Nat},y{:}\mathsf{Bool}` is not formed, since $`y\in\mathrm{dom}(\Gamma)`. So T-Abs uses the representative $`\lambda w{:}\mathsf{Bool}.\,x` with $`w\notin\{x,y\}`, and its premise $`\Gamma,x{:}\mathsf{Nat},w{:}\mathsf{Bool}\vdash x:\mathsf{Nat}` holds by T-Var. Then $`[x\mapsto y](\lambda w{:}\mathsf{Bool}.\,x)=\lambda w{:}\mathsf{Bool}.\,y`, and Theorem 18.5 gives $`y{:}\mathsf{Nat}\vdash\lambda w{:}\mathsf{Bool}.\,y:\mathsf{Bool}\to\mathsf{Nat}`. Literal replacement gives $`\lambda y{:}\mathsf{Bool}.\,y`, in which $`y` is the parameter. Its type is $`\mathsf{Bool}\to\mathsf{Bool}`: the lookup of $`y{:}\mathsf{Nat}` is lost and the type changes. Step 1 makes the parameter differ from every variable of $`\Gamma`. Step 2 then gives $`y\notin\mathrm{FV}(s)` by Lemma 18.1.
 
-*Proof review · 20 minutes.* Prove the T-App case of progress. Then add the constant of Exercise 18.4 and show which line of that case fails.
+*18.3.* $`y{:}\mathsf{Nat}\vdash\mathsf{succ}\ y:\mathsf{Nat}` by T-Var and T-Succ. Under $`y{:}\mathsf{Nat},y{:}\mathsf{Bool}`, T-Var gives $`y:\mathsf{Bool}`, so T-Succ does not apply and $`\mathsf{succ}\ y` has no type. The T-Var case of Lemma 18.4 fails: the new binding hides the old one, so a lookup in $`\Gamma` is no longer a lookup in $`\Gamma,y{:}U`.
 
-*Facilitator’s hint.* Ask which result provides a typing for the substituted body. Inversion types only the original body, under the extra binding $`x{:}T_{11}`.
+*18.4.* For $`D` deriving $`\Gamma,x{:}S,\Delta\vdash t:T`, take $`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma,\Delta\vdash[x\mapsto s]t:T)`, with $`\Gamma` and $`\Delta` read from $`D`. In the variable case with $`w=x`, $`T=S`, and $`\Gamma,\Delta\vdash s:S` follows from $`\Gamma\vdash s:S` by Lemma 18.4, applied once per binding of $`\Delta`. Each variable of $`\Delta` is new, because $`\Gamma,x{:}S,\Delta` is formed. In the variable case with $`w\neq x`, the binding of $`w` lies in $`\Gamma,\Delta`. In the abstraction case the premise $`\Gamma,x{:}S,\Delta,y{:}T_1\vdash t_2:T_2` already has the required form, with $`\Delta,y{:}T_1` in place of $`\Delta`. So the hypothesis of the immediate premise applies. As before, $`y\notin\mathrm{dom}(\Gamma)\cup\{x\}`, Lemma 18.1 gives $`y\notin\mathrm{FV}(s)`, and T-Abs closes the case. Every hypothesis used concerns an immediate subderivation, so induction on derivations suffices. Theorem 18.5 is the case of empty $`\Delta`. Weakening has moved from the abstraction case to the variable case.
 
-# Solutions and Further Reading
-%%%
-tag := "ch18-s7"
-number := false
-%%%
+*Further problem.* Since $`f\in\mathrm{dom}(\Gamma)`, T-Abs cannot add $`f{:}\mathsf{Nat}` to a context that contains $`\Gamma`. The derivation uses the representative $`\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda w{:}\mathsf{Nat}.\,g\,w`. Under $`\Gamma,g{:}\mathsf{Nat}\to\mathsf{Bool},w{:}\mathsf{Nat}`, T-Var and T-App give $`g\,w:\mathsf{Bool}`. Two T-Abs nodes give the type $`(\mathsf{Nat}\to\mathsf{Bool})\to(\mathsf{Nat}\to\mathsf{Bool})`. Under $`\Gamma,y{:}\mathsf{Nat}`, T-App gives $`f\,y:\mathsf{Bool}`, so $`\Gamma\vdash V:\mathsf{Nat}\to\mathsf{Bool}` by T-Abs. T-App types the application at $`\mathsf{Nat}\to\mathsf{Bool}`. $`V` is a value, so E-AppAbs gives $`[g\mapsto V](\lambda w{:}\mathsf{Nat}.\,g\,w)`. Since $`w\neq g` and $`w\notin\mathrm{FV}(V)=\{f\}`, this is $`\lambda w{:}\mathsf{Nat}.\,V\,w`. In Theorem 18.5 take $`x=g`, $`S=\mathsf{Nat}\to\mathsf{Bool}` and $`s=V`. In its abstraction case, step 4 gives $`\Gamma,w{:}\mathsf{Nat}\vdash V:\mathsf{Nat}\to\mathsf{Bool}`. Inside step 5, the variable case for $`g` returns this derivation of $`V`, T-Var types $`w`, T-App gives $`\Gamma,w{:}\mathsf{Nat}\vdash V\,w:\mathsf{Bool}`, and T-Abs gives $`\Gamma\vdash\lambda w{:}\mathsf{Nat}.\,V\,w:\mathsf{Nat}\to\mathsf{Bool}`, the type before the step. Literal replacement in $`\lambda f{:}\mathsf{Nat}.\,g\,f` would give $`\lambda f{:}\mathsf{Nat}.\,(\lambda y{:}\mathsf{Nat}.\,f\,y)\,f`. The free $`f` of $`V` is captured by the parameter $`f{:}\mathsf{Nat}`, and $`f\,y` applies a number. The result has no type. Because $`V` is open, this step takes place under the nonempty context $`\Gamma`. Preservation in C.8 is stated for every context.
 
-*18.1.* T-Var and T-Unit give $`f{:}\mathsf{Unit}\to\mathsf{Unit}\vdash f\ \mathsf{unit}:\mathsf{Unit}` by T-App, and T-Abs gives the operator the type $`(\mathsf{Unit}\to\mathsf{Unit})\to\mathsf{Unit}`. T-Var and T-Abs give $`\vdash\lambda z{:}\mathsf{Unit}.z:\mathsf{Unit}\to\mathsf{Unit}`. T-App gives the whole term the type Unit. The first step is by E-AppAbs, to $`(\lambda z{:}\mathsf{Unit}.z)\ \mathsf{unit}`, of type Unit. The second step is by E-AppAbs, to $`\mathsf{unit}`, of type Unit. This value is $`\mathsf{unit}`, as Lemma 18.2(b) requires.
+*Further reading · Typing does not determine the substitution.* Let $`\Gamma=y{:}\mathsf{Bool}`, so that $`\Gamma,x{:}\mathsf{Bool}\vdash\lambda w{:}\mathsf{Bool}.\,x:\mathsf{Bool}\to\mathsf{Bool}`. Capture-avoiding substitution gives $`[x\mapsto y](\lambda w{:}\mathsf{Bool}.\,x)=\lambda w{:}\mathsf{Bool}.\,y`, and literal replacement in $`\lambda y{:}\mathsf{Bool}.\,x` gives $`\lambda y{:}\mathsf{Bool}.\,y`. Both have type $`\mathsf{Bool}\to\mathsf{Bool}` under $`\Gamma`. So the capturing result has the type that Theorem 18.5 promises, and a type check of the result cannot detect capture. Evaluation can. Substitute $`\mathsf{true}` for $`y` in both terms and apply each to $`\mathsf{false}`. E-AppAbs gives $`(\lambda w{:}\mathsf{Bool}.\,\mathsf{true})\,\mathsf{false}\to\mathsf{true}` and $`(\lambda y{:}\mathsf{Bool}.\,y)\,\mathsf{false}\to\mathsf{false}`. The free variables of C.1 detect the difference before any step: $`\mathrm{FV}(\lambda w{:}\mathsf{Bool}.\,y)=\{y\}`, while $`\mathrm{FV}(\lambda y{:}\mathsf{Bool}.\,y)=\varnothing`. Theorem 18.5 constrains the type of the result of substitution. It does not specify the operation.
 
-*18.2.* Here $`t=v_1\,t_2`, $`t'=v_1\,t_2'`, and the premise is $`E_2:t_2\to t_2'` with $`Q(E_2):\forall\Gamma'\,\forall S,\ (\Gamma'\vdash t_2:S)\Rightarrow(\Gamma'\vdash t_2':S)`. Fix $`\Gamma` and $`T` and assume $`\Gamma\vdash v_1\,t_2:T`. Lemma 18.1(c) gives $`U` with $`\Gamma\vdash v_1:U\to T` and $`\Gamma\vdash t_2:U`. Apply $`Q(E_2)` with $`\Gamma'\coloneqq\Gamma` and $`S\coloneqq U`, the domain. This gives $`\Gamma\vdash t_2':U`, and T-App gives $`\Gamma\vdash v_1\,t_2':T`. The fact that $`v_1` is a value is not used.
-
-*18.3.* In the context $`x{:}\mathsf{Nat}`, T-Var and T-Abs give $`\lambda y{:}\mathsf{Nat}.y` the type $`\mathsf{Nat}\to\mathsf{Nat}`, and T-Var and T-Succ give $`\mathsf{succ}\ x` the type Nat. T-App gives Nat. The term is an application, so it is not a value. E-App1 needs a step of the operator, which is a value and cannot step ([C.8](lambda-card/index.html#lambda-c8)). E-App2 needs a step of $`\mathsf{succ}\ x`, which needs a step of $`x` by E-Succ, and no rule steps a variable. E-AppAbs needs the operand to be a value, and $`\mathsf{succ}\ x` is not a numeric value. Without the assumption $`\Gamma=\varnothing`, the T-Var case would have to show that $`x` is a value or steps, and it is neither. In this term that case is reached through T-App, step 2, and then T-Succ.
-
-*18.4.* Lemma 18.2(a) becomes false: $`\mathsf{bad}` is a value of type $`\mathsf{Nat}\to\mathsf{Nat}` that is not an abstraction. Step 3 of the T-App case of progress fails with it. The term $`\mathsf{bad}\ 0` has type Nat, is not a value, and cannot step: both subterms are values, and its operator is not an abstraction. Preservation is unaffected, because no evaluation rule was added.
-
-*Further problem.* Preservation gains the case $`\mathsf{loop}\to\mathsf{loop}`. The only typing rule for $`\mathsf{loop}` gives Unit, and the target is the same term, so the typing is reused. The congruence cases are unchanged. In the substitution lemma the constant is a new case with no variables, so substitution leaves it unchanged. Progress gains the case of the new typing rule, which supplies the step $`\mathsf{loop}\to\mathsf{loop}`. The constant is not a value, so canonical forms are unchanged. Take $`(\lambda u{:}\mathsf{Unit}.\mathsf{unit})\ \mathsf{loop}`, of type Unit. Its operand is not a value, so E-AppAbs does not apply. Its only step is by E-App2 and returns the same term. By induction on $`n`, every $`t'` with $`(\lambda u{:}\mathsf{Unit}.\mathsf{unit})\ \mathsf{loop}\to^n t'` is that term, which is not a value. Progress and preservation therefore hold for a language with a nonterminating term. They do not say that evaluation terminates.
-
-*Further reading · Typing inspects code that evaluation never reaches.* The term $`(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.0)\ (\lambda z{:}\mathsf{Nat}.z\ 0)` steps to $`0` by E-AppAbs and never gets stuck. It has no type. The operand needs $`z{:}\mathsf{Nat}\vdash z\ 0:T` for some $`T`, and Lemma 18.1(c) would require $`z` to have a function type, but T-Var gives Nat. With the operand $`\lambda z{:}\mathsf{Nat}.z` instead, the term has type Nat. Both terms take the same single step, and only the second is covered by Theorem 18.3. A well-typed closed term never reaches a stuck term. One run that does not get stuck is no evidence of a type.
-
-*Further reading · Closed instances of open terms.* Progress could also be stated for closed instances of open typed terms. The term $`x\ 0` with $`x{:}\mathsf{Nat}\to\mathsf{Nat}` cannot step, but its instance $`[x\mapsto\mathit{inc}](x\ 0)=\mathit{inc}\ 0` can. Such a statement needs, for each free variable, a closed value of its type to substitute.
-
-*Further reading · Normalization.* In the typed language of this session every closed well-typed term evaluates to a value. This is normalization for the evaluation strategy of this language, a separate theorem proved by a different method (TAPL §12.1). [Section 23’s further reading](chapter-15/index.html#ch15-s6) explains how the choice of reduction relation affects what counts as a normal form. Progress and preservation do not bound the number of steps, as the Further problem shows. TAPL §11.11 adds a typed fixed-point operator, which keeps safety and loses termination.
-
-TAPL §9.3 proves the theorems of this session for functions with Booleans. TAPL §11.2 adds Unit. [Table of contents.](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+*Further reading · Nameless and intrinsically typed terms.* In a nameless representation a variable is the position of its binding in the context (TAPL, §6.1). If each term is indexed by its context and its type, every term is typed by construction, and the typing judgment is no longer a separate relation. Weakening becomes a renaming of positions that skips the new binding. Substitution becomes a map from the positions of one context to terms over another. Passing it under a binder weakens every replacement term by the new binding, which is step 4 of the abstraction case. Theorem 18.5 is then the type of the substitution function. This book keeps the typing judgment as a relation separate from the syntax (C.3), and Lemma 18.3 is the form that the identification of alpha-equivalent terms (TAPL, §5.3) takes for derivations.
 
 # Sources and Formalization
 %%%
@@ -240,9 +186,10 @@ tag := "ch18-notes"
 number := false
 %%%
 
-Benjamin C. Pierce, _Types and Programming Languages_ (TAPL), §9.3. Pierce proves inversion, canonical forms, progress and preservation for functions with Booleans. Our typed language also has the natural numbers, whose cases are those of TAPL §8.3 and Session 16, and Unit (TAPL §11.2), whose cases are immediate. Lemmas 18.1–18.2 and Theorem 18.3 have the same form for this larger language. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+Pierce, _Types and Programming Languages_ (TAPL), §9.3: permutation (Lemma 17.2), weakening (Lemma 18.4) and the preservation of types under substitution (Theorem 18.5) for the simply typed lambda calculus. The proofs here follow the same plan and cover every rule of C.2 and C.3. Lemmas 18.1 and 18.3 make the convention on bound variables of C.1 precise for derivations. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-* *Lemma 18.1.* Corresponds to TAPL §9.3 for functions. The other constructs follow §§8.3 and 11.2. Paper proof only ([§18.1](chapter-18/index.html#ch18-s1)).
-* *Lemma 18.2.* Corresponds to TAPL §9.3 for functions. The other constructs follow §§8.3 and 11.2. Paper proof only ([§18.2](chapter-18/index.html#ch18-s2)).
-* *Theorem 18.3.* Corresponds to TAPL §9.3 for functions. The other constructs follow §§8.3 and 11.2. Paper proof only ([§18.2](chapter-18/index.html#ch18-s2)–[§18.3](chapter-18/index.html#ch18-s3)).
-* *Corollary 18.4.* Formulated in this book. Paper proof only ([§18.4](chapter-18/index.html#ch18-s4)).
+* *Lemma 18.1.* Formulated in this book. Paper proof only ([§18.1](chapter-18/index.html#ch18-s1)).
+* *Lemma 18.2.* Corresponds to TAPL §9.3. Paper proof only ([§17.2](chapter-18/index.html#ch18-s2)).
+* *Lemma 18.3.* Formulated in this book. Paper proof only ([§18.2](chapter-18/index.html#ch18-s2)).
+* *Lemma 18.4.* Corresponds to TAPL §9.3. Paper proof only ([§17.2](chapter-18/index.html#ch18-s2)).
+* *Theorem 18.5.* Corresponds to TAPL §9.3. Paper proof only ([§17.3](chapter-18/index.html#ch18-s3)).

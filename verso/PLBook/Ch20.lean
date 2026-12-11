@@ -2,237 +2,293 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "Typechecking and Inference" =>
+#doc (Manual) "Products and Sums" =>
 %%%
 tag := "ch20"
 file := "chapter-20"
 %%%
 
-The annotation in $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` tells a checker the type of $`x` before it looks at the body. Erase it. In $`(\lambda x.\mathsf{succ}\ x)\,0` the type of $`x` is still forced, because $`\mathsf{succ}` requires a number. In $`\lambda f.\lambda x.f\,(f\,x)` nothing requires Bool or Nat. The two uses of $`f` force only that the result type of $`f` be its parameter type. Write these requirements as equations between types. A substitution for the unknown types that makes both sides of every equation identical is a *unifier*. Searching for one is called *unification*. The algorithm either reports that none exists or returns one from which every other solution can be obtained by further substitution.
+Let $`\mathit{main}=(\mathsf{case}\ (\mathsf{inl}\ (\mathsf{pred}\ (\mathsf{succ}\ 0))\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Bool})\ \mathsf{of}\ \mathsf{inl}\ x\Rightarrow\{x,\mathsf{iszero}\ x\}\mid\mathsf{inr}\ y\Rightarrow\{0,y\}).2`. The symbol $`\mathsf{inl}` attaches a tag saying that the number belongs to the left alternative. Attaching such a tag is called an injection. Here the two alternatives form the type $`\mathsf{Nat}+\mathsf{Bool}`. The case term reads the tag, selects the left branch, and builds a pair. The projection $`.2` takes the second component of the pair. The term has type Bool and reaches the value $`\mathsf{true}` in four steps. Now take $`(\lambda z{:}\mathsf{Nat}.z).2` and $`\mathsf{case}\ \{0,0\}\ \mathsf{of}\ \mathsf{inl}\ x\Rightarrow x\mid\mathsf{inr}\ y\Rightarrow y`. Neither is a value, and neither can step: a projection needs a pair, and a case term needs an injection. This session proves that a closed well-typed term never reaches such a term. The proof adds cases to the proofs of Session 19. The delicate step is the one that selects a branch. It replaces the bound variable of the branch by the injected value, and the substitution lemma rebuilds the type.
 
-# Checking annotated terms
+# Pairs and sums in the typed language
 %%%
 tag := "ch20-s1"
 %%%
 
-In this section terms are those of [C.2](lambda-card/index.html#lambda-c2) and [C.3](lambda-card/index.html#lambda-c3) without $`\mathsf{unit}`, so every abstraction carries its parameter type. Types are built from Bool, Nat and $`\to`. For each form of term exactly one typing rule has a conclusion of that form.
+The typed language of this session consists of the forms of C.2, C.3 and [C.4](lambda-card/index.html#lambda-c4). C.4 adds two type constructors. The *product type* $`T_1\times T_2` is the type of a *pair* $`\{t_1,t_2\}` whose first component has type $`T_1` and whose second component has type $`T_2`. The *projections* $`t.1` and $`t.2` select the first and the second component of a pair. The *sum type* $`T_1+T_2` holds a term of type $`T_1` or of type $`T_2`, with a tag that says which. The tagged term is an *injection*, $`\mathsf{inl}\ t\ \mathsf{as}\ T_1+T_2` or $`\mathsf{inr}\ t\ \mathsf{as}\ T_1+T_2`. In $`T_1+T_2` we call $`T_1` the *left summand* and $`T_2` the *right summand*. The *case term* $`\mathsf{case}\ t_0\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2` reads the tag of $`t_0` and continues with the left *branch* $`t_1` or the right branch $`t_2`. The variable $`x_1` is bound in $`t_1`, and $`x_2` is bound in $`t_2`. The typing rules are
 
-Take $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0` in the empty context. T-Abs reads the parameter type Nat from the annotation, and T-Var and T-Succ type the body at Nat, so the operator has type $`\mathsf{Nat}\to\mathsf{Nat}`. T-Zero gives the operand type Nat. T-App requires the operand type to be the domain of the operator type. Both are Nat, so the term has type Nat. Each step looked up the context, read the annotation, or compared two types already computed.
+$$`\frac{\Gamma\vdash t_1:T_1\quad\Gamma\vdash t_2:T_2}{\Gamma\vdash\{t_1,t_2\}:T_1\times T_2}\;\textsf{T-Pair}\qquad\frac{\Gamma\vdash t_1:T_{11}\times T_{12}}{\Gamma\vdash t_1.1:T_{11}}\;\textsf{T-Proj1}\qquad\frac{\Gamma\vdash t_1:T_{11}\times T_{12}}{\Gamma\vdash t_1.2:T_{12}}\;\textsf{T-Proj2}`
 
-*Definition 20.1 (The checker).* The function $`\mathrm{check}` takes a context $`\Gamma` and an annotated term $`t`, and returns a type or fails:
+$$`\frac{\Gamma\vdash t_1:T_1}{\Gamma\vdash\mathsf{inl}\ t_1\ \mathsf{as}\ T_1+T_2:T_1+T_2}\;\textsf{T-Inl}\qquad\frac{\Gamma\vdash t_1:T_2}{\Gamma\vdash\mathsf{inr}\ t_1\ \mathsf{as}\ T_1+T_2:T_1+T_2}\;\textsf{T-Inr}`
 
-$$`\begin{aligned}
-\mathrm{check}(\Gamma,x)&=T&&\text{if }x{:}T\in\Gamma\\
-\mathrm{check}(\Gamma,\lambda x{:}T_1.t_2)&=T_1\to T_2&&\text{if }\mathrm{check}((\Gamma,x{:}T_1),t_2)=T_2\\
-\mathrm{check}(\Gamma,t_1\,t_2)&=T_{12}&&\text{if }\mathrm{check}(\Gamma,t_1)=T_{11}\to T_{12}\text{ and }\mathrm{check}(\Gamma,t_2)=T_{11}\\
-\mathrm{check}(\Gamma,\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3)&=T&&\text{if }\mathrm{check}(\Gamma,t_1)=\mathsf{Bool},\ \mathrm{check}(\Gamma,t_2)=T\text{ and }\mathrm{check}(\Gamma,t_3)=T\\
-\mathrm{check}(\Gamma,\mathsf{succ}\ t_1)&=\mathsf{Nat}&&\text{if }\mathrm{check}(\Gamma,t_1)=\mathsf{Nat}
-\end{aligned}`
+$$`\frac{\Gamma\vdash t_0:T_1+T_2\quad\Gamma,x_1{:}T_1\vdash t_1:T\quad\Gamma,x_2{:}T_2\vdash t_2:T}{\Gamma\vdash\mathsf{case}\ t_0\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2:T}\;\textsf{T-Case}`
 
-The clauses for $`\mathsf{true}`, $`\mathsf{false}`, $`0`, $`\mathsf{pred}` and $`\mathsf{iszero}` follow T-True, T-False, T-Zero, T-Pred and T-IsZero in the same way. In every other case $`\mathrm{check}` fails. For example, on $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,\mathsf{true}` the application clause compares Nat with Bool and fails. As in C.3, the extension $`\Gamma,x{:}T_1` renames the parameter if $`x\in\mathrm{dom}(\Gamma)`. Each recursive call is on an immediate subterm, so $`\mathrm{check}` terminates.
+and the computation rules are
 
-*Proposition 20.2 (Correctness of the checker).* For every context $`\Gamma`, annotated term $`t` and type $`T`: $`\mathrm{check}(\Gamma,t)=T` if and only if $`\Gamma\vdash t:T`.
+$$`\frac{}{\{v_1,v_2\}.1\to v_1}\;\textsf{E-PairBeta1}\qquad\frac{}{\{v_1,v_2\}.2\to v_2}\;\textsf{E-PairBeta2}`
 
-*Proof.* (⇒) By structural induction on $`t`, with $`P(t)\coloneqq\forall\Gamma,\ \forall T,\ \mathrm{check}(\Gamma,t)=T\Rightarrow\Gamma\vdash t:T`. The conditions of each clause are the premises of the one typing rule for that form, and the induction hypotheses turn the recursive results into derivations of them. The abstraction clause calls $`\mathrm{check}` under $`\Gamma,x{:}T_1`, so $`\Gamma` must be quantified inside $`P(t)`. (⇐) By induction on the derivation of $`\Gamma\vdash t:T`. In the T-App case the induction hypotheses give $`\mathrm{check}(\Gamma,t_1)=T_{11}\to T_{12}` and $`\mathrm{check}(\Gamma,t_2)=T_{11}`, so the application clause returns $`T_{12}`. The other cases are similar. $`\square`
+$$`\frac{}{\mathsf{case}\ (\mathsf{inl}\ v_0\ \mathsf{as}\ T_0)\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2\to[x_1\mapsto v_0]t_1}\;\textsf{E-CaseInl}`
 
-Since $`\mathrm{check}(\Gamma,t)` has at most one result, a term has at most one type under $`\Gamma`. When $`\mathrm{check}` fails, the term has no type under $`\Gamma`.
+$$`\frac{}{\mathsf{case}\ (\mathsf{inr}\ v_0\ \mathsf{as}\ T_0)\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2\to[x_2\mapsto v_0]t_2}\;\textsf{E-CaseInr}`
 
-Every test in Definition 20.1 compares types that are already known. The type of a parameter is known because the abstraction carries it. Without the annotation, the checker reaches the body of $`\lambda x.t_2` before anything is known about $`x`. Inference instead gives $`x` a type variable, turns each comparison into an equation, and solves the equations after it has visited the whole term.
+The congruence rules E-Pair1, E-Pair2, E-Proj1, E-Proj2, E-Inl, E-Inr and E-Case of C.4 each step one immediate subterm: the components of a pair from left to right, the argument of a projection or of an injection, and the first part $`t_0` of a case term. No rule steps inside a branch. The annotation of an injection names the whole sum type. By T-Inl, $`\mathsf{inl}\ 0\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Bool}` has type $`\mathsf{Nat}+\mathsf{Bool}`. The term $`0` alone does not determine the right summand. The evaluation rules ignore the annotation.
 
-# Constraints and the unification algorithm
+The case term is a binder. Its free variables and substitution follow C.1 and C.3:
+
+$$`\mathrm{FV}(\mathsf{case}\ t_0\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2)=\mathrm{FV}(t_0)\cup(\mathrm{FV}(t_1)\setminus\{x_1\})\cup(\mathrm{FV}(t_2)\setminus\{x_2\})`
+
+$$`[x\mapsto s](\mathsf{case}\ t_0\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2)=\mathsf{case}\ [x\mapsto s]t_0\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow[x\mapsto s]t_1\mid\mathsf{inr}\ x_2\Rightarrow[x\mapsto s]t_2`
+
+The second equation requires $`x_1\neq x`, $`x_2\neq x` and $`x_1,x_2\notin\mathrm{FV}(s)`. Otherwise the bound variable that violates the condition is renamed first, as in C.1. The other new forms bind no variable. An annotation is a type and contains no term variable, so substitution leaves it unchanged.
+
+Let $`\mathit{pick}` be the case term reached after the first step of $`\mathit{main}`:
+
+$$`\mathit{pick}=\mathsf{case}\ (\mathsf{inl}\ 0\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Bool})\ \mathsf{of}\ \mathsf{inl}\ x\Rightarrow\{x,\mathsf{iszero}\ x\}\mid\mathsf{inr}\ y\Rightarrow\{0,y\}.`
+
+The four steps of $`\mathit{main}` are as follows.
+
+1. $`\mathit{main}\to\mathit{pick}.2`. The step $`\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0` is an instance of E-PredSucc. E-Inl lifts it into the injection, E-Case into the case term, and E-Proj2 into the projection.
+2. $`\mathit{pick}.2\to\{0,\mathsf{iszero}\ 0\}.2` by E-Proj2. Its premise $`\mathit{pick}\to[x\mapsto 0]\{x,\mathsf{iszero}\ x\}=\{0,\mathsf{iszero}\ 0\}` is an instance of E-CaseInl, since $`0` is a value.
+3. $`\{0,\mathsf{iszero}\ 0\}.2\to\{0,\mathsf{true}\}.2` by E-Proj2 above E-Pair2 above E-IszeroZero. E-Pair2 applies because the first component $`0` is a value.
+4. $`\{0,\mathsf{true}\}.2\to\mathsf{true}` by E-PairBeta2.
+
+Each of the five terms has type Bool in the empty context. The subterm $`\mathit{pick}` has type $`\mathsf{Nat}\times\mathsf{Bool}`, by a derivation that ends with T-Case:
+
+$$`\dfrac{\dfrac{\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf{inl}\ 0\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Bool}:\mathsf{Nat}+\mathsf{Bool}}\;\textsf{T-Inl}\qquad x{:}\mathsf{Nat}\vdash\{x,\mathsf{iszero}\ x\}:\mathsf{Nat}\times\mathsf{Bool}\qquad y{:}\mathsf{Bool}\vdash\{0,y\}:\mathsf{Nat}\times\mathsf{Bool}}{\vdash\mathit{pick}:\mathsf{Nat}\times\mathsf{Bool}}\;\textsf{T-Case}`
+
+The second premise follows by T-Pair from T-Var and T-IsZero, and the third by T-Pair from T-Zero and T-Var. The right branch $`\{0,y\}` is typed although step 2 discards it.
+
+A proof about all typed terms reads the premises off the conclusion by inversion, as in Session 19. Below the derivation above, $`\mathit{pick}` is a case term, so the last rule must be T-Case. Its first premise gives the injection a sum type. The conclusion of T-Inl writes the annotation and the type with the same $`T_1+T_2`, so the annotation $`\mathsf{Nat}+\mathsf{Bool}` is that sum type.
+
+*Lemma 20.1 (Inversion for products and sums).* For every context $`\Gamma`, type $`T` and terms $`t_0,t_1,t_2`:
+
+* (a) If $`\Gamma\vdash\{t_1,t_2\}:T`, then $`T=T_1\times T_2` for some types $`T_1,T_2` with $`\Gamma\vdash t_1:T_1` and $`\Gamma\vdash t_2:T_2`.
+* (b) If $`\Gamma\vdash t_1.1:T`, then $`\Gamma\vdash t_1:T\times U` for some type $`U`. If $`\Gamma\vdash t_1.2:T`, then $`\Gamma\vdash t_1:U\times T` for some type $`U`.
+* (c) If $`\Gamma\vdash\mathsf{inl}\ t_1\ \mathsf{as}\ U:T`, then $`U=T`, and $`T=T_1+T_2` for some types $`T_1,T_2` with $`\Gamma\vdash t_1:T_1`. If $`\Gamma\vdash\mathsf{inr}\ t_1\ \mathsf{as}\ U:T`, then $`U=T`, and $`T=T_1+T_2` for some types $`T_1,T_2` with $`\Gamma\vdash t_1:T_2`.
+* (d) If $`\Gamma\vdash\mathsf{case}\ t_0\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2:T` and $`x_1,x_2\notin\mathrm{dom}(\Gamma)`, then there are types $`T_1,T_2` with $`\Gamma\vdash t_0:T_1+T_2`, $`\Gamma,x_1{:}T_1\vdash t_1:T` and $`\Gamma,x_2{:}T_2\vdash t_2:T`.
+
+*Proof.* Each of the six term forms is the conclusion form of exactly one typing rule: T-Pair, T-Proj1, T-Proj2, T-Inl, T-Inr and T-Case respectively. So a derivation of the judgment ends with that rule, and each claim reads off its premises and its conclusion. In (d), the convention of C.3 renames the bound variables when necessary, so we may assume $`x_1,x_2\notin\mathrm{dom}(\Gamma)`. $`\square`
+
+The rules of C.4 conclude only the new forms, so [Session 19, Lemma 19.1](chapter-19/index.html#ch19-s1) still holds for the typed language of this session. Types are syntax trees. So $`T_1\times T_2=S_1\times S_2` holds only when $`T_1=S_1` and $`T_2=S_2`, and $`T_1+T_2=S_1+S_2` holds only when the left summands are equal and the right summands are equal. A product type is never a sum type, and neither is Bool, Nat, Unit or a function type.
+
+# Canonical forms and progress
 %%%
 tag := "ch20-s2"
 %%%
 
-From now on terms are unannotated and types may contain type variables. This session uses the following part of [C.5](lambda-card/index.html#lambda-c5):
+The closed term $`(\lambda z{:}\mathsf{Nat}.z).2` is stuck. E-PairBeta2 needs a pair of values, and E-Proj2 needs a step of the abstraction, which is a value and cannot step ([C.8](lambda-card/index.html#lambda-c8)). The term has no type: by Lemma 20.1(b) the abstraction would need a product type, but by Lemma 19.1(b) its type is a function type. The closed term $`\mathsf{case}\ \{0,0\}\ \mathsf{of}\ \mathsf{inl}\ x\Rightarrow x\mid\mathsf{inr}\ y\Rightarrow y` is stuck in the same way. E-CaseInl and E-CaseInr need an injection, and E-Case needs a step of the pair, which is a value. By Lemma 20.1(d) the pair would need a sum type, but by Lemma 20.1(a) its type is a product type. Progress must exclude these terms. Its new cases need to know that a value of a product type is a pair and that a value of a sum type is an injection.
 
-$$`T ::= X\mid\mathsf{Bool}\mid\mathsf{Nat}\mid T\to T\qquad t ::= x\mid\lambda x.t\mid t\ t\mid\mathsf{true}\mid\mathsf{false}\mid\mathsf{if}\ t\ \mathsf{then}\ t\ \mathsf{else}\ t\mid 0\mid\mathsf{succ}\ t\mid\mathsf{pred}\ t\mid\mathsf{iszero}\ t`
+*Lemma 20.2 (Canonical forms for products and sums).* Let $`v` be a value.
 
-Unit, pairs and the product case of $`\mathrm{unify}` are left out. Exercise 20.4 adds the product case. Write $`\mathrm{FV}(C)` for the set of type variables occurring in a constraint set $`C`. In a constraint set, $`S=T` is an equation that may or may not hold. Everywhere else an equals sign between two types states that they are identical.
+* (a) If $`\vdash v:T_1\times T_2`, then $`v=\{v_1,v_2\}` for values $`v_1,v_2`.
+* (b) If $`\vdash v:T_1+T_2`, then $`v=\mathsf{inl}\ v_1\ \mathsf{as}\ T_1+T_2` for a value $`v_1`, or $`v=\mathsf{inr}\ v_2\ \mathsf{as}\ T_1+T_2` for a value $`v_2`.
+* (c) [Session 19, Lemma 19.2](chapter-19/index.html#ch19-s2) holds for the typed language of this session.
 
-Constraint typing $`\Gamma\vdash t:S\mid_{\mathcal X}C` visits a term once, as $`\mathrm{check}` does. Where $`\mathrm{check}` compares two types, it adds an equation to $`C`. Where $`\mathrm{check}` reads an annotation, CT-AbsInf uses a fresh type variable. The rules for functions are:
+*Proof.* A value is $`\mathsf{true}`, $`\mathsf{false}`, a numeric value, an abstraction, $`\mathsf{unit}`, a pair of values, or an injection of a value. A derivation for one of these forms ends with T-True, T-False, T-Zero or T-Succ, T-Abs, T-Unit, T-Pair, or T-Inl or T-Inr, respectively. Their conclusions give the type Bool, Bool, Nat, a function type, Unit, a product type and a sum type. A product type and a sum type differ from each other and from the other types. (a) So a value of type $`T_1\times T_2` is a pair. By the grammar of values its components are values. (b) A value of type $`T_1+T_2` is $`\mathsf{inl}\ v_1\ \mathsf{as}\ U` or $`\mathsf{inr}\ v_2\ \mathsf{as}\ U`, where $`v_1` or $`v_2` is a value by the grammar. Lemma 20.1(c) gives $`U=T_1+T_2`. (c) The proof of Lemma 19.2 now also excludes pairs and injections, whose types are product and sum types. $`\square`
 
-$$`\frac{x{:}T\in\Gamma}{\Gamma\vdash x:T\mid_{\varnothing}\varnothing}\;\textsf{CT-Var}\qquad\frac{\Gamma,x{:}X\vdash t_2:T_2\mid_{\mathcal X}C\quad X\ \text{fresh}}{\Gamma\vdash\lambda x.t_2:X\to T_2\mid_{\mathcal X\cup\{X\}}C}\;\textsf{CT-AbsInf}`
+The hypothesis that $`v` is a value cannot be dropped: $`\vdash\mathit{pick}:\mathsf{Nat}\times\mathsf{Bool}`, and $`\mathit{pick}` is not a pair.
 
-$$`\frac{\Gamma\vdash t_1:T_1\mid_{\mathcal X_1}C_1\quad\Gamma\vdash t_2:T_2\mid_{\mathcal X_2}C_2\quad X\ \text{fresh}}{\Gamma\vdash t_1\,t_2:X\mid_{\mathcal X_1\cup\mathcal X_2\cup\{X\}}C_1\cup C_2\cup\{T_1=T_2\to X\}}\;\textsf{CT-App}`
+*Theorem 20.3 (Progress and preservation for products and sums).* The following hold for the typed language of Session 20.
 
-The constant rules give Bool or Nat with no equations. CT-Succ, CT-Pred and CT-IsZero add $`T=\mathsf{Nat}` for the type $`T` of the argument, and CT-If adds $`T_1=\mathsf{Bool}` and $`T_2=T_3`. Let $`s=(\lambda x.\mathsf{succ}\ x)\,0`. Reading the derivation from the root, CT-App chooses the fresh $`Y` and CT-AbsInf the fresh $`X`:
+* (a) Progress. For every term $`t` and type $`T`: if $`\vdash t:T`, then $`t` is a value or there is a term $`t'` with $`t\to t'`.
+* (b) Preservation. For every context $`\Gamma`, terms $`t,t'` and type $`T`: if $`\Gamma\vdash t:T` and $`t\to t'`, then $`\Gamma\vdash t':T`.
 
-$$`\begin{aligned}
-x{:}X&\vdash x:X\mid_{\varnothing}\varnothing&&\textsf{CT-Var}\\
-x{:}X&\vdash\mathsf{succ}\ x:\mathsf{Nat}\mid_{\varnothing}\{X=\mathsf{Nat}\}&&\textsf{CT-Succ}\\
-&\vdash\lambda x.\mathsf{succ}\ x:X\to\mathsf{Nat}\mid_{\{X\}}\{X=\mathsf{Nat}\}&&\textsf{CT-AbsInf}\\
-&\vdash 0:\mathsf{Nat}\mid_{\varnothing}\varnothing&&\textsf{CT-Zero}\\
-&\vdash s:Y\mid_{\{X,Y\}}C_s&&\textsf{CT-App}
-\end{aligned}`
+*Proof of (a).* We prove $`P(D)` for every typing derivation $`D:\Gamma\vdash t:T` by induction on $`D`, with the property of Session 19:
 
-Here $`C_s=\{X=\mathsf{Nat},\ X\to\mathsf{Nat}=\mathsf{Nat}\to Y\}`. The second equation records the comparison that $`\mathrm{check}` made at the application. The substitution $`[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]` unifies $`C_s`, and it maps the type $`Y` of $`s` to Nat, the type of the annotated term.
+$$`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\text{ is a value}\ \vee\ \exists t',\ t\to t'\bigr).`
 
-*Substitutions.* By C.5, $`(\sigma\circ\gamma)T=\sigma(\gamma T)`, so $`\gamma` acts first. Two substitutions are *equal* if they give identical results on every type. A substitution leaves Bool and Nat unchanged and acts on $`S\to T` by acting on $`S` and on $`T`. So, by structural induction on types, two substitutions that agree on every type variable are equal. For example, $`[Y\mapsto\mathsf{Nat}]\circ[X\mapsto\mathsf{Nat}]=[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`. Hence $`[X\mapsto\mathsf{Nat}]\sqsubseteq[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`.
+The cases of the rules of C.2 and C.3 are those of the proof of [Theorem 19.3(a)](chapter-19/index.html#ch19-s2). Their canonical forms now come from Lemma 20.2(c).
 
-*Running unify.* The function $`\mathrm{unify}` of C.5 selects an equation $`S=T` of $`C`, and $`C'` is the set of the other equations. Any equation may be selected. Fix one rule for this choice, so that $`\mathrm{unify}` is a function. Theorem 20.3 holds for every such rule. On $`C_s`:
+*T-Case.* Suppose $`D` ends with T-Case. Then $`t=\mathsf{case}\ t_0\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2`, and the first premise is $`D_0:\Gamma\vdash t_0:T_1+T_2`. Its induction hypothesis is
 
-$$`\begin{aligned}
-\mathrm{unify}(C_s)&=\mathrm{unify}(\{\mathsf{Nat}\to\mathsf{Nat}=\mathsf{Nat}\to Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{second case, on }X=\mathsf{Nat}\\
-&=\mathrm{unify}(\{\mathsf{Nat}=\mathsf{Nat},\ \mathsf{Nat}=Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{arrow case}\\
-&=\mathrm{unify}(\{\mathsf{Nat}=Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{first case}\\
-&=[Y\mapsto\mathsf{Nat}]\circ[X\mapsto\mathsf{Nat}]&&\text{third case, and }\mathrm{unify}(\varnothing)=[\,]
-\end{aligned}`
+$$`P(D_0):\quad(\Gamma=\varnothing)\Rightarrow\bigl(t_0\text{ is a value}\ \vee\ \exists t_0',\ t_0\to t_0'\bigr).`
 
-*The board term.* Let $`u=\lambda f.\lambda x.f\,(f\,x)`. Reading the derivation from the root, CT-AbsInf gives $`f` the fresh $`X` and $`x` the fresh $`Y`. Let $`\Gamma=f{:}X,x{:}Y`.
+Assume $`\Gamma=\varnothing`. No value is a case term, so we must find a step.
 
-1. CT-Var gives $`\Gamma\vdash f:X\mid_{\varnothing}\varnothing` and $`\Gamma\vdash x:Y\mid_{\varnothing}\varnothing`.
-2. CT-App with the fresh $`Z_1` gives $`\Gamma\vdash f\,x:Z_1\mid_{\{Z_1\}}\{X=Y\to Z_1\}`.
-3. CT-App with the fresh $`Z_2`, the operator $`f` of step 1 and the operand $`f\,x` of step 2 gives $`\Gamma\vdash f\,(f\,x):Z_2\mid_{\{Z_1,Z_2\}}C_u`, where $`C_u=\{X=Y\to Z_1,\ X=Z_1\to Z_2\}`. Both occurrences of $`f` receive the same $`X` from $`\Gamma`, so both equations constrain $`X`.
-4. CT-AbsInf twice gives $`\vdash u:X\to Y\to Z_2\mid_{\{X,Y,Z_1,Z_2\}}C_u`.
-5. Run $`\mathrm{unify}` on $`C_u`. Select $`X=Y\to Z_1`. The second case applies, since $`X\notin\mathrm{FV}(Y\to Z_1)=\{Y,Z_1\}`. It gives $`\mathrm{unify}(C_u)=\mathrm{unify}(\{Y\to Z_1=Z_1\to Z_2\})\circ[X\mapsto Y\to Z_1]`.
-6. The arrow case gives $`\mathrm{unify}(\{Y=Z_1,\ Z_1=Z_2\})`.
-7. Select $`Y=Z_1`. The second case gives $`\mathrm{unify}(\{Z_1=Z_2\})\circ[Y\mapsto Z_1]`, since $`[Y\mapsto Z_1]` leaves $`Z_1=Z_2` unchanged.
-8. Select $`Z_1=Z_2`. The second case gives $`\mathrm{unify}(\varnothing)\circ[Z_1\mapsto Z_2]=[Z_1\mapsto Z_2]`.
+1. If $`t_0\to t_0'` for some $`t_0'`, then E-Case gives $`t\to\mathsf{case}\ t_0'\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2`.
+2. Otherwise $`t_0` is a value by $`P(D_0)`. Lemma 20.2(b) applied to $`D_0` gives $`t_0=\mathsf{inl}\ v_1\ \mathsf{as}\ T_1+T_2` for a value $`v_1`, or $`t_0=\mathsf{inr}\ v_2\ \mathsf{as}\ T_1+T_2` for a value $`v_2`.
+3. In the first case E-CaseInl gives $`t\to[x_1\mapsto v_1]t_1`. In the second case E-CaseInr gives $`t\to[x_2\mapsto v_2]t_2`.
 
-Hence $`\mathrm{unify}(C_u)=[Z_1\mapsto Z_2]\circ[Y\mapsto Z_1]\circ[X\mapsto Y\to Z_1]`. To write it as one map, apply the factors to each variable, rightmost first. For instance, $`X` becomes $`Y\to Z_1`, then $`Z_1\to Z_1`, then $`Z_2\to Z_2`. So
+The premises for the branches have the contexts $`\Gamma,x_1{:}T_1` and $`\Gamma,x_2{:}T_2`, which are not empty. Their hypotheses are not used.
 
-$$`\mathrm{unify}(C_u)=[X\mapsto Z_2\to Z_2,\ Y\mapsto Z_2,\ Z_1\mapsto Z_2],`
+*T-Proj1, T-Proj2.* Suppose $`D` ends with T-Proj1. Then $`t=t_1.1` and $`T=T_{11}`, with premise $`D_1:\Gamma\vdash t_1:T_{11}\times T_{12}`. Assume $`\Gamma=\varnothing`. If $`t_1\to t_1'`, then E-Proj1 gives $`t\to t_1'.1`. Otherwise $`t_1` is a value by $`P(D_1)`, Lemma 20.2(a) gives $`t_1=\{v_1,v_2\}`, and E-PairBeta1 gives $`t\to v_1`. T-Proj2 is the same with E-Proj2 and E-PairBeta2.
 
-and it maps the type $`X\to Y\to Z_2` of $`u` to $`(Z_2\to Z_2)\to Z_2\to Z_2`. The composition matters. The three bindings applied at once, $`[X\mapsto Y\to Z_1,Y\mapsto Z_1,Z_1\mapsto Z_2]`, map $`X` to $`Y\to Z_1` but $`Y\to Z_1` to $`Z_1\to Z_2`, so they do not unify $`C_u`.
+*T-Pair.* Then $`t=\{t_1,t_2\}`, with premises $`D_1:\Gamma\vdash t_1:T_1` and $`D_2:\Gamma\vdash t_2:T_2`. Assume $`\Gamma=\varnothing`. If $`t_1` steps, E-Pair1 applies. Otherwise $`t_1` is a value by $`P(D_1)`, and if $`t_2` steps, E-Pair2 applies. Otherwise $`t_2` is a value by $`P(D_2)`, and $`\{t_1,t_2\}` is a value.
 
-Another unifier of $`C_u` is $`\sigma'=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},\ Y\mapsto\mathsf{Nat},\ Z_1\mapsto\mathsf{Nat},\ Z_2\mapsto\mathsf{Nat}]`. It equals $`[Z_2\mapsto\mathsf{Nat}]\circ\mathrm{unify}(C_u)`, since both map $`X` to $`\mathsf{Nat}\to\mathsf{Nat}` and $`Y,Z_1,Z_2` to Nat. So $`\mathrm{unify}(C_u)\sqsubseteq\sigma'`. On the other hand, $`\mathrm{unify}` fails on $`\{X=X\to Y\}`, the constraint set of $`\lambda x.x\,x`: the unknown on the left already occurs inside the type on the right. No finite type can contain itself as a proper part. Testing for this occurrence is the *occurs check*, which rules out the second case; no other case applies. It also fails on $`\{\mathsf{Bool}=\mathsf{Nat}\}`, the constraint set of $`\mathsf{succ}\ \mathsf{true}`.
+*T-Inl, T-Inr.* For T-Inl, $`t=\mathsf{inl}\ t_1\ \mathsf{as}\ T_1+T_2` with premise $`D_1:\Gamma\vdash t_1:T_1`. Assume $`\Gamma=\varnothing`. If $`t_1` steps, E-Inl applies. Otherwise $`t_1` is a value by $`P(D_1)`, and so is $`t`. T-Inr is the same with E-Inr. $`\square`
 
-# Correctness of unification
+# Preservation
 %%%
 tag := "ch20-s3"
 %%%
 
-The *size* of a type counts its nodes: $`\mathrm{size}(X)=\mathrm{size}(\mathsf{Bool})=\mathrm{size}(\mathsf{Nat})=1` and $`\mathrm{size}(S\to T)=1+\mathrm{size}(S)+\mathrm{size}(T)`. Let $`\mathrm{size}(C)` be the sum of the sizes of both sides of all equations of $`C`. The *degree* of $`C` is the pair $`(|\mathrm{FV}(C)|,\mathrm{size}(C))`. Pairs are compared lexicographically: one pair is smaller than another if its first component is smaller, or if the first components are equal and its second component is smaller. In the run on $`C_u` the degrees are $`(4,8)`, $`(3,6)`, $`(3,4)`, $`(2,2)` and $`(0,0)`, each smaller than the one before.
+Step 2 of §20.1 replaces $`x` by $`0` in the left branch. Compare the derivation of the left branch, from the second premise of the T-Case node, with the derivation of the result:
 
-*Theorem 20.3 (Unification).* For every constraint set $`C`:
-(a) the computation of $`\mathrm{unify}(C)` terminates, by failing or by returning a substitution;
-(b) if $`\mathrm{unify}(C)` returns $`\sigma`, then $`\sigma` unifies $`C`;
-(c) if $`\sigma'` unifies $`C`, then $`\mathrm{unify}(C)` returns a substitution $`\sigma` with $`\sigma\sqsubseteq\sigma'`.
-Consequently $`\mathrm{unify}(C)` fails exactly when $`C` has no unifier. Otherwise it returns a principal unifier of $`C`.
+$$`\dfrac{\dfrac{x{:}\mathsf{Nat}\in x{:}\mathsf{Nat}}{x{:}\mathsf{Nat}\vdash x:\mathsf{Nat}}\;\textsf{T-Var}\qquad\dfrac{\dfrac{x{:}\mathsf{Nat}\in x{:}\mathsf{Nat}}{x{:}\mathsf{Nat}\vdash x:\mathsf{Nat}}\;\textsf{T-Var}}{x{:}\mathsf{Nat}\vdash\mathsf{iszero}\ x:\mathsf{Bool}}\;\textsf{T-IsZero}}{x{:}\mathsf{Nat}\vdash\{x,\mathsf{iszero}\ x\}:\mathsf{Nat}\times\mathsf{Bool}}\;\textsf{T-Pair}\qquad\qquad\dfrac{\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}\qquad\dfrac{\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf{iszero}\ 0:\mathsf{Bool}}\;\textsf{T-IsZero}}{\vdash\{0,\mathsf{iszero}\ 0\}:\mathsf{Nat}\times\mathsf{Bool}}\;\textsf{T-Pair}`
 
-*Proof of (a).* Each case of $`\mathrm{unify}` stops or calls $`\mathrm{unify}` once on a set of smaller degree. The first case removes an equation $`S=S`: no type variable is added and the size drops. The second case removes $`X`: the set $`[X\mapsto T]C'` contains no $`X`, because $`X\notin\mathrm{FV}(T)`, and no type variable outside $`\mathrm{FV}(C)`, so the first component drops. The third case is the same with $`S` in place of $`T`. The arrow case adds no type variable and removes two arrow nodes. A sequence of degrees that decreases at every call is finite: the first component can drop at most $`|\mathrm{FV}(C)|` times, and between two drops the second component, a natural number, drops at every call. $`\square`
+The right derivation is the left one with each T-Var leaf for $`x` replaced by the derivation of $`\vdash 0:\mathsf{Nat}`, and with the binding $`x{:}\mathsf{Nat}` removed from every context. Session 18 proved that this rebuilding works for the rules of C.2 and C.3. The rules of C.4 need it too.
 
-Let $`k(C)` be the number of calls of $`\mathrm{unify}` in the computation of $`\mathrm{unify}(C)`, the first call included. By (a) it is a natural number. If the first call makes a recursive call on a set $`C''`, then $`k(C'')=k(C)-1`. Parts (b) and (c) are proved by induction on $`k(C)`.
+*Lemma 20.4 (Typing lemmas for products and sums).* Permutation ([Lemma 18.2](chapter-18/index.html#ch18-s2)), weakening ([Lemma 18.4](chapter-18/index.html#ch18-s2)) and the substitution lemma ([Theorem 18.5](chapter-18/index.html#ch18-s3)) hold for the typed language of Session 20. In particular, for every context $`\Gamma`, variable $`x`, terms $`s,u` and types $`S,T`:
 
-*Proof of (b).* The induction property is $`B(C)\coloneqq\forall\sigma,\ (\mathrm{unify}(C)=\sigma)\Rightarrow\sigma\text{ unifies }C`. For $`C=\varnothing`, $`[\,]` unifies $`\varnothing`. In the first case $`\sigma=\mathrm{unify}(C')` unifies $`C'` by $`B(C')`, and $`\sigma S=\sigma T` because $`S` and $`T` are identical. In the second case $`\sigma=\sigma_1\circ[X\mapsto T]`, where $`\sigma_1=\mathrm{unify}([X\mapsto T]C')` unifies $`[X\mapsto T]C'` by the induction hypothesis. For each equation $`U_1=U_2` of $`C'`, $`\sigma U_1=\sigma_1([X\mapsto T]U_1)=\sigma_1([X\mapsto T]U_2)=\sigma U_2`. For the selected equation, $`\sigma X=\sigma_1T=\sigma_1([X\mapsto T]T)=\sigma T`, because $`X\notin\mathrm{FV}(T)`. The third case is symmetric. In the arrow case $`\sigma` unifies $`C'\cup\{S_1=T_1,S_2=T_2\}` by the induction hypothesis, so $`\sigma(S_1\to S_2)=\sigma S_1\to\sigma S_2=\sigma T_1\to\sigma T_2=\sigma(T_1\to T_2)`. $`\square`
+$$`\text{if}\quad\Gamma,x{:}S\vdash u:T\quad\text{and}\quad\Gamma\vdash s:S,\quad\text{then}\quad\Gamma\vdash[x\mapsto s]u:T.`
 
-In the run on $`C_u`, the selected equation $`X=Y\to Z_1` holds under $`\sigma'`: both sides become $`\mathsf{Nat}\to\mathsf{Nat}`. So replacing $`X` by $`Y\to Z_1` before applying $`\sigma'` changes nothing. For example, $`\sigma'([X\mapsto Y\to Z_1](X\to Z_2))=\sigma'((Y\to Z_1)\to Z_2)=(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}=\sigma'(X\to Z_2)`.
+*Proof.* Theorem 18.5 uses Lemmas 18.1, 18.2 and 18.4, and Lemma 18.4 uses Lemma 18.3. Each is proved by induction on a derivation or on its height, with one case per typing rule. We add the cases of the rules of C.4. The old cases do not change.
 
-*Lemma 20.4 (Solved variable).* For every substitution $`\sigma'`, type variable $`X` and types $`T,U`: if $`\sigma'X=\sigma'T`, then $`\sigma'([X\mapsto T]U)=\sigma'U`.
+*T-Pair, T-Proj1, T-Proj2, T-Inl and T-Inr.* These forms bind no variable, and every premise has the context of the conclusion. Each proof treats them as it treats T-App: apply the induction hypothesis to each premise and use the same rule.
 
-*Proof.* By structural induction on $`U`. If $`U=X`, then $`\sigma'([X\mapsto T]X)=\sigma'T=\sigma'X`. If $`U` is another type variable, Bool or Nat, then $`[X\mapsto T]U=U`. If $`U=U_1\to U_2`, the induction hypotheses for $`U_1` and $`U_2` give $`\sigma'([X\mapsto T]U)=\sigma'([X\mapsto T]U_1)\to\sigma'([X\mapsto T]U_2)=\sigma'U_1\to\sigma'U_2=\sigma'U`. $`\square`
+*T-Case.* Its first premise has the context of the conclusion and is treated in the same way. The premises for the branches extend the context by $`x_1{:}T_1` and by $`x_2{:}T_2`. Each of them is treated as the premise of T-Abs, with $`x_1` or $`x_2` in the role of the parameter $`y`. Lemma 18.3 gains the same statement for a derivation that ends with T-Case. Its proof renames $`x_1` in the premise for $`t_1` and $`x_2` in the premise for $`t_2`, each to a variable outside $`V` that occurs nowhere in the derivation. As in Lemma 18.3, no binder inside a renamed premise binds the renamed variable: the context of the premise already binds it, and T-Abs and T-Case extend a context only by a variable that it does not bind. In Lemma 18.4, first rename both bound variables away from the new variable by this statement. In Theorem 18.5, steps 1–5 of the abstraction case apply to each branch. The contexts of the branch premises are formed, so $`x_1,x_2\notin\mathrm{dom}(\Gamma)\cup\{x\}`. Lemma 18.1 gives $`x_1,x_2\notin\mathrm{FV}(s)`, so the substitution equation for the case term of §20.1 applies without renaming. Permutation, weakening and the induction hypotheses give $`\Gamma,x_1{:}T_1\vdash[x\mapsto s]t_1:T` and $`\Gamma,x_2{:}T_2\vdash[x\mapsto s]t_2:T`. With $`\Gamma\vdash[x\mapsto s]t_0:T_1+T_2`, T-Case closes the case. $`\square`
 
-*Proof of (c).* The induction property is
+*Proof of Theorem 20.3(b).* We prove $`Q(E)` for every evaluation derivation $`E:t\to t'` by induction on $`E`, where
 
-$$`Q(C)\coloneqq\forall\sigma',\ (\sigma'\text{ unifies }C)\Rightarrow\mathrm{unify}(C)\text{ returns some }\sigma\text{ with }\sigma\sqsubseteq\sigma'.`
+$$`Q(E)\coloneqq\forall\Gamma\,\forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\vdash t':T).`
 
-The induction hypothesis is $`Q(C'')` for the set $`C''` of the recursive call. Fix $`\sigma'` that unifies $`C`. Before the general variable case, follow it on the first call of the run on $`C_u`, with the unifier $`\sigma'` of §20.2. There $`[X\mapsto Y\to Z_1]C'=\{Y\to Z_1=Z_1\to Z_2\}`, and $`\sigma'` maps both of its sides to $`\mathsf{Nat}\to\mathsf{Nat}`. The recursive call returns $`\sigma_1=[Z_1\mapsto Z_2]\circ[Y\mapsto Z_1]`, and $`\sigma'=\gamma\circ\sigma_1` with $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`. Here $`\gamma` must map $`X`, because $`\sigma_1` leaves $`X` unchanged. At $`X` the composite $`\gamma\circ\sigma_1\circ[X\mapsto Y\to Z_1]` gives $`\gamma(Z_2\to Z_2)=\mathsf{Nat}\to\mathsf{Nat}=\sigma'X`.
+In each congruence case the premise is $`E_i:t_i\to t_i'` for the immediate subterm $`t_i` that steps, with
 
-*Variable case.* Suppose $`\mathrm{unify}` selects $`X=T` with $`X\notin\mathrm{FV}(T)`, so the second case applies and $`C=\{X=T\}\cup C'`. We must show that $`\mathrm{unify}(C)` returns some $`\sigma` with $`\sigma\sqsubseteq\sigma'`.
+$$`Q(E_i):\quad\forall\Gamma'\,\forall S,\ (\Gamma'\vdash t_i:S)\Rightarrow(\Gamma'\vdash t_i':S).`
 
-1. $`\sigma'` unifies the selected equation, so $`\sigma'X=\sigma'T`.
-2. Let $`U_1=U_2` be an equation of $`C'`. By Lemma 20.4 with step 1, and since $`\sigma'` unifies $`C'`, $`\sigma'([X\mapsto T]U_1)=\sigma'U_1=\sigma'U_2=\sigma'([X\mapsto T]U_2)`. So $`\sigma'` unifies $`[X\mapsto T]C'`.
-3. The computation of $`\mathrm{unify}(C)` calls $`\mathrm{unify}([X\mapsto T]C')`. Apply the induction hypothesis $`Q([X\mapsto T]C')` to $`\sigma'` and step 2. It gives that $`\mathrm{unify}([X\mapsto T]C')` returns some $`\sigma_1`, and that $`\sigma'=\gamma\circ\sigma_1` for some substitution $`\gamma`.
-4. By the second case of $`\mathrm{unify}`, $`\mathrm{unify}(C)` returns $`\sigma=\sigma_1\circ[X\mapsto T]`. It remains to show $`\sigma'=\gamma\circ\sigma`. We compare both sides on each type variable.
-5. For a type variable $`Z\neq X`: $`(\gamma\circ\sigma)Z=\gamma(\sigma_1([X\mapsto T]Z))=\gamma(\sigma_1Z)=\sigma'Z`, by step 3.
-6. For $`X`: $`(\gamma\circ\sigma)X=\gamma(\sigma_1([X\mapsto T]X))=\gamma(\sigma_1T)=\sigma'T=\sigma'X`, by step 3 applied to the type $`T` and then step 1.
-7. By steps 5 and 6 the two substitutions agree on every type variable, so $`\sigma'=\gamma\circ\sigma`. That is, $`\sigma\sqsubseteq\sigma'`.
+*E-CaseInl.* Suppose $`E` ends with E-CaseInl. Then
 
-*Other cases.* If $`C=\varnothing`, then $`\mathrm{unify}(C)=[\,]` and $`\sigma'=\sigma'\circ[\,]`. In the first case $`\sigma'` unifies $`C'`, and $`Q(C')` gives the result, since $`\mathrm{unify}(C)=\mathrm{unify}(C')`. The third case is the variable case with the two sides exchanged. In the arrow case $`\sigma'S_1\to\sigma'S_2=\sigma'T_1\to\sigma'T_2`. Two arrow types are identical only if their domains are identical and their codomains are identical. So $`\sigma'` unifies $`C'\cup\{S_1=T_1,S_2=T_2\}`, and the induction hypothesis for that set gives the result.
+$$`t=\mathsf{case}\ (\mathsf{inl}\ v_0\ \mathsf{as}\ T_0)\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2\qquad\text{and}\qquad t'=[x_1\mapsto v_0]t_1.`
 
-*Failure cannot occur.* Suppose $`\mathrm{unify}` reaches fail at the selected equation $`S=T`. Since no earlier case applies, one of the following holds. (i) $`S` is a type variable $`X`, $`X\in\mathrm{FV}(T)`, and $`T` is not $`X`. Then $`T` is an arrow containing $`X`, and structural induction on $`T` gives $`\mathrm{size}(\sigma'T)>\mathrm{size}(\sigma'X)`, contradicting $`\sigma'X=\sigma'T`. (ii) $`T` is a type variable that occurs in $`S`, and $`S` is not that variable. This is (i) with the sides exchanged. (iii) Neither side is a type variable, and their outermost constructors, among Bool, Nat and $`\to`, differ. A substitution keeps the outermost constructor of a type that is not a variable, so $`\sigma'S` and $`\sigma'T` differ, a contradiction. This completes the proof of (c). $`\square`
+The rule has no evaluation premise, so there is no induction hypothesis. Fix $`\Gamma` and $`T` and assume $`D:\Gamma\vdash t:T`. Rename the bound variables $`x_1` and $`x_2` if necessary so that $`x_1,x_2\notin\mathrm{dom}(\Gamma)`. Up to alpha-equivalence this changes neither $`t` nor $`t'`. We must show $`\Gamma\vdash[x_1\mapsto v_0]t_1:T`.
 
-*The consequence.* If $`C` has no unifier, then by (b) $`\mathrm{unify}(C)` cannot return a substitution, so by (a) it fails. If $`C` has a unifier, then by (c) $`\mathrm{unify}(C)` returns some $`\sigma`, which unifies $`C` by (b). Since $`\mathrm{unify}(C)` has only one result, (c) gives $`\sigma\sqsubseteq\sigma''` for every unifier $`\sigma''` of $`C`. So $`\sigma` is a principal unifier. $`\square`
+1. Apply Lemma 20.1(d) to $`D`. There are types $`T_1,T_2` with (i) $`\Gamma\vdash\mathsf{inl}\ v_0\ \mathsf{as}\ T_0:T_1+T_2`, (ii) $`\Gamma,x_1{:}T_1\vdash t_1:T` and (iii) $`\Gamma,x_2{:}T_2\vdash t_2:T`.
+2. Apply Lemma 20.1(c) to (i). The annotation is the type, $`T_0=T_1+T_2`, and there are types $`U_1,U_2` with $`T_1+T_2=U_1+U_2` and (iv) $`\Gamma\vdash v_0:U_1`.
+3. Compare the left summands in $`T_1+T_2=U_1+U_2`. This gives $`U_1=T_1`, so (iv) is $`\Gamma\vdash v_0:T_1`.
+4. Apply Lemma 20.4 with $`x\coloneqq x_1`, $`S\coloneqq T_1`, $`u\coloneqq t_1` and $`s\coloneqq v_0`. Its premises are (ii) and (iv) in the form of step 3. Its conclusion is $`\Gamma\vdash[x_1\mapsto v_0]t_1:T`, the goal.
 
-# Principal types
+The type $`T` of the result is read directly from premise (ii) of T-Case. What must be matched is the type of the injected value. Steps 2 and 3 obtain it from T-Inl and identify it with the type of $`x_1`. E-CaseInl ignores the annotation $`T_0`, but typing fixes it. Premise (iii), for the discarded right branch, is not used. Step 4 does not use that $`v_0` is a value.
+
+In step 2 of §20.1, the case reads $`\Gamma=\varnothing`, $`T_0=\mathsf{Nat}+\mathsf{Bool}`, $`v_0=0`, $`x_1=x`, $`t_1=\{x,\mathsf{iszero}\ x\}`, $`x_2=y`, $`t_2=\{0,y\}` and $`T=\mathsf{Nat}\times\mathsf{Bool}`. Step 1 gives $`T_1=\mathsf{Nat}` and $`T_2=\mathsf{Bool}`, step 3 gives $`\vdash 0:\mathsf{Nat}`, and step 4 gives the right derivation displayed above.
+
+*E-CaseInr.* As for E-CaseInl, with the second part of Lemma 20.1(c), the right summands, and premise (iii) (Exercise 20.2).
+
+*E-PairBeta1, E-PairBeta2.* For E-PairBeta1, $`t=\{v_1,v_2\}.1` and $`t'=v_1`. Assume $`\Gamma\vdash t:T`. Lemma 20.1(b) gives a type $`U` with $`\Gamma\vdash\{v_1,v_2\}:T\times U`. Lemma 20.1(a) gives $`T\times U=T_1\times T_2` with $`\Gamma\vdash v_1:T_1`. Comparing first components gives $`T_1=T`, so $`\Gamma\vdash v_1:T`. E-PairBeta2 is the same with second components.
+
+*E-Proj1, E-Proj2.* For E-Proj1, $`t=t_1.1` and $`t'=t_1'.1`. Assume $`\Gamma\vdash t:T`. Lemma 20.1(b) gives $`U` with $`\Gamma\vdash t_1:T\times U`. $`Q(E_1)` with $`\Gamma'\coloneqq\Gamma` and $`S\coloneqq T\times U` gives $`\Gamma\vdash t_1':T\times U`, and T-Proj1 gives $`\Gamma\vdash t':T`. E-Proj2 is the same at $`U\times T`.
+
+*E-Pair1, E-Pair2.* Lemma 20.1(a) gives $`T=T_1\times T_2` with $`\Gamma\vdash t_1:T_1` and $`\Gamma\vdash t_2:T_2`. Apply $`Q(E_1)` at $`S\coloneqq T_1` for E-Pair1, or $`Q(E_2)` at $`S\coloneqq T_2` for E-Pair2, and use T-Pair.
+
+*E-Inl, E-Inr.* For E-Inl, $`t=\mathsf{inl}\ t_1\ \mathsf{as}\ U` and $`t'=\mathsf{inl}\ t_1'\ \mathsf{as}\ U`. Lemma 20.1(c) gives $`U=T=T_1+T_2` with $`\Gamma\vdash t_1:T_1`. $`Q(E_1)` at $`T_1` gives $`\Gamma\vdash t_1':T_1`, and T-Inl gives $`\Gamma\vdash\mathsf{inl}\ t_1'\ \mathsf{as}\ T_1+T_2:T_1+T_2`, which is $`\Gamma\vdash t':T`. E-Inr is the same with $`T_2`.
+
+*E-Case.* Rename the bound variables as in the E-CaseInl case. Lemma 20.1(d) gives $`\Gamma\vdash t_0:T_1+T_2` and the two branch typings. $`Q(E_0)` at $`T_1+T_2` gives $`\Gamma\vdash t_0':T_1+T_2`, and T-Case gives $`\Gamma\vdash t':T`.
+
+*Rules of C.2 and C.3.* These are the cases of the proof of [Theorem 19.3(b)](chapter-19/index.html#ch19-s3). In the case E-AppAbs the substitution lemma is now Lemma 20.4, because the body and the argument may contain the new forms. $`\square`
+
+# The safety table
 %%%
 tag := "ch20-s4"
 %%%
 
-The type $`(Z_2\to Z_2)\to Z_2\to Z_2` computed for $`u` in §20.2 is a type of $`u`: under $`f{:}Z_2\to Z_2,x{:}Z_2`, T-App twice types $`f\,(f\,x)` at $`Z_2`, and T-Abs twice gives the rest. So is its image $`(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}` under $`[Z_2\mapsto\mathsf{Nat}]`. Every image has the form $`(U\to U)\to U\to U`, so $`(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Bool}\to\mathsf{Nat}` is not one. The following results say that the types of $`u` are exactly these images.
+The run of $`\mathit{main}` in §20.1 never met a stuck term. The proof of [Session 19, Corollary 19.4](chapter-19/index.html#ch19-s4) uses only the two parts of Theorem 19.3. With Theorem 20.3 in their place, the same induction on the number of steps proves safety for the typed language of this session: if $`\vdash t:T` and $`t\to^*t'`, then $`\vdash t':T`, and $`t'` is a value or takes a step.
 
-*Proposition 20.5 (Constraint typing).* Let $`\vdash t:S\mid_{\mathcal X}C`.
-(a) If $`\sigma` unifies $`C`, then $`\vdash t:\sigma S`.
-(b) If $`\vdash t:T`, then some unifier $`\sigma'` of $`C` satisfies $`\sigma'S=T`.
+The cases proved in this session form Row 3 of the safety table. In the form of [C.8](lambda-card/index.html#lambda-c8), without stores, the row reads as follows.
 
-*Proof of (a).* We prove that if $`\Gamma\vdash t:S\mid_{\mathcal X}C` and $`\sigma` unifies $`C`, then $`\sigma\Gamma\vdash t:\sigma S`, by induction on the constraint typing derivation. CT-AbsInf: the induction hypothesis gives $`\sigma\Gamma,x{:}\sigma X\vdash t_2:\sigma T_2`, and the unannotated T-Abs with parameter type $`\sigma X` gives $`\sigma\Gamma\vdash\lambda x.t_2:\sigma(X\to T_2)`. CT-App: $`\sigma` unifies $`C_1`, $`C_2` and $`T_1=T_2\to X`, so the induction hypotheses give $`\sigma\Gamma\vdash t_1:\sigma T_2\to\sigma X` and $`\sigma\Gamma\vdash t_2:\sigma T_2`, and T-App gives $`\sigma\Gamma\vdash t_1\,t_2:\sigma X`. The other rules are similar, using $`\sigma\mathsf{Bool}=\mathsf{Bool}` and $`\sigma\mathsf{Nat}=\mathsf{Nat}`. $`\square`
+*Row 3 · Products and sums · Session 20.*
 
-Part (b) is stated without proof. Its proof gives each fresh type variable the type found at its place in the given derivation of $`\vdash t:T` (Further Reading).
+* *Canonical forms.* If $`v` is a value and $`\vdash v:T_1\times T_2`, then $`v=\{v_1,v_2\}` for values $`v_1,v_2`. If $`v` is a value and $`\vdash v:T_1+T_2`, then $`v=\mathsf{inl}\ v_1\ \mathsf{as}\ T_1+T_2` for a value $`v_1`, or $`v=\mathsf{inr}\ v_2\ \mathsf{as}\ T_1+T_2` for a value $`v_2`.
+* *Progress.* T-Pair: $`\{t_1,t_2\}` is a value or steps by E-Pair1 or E-Pair2. T-Proj1: steps by E-Proj1 or E-PairBeta1. T-Proj2: steps by E-Proj2 or E-PairBeta2. T-Inl, T-Inr: the term is a value or steps by E-Inl, respectively E-Inr. T-Case: steps by E-Case, E-CaseInl or E-CaseInr.
+* *Preservation.* E-PairBeta1, E-PairBeta2: no lemma. E-CaseInl, E-CaseInr: uses the substitution lemma (Lemma 20.4). E-Pair1, E-Pair2, E-Proj1, E-Proj2, E-Inl, E-Inr, E-Case: premise.
 
-*Corollary 20.6 (Principal types).* Let $`\vdash t:S\mid_{\mathcal X}C`. If $`\mathrm{unify}(C)` fails, then $`t` has no type. If $`\mathrm{unify}(C)` returns $`\sigma`, then $`\vdash t:\sigma S`, and for every type $`T` with $`\vdash t:T` there is a substitution $`\gamma` with $`T=\gamma(\sigma S)`. Moreover $`\sigma S` is a principal type of $`t` (C.5).
+“No lemma” and “premise” are read as in Sessions 17 and 19. Adding Row 3 changes the earlier rows in two places. The canonical-forms entries of Rows 1 and 2 must now exclude pairs and injections, as in the proof of Lemma 20.2(c). The E-AppAbs entry of Row 2 uses the substitution lemma for the larger language, Lemma 20.4.
 
-*Proof.* If $`\vdash t:T`, Proposition 20.5(b) gives a unifier $`\sigma'` of $`C` with $`\sigma'S=T`, so $`\mathrm{unify}(C)` does not fail by Theorem 20.3. If $`\mathrm{unify}(C)` returns $`\sigma`, then $`\sigma` unifies $`C` by Theorem 20.3(b), and $`\vdash t:\sigma S` by Proposition 20.5(a). Given $`\vdash t:T`, take $`\sigma'` as before. Theorem 20.3(c) gives $`\sigma'=\gamma\circ\sigma` for some $`\gamma`, so $`T=\sigma'S=\gamma(\sigma S)`. Finally, every solution $`(\sigma'',T'')` for $`(\varnothing,t,S,C)` has $`\sigma''` unifying $`C`, so $`\sigma\sqsubseteq\sigma''` by Theorem 20.3(c), and $`(\sigma,\sigma S)` is a principal solution. $`\square`
-
-*What is proved and what is stated.* Theorem 20.3 is proved completely in §20.3, and Proposition 20.5(a) above. Proposition 20.5(b) is only stated. The corollary uses it for two claims: that $`t` has no type when $`\mathrm{unify}(C)` fails, and that every type of $`t` is some $`\gamma(\sigma S)`. Its other claims rest on proved results only.
-
-For annotated terms Proposition 20.2 gives at most one type. An unannotated term can have many: $`\lambda x.x` has types $`\mathsf{Nat}\to\mathsf{Nat}` and $`\mathsf{Bool}\to\mathsf{Bool}`. The principal type takes the place of the unique type, since every type of the term is obtained from it by a substitution.
-
-# Exercises
+# Types as propositions
 %%%
 tag := "ch20-s5"
-number := false
 %%%
 
-*20.1.* A faulty checker returns $`T_{11}` instead of $`T_{12}` in the application clause of Definition 20.1. Find a closed annotated term on which it returns a type that the term does not have. Would tests that only apply identity functions find the error?
+For any types $`T` and $`S`, let
 
-*20.2.* Generate the constraints of $`\lambda f.\lambda x.f\,x`, run $`\mathrm{unify}`, and give the principal type. Which equation fixes the type of $`f`?
+$$`\mathit{swap}=\lambda z{:}T+S.\ \mathsf{case}\ z\ \mathsf{of}\ \mathsf{inl}\ x\Rightarrow\mathsf{inr}\ x\ \mathsf{as}\ S+T\mid\mathsf{inr}\ y\Rightarrow\mathsf{inl}\ y\ \mathsf{as}\ S+T.`
 
-*20.3.* Generate the constraints of $`0\ \mathsf{true}` and of $`\lambda x.x\,x`. For each, explain why $`\mathrm{unify}` reaches fail, and name the subcase of “Failure cannot occur” in §20.3 that excludes a unifier.
+Read the sum type $`T+S` as the proposition “$`T` or $`S`”. The derivation of $`\vdash\mathit{swap}:T+S\to S+T` then reads as an argument.
 
-*20.4.* Add the types $`S\times T` and the product case of C.5 to $`\mathrm{unify}`. Extend the proofs of Lemma 20.4 and of parts (a), (b) and (c) of Theorem 20.3.
+1. T-Var gives $`z{:}T+S\vdash z:T+S`. Read: assume $`T` or $`S`.
+2. T-Var and T-Inr give $`z{:}T+S,x{:}T\vdash\mathsf{inr}\ x\ \mathsf{as}\ S+T:S+T`. Read: in the case $`T`, conclude $`S` or $`T`.
+3. T-Var and T-Inl give $`z{:}T+S,y{:}S\vdash\mathsf{inl}\ y\ \mathsf{as}\ S+T:S+T`. Read: in the case $`S`, conclude $`S` or $`T`.
+4. T-Case, applied to the judgments of steps 1–3, types the case term at $`S+T` in the context $`z{:}T+S`. Read: $`S` or $`T` holds in both cases.
+5. T-Abs gives $`\vdash\mathit{swap}:T+S\to S+T`. Read: $`T` or $`S` implies $`S` or $`T`, with no assumption left.
 
-*Further problem.* Find the principal type of $`\lambda x.\lambda f.f\,(f\,x)`. Can the term have type $`\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}`? Locate the equation at which $`\mathrm{unify}` fails, and explain why typing the inner application $`f\,x` alone does not reveal the problem.
+In general, read the function type $`T_1\to T_2` as the implication “$`T_1` implies $`T_2`”, the product type $`T_1\times T_2` as the conjunction “$`T_1` and $`T_2`”, and the sum type $`T_1+T_2` as the disjunction “$`T_1` or $`T_2`”. Read a typing context as a list of assumptions. Erase the terms from T-Var, T-Abs, T-App, T-Pair, T-Proj1, T-Proj2, T-Inl, T-Inr and T-Case. They become the rules of propositional logic for assumptions, implication, conjunction and disjunction. For example, T-App becomes “from $`T_{11}` implies $`T_{12}`, and $`T_{11}`, conclude $`T_{12}`”, and T-Case becomes proof by cases. A derivation of $`\Gamma\vdash t:T` becomes a proof of $`T` from the assumptions in $`\Gamma`, and the term $`t` records that proof. This reading is the *Curry–Howard correspondence* (TAPL §9.4).
 
-::::proofExercise
-Two parts. First, generate the constraints of $`u=\lambda f.\lambda x.f\,(f\,x)` and run $`\mathrm{unify}` on them (§20.2, steps 1–8). Second, the variable case of Theorem 20.3(c) (§20.3, steps 1–7): from $`\sigma'X=\sigma'T`, show that $`\sigma'` unifies $`[X\mapsto T]C'`, apply the induction hypothesis, and compare $`\gamma\circ\sigma_1\circ[X\mapsto T]` with $`\sigma'` on each type variable.
+Evaluation has a reading too. The computation rules for functions, pairs and sums each remove a rule that builds a value directly followed by a rule that uses it: E-AppAbs removes T-Abs followed by T-App, E-PairBeta1 and E-PairBeta2 remove T-Pair followed by a projection, and E-CaseInl and E-CaseInr remove an injection followed by T-Case. Preservation says that the proof after the step proves the same proposition. In the E-CaseInl case of §20.3, step 4 puts the proof of the left alternative in place of the assumption $`x_1{:}T_1`.
 
-:::disclosure
-Proof outline
+The correspondence concerns terms without constants. The term $`\lambda z{:}\mathsf{Nat}.\mathsf{true}` has type $`\mathsf{Nat}\to\mathsf{Bool}`, but “Nat implies Bool” is not a law of logic when Nat and Bool are read as arbitrary propositions. In $`\mathit{swap}`, by contrast, $`T` and $`S` are arbitrary types. The typed language has no type without values, so it has no proposition “false” and no negation.
 
-(a) Each recursive call lowers the number of type variables, or keeps it and lowers the total size of the types. (b) and (c) by induction on the number of calls $`k(C)`. For (c) the induction property is $`Q(C)\coloneqq\forall\sigma',\ (\sigma'\text{ unifies }C)\Rightarrow\mathrm{unify}(C)\text{ returns some }\sigma\text{ with }\sigma\sqsubseteq\sigma'`. The variable case uses Lemma 20.4. Failure cannot occur, because a substitution keeps outermost constructors and cannot make a type identical to a larger type containing it.
-:::
-::::
-
-# Reading for the Seminar
+# Exercises
 %%%
 tag := "ch20-s6"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Run $`\mathrm{check}` on $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0`. Erase the annotation, generate $`C_s` and run $`\mathrm{unify}` on it. Point to the equation of $`C_s` that records the comparison $`\mathrm{check}` made at the application.
+*20.1.* Reduce $`\mathsf{case}\ (\mathsf{inr}\ (\mathsf{iszero}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Bool})\ \mathsf{of}\ \mathsf{inl}\ x\Rightarrow x\mid\mathsf{inr}\ y\Rightarrow\mathsf{if}\ y\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0` to a value. For each step, list the rules of its derivation and give the type of the term reached.
 
-*Joint proof · 30 minutes.* One person generates $`C_u` for $`u=\lambda f.\lambda x.f\,(f\,x)` and runs $`\mathrm{unify}` (steps 1–8 of §20.2), writing the result as one map. A second writes $`Q(C)` and steps 1–3 of the variable case. A third does steps 4–7, first on the first call of the run on $`C_u` with $`\sigma'` and $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`, then in general.
+*20.2.* Write the E-CaseInr case of preservation in four numbered steps, in the style of the E-CaseInl case. Which premise of T-Case is not used?
 
-*Proof review · 20 minutes.* Say which claims of Theorem 20.3, Proposition 20.5 and Corollary 20.6 are proved and which are only stated. Do Exercise 20.3 and match each failure with a subcase of the failure argument. Explain what goes wrong if the occurs check is dropped.
+*20.3.* Replace T-Case by a rule without the premise for the right branch: from $`\Gamma\vdash t_0:T_1+T_2` and $`\Gamma,x_1{:}T_1\vdash t_1:T`, conclude $`\Gamma\vdash\mathsf{case}\ t_0\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2:T`. (a) Give a closed term that is well typed under the new rule and reaches a stuck term. (b) Which part of Theorem 20.3 fails, and at which step of which case? (c) Does the other part still hold?
 
-*Facilitator’s hint.* In step 6 the substitution $`[X\mapsto T]` acts first and replaces $`X` by $`T`. Step 1 then turns $`\sigma'T` back into $`\sigma'X`.
+*20.4.* For any types $`T` and $`S`, give a closed term of type $`T\times S\to S\times T`. Read its derivation as an argument, as for $`\mathit{swap}` in §20.5.
 
-# Solutions and Further Reading
+*Further problem.* Make every pair $`\{t_1,t_2\}` a value, delete E-Pair1 and E-Pair2, and replace E-PairBeta1 and E-PairBeta2 by $`\{t_1,t_2\}.1\to t_1` and $`\{t_1,t_2\}.2\to t_2` for all terms $`t_1,t_2`. Restate Row 3 for this language. Do progress and preservation still hold? Compare the runs of $`\{0,\mathsf{pred}\ 0\}.1` in both languages.
+
+::::proofExercise
+Prove preservation for a step by E-CaseInl. Explain why the injected value has the type required by the binder in the left branch.
+
+:::disclosure
+Proof outline
+
+Progress: induction on the typing derivation $`D:\Gamma\vdash t:T` with $`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\text{ is a value}\vee\exists t',\ t\to t'\bigr)`, as in Session 19. The cases T-Proj1, T-Proj2 and T-Case use the canonical forms of Lemma 20.2. Preservation: induction on the evaluation derivation $`E:t\to t'` with $`Q(E)\coloneqq\forall\Gamma\,\forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\vdash t':T)`. The congruence cases apply the induction hypothesis at a component of a product, at a summand of a sum, at a product type or at a sum type. E-PairBeta1 and E-PairBeta2 use inversion only. E-CaseInl and E-CaseInr use the substitution lemma, extended to the new rules in Lemma 20.4.
+:::
+::::
+
+# Reading for the Seminar
 %%%
 tag := "ch20-s7"
 number := false
 %%%
 
-*20.1.* Take $`(\lambda x{:}\mathsf{Nat}.\mathsf{true})\,0`. The operator has type $`\mathsf{Nat}\to\mathsf{Bool}` and the operand Nat, so the comparison succeeds. The correct checker returns Bool and the faulty one returns Nat. By Proposition 20.2 the term has type Bool, and a term has at most one type, so Nat is wrong. An identity function has a type $`T\to T` whose domain and codomain coincide, so on its applications both checkers return $`T`. A test needs a function whose domain and codomain differ.
+*Definitions · 10 minutes.* Write T-Inl, T-Case, E-CaseInl and Lemma 20.4. Follow the four steps of $`\mathit{main}` in §20.1 and give the type of each term. Draw the T-Case derivation of $`\mathit{pick}`.
 
-*20.2.* Give $`f` the type $`X`, $`x` the type $`Y`, and the application the fresh $`Z`. CT-App gives $`C=\{X=Y\to Z\}`, and the term has type $`X\to Y\to Z`. The second case of $`\mathrm{unify}` gives $`[X\mapsto Y\to Z]`, so the principal type is $`(Y\to Z)\to Y\to Z`. The equation $`X=Y\to Z` fixes the type of $`f`.
+*Joint proof · 30 minutes.* Start from a typing of the redex $`\mathsf{case}\ (\mathsf{inl}\ v_0\ \mathsf{as}\ T_0)\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2` at an unknown type $`T`. Invert T-Case and then T-Inl, compare the left summands, and instantiate Lemma 20.4 explicitly. Check the case on step 2 of $`\mathit{main}`. Then do Exercise 20.2.
 
-*20.3.* For $`0\ \mathsf{true}`, CT-App with a fresh $`Y` gives $`\{\mathsf{Nat}=\mathsf{Bool}\to Y\}`. Neither side is a type variable and the outermost constructors are Nat and $`\to`, so no case applies. This is subcase (iii). For $`\lambda x.x\,x`, $`x` receives $`X`, and CT-App with a fresh $`Y` gives $`\{X=X\to Y\}`. The occurs check blocks the second case, the third case needs a variable on the right, and the arrow case needs an arrow on the left. This is subcase (i): a unifier $`\sigma'` would need $`\sigma'X=\sigma'(X\to Y)`, whose size is at least $`\mathrm{size}(\sigma'X)+2`.
+*Proof review · 20 minutes.* Prove the T-Case case of progress. Do Exercise 20.3 and locate the broken step. Write Row 3 on the board. In the last five minutes, read $`\mathit{swap}` of §20.5 as an argument by cases.
 
-*20.4.* Let $`\mathrm{size}(S\times T)=1+\mathrm{size}(S)+\mathrm{size}(T)`. Lemma 20.4 and part (b) gain a case written like the arrow case, with $`\times` for $`\to`. (a) The product case adds no type variable and removes two $`\times` nodes. (c) Two product types are identical only if their components are, so $`\sigma'` unifies the new set and the induction hypothesis applies. In the failure argument, $`\times` is one more outermost constructor that substitutions keep, and the size argument of (i) also covers a variable inside a product.
+*Facilitator’s hint.* Ask two questions. Where does the type of the result come from? From premise (ii) of T-Case. Where does the type of $`v_0` come from? From T-Inl, through the annotation, which evaluation ignores.
 
-*Further problem.* Give $`x` the type $`X`, $`f` the type $`Y`, and the two applications the fresh $`Z_1` and $`Z_2`. Then $`C=\{Y=X\to Z_1,\ Y=Z_1\to Z_2\}` and the term has type $`X\to Y\to Z_2`. Selecting from left to right, $`\mathrm{unify}` returns $`[Z_1\mapsto Z_2]\circ[X\mapsto Z_1]\circ[Y\mapsto X\to Z_1]`, and the principal type is $`Z_2\to(Z_2\to Z_2)\to Z_2`. By Corollary 20.6 every type of the term has the form $`U\to(U\to U)\to U`, and the demanded type would need $`U=\mathsf{Bool}` and $`U=\mathsf{Nat}`. To locate the failure, add $`X\to Y\to Z_2=\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}` to $`C`. The arrow case gives $`X=\mathsf{Bool}`, $`Y=\mathsf{Bool}\to\mathsf{Nat}` and $`Z_2=\mathsf{Nat}`, which turn the two equations for $`f` into $`\mathsf{Bool}\to\mathsf{Nat}=\mathsf{Bool}\to Z_1` and $`\mathsf{Bool}\to\mathsf{Nat}=Z_1\to\mathsf{Nat}`. The first gives $`Z_1=\mathsf{Nat}`, and the second then gives $`\mathsf{Bool}=\mathsf{Nat}`, where $`\mathrm{unify}` fails. The inner application $`f\,x` is well typed with $`x{:}\mathsf{Bool}` and $`f{:}\mathsf{Bool}\to\mathsf{Nat}`. The outer one passes a number to $`f`, whose domain is Bool.
+# Solutions and Further Reading
+%%%
+tag := "ch20-s8"
+number := false
+%%%
 
-*Further reading · Comparing types in a checker.* The application clause of Definition 20.1 compares two types node by node. A comparison of outermost constructors alone would accept an operand of type $`(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}` where $`(\mathsf{Nat}\to\mathsf{Bool})\to\mathsf{Nat}` is required. With subtyping the rule T-App itself changes (TAPL, chapter 15). TAPL §10.3 implements the checker, and TAPL §9.3 proves that a term has at most one type.
+*20.1.* There are three steps.
 
-*Further reading · Completeness of constraint typing.* Proposition 20.5(b) is proved by induction on the derivation of $`\vdash t:T`, building the unifier as it goes. The parameter variable of each abstraction receives the parameter type that T-Abs chose there, and the result variable of each application receives the type of that application. The type variables of different subderivations are distinct, so the substitutions built for them can be joined into one. TAPL §22.3 proves this for annotated abstractions, and TAPL §22.6 explains why CT-AbsInf behaves the same way.
+1. $`\mathsf{iszero}\ 0\to\mathsf{true}` by E-IszeroZero, lifted by E-Inr and then E-Case. The term reached is $`\mathsf{case}\ (\mathsf{inr}\ \mathsf{true}\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Bool})\ \mathsf{of}\ \mathsf{inl}\ x\Rightarrow x\mid\mathsf{inr}\ y\Rightarrow\mathsf{if}\ y\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`.
+2. E-CaseInr gives $`[y\mapsto\mathsf{true}](\mathsf{if}\ y\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0)=\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`.
+3. E-IfTrue gives $`0`.
 
-*Further reading · Choice and renaming.* The rule for choosing an equation can change the result of $`\mathrm{unify}`. For example, $`\mathrm{unify}(\{X=Y\})=[X\mapsto Y]` and $`\mathrm{unify}(\{Y=X\})=[Y\mapsto X]`, although both sets have the same unifiers. Each result is more general than the other: $`[Y\mapsto X]=[Y\mapsto X]\circ[X\mapsto Y]` and $`[X\mapsto Y]=[X\mapsto Y]\circ[Y\mapsto X]`. So principal unifiers are not unique, and neither are principal types: $`(Y\to Y)\to Y\to Y` is as good a principal type of $`u` as $`(Z_2\to Z_2)\to Z_2\to Z_2`.
+Every term has type Nat. The first is typed by T-Case from $`\vdash\mathsf{inr}\ (\mathsf{iszero}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Bool}:\mathsf{Nat}+\mathsf{Bool}` (T-Inr above T-IsZero above T-Zero), $`x{:}\mathsf{Nat}\vdash x:\mathsf{Nat}` and $`y{:}\mathsf{Bool}\vdash\mathsf{if}\ y\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0:\mathsf{Nat}`.
 
-*Further reading · The occurs check and infinite types.* Subcase (i) of the failure argument rests on types being finite trees. If types could be infinite trees, $`X=X\to Y` would have a unifier mapping $`X` to the infinite tree $`((\cdots\to Y)\to Y)\to Y`. TAPL, chapters 20 and 21, studies such recursive types.
+*20.2.* Suppose $`E` ends with E-CaseInr. Then $`t=\mathsf{case}\ (\mathsf{inr}\ v_0\ \mathsf{as}\ T_0)\ \mathsf{of}\ \mathsf{inl}\ x_1\Rightarrow t_1\mid\mathsf{inr}\ x_2\Rightarrow t_2` and $`t'=[x_2\mapsto v_0]t_2`. Fix $`\Gamma` and $`T`, assume $`D:\Gamma\vdash t:T`, and rename so that $`x_1,x_2\notin\mathrm{dom}(\Gamma)`. We must show $`\Gamma\vdash[x_2\mapsto v_0]t_2:T`.
 
-*Further reading · Session 21.* The rule CT-LetGen of C.5 calls $`\mathrm{unify}` on the constraints of the right-hand side of a let, applies the result, and quantifies the type variables that are not free in the context. Session 21 relies on Theorem 20.3 at that step.
+1. Lemma 20.1(d) applied to $`D` gives $`T_1,T_2` with (i) $`\Gamma\vdash\mathsf{inr}\ v_0\ \mathsf{as}\ T_0:T_1+T_2`, (ii) $`\Gamma,x_1{:}T_1\vdash t_1:T` and (iii) $`\Gamma,x_2{:}T_2\vdash t_2:T`.
+2. The second part of Lemma 20.1(c) applied to (i) gives $`T_0=T_1+T_2`, and types $`U_1,U_2` with $`T_1+T_2=U_1+U_2` and (iv) $`\Gamma\vdash v_0:U_2`.
+3. Comparing the right summands gives $`U_2=T_2`, so (iv) is $`\Gamma\vdash v_0:T_2`.
+4. Lemma 20.4 with $`x\coloneqq x_2`, $`S\coloneqq T_2`, $`u\coloneqq t_2` and $`s\coloneqq v_0`, applied to (iii) and (iv), gives $`\Gamma\vdash[x_2\mapsto v_0]t_2:T`.
+
+Premise (ii), for the left branch, is not used.
+
+*20.3.* (a) Take $`\mathsf{case}\ (\mathsf{inr}\ \mathsf{true}\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Bool})\ \mathsf{of}\ \mathsf{inl}\ x\Rightarrow x\mid\mathsf{inr}\ y\Rightarrow\mathsf{succ}\ y`. T-Inr types the injection at $`\mathsf{Nat}+\mathsf{Bool}`, and T-Var gives $`x{:}\mathsf{Nat}\vdash x:\mathsf{Nat}`, so the new rule gives the type Nat. E-CaseInr gives $`\mathsf{succ}\ \mathsf{true}`, which is stuck (C.2). (b) Preservation fails, in the case E-CaseInr. Step 1 of Exercise 20.2 no longer yields premise (iii), so step 4 has no typing of the branch $`t_2` to substitute into. Indeed $`\mathsf{succ}\ \mathsf{true}` has no type. (c) Progress still holds. Its T-Case case uses only the first premise.
+
+*20.4.* Take $`\lambda z{:}T\times S.\{z.2,z.1\}`. T-Var gives $`z{:}T\times S\vdash z:T\times S`. Read: assume $`T` and $`S`. T-Proj2 and T-Proj1 give $`z.2:S` and $`z.1:T` in that context. Read: so $`S`, and so $`T`. T-Pair gives $`\{z.2,z.1\}:S\times T`. Read: so $`S` and $`T`. T-Abs gives $`\vdash\lambda z{:}T\times S.\{z.2,z.1\}:T\times S\to S\times T`. Read: $`T` and $`S` implies $`S` and $`T`.
+
+*Further problem.* The canonical form of a product type is now $`\{t_1,t_2\}` for terms $`t_1,t_2`. Progress: T-Pair gives a value. T-Proj1 steps by E-Proj1 or by the new first projection rule, T-Proj2 likewise. The other entries are unchanged. Preservation: the new projection rules use no lemma, since Lemma 20.1(b) and then 19.1(a) give $`\Gamma\vdash t_1:T` directly. E-Proj1 and E-Proj2 use the premise. Both properties still hold. The eager language takes two steps, $`\{0,\mathsf{pred}\ 0\}.1\to\{0,0\}.1\to 0`, by E-Proj1 above E-Pair2 above E-PredZero, and then E-PairBeta1. The new language takes one step to $`0` and never evaluates $`\mathsf{pred}\ 0`. Progress and preservation constrain how each rule relates to typing. They do not fix an evaluation order.
+
+*Further reading · Annotations and uniqueness of types.* TAPL §11.9 first presents sums without annotations, with a rule that types $`\mathsf{inl}\ t_1` at $`T_1+T_2` for every $`T_2`. Then $`\mathsf{inl}\ 0` has type $`\mathsf{Nat}+\mathsf{Bool}` and also $`\mathsf{Nat}+\mathsf{Unit}`. Progress and preservation still hold, with the same proofs. The annotation restores the uniqueness of types of Session 17's further reading, so a type checker can compute the type from the term. The inference form of [C.5](lambda-card/index.html#lambda-c5) omits sums for this reason.
+
+*Further reading · More on the Curry–Howard correspondence.* The propositions that have a proof in the sense of §20.5 are those of intuitionistic propositional logic with implication, conjunction and disjunction. Some classical laws are missing. For example, Peirce’s law, “if ($`T` implies $`S`) implies $`T`, then $`T`”, holds in every truth table but has no such proof when $`T` and $`S` are arbitrary propositions. TAPL §9.4 presents the correspondence. Philip Wadler’s “Propositions as Types” (_Communications of the ACM_ 58(12), 2015) tells its history.
+
+TAPL §11.6 defines pairs, §11.9 defines sums, and §9.3 proves the safety theorems for functions. [Table of contents.](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
 # Sources and Formalization
 %%%
@@ -240,10 +296,9 @@ tag := "ch20-notes"
 number := false
 %%%
 
-Pierce, _Types and Programming Languages_ (TAPL): constraint typing in §22.3, unification and its correctness in §22.4, principal types in §22.5, and CT-AbsInf for unannotated abstractions in §22.6. TAPL proves Theorem 20.3 for the same algorithm on the same types, built from type variables, Bool, Nat and $`\to`. TAPL proves the counterparts of Proposition 20.5 and Corollary 20.6 for annotated abstractions. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+Benjamin C. Pierce, _Types and Programming Languages_ (TAPL). The rules for pairs are those of §11.6. The rules for sums are those of §11.9, in the form with type annotations. TAPL proves progress and preservation for functions with Booleans in §9.3. Theorem 20.3 has the same form for a language with products and sums. §9.4 presents the Curry–Howard correspondence, the subject of §20.5. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-* *Proposition 20.2.* Formulated in this book. Paper proof only ([§20.1](chapter-20/index.html#ch20-s1)).
-* *Theorem 20.3.* Source: TAPL §22.4. Paper proof only ([§20.3](chapter-20/index.html#ch20-s3)).
-* *Lemma 20.4.* Formulated in this book. Paper proof only ([§20.3](chapter-20/index.html#ch20-s3)).
-* *Proposition 20.5.* Corresponds to TAPL §22.3. Part (a): Paper proof only ([§20.4](chapter-20/index.html#ch20-s4)). Part (b): Paper proof only (TAPL §22.3 for annotated abstractions; no proof in this book).
-* *Corollary 20.6.* Corresponds to TAPL §22.5. Paper proof only ([§20.4](chapter-20/index.html#ch20-s4)).
+* *Lemma 20.1.* Corresponds to TAPL §9.3. Paper proof only ([§19.1](chapter-20/index.html#ch20-s1)).
+* *Lemma 20.2.* Corresponds to TAPL §9.3. Paper proof only ([§19.2](chapter-20/index.html#ch20-s2)).
+* *Theorem 20.3.* Corresponds to TAPL §9.3. Paper proof only ([§19.2](chapter-20/index.html#ch20-s2)–[§20.3](chapter-20/index.html#ch20-s3)).
+* *Lemma 20.4.* Corresponds to TAPL §9.3. Paper proof only ([§19.3](chapter-20/index.html#ch20-s3)).

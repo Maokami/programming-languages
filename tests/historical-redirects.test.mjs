@@ -16,17 +16,18 @@ function loadConfigFromPython() {
 import json, sys
 sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'verso'))})
 import passages
-translated = [f'chapter-{i:02}' for i in range(1, 14)] + ['chapter-26']
+translated = [f'chapter-{i:02}' for i in range(1, 17)] + ['chapter-27']
 target_sections = {
     'chapter-13': ['ch13', 'ch13-s1', 'ch13-s2', 'ch13-s3', 'ch13-s4', 'ch13-s5', 'ch13-s6', 'ch13-notes'],
-    'chapter-14': ['ch14', 'ch14-s1', 'ch14-s2', 'ch14-s3', 'ch14-notes'],
-    'chapter-17': ['ch17', 'ch17-s1', 'ch17-s2', 'ch17-s3', 'ch17-notes'],
-    'chapter-23': ['ch23', 'ch23-s1', 'ch23-s2', 'ch23-s3', 'ch23-notes'],
-    'chapter-24': ['ch24', 'ch24-s1', 'ch24-s2', 'ch24-notes'],
+    'chapter-14': ['ch14', 'ch14-s1', 'ch14-s2', 'ch14-s3', 'ch14-s4', 'ch14-notes'],
+    'chapter-15': ['ch15', 'ch15-s1', 'ch15-s2', 'ch15-s3', 'ch15-s4', 'ch15-s5', 'ch15-s6', 'ch15-s7', 'ch15-notes'],
+    'chapter-18': ['ch18', 'ch18-s1', 'ch18-s2', 'ch18-s3', 'ch18-notes'],
+    'chapter-24': ['ch24', 'ch24-s1', 'ch24-s2', 'ch24-s3', 'ch24-notes'],
     'chapter-25': ['ch25', 'ch25-s1', 'ch25-s2', 'ch25-notes'],
-    'chapter-26': ['ch26', 'ch26-s1', 'ch26-s2', 'ch26-s3', 'ch26-s4', 'ch26-s5', 'ch26-s6', 'ch26-notes'],
-    'chapter-27': ['ch27', 'ch27-s1', 'ch27-s2', 'ch27-s3', 'ch27-notes'],
-    'chapter-31': ['ch31', 'ch31-s1', 'ch31-s2', 'ch31-s3', 'ch31-notes'],
+    'chapter-26': ['ch26', 'ch26-s1', 'ch26-s2', 'ch26-notes'],
+    'chapter-27': ['ch27', 'ch27-s1', 'ch27-s2', 'ch27-s3', 'ch27-s4', 'ch27-s5', 'ch27-s6', 'ch27-notes'],
+    'chapter-28': ['ch28', 'ch28-s1', 'ch28-s2', 'ch28-s3', 'ch28-notes'],
+    'chapter-32': ['ch32', 'ch32-s1', 'ch32-s2', 'ch32-s3', 'ch32-notes'],
     'appendix-a1': ['app-a1', 'app-a1-s1', 'app-a1-s2', 'app-a1-s3', 'app-a1-notes'],
     'appendix-a3': ['app-a3', 'app-a3-s1', 'app-a3-s2', 'app-a3-notes'],
     'appendix-a7': ['app-a7', 'app-a7-s1', 'app-a7-s2', 'app-a7-notes'],
@@ -63,7 +64,7 @@ test('old Chapter 21 anchors on reused chapter-21 redirect to chapter-13', () =>
   );
 });
 
-test('old Fold anchors (Ch. 13 and v1.2 Ch. 4) redirect to chapter-26 preserving /ko/', () => {
+test('old Fold anchors (Ch. 13, Phase 3-B Ch. 26, and v1.2 Ch. 4) redirect to chapter-27 preserving /ko/', () => {
   assert.equal(
     resolveHistoricalRedirect(CONFIG, {
       slug: 'chapter-13',
@@ -72,7 +73,7 @@ test('old Fold anchors (Ch. 13 and v1.2 Ch. 4) redirect to chapter-26 preserving
       pathname: '/programming-languages/chapter-13/',
       baseURI: BASE,
     }),
-    BASE + 'chapter-26/#ch13-s2-p-theorem-13-1',
+    BASE + 'chapter-27/#ch13-s2-p-theorem-13-1',
   );
   assert.equal(
     resolveHistoricalRedirect(CONFIG, {
@@ -83,7 +84,7 @@ test('old Fold anchors (Ch. 13 and v1.2 Ch. 4) redirect to chapter-26 preserving
       pathname: '/programming-languages/ko/chapter-13/',
       baseURI: BASE,
     }),
-    BASE + 'ko/chapter-26/#ch13-s2-p-theorem-13-1',
+    BASE + 'ko/chapter-27/#ch13-s2-p-theorem-13-1',
   );
   assert.equal(
     resolveHistoricalRedirect(CONFIG, {
@@ -94,7 +95,18 @@ test('old Fold anchors (Ch. 13 and v1.2 Ch. 4) redirect to chapter-26 preserving
       pathname: '/programming-languages/ko/chapter-04/',
       baseURI: BASE,
     }),
-    BASE + 'ko/chapter-26/#ch04-s2-p-theorem-4-1',
+    BASE + 'ko/chapter-27/#ch04-s2-p-theorem-4-1',
+  );
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-26',
+      hash: '#ch26-s2-p-theorem-26-1',
+      hasElement: () => false,
+      isKorean: true,
+      pathname: '/programming-languages/ko/chapter-26/',
+      baseURI: BASE,
+    }),
+    BASE + 'ko/chapter-27/#ch26-s2-p-theorem-26-1',
   );
   assert.equal(
     resolveHistoricalRedirect(CONFIG, {
@@ -156,12 +168,12 @@ test('old Ch. 22-38 redirect to new Parts 2-3 locations, including retired stubs
   assert.equal(
     resolveHistoricalRedirect(CONFIG, {
       slug: 'chapter-22',
-      hash: '#ch22-s3-p-theorem-22-3',
+      hash: '#ch22-s3-p-corollary-22-4',
       hasElement: () => false,
       pathname: '/programming-languages/chapter-22/',
       baseURI: BASE,
     }),
-    BASE + 'chapter-14/#ch14-s3-p-theorem-14-3',
+    BASE + 'chapter-14/#ch22-s3-p-corollary-22-4',
   );
   assert.equal(
     resolveHistoricalRedirect(CONFIG, {
@@ -171,7 +183,7 @@ test('old Ch. 22-38 redirect to new Parts 2-3 locations, including retired stubs
       pathname: '/programming-languages/chapter-25/',
       baseURI: BASE,
     }),
-    BASE + 'chapter-17/#ch17-s3-p-theorem-17-5',
+    BASE + 'chapter-18/#ch18-s3-p-theorem-18-5',
   );
   assert.equal(
     resolveHistoricalRedirect(CONFIG, {
@@ -181,7 +193,7 @@ test('old Ch. 22-38 redirect to new Parts 2-3 locations, including retired stubs
       pathname: '/programming-languages/chapter-32/',
       baseURI: BASE,
     }),
-    BASE + 'chapter-24/',
+    null,
   );
   assert.equal(
     resolveHistoricalRedirect(CONFIG, {
@@ -192,7 +204,7 @@ test('old Ch. 22-38 redirect to new Parts 2-3 locations, including retired stubs
       pathname: '/programming-languages/ko/chapter-33/index.html',
       baseURI: BASE,
     }),
-    BASE + 'chapter-25/index.html#ch25-s2-p-theorem-25-2',
+    BASE + 'chapter-26/index.html#ch26-s2-p-theorem-26-2',
   );
   assert.equal(
     resolveHistoricalRedirect(CONFIG, {
@@ -202,7 +214,7 @@ test('old Ch. 22-38 redirect to new Parts 2-3 locations, including retired stubs
       pathname: '/programming-languages/chapter-38/',
       baseURI: BASE,
     }),
-    BASE + 'chapter-31/#ch31-s1',
+    BASE + 'chapter-32/#ch32-s1',
   );
 });
 
