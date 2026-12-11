@@ -94,8 +94,8 @@
       "ch16-s7-p-a8d160ab8b65": "ch17",
       "ch16-s7-p-7056d90dd752": "ch17",
       "ch16-notes-p-fc608f30ad63": "ch17-notes",
-      "ch16-notes-p-lemma-16-1": "ch17-notes",
-      "ch16-notes-p-lemma-16-2": "ch17-notes",
+      "ch16-notes-p-lemma-16-1": "ch17-notes-p-lemma-17-1",
+      "ch16-notes-p-lemma-16-2": "ch17-notes-p-lemma-17-2",
       "ch16-notes-p-theorem-16-3": "ch17-notes-p-theorem-17-3",
       "ch16-notes-p-theorem-16-4": "ch17-notes-p-theorem-17-4"
     }
@@ -112,7 +112,7 @@
       "ch17-s1-p-20f20417e60a": "ch18-s1",
       "ch17-s1-p-3016de51c9c9": "ch18-s1",
       "ch17-s1-p-138a0401d0db": "ch18-s1",
-      "ch17-s1-p-lemma-17-1": "ch18-s1",
+      "ch17-s1-p-lemma-17-1": "ch18-s1-p-lemma-18-1",
       "ch17-s1-p-2550a4a59f6b": "ch18-s1",
       "ch17-s1-p-55f594b7f9ba": "ch18-s1",
       "ch17-s2-p-22afd1561aef": "ch18-s2",
@@ -123,7 +123,7 @@
       "ch17-s2-p-lemma-17-3": "ch18-s2-p-lemma-18-3",
       "ch17-s2-p-d492fcf0c991": "ch18-s2",
       "ch17-s2-p-33bee6c750d9": "ch18-s2",
-      "ch17-s2-p-lemma-17-4": "ch18-s2",
+      "ch17-s2-p-lemma-17-4": "ch18-s2-p-lemma-18-4",
       "ch17-s2-p-fc15b633b773": "ch18-s2",
       "ch17-s2-p-72c31af38b5e": "ch18-s2",
       "ch17-s2-p-d1a0fb0be7c7": "ch18-s2",
@@ -205,7 +205,7 @@
       "ch18-s2-p-89b729fe486f": "ch19-s2-p-89b729fe486f",
       "ch18-s2-p-84befcaa46dd": "ch19-s2-p-84befcaa46dd",
       "ch18-s2-p-235cdf54124e": "ch19-s2",
-      "ch18-s2-p-theorem-18-3": "ch19-s2",
+      "ch18-s2-p-theorem-18-3": "ch19-s2-p-theorem-19-3",
       "ch18-s2-p-5cc8b8ab23ee": "ch19-s2",
       "ch18-s2-p-4a8bf599ed14": "ch19-s2",
       "ch18-s2-p-96a568ec78ef": "ch19-s2",
@@ -244,7 +244,7 @@
       "ch18-s3-p-ffab7c82a2d0": "ch19-s3",
       "ch18-s3-p-238098f2bc5e": "ch19-s3",
       "ch18-s4-p-41f05ded8ddb": "ch19-s4",
-      "ch18-s4-p-corollary-18-4": "ch19-s4",
+      "ch18-s4-p-corollary-18-4": "ch19-s4-p-corollary-19-4",
       "ch18-s4-p-a0b552843e5a": "ch19-s4",
       "ch18-s4-p-db0c0fed7f84": "ch19-s4",
       "ch18-s4-p-8589e86d6155": "ch19-s4",
@@ -277,7 +277,7 @@
       "ch18-s7-p-a815c533d4da": "ch19-s6",
       "ch18-notes-p-01841433bbd0": "ch19-notes",
       "ch18-notes-p-theorem-18-3": "ch19-notes-p-theorem-19-3",
-      "ch18-notes-p-corollary-18-4": "ch19-notes"
+      "ch18-notes-p-corollary-18-4": "ch19-notes-p-corollary-19-4"
     }
   },
   "chapter-19": {
@@ -335,7 +335,7 @@
       "ch19-s3-p-6ae7107754e6": "ch20-s3",
       "ch19-s3-p-221c5bea2cbc": "ch20-s3",
       "ch19-s3-p-e68dcad0ed20": "ch20-s3",
-      "ch19-s3-p-lemma-19-4": "ch20-s3",
+      "ch19-s3-p-lemma-19-4": "ch20-s3-p-lemma-20-4",
       "ch19-s3-p-6708bb472099": "ch20-s3",
       "ch19-s3-p-153fb92781e9": "ch20-s3",
       "ch19-s3-p-1bf479571e9e": "ch20-s3",
@@ -404,7 +404,7 @@
       "ch19-s8-p-15891d8ea8fc": "ch20-s7",
       "ch19-s8-p-8f495bf68951": "ch20-s7",
       "ch19-notes-p-6a92e6e3e6b8": "ch20-notes",
-      "ch19-notes-p-lemma-19-4": "ch20-notes",
+      "ch19-notes-p-lemma-19-4": "ch20-notes-p-lemma-20-4",
       "ch19-s8": "ch20-s8"
     }
   },

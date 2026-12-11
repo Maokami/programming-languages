@@ -1,4 +1,4 @@
--- English SHA-256: 569bd325e3bcb59f8f129d307062b6093b220bdf4e5070728995dff61aec8ead
+-- English SHA-256: 719e5471800d26a2919f2aebbac226f2690c9f02cb6fb655900237c1bd0a97d1
 -- Terminology SHA-256: f3ed010f05f5ef8367b372bec561b32e092a072c06137b833f3a5515056ce536
 import PLBook.Disclosure
 
@@ -335,7 +335,7 @@ number := false
 * *연습문제 21.4 (★★).* §21.8의 $`\omega`와 $`\Omega'`에 타입을 주고 $`\Omega'\to^2\Omega'`임을 보여라. _힌트:_ $`D`의 펼침은 $`D\to T`이다.
 * *연습문제 21.5 (★★).* 정리 21.13에 필요한 $`\mathsf{fold}`/$`\mathsf{unfold}`의 치환 경우를 진술하고 증명하라. _힌트:_ 주석은 닫힌 타입이며 항 변수를 담지 않는다.
 * *연습문제 21.6 (★★).* [30장](chapter-30/index.html#ch30-s1)의 이름 호출 규칙 B-Fix/B-App에서는 수렴하지만 이 장의 값 호출 규칙에서는 발산하는 항을 찾아라. _힌트:_ $`(\lambda y{:}\mathsf{Nat}.0)\,\Omega_{\mathsf{Nat}}`.
-* *연습문제 21.7 (★★★).* $`D=\mu X.\,X\to(T_1\to T_2)`를 써서, 모든 생성기 값 $`g`와 인자 값 $`v:T_1`에 대해 이 장의 값 호출 의미론에서 $`(Z_{T_1,T_2}\,g)\,v`가 $`(g\,(\lambda y{:}T_1.\,w\,w\,y))\,v`(여기서 $`w`는 접힌 자기 적용자)로 축약되는 닫힌 값 호출 고정점 조합자 $`Z_{T_1,T_2}:((T_1\to T_2)\to(T_1\to T_2))\to(T_1\to T_2)`를 정의하라. 또한 더 단순한 이름 호출 조합자 $`Y_T=\lambda g.\,(\lambda x{:}D.\,g\,((\mathsf{unfold}\,[D]\,x)\,x))\,(\mathsf{fold}\,[D]\,(\lambda x{:}D.\,g\,((\mathsf{unfold}\,[D]\,x)\,x)))`가 값 호출에서는 곧바로 발산하는 이유를 설명하라. _힌트:_ 안쪽 자기 적용을 $`\lambda y{:}T_1.\,(\mathsf{unfold}\,[D]\,x)\,x\,y`로 η-확장하라.
+* *연습문제 21.7 (★★★).* $`D=\mu X.\,X\to(T_1\to T_2)`를 써서, 모든 생성기 값 $`g`와 인자 값 $`v:T_1`에 대해 이 장의 값 호출 의미론에서 $`(Z_{T_1,T_2}\,g)\,v`가 $`(g\,(\lambda y{:}T_1.\,(\mathsf{unfold}\,[D]\,w)\,w\,y))\,v`(여기서 $`w`는 타입 $`D`인 접힌 자기 적용자)로 축약되는 닫힌 값 호출 고정점 조합자 $`Z_{T_1,T_2}:((T_1\to T_2)\to(T_1\to T_2))\to(T_1\to T_2)`를 정의하라. 또한 $`D'=\mu X.\,X\to T`에 대한 더 단순한 이름 호출 조합자 $`Y_T=\lambda g{:}T\to T.\,(\lambda x{:}D'.\,g\,((\mathsf{unfold}\,[D']\,x)\,x))\,(\mathsf{fold}\,[D']\,(\lambda x{:}D'.\,g\,((\mathsf{unfold}\,[D']\,x)\,x)))`가 값 호출에서는 곧바로 발산하는 이유를 설명하라. _힌트:_ 안쪽 자기 적용을 $`\lambda y{:}T_1.\,(\mathsf{unfold}\,[D]\,x)\,x\,y`로 η-확장하라.
 * *연습문제 21.8 (★★★).* §21.6의 T-Eq 체계에서 구문 주도적 역전이 성립하지 않음을 보여라. 타입 $`\mu X.\mathsf{Nat}\to X`를 가지는 람다 추상인 값을 제시하라. _힌트:_ 동형 재귀 체계에서는 보조정리 21.12(c)가 바로 이것을 금지한다.
 
 ::::proofExercise

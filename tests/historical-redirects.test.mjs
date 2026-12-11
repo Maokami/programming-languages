@@ -302,7 +302,29 @@ test('32-chapter and 31-chapter edition passages redirect to 33-ch locations ahe
       pathname: '/programming-languages/chapter-19/',
       baseURI: BASE,
     }),
-    BASE + 'chapter-20/#ch20-s3',
+    BASE + 'chapter-20/#ch20-s3-p-lemma-20-4',
+  );
+  // Retained 32-ch Ch. 18 aliases (e.g. permutation Lemma 18.2) emitted on chapter-18 must stay on chapter-18
+  // and never fall through to the 38-chapter Appendix A.5 rule.
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-18',
+      hash: '#ch18-s2-p-lemma-18-2',
+      hasElement: id => id === 'ch18-s2-p-lemma-18-2',
+      pathname: '/programming-languages/chapter-18/',
+      baseURI: BASE,
+    }),
+    null,
+  );
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-18',
+      hash: '#ch18-s3-p-theorem-18-4',
+      hasElement: () => false,
+      pathname: '/programming-languages/chapter-18/',
+      baseURI: BASE,
+    }),
+    BASE + 'appendix-a5/#ch18-s3-p-theorem-18-4',
   );
   assert.equal(
     resolveHistoricalRedirect(CONFIG, {

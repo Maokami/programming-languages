@@ -428,6 +428,41 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             '<span id="ch16-notes-p-theorem-16-2" data-current-passage="app-a3-notes-p-theorem-a-3-2"></span>',
             app_a3,
         )
+        ch18 = passages.address_passages(
+            '<html><body><main><section>'
+            '<h1 id="ch18">Weakening and the Substitution Lemma</h1>'
+            '<h2 id="ch18-s1">Typing contexts</h2>'
+            '<p><strong>Lemma 18.4 (Free variables lie in the context).</strong> Scoping.</p>'
+            '<h3 id="ch18-s2-formal">Formal statements and proofs</h3>'
+            '<p><strong>Lemma 18.7 (Permutation).</strong> Perm.</p>'
+            '<p><strong>Lemma 18.8 (Renaming the parameter).</strong> Rename.</p>'
+            '<p><strong>Lemma 18.9 (Weakening).</strong> Weaken.</p>'
+            '<h3 id="ch18-s3-statement">Statement and strategy</h3>'
+            '<p><strong>Theorem 18.11 (Substitution lemma).</strong> Subst.</p>'
+            '<h2 id="ch18-notes">Sources</h2>'
+            '<p><strong>Lemma 18.4.</strong> hasType_closedAt.</p>'
+            '<p><strong>Lemma 18.7.</strong> rename_typing.</p>'
+            '<p><strong>Lemma 18.8.</strong> Paper proof only.</p>'
+            '<p><strong>Lemma 18.9.</strong> weakening.</p>'
+            '<p><strong>Theorem 18.11.</strong> subst_preserves_typing.</p>'
+            '</section></main></body></html>'
+        )
+        for old_id, current_id in (
+            ('ch18-s1-p-lemma-18-1', 'ch18-s1-p-lemma-18-4'),
+            ('ch18-notes-p-lemma-18-1', 'ch18-notes-p-lemma-18-4-scoping'),
+            ('ch18-s2-p-lemma-18-2', 'ch18-s2-formal-p-lemma-18-7'),
+            ('ch18-notes-p-lemma-18-2', 'ch18-notes-p-lemma-18-7'),
+            ('ch18-s2-p-lemma-18-3', 'ch18-s2-formal-p-lemma-18-8'),
+            ('ch18-notes-p-lemma-18-3', 'ch18-notes-p-lemma-18-8'),
+            ('ch18-s2-p-lemma-18-4', 'ch18-s2-formal-p-lemma-18-9'),
+            ('ch18-notes-p-lemma-18-4', 'ch18-notes-p-lemma-18-9'),
+            ('ch18-s3-p-theorem-18-5', 'ch18-s3-statement-p-theorem-18-11'),
+            ('ch18-notes-p-theorem-18-5', 'ch18-notes-p-theorem-18-11'),
+        ):
+            self.assertIn(
+                f'<span id="{old_id}" data-current-passage="{current_id}"></span>',
+                ch18,
+            )
         ch28 = passages.address_passages(
             '<html><body><main><section>'
             '<h1 id="ch28">Expression Folds</h1>'
@@ -613,11 +648,11 @@ class PassageAnchorPreservationTests(unittest.TestCase):
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-18', '#ch18-s4-p-corollary-18-4'),
-            'chapter-19/#ch19-s4',
+            'chapter-19/#ch19-s4-p-corollary-19-4',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-19', '#ch19-s3-p-lemma-19-4'),
-            'chapter-20/#ch20-s3',
+            'chapter-20/#ch20-s3-p-lemma-20-4',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-20', '#ch20-s3-p-theorem-20-3'),
@@ -643,11 +678,29 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             passages.resolve_historical_redirect(config, 'chapter-31', '#ch31-s1-p-lemma-31-1'),
             'chapter-33/#ch33-s1-p-lemma-33-1',
         )
-        # 38-chapter Appendix A aliases remain intact alongside 31-ch/32-ch redirects.
+        # 38-chapter Appendix A aliases remain intact alongside 31-ch/32-ch redirects,
+        # while retained 32-ch Ch. 18 aliases present on chapter-18 stay on chapter-18 (no false Appendix A.5 redirect).
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-17', '#ch17-s3-p-theorem-17-8'),
             'appendix-a4/#ch17-s3-p-theorem-17-8',
         )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-18', '#ch18-s3-p-theorem-18-4'),
+            'appendix-a5/#ch18-s3-p-theorem-18-4',
+        )
+        for retained_ch18 in (
+            'ch18-s1-p-lemma-18-1',
+            'ch18-s2-p-lemma-18-2',
+            'ch18-s2-p-lemma-18-4',
+            'ch18-notes-p-lemma-18-2',
+            'ch18-notes-p-lemma-18-4',
+        ):
+            self.assertIsNone(
+                passages.resolve_historical_redirect(
+                    config, 'chapter-18', f'#{retained_ch18}',
+                    existing_ids={'ch18', retained_ch18},
+                )
+            )
 
         # Valid IDs on the current reused page must NEVER redirect.
         self.assertIsNone(
