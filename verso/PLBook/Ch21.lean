@@ -240,10 +240,10 @@ tag := "ch21-notes"
 number := false
 %%%
 
-Pierce, _Types and Programming Languages_ (TAPL): constraint typing in §22.3, unification and its correctness in §23.4, principal types in §23.5, and CT-AbsInf for unannotated abstractions in §23.6. TAPL proves Theorem 20.3 for the same algorithm on the same types, built from type variables, Bool, Nat and $`\to`. TAPL proves the counterparts of Proposition 20.5 and Corollary 21.6 for annotated abstractions. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+Pierce, _Types and Programming Languages_ (TAPL): constraint typing in §22.3, unification and its correctness in §22.4, principal types in §22.5, and CT-AbsInf for unannotated abstractions in §22.6. TAPL proves Theorem 21.3 for the same algorithm on the same types, built from type variables, Bool, Nat and $`\to`. TAPL proves the counterparts of Proposition 21.5 and Corollary 21.6 for annotated abstractions. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
 * *Proposition 21.2.* Formulated in this book. Paper proof only ([§21.1](chapter-21/index.html#ch21-s1)).
-* *Theorem 21.3.* Source: TAPL §22.4. Paper proof only ([§20.3](chapter-21/index.html#ch21-s3)).
+* *Theorem 21.3.* Source: TAPL §22.4. Paper proof only ([§21.3](chapter-21/index.html#ch21-s3)).
 * *Lemma 21.4.* Formulated in this book. Paper proof only ([§21.3](chapter-21/index.html#ch21-s3)).
 * *Proposition 21.5.* Corresponds to TAPL §22.3. Part (a): Paper proof only ([§21.4](chapter-21/index.html#ch21-s4)). Part (b): Paper proof only (TAPL §22.3 for annotated abstractions; no proof in this book).
-* *Corollary 21.6.* Corresponds to TAPL §22.5. Paper proof only ([§20.4](chapter-21/index.html#ch21-s4)).
+* *Corollary 21.6.* Corresponds to TAPL §22.5. Paper proof only ([§21.4](chapter-21/index.html#ch21-s4)).

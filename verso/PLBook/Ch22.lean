@@ -220,6 +220,6 @@ number := false
 Pierce, _Types and Programming Languages_ (TAPL), §22.7, describes let-polymorphism: at a let, the type variables of the right-hand side that are not free in the context are generalized, and each use of the let-bound variable receives fresh instances. Pierce explains there why variables free in the context must not be generalized. The rules T-VarInst, T-LetGen, CT-VarInst and CT-LetGen are this book’s formulation (C.5), and so are Theorem 22.3 and Propositions 22.1 and 22.4. Lemma 22.2 corresponds to Pierce’s preservation of typing under type substitution, which is stated for terms whose annotations may contain type variables. The let construct and T-Let are those of TAPL §11.5. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
 * *Proposition 22.1.* Formulated in this book. Paper proof only ([§22.1](chapter-22/index.html#ch22-s1)).
-* *Lemma 22.2.* Corresponds to TAPL §22.1. Paper proof only ([§21.3](chapter-22/index.html#ch22-s3)).
+* *Lemma 22.2.* Corresponds to TAPL §22.1. Paper proof only ([§22.3](chapter-22/index.html#ch22-s3)).
 * *Theorem 22.3.* Formulated in this book. Paper proof only ([§22.3](chapter-22/index.html#ch22-s3)).
 * *Proposition 22.4.* Formulated in this book. Paper proof only ([§22.3](chapter-22/index.html#ch22-s3)).

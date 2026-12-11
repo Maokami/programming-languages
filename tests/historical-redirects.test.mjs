@@ -218,6 +218,91 @@ test('old Ch. 22-38 redirect to new Parts 2-3 locations, including retired stubs
   );
 });
 
+test('31-chapter edition (Ch. 16-31) passages redirect to Ch. 17-32 ahead of older 38-chapter rules', () => {
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-16',
+      hash: '#ch16-s3-p-theorem-16-3',
+      hasElement: () => false,
+      pathname: '/programming-languages/chapter-16/',
+      baseURI: BASE,
+    }),
+    BASE + 'chapter-17/#ch17-s3-p-theorem-17-3',
+  );
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-16',
+      hash: '#ch16-s1-p-ae3e64295468',
+      hasElement: () => false,
+      pathname: '/programming-languages/chapter-16/',
+      baseURI: BASE,
+    }),
+    BASE + 'chapter-17/#ch17-s1-p-ae3e64295468',
+  );
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-17',
+      hash: '#ch17-s3-p-theorem-17-5',
+      hasElement: () => false,
+      pathname: '/programming-languages/chapter-17/',
+      baseURI: BASE,
+    }),
+    BASE + 'chapter-18/#ch18-s3-p-theorem-18-5',
+  );
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-19',
+      hash: '#ch19-s3-p-lemma-19-4',
+      hasElement: () => false,
+      pathname: '/programming-languages/chapter-19/',
+      baseURI: BASE,
+    }),
+    BASE + 'chapter-20/#ch20-s3-p-lemma-20-4',
+  );
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-20',
+      hash: '#ch20-s3-p-theorem-20-3',
+      hasElement: () => false,
+      pathname: '/programming-languages/chapter-20/',
+      baseURI: BASE,
+    }),
+    BASE + 'chapter-21/#ch21-s3-p-theorem-21-3',
+  );
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-26',
+      hash: '#ch26-s1-p-5ef65ca0d64c',
+      hasElement: () => false,
+      isKorean: true,
+      pathname: '/programming-languages/ko/chapter-26/',
+      baseURI: BASE,
+    }),
+    BASE + 'ko/chapter-27/#ch27-s1-p-5ef65ca0d64c',
+  );
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-31',
+      hash: '#ch31-s1-p-lemma-31-1',
+      hasElement: () => false,
+      pathname: '/programming-languages/chapter-31/',
+      baseURI: BASE,
+    }),
+    BASE + 'chapter-32/#ch32-s1-p-lemma-32-1',
+  );
+  // 38-chapter Appendix A anchor on chapter-16 still resolves to appendix-a3.
+  assert.equal(
+    resolveHistoricalRedirect(CONFIG, {
+      slug: 'chapter-16',
+      hash: '#ch16-s2-p-theorem-16-2',
+      hasElement: () => false,
+      pathname: '/programming-languages/chapter-16/',
+      baseURI: BASE,
+    }),
+    BASE + 'appendix-a3/#ch16-s2-p-theorem-16-2',
+  );
+});
+
 test('valid IDs on the current page are never redirected, and hashchange triggers redirects', () => {
   assert.equal(
     resolveHistoricalRedirect(CONFIG, {

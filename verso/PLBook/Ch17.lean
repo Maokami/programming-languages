@@ -213,7 +213,7 @@ Every term on the path has type Nat, and every guard on it has type Bool.
 
 *Further reading · Two inductions.* TAPL §8.3 proves preservation by induction on the typing derivation. Induction on the evaluation derivation, used here, works as well. This chapter uses it because the preservation entries of the safety table have one case per evaluation rule.
 
-*Further reading · Uniqueness of types.* Every term of C.2 has at most one type. The proof is by structural induction on the term, using Lemma 17.1 at each form; TAPL §8.2 gives it. Theorems 16.3–16.4 do not use it. It fails for the unannotated terms of [C.5](lambda-card/index.html#lambda-c5), where $`\vdash\lambda x.x:\mathsf{Nat}\to\mathsf{Nat}` and $`\vdash\lambda x.x:X\to X`.
+*Further reading · Uniqueness of types.* Every term of C.2 has at most one type. The proof is by structural induction on the term, using Lemma 17.1 at each form; TAPL §8.2 gives it. Theorems 17.3–17.4 do not use it. It fails for the unannotated terms of [C.5](lambda-card/index.html#lambda-c5), where $`\vdash\lambda x.x:\mathsf{Nat}\to\mathsf{Nat}` and $`\vdash\lambda x.x:X\to X`.
 
 # Sources and Formalization
 %%%
@@ -223,7 +223,7 @@ number := false
 
 Pierce, _Types and Programming Languages_ (TAPL). The terms, values and evaluation rules of C.2 are those of §§3.2 and 3.5, and the types and typing rules are those of §§8.1–8.2. TAPL writes the typing judgment of this language without a context. With the empty context the rules are the same. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-* *Lemma 17.1.* Source: TAPL §8.2. Paper proof only ([§16.2](chapter-17/index.html#ch17-s2)).
-* *Lemma 17.2.* Source: TAPL §8.3. Paper proof only ([§16.2](chapter-17/index.html#ch17-s2)).
-* *Theorem 17.3.* Source: TAPL §8.3. Paper proof only ([§16.3](chapter-17/index.html#ch17-s3)).
-* *Theorem 17.4.* Source: TAPL §8.3. Paper proof only ([§16.3](chapter-17/index.html#ch17-s3)).
+* *Lemma 17.1.* Source: TAPL §8.2. Paper proof only ([§17.2](chapter-17/index.html#ch17-s2)).
+* *Lemma 17.2.* Source: TAPL §8.3. Paper proof only ([§17.2](chapter-17/index.html#ch17-s2)).
+* *Theorem 17.3.* Source: TAPL §8.3. Paper proof only ([§17.3](chapter-17/index.html#ch17-s3)).
+* *Theorem 17.4.* Source: TAPL §8.3. Paper proof only ([§17.3](chapter-17/index.html#ch17-s3)).

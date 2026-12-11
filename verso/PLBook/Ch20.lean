@@ -282,7 +282,7 @@ Premise (ii), for the left branch, is not used.
 
 *20.4.* Take $`\lambda z{:}T\times S.\{z.2,z.1\}`. T-Var gives $`z{:}T\times S\vdash z:T\times S`. Read: assume $`T` and $`S`. T-Proj2 and T-Proj1 give $`z.2:S` and $`z.1:T` in that context. Read: so $`S`, and so $`T`. T-Pair gives $`\{z.2,z.1\}:S\times T`. Read: so $`S` and $`T`. T-Abs gives $`\vdash\lambda z{:}T\times S.\{z.2,z.1\}:T\times S\to S\times T`. Read: $`T` and $`S` implies $`S` and $`T`.
 
-*Further problem.* The canonical form of a product type is now $`\{t_1,t_2\}` for terms $`t_1,t_2`. Progress: T-Pair gives a value. T-Proj1 steps by E-Proj1 or by the new first projection rule, T-Proj2 likewise. The other entries are unchanged. Preservation: the new projection rules use no lemma, since Lemma 20.1(b) and then 19.1(a) give $`\Gamma\vdash t_1:T` directly. E-Proj1 and E-Proj2 use the premise. Both properties still hold. The eager language takes two steps, $`\{0,\mathsf{pred}\ 0\}.1\to\{0,0\}.1\to 0`, by E-Proj1 above E-Pair2 above E-PredZero, and then E-PairBeta1. The new language takes one step to $`0` and never evaluates $`\mathsf{pred}\ 0`. Progress and preservation constrain how each rule relates to typing. They do not fix an evaluation order.
+*Further problem.* The canonical form of a product type is now $`\{t_1,t_2\}` for terms $`t_1,t_2`. Progress: T-Pair gives a value. T-Proj1 steps by E-Proj1 or by the new first projection rule, T-Proj2 likewise. The other entries are unchanged. Preservation: the new projection rules use no lemma, since Lemma 20.1(b) and then 20.1(a) give $`\Gamma\vdash t_1:T` directly. E-Proj1 and E-Proj2 use the premise. Both properties still hold. The eager language takes two steps, $`\{0,\mathsf{pred}\ 0\}.1\to\{0,0\}.1\to 0`, by E-Proj1 above E-Pair2 above E-PredZero, and then E-PairBeta1. The new language takes one step to $`0` and never evaluates $`\mathsf{pred}\ 0`. Progress and preservation constrain how each rule relates to typing. They do not fix an evaluation order.
 
 *Further reading · Annotations and uniqueness of types.* TAPL §11.9 first presents sums without annotations, with a rule that types $`\mathsf{inl}\ t_1` at $`T_1+T_2` for every $`T_2`. Then $`\mathsf{inl}\ 0` has type $`\mathsf{Nat}+\mathsf{Bool}` and also $`\mathsf{Nat}+\mathsf{Unit}`. Progress and preservation still hold, with the same proofs. The annotation restores the uniqueness of types of Session 17's further reading, so a type checker can compute the type from the term. The inference form of [C.5](lambda-card/index.html#lambda-c5) omits sums for this reason.
 
@@ -298,7 +298,7 @@ number := false
 
 Benjamin C. Pierce, _Types and Programming Languages_ (TAPL). The rules for pairs are those of §11.6. The rules for sums are those of §11.9, in the form with type annotations. TAPL proves progress and preservation for functions with Booleans in §9.3. Theorem 20.3 has the same form for a language with products and sums. §9.4 presents the Curry–Howard correspondence, the subject of §20.5. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-* *Lemma 20.1.* Corresponds to TAPL §9.3. Paper proof only ([§19.1](chapter-20/index.html#ch20-s1)).
-* *Lemma 20.2.* Corresponds to TAPL §9.3. Paper proof only ([§19.2](chapter-20/index.html#ch20-s2)).
-* *Theorem 20.3.* Corresponds to TAPL §9.3. Paper proof only ([§19.2](chapter-20/index.html#ch20-s2)–[§20.3](chapter-20/index.html#ch20-s3)).
-* *Lemma 20.4.* Corresponds to TAPL §9.3. Paper proof only ([§19.3](chapter-20/index.html#ch20-s3)).
+* *Lemma 20.1.* Corresponds to TAPL §9.3. Paper proof only ([§20.1](chapter-20/index.html#ch20-s1)).
+* *Lemma 20.2.* Corresponds to TAPL §9.3. Paper proof only ([§20.2](chapter-20/index.html#ch20-s2)).
+* *Theorem 20.3.* Corresponds to TAPL §9.3. Paper proof only ([§20.2](chapter-20/index.html#ch20-s2)–[§20.3](chapter-20/index.html#ch20-s3)).
+* *Lemma 20.4.* Corresponds to TAPL §9.3. Paper proof only ([§20.3](chapter-20/index.html#ch20-s3)).

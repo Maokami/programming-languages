@@ -186,10 +186,10 @@ tag := "ch18-notes"
 number := false
 %%%
 
-Pierce, _Types and Programming Languages_ (TAPL), §9.3: permutation (Lemma 17.2), weakening (Lemma 18.4) and the preservation of types under substitution (Theorem 18.5) for the simply typed lambda calculus. The proofs here follow the same plan and cover every rule of C.2 and C.3. Lemmas 18.1 and 18.3 make the convention on bound variables of C.1 precise for derivations. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+Pierce, _Types and Programming Languages_ (TAPL), §9.3: permutation (Lemma 18.2), weakening (Lemma 18.4) and the preservation of types under substitution (Theorem 18.5) for the simply typed lambda calculus. The proofs here follow the same plan and cover every rule of C.2 and C.3. Lemmas 18.1 and 18.3 make the convention on bound variables of C.1 precise for derivations. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
 * *Lemma 18.1.* Formulated in this book. Paper proof only ([§18.1](chapter-18/index.html#ch18-s1)).
-* *Lemma 18.2.* Corresponds to TAPL §9.3. Paper proof only ([§17.2](chapter-18/index.html#ch18-s2)).
+* *Lemma 18.2.* Corresponds to TAPL §9.3. Paper proof only ([§18.2](chapter-18/index.html#ch18-s2)).
 * *Lemma 18.3.* Formulated in this book. Paper proof only ([§18.2](chapter-18/index.html#ch18-s2)).
-* *Lemma 18.4.* Corresponds to TAPL §9.3. Paper proof only ([§17.2](chapter-18/index.html#ch18-s2)).
-* *Theorem 18.5.* Corresponds to TAPL §9.3. Paper proof only ([§17.3](chapter-18/index.html#ch18-s3)).
+* *Lemma 18.4.* Corresponds to TAPL §9.3. Paper proof only ([§18.2](chapter-18/index.html#ch18-s2)).
+* *Theorem 18.5.* Corresponds to TAPL §9.3. Paper proof only ([§18.3](chapter-18/index.html#ch18-s3)).

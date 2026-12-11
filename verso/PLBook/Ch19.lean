@@ -240,7 +240,7 @@ tag := "ch19-notes"
 number := false
 %%%
 
-Benjamin C. Pierce, _Types and Programming Languages_ (TAPL), §9.3. Pierce proves inversion, canonical forms, progress and preservation for functions with Booleans. Our typed language also has the natural numbers, whose cases are those of TAPL §8.3 and Session 17, and Unit (TAPL §11.2), whose cases are immediate. Lemmas 18.1–18.2 and Theorem 19.3 have the same form for this larger language. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+Benjamin C. Pierce, _Types and Programming Languages_ (TAPL), §9.3. Pierce proves inversion, canonical forms, progress and preservation for functions with Booleans. Our typed language also has the natural numbers, whose cases are those of TAPL §8.3 and Session 17, and Unit (TAPL §11.2), whose cases are immediate. Lemmas 19.1–19.2 and Theorem 19.3 have the same form for this larger language. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
 * *Lemma 19.1.* Corresponds to TAPL §9.3 for functions. The other constructs follow §§8.3 and 11.2. Paper proof only ([§19.1](chapter-19/index.html#ch19-s1)).
 * *Lemma 19.2.* Corresponds to TAPL §9.3 for functions. The other constructs follow §§8.3 and 11.2. Paper proof only ([§19.2](chapter-19/index.html#ch19-s2)).

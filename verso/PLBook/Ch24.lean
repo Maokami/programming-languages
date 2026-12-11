@@ -246,7 +246,7 @@ tag := "ch24-notes"
 number := false
 %%%
 
-Benjamin C. Pierce, _Types and Programming Languages_ (TAPL). The rules of C.7 for universal types are those of System F (§24.3), and §24.5 states progress and preservation for System F. The rules for existential types are those of §25.1, and §25.2 uses them to build a counter as an abstract data type. TAPL’s counter uses records. This book’s counter is written with pairs. TAPL’s examples in §23.4 include $`\mathit{twice}` under the name double. TAPL obtains the escape condition from the scope of $`X`, and C.7 writes it as a premise of T-Unpack. Theorem 24.5 states Row 6 of the safety table without proof. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+Benjamin C. Pierce, _Types and Programming Languages_ (TAPL). The rules of C.7 for universal types are those of System F (§23.3), and §23.5 states progress and preservation for System F. The rules for existential types are those of §24.1, and §24.2 uses them to build a counter as an abstract data type. TAPL’s counter uses records. This book’s counter is written with pairs. TAPL’s examples in §23.4 include $`\mathit{twice}` under the name double. TAPL obtains the escape condition from the scope of $`X`, and C.7 writes it as a premise of T-Unpack. Theorem 24.5 states Row 6 of the safety table without proof. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
 * *Proposition 24.1.* Formulated in this book. Paper proof only ([§24.1](chapter-24/index.html#ch24-s1)).
 * *Proposition 24.2.* Formulated in this book. Paper proof only ([§24.2](chapter-24/index.html#ch24-s2)).

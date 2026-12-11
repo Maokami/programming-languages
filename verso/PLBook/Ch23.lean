@@ -282,9 +282,9 @@ number := false
 Pierce, _Types and Programming Languages_ (TAPL). The constructs, evaluation rules, store typings and typing rules of C.6 are those of §§13.1–13.4. §13.5 states progress and preservation for the simply typed lambda calculus with Unit and references, together with the two store lemmas used here. Theorems 23.5–23.6 and Lemmas 23.2–23.3 are the same statements for the typed language of this session, which also has Bool, Nat, products, sums and let. §23.7 shows that let-polymorphism is unsound with references and introduces the value restriction. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
 * *Lemma 23.1.* Formulated in this book. Paper proof only ([§23.2](chapter-23/index.html#ch23-s2)).
-* *Lemma 23.2.* Corresponds to TAPL §13.5. Paper proof only ([§22.2](chapter-23/index.html#ch23-s2)).
-* *Lemma 23.3.* Corresponds to TAPL §13.5. Paper proof only ([§22.2](chapter-23/index.html#ch23-s2)).
+* *Lemma 23.2.* Corresponds to TAPL §13.5. Paper proof only ([§23.2](chapter-23/index.html#ch23-s2)).
+* *Lemma 23.3.* Corresponds to TAPL §13.5. Paper proof only ([§23.2](chapter-23/index.html#ch23-s2)).
 * *Lemma 23.4.* Formulated in this book. Paper proof only ([§23.3](chapter-23/index.html#ch23-s3)).
-* *Theorem 23.5.* Corresponds to TAPL §13.5. Paper proof only ([§22.3](chapter-23/index.html#ch23-s3)).
-* *Theorem 23.6.* Corresponds to TAPL §13.5. Paper proof only ([§22.3](chapter-23/index.html#ch23-s3)).
-* *Proposition 23.7.* Corresponds to TAPL §22.7. Paper proof only ([§22.5](chapter-23/index.html#ch23-s5)).
+* *Theorem 23.5.* Corresponds to TAPL §13.5. Paper proof only ([§23.3](chapter-23/index.html#ch23-s3)).
+* *Theorem 23.6.* Corresponds to TAPL §13.5. Paper proof only ([§23.3](chapter-23/index.html#ch23-s3)).
+* *Proposition 23.7.* Corresponds to TAPL §22.7. Paper proof only ([§23.5](chapter-23/index.html#ch23-s5)).

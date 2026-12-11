@@ -252,4 +252,4 @@ Cambridge _Denotational Semantics_ lecture notes for 2025–26 (version of 5 Dec
 
 * *Proposition 29.6.* Formulated in this book. Paper proof only ([§29.3](chapter-29/index.html#ch29-s3)).
 * *Lemma 29.7.* Source: Cambridge notes §6.3, Proposition 27, specialized to a closed substituting term. Paper proof only ([§29.4](chapter-29/index.html#ch29-s4)).
-* *Theorem 29.8.* Source: Cambridge notes, Theorem 28. Paper proof only ([§28.4](chapter-29/index.html#ch29-s4)).
+* *Theorem 29.8.* Source: Cambridge notes, Theorem 28. Paper proof only ([§29.4](chapter-29/index.html#ch29-s4)).

@@ -170,4 +170,4 @@ number := false
 
 Cambridge _Denotational Semantics_ lecture notes for 2025–26 (version of 5 December 2024). Theorem 31.2 is their Theorem 30 and Theorem 30.1 their Theorem 31. Lemma 30.3 is their Lemmas 32 and 33, and Lemma 30.4 is their Lemma 35. [Cambridge notes](https://www.cl.cam.ac.uk/teaching/2526/DenotSem/DenSem-Notes.pdf)
 
-* *Theorem 31.2.* Source: Cambridge notes, Theorem 30. Paper proof only ([§30.2](chapter-31/index.html#ch31-s2)–[§31.3](chapter-31/index.html#ch31-s3)).
+* *Theorem 31.2.* Source: Cambridge notes, Theorem 30. Paper proof only ([§31.2](chapter-31/index.html#ch31-s2)–[§31.3](chapter-31/index.html#ch31-s3)).

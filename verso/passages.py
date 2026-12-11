@@ -1,6 +1,9 @@
 """Add addressable passages to Verso's chapter HTML, before adding reader controls."""
+from functools import lru_cache
 import hashlib
 from html import unescape
+import json
+from pathlib import Path
 import re
 
 # Verso emits paragraphs and code listings as complete p/pre elements.
@@ -176,6 +179,15 @@ def anchor_chapter_slug(anchor):
     return f'chapter-{match[1]}' if match[1] else f'appendix-{match[2]}'
 
 
+@lru_cache(maxsize=1)
+def historical_passages_31ch():
+    """Load exact unshadowed passage IDs from the 31-chapter edition (Ch. 16–31 -> Ch. 17–32)."""
+    path = Path(__file__).resolve().parent / 'historical-passages-31ch.json'
+    if not path.is_file():
+        return {}
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
 def historical_redirect_config(translated_slugs=(), target_sections=None):
     """Build the single-source-of-truth redirect manifest consumed by the static site."""
     sections_by_slug = target_sections or {}
@@ -188,6 +200,14 @@ def historical_redirect_config(translated_slugs=(), target_sections=None):
             old_slug = anchor_chapter_slug(old_anchor)
             if old_slug and old_slug != target_slug:
                 fragments.setdefault(old_slug, {})[old_anchor] = [target_slug, old_anchor]
+
+    # Exact passage redirects from the immediately preceding 31-chapter edition (Ch. 16–31 -> Ch. 17–32)
+    # take precedence over the older 38-chapter generic prefix rules on reused slugs.
+    for old_slug, entry in historical_passages_31ch().items():
+        target_slug = entry['target']
+        bucket = fragments.setdefault(old_slug, {})
+        for old_anchor, target_anchor in entry['passages'].items():
+            bucket.setdefault(old_anchor, [target_slug, target_anchor])
 
     chapters = {}
     for old_slug, (target, old_prefix, new_prefix, old_num, new_num, retired) in HISTORICAL_CHAPTER_REDIRECTS.items():

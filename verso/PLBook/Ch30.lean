@@ -29,7 +29,7 @@ This is [Session 29, Theorem 29.8](chapter-29/index.html#ch29-s4), restated. Its
 
 *Theorem 30.1 (Computational adequacy).* Let $`t` be a closed term. If $`\vdash t:\mathsf{Nat}` and $`\llbracket t\rrbracket =n` for a number $`n`, then $`t\Downarrow\overline{n}`. If $`\vdash t:\mathsf{Bool}` and $`\llbracket t\rrbracket =\mathrm{tt}`, then $`t\Downarrow\mathsf{true}`; if $`\vdash t:\mathsf{Bool}` and $`\llbracket t\rrbracket =\mathrm{ff}`, then $`t\Downarrow\mathsf{false}`.
 
-This is Theorem 31 of the Cambridge notes. With Theorem 28.8 it gives, for every closed term $`t` of type $`\mathsf{Nat}` and every number $`n`: $`t\Downarrow\overline{n}` if and only if $`\llbracket t\rrbracket =n`. In particular the calculation $`\llbracket K\,\overline{1}\rrbracket =0` alone guarantees that $`K\,\overline{1}\Downarrow\overline{0}` has a derivation.
+This is Theorem 31 of the Cambridge notes. With Theorem 29.8 it gives, for every closed term $`t` of type $`\mathsf{Nat}` and every number $`n`: $`t\Downarrow\overline{n}` if and only if $`\llbracket t\rrbracket =n`. In particular the calculation $`\llbracket K\,\overline{1}\rrbracket =0` alone guarantees that $`K\,\overline{1}\Downarrow\overline{0}` has a derivation.
 
 *Soundness does not give adequacy.* Let $`\Downarrow^{-}` be the judgment defined by all evaluation rules of Session 29 except B-Fix. Every derivation of $`t\Downarrow^{-}v` is also a derivation of $`t\Downarrow v`, so Theorem 29.8 holds for $`\Downarrow^{-}`. Adequacy fails for $`\Downarrow^{-}`. A derivation of $`K\,\overline{1}\Downarrow^{-}v` would end with B-App, whose first premise evaluates $`K=\mathsf{fix}\ G`. This term is not a value, and no remaining rule has a fixed-point term in its conclusion. So $`K\,\overline{1}` has no value under $`\Downarrow^{-}`, although $`\llbracket K\,\overline{1}\rrbracket =0`. A proof of adequacy must therefore use B-Fix. Session 31 uses it in step 6 of its fixed-point case.
 
@@ -172,7 +172,7 @@ number := false
 
 *Further problem.* Induct on $`T`, with the term quantified inside the property. At a ground type, if $`d'=\bot` use Lemma 30.3(a). Otherwise $`d'` is a number or a truth value, and $`d'\sqsubseteq d` in a flat domain forces $`d'=d`. At $`T\to S`, let $`f'\sqsubseteq f` and $`f\lhd t`. Fix a related pair $`(d,u)`. The arrow clause gives $`f(d)\lhd_S t\,u`. The pointwise order gives $`f'(d)\sqsubseteq f(d)`. The hypothesis at $`S`, applied to the same term $`t\,u`, gives $`f'(d)\lhd_S t\,u`. The pair $`(d,u)` and the term $`t\,u` stay fixed. For $`K`: each $`g_j` lies below $`\bigsqcup_j g_j=\llbracket K\rrbracket `, so downward closure gives $`g_j\lhd K`. For $`j=1`, $`g_1(1)=\bot` while $`\llbracket K\rrbracket (1)=0`.
 
-*Further reading.* The adequacy theorem for PCF is due to Plotkin, “LCF considered as a programming language”, _Theoretical Computer Science_ 5 (1977). In the Cambridge notes, read Definition 27 and Lemmas 32, 33 and 35 alongside §§30.2–29.3.
+*Further reading.* The adequacy theorem for PCF is due to Plotkin, “LCF considered as a programming language”, _Theoretical Computer Science_ 5 (1977). In the Cambridge notes, read Definition 27 and Lemmas 32, 33 and 35 alongside §§30.2–30.3.
 
 # Sources and Formalization
 %%%
@@ -182,7 +182,7 @@ number := false
 
 Cambridge _Denotational Semantics_ lecture notes for 2025–26 (version of 5 December 2024). Definition 30.2 is their Definition 27. [Cambridge notes](https://www.cl.cam.ac.uk/teaching/2526/DenotSem/DenSem-Notes.pdf)
 
-* *Theorem 29.8.* Restates [Theorem 29.8](chapter-29/index.html#ch29-notes). Paper proof only ([§28.4](chapter-29/index.html#ch29-s4)).
-* *Theorem 30.1.* Source: Cambridge notes, Theorem 31. Paper proof only ([§30.4](chapter-31/index.html#ch31-s4)).
+* *Theorem 29.8.* Restates [Theorem 29.8](chapter-29/index.html#ch29-notes). Paper proof only ([§29.4](chapter-29/index.html#ch29-s4)).
+* *Theorem 30.1.* Source: Cambridge notes, Theorem 31. Paper proof only ([§31.4](chapter-31/index.html#ch31-s4)).
 * *Lemma 30.3.* Source: Cambridge notes, Lemma 32 for part (a) and Lemma 33 for part (b). Paper proof only ([§30.3](chapter-30/index.html#ch30-s3)).
-* *Lemma 30.4.* Source: Cambridge notes, Lemma 35. Paper proof only ([§29.3](chapter-30/index.html#ch30-s3)).
+* *Lemma 30.4.* Source: Cambridge notes, Lemma 35. Paper proof only ([§30.3](chapter-30/index.html#ch30-s3)).

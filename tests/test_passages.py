@@ -569,6 +569,62 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             'chapter-32/#ch32-s1',
         )
 
+        # 31-chapter edition (origin/main) passages for shifted Ch. 16–31 -> Ch. 17–32
+        # must take precedence over the older 38-chapter generic prefix rules on reused slugs.
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-16', '#ch16-s3-p-theorem-16-3'),
+            'chapter-17/#ch17-s3-p-theorem-17-3',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-16', '#ch16-s2-p-lemma-16-1'),
+            'chapter-17/#ch17-s2-p-lemma-17-1',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-16', '#ch16-s1-p-ae3e64295468'),
+            'chapter-17/#ch17-s1-p-ae3e64295468',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-17', '#ch17-s3-p-theorem-17-5'),
+            'chapter-18/#ch18-s3-p-theorem-18-5',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-18', '#ch18-s4-p-corollary-18-4'),
+            'chapter-19/#ch19-s4-p-corollary-19-4',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-19', '#ch19-s3-p-lemma-19-4'),
+            'chapter-20/#ch20-s3-p-lemma-20-4',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-20', '#ch20-s3-p-theorem-20-3'),
+            'chapter-21/#ch21-s3-p-theorem-21-3',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-21', '#ch21-s1-p-proposition-21-1'),
+            'chapter-22/#ch22-s1-p-proposition-22-1',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-25', '#ch25-s3-p-theorem-25-6'),
+            'chapter-26/#ch26-s3-p-theorem-26-6',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-26', '#ch26-s1-p-5ef65ca0d64c', is_korean=True),
+            'ko/chapter-27/#ch27-s1-p-5ef65ca0d64c',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-28', '#ch28-s4-p-theorem-28-8'),
+            'chapter-29/#ch29-s4-p-theorem-29-8',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-31', '#ch31-s1-p-lemma-31-1'),
+            'chapter-32/#ch32-s1-p-lemma-32-1',
+        )
+        # 38-chapter Appendix A aliases remain intact alongside 31-chapter redirects.
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-17', '#ch17-s3-p-theorem-17-8'),
+            'appendix-a4/#ch17-s3-p-theorem-17-8',
+        )
+
         # Valid IDs on the current reused page must NEVER redirect.
         self.assertIsNone(
             passages.resolve_historical_redirect(
