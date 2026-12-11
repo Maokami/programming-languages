@@ -166,6 +166,6 @@ TasksMax=512
 
 ### 트러블슈팅
 - **`bwrap: setting up uid map: Permission denied` (Ubuntu 24.04):**
-  Ubuntu 24.04의 `kernel.apparmor_restrict_unprivileged_userns=1` 정책 때문입니다. `setup.sh`가 `/etc/apparmor.d/bwrap` 프로필을 자동 설치·로드합니다. 문제가 지속되면 `sudo apparmor_parser -r /etc/apparmor.d/bwrap` 후 `sudo -u lean4web bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --unshare-user -- /bin/true`로 검증하세요.
+  Ubuntu 24.04의 `kernel.apparmor_restrict_unprivileged_userns=1` 정책 때문입니다. `setup.sh`가 `/etc/apparmor.d/bwrap` 프로필을 자동 설치·로드합니다. 문제가 지속되면 `sudo apparmor_parser -r /etc/apparmor.d/bwrap` 후 `sudo -u lean4web bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --unshare-user -- /bin/true`로 검증하세요.
 - **요청 폭주/남용 방어:**
   `Caddyfile.template`은 요청 본문 크기 제한(`2MB`)과 장기 WebSocket 타임아웃을 기본 포함합니다. 필요 시 호스트 `nftables`/OCI NSG 연결 제한 또는 앞단 프록시 Rate Limiting을 추가하세요.

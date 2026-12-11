@@ -262,6 +262,7 @@ class DevcontainerAndInfraTests(unittest.TestCase):
         setup_text = (infra / "setup.sh").read_text(encoding="utf-8")
         self.assertIn("bubblewrap", setup_text)
         self.assertIn("bwrap", setup_text)
+        self.assertIn("--symlink usr/lib64 /lib64", setup_text)
         self.assertIn("DUCKDNS_SUBDOMAIN", setup_text)
         self.assertIn("INSTALL_DIR='$INSTALL_DIR' PL_REPO_BRANCH='$PL_REPO_BRANCH'", setup_text)
         self.assertIn("s|__PL_REPO_BRANCH__|$PL_REPO_BRANCH|g", setup_text)
@@ -274,6 +275,7 @@ class DevcontainerAndInfraTests(unittest.TestCase):
         self.assertIn("duckdns.org", readme_text)
         self.assertIn("PAYG", readme_text)
         self.assertIn("picluster", readme_text)
+        self.assertIn("--symlink usr/lib64 /lib64", readme_text)
 
 
 if __name__ == "__main__":

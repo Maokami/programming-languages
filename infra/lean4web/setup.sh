@@ -80,7 +80,7 @@ mkdir -p "$INSTALL_DIR"
 chown -R "$LEAN4WEB_USER:$LEAN4WEB_USER" "$INSTALL_DIR"
 
 echo "[5/8] Verifying bubblewrap sandbox as $LEAN4WEB_USER..."
-su - "$LEAN4WEB_USER" -c 'bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --unshare-user -- /bin/true'
+su - "$LEAN4WEB_USER" -c 'bwrap --ro-bind /usr /usr --symlink usr/bin /bin --symlink usr/lib /lib --symlink usr/lib64 /lib64 --unshare-user -- /bin/true'
 
 echo "[6/8] Cloning repositories, installing elan, and prebuilding PLBook .olean files..."
 install -o "$LEAN4WEB_USER" -g "$LEAN4WEB_USER" -m 0755 \
