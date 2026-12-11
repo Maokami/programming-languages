@@ -1,0 +1,19 @@
+[Unit]
+Description=Update and prebuild PLBook Lean modules for lean4web
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=__LEAN4WEB_USER__
+Group=__LEAN4WEB_USER__
+Environment=INSTALL_DIR=__INSTALL_DIR__
+Environment=ELAN_HOME=__INSTALL_DIR__/.elan
+ExecStart=__INSTALL_DIR__/update-plbook.sh
+Nice=15
+IOSchedulingClass=idle
+MemoryMax=4G
+TasksMax=128
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=lean4web-update

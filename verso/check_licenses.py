@@ -25,7 +25,8 @@ SEARCH = "-verso-search/{domain-display.css,domain-mappers.d.ts,domain-mappers.j
     "README.txt,search-box.css,search-config.js,search-highlight.css,search-highlight.js," \
     "search-init.js,search-page.css,search-page.js}"
 STATIC = "static/{composer.css,composer.js,historical-redirects.js,historical-redirects-data.js," \
-    "korean-search.js,reader.css,reader.js,study.js,study-math.js,study-threads.json,workbook.js}"
+    "korean-search.js,lean-playground.css,lean-playground.js,reader.css,reader.js,study.js," \
+    "study-math.js,study-threads.json,workbook.js}"
 
 # First match wins. Paths are relative to the site root. "*" stays within one
 # path segment, "**" crosses segments and {a,b} lists alternatives, so a new

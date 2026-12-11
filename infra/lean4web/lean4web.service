@@ -1,0 +1,45 @@
+[Unit]
+Description=Lean 4 Web Playground (PLBook)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=__LEAN4WEB_USER__
+Group=__LEAN4WEB_USER__
+WorkingDirectory=__INSTALL_DIR__/lean4web
+
+Environment=NODE_ENV=production
+Environment=PORT=__LEAN4WEB_PORT__
+Environment=PROJECTS_BASE_PATH=Projects-PLBook
+Environment=ELAN_HOME=__INSTALL_DIR__/.elan
+Environment=PATH=__INSTALL_DIR__/.elan/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+# Security: Do NOT set NO_BWRAP=true. lean4web must isolate each Lean worker with bubblewrap.
+
+ExecStart=/usr/bin/npm run prod
+Restart=on-failure
+RestartSec=5
+
+# Resource caps tuned for OCI Always Free Ampere A1 (adjust for 2-4 OCPU / 12-24 GB RAM)
+MemoryHigh=6G
+MemoryMax=8G
+CPUQuota=300%
+TasksMax=256
+LimitNOFILE=8192
+
+# Filesystem isolation compatible with unprivileged bubblewrap user namespaces
+# (Do NOT enable RestrictNamespaces=true or PrivateUsers=true, which block bwrap.)
+ProtectSystem=strict
+ReadWritePaths=__INSTALL_DIR__ /tmp
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=lean4web
+
+[Install]
+WantedBy=multi-user.target

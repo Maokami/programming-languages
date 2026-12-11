@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily sync and prebuild of PLBook Lean modules for lean4web
+
+[Timer]
+OnCalendar=*-*-* 04:15:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

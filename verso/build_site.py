@@ -11,6 +11,7 @@ from tempfile import TemporaryDirectory
 
 from editions import ALL_UNITS, titles, unit_label_en, unit_label_ko, unit_slug, update_pages
 from korean_site import publish
+from lean_playground import enhance_lean_playground
 from lean_sources import write_lean_sources
 from passages import (
     HISTORICAL_CHAPTER_REDIRECTS,
@@ -203,6 +204,7 @@ def build():
         finish_chapters(stage, chapter_titles)
         write_lean_sources(stage)
         write_historical_redirects(stage, chapter_titles)
+        enhance_lean_playground(stage)
         (stage / "release.json").write_text(
             json.dumps({"source_commit": commit}) + "\n", encoding="utf-8"
         )

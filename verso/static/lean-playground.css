@@ -1,0 +1,155 @@
+/* Lean 4 static code viewer toolbar, target highlight, and Playground/Codespaces actions. */
+
+.lean-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.65rem;
+  margin: 0.75rem 0 1.15rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #cdd8d4;
+  border-radius: 0.5rem;
+  background: #f5f8f7;
+  font-size: 0.9rem;
+}
+
+.lean-toolbar .lean-target-badge {
+  margin-inline-start: auto;
+  padding: 0.22rem 0.55rem;
+  border-radius: 0.35rem;
+  background: #fff3b0;
+  border: 1px solid #d4a017;
+  color: #5c3d00;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.84rem;
+}
+
+.lean-toolbar .lean-target-badge[hidden] {
+  display: none;
+}
+
+.lean-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.38rem 0.72rem;
+  border: 1px solid #9db4ac;
+  border-radius: 0.38rem;
+  background: #ffffff;
+  color: #183e36;
+  font: 500 0.88rem/1.35 system-ui, -apple-system, sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.lean-action-btn:hover,
+.lean-action-btn:focus-visible {
+  background: #e6f0ec;
+  border-color: #20554a;
+  color: #102e28;
+  text-decoration: none;
+}
+
+.lean-action-btn:focus-visible {
+  outline: 2px solid #20554a;
+  outline-offset: 2px;
+}
+
+.lean-action-btn.lean-playground-btn {
+  background: #20554a;
+  border-color: #20554a;
+  color: #ffffff;
+}
+
+.lean-action-btn.lean-playground-btn:hover,
+.lean-action-btn.lean-playground-btn:focus-visible {
+  background: #173f37;
+  border-color: #173f37;
+  color: #ffffff;
+}
+
+/* Full-width target declaration highlight in static lean/*.html viewer */
+pre code span[id] {
+  scroll-margin-top: 4.5rem;
+}
+
+pre code span[id]:target,
+pre code span[id].lean-target-active {
+  display: inline-block;
+  min-width: 100%;
+  background: #fff3b0;
+  outline: 2px solid #c18b17;
+  border-inline-start: 4px solid #b45309;
+  padding-inline: 0.4rem;
+  margin-inline: -0.4rem;
+  border-radius: 3px;
+  box-sizing: border-box;
+  animation: lean-target-flash 1.4s ease-out;
+}
+
+@keyframes lean-target-flash {
+  0% {
+    background: #fde047;
+  }
+  100% {
+    background: #fff3b0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  pre code span[id]:target,
+  pre code span[id].lean-target-active {
+    animation: none;
+  }
+}
+
+/* Action bar inside theorem Lean disclosure cards */
+.lean-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.65rem;
+  margin-top: 0.65rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed #c8d4d0;
+}
+
+/* Compact practice environment banner on homepage and chapter sources */
+.lean-env-banner {
+  margin: 1.25rem 0 1.5rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid #cdd8d4;
+  border-inline-start: 3px solid #20554a;
+  border-radius: 0.45rem;
+  background: #f5f8f7;
+  color: #192631;
+}
+
+.lean-env-banner p {
+  margin: 0 0 0.6rem;
+  font-size: 0.94rem;
+  line-height: 1.5;
+}
+
+.lean-env-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.65rem;
+}
+
+.lean-env-links {
+  margin-top: 0.85rem;
+  padding-top: 0.65rem;
+  border-top: 1px solid #d3ddda;
+  font-size: 0.92rem;
+}
+
+@media print {
+  .lean-toolbar,
+  .lean-card-actions,
+  .lean-env-banner,
+  .lean-env-links {
+    display: none !important;
+  }
+}

@@ -1,0 +1,37 @@
+# Caddyfile template for PLBook lean4web on OCI Always Free.
+# setup.sh replaces __PLAYGROUND_DOMAIN__ and __LEAN4WEB_PORT__ when installing
+# to /etc/caddy/Caddyfile. Caddy automatically provisions TLS via Let's Encrypt
+# and proxies WebSocket upgrades required by lean4web.
+
+__PLAYGROUND_DOMAIN__ {
+	encode zstd gzip
+
+	# Reject oversized payloads early
+	request_body {
+		max_size 2MB
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	reverse_proxy 127.0.0.1:__LEAN4WEB_PORT__ {
+		header_up Host {upstream_hostport}
+		header_up X-Real-IP {remote_host}
+		transport http {
+			read_timeout 3600s
+			write_timeout 3600s
+		}
+	}
+
+	log {
+		output file /var/log/caddy/lean4web-access.log {
+			roll_size 20MiB
+			roll_keep 5
+		}
+	}
+}

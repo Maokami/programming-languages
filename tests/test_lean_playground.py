@@ -1,0 +1,268 @@
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "verso"))
+import lean_playground
+
+
+SAMPLE_LEAN_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PLBook.IMP.Arithmetic · Lean sources</title>
+<link rel="stylesheet" href="source.css"></head>
+<body><nav><a href="../index.html">Programming Languages</a> · <a href="index.html">Lean sources</a></nav>
+<main><h1>PLBook.IMP.Arithmetic</h1><pre><code>import PLBook.IMP.Language
+<span id="correspondence">theorem correspondence : True := trivial</span>
+</code></pre></main></body></html>
+"""
+
+SAMPLE_INLINE_LEAN_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Session 33 · CounterClients · Lean sources</title>
+<link rel="stylesheet" href="source.css"></head>
+<body><nav><a href="../index.html">Programming Languages</a> · <a href="index.html">Lean sources</a></nav>
+<main><h1>Session 33 · CounterClients</h1><pre><code>namespace CounterClients
+<span id="simulation">theorem simulation : True := trivial</span>
+end CounterClients
+</code></pre></main></body></html>
+"""
+
+SAMPLE_LEAN_INDEX_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Lean sources · Lean sources</title>
+<link rel="stylesheet" href="source.css"></head>
+<body><nav><a href="../index.html">Programming Languages</a> · <a href="index.html">Lean sources</a></nav>
+<main><h1>Lean sources</h1><ul><li><a href="Arithmetic.html">PLBook.IMP.Arithmetic</a></li></ul></main></body></html>
+"""
+
+SAMPLE_HOME_HTML = """<!doctype html>
+<html lang="{lang}"><head><base href="{base}"><title>Book</title></head>
+<body><nav id="toc"><div class="course-toc">sidebar</div></nav>
+<main><div class="titlepage"><h1>Book</h1><p>Preface</p></div>
+<div class="course-toc"><section><h3>Part 1</h3></section></div></main></body></html>
+"""
+
+SAMPLE_CHAPTER_HTML = """<!doctype html>
+<html lang="{lang}"><head><base href="{base}"><title>Ch 1</title></head>
+<body><main><section>
+<h1 id="ch01">Arithmetic</h1>
+<details class="reading-detail"><summary>Optional proof</summary><p>Math only.</p></details>
+<details class="reading-detail"><summary>Lean 4 formalization</summary>
+<p>Proof summary. <a href="lean/Arithmetic.html#correspondence">View full proof in Arithmetic.lean</a></p>
+</details>
+<section><details class="chapter-appendix" data-kind="exercises"><summary><h2>Exercises</h2></summary>
+<div class="lean-lab" data-session="01" data-revision="abc"><button class="lab-start" type="button" hidden>Open</button></div>
+</details></section>
+<section><details class="chapter-appendix" data-kind="sources"><summary><h2>Sources</h2></summary>
+<p>Checked in <a href="lean/Arithmetic.html#correspondence">Arithmetic.lean</a>.</p>
+</details></section>
+</section></main></body></html>
+"""
+
+
+def build_fixture_site(root):
+    lean_dir = root / "lean"
+    lean_dir.mkdir(parents=True)
+    (lean_dir / "Arithmetic.html").write_text(SAMPLE_LEAN_HTML, encoding="utf-8")
+    (lean_dir / "CounterClients.html").write_text(SAMPLE_INLINE_LEAN_HTML, encoding="utf-8")
+    (lean_dir / "index.html").write_text(SAMPLE_LEAN_INDEX_HTML, encoding="utf-8")
+
+    (root / "index.html").write_text(SAMPLE_HOME_HTML.format(lang="en", base="./"), encoding="utf-8")
+    (root / "ko").mkdir()
+    (root / "ko/index.html").write_text(SAMPLE_HOME_HTML.format(lang="ko", base="../"), encoding="utf-8")
+
+    (root / "chapter-01").mkdir()
+    (root / "chapter-01/index.html").write_text(
+        SAMPLE_CHAPTER_HTML.format(lang="en", base="./../"), encoding="utf-8"
+    )
+    (root / "ko/chapter-01").mkdir(parents=True)
+    (root / "ko/chapter-01/index.html").write_text(
+        SAMPLE_CHAPTER_HTML.format(lang="ko", base="../../"), encoding="utf-8"
+    )
+
+
+class PlaygroundConfigTests(unittest.TestCase):
+    def test_default_static_config_is_valid_and_disabled(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("LEAN_PLAYGROUND_URL", None)
+            os.environ.pop("LEAN_PLAYGROUND_PROJECT", None)
+            os.environ.pop("LEAN_PLAYGROUND_CONFIG", None)
+            url, project = lean_playground.playground_config()
+        self.assertIsNone(url)
+        self.assertEqual(project, "PLBook")
+
+    def test_env_var_overrides_static_config_and_strips_slash(self):
+        with TemporaryDirectory() as d:
+            cfg = Path(d) / "cfg.json"
+            cfg.write_text(json.dumps({"playground_url": "https://from-file.example", "project": "PLBook"}))
+            with patch.dict(os.environ, {"LEAN_PLAYGROUND_URL": "https://lean.example.com/"}, clear=False):
+                url, project = lean_playground.playground_config(cfg)
+        self.assertEqual(url, "https://lean.example.com")
+        self.assertEqual(project, "PLBook")
+
+    def test_static_config_used_when_env_empty(self):
+        with TemporaryDirectory() as d:
+            cfg = Path(d) / "cfg.json"
+            cfg.write_text(json.dumps({"playground_url": "https://from-file.example/", "project": "PLBook"}))
+            with patch.dict(os.environ, {"LEAN_PLAYGROUND_URL": ""}, clear=False):
+                url, project = lean_playground.playground_config(cfg)
+        self.assertEqual(url, "https://from-file.example")
+        self.assertEqual(project, "PLBook")
+
+    def test_invalid_playground_urls_rejected(self):
+        for bad in (
+            "http://lean.example.com",
+            "javascript:alert(1)",
+            "https://lean.example.com/?x=1",
+            "https://lean.example.com/#project=PLBook",
+            "https://lean.example.com /bad",
+        ):
+            with self.subTest(bad=bad):
+                with self.assertRaises(ValueError):
+                    lean_playground.validate_playground_url(bad)
+
+    def test_localhost_http_allowed_for_local_dev(self):
+        self.assertEqual(
+            lean_playground.validate_playground_url("http://127.0.0.1:8080/"),
+            "http://127.0.0.1:8080",
+        )
+
+
+class PlaygroundEnhancementTests(unittest.TestCase):
+    def test_fallback_without_playground_url_has_codespaces_and_no_broken_links(self):
+        with TemporaryDirectory() as d:
+            site = Path(d)
+            build_fixture_site(site)
+            with patch.dict(os.environ, {"LEAN_PLAYGROUND_URL": ""}, clear=False):
+                lean_playground.enhance_lean_playground(site)
+
+            arith = (site / "lean/Arithmetic.html").read_text(encoding="utf-8")
+            self.assertIn('class="lean-toolbar"', arith)
+            self.assertIn(lean_playground.CODESPACES_URL, arith)
+            self.assertIn("/blob/main/verso/PLBook/IMP/Arithmetic.lean", arith)
+            self.assertIn("../static/lean-playground.css", arith)
+            self.assertIn("../static/lean-playground.js", arith)
+            self.assertIn('class="lean-target-badge"', arith)
+            self.assertNotIn("lean-playground-btn", arith)
+            self.assertNotIn("#project=PLBook", arith)
+
+            lean_idx = (site / "lean/index.html").read_text(encoding="utf-8")
+            self.assertIn(lean_playground.CODESPACES_URL, lean_idx)
+            self.assertNotIn("lean-playground-btn", lean_idx)
+
+            en_ch = (site / "chapter-01/index.html").read_text(encoding="utf-8")
+            ko_ch = (site / "ko/chapter-01/index.html").read_text(encoding="utf-8")
+            self.assertNotIn("lean-card-actions", en_ch)
+            self.assertNotIn("lean-card-actions", ko_ch)
+            self.assertNotIn("Run in Playground", en_ch)
+            self.assertNotIn("Playground에서 실행", ko_ch)
+            self.assertIn('class="lean-env-links"', en_ch)
+            self.assertIn("Open in GitHub Codespaces", en_ch)
+            self.assertIn("GitHub Codespaces에서 열기", ko_ch)
+            # Existing chapter 1-3 lean-lab workbook must remain intact.
+            self.assertIn('class="lean-lab" data-session="01"', en_ch)
+
+            en_home = (site / "index.html").read_text(encoding="utf-8")
+            ko_home = (site / "ko/index.html").read_text(encoding="utf-8")
+            self.assertIn('class="lean-env-banner"', en_home)
+            self.assertIn('class="lean-env-banner"', ko_home)
+            self.assertIn(lean_playground.CODESPACES_URL, en_home)
+            self.assertIn(lean_playground.CODESPACES_URL, ko_home)
+            self.assertNotIn("lean-playground-btn", en_home)
+            self.assertNotIn("lean-playground-btn", ko_home)
+            # Banner must appear inside <main>, not inside sidebar #toc.
+            self.assertGreater(en_home.index('class="lean-env-banner"'), en_home.index("<main>"))
+
+    def test_enabled_playground_url_adds_expected_links_everywhere(self):
+        with TemporaryDirectory() as d:
+            site = Path(d)
+            build_fixture_site(site)
+            with patch.dict(os.environ, {"LEAN_PLAYGROUND_URL": "https://lean.example.com/"}, clear=False):
+                lean_playground.enhance_lean_playground(site)
+                # Running twice must be idempotent.
+                lean_playground.enhance_lean_playground(site)
+
+            expected_arith_url = (
+                "https://lean.example.com/#project=PLBook&amp;url="
+                "https%3A%2F%2Fraw.githubusercontent.com%2FMaokami%2Fprogramming-languages"
+                "%2Fmain%2Fverso%2FPLBook%2FIMP%2FArithmetic.lean"
+            )
+            arith = (site / "lean/Arithmetic.html").read_text(encoding="utf-8")
+            self.assertEqual(arith.count('class="lean-toolbar"'), 1)
+            self.assertIn(expected_arith_url, arith)
+            self.assertIn("Run in Playground ↗", arith)
+
+            # Inline Ch33 module falls back to #project=PLBook&code=...
+            inline_page = (site / "lean/CounterClients.html").read_text(encoding="utf-8")
+            self.assertIn("https://lean.example.com/#project=PLBook&amp;code=", inline_page)
+            self.assertIn("CounterClients", inline_page)
+
+            en_ch = (site / "chapter-01/index.html").read_text(encoding="utf-8")
+            ko_ch = (site / "ko/chapter-01/index.html").read_text(encoding="utf-8")
+            # Only the Lean disclosure card gets .lean-card-actions, not the math-only disclosure.
+            self.assertEqual(en_ch.count('class="lean-card-actions"'), 1)
+            self.assertEqual(ko_ch.count('class="lean-card-actions"'), 1)
+            self.assertIn(expected_arith_url, en_ch)
+            self.assertIn("Run in Playground ↗", en_ch)
+            self.assertIn(expected_arith_url, ko_ch)
+            self.assertIn("Playground에서 실행 ↗", ko_ch)
+
+            en_home = (site / "index.html").read_text(encoding="utf-8")
+            ko_home = (site / "ko/index.html").read_text(encoding="utf-8")
+            self.assertEqual(en_home.count('class="lean-env-banner"'), 1)
+            self.assertIn("https://lean.example.com/#project=PLBook", en_home)
+            self.assertIn("https://lean.example.com/#project=PLBook", ko_home)
+
+    def test_target_highlight_css_and_js_present(self):
+        css = (ROOT / "verso/static/lean-playground.css").read_text(encoding="utf-8")
+        js = (ROOT / "verso/static/lean-playground.js").read_text(encoding="utf-8")
+        self.assertIn("span[id]:target", css)
+        self.assertIn(".lean-target-active", css)
+        self.assertIn("scroll-margin-top", css)
+        self.assertIn("hashchange", js)
+        self.assertIn("lean-target-active", js)
+
+
+class DevcontainerAndInfraTests(unittest.TestCase):
+    def test_devcontainer_json_and_setup_script(self):
+        devcontainer_path = ROOT / ".devcontainer/devcontainer.json"
+        setup_script = ROOT / ".devcontainer/setup.sh"
+        data = json.loads(devcontainer_path.read_text(encoding="utf-8"))
+        self.assertIn("leanprover.lean4", data["customizations"]["vscode"]["extensions"])
+        self.assertIn(".elan/bin", data["remoteEnv"]["PATH"])
+        self.assertIn("setup.sh", data["updateContentCommand"])
+        self.assertGreaterEqual(data["hostRequirements"]["cpus"], 2)
+
+        script_text = setup_script.read_text(encoding="utf-8")
+        self.assertIn("verso/lean-toolchain", script_text)
+        self.assertIn("lake build", script_text)
+        subprocess.run(["bash", "-n", str(setup_script)], check=True)
+
+    def test_oci_lean4web_kit_scripts_and_hardening(self):
+        infra = ROOT / "infra/lean4web"
+        for name in ("README.md", "setup.sh", "update-plbook.sh", "lean4web.service",
+                     "lean4web-update.service", "lean4web-update.timer", "Caddyfile.template"):
+            self.assertTrue((infra / name).is_file(), f"Missing {name}")
+
+        for script in ("setup.sh", "update-plbook.sh"):
+            subprocess.run(["bash", "-n", str(infra / script)], check=True)
+
+        service = (infra / "lean4web.service").read_text(encoding="utf-8")
+        self.assertIn("MemoryMax=", service)
+        self.assertIn("TasksMax=", service)
+        self.assertIn("CPUQuota=", service)
+        self.assertIn("User=__LEAN4WEB_USER__", service)
+        self.assertIn("PROJECTS_BASE_PATH=Projects-PLBook", service)
+        self.assertNotIn("Environment=NO_BWRAP=true", service)
+
+        setup_text = (infra / "setup.sh").read_text(encoding="utf-8")
+        self.assertIn("bubblewrap", setup_text)
+        self.assertIn("bwrap", setup_text)
+        self.assertNotIn("NO_BWRAP=true", setup_text)
+
+
+if __name__ == "__main__":
+    unittest.main()
