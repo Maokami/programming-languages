@@ -27,7 +27,7 @@ Look up a term in the part where you encountered it. Each row gives the English 
 
 *Numbering.* Appendix A (A.1–A.7) and a few legacy Part 2 sessions number definitions and results with separate counters, so that for example Definition A.1.1 and Lemma A.1.1 both exist. Chapters 1–21 and every other session number all their items with one unified counter.
 
-*Order conventions.* In [§7.4](chapter-07/index.html#ch07-s4) and [§29.1](chapter-29/index.html#ch29-s1), moving upward in the information order can make an undefined result defined. In [§A.4.1](appendix-a4/index.html#app-a4-s1), moving upward in the precision order can replace a known integer by the unknown abstract value. For type substitutions in [C.5](lambda-card/index.html#lambda-c5), the more general substitution is on the left: the right substitution factors through it.
+*Order conventions.* In [§7.4](chapter-07/index.html#ch07-s4) and [§30.1](chapter-30/index.html#ch30-s1), moving upward in the information order can make an undefined result defined. In [§A.4.1](appendix-a4/index.html#app-a4-s1), moving upward in the precision order can replace a known integer by the unknown abstract value. For type substitutions in [C.5](lambda-card/index.html#lambda-c5), the more general substitution is on the left: the right substitution factors through it.
 
 # Part 1 · IMP
 %%%
@@ -605,22 +605,22 @@ number := false
   * algebra / homomorphism (for expressions)
   * 대수 / 준동형
   * A set with one operation for each expression constructor / a map that preserves all four operations.
-  * Session 28 · [§28.3](chapter-28/index.html#ch28-s3)
+  * Session 29 · [§29.3](chapter-29/index.html#ch29-s3)
 *
   * initial algebra / catamorphism
   * 초기 대수 / 카타모피즘
   * An algebra with exactly one operation-preserving map to each algebra of the same signature / that unique map. For the expression trees, the map is the fold.
-  * Session 28 · [§28.3](chapter-28/index.html#ch28-s3)
+  * Session 29 · [§29.3](chapter-29/index.html#ch29-s3)
 *
   * constructor equation
   * 생성자 등식
   * An equation giving the result at one constructor in terms of its fields and the results at its children.
-  * Session 28 · [§28.1](chapter-28/index.html#ch28-s1)
+  * Session 29 · [§29.1](chapter-29/index.html#ch29-s1)
 *
   * fold
   * 접기
   * A function on expressions computed by replacing each constructor with its specified operation.
-  * Session 28 · [§28.1](chapter-28/index.html#ch28-s1)
+  * Session 29 · [§29.1](chapter-29/index.html#ch29-s1)
 *
   * branch-free code
   * 분기 없는 코드
@@ -878,7 +878,7 @@ number := false
 *
   * environment
   * 환경
-  * An association of variable names with values. In the CEK machine, an evaluator uses the saved bindings when calling a closure. In [§27.2](chapter-27/index.html#ch27-s2), a semantic environment assigns each variable an element of the meaning of its type.
+  * An association of variable names with values. In the CEK machine, an evaluator uses the saved bindings when calling a closure. In [§28.2](chapter-28/index.html#ch28-s2), a semantic environment assigns each variable an element of the meaning of its type.
   * Chapter 16 · [§16.3](chapter-16/index.html#ch16-s3)
 *
   * closure (of a function)
@@ -1194,197 +1194,247 @@ number := false
   * checker
   * 타입 검사기
   * The function `check` of Definition 22.1 on annotated terms
-  * Session 22 · [§22.1](chapter-22/index.html#ch22-s1)
+  * Chapter 22 · [§22.1](chapter-22/index.html#ch22-s1)
 *
   * constraint set
   * 제약 집합
   * A finite set of equations between types
-  * Session 22 · [C.5](lambda-card/index.html#lambda-c5)
+  * Chapter 22 · [C.5](lambda-card/index.html#lambda-c5)
 *
   * degree (of a constraint set)
   * 차수
   * The pair (number of type variables, total size), compared lexicographically
-  * Session 22 · [§22.3](chapter-22/index.html#ch22-s3)
+  * Chapter 22 · [§22.3](chapter-22/index.html#ch22-s3)
 *
   * more general
   * 더 일반적인
   * `σ ⊑ σ'`: `σ' = γ ∘ σ` for some `γ`
-  * Session 22 · [C.5](lambda-card/index.html#lambda-c5)
+  * Chapter 22 · [C.5](lambda-card/index.html#lambda-c5)
 *
   * occurs check
   * 출현 검사
   * The test `X ∉ FV(T)` before binding `X` to `T` in `unify`
-  * Session 22 · [C.5](lambda-card/index.html#lambda-c5)
+  * Chapter 22 · [C.5](lambda-card/index.html#lambda-c5)
 *
   * principal type
   * 주 타입
   * The type of a principal solution; every type of the term is obtained from it by a substitution
-  * Session 22 · [§22.4](chapter-22/index.html#ch22-s4)
+  * Chapter 22 · [§22.4](chapter-22/index.html#ch22-s4)
 *
   * principal unifier
   * 주 단일화자
   * A unifier more general (`⊑`) than every unifier of the same set
-  * Session 22 · [C.5](lambda-card/index.html#lambda-c5)
+  * Chapter 22 · [C.5](lambda-card/index.html#lambda-c5)
 *
   * size (of a type)
   * 크기
   * Number of nodes of a type
-  * Session 22 · [§22.3](chapter-22/index.html#ch22-s3)
+  * Chapter 22 · [§22.3](chapter-22/index.html#ch22-s3)
 *
   * type substitution
   * 타입 치환
   * A finite map from type variables to types, applied to all variables at once
-  * Session 22 · [C.5](lambda-card/index.html#lambda-c5)
+  * Chapter 22 · [C.5](lambda-card/index.html#lambda-c5)
 *
   * type variable
   * 타입 변수
-  * `X, Y, Z`: in C.4′ (Chapter 21) bound by `μ`; in C.5 an unknown type to be determined by inference; in C.7 (Session 25) bound by ∀, ∃, type abstraction or unpacking.
+  * `X, Y, Z`: in C.4′ (Chapter 21) bound by `μ`; in C.5 an unknown type to be determined by inference; in C.7 (Chapter 26) bound by ∀, ∃, type abstraction or unpacking.
   * Chapter 21 · [C.4′](lambda-card/index.html#lambda-c4p)
 *
   * unification
   * 단일화
   * Computing a principal unifier of a constraint set, or failing when there is none
-  * Session 22 · [§22.2](chapter-22/index.html#ch22-s2)
+  * Chapter 22 · [§22.2](chapter-22/index.html#ch22-s2)
 *
   * unifier
   * 단일화자
   * A substitution that makes both sides of every equation of a constraint set identical
-  * Session 22 · [C.5](lambda-card/index.html#lambda-c5)
+  * Chapter 22 · [C.5](lambda-card/index.html#lambda-c5)
 *
   * generalization
   * 일반화
   * Quantifying type variables of the right-hand side's type at a let
-  * Session 23 · [§23.2](chapter-23/index.html#ch23-s2)
+  * Chapter 23 · [§23.2](chapter-23/index.html#ch23-s2)
 *
   * generalization condition
   * 일반화 조건
   * No quantified variable is free in Γ
-  * Session 23 · [§23.2](chapter-23/index.html#ch23-s2)
+  * Chapter 23 · [§23.2](chapter-23/index.html#ch23-s2)
 *
   * instance (of a scheme)
   * 인스턴스
   * `[X1↦S1,…,Xn↦Sn]T` for a scheme `∀X1…Xn.T`
-  * Session 23 · [§23.2](chapter-23/index.html#ch23-s2)
+  * Chapter 23 · [§23.2](chapter-23/index.html#ch23-s2)
 *
   * let-polymorphism
   * let 다형성
   * Using a let-bound variable at several instances of its type scheme
-  * Session 23 · [§23.2](chapter-23/index.html#ch23-s2)
+  * Chapter 23 · [§23.2](chapter-23/index.html#ch23-s2)
 *
   * quantified variable
   * 양화 변수
   * One of the `Xi` of a scheme `∀X1…Xn.T`
-  * Session 23 · [§23.2](chapter-23/index.html#ch23-s2)
+  * Chapter 23 · [§23.2](chapter-23/index.html#ch23-s2)
 *
   * type scheme
   * 타입 스킴
   * `∀X1…Xn.T`, occurring only in contexts
-  * Session 23 · [§23.2](chapter-23/index.html#ch23-s2)
+  * Chapter 23 · [§23.2](chapter-23/index.html#ch23-s2)
+*
+  * algorithmic subtyping
+  * 알고리즘적 서브타이핑
+  * Syntax-directed subtyping `⊢_a S <: T` without explicit S-Refl or S-Trans rules
+  * Chapter 24 · [§24.7](chapter-24/index.html#ch24-s7)
+*
+  * contravariant
+  * 반변
+  * A type position that reverses the subtype order (`S <: T ⇒ C[T] <: C[S]`), such as the domain of `→`
+  * Chapter 24 · [§24.3](chapter-24/index.html#ch24-s3)
+*
+  * covariant
+  * 공변
+  * A type position that preserves the subtype order (`S <: T ⇒ C[S] <: C[T]`), such as the codomain of `→` and record fields
+  * Chapter 24 · [§24.3](chapter-24/index.html#ch24-s3)
+*
+  * invariance (of Ref)
+  * 불변성
+  * A type position that relates `C[S]` and `C[T]` only when `S <: T` and `T <: S`, required for mutable `Ref T`
+  * Chapter 24 · [§24.3](chapter-24/index.html#ch24-s3), [§24.6](chapter-24/index.html#ch24-s6)
+*
+  * record type
+  * 레코드 타입
+  * `{ℓ_i : T_i}`, a finite collection of labelled fields with pairwise distinct labels
+  * Chapter 24 · [§24.2](chapter-24/index.html#ch24-s2)
+*
+  * subsumption
+  * 포섭
+  * Typing rule `T-Sub`: if `Γ ⊢ t : S` and `S <: T`, then `Γ ⊢ t : T`
+  * Chapter 24 · [§24.2](chapter-24/index.html#ch24-s2)
+*
+  * subtype
+  * 하위 타입
+  * `S` in `S <: T`: a value of type `S` may safely be used wherever a `T` is expected
+  * Chapter 24 · [§24.1](chapter-24/index.html#ch24-s1)
+*
+  * subtyping
+  * 서브타이핑
+  * The relation `S <: T` ordering types by safe substitutability
+  * Chapter 24 · [§24.2](chapter-24/index.html#ch24-s2)
+*
+  * supertype
+  * 상위 타입
+  * `T` in `S <: T`
+  * Chapter 24 · [§24.1](chapter-24/index.html#ch24-s1)
+*
+  * variance
+  * 변성
+  * How a type constructor’s position behaves under subtyping: covariant, contravariant or invariant
+  * Chapter 24 · [§24.3](chapter-24/index.html#ch24-s3)
 *
   * allocation
   * 할당
   * Creating a new cell at a fresh location (E-RefV)
-  * Session 24 · [§24.1](chapter-24/index.html#ch24-s1)
+  * Chapter 25 · [§25.1](chapter-25/index.html#ch25-s1)
 *
   * cell
   * 셀
   * The entry of a store at one location
-  * Session 24 · [§24.1](chapter-24/index.html#ch24-s1)
+  * Chapter 25 · [§25.1](chapter-25/index.html#ch25-s1)
 *
   * location
   * 위치
   * A run-time name of a cell; a value that no program contains
-  * Session 24 · [§24.1](chapter-24/index.html#ch24-s1)
+  * Chapter 25 · [§25.1](chapter-25/index.html#ch25-s1)
 *
   * store (of a running term)
   * 저장소
   * A finite map μ from locations to values.
-  * Session 24 · [§24.1](chapter-24/index.html#ch24-s1)
+  * Chapter 25 · [§25.1](chapter-25/index.html#ch25-s1)
 *
   * store update lemma
   * 저장소 갱신 보조정리
-  * Lemma 24.3: writing a value of the cell's type keeps the store well typed
-  * Session 24 · [§24.2](chapter-24/index.html#ch24-s2)
+  * Lemma 25.7: writing a value of the cell's type keeps the store well typed
+  * Chapter 25 · [§25.2](chapter-25/index.html#ch25-s2)
 *
   * store typing
   * 저장소 타입
   * A finite map Σ from locations to the types of their contents
-  * Session 24 · [§24.1](chapter-24/index.html#ch24-s1)
+  * Chapter 25 · [§25.1](chapter-25/index.html#ch25-s1)
 *
   * store weakening
   * 저장소 약화
-  * Lemma 24.2: a typing survives extension of the store typing
-  * Session 24 · [§24.2](chapter-24/index.html#ch24-s2)
+  * Lemma 25.6: a typing survives extension of the store typing
+  * Chapter 25 · [§25.2](chapter-25/index.html#ch25-s2)
 *
   * value restriction
   * 값 제한
   * Generalize at let only when the right-hand side is a value
-  * Session 24 · [§24.5](chapter-24/index.html#ch24-s5)
+  * Chapter 25 · [§25.4](chapter-25/index.html#ch25-s4)
 *
   * well-typed store
   * 타입이 맞는 저장소
   * `Γ | Σ ⊢ μ`: equal domains, and each stored value has its recorded type
-  * Session 24 · [§24.1](chapter-24/index.html#ch24-s1)
+  * Chapter 25 · [§25.1](chapter-25/index.html#ch25-s1)
 *
   * abstract type
   * 추상 타입
   * The type variable `X` inside the body of an unpacking
-  * Session 25 · [§25.2](chapter-25/index.html#ch25-s2)
+  * Chapter 26 · [§26.2](chapter-26/index.html#ch26-s2)
 *
   * client (of a package)
   * 클라이언트
   * A term that unpacks the package
-  * Session 25 · [§25.2](chapter-25/index.html#ch25-s2)
+  * Chapter 26 · [§26.2](chapter-26/index.html#ch26-s2)
 *
   * escape condition
   * 탈출 조건
   * The side condition `X ∉ FV(T2)` of T-Unpack
-  * Session 25 · [§25.2](chapter-25/index.html#ch25-s2)
+  * Chapter 26 · [§26.2](chapter-26/index.html#ch26-s2)
 *
   * existential type
   * 존재 타입
   * `{∃X,T}`, the type of a package
-  * Session 25 · [§25.2](chapter-25/index.html#ch25-s2)
+  * Chapter 26 · [§26.2](chapter-26/index.html#ch26-s2)
 *
   * package
   * 패키지
   * `{*U,t} as {∃X,T}`, a representation type with an implementation
-  * Session 25 · [§25.2](chapter-25/index.html#ch25-s2)
+  * Chapter 26 · [§26.2](chapter-26/index.html#ch26-s2)
 *
   * representation type
   * 표현 타입
   * The type `U` hidden in a package
-  * Session 25 · [§25.2](chapter-25/index.html#ch25-s2)
+  * Chapter 26 · [§26.2](chapter-26/index.html#ch26-s2)
 *
   * type abstraction
   * 타입 추상화
   * `λX.t`, binds a type variable in the types written in `t`
-  * Session 25 · [§25.1](chapter-25/index.html#ch25-s1)
+  * Chapter 26 · [§26.1](chapter-26/index.html#ch26-s1)
 *
   * type application
   * 타입 적용
   * `t [T]`, supplies a type argument
-  * Session 25 · [§25.1](chapter-25/index.html#ch25-s1)
+  * Chapter 26 · [§26.1](chapter-26/index.html#ch26-s1)
 *
   * type substitution lemma
   * 타입 치환 보조정리
   * Substituting a well-formed type for a type variable throughout a typing derivation preserves the judgment under the substituted context.
-  * Session 25 · [§25.3](chapter-25/index.html#ch25-s3)
+  * Chapter 26 · [§26.3](chapter-26/index.html#ch26-s3)
 *
   * universal type
   * 전칭 타입
   * `∀X.T`, the type of a type abstraction
-  * Session 25 · [§25.1](chapter-25/index.html#ch25-s1)
+  * Chapter 26 · [§26.1](chapter-26/index.html#ch26-s1)
 *
   * unpacking
   * 패키지 열기
   * `let {X,x} = t1 in t2`
-  * Session 25 · [§25.2](chapter-25/index.html#ch25-s2)
+  * Chapter 26 · [§26.2](chapter-26/index.html#ch26-s2)
 *
   * well-formed type
   * 정형 타입
   * A type whose free type variables are bound in Γ
-  * Session 25 · [C.7](lambda-card/index.html#lambda-c7)
+  * Chapter 26 · [C.7](lambda-card/index.html#lambda-c7)
 :::
 
 # Part 3 · Logical Relations and PCF
@@ -1403,165 +1453,165 @@ number := false
   * client body / counter context
   * 클라이언트 본문 / 카운터 문맥
   * A term typed in `Γ_ctr = start:X, tick:X→X, get:X→Nat`.
-  * Session 27 · [§27.2](chapter-27/index.html#ch27-s2)
+  * Session 28 · [§28.2](chapter-28/index.html#ch28-s2)
 *
   * client fragment
   * 클라이언트 조각
   * Types `X | Nat | T→T`, terms variable/abstraction/application.
-  * Session 27 · [§27.2](chapter-27/index.html#ch27-s2)
+  * Session 28 · [§28.2](chapter-28/index.html#ch28-s2)
 *
   * client tree
   * 클라이언트 트리
   * A first-order client built from done, adv and test.
-  * Session 27 · [§27.1](chapter-27/index.html#ch27-s1)
+  * Session 28 · [§28.1](chapter-28/index.html#ch28-s1)
 *
   * counter observation
   * 관찰값
   * `obs(k,d)`, the number a client tree returns from an element.
-  * Session 27 · [§27.1](chapter-27/index.html#ch27-s1)
+  * Session 28 · [§28.1](chapter-28/index.html#ch28-s1)
 *
   * fundamental theorem (of a logical relation)
   * 기본 정리
-  * Every well-typed term is related to itself in related environments. Session 32, Theorem 32.2 is the fundamental theorem for the formal approximation relation (the Cambridge notes call it the fundamental property).
-  * Session 27 · [§27.3](chapter-27/index.html#ch27-s3)
+  * Every well-typed term is related to itself in related environments. Session 33, Theorem 33.2 is the fundamental theorem for the formal approximation relation (the Cambridge notes call it the fundamental property).
+  * Session 28 · [§28.3](chapter-28/index.html#ch28-s3)
 *
   * logical relation
   * 논리 관계
   * The relations `R_T` defined by recursion on types: R at X, equality at Nat, related arguments to related results at arrows.
-  * Session 27 · [§27.3](chapter-27/index.html#ch27-s3)
+  * Session 28 · [§28.3](chapter-28/index.html#ch28-s3)
 *
   * meaning (of a type, of a term)
   * 의미
-  * `⟦T⟧_A`, the set of a type; `⟦t⟧_A ρ`, the element a typed term describes in an environment. From Session 30, ⟦T⟧ is a domain and ⟦t⟧ρ an element of it (Definitions 30.4–30.5).
-  * Session 27 · [§27.2](chapter-27/index.html#ch27-s2)
+  * `⟦T⟧_A`, the set of a type; `⟦t⟧_A ρ`, the element a typed term describes in an environment. From Session 31, ⟦T⟧ is a domain and ⟦t⟧ρ an element of it (Definitions 31.4–31.5).
+  * Session 28 · [§28.2](chapter-28/index.html#ch28-s2)
 *
   * related environments
   * 관계된 환경
   * `ρ(x) R_T ρ'(x)` for every binding `x:T` of the context.
-  * Session 27 · [§27.3](chapter-27/index.html#ch27-s3)
+  * Session 28 · [§28.3](chapter-28/index.html#ch28-s3)
 *
   * representation independence
   * 표현 독립성
   * Every client gives the same observable result with either of two implementations of an abstract type.
-  * Session 27 · [§27.4](chapter-27/index.html#ch27-s4)
+  * Session 28 · [§28.4](chapter-28/index.html#ch28-s4)
 *
   * admissible property
   * 허용 성질
   * A chain-closed property that holds at ⊥.
-  * Session 29 · [§29.3](chapter-29/index.html#ch29-s3)
+  * Session 30 · [§30.3](chapter-30/index.html#ch30-s3)
 *
   * chain-closed property
   * 사슬 닫힌 성질
   * A property that holds at the least upper bound of every increasing sequence at whose elements it holds.
-  * Session 29 · [§29.3](chapter-29/index.html#ch29-s3)
+  * Session 30 · [§30.3](chapter-30/index.html#ch30-s3)
 *
   * continuous function
   * 연속 함수
   * A monotone function that preserves least upper bounds of increasing sequences.
-  * Session 29 · [§29.1](chapter-29/index.html#ch29-s1)
+  * Session 30 · [§30.1](chapter-30/index.html#ch30-s1)
 *
   * domain
   * 영역
   * A partial order with a least element in which every increasing sequence has a least upper bound.
-  * Session 29 · [§29.1](chapter-29/index.html#ch29-s1)
+  * Session 30 · [§30.1](chapter-30/index.html#ch30-s1)
 *
   * flat domain
   * 평탄 영역
   * A set with ⊥ added below every element and no other strict comparisons. Σ\_⊥ (Chapter 7) and ℕ\_⊥ are instances.
-  * Session 29 · [§29.1](chapter-29/index.html#ch29-s1)
+  * Session 30 · [§30.1](chapter-30/index.html#ch30-s1)
 *
   * function domain
   * 함수 영역
   * The continuous functions between two domains, ordered pointwise.
-  * Session 29 · [§29.2](chapter-29/index.html#ch29-s2)
+  * Session 30 · [§30.2](chapter-30/index.html#ch30-s2)
 *
   * monotone function
   * 단조 함수
   * A function with d ⊑ d′ ⇒ f(d) ⊑ f(d′).
-  * Session 29 · [§29.1](chapter-29/index.html#ch29-s1)
+  * Session 30 · [§30.1](chapter-30/index.html#ch30-s1)
 *
   * Scott induction (fixed-point induction)
   * Scott 귀납 (고정점 귀납)
   * An admissible property preserved by a continuous f holds at lfp(f).
-  * Session 29 · [§29.3](chapter-29/index.html#ch29-s3)
+  * Session 30 · [§30.3](chapter-30/index.html#ch30-s3)
 *
   * strict function
   * 엄격 함수
   * A function sending ⊥ to ⊥. The word comes from Chapter 7’s strict extension.
-  * Session 29 · [§29.1](chapter-29/index.html#ch29-s1)
+  * Session 30 · [§30.1](chapter-30/index.html#ch30-s1)
 *
   * numeral
   * 수 항
   * The numeric value n̄: `succ` applied n times to `0`.
-  * Session 30 · [§30.1](chapter-30/index.html#ch30-s1)
+  * Session 31 · [§31.1](chapter-31/index.html#ch31-s1)
 *
   * PCF
   * PCF
   * The typed language of Booleans, natural numbers and functions with call-by-name evaluation and the recursion operator `fix`.
-  * Session 30 · [§30.1](chapter-30/index.html#ch30-s1)
+  * Session 31 · [§31.1](chapter-31/index.html#ch31-s1)
 *
   * recursion operator
   * 재귀 연산자
-  * The term former `fix` (call-by-value small-step in [§21.3](chapter-21/index.html#ch21-s3); call-by-name big-step and least fixed point in [§30.1](chapter-30/index.html#ch30-s1)).
+  * The term former `fix` (call-by-value small-step in [§21.3](chapter-21/index.html#ch21-s3); call-by-name big-step and least fixed point in [§31.1](chapter-31/index.html#ch31-s1)).
   * Chapter 21 · [§21.3](chapter-21/index.html#ch21-s3)
 *
   * soundness of evaluation
   * 평가의 건전성
-  * If `t ⇓ v` then `⟦t⟧ = ⟦v⟧` (Theorem 30.8).
-  * Session 30 · [§30.4](chapter-30/index.html#ch30-s4)
+  * If `t ⇓ v` then `⟦t⟧ = ⟦v⟧` (Theorem 31.8).
+  * Session 31 · [§31.4](chapter-31/index.html#ch31-s4)
 *
   * unfolding equation
   * 펼침 등식
   * The meaning of a recursive term equals the meaning of its unfolding.
-  * Session 30 · [§30.4](chapter-30/index.html#ch30-s4)
+  * Session 31 · [§31.4](chapter-31/index.html#ch31-s4)
 *
   * closure under evaluation
   * 평가에 대한 닫힘
   * If every value of `t` is a value of `t'`, every element that formally approximates `t` also formally approximates `t'`.
-  * Session 31 · [§31.3](chapter-31/index.html#ch31-s3)
+  * Session 32 · [§32.3](chapter-32/index.html#ch32-s3)
 *
   * computational adequacy
   * 계산적 적절성
   * If a closed term of ground type means a number or truth value, it evaluates to the corresponding value.
-  * Session 31 · [§31.1](chapter-31/index.html#ch31-s1)
+  * Session 32 · [§32.1](chapter-32/index.html#ch32-s1)
 *
   * formal approximation relation
   * 형식 근사 관계
   * Read `d ◁_T t` as “`d` formally approximates `t`.” It is a relation between elements of ⟦T⟧ and closed terms of type `T`, defined by recursion on `T`.
-  * Session 31 · [§31.2](chapter-31/index.html#ch31-s2)
+  * Session 32 · [§32.2](chapter-32/index.html#ch32-s2)
 *
   * ground type
   * 기저 타입
   * The type Nat or Bool.
-  * Session 31 · [§31.1](chapter-31/index.html#ch31-s1)
+  * Session 32 · [§32.1](chapter-32/index.html#ch32-s1)
 *
   * related pair
   * 관계된 쌍
   * A pair `(d, u)` with `d ◁_T u`.
-  * Session 31 · [§31.2](chapter-31/index.html#ch31-s2)
+  * Session 32 · [§32.2](chapter-32/index.html#ch32-s2)
 *
   * closing substitution
   * 닫는 치환
   * One closed term of the declared type for each variable of a context.
-  * Session 32 · [§32.1](chapter-32/index.html#ch32-s1)
+  * Session 33 · [§33.1](chapter-33/index.html#ch33-s1)
 *
   * related environment and substitution
   * 관계된 환경과 치환
   * `ρ(x_i) ◁_{T_i} u_i` for every variable `x_i` of the context.
-  * Session 32 · [§32.1](chapter-32/index.html#ch32-s1)
+  * Session 33 · [§33.1](chapter-33/index.html#ch33-s1)
 *
   * contextual equivalence
   * 문맥 동치
   * Two closed terms of the same PCF type give the same ground observations in every well-typed closing context of ground result type.
-  * Session 33 · [§33.3](chapter-33/index.html#ch33-s3)
+  * Session 34 · [§34.3](chapter-34/index.html#ch34-s3)
 *
   * full abstraction
   * 완전 추상화
-  * Equality of denotations holds exactly when terms are contextually equivalent for the chosen observations. The PCF model of Session 30 validates the direction from equality of denotations to contextual equivalence.
-  * Session 33 · [§33.3](chapter-33/index.html#ch33-s3)
+  * Equality of denotations holds exactly when terms are contextually equivalent for the chosen observations. The PCF model of Session 31 validates the direction from equality of denotations to contextual equivalence.
+  * Session 34 · [§34.3](chapter-34/index.html#ch34-s3)
 *
   * parallel or
   * 병렬 논리합
   * A Boolean function that returns true when either argument is true, even if the other is undefined.
-  * Session 33 · [§33.3](chapter-33/index.html#ch33-s3)
+  * Session 34 · [§34.3](chapter-34/index.html#ch34-s3)
 :::

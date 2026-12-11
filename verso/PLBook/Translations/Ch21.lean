@@ -1,4 +1,4 @@
--- English SHA-256: cede086ab401de88ffe0d941df0736ca7528afe2ae523240bce73aca0b82054b
+-- English SHA-256: 69346f3e263dcb13b6975b92fd838015f6918805e030242b7edb1919e09733b0
 -- Terminology SHA-256: 7a9dff35c8c404ffbeb8faa978ad62d934ec5ebe84a9a63955ad92fe63d2a43e
 import PLBook.Disclosure
 
@@ -15,7 +15,7 @@ file := "chapter-21"
 
 *17–20장의 한계.* [17–20장](chapter-20/index.html)의 언어에는 재귀도, 크기 제한이 없는 데이터도 없어 타입이 있는 닫힌 항은 모두 값에 도달한다. 대신 팩토리얼도, 리스트도, 트리도 쓸 수 없다.
 
-*이어지는 내용.* [22장](chapter-22/index.html)은 이 장에서 손으로 적은 타입을 추론하고, [30장](chapter-30/index.html)은 PCF에서 `fix`의 의미를 최소 고정점으로 주며, 3부에서 예정된 강정규화 장은 `fix`와 음의 $`\mu`가 _없을 때_ 왜 종료가 성립하는지 논리 관계로 설명한다.
+*이어지는 내용.* [22장](chapter-22/index.html)은 이 장에서 손으로 적은 타입을 추론하고, [31장](chapter-31/index.html)은 PCF에서 `fix`의 의미를 최소 고정점으로 주며, 3부에서 예정된 강정규화 장은 `fix`와 음의 $`\mu`가 _없을 때_ 왜 종료가 성립하는지 논리 관계로 설명한다.
 :::
 
 *Lean 4* · 종이 증명만 (4개 결과: 정리 21.6, 보조정리 21.7, 보조정리 21.12, 정리 21.13)
@@ -52,7 +52,7 @@ $$`G=\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\ \lambda x{:}\mathsf{Nat}.\ \maths
 
 $`G`는 _생성기_ 다. 함수의 근사 $`f`를 받아 더 나은 근사를 만든다. 원하는 함수는 $`F=G\,F`의 해, 곧 $`G`의 고정점이다. 연산자 $`\mathsf{fix}`는 이 해에 이름을 붙이고, _펼침_ 으로 계산한다. 즉 $`\mathsf{fix}\,G`는 $`G\,(\mathsf{fix}\,G)`처럼 동작한다.
 
-예로는 [30장](chapter-30/index.html#ch30-s1)의 카운트다운 함수를 쓴다. [17장](chapter-17/index.html)의 기본 연산만으로 쓸 수 있기 때문이다.
+예로는 [31장](chapter-31/index.html#ch31-s1)의 카운트다운 함수를 쓴다. [17장](chapter-17/index.html)의 기본 연산만으로 쓸 수 있기 때문이다.
 
 $$`G=\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\ \lambda x{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ 0\ \mathsf{else}\ f\ (\mathsf{pred}\ x),\qquad K=\mathsf{fix}\ G.`
 
@@ -75,7 +75,7 @@ $$`\frac{\Gamma\vdash t_1:T_1\to T_1}{\Gamma\vdash\mathsf{fix}\ t_1:T_1}\;\texts
 
 $$`\frac{t_1\to t_1'}{\mathsf{fix}\ t_1\to\mathsf{fix}\ t_1'}\;\textsf{E-Fix}\qquad\frac{}{\mathsf{fix}\ (\lambda x{:}T_1.t_2)\to[x\mapsto\mathsf{fix}\ (\lambda x{:}T_1.t_2)]t_2}\;\textsf{E-FixBeta}`
 
-[C.1](lambda-card/index.html#lambda-c1)의 용어로 E-Fix는 합동 규칙, E-FixBeta는 계산 규칙이다. T-Fix는 [30장](chapter-30/index.html#ch30-s1)의 T-Fix와 같은 규칙이다. 작은걸음 규칙은 TAPL §11.11을 따른다. [30장](chapter-30/index.html#ch30-s1)에서는 대신 이름 호출 큰걸음 규칙 B-Fix를 쓴다(아래 표 21.2 참고). 값 호출인데도 E-FixBeta는 _평가하지 않은_ 항 $`\mathsf{fix}\,(\lambda x{:}T_1.t_2)`를 대입한다. 이것이 허용되는 까닭은 계산 규칙을 갖는 $`\mathsf{fix}` 형태가 이것 하나뿐이고, 한 번에 한 겹씩만 펼치기 때문이다.
+[C.1](lambda-card/index.html#lambda-c1)의 용어로 E-Fix는 합동 규칙, E-FixBeta는 계산 규칙이다. T-Fix는 [31장](chapter-31/index.html#ch31-s1)의 T-Fix와 같은 규칙이다. 작은걸음 규칙은 TAPL §11.11을 따른다. [31장](chapter-31/index.html#ch31-s1)에서는 대신 이름 호출 큰걸음 규칙 B-Fix를 쓴다(아래 표 21.2 참고). 값 호출인데도 E-FixBeta는 _평가하지 않은_ 항 $`\mathsf{fix}\,(\lambda x{:}T_1.t_2)`를 대입한다. 이것이 허용되는 까닭은 계산 규칙을 갖는 $`\mathsf{fix}` 형태가 이것 하나뿐이고, 한 번에 한 겹씩만 펼치기 때문이다.
 
 *정의 21.3 (`letrec`, 파생 형태).*
 
@@ -95,7 +95,7 @@ $$`\frac{\Gamma,x{:}T_1\vdash t_1:T_1\quad\Gamma,x{:}T_1\vdash t_2:T_2}{\Gamma\v
 4. E-FixBeta 위에 E-App1을 적용하면 $`K\,(\mathsf{pred}\ 1)\to H\,(\mathsf{pred}\ 1)`. 이어서 E-PredSucc 위에 E-App2를 적용해 $`\to H\,0`이 된다. $`H`가 값이므로 이 규칙을 쓸 수 있다.
 5. 세 걸음을 더 가면 $`0`에 도달한다.
 
-E-FixBeta는 두 번 쓰인다. 이는 [30장](chapter-30/index.html#ch30-s2)에서 $`K\,\overline{1}\Downarrow 0`을 유도할 때 B-Fix가 두 번 쓰인 것과 맞아떨어진다. 다만 4단계에서 값 호출은 호출 _전에_ $`\mathsf{pred}\,1`을 평가하지만, 이름 호출은 이를 평가하지 않은 채로 넘긴다는 점에 유의하자. $`\square`
+E-FixBeta는 두 번 쓰인다. 이는 [31장](chapter-31/index.html#ch31-s2)에서 $`K\,\overline{1}\Downarrow 0`을 유도할 때 B-Fix가 두 번 쓰인 것과 맞아떨어진다. 다만 4단계에서 값 호출은 호출 _전에_ $`\mathsf{pred}\,1`을 평가하지만, 이름 호출은 이를 평가하지 않은 채로 넘긴다는 점에 유의하자. $`\square`
 
 *예 21.5 (타입이 있으면서 발산하는 항).* $`\Omega_T=\mathsf{fix}\,(\lambda x{:}T.x)`라 하자. T-Fix에 의해 _모든_ 타입 $`T`에 대해 $`\vdash\Omega_T:T`이다. E-FixBeta에 의해 $`\Omega_T\to[x\mapsto\Omega_T]x=\Omega_T`이므로, 이 항의 평가 열은 무한한 것 하나뿐이다. $`T`가 임의이므로 $`\Omega_{\mathsf{Bool}}`은 Bool을 “증명”한다. [커리–하워드 대응](chapter-20/index.html#ch20-s4)으로 읽으면 $`\mathsf{Empty}`를 포함한 _어떤_ 명제든 증명하는 셈이어서 논리가 모순이 된다. 이 문제는 §21.8에서 다시 다룬다. $`\square`
 
@@ -210,7 +210,7 @@ $$`\mathsf{sum}=\mathsf{fix}\,\big(\lambda s{:}\mathsf{NL}\to\mathsf{Nat}.\,\lam
 
 $$`\frac{\Gamma\vdash t:S\quad S\equiv T}{\Gamma\vdash t:T}\;\textsf{T-Eq}`
 
-여기서 $`\equiv`는 $`\mu X.T`를 $`[X\mapsto\mu X.T]T`와 관계 짓고 타입 생성자에 대해 닫혀 있다. 동치 재귀 변형에서는 재귀 타입에 _수축성(contractiveness)_ 조건을 요구한다. 즉 $`\mu X.T` 안의 모든 재귀 순환은 적어도 하나의 타입 생성자($`\to`, $`\times`, $`+` 등)를 거쳐야 한다. 이 조건은 반복해 펼쳐도 생성자가 드러나지 않아 생성자 라벨이 붙은 정규 트리를 정하지 못하는 $`\mu X.X` 같은 공허한 재귀 타입을 배제하며(그렇지 않으면 단순한 가정 기억 검사가 $`\mu X.X`를 임의의 타입과 같다고 판정할 수 있다), 수축적 타입 위에서 $`\equiv`는 최대 고정점으로 판정한다. 곧 두 타입의 무한 펼침을 정규 트리로 읽었을 때 일치하면 같은 타입으로 본다(TAPL 21장; [28장](chapter-28/index.html)의 초기 대수와 대비되는 공귀납법). T-Eq 규칙은 _구문 주도적이지 않으므로_ [19–20장](chapter-20/index.html)의 역전 보조정리(“이 형태를 결론으로 내는 규칙은 정확히 하나”)가 성립하지 않는다. 이것이 동치 재귀의 대가다.
+여기서 $`\equiv`는 $`\mu X.T`를 $`[X\mapsto\mu X.T]T`와 관계 짓고 타입 생성자에 대해 닫혀 있다. 동치 재귀 변형에서는 재귀 타입에 _수축성(contractiveness)_ 조건을 요구한다. 즉 $`\mu X.T` 안의 모든 재귀 순환은 적어도 하나의 타입 생성자($`\to`, $`\times`, $`+` 등)를 거쳐야 한다. 이 조건은 반복해 펼쳐도 생성자가 드러나지 않아 생성자 라벨이 붙은 정규 트리를 정하지 못하는 $`\mu X.X` 같은 공허한 재귀 타입을 배제하며(그렇지 않으면 단순한 가정 기억 검사가 $`\mu X.X`를 임의의 타입과 같다고 판정할 수 있다), 수축적 타입 위에서 $`\equiv`는 최대 고정점으로 판정한다. 곧 두 타입의 무한 펼침을 정규 트리로 읽었을 때 일치하면 같은 타입으로 본다(TAPL 21장; [29장](chapter-29/index.html)의 초기 대수와 대비되는 공귀납법). T-Eq 규칙은 _구문 주도적이지 않으므로_ [19–20장](chapter-20/index.html)의 역전 보조정리(“이 형태를 결론으로 내는 규칙은 정확히 하나”)가 성립하지 않는다. 이것이 동치 재귀의 대가다.
 
 *표 21.1 (동형 재귀와 동치 재귀).*
 
@@ -269,14 +269,14 @@ $$`T=\mu X.\ S_1'+(S_2'+\cdots+S_n'),\qquad S_i'=S_i[T\mapsto X],`
 * *합* = 생성자의 선택([C.4](lambda-card/index.html#lambda-c4)의 태그).
 * *곱* = 생성자가 담는 필드.
 * *$`\mu`* = 크기 제한 없는 데이터를 허용하는 자기 참조.
-* ADT의 _대수적_ 이라는 말은 $`1+N\times X` 같은 다항식 모양을 가리킨다. [28장](chapter-28/index.html)이 식에 대해 다루는 초기 대수가 바로 이 함자의 초기 대수이며, 구조적 재귀라는 주제는 [13장](chapter-13/index.html)과 [부록 A](appendix-a1/index.html)에서도 예고되었다.
+* ADT의 _대수적_ 이라는 말은 $`1+N\times X` 같은 다항식 모양을 가리킨다. [29장](chapter-29/index.html)이 식에 대해 다루는 초기 대수가 바로 이 함자의 초기 대수이며, 구조적 재귀라는 주제는 [13장](chapter-13/index.html)과 [부록 A](appendix-a1/index.html)에서도 예고되었다.
 
 *표 21.2 (구조적 재귀와 일반 재귀).*
 
 :::table +header
 *
   * 관점
-  * 구조적 재귀(ADT 위의 접기; [1장](chapter-01/index.html), [28장](chapter-28/index.html))
+  * 구조적 재귀(ADT 위의 접기; [1장](chapter-01/index.html), [29장](chapter-29/index.html))
   * 일반 재귀($`\mathsf{fix}`)
 *
   * 재귀 호출 대상
@@ -293,7 +293,7 @@ $$`T=\mu X.\ S_1'+(S_2'+\cdots+S_n'),\qquad S_i'=S_i[T\mapsto X],`
 *
   * 추론 원리
   * 구조적 귀납법
-  * 평가 유도에 대한 귀납법 / 고정점 귀납([29장](chapter-29/index.html))
+  * 평가 유도에 대한 귀납법 / 고정점 귀납([30장](chapter-30/index.html))
 *
   * 논리적 해석(커리–하워드)
   * 무모순(귀납법에 의한 증명)
@@ -305,10 +305,10 @@ $$`T=\mu X.\ S_1'+(S_2'+\cdots+S_n'),\qquad S_i'=S_i[T\mapsto X],`
 *
   * 의미론
   * 집합론적 함수
-  * 부분 함수; 영역에서의 최소 고정점([30장](chapter-30/index.html))
+  * 부분 함수; 영역에서의 최소 고정점([31장](chapter-31/index.html))
 :::
 
-[30장](chapter-30/index.html#ch30-s1)의 의미론과도 대비해 두자. 거기서 $`\mathsf{fix}`는 B-Fix($`t_1\,(\mathsf{fix}\,t_1)\Downarrow v\ \Rightarrow\ \mathsf{fix}\,t_1\Downarrow v`)로 이름 호출로 평가된다. 여기서는 E-FixBeta로 값 호출로 평가된다. 두 규칙은 카운트다운에서는 일치하지만 인자의 엄격성에서는 다르다(연습문제 21.6).
+[31장](chapter-31/index.html#ch31-s1)의 의미론과도 대비해 두자. 거기서 $`\mathsf{fix}`는 B-Fix($`t_1\,(\mathsf{fix}\,t_1)\Downarrow v\ \Rightarrow\ \mathsf{fix}\,t_1\Downarrow v`)로 이름 호출로 평가된다. 여기서는 E-FixBeta로 값 호출로 평가된다. 두 규칙은 카운트다운에서는 일치하지만 인자의 엄격성에서는 다르다(연습문제 21.6).
 
 # 범위, 반례, 그리고 종료성이 사라지는 이유
 %%%
@@ -321,7 +321,7 @@ tag := "ch21-s8"
    E-AppAbs 한 걸음과 E-UnfldFld 한 걸음이면 다시 $`\Omega'`로 돌아온다(연습문제 21.4). 타입 $`D`는 _음의_ 타입이다. 즉 $`X`가 화살표의 왼쪽에 나타난다. Lean의 귀납 타입처럼 _엄격하게 양인_ 출현만 허용하면 이 항은 배제된다.
 3. *$`\mathsf{fix}`조차 부호화할 수 있다.* 임의의 함수 타입 $`T_1\to T_2`에서 $`D=\mu X.\,X\to(T_1\to T_2)`로 짓는 값 호출 타입 있는 Z 조합자는 타입 $`((T_1\to T_2)\to(T_1\to T_2))\to(T_1\to T_2)`인 닫힌 항이며, 인자가 오기 전에 발산하지 않고 호출 시 한 겹씩 펼친다(연습문제 21.7). 이름 호출에서는 η-확장하지 않은 Y 조합자가 임의의 타입 $`T`에서 동작한다.
 4. *남는 것.* 타입 안전성은 남는다. 정리 21.6과 21.13이 성립한다. 한 걸음 평가의 결정성도 남는다. 새 형태마다 규칙이 서로 겹치지 않기 때문이다. 무너지는 것은 _정규화_ 이다. 3부에서 예정된 강정규화 장은 $`\mathsf{fix}`와 $`\mu`가 없는 STLC가 강정규화됨을 증명하는데, 그 논리 관계 증명은 정확히 T-Fix와 음의 $`\mu`에서 실패한다.
-5. *30장으로 가는 다리.* 프로그램이 발산할 수 있다면 의미론은 그런 프로그램에도 의미를 주어야 한다. [30장](chapter-30/index.html)은 $`\mathsf{fix}\,t`를 영역에서의 최소 고정점 $`\bigsqcup_n f^n(\bot)`으로, $`\Omega_{\mathsf{Nat}}`을 $`\bot`으로 해석한다. [31–32장](chapter-31/index.html)은 이 의미가 평가와 일치함을 증명한다.
+5. *31장으로 가는 다리.* 프로그램이 발산할 수 있다면 의미론은 그런 프로그램에도 의미를 주어야 한다. [31장](chapter-31/index.html)은 $`\mathsf{fix}\,t`를 영역에서의 최소 고정점 $`\bigsqcup_n f^n(\bot)`으로, $`\Omega_{\mathsf{Nat}}`을 $`\bot`으로 해석한다. [32–33장](chapter-32/index.html)은 이 의미가 평가와 일치함을 증명한다.
 
 # 연습문제
 %%%
@@ -334,7 +334,7 @@ number := false
 * *연습문제 21.3 (★★).* T-LetRec이 유도 가능함을 증명하라. _힌트:_ 정의 21.3을 펼치고 $`t_2`에는 약화([18장](chapter-18/index.html))를 써라.
 * *연습문제 21.4 (★★).* §21.8의 $`\omega`와 $`\Omega'`에 타입을 주고 $`\Omega'\to^2\Omega'`임을 보여라. _힌트:_ $`D`의 펼침은 $`D\to T`이다.
 * *연습문제 21.5 (★★).* 정리 21.13에 필요한 $`\mathsf{fold}`/$`\mathsf{unfold}`의 치환 경우를 진술하고 증명하라. _힌트:_ 주석은 닫힌 타입이며 항 변수를 담지 않는다.
-* *연습문제 21.6 (★★).* [30장](chapter-30/index.html#ch30-s1)의 이름 호출 규칙 B-Fix/B-App에서는 수렴하지만 이 장의 값 호출 규칙에서는 발산하는 항을 찾아라. _힌트:_ $`(\lambda y{:}\mathsf{Nat}.0)\,\Omega_{\mathsf{Nat}}`.
+* *연습문제 21.6 (★★).* [31장](chapter-31/index.html#ch31-s1)의 이름 호출 규칙 B-Fix/B-App에서는 수렴하지만 이 장의 값 호출 규칙에서는 발산하는 항을 찾아라. _힌트:_ $`(\lambda y{:}\mathsf{Nat}.0)\,\Omega_{\mathsf{Nat}}`.
 * *연습문제 21.7 (★★★).* $`D=\mu X.\,X\to(T_1\to T_2)`를 써서, 모든 생성기 값 $`g`와 인자 값 $`v:T_1`에 대해 이 장의 값 호출 의미론에서 $`(Z_{T_1,T_2}\,g)\,v`가 $`(g\,(\lambda y{:}T_1.\,(\mathsf{unfold}\,[D]\,w)\,w\,y))\,v`(여기서 $`w`는 타입 $`D`인 접힌 자기 적용자)로 축약되는 닫힌 값 호출 고정점 조합자 $`Z_{T_1,T_2}:((T_1\to T_2)\to(T_1\to T_2))\to(T_1\to T_2)`를 정의하라. 또한 $`D'=\mu X.\,X\to T`에 대한 더 단순한 이름 호출 조합자 $`Y_T=\lambda g{:}T\to T.\,(\lambda x{:}D'.\,g\,((\mathsf{unfold}\,[D']\,x)\,x))\,(\mathsf{fold}\,[D']\,(\lambda x{:}D'.\,g\,((\mathsf{unfold}\,[D']\,x)\,x)))`가 값 호출에서는 곧바로 발산하는 이유를 설명하라. _힌트:_ 안쪽 자기 적용을 $`\lambda y{:}T_1.\,(\mathsf{unfold}\,[D]\,x)\,x\,y`로 η-확장하라.
 * *연습문제 21.8 (★★★).* §21.6의 T-Eq 체계에서 구문 주도적 역전이 성립하지 않음을 보여라. 타입 $`\mu X.\mathsf{Nat}\to X`를 가지는 람다 추상인 값을 제시하라. _힌트:_ 동형 재귀 체계에서는 보조정리 21.12(c)가 바로 이것을 금지한다.
 
@@ -377,7 +377,7 @@ tag := "ch21-notes"
 number := false
 %%%
 
-`fix`, `letrec`, 재귀 타입 규칙은 Pierce, _Types and Programming Languages_, §11.11과 20–21장, 그리고 Harper, _Practical Foundations for Programming Languages_ 를 따른다. T-Fix와 카운트다운 $`K`는 [30장](chapter-30/index.html#ch30-s1)과 직접 연결된다. 이 장의 이름 붙은 네 결과는 모두 종이로만 증명했으며 아직 Lean으로 형식화되지 않았다.
+`fix`, `letrec`, 재귀 타입 규칙은 Pierce, _Types and Programming Languages_, §11.11과 20–21장, 그리고 Harper, _Practical Foundations for Programming Languages_ 를 따른다. T-Fix와 카운트다운 $`K`는 [31장](chapter-31/index.html#ch31-s1)과 직접 연결된다. 이 장의 이름 붙은 네 결과는 모두 종이로만 증명했으며 아직 Lean으로 형식화되지 않았다.
 
 * *정리 21.6 (`fix`가 있을 때의 진행과 보존):* 종이 증명만.
 * *보조정리 21.7 (`fix`의 역전):* 종이 증명만.

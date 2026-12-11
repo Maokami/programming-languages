@@ -1,4 +1,4 @@
--- English SHA-256: be1eb8ca850475b862a300bd1fae48bb2ee7b4b4d3ebdd4891a014f6874fffc4
+-- English SHA-256: 3d672525ac818c7b695797444f40345fa88823600171361ea07a437822e2b1da
 -- Terminology SHA-256: eaee360daf7a5921a7680807dd2f1fbe0019826eab4c8d3dcac762d85e38aaf6
 import PLBook.Disclosure
 import PLBook.Lambda.ArithSafety
@@ -373,7 +373,7 @@ theorem PLBook.Lambda.Arith.safety
 * *진행.* T-True, T-False, T-Zero: 값. T-Succ: 값 또는 E-Succ. T-If: E-If, E-IfTrue 또는 E-IfFalse. T-Pred: E-Pred, E-PredZero 또는 E-PredSucc. T-IsZero: E-IsZero, E-IszeroZero 또는 E-IszeroSucc.
 * *보존.* E-IfTrue, E-IfFalse, E-PredZero, E-PredSucc, E-IszeroZero, E-IszeroSucc: 보조정리 없음. E-If, E-Succ, E-Pred, E-IsZero: 전제.
 
-“보조정리 없음”은 그 경우가 역전(보조정리 17.5)과 타입 규칙 하나만 쓴다는 뜻이다. “전제”는 그 경우가 평가 전제에 귀납가정을 적용한 뒤 _원래 타입 유도의 마지막 타입 규칙_으로 타입을 다시 세운다는 뜻이다. E-If 경우에 그 규칙은 T-If이다. $`t_{\mathrm{run}}`의 첫 걸음에서와 똑같이, 새 가드 타입 $`\vdash t_1':\mathsf{Bool}`과 옛 두 가지의 타입이 그 전제가 된다. [24장](chapter-24/index.html)부터는 모든 보존 항목이 저장소 타입도 함께 적으며, C.8은 1행도 그 형태로 싣는다.
+“보조정리 없음”은 그 경우가 역전(보조정리 17.5)과 타입 규칙 하나만 쓴다는 뜻이다. “전제”는 그 경우가 평가 전제에 귀납가정을 적용한 뒤 _원래 타입 유도의 마지막 타입 규칙_으로 타입을 다시 세운다는 뜻이다. E-If 경우에 그 규칙은 T-If이다. $`t_{\mathrm{run}}`의 첫 걸음에서와 똑같이, 새 가드 타입 $`\vdash t_1':\mathsf{Bool}`과 옛 두 가지의 타입이 그 전제가 된다. [25장](chapter-25/index.html)부터는 모든 보존 항목이 저장소 타입도 함께 적으며, C.8은 1행도 그 형태로 싣는다.
 
 # 범위, 반례, 그리고 18장으로의 다리
 %%%

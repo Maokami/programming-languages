@@ -34,10 +34,10 @@ def write_lean_sources(site):
             for p in sorted(subdir.glob("*.lean")):
                 modules[p.stem] = p.read_text()
                 titles[p.stem] = f"{prefix}.{p.stem}"
-    for block in re.findall(r"^```lean\n(.*?)^```$", (BOOK / "Ch27.lean").read_text(), re.M | re.S):
+    for block in re.findall(r"^```lean\n(.*?)^```$", (BOOK / "Ch28.lean").read_text(), re.M | re.S):
         namespace = re.search(r"^namespace (\w+)$", block, re.M)[1]
         modules[namespace] = block
-        titles[namespace] = f"Session 27 · {namespace}"
+        titles[namespace] = f"Session 28 · {namespace}"
     (out / "source.css").write_text("""
 body {max-width:80rem; margin:auto; padding:1.5rem; font:1rem/1.55 system-ui,sans-serif; color:#192631}
 a {color:#1d567c} nav {margin-bottom:2rem} h1 {font-size:1.6rem}

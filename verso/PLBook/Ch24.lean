@@ -1,277 +1,470 @@
 import PLBook.Disclosure
+import PLBook.Lambda.Subtyping
 
 open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "References and the Value Restriction" =>
+#doc (Manual) "Subtyping and Variance" =>
 %%%
 tag := "ch24"
 file := "chapter-24"
 %%%
 
-Two variables can name one cell. In the program
+:::chapterGuide
+*In this chapter.* Introduce records, `Top`, the subtype relation $`S<:T`, and subsumption (`T-Sub`); determine the variance of functions, records, and references; prove preservation and progress under subsumption; and show soundness and completeness of algorithmic subtyping.
 
-$$`\mathsf{let}\ r=\mathsf{ref}\ 0\ \mathsf{in}\ \mathsf{let}\ q=r\ \mathsf{in}\ (q\mathrel{:=}\mathsf{succ}\ 0;\ {!}r)`
+*Limit of Chapters 17–23.* In Chapters 17–23 a term has the type its form dictates and `T-App` demands _equal_ types, so a function that reads only field $`x` rejects a record that also has a field $`y`.
 
-the write goes through $`q` and the read through $`r`, and the read returns $`\mathsf{succ}\ 0`. After its first step the program contains a location, and no typing rule of Sessions 17–23 gives a location a type. This session types locations with a store typing and proves that a step keeps the type, even a step that allocates. With shared cells the polymorphic let of Session 23 would allow a write at one type and a read at another. We will permit let to generalize type variables only when the expression being bound is already a value. This is the *value restriction*.
+*Next.* [Chapter 25](chapter-25/index.html) shows why $`\mathsf{Ref}\ T` must be invariant; [Chapter 26](chapter-26/index.html) adds explicit universal and existential quantification; [Chapter 27](chapter-27/index.html) places subsumption in the Part 2 safety picture.
+:::
 
-# Locations and stores
+*Lean 4* · [Subtyping.lean](lean/Subtyping.html) (1 of 8 numbered lemmas/theorems checked in Lean: Theorem 24.20, including `SubA.refl`, `SubA.trans`, and equivalence with declarative subtyping for base types, `Top`, arrows, and distinct-label records; see [Sources and Formalization](chapter-24/index.html#ch24-notes)).
+
+# Motivation: typing is stricter than evaluation
 %%%
 tag := "ch24-s1"
 %%%
 
-[C.6](lambda-card/index.html#lambda-c6) adds three forms of term: $`\mathsf{ref}\ t` allocates a new cell, $`{!}t` reads a cell, and $`t_1\mathrel{:=}t_2` writes one. A *location* $`l` names a cell. Locations are values that arise only during evaluation; a program contains none. A *store* $`\mu` is a finite map from locations to values, and $`\mu(l)` is the content of the cell at $`l`. A program starts in the empty store $`\varnothing`, and one step is now $`t\mid\mu\to t'\mid\mu'`. This store is not the state of Part 1. An IMP state is a total function $`\mathrm{Name}\to\mathbb Z`: every variable name has an integer from the start. A store $`\mu` is a partial map $`\mathrm{Location}\rightharpoonup\mathrm{Value}` with a finite domain. It is defined only at the locations allocated so far, it grows when $`\mathsf{ref}` allocates a cell, and a cell holds any value of the language, including a function or another location.
+Let $`f=\lambda r{:}\{x{:}\mathsf{Nat}\}.\,\mathsf{succ}\ (r.x)`. The function reads one field. Apply it to a record with two fields:
 
-The opening program takes six steps from $`\varnothing`. Its sequence abbreviates $`(\lambda y{:}\mathsf{Unit}.{!}r)\,(q\mathrel{:=}\mathsf{succ}\ 0)` ([C.3](lambda-card/index.html#lambda-c3)).
+$$`f\ \{x{=}0,\ y{=}\mathsf{true}\}\ \to\ \mathsf{succ}\ (\{x{=}0,\ y{=}\mathsf{true}\}.x)\ \to\ \mathsf{succ}\ 0.`
 
-1. E-RefV, lifted by E-Let, allocates a location $`l\notin\mathrm{dom}(\varnothing)`: $`\mathsf{ref}\ 0\mid\varnothing\to l\mid(\varnothing,l\mapsto 0)`. The term becomes $`\mathsf{let}\ r=l\ \mathsf{in}\ \mathsf{let}\ q=r\ \mathsf{in}\ (q\mathrel{:=}\mathsf{succ}\ 0;\ {!}r)`.
-2. E-LetV substitutes $`l` for $`r`: $`\mathsf{let}\ q=l\ \mathsf{in}\ (q\mathrel{:=}\mathsf{succ}\ 0;\ {!}l)`.
-3. E-LetV substitutes $`l` for $`q`: $`(\lambda y{:}\mathsf{Unit}.{!}l)\,(l\mathrel{:=}\mathsf{succ}\ 0)`. Steps 2 and 3 keep the store $`(\varnothing,l\mapsto 0)`.
-4. E-Assign, lifted by E-App2, writes the cell: $`(\lambda y{:}\mathsf{Unit}.{!}l)\,\mathsf{unit}\mid(\varnothing,l\mapsto\mathsf{succ}\ 0)`.
-5. E-AppAbs gives $`{!}l`.
-6. E-DerefLoc reads the cell: $`\mathsf{succ}\ 0\mid(\varnothing,l\mapsto\mathsf{succ}\ 0)`.
+The run never gets stuck. Yet the typing rules of [Chapter 19](chapter-19/index.html) reject the term: T-App needs the argument type $`\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}` to be _identical_ to the domain $`\{x{:}\mathsf{Nat}\}`. The type system is stricter than the run requires.
 
-Steps 2 and 3 copy the location, not the cell, so the write in step 4 and the read in step 6 reach the same cell. If the program binds $`q` to $`\mathsf{ref}\ ({!}r)` instead, a second allocation creates a cell at another location, the write goes there, and the read returns $`0` (Exercise 24.1). Both programs have type Nat. Their types do not tell them apart; the number of cells does.
+The repair rests on one principle, the *principle of safe substitution*: $`S` is a _subtype_ of $`T`, written $`S<:T`, when a value of type $`S` may be used in every place that expects a value of type $`T` without a run getting stuck. We implement the principle with two ingredients: a relation $`S<:T` between types, defined by rules, and a single new typing rule, _subsumption_, that lets a term of type $`S` be used at type $`T`.
 
-What type should $`l` have after step 1? Its cell holds $`0`, so $`\mathsf{Ref}\ \mathsf{Nat}` is the natural answer. Reading the type off the cell fails in two ways. First, the typing of a term would depend on the store, which changes at every write. Second, a cell can mention its own location. The program $`\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ r\mathrel{:=}(\lambda y{:}\mathsf{Unit}.({!}r)\,y)` ends with the store $`(\varnothing,l\mapsto\lambda y{:}\mathsf{Unit}.({!}l)\,y)`. To type $`l` from its contents we must type this abstraction, which contains $`l`, which sends us back to the same cell.
+Engineers know both sides of this principle. A C struct whose prefix matches another struct, or an object implementing an interface, is used where the smaller description is expected. The dangerous side is just as familiar: Java treats arrays covariantly ($`\mathtt{String[]}` is accepted where $`\mathtt{Object[]}` is expected) and must therefore check every array store at run time. §24.6 explains exactly why that check is needed.
 
-A *store typing* $`\Sigma` is a finite map from locations to types. Here $`\Sigma` is not the set of IMP states of [A.2](imp-card/index.html#imp-a2). T-Loc reads it, and never the store:
-
-$$`\frac{\Sigma(l)=T_1}{\Gamma\mid\Sigma\vdash l:\mathsf{Ref}\ T_1}\;\textsf{T-Loc}`
-
-Let $`\Sigma_c=(\varnothing,l{:}\mathsf{Unit}\to\mathsf{Unit})` and $`\Gamma_y=(\varnothing,y{:}\mathsf{Unit})`. The derivation below types the contents of the cyclic cell. Its leaf for $`l` consults $`\Sigma_c`, so the derivation is finite.
-
-$$`\dfrac{\dfrac{\dfrac{\dfrac{\Sigma_c(l)=\mathsf{Unit}\to\mathsf{Unit}}{\Gamma_y\mid\Sigma_c\vdash l:\mathsf{Ref}\ (\mathsf{Unit}\to\mathsf{Unit})}\;\textsf{T-Loc}}{\Gamma_y\mid\Sigma_c\vdash{!}l:\mathsf{Unit}\to\mathsf{Unit}}\;\textsf{T-Deref}\qquad\dfrac{y{:}\mathsf{Unit}\in\Gamma_y}{\Gamma_y\mid\Sigma_c\vdash y:\mathsf{Unit}}\;\textsf{T-Var}}{\Gamma_y\mid\Sigma_c\vdash({!}l)\,y:\mathsf{Unit}}\;\textsf{T-App}}{\varnothing\mid\Sigma_c\vdash\lambda y{:}\mathsf{Unit}.({!}l)\,y:\mathsf{Unit}\to\mathsf{Unit}}\;\textsf{T-Abs}`
-
-A store $`\mu` is *well typed* under $`\Gamma` and $`\Sigma`, written $`\Gamma\mid\Sigma\vdash\mu`, if $`\mathrm{dom}(\mu)=\mathrm{dom}(\Sigma)` and $`\Gamma\mid\Sigma\vdash\mu(l):\Sigma(l)` for every $`l\in\mathrm{dom}(\mu)`. Stored values are typed under the whole of $`\Sigma`, so a stored value may mention its own location. So the derivation above shows that the cyclic store is well typed under $`\Sigma_c`. The store $`(\varnothing,l\mapsto 0)` of the opening trace is well typed under $`(\varnothing,l{:}\mathsf{Nat})`. It is not well typed under $`(\varnothing,l{:}\mathsf{Bool})`, since $`0` does not have type Bool, nor under $`\varnothing`, since the domains differ.
-
-# Inversion, weakening and update
+# Records, the subtype relation and subsumption
 %%%
 tag := "ch24-s2"
 %%%
 
-Each form of term in C.6 is the conclusion of exactly one typing rule. For example, a derivation of $`\varnothing\mid\varnothing\vdash\mathsf{ref}\ 0:T` must end with T-Ref. Its premise types $`0`, so it ends with T-Zero, and $`T=\mathsf{Ref}\ \mathsf{Nat}`. As in [Chapter 17, Lemma 17.5](chapter-17/index.html#ch17-s2), inversion reads the premises off the form.
+The language of this chapter extends Booleans, numbers, functions and Unit (cards [C.2](lambda-card/index.html#lambda-c2)–[C.3](lambda-card/index.html#lambda-c3)) with records and a greatest type $`\mathsf{Top}` ([C.5′](lambda-card/index.html#lambda-c5p)). Products and sums of [Chapter 20](chapter-20/index.html) are left out to keep the case analyses short; Exercise 24.6 adds them back.
 
-*Lemma 24.1 (Inversion for references).* For all $`\Gamma`, $`\Sigma`, $`T`, terms $`t_1,t_2` and locations $`l`:
+*Definition 24.1 (Syntax of records and Top).*
 
-* (a) If $`\Gamma\mid\Sigma\vdash l:T`, then $`l\in\mathrm{dom}(\Sigma)` and $`T=\mathsf{Ref}\ \Sigma(l)`.
-* (b) If $`\Gamma\mid\Sigma\vdash\mathsf{ref}\ t_1:T`, then $`T=\mathsf{Ref}\ T_1` for a type $`T_1` with $`\Gamma\mid\Sigma\vdash t_1:T_1`.
-* (c) If $`\Gamma\mid\Sigma\vdash{!}t_1:T`, then $`\Gamma\mid\Sigma\vdash t_1:\mathsf{Ref}\ T`.
-* (d) If $`\Gamma\mid\Sigma\vdash t_1\mathrel{:=}t_2:T`, then $`T=\mathsf{Unit}`, and $`\Gamma\mid\Sigma\vdash t_1:\mathsf{Ref}\ T_{11}` and $`\Gamma\mid\Sigma\vdash t_2:T_{11}` for a type $`T_{11}`.
+$$`T ::= \cdots\mid\mathsf{Top}\mid\{\ell_i{:}T_i\}^{i\in 1..n}\qquad t ::= \cdots\mid\{\ell_i{=}t_i\}^{i\in 1..n}\mid t.\ell\qquad v ::= \cdots\mid\{\ell_i{=}v_i\}^{i\in 1..n}`
 
-*Proof.* T-Loc, T-Ref, T-Deref and T-Assign are the only typing rules whose conclusions have these forms. By inversion ([Session 1, §1.3](chapter-01/index.html#ch01-s4)), a derivation of the hypothesis ends with that rule. Its conclusion fixes $`T`, and its premises are the remaining claims. $`\square`
+The _labels_ $`\ell,k` range over a countable set disjoint from variables; the labels of one record are pairwise distinct, and $`n=0` is allowed (the empty record $`\{\}` of type $`\{\}`). We write $`\ell` rather than $`l`, because $`l` ranges over locations from [Chapter 25](chapter-25/index.html). A record type is a syntax tree, so $`\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}\neq\{y{:}\mathsf{Bool},x{:}\mathsf{Nat}\}` as types; subtyping will relate them in both directions. Record braces with $`=` or $`:` are distinct from the pair $`\{t_1,t_2\}` of Chapter 20.
 
-A step may add a location to the store typing, and the terms typed before the step must keep their types. Let $`\Sigma_1=(\varnothing,l_1{:}\mathsf{Nat})` and $`\Sigma_2=(\Sigma_1,l_2{:}\mathsf{Bool})`. T-Loc, T-Deref and T-Succ give $`\varnothing\mid\Sigma_1\vdash\mathsf{succ}\ ({!}l_1):\mathsf{Nat}`. The same three rules give $`\varnothing\mid\Sigma_2\vdash\mathsf{succ}\ ({!}l_1):\mathsf{Nat}`, because the T-Loc leaf reads $`\Sigma_2(l_1)=\Sigma_1(l_1)=\mathsf{Nat}`. Under $`(\varnothing,l_1{:}\mathsf{Bool})` the term has no type. That map changes an old binding, so it does not extend $`\Sigma_1`.
+*Definition 24.2 (Evaluation of records).* Fields are evaluated from left to right:
 
-*Lemma 24.2 (Store weakening).* For all $`\Gamma`, $`\Sigma`, $`\Sigma'`, $`t` and $`T`: if $`\Gamma\mid\Sigma\vdash t:T` and $`\Sigma\subseteq\Sigma'`, then $`\Gamma\mid\Sigma'\vdash t:T`.
+$$`\frac{}{\{\ell_i{=}v_i\}^{i\in1..n}.\ell_j\to v_j}\;\textsf{E-ProjRcd}\qquad\frac{t_1\to t_1'}{t_1.\ell\to t_1'.\ell}\;\textsf{E-Proj}`
 
-*Proof.* Fix $`\Sigma\subseteq\Sigma'`. We prove $`P(D)` for every typing derivation $`D` under $`\Sigma` by induction on $`D`, where for $`D:\Gamma\mid\Sigma\vdash t:T`
+$$`\frac{t_j\to t_j'}{\{\ell_i{=}v_i\}^{i\in1..j-1},\ell_j{=}t_j,\{\ell_k{=}t_k\}^{k\in j+1..n}\ \to\ \{\ell_i{=}v_i\}^{i\in1..j-1},\ell_j{=}t_j',\{\ell_k{=}t_k\}^{k\in j+1..n}}\;\textsf{E-Rcd}`
 
-$$`P(D)\coloneqq\Gamma\mid\Sigma'\vdash t:T.`
+(the outer braces of the record are part of both sides of E-Rcd). E-ProjRcd applies only when $`\ell_j` is one of the labels.
 
-If $`D` ends with T-Loc, then $`t=l`, $`l\in\mathrm{dom}(\Sigma)` and $`T=\mathsf{Ref}\ \Sigma(l)`. The definition of $`\Sigma\subseteq\Sigma'` gives $`\Sigma'(l)=\Sigma(l)`, and T-Loc gives $`\Gamma\mid\Sigma'\vdash l:\mathsf{Ref}\ \Sigma(l)`. Every other rule has the same store typing in its premises and its conclusion and does not inspect it. Apply the induction hypotheses to the premises and then the same rule. A premise may have a larger context than the conclusion, as in T-Abs; $`P` is read with the context of each derivation. $`\square`
+*Example 24.3.* $`\{x{=}\mathsf{pred}\ (\mathsf{succ}\ 0),\,y{=}\mathsf{true}\}.y\to\{x{=}0,\,y{=}\mathsf{true}\}.y\to\mathsf{true}` by E-Proj (premise E-Rcd with E-PredSucc) and then E-ProjRcd. The term $`\{x{=}0\}.y` is stuck: it is a normal form and not a value.
 
-A write keeps the store typing. Step 4 of the opening trace replaces $`0` by $`\mathsf{succ}\ 0` in a cell of type Nat. T-Assign admits $`l\mathrel{:=}t_2` only when $`t_2` has the type $`\Sigma(l)`. Under $`(\varnothing,l{:}\mathsf{Nat})` it rejects $`l\mathrel{:=}\mathsf{true}`.
+*Definition 24.4 (Typing of records).*
 
-*Lemma 24.3 (Store update).* For all $`\Gamma`, $`\Sigma`, $`\mu`, $`l`, $`v` and $`T`: if $`\Gamma\mid\Sigma\vdash\mu`, $`\Sigma(l)=T` and $`\Gamma\mid\Sigma\vdash v:T`, then $`\Gamma\mid\Sigma\vdash[l\mapsto v]\mu`.
+$$`\frac{\Gamma\vdash t_i:T_i\ \text{for each }i\in1..n}{\Gamma\vdash\{\ell_i{=}t_i\}^{i\in1..n}:\{\ell_i{:}T_i\}^{i\in1..n}}\;\textsf{T-Rcd}\qquad\frac{\Gamma\vdash t_1:\{\ell_i{:}T_i\}^{i\in1..n}}{\Gamma\vdash t_1.\ell_j:T_j}\;\textsf{T-Proj}`
 
-*Proof.* Since $`l\in\mathrm{dom}(\Sigma)=\mathrm{dom}(\mu)`, the update is defined, and $`\mathrm{dom}([l\mapsto v]\mu)=\mathrm{dom}(\mu)=\mathrm{dom}(\Sigma)`. Let $`l'\in\mathrm{dom}(\mu)`. If $`l'=l`, the cell holds $`v`, and $`\Gamma\mid\Sigma\vdash v:\Sigma(l)` by hypothesis. If $`l'\neq l`, the cell still holds $`\mu(l')`, and $`\Gamma\mid\Sigma\vdash\mu(l'):\Sigma(l')` because $`\mu` is well typed. $`\square`
+_Convention on binders and fresh names._ The only binder in this chapter is the abstraction. As in C.3, $`\Gamma,x{:}T` is formed only when $`x\notin\mathrm{dom}(\Gamma)`, and a parameter is renamed when needed. No rule of this chapter introduces fresh type variables. Should subtyping be combined with the constraint generation of [Chapter 22](chapter-22/index.html), the convention adopted there applies verbatim: a _fresh_ type variable is one that has not been used anywhere in the whole generation run (not merely absent from the current premise), and the sets of variables generated by different premises of one rule must be pairwise disjoint.
 
-# Progress and preservation
+*Definition 24.5 (Subtyping).* The judgment $`S<:T` (read "$`S` is a subtype of $`T`") is the inductively defined relation given by the rules below; it holds exactly when it has a finite derivation.
+
+$$`\frac{}{S<:S}\;\textsf{S-Refl}\qquad\frac{S<:U\quad U<:T}{S<:T}\;\textsf{S-Trans}\qquad\frac{}{S<:\mathsf{Top}}\;\textsf{S-Top}\qquad\frac{T_1<:S_1\quad S_2<:T_2}{S_1\to S_2<:T_1\to T_2}\;\textsf{S-Arrow}`
+
+$$`\frac{}{\{\ell_i{:}T_i\}^{i\in1..n+k}<:\{\ell_i{:}T_i\}^{i\in1..n}}\;\textsf{S-RcdWidth}\qquad\frac{S_i<:T_i\ \text{for each }i}{\{\ell_i{:}S_i\}^{i\in1..n}<:\{\ell_i{:}T_i\}^{i\in1..n}}\;\textsf{S-RcdDepth}`
+
+$$`\frac{\{k_j{:}S_j\}^{j\in1..n}\ \text{is a permutation of}\ \{\ell_i{:}T_i\}^{i\in1..n}}{\{k_j{:}S_j\}^{j\in1..n}<:\{\ell_i{:}T_i\}^{i\in1..n}}\;\textsf{S-RcdPerm}`
+
+Width forgets fields at the end, depth refines field types, permutation reorders. With S-Trans, together they let a record type forget any fields and refine the rest.
+
+*Definition 24.6 (Typing with subsumption).* The typing judgment $`\Gamma\vdash t:T` of this chapter is given by the rules of C.2–C.3, T-Rcd, T-Proj and
+
+$$`\frac{\Gamma\vdash t:S\quad S<:T}{\Gamma\vdash t:T}\;\textsf{T-Sub}`
+
+*Example 24.7.* Write $`R_2=\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}` and $`R_1=\{x{:}\mathsf{Nat}\}`. T-Rcd gives $`\vdash\{x{=}0,y{=}\mathsf{true}\}:R_2`, S-RcdWidth gives $`R_2<:R_1`, T-Sub gives $`\vdash\{x{=}0,y{=}\mathsf{true}\}:R_1`, and T-App with $`\vdash f:R_1\to\mathsf{Nat}` gives $`\vdash f\ \{x{=}0,y{=}\mathsf{true}\}:\mathsf{Nat}`. Alternatively, S-Arrow with $`R_2<:R_1` and $`\mathsf{Nat}<:\mathsf{Nat}` gives $`R_1\to\mathsf{Nat}<:R_2\to\mathsf{Nat}`, so T-Sub may be applied to $`f` instead of the argument. Both derivations end at the same judgment.
+
+# Variance
 %%%
 tag := "ch24-s3"
 %%%
 
-Let $`\Sigma_1=(\varnothing,l{:}\mathsf{Nat})`. Then $`\varnothing\mid\Sigma_1\vdash l:\mathsf{Ref}\ \mathsf{Nat}` and $`\varnothing\mid\Sigma_1\vdash{!}l:\mathsf{Nat}`. In the store $`(\varnothing,l\mapsto 0)` the term $`{!}l` steps to $`0` by E-DerefLoc. In the store $`\varnothing` it has no step, because E-DerefLoc needs a cell at $`l`, and it is not a value. The store $`\varnothing` is not well typed under $`\Sigma_1`. So progress must assume a well-typed store, and the canonical form of a Ref value must connect $`\Sigma` with that store.
+*Definition 24.8 (Variance).* Let $`C[\,\cdot\,]` be a type with one marked position. The position is _covariant_ if $`S<:T` implies $`C[S]<:C[T]`, _contravariant_ if $`S<:T` implies $`C[T]<:C[S]`, and _invariant_ if a sound system may relate $`C[S]` and $`C[T]` only when $`S` and $`T` are mutual subtypes.
 
-*Lemma 24.4 (Canonical forms).* Let $`v` be a value and $`\Sigma` a store typing.
+S-Arrow makes the codomain covariant and the domain contravariant. Read it as a contract: a function of type $`T_1\to T_2` is promised arguments of type $`T_1` and must deliver $`T_2`. A function that accepts _more_ ($`T_1<:S_1`) and delivers _less_ ($`S_2<:T_2`) honours that contract.
 
-* (a) If $`\varnothing\mid\Sigma\vdash v:\mathsf{Ref}\ T_1`, then $`v` is a location $`l` with $`\Sigma(l)=T_1`.
-* (b) If $`v` is a location, then $`\varnothing\mid\Sigma\vdash v:T` holds for no type $`T` of the form $`\mathsf{Bool}`, $`\mathsf{Nat}`, $`T_1\to T_2`, $`\mathsf{Unit}`, $`T_1\times T_2` or $`T_1+T_2`.
+*Example 24.9 (A covariant domain is unsound).* Suppose we replaced the first premise of S-Arrow by $`S_1<:T_1`. Let $`g=\lambda r{:}\{x{:}\mathsf{Nat}\}.r.x`, so $`\vdash g:\{x{:}\mathsf{Nat}\}\to\mathsf{Nat}`. Since $`\{x{:}\mathsf{Nat}\}<:\{\}` by S-RcdWidth, the modified rule would give $`\{x{:}\mathsf{Nat}\}\to\mathsf{Nat}<:\{\}\to\mathsf{Nat}`, hence $`\vdash g\ \{\}:\mathsf{Nat}` by T-Sub and T-App. But $`g\ \{\}\to\{\}.x`, which is stuck. Progress would fail.
 
-*Proof.* (b) By Lemma 24.1(a), every type of a location has the form $`\mathsf{Ref}\ \Sigma(l)`. (a) By the grammar of values, $`v` is $`\mathsf{true}`, $`\mathsf{false}`, a numeric value, an abstraction, $`\mathsf{unit}`, a pair, an injection or a location. The typing rules for the first seven forms are T-True, T-False, T-Zero, T-Succ, T-Abs, T-Unit, T-Pair, T-Inl and T-Inr, and none of them concludes a Ref type. So $`v` is a location $`l`. Lemma 24.1(a) gives $`\mathsf{Ref}\ T_1=\mathsf{Ref}\ \Sigma(l)`, so $`\Sigma(l)=T_1`. $`\square`
+*Table 24.A (Variance of the type constructors).*
 
-By (b), the canonical-forms statements of Rows 1–3 in [C.8](lambda-card/index.html#lambda-c8) keep their proofs: the new form of value never has their types.
+:::table +header
+*
+  * Constructor
+  * Position
+  * Variance
+  * Rule
+  * Reason
+*
+  * $`T_1\to T_2`
+  * domain $`T_1`
+  * contravariant
+  * S-Arrow
+  * the function is _given_ a $`T_1` (input)
+*
+  * $`T_1\to T_2`
+  * codomain $`T_2`
+  * covariant
+  * S-Arrow
+  * the function _gives_ a $`T_2` (output)
+*
+  * $`\{\ell_i{:}T_i\}`
+  * field type
+  * covariant
+  * S-RcdDepth
+  * fields are only read
+*
+  * $`\{\ell_i{:}T_i\}`
+  * set of fields
+  * more fields = smaller
+  * S-RcdWidth
+  * extra fields are never read
+*
+  * $`T_1\times T_2`, $`T_1+T_2`
+  * both
+  * covariant
+  * Exercise 24.6
+  * components are only read
+*
+  * $`\mathsf{Ref}\ T`
+  * contents
+  * *invariant*
+  * §24.6
+  * the cell is read _and_ written
+*
+  * $`\mathsf{Source}\ T` / $`\mathsf{Sink}\ T`
+  * contents
+  * covariant / contravariant
+  * Definition 24.18
+  * read-only / write-only capability
+:::
 
-*Theorem 24.5 (Progress).* For every term $`t`, type $`T` and store typing $`\Sigma`: if $`\varnothing\mid\Sigma\vdash t:T`, then $`t` is a value or, for every store $`\mu` with $`\varnothing\mid\Sigma\vdash\mu`, there are $`t'` and $`\mu'` with $`t\mid\mu\to t'\mid\mu'`.
+The rule of thumb: positions that produce values are covariant, positions that consume values are contravariant, and positions that do both are invariant.
 
-*Proof.* Fix $`\Sigma`. We prove $`P(D)` for every typing derivation $`D:\Gamma\mid\Sigma\vdash t:T` by induction on $`D`, as in [Chapter 19, Theorem 19.8](chapter-19/index.html#ch19-s3), with
-
-$$`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\ \text{is a value}\ \lor\ \forall\mu,\ (\varnothing\mid\Sigma\vdash\mu)\Rightarrow\exists t',\mu',\ t\mid\mu\to t'\mid\mu'\bigr).`
-
-The cases of Rows 1–4 are those of Sessions 17–23 with the store passed along. A computation rule keeps $`\mu`, and a congruence rule passes on the store change of its premise. Lemma 24.4(b) excludes locations wherever those cases use canonical forms. The new cases follow. In each, assume $`\Gamma=\varnothing` and fix $`\mu` with $`\varnothing\mid\Sigma\vdash\mu`.
-
-* T-Loc: $`t=l` is a value.
-* T-Ref: $`t=\mathsf{ref}\ t_1`. If $`t_1` is a value $`v_1`, choose $`l\notin\mathrm{dom}(\mu)`. One exists, because $`\mathrm{dom}(\mu)` is finite and there are infinitely many locations. E-RefV applies. Otherwise the induction hypothesis for the premise gives $`t_1\mid\mu\to t_1'\mid\mu'`, and E-Ref applies.
-* T-Deref: $`t={!}t_1` with $`\varnothing\mid\Sigma\vdash t_1:\mathsf{Ref}\ T`. If $`t_1` steps, E-Deref applies. If $`t_1` is a value, Lemma 24.4(a) makes it a location $`l\in\mathrm{dom}(\Sigma)=\mathrm{dom}(\mu)`. So $`\mu(l)` is defined, and E-DerefLoc applies.
-* T-Assign: $`t=t_1\mathrel{:=}t_2`. If $`t_1` steps, E-Assign1 applies. If $`t_1` is a value and $`t_2` steps, E-Assign2 applies. If both are values, Lemma 24.4(a) makes $`t_1` a location $`l\in\mathrm{dom}(\mu)`, and E-Assign applies. $`\square`
-
-Preservation must let the store typing grow. The opening program has type Nat under $`\varnothing`. After step 1 the term $`\mathsf{let}\ r=l\ \mathsf{in}\ \ldots` contains $`l`, so it has a type only under a store typing that maps $`l`. Under $`\Sigma_1=(\varnothing,l{:}\mathsf{Nat})` it has type Nat, and the store $`(\varnothing,l\mapsto 0)` is well typed. Steps 2–6 keep $`\Sigma_1`. The write in step 4 stores a value of type Nat, and every term on the way has type Nat.
-
-*Theorem 24.6 (Preservation).* For every $`\Gamma`, $`\Sigma`, $`\mu`, $`t`, $`t'`, $`\mu'` and $`T`: if $`\Gamma\mid\Sigma\vdash t:T`, $`\Gamma\mid\Sigma\vdash\mu` and $`t\mid\mu\to t'\mid\mu'`, then there is a store typing $`\Sigma'` with $`\Sigma\subseteq\Sigma'`, $`\Gamma\mid\Sigma'\vdash t':T` and $`\Gamma\mid\Sigma'\vdash\mu'`.
-
-Fix $`\Gamma`. We prove $`Q(E)` for every evaluation derivation $`E` by induction on $`E`. For $`E:t\mid\mu\to t'\mid\mu'` the induction property is
-
-$$`Q(E)\coloneqq\forall\Sigma,T,\ (\Gamma\mid\Sigma\vdash t:T\ \land\ \Gamma\mid\Sigma\vdash\mu)\Rightarrow\exists\Sigma',\ \Sigma\subseteq\Sigma'\ \land\ \Gamma\mid\Sigma'\vdash t':T\ \land\ \Gamma\mid\Sigma'\vdash\mu'.`
-
-As in [Chapter 17, Theorem 17.8](chapter-17/index.html#ch17-s3), $`T` is quantified inside $`Q(E)`, so the induction hypothesis applies at the type of the subterm that steps. The allocation case uses three rules of C.6.
-
-$$`\frac{l\notin\mathrm{dom}(\mu)}{\mathsf{ref}\ v_1\mid\mu\to l\mid(\mu,l\mapsto v_1)}\;\textsf{E-RefV}\qquad\frac{\Gamma\mid\Sigma\vdash t_1:T_1}{\Gamma\mid\Sigma\vdash\mathsf{ref}\ t_1:\mathsf{Ref}\ T_1}\;\textsf{T-Ref}\qquad\frac{\Sigma(l)=T_1}{\Gamma\mid\Sigma\vdash l:\mathsf{Ref}\ T_1}\;\textsf{T-Loc}`
-
-*Case E-RefV.* Suppose $`E` ends with E-RefV. Then $`t=\mathsf{ref}\ v_1`, $`t'=l` and $`\mu'=(\mu,l\mapsto v_1)` for a location $`l\notin\mathrm{dom}(\mu)`. E-RefV has no evaluation premise, so there is no induction hypothesis.
-
-1. Fix $`\Sigma` and $`T`. Assume $`D:\Gamma\mid\Sigma\vdash\mathsf{ref}\ v_1:T` and $`\Gamma\mid\Sigma\vdash\mu`. We must find $`\Sigma'` with $`\Sigma\subseteq\Sigma'`, $`\Gamma\mid\Sigma'\vdash l:T` and $`\Gamma\mid\Sigma'\vdash(\mu,l\mapsto v_1)`.
-2. Lemma 24.1(b), applied to $`D`, gives a type $`T_1` with $`T=\mathsf{Ref}\ T_1` and $`\Gamma\mid\Sigma\vdash v_1:T_1`.
-3. The hypothesis $`\Gamma\mid\Sigma\vdash\mu` gives $`\mathrm{dom}(\mu)=\mathrm{dom}(\Sigma)`. Since $`l\notin\mathrm{dom}(\mu)`, also $`l\notin\mathrm{dom}(\Sigma)`. So $`\Sigma'\coloneqq(\Sigma,l{:}T_1)` is defined. It agrees with $`\Sigma` on $`\mathrm{dom}(\Sigma)`, so $`\Sigma\subseteq\Sigma'`.
-4. $`\Sigma'(l)=T_1`, so T-Loc gives $`\Gamma\mid\Sigma'\vdash l:\mathsf{Ref}\ T_1`, that is, $`\Gamma\mid\Sigma'\vdash t':T`.
-5. It remains to prove $`\Gamma\mid\Sigma'\vdash\mu'`. The domains agree: $`\mathrm{dom}(\mu')=\mathrm{dom}(\mu)\cup\{l\}=\mathrm{dom}(\Sigma)\cup\{l\}=\mathrm{dom}(\Sigma')`.
-6. The new cell: $`\mu'(l)=v_1` and $`\Sigma'(l)=T_1`. Lemma 24.2, applied to $`\Gamma\mid\Sigma\vdash v_1:T_1` (step 2) and $`\Sigma\subseteq\Sigma'` (step 3), gives $`\Gamma\mid\Sigma'\vdash v_1:T_1`.
-7. An old cell $`l'\in\mathrm{dom}(\mu)`: $`\mu'(l')=\mu(l')` and $`\Sigma'(l')=\Sigma(l')`. The hypothesis $`\Gamma\mid\Sigma\vdash\mu` gives $`\Gamma\mid\Sigma\vdash\mu(l'):\Sigma(l')`. Lemma 24.2 gives $`\Gamma\mid\Sigma'\vdash\mu(l'):\Sigma'(l')`.
-8. Steps 5–7 prove $`\Gamma\mid\Sigma'\vdash\mu'`. With steps 3 and 4 this proves $`Q(E)`.
-
-Step 3 is the only use of freshness (Exercise 24.2). With $`\Sigma'=\Sigma`, step 4 would fail, because $`l\notin\mathrm{dom}(\Sigma)`. Steps 6 and 7 need Lemma 24.2 because each value was typed under $`\Sigma`, while $`\Gamma\mid\Sigma'\vdash\mu'` types it under $`\Sigma'`. In the opening trace, the premise of step 1 is this case with $`\Sigma=\varnothing`, $`v_1=0`, $`T_1=\mathsf{Nat}` and $`\Sigma'=\Sigma_1`.
-
-*Case E-DerefLoc.* Here $`t={!}l`, $`t'=\mu(l)` and $`\mu'=\mu`. Let $`\Gamma\mid\Sigma\vdash{!}l:T` and $`\Gamma\mid\Sigma\vdash\mu`. Lemma 24.1(c) and (a) give $`\Sigma(l)=T`. Since $`\mu` is well typed, $`\Gamma\mid\Sigma\vdash\mu(l):\Sigma(l)`. Take $`\Sigma'=\Sigma`.
-
-*Case E-Assign.* Here $`t=l\mathrel{:=}v_2`, $`t'=\mathsf{unit}` and $`\mu'=[l\mapsto v_2]\mu`. Lemma 24.1(d) and (a) give $`T=\mathsf{Unit}`, $`\Sigma(l)=T_{11}` and $`\Gamma\mid\Sigma\vdash v_2:T_{11}`. T-Unit types $`\mathsf{unit}`, and Lemma 24.3 gives $`\Gamma\mid\Sigma\vdash[l\mapsto v_2]\mu`. Take $`\Sigma'=\Sigma`. Assignment changes the store but not its domain, and T-Assign forces the new value to have the old type $`\Sigma(l)`.
-
-*Case E-Assign1.* Here $`t=t_1\mathrel{:=}t_2` and $`t'=t_1'\mathrel{:=}t_2`. The premise is $`E_1:t_1\mid\mu\to t_1'\mid\mu'`, with
-
-$$`Q(E_1):\quad\forall\Sigma_0,S,\ (\Gamma\mid\Sigma_0\vdash t_1:S\ \land\ \Gamma\mid\Sigma_0\vdash\mu)\Rightarrow\exists\Sigma',\ \Sigma_0\subseteq\Sigma'\ \land\ \Gamma\mid\Sigma'\vdash t_1':S\ \land\ \Gamma\mid\Sigma'\vdash\mu'.`
-
-Let $`\Gamma\mid\Sigma\vdash t:T` and $`\Gamma\mid\Sigma\vdash\mu`. Lemma 24.1(d) gives $`T=\mathsf{Unit}`, $`\Gamma\mid\Sigma\vdash t_1:\mathsf{Ref}\ T_{11}` and $`\Gamma\mid\Sigma\vdash t_2:T_{11}`. Apply $`Q(E_1)` at $`\Sigma_0=\Sigma` and $`S=\mathsf{Ref}\ T_{11}`. It gives $`\Sigma'` with $`\Sigma\subseteq\Sigma'`, $`\Gamma\mid\Sigma'\vdash t_1':\mathsf{Ref}\ T_{11}` and $`\Gamma\mid\Sigma'\vdash\mu'`. Lemma 24.2 gives $`\Gamma\mid\Sigma'\vdash t_2:T_{11}`, and T-Assign gives $`\Gamma\mid\Sigma'\vdash t':\mathsf{Unit}`. E-Assign2, E-Ref and E-Deref are similar. In E-Assign2 the operand that Lemma 24.2 retypes is the value $`v_1`.
-
-*Rows 1–4.* Each computation rule of the earlier rows keeps the store. Take $`\Sigma'=\Sigma` and argue as in Sessions 17–23 with $`\Sigma` fixed. E-AppAbs, E-CaseInl, E-CaseInr and E-LetV use the substitution lemma with $`\Sigma`, as Row 2 of C.8 states it. Its proof in Session 18, and the proof of the weakening lemma it uses, gain the cases T-Loc, T-Ref, T-Deref and T-Assign. The case T-Loc holds because T-Loc does not read the context and $`[x\mapsto s]l=l`. The other three apply the induction hypotheses to the premises and the same rule. Each congruence rule of the earlier rows is treated like E-Assign1: the induction hypothesis gives $`\Sigma'`, and Lemma 24.2 retypes the other immediate subterms.
-
-This proves $`Q(E)` for every $`E`. Apply it at the given $`\Sigma` and $`T`. $`\square`
-
-# Row 5 of the safety table
+# Inversion, canonical forms and substitution
 %%%
 tag := "ch24-s4"
 %%%
 
-Lemma 24.4 and the proofs of Theorems 24.5–24.6 give a new row of the safety table in [C.8](lambda-card/index.html#lambda-c8).
+*Proof strategy.* In Chapters 17–20 each term form was the conclusion of exactly one typing rule, so inversion was a one-line case split. T-Sub breaks this: its conclusion has _any_ term form. Likewise S-Refl and S-Trans conclude any pair of types. Inversion must therefore be proved by induction on derivations, and the transitivity case is the heart of each proof. As in [Chapter 3](chapter-03/index.html), the induction property must quantify over the parts we do not know yet (here $`T_1,T_2`), because in the S-Trans case the hypothesis is applied to the _intermediate_ type $`U`, about which nothing is known in advance.
 
-*Row 5 · References · Session 24.*
+*Lemma 24.10 (Inversion of subtyping).*
 
-* *Canonical forms.* If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\mathsf{Ref}\ T_1`, then $`v` is a location $`l` with $`\Sigma(l)=T_1` (Lemma 24.4(a)).
-* *Progress.* T-Loc: the term is a value. T-Ref: steps by E-Ref or E-RefV; a location $`l\notin\mathrm{dom}(\mu)` exists because $`\mathrm{dom}(\mu)` is finite. T-Deref: steps by E-Deref or E-DerefLoc; $`\mu(l)` is defined because $`l\in\mathrm{dom}(\Sigma)=\mathrm{dom}(\mu)`. T-Assign: steps by E-Assign1, E-Assign2 or E-Assign; E-Assign applies because $`l\in\mathrm{dom}(\Sigma)=\mathrm{dom}(\mu)`, as for T-Deref.
-* *Preservation.* E-RefV: $`\Sigma'=(\Sigma,l{:}T_1)`, where $`T_1` is the type of the stored value; store weakening (Lemma 24.2). E-DerefLoc: $`\Sigma'=\Sigma`, using $`\Gamma\mid\Sigma\vdash\mu`. E-Assign: $`\Sigma'=\Sigma`; store update (Lemma 24.3). E-Ref, E-Deref, E-Assign1, E-Assign2: premise.
+* (a) If $`S<:T_1\to T_2`, then $`S=S_1\to S_2` with $`T_1<:S_1` and $`S_2<:T_2`.
+* (b) If $`S<:\{\ell_i{:}T_i\}^{i\in1..n}`, then $`S=\{k_j{:}S_j\}^{j\in1..m}`, every $`\ell_i` equals some $`k_j`, and $`S_j<:T_i` whenever $`k_j=\ell_i`.
+* (c) If $`S<:B` for $`B\in\{\mathsf{Bool},\mathsf{Nat},\mathsf{Unit}\}`, then $`S=B`.
 
-Rows 1–4 are restated in the store form. Their computation rules take $`\Sigma'=\Sigma` and keep the store. Their congruence rules take $`\Sigma'` from the premise and use store weakening for the other immediate subterms. Each earlier canonical-forms statement gains the case of a location, which Lemma 24.4(b) excludes.
+*Proof of (a).* By induction on a derivation $`D` of $`S<:T`, with $`P(D)\coloneqq\forall T_1,T_2,\ T=T_1\to T_2\Rightarrow\exists S_1,S_2,\ S=S_1\to S_2\wedge T_1<:S_1\wedge S_2<:T_2`.
 
-*Safety.* From this session C.8 states safety for a term together with a store: if $`\varnothing\mid\Sigma\vdash t:T`, $`\varnothing\mid\Sigma\vdash\mu` and $`t\mid\mu\to^*t'\mid\mu'`, then $`t'` is a value or $`t'\mid\mu'` takes a step. Fix $`T`. For a path $`\pi:t\mid\mu\to^*t'\mid\mu'` ([A.6](imp-card/index.html#imp-a6)) take
+1. _S-Refl._ $`S=T_1\to T_2`; take $`S_1=T_1`, $`S_2=T_2` and use S-Refl twice.
+2. _S-Arrow._ The premises are exactly the claim.
+3. _S-Top, S-RcdWidth, S-RcdDepth, S-RcdPerm._ The conclusion's right side is $`\mathsf{Top}` or a record type, never an arrow; $`P(D)` holds vacuously.
+4. _S-Trans._ Premises $`D_1:S<:U` and $`D_2:U<:T_1\to T_2`. By $`P(D_2)`, $`U=U_1\to U_2` with $`T_1<:U_1` and $`U_2<:T_2`.
+5. Now $`U` is an arrow, so $`P(D_1)` applies with $`U_1,U_2`: $`S=S_1\to S_2` with $`U_1<:S_1` and $`S_2<:U_2`.
+6. S-Trans gives $`T_1<:S_1` (from $`T_1<:U_1<:S_1`) and $`S_2<:T_2` (from $`S_2<:U_2<:T_2`). $`\square`
 
-$$`R(\pi)\coloneqq\forall\Sigma,\ (\varnothing\mid\Sigma\vdash t:T\ \land\ \varnothing\mid\Sigma\vdash\mu)\Rightarrow\exists\Sigma',\ \varnothing\mid\Sigma'\vdash t':T\ \land\ \varnothing\mid\Sigma'\vdash\mu'.`
+*Proof of (b) and (c).* The same induction. In (b), S-Refl and S-RcdPerm preserve the set of labels with identical field types (using S-Refl), S-RcdWidth keeps the leading $`n` labels with identical types, and S-RcdDepth keeps the same labels and supplies $`S_i<:T_i` directly; in the S-Trans case the label inclusions compose and field subtypings are chained with S-Trans (since labels in one record are pairwise distinct, matching $`k_j=\ell_i` uniquely identifies the intermediate field). In (c), S-Refl gives $`S=B`, no other rule except S-Trans concludes with $`B` on the right, and in the S-Trans case the hypothesis for $`D_2` gives $`U=B`, then the hypothesis for $`D_1` gives $`S=B`. Note that (c) fails for $`\mathsf{Top}`: every type is a subtype of $`\mathsf{Top}`. $`\square`
 
-The store typing is quantified inside $`R(\pi)`, because each step may enlarge it. Induction on $`\pi`, with Theorem 24.6 at $`\Gamma=\varnothing` for the first step, proves $`R(\pi)`. Theorem 24.5 at the final $`\Sigma'` finishes the proof. For a program, take $`\Sigma=\varnothing` and $`\mu=\varnothing`.
+*Lemma 24.11 (Inversion of typing).*
 
-# The value restriction
+* (a) If $`\Gamma\vdash\lambda x{:}S_1.s_2:T_1\to T_2` and $`x\notin\mathrm{dom}(\Gamma)`, then $`T_1<:S_1` and $`\Gamma,x{:}S_1\vdash s_2:T_2`.
+* (b) If $`\Gamma\vdash\{k_j{=}t_j\}^{j\in1..m}:\{\ell_i{:}T_i\}^{i\in1..n}`, then every $`\ell_i` equals some $`k_j`, and $`\Gamma\vdash t_j:T_i` whenever $`k_j=\ell_i`.
+
+*Proof of (a).* Induction on the typing derivation $`D`, with the claim quantified over $`T_1,T_2`.
+
+1. _T-Abs._ Then $`T_1=S_1` and the premise is $`\Gamma,x{:}S_1\vdash s_2:T_2`; use S-Refl.
+2. _T-Sub._ Premises $`\Gamma\vdash\lambda x{:}S_1.s_2:U` and $`U<:T_1\to T_2`. Lemma 24.10(a) gives $`U=U_1\to U_2` with $`T_1<:U_1` and $`U_2<:T_2`.
+3. The induction hypothesis for the first premise gives $`U_1<:S_1` and $`\Gamma,x{:}S_1\vdash s_2:U_2`.
+4. S-Trans gives $`T_1<:S_1`; T-Sub gives $`\Gamma,x{:}S_1\vdash s_2:T_2`.
+5. No other rule concludes with an abstraction. $`\square`
+
+*Proof of (b).* The same pattern: in the T-Rcd case the labels coincide and each field already has the exact required type from the premises of T-Rcd, and in the T-Sub case Lemma 24.10(b), the induction hypothesis, and T-Sub on each field yield the claim. $`\square`
+
+*Lemma 24.12 (Canonical forms).* Let $`v` be a closed value.
+
+* (a) If $`\vdash v:T_1\to T_2`, then $`v=\lambda x{:}S_1.t_2` for some $`x,S_1,t_2`.
+* (b) If $`\vdash v:\{\ell_i{:}T_i\}^{i\in1..n}`, then $`v=\{k_j{=}v_j\}^{j\in1..m}` and every $`\ell_i` is some $`k_j`.
+* (c) If $`\vdash v:\mathsf{Bool}`, then $`v\in\{\mathsf{true},\mathsf{false}\}`; if $`\vdash v:\mathsf{Nat}`, then $`v` is a numeric value; if $`\vdash v:\mathsf{Unit}`, then $`v=\mathsf{unit}`.
+
+*Proof.* Induction on the typing derivation. A derivation for a value ends with a rule for its form (T-True, T-False, T-Zero, T-Succ, T-Abs, T-Unit, T-Rcd) or with T-Sub. The rules for forms give Bool, Nat, an arrow, Unit or a record type; compare with the claimed type. In the T-Sub case the premise has some type $`U<:T`; Lemma 24.10 shows $`U` has the same outermost shape as $`T` (an arrow, a record type with at least the labels of $`T`, or $`T` itself), and the induction hypothesis applies. In (a) the parameter type $`S_1` need not equal $`T_1`; only $`T_1<:S_1` holds. No clause is stated for $`\mathsf{Top}`, because every value has type $`\mathsf{Top}`. $`\square`
+
+*Lemma 24.13 (Weakening and substitution).*
+
+* (a) If $`\Gamma\vdash t:T` and $`y\notin\mathrm{dom}(\Gamma)`, then $`\Gamma,y{:}S\vdash t:T`.
+* (b) If $`\Gamma,x{:}S\vdash t:T` and $`\Gamma\vdash s:S`, then $`\Gamma\vdash[x\mapsto s]t:T`.
+
+*Proof.* The inductions of [Chapter 18](chapter-18/index.html#ch18-s3) (weakening Lemma 18.9 and substitution Theorem 18.11), with three new cases. T-Rcd and T-Proj: apply the hypothesis to each premise and the same rule. T-Sub: apply the hypothesis to the typing premise and reuse the subtyping premise unchanged, since $`S<:T` does not mention the context. $`\square`
+
+# Preservation and progress
 %%%
 tag := "ch24-s5"
 %%%
 
-In Session 23 the inference-form term $`\mathsf{let}\ \mathit{id}=\lambda x.x\ \mathsf{in}\ \{\mathit{id}\ 0,\mathit{id}\ \mathsf{true}\}` gives $`\mathit{id}` the scheme $`\forall X.X\to X` and uses it at Nat and at Bool ([Session 23, §23.2](chapter-23/index.html#ch23-s2)). Theorems 24.5–24.6 concern the typed language, in which T-Let types let and nothing is generalized. The inference form types references by T-Ref, T-Deref and T-Assign (C.6). Drop for the moment the value restriction of C.6, so that T-LetGen may quantify type variables whatever the right-hand side is, and consider
+*Theorem 24.14 (Preservation).* For all $`\Gamma,t,t',T`: if $`\Gamma\vdash t:T` and $`t\to t'`, then $`\Gamma\vdash t':T`.
 
-$$`u=\mathsf{let}\ r=\mathsf{ref}\ (\lambda x.x)\ \mathsf{in}\ (r\mathrel{:=}(\lambda x.\mathsf{succ}\ x);\ ({!}r)\ \mathsf{true}).`
+*Theorem 24.15 (Progress).* For all $`t,T`: if $`\vdash t:T`, then $`t` is a value or $`t\to t'` for some $`t'`.
 
-*Proposition 24.7 (Generalizing a non-value).* If T-LetGen may quantify type variables for every right-hand side, then $`\vdash u:\mathsf{Bool}` and $`u\mid\varnothing\to^*\mathsf{succ}\ \mathsf{true}\mid(\varnothing,l\mapsto\lambda x.\mathsf{succ}\ x)`, and $`\mathsf{succ}\ \mathsf{true}` is stuck. So safety fails for the inference form with this rule.
+*Proof strategy.* [Chapter 19](chapter-19/index.html) could proceed by cases on the term, because each form had one typing rule. Here we induct on the _typing derivation_: T-Sub then becomes an ordinary case whose hypothesis is about the same term at the smaller type $`S`. The delicate cases are the computation rules E-AppAbs and E-ProjRcd, where the type of the redex was possibly obtained by subsumption; Lemma 24.11 recovers the information that subsumption hid.
 
-*Proof.* The typing. Write $`\Gamma_r` for the context $`\varnothing,r{:}\forall X.\mathsf{Ref}\ (X\to X)`.
+*Proof of Theorem 24.14.* Induction on $`D:\Gamma\vdash t:T`, with $`P(D)\coloneqq\forall t',\ t\to t'\Rightarrow\Gamma\vdash t':T`.
 
-1. T-VarInst with $`n=0`, the unannotated T-Abs with parameter type $`X`, and T-Ref give $`\vdash\mathsf{ref}\ (\lambda x.x):\mathsf{Ref}\ (X\to X)`. The generalization condition holds, since $`X\notin\mathrm{FV}(\varnothing)`. So T-LetGen may bind $`r{:}\forall X.\mathsf{Ref}\ (X\to X)`.
-2. T-VarInst with $`X\mapsto\mathsf{Nat}` gives $`\Gamma_r\vdash r:\mathsf{Ref}\ (\mathsf{Nat}\to\mathsf{Nat})`. With $`\Gamma_r\vdash\lambda x.\mathsf{succ}\ x:\mathsf{Nat}\to\mathsf{Nat}`, T-Assign gives $`\Gamma_r\vdash r\mathrel{:=}(\lambda x.\mathsf{succ}\ x):\mathsf{Unit}`.
-3. T-VarInst with $`X\mapsto\mathsf{Bool}` gives $`\Gamma_r\vdash r:\mathsf{Ref}\ (\mathsf{Bool}\to\mathsf{Bool})`. T-Deref, T-True and T-App give $`\Gamma_r\vdash({!}r)\ \mathsf{true}:\mathsf{Bool}`.
-4. The sequence is $`(\lambda y.({!}r)\ \mathsf{true})\,(r\mathrel{:=}(\lambda x.\mathsf{succ}\ x))`. T-Abs with parameter type Unit and T-App give it type Bool, and T-LetGen gives $`\vdash u:\mathsf{Bool}`.
+1. _T-Var, T-Abs, T-True, T-False, T-Zero, T-Unit._ No evaluation rule applies to a variable or a value; $`P(D)` holds vacuously. The cases T-If, T-Succ, T-Pred, T-IsZero are as in [Chapter 17](chapter-17/index.html).
+2. _T-Sub._ Premises $`D_1:\Gamma\vdash t:S` and $`S<:T`. If $`t\to t'`, then $`P(D_1)` gives $`\Gamma\vdash t':S`, and T-Sub gives $`\Gamma\vdash t':T`.
+3. _T-App, congruence steps._ $`t=t_1\,t_2` with $`\Gamma\vdash t_1:T_{11}\to T_{12}`, $`\Gamma\vdash t_2:T_{11}`. For E-App1 or E-App2, apply the hypothesis to the stepping subterm and T-App again.
+4. _T-App, E-AppAbs._ $`t_1=\lambda x{:}S_{11}.t_{12}`, $`t_2=v_2`, $`t'=[x\mapsto v_2]t_{12}`. By Lemma 24.11(a), $`T_{11}<:S_{11}` and $`\Gamma,x{:}S_{11}\vdash t_{12}:T_{12}`.
+5. T-Sub on $`\Gamma\vdash v_2:T_{11}` and $`T_{11}<:S_{11}` gives $`\Gamma\vdash v_2:S_{11}`. Lemma 24.13(b) gives $`\Gamma\vdash[x\mapsto v_2]t_{12}:T_{12}`. _This is the step where contravariance pays off:_ the argument was typed at the domain $`T_{11}` of the _expected_ arrow, but the body expects $`S_{11}`, and $`T_{11}<:S_{11}` bridges the gap.
+6. _T-Rcd, E-Rcd._ Apply the hypothesis to the stepping field and T-Rcd again.
+7. _T-Proj, E-Proj._ Apply the hypothesis to $`t_1` and T-Proj again.
+8. _T-Proj, E-ProjRcd._ $`t=\{k_j{=}v_j\}^{j\in1..m}.\ell_i` with $`\Gamma\vdash\{k_j{=}v_j\}:\{\ell_p{:}T_p\}^{p\in1..n}` and $`T=T_i`, and $`t'=v_j` where $`k_j=\ell_i`. Lemma 24.11(b) gives $`\Gamma\vdash v_j:T_i`. $`\square`
 
-The evaluation, from the empty store.
+*Proof of Theorem 24.15.* Induction on $`D:\Gamma\vdash t:T`, with $`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow(t\text{ is a value}\vee\exists t',\ t\to t')`, exactly as in Chapter 19.
 
-1. E-RefV, lifted by E-Let, allocates $`l` with contents $`\lambda x.x`.
-2. E-LetV substitutes $`l` for $`r`: $`(\lambda y.({!}l)\ \mathsf{true})\,(l\mathrel{:=}(\lambda x.\mathsf{succ}\ x))`.
-3. E-Assign, lifted by E-App2, gives $`(\lambda y.({!}l)\ \mathsf{true})\,\mathsf{unit}` and the store $`(\varnothing,l\mapsto\lambda x.\mathsf{succ}\ x)`.
-4. E-AppAbs gives $`({!}l)\ \mathsf{true}`.
-5. E-DerefLoc, lifted by E-App1, gives $`(\lambda x.\mathsf{succ}\ x)\ \mathsf{true}`.
-6. E-AppAbs gives $`\mathsf{succ}\ \mathsf{true}`, which is stuck ([C.2](lambda-card/index.html#lambda-c2)). $`\square`
+1. _T-Var._ The empty context binds nothing; vacuous. _Value rules._ $`t` is a value.
+2. _T-Sub._ The premise has the same term and context; the hypothesis is the claim.
+3. _T-App._ If $`t_1` steps, E-App1. If $`t_1` is a value and $`t_2` steps, E-App2. If both are values, Lemma 24.12(a) makes $`t_1` an abstraction, and E-AppAbs applies.
+4. _T-Rcd._ If every field is a value, $`t` is a value. Otherwise let $`t_j` be the leftmost non-value field; its hypothesis gives a step, and E-Rcd applies.
+5. _T-Proj._ $`t=t_1.\ell_i` with $`\vdash t_1:\{\ell_p{:}T_p\}`. If $`t_1` steps, E-Proj. Otherwise $`t_1` is a value, Lemma 24.12(b) gives $`t_1=\{k_j{=}v_j\}` with $`\ell_i` among the $`k_j`, and E-ProjRcd applies.
+6. Boolean and numeric cases are as in Chapter 17, using Lemma 24.12(c). $`\square`
 
-The typing used two instances of one scheme, as if each occurrence of $`r` had its own cell. Evaluation allocates once, in step 1, and E-LetV puts the same location $`l` at both occurrences. No preservation statement in the form of Theorem 24.6 can hold for this typing. Suppose it gave store typings $`\Sigma'\subseteq\Sigma''` after steps 1 and 2. The term after step 2 contains $`l\mathrel{:=}(\lambda x.\mathsf{succ}\ x)`, which by Lemma 24.1(d) and (a) needs $`\Sigma''(l)=\mathsf{Nat}\to\mathsf{Nat}`. It also contains $`({!}l)\ \mathsf{true}`, which by Lemma 24.1(c) and (a) needs $`\Sigma''(l)` of the form $`\mathsf{Bool}\to T'`. A store typing gives $`l` one type, so preservation fails at step 1 or at step 2. The generalization condition of Session 23 does not help. It protects the type variables of $`\Gamma`, and here $`\Gamma` is empty; the danger lies in a cell that the store shares.
+# References: invariance and the read/write split
+%%%
+tag := "ch24-s6"
+%%%
 
-Compare the term that replaces each occurrence of $`r` in the body by its own copy of $`\mathsf{ref}\ (\lambda x.x)`. It allocates two cells. The write fills the first, the read returns $`\lambda x.x` from the second, and the result is $`\mathsf{true}`. T-LetGen types a let as if each occurrence of the bound variable held its own copy of the right-hand side. For a value $`v_1` this is exact: E-LetV substitutes $`v_1` for every occurrence, and nothing has been evaluated before. A right-hand side that still has to be evaluated runs once, and its cells are shared.
+[Chapter 25](chapter-25/index.html) adds cells: $`\mathsf{ref}\ t`, $`{!}t`, $`t_1\mathrel{:=}t_2` and the type $`\mathsf{Ref}\ T` (card [C.6](lambda-card/index.html#lambda-c6)). Which subtyping rule should $`\mathsf{Ref}` get? Both directions fail.
 
-The *value restriction* (C.6) lets T-LetGen and CT-LetGen quantify type variables only when the right-hand side is a value. Otherwise the variable receives a scheme with $`n=0`. In $`u` the right-hand side $`\mathsf{ref}\ (\lambda x.x)` is not a value, so $`r` gets a single type $`\mathsf{Ref}\ (T_1\to T_1)`. The write needs $`T_1=\mathsf{Nat}` and the read needs $`T_1=\mathsf{Bool}`, so $`u` has no type. In constraint typing the constraint set forces $`X=\mathsf{Nat}` and $`X=\mathsf{Bool}`, and unify fails. A value that allocates when it is called is still generalized. In $`\mathsf{let}\ f=\lambda y.\mathsf{ref}\ y\ \mathsf{in}\ \{{!}(f\ 0),{!}(f\ \mathsf{true})\}` the scheme of $`f` is $`\forall X.X\to\mathsf{Ref}\ X`, each call allocates its own cell, and the term has type $`\mathsf{Nat}\times\mathsf{Bool}`. Proposition 24.7 shows that some restriction is needed. This book does not prove that the inference form with the value restriction is safe.
+*Example 24.16 (Covariant Ref is unsound).* Suppose $`S<:T` implied $`\mathsf{Ref}\ S<:\mathsf{Ref}\ T`. Let $`w=\lambda q{:}\mathsf{Ref}\ \{x{:}\mathsf{Nat}\}.\,q\mathrel{:=}\{x{=}0\}` and
+
+$$`t=(\lambda r{:}\mathsf{Ref}\ \{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}.\ (w\ r;\ ({!}r).y))\ (\mathsf{ref}\ \{x{=}0,y{=}0\}).`
+
+Under the covariant rule $`\vdash t:\mathsf{Nat}`: the call $`w\ r` uses T-Sub with $`\mathsf{Ref}\ \{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}<:\mathsf{Ref}\ \{x{:}\mathsf{Nat}\}`. The run allocates a cell $`l`, writes $`\{x{=}0\}` into it through $`w`, and reaches $`\{x{=}0\}.y`, which is stuck. The write went through the _wider_ view.
+
+*Example 24.17 (Contravariant Ref is unsound).* Suppose instead $`S<:T` implied $`\mathsf{Ref}\ T<:\mathsf{Ref}\ S`. Then $`\mathsf{Ref}\ \{x{:}\mathsf{Nat}\}<:\mathsf{Ref}\ \{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}`, and $`(\lambda q{:}\mathsf{Ref}\ \{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}.({!}q).y)\ (\mathsf{ref}\ \{x{=}0\})` has type Nat but reaches $`\{x{=}0\}.y`. The _read_ went through the narrower cell.
+
+So a cell, which is both read and written, must be invariant: Chapter 25 gives $`\mathsf{Ref}` only the rule $`\mathsf{Ref}\ S<:\mathsf{Ref}\ T` when $`S<:T` and $`T<:S` (TAPL's S-Ref). Java's covariant arrays are Example 24.16 with the stuck state replaced by a run-time exception.
+
+*Definition 24.18 (Read and write capabilities, preview).* Split the cell's two capabilities into types $`\mathsf{Source}\ T` (may only be read) and $`\mathsf{Sink}\ T` (may only be written):
+
+$$`\frac{S<:T}{\mathsf{Source}\ S<:\mathsf{Source}\ T}\;\textsf{S-Source}\qquad\frac{T<:S}{\mathsf{Sink}\ S<:\mathsf{Sink}\ T}\;\textsf{S-Sink}\qquad\frac{}{\mathsf{Ref}\ T<:\mathsf{Source}\ T}\qquad\frac{}{\mathsf{Ref}\ T<:\mathsf{Sink}\ T}`
+
+with $`{!}` typed at $`\mathsf{Source}\ T` and $`\mathrel{:=}` at $`\mathsf{Sink}\ T`. Each capability alone obeys the rule of thumb of Table 24.A. The safety proof for this extension belongs to Chapter 25 and is not given here.
+
+# Algorithmic subtyping
+%%%
+tag := "ch24-s7"
+%%%
+
+Definition 24.5 is _declarative_: it says which pairs are related but not how to check one. To decide $`S<:T` bottom-up we would have to guess the intermediate type $`U` of S-Trans, and S-Refl and T-Sub apply to any goal.
+
+*Table 24.B (Declarative vs. algorithmic subtyping).*
+
+:::table +header
+*
+  * Aspect
+  * Declarative (Def. 24.5, 24.6)
+  * Algorithmic (Def. 24.19, 24.21)
+*
+  * Purpose
+  * specification; easy to extend and reason about
+  * decision procedure; a recursive checker
+*
+  * Reflexivity, transitivity
+  * rules S-Refl, S-Trans
+  * admissible properties (proved)
+*
+  * Records
+  * three rules (width, depth, permutation)
+  * one rule SA-Rcd
+*
+  * Where subsumption happens
+  * anywhere (T-Sub)
+  * only at application (TA-App)
+*
+  * Syntax-directed
+  * no
+  * yes: one rule per pair of outermost shapes / term form
+*
+  * Result of typing
+  * some type
+  * the minimal type
+:::
+
+*Definition 24.19 (Algorithmic subtyping).* The judgment $`\vdash_{\mathrm a}S<:T` is given by
+
+$$`\frac{}{\vdash_{\mathrm a}S<:\mathsf{Top}}\;\textsf{SA-Top}\qquad\frac{B\in\{\mathsf{Bool},\mathsf{Nat},\mathsf{Unit}\}}{\vdash_{\mathrm a}B<:B}\;\textsf{SA-Base}\qquad\frac{\vdash_{\mathrm a}T_1<:S_1\quad\vdash_{\mathrm a}S_2<:T_2}{\vdash_{\mathrm a}S_1\to S_2<:T_1\to T_2}\;\textsf{SA-Arrow}`
+
+$$`\frac{\{\ell_i\}^{i\in1..n}\subseteq\{k_j\}^{j\in1..m}\qquad k_j=\ell_i\ \Rightarrow\ \vdash_{\mathrm a}S_j<:T_i}{\vdash_{\mathrm a}\{k_j{:}S_j\}^{j\in1..m}<:\{\ell_i{:}T_i\}^{i\in1..n}}\;\textsf{SA-Rcd}`
+
+Every premise compares strictly smaller types, so reading the rules as a recursive function $`\mathit{subtype}(S,T)` yields a terminating checker (measure: size of $`S` plus size of $`T`). When $`T=\mathsf{Top}` the checker answers yes before looking at $`S`.
+
+*Theorem 24.20 (Soundness and completeness of algorithmic subtyping).* For types whose records have pairwise distinct labels, $`S<:T` if and only if $`\vdash_{\mathrm a}S<:T`.
+
+*Proof.*
+
+1. ($`\Leftarrow`) Induction on the algorithmic derivation. SA-Top, SA-Base, SA-Arrow are instances of S-Top, S-Refl, S-Arrow. For SA-Rcd, since labels of $`\{k_j{:}S_j\}` and $`\{\ell_i{:}T_i\}` are pairwise distinct and every $`\ell_i` occurs among the $`k_j`, apply S-RcdPerm to pull the matching fields $`\ell_1,\ldots,\ell_n` to the front in order, S-RcdWidth to drop the trailing fields, and S-RcdDepth to refine each $`S_j` to $`T_i`, glued by S-Trans.
+2. ($`\Rightarrow`) Induction on the declarative derivation. Each rule except S-Refl and S-Trans is an instance of SA-Rcd, SA-Arrow or SA-Top, given the hypotheses (for S-RcdWidth and S-RcdPerm, each field uses reflexivity from step 3).
+3. _Reflexivity:_ $`\vdash_{\mathrm a}S<:S` for every $`S`, by structural induction on $`S` (Exercise 24.4).
+4. _Transitivity (the hard step):_ if $`\vdash_{\mathrm a}S<:U` and $`\vdash_{\mathrm a}U<:T` then $`\vdash_{\mathrm a}S<:T`. Induct on the size of the middle type $`U` (strong induction) and split on $`T` and $`U`: if $`T=\mathsf{Top}`, conclude by SA-Top; otherwise $`U` and $`T` have the same outer shape and so do $`S` and $`U`. The arrow case uses the hypothesis at $`U_1` on $`T_1<:U_1<:S_1` (_in reversed order_) and at $`U_2` on $`S_2<:U_2<:T_2`; the record case composes label inclusions and applies the hypothesis to each intermediate field type (Exercise 24.5). $`\square`
+
+:::disclosure
+Lean 4 · `Subtyping.lean`
+
+Checked in Lean for the full type language of this chapter (base types, `Top`, arrows, and records; soundness of `SubA` requires distinct record labels, matching Definition 24.1):
+
+```signature
+theorem PLBook.Lambda.Subtyping.SubA.refl
+    (S : PLBook.Lambda.Subtyping.Ty) :
+    PLBook.Lambda.Subtyping.SubA S S
+```
+
+```signature
+theorem PLBook.Lambda.Subtyping.SubA.trans
+    {S U T : PLBook.Lambda.Subtyping.Ty}
+    (hSU : PLBook.Lambda.Subtyping.SubA S U)
+    (hUT : PLBook.Lambda.Subtyping.SubA U T) :
+    PLBook.Lambda.Subtyping.SubA S T
+```
+
+```signature
+theorem PLBook.Lambda.Subtyping.sub_to_subA
+    {S T : PLBook.Lambda.Subtyping.Ty} :
+    PLBook.Lambda.Subtyping.Sub S T →
+    PLBook.Lambda.Subtyping.SubA S T
+```
+
+```signature
+theorem PLBook.Lambda.Subtyping.subA_to_sub
+    {S T : PLBook.Lambda.Subtyping.Ty}
+    (h : PLBook.Lambda.Subtyping.SubA S T)
+    (hS : S.DistinctLabels) (hT : T.DistinctLabels) :
+    PLBook.Lambda.Subtyping.Sub S T
+```
+
+```signature
+theorem PLBook.Lambda.Subtyping.sub_iff_subA
+    {S T : PLBook.Lambda.Subtyping.Ty}
+    (hS : S.DistinctLabels) (hT : T.DistinctLabels) :
+    PLBook.Lambda.Subtyping.Sub S T ↔
+    PLBook.Lambda.Subtyping.SubA S T
+```
+
+`SubA.trans` proceeds by strong induction on the size of the middle type `U`, matching step 4 above and Exercise 24.5. [View full proof in Subtyping.lean](lean/Subtyping.html#sub_iff_subA)
+:::
+
+*Definition 24.21 (Algorithmic typing, if-free fragment).* $`\Gamma\vdash_{\mathrm a}t:T` has the rules of the declarative system without T-Sub, with T-App replaced by
+
+$$`\frac{\Gamma\vdash_{\mathrm a}t_1:T_{11}\to T_{12}\quad\Gamma\vdash_{\mathrm a}t_2:T_2\quad\vdash_{\mathrm a}T_2<:T_{11}}{\Gamma\vdash_{\mathrm a}t_1\,t_2:T_{12}}\;\textsf{TA-App}`
+
+and with the argument premises of T-Succ, T-Pred, T-IsZero checked by $`\vdash_{\mathrm a}T_1<:\mathsf{Nat}` (which by Lemma 24.10(c) means $`T_1=\mathsf{Nat}`). The conditional needs the least common supertype (_join_) of its branch types; Exercise 24.7 defines it.
+
+*Theorem 24.22 (Minimal typing; statement).* In the if-free fragment, (i) if $`\Gamma\vdash_{\mathrm a}t:T` then $`\Gamma\vdash t:T`; (ii) if $`\Gamma\vdash t:T` then $`\Gamma\vdash_{\mathrm a}t:S` for some $`S` with $`S<:T`. _Proof idea:_ (i) by induction, inserting T-Sub before T-App; (ii) by induction on the declarative derivation, where the T-App case uses Lemma 24.10(a) and Theorem 24.20. This chapter gives only this sketch.
+
+# Scope, counterexamples and the bridge onward
+%%%
+tag := "ch24-s8"
+%%%
+
+_What we proved._ Subsumption keeps type safety for functions, records and Top, provided the domain is contravariant (Example 24.9) and cells are invariant (Examples 24.16–24.17). Evaluation never inspects types, so a value has one run whatever type it is viewed at; this is the _inclusion_ reading of subtyping.
+
+*Table 24.C (Two readings of $`S<:T`).*
+
+:::table +header
+*
+  * Aspect
+  * Inclusion (this chapter)
+  * Coercion
+*
+  * Meaning
+  * every value of $`S` _is_ a value of $`T`
+  * a conversion function $`S\to T` is inserted
+*
+  * Run-time cost
+  * none
+  * the conversion (e.g. Nat to Float)
+*
+  * New obligation
+  * none
+  * coherence: all derivations insert equal conversions
+*
+  * Example
+  * record width
+  * numeric widening
+:::
+
+_What we did not prove._ Decidability for the full language with if (needs the join of Exercise 24.7 and meets for arrow domains), subtyping with polymorphism ($`F_{<:}`, for which full subtyping is known to be undecidable; see further reading) and recursive types ([Chapter 21](chapter-21/index.html) types are not related here).
+
+_Bridge._ [Chapter 25](chapter-25/index.html) types cells with store typings and uses exactly the invariance argued here. [Chapter 26](chapter-26/index.html) introduces $`\forall X.T`; bounded quantification $`\forall X{<:}U.T` is mentioned there only as a pointer. [Chapter 27](chapter-27/index.html) collects the safety table rows of Part 2 alongside T-Sub, T-Rcd and T-Proj.
 
 # Exercises
 %%%
-tag := "ch24-s6"
+tag := "ch24-ex"
 number := false
 %%%
 
-*24.1.* Replace $`\mathsf{let}\ q=r` by $`\mathsf{let}\ q=\mathsf{ref}\ ({!}r)` in the opening program. Trace the evaluation from $`\varnothing` and name the rules of each step. Give the final term and store, and a store typing after each allocation.
+*24.1.* (★) Derive $`\{x{:}\mathsf{Nat}\}\to\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}<:\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}\to\{x{:}\mathsf{Nat}\}`. _Hint:_ one S-Arrow, one S-RcdWidth in each premise.
 
-*24.2.* Suppose E-RefV dropped its premise $`l\notin\mathrm{dom}(\mu)` and, for $`l\in\mathrm{dom}(\mu)`, overwrote the cell at $`l`. (a) Which step of the allocation case fails? (b) Give a program of the typed language that has a type and whose evaluation can reach a stuck term.
+*24.2.* (★) For $`\mathsf{Source}`, $`\mathsf{Sink}` and $`\mathsf{Ref}` of $`\{x{:}\mathsf{Nat}\}` and $`\{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}`, list all six pairs related by Definition 24.18 and S-Trans. _Hint:_ check Table 24.A first.
 
-*24.3.* Find a store $`\mu` and two different store typings $`\Sigma_1,\Sigma_2` with $`\varnothing\mid\Sigma_1\vdash\mu` and $`\varnothing\mid\Sigma_2\vdash\mu`. What does this say about the $`\Sigma'` in Theorem 24.6?
+*24.3.* (★★) Write out the full step sequence of Example 24.16 with stores, using the rules of card C.6, and identify the first stuck term. _Hint:_ the sequence $`t_1;t_2` abbreviates an application (C.3).
 
-*24.4.* Under the value restriction, decide for each term of the inference form whether $`g` is generalized and whether the term has a type. (a) $`\mathsf{let}\ g=(\lambda z.z)\,(\lambda x.x)\ \mathsf{in}\ \{g\ 0,g\ \mathsf{true}\}`. (b) $`\mathsf{let}\ g=\lambda y.(\lambda z.z)\,(\lambda x.x)\,y\ \mathsf{in}\ \{g\ 0,g\ \mathsf{true}\}`. Is generalizing $`g` in (a) unsafe?
+*24.4.* (★★) Prove reflexivity of $`\vdash_{\mathrm a}`. _Hint:_ structural induction on $`S`; $`\mathsf{Top}` uses SA-Top.
 
-*Further problem.* Renaming a fresh location. Suppose $`\mathsf{ref}\ v` can step in the same store $`\mu` by choosing either of two fresh locations $`l_1` or $`l_2`. Define the swap of $`l_1` and $`l_2` on terms, stores and store typings. Assume $`\varnothing\mid\Sigma\vdash\mathsf{ref}\ v:T` and $`\varnothing\mid\Sigma\vdash\mu`. Explain why the swap fixes the initial pair $`\mathsf{ref}\ v\mid\mu` and carries one result of the step, with its store typing, to the other, even when $`v` contains locations.
+*24.5.* (★★★) Prove transitivity of $`\vdash_{\mathrm a}` (step 4 of Theorem 24.20). _Hint:_ induct on the size of $`U`; explain why SA-Rcd composes label inclusions.
+
+*24.6.* (★★) Add products and sums with covariant rules S-Prod and S-Sum, extend Lemmas 24.10–24.12 and the cases of Theorems 24.14–24.15. _Hint:_ only the E-CaseInl/E-CaseInr cases need Lemma 24.13(b) together with T-Sub.
+
+*24.7.* (★★★) Define the join $`S\vee T` and partial meet $`S\wedge T` by mutual recursion and prove $`S,T<:S\vee T` and that it is least. Then give TA-If. _Hint:_ $`\mathsf{Bool}\vee\mathsf{Nat}=\mathsf{Top}`; for arrows the join needs the meet of the domains, and if that meet does not exist the join is $`\mathsf{Top}`.
 
 ::::proofExercise
-Prove preservation for allocation by E-RefV. Give the extended store typing, type the fresh location and justify the typing of every cell in the new store.
+(a) Prove Lemma 24.10(a) in full, writing the induction property $`P(D)` explicitly and naming every use of S-Trans. (b) Prove the T-App / E-AppAbs case of Theorem 24.14 and point to the exact step where contravariance is used. (c) Complete step 4 of Theorem 24.20 (transitivity of $`\vdash_{\mathrm a}`) by strong induction on the size of $`U`.
 
 :::disclosure
 Proof outline
 
-Fix $`\Gamma` and induct on the evaluation derivation $`E:t\mid\mu\to t'\mid\mu'`, with $`Q(E)\coloneqq\forall\Sigma,T,\ (\Gamma\mid\Sigma\vdash t:T\land\Gamma\mid\Sigma\vdash\mu)\Rightarrow\exists\Sigma',\ \Sigma\subseteq\Sigma'\land\Gamma\mid\Sigma'\vdash t':T\land\Gamma\mid\Sigma'\vdash\mu'`. E-RefV takes $`\Sigma'=(\Sigma,l{:}T_1)`. The other computation rules take $`\Sigma'=\Sigma`, and E-Assign uses store update (Lemma 24.3). A congruence rule takes $`\Sigma'` from the induction hypothesis and retypes the other immediate subterms by store weakening (Lemma 24.2).
+Lemma 24.10(a): quantify $`T_1,T_2` inside $`P(D)` so S-Trans can apply $`P(D_2)` to discover $`U=U_1\to U_2` and then apply $`P(D_1)`. Theorem 24.14 (E-AppAbs): Lemma 24.11(a) gives $`T_{11}<:S_{11}` and $`\Gamma,x{:}S_{11}\vdash t_{12}:T_{12}`; T-Sub lifts $`v_2` from $`T_{11}` to $`S_{11}`; Lemma 24.13(b) substitutes. Theorem 24.20 step 4: split on $`T` and $`U`; arrow reverses the domain order ($`T_1<:U_1<:S_1`); record composes label lookups.
 :::
 ::::
 
 # Reading for the Seminar
 %%%
-tag := "ch24-s7"
+tag := "ch24-seminar"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Trace the opening program with one row per location and one column per step. Write a store typing under each column. Type the cyclic cell of §24.1 with T-Loc.
+*Definitions · 10 minutes.* Definitions 24.5 and 24.8: write S-Arrow and S-RcdWidth on the board and check Example 24.9 (covariant domain gets stuck) and Examples 24.16–24.17 (covariant and contravariant Ref both get stuck).
 
-*Joint proof · 30 minutes.* Present the E-RefV case of Theorem 24.6 in eight steps. Mark the use of freshness (step 3) and the two uses of store weakening (steps 6 and 7). Then present the E-Assign case and name the lemma it needs.
+*Joint proof · 30 minutes.* Prove Lemma 24.10(a) and Lemma 24.11(a) on the board, then walk through steps 4–5 of Theorem 24.14 to see contravariance bridge $`T_{11}<:S_{11}`. Close with the arrow case of algorithmic transitivity (Theorem 24.20, step 4).
 
-*Proof review · 20 minutes.* Present Proposition 24.7: derive the typing with two instances, run the six steps, and identify the shared location. Show how the value restriction rejects $`u`. Use Exercise 24.2 to test the allocation case.
+*Proof review · 20 minutes.* Check how S-RcdPerm, S-RcdWidth and S-RcdDepth combine in step 1 of Theorem 24.20, and compare Table 24.B with `Subtyping.lean`. Lemmas 24.12–24.13 and the remaining cases of Theorem 24.15 are self-study.
 
-*Facilitator’s hint.* The location as a term has type $`\mathsf{Ref}\ T_1`. The entry $`\Sigma(l)` records only the type $`T_1` of its contents.
+*Facilitator's hint.* Ask why plain structural induction on the typing derivation works for Theorem 24.14 here even though T-Sub changes the type: T-Sub leaves the term unchanged, so its premise is strictly smaller as a derivation.
 
 # Solutions and Further Reading
 %%%
-tag := "ch24-s8"
+tag := "ch24-sol"
 number := false
 %%%
 
-*24.1.* There are eight steps.
+*24.1.* Write $`R_2=\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}` and $`R_1=\{x{:}\mathsf{Nat}\}`. S-RcdWidth gives $`R_2<:R_1`; applying S-Arrow with $`R_2<:R_1` in both the contravariant domain and the covariant codomain gives $`R_1\to R_2<:R_2\to R_1`.
 
-1. E-RefV under E-Let allocates $`l_1`. The store is $`(\varnothing,l_1\mapsto 0)`, with store typing $`(\varnothing,l_1{:}\mathsf{Nat})`.
-2. E-LetV gives $`\mathsf{let}\ q=\mathsf{ref}\ ({!}l_1)\ \mathsf{in}\ (q\mathrel{:=}\mathsf{succ}\ 0;\ {!}l_1)`.
-3. E-DerefLoc under E-Ref under E-Let gives $`\mathsf{let}\ q=\mathsf{ref}\ 0\ \mathsf{in}\ \ldots`.
-4. E-RefV under E-Let allocates $`l_2\neq l_1`, since $`l_2\notin\mathrm{dom}(\varnothing,l_1\mapsto 0)`. The store is $`((\varnothing,l_1\mapsto 0),l_2\mapsto 0)`, with store typing $`((\varnothing,l_1{:}\mathsf{Nat}),l_2{:}\mathsf{Nat})`.
-5. E-LetV gives $`(\lambda y{:}\mathsf{Unit}.{!}l_1)\,(l_2\mathrel{:=}\mathsf{succ}\ 0)`.
-6. E-Assign under E-App2 writes $`\mathsf{succ}\ 0` into the cell at $`l_2`.
-7. E-AppAbs gives $`{!}l_1`.
-8. E-DerefLoc gives $`0`.
+*24.2.* Write $`R_2=\{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}` and $`R_1=\{x{:}\mathsf{Nat}\}`, so $`R_2<:R_1`. The six non-trivial pairs are: $`\mathsf{Source}\ R_2<:\mathsf{Source}\ R_1`, $`\mathsf{Sink}\ R_1<:\mathsf{Sink}\ R_2`, $`\mathsf{Ref}\ R_2<:\mathsf{Source}\ R_2`, $`\mathsf{Ref}\ R_2<:\mathsf{Source}\ R_1`, $`\mathsf{Ref}\ R_1<:\mathsf{Sink}\ R_1`, and $`\mathsf{Ref}\ R_1<:\mathsf{Sink}\ R_2` (plus $`\mathsf{Ref}\ R_1<:\mathsf{Source}\ R_1` and $`\mathsf{Ref}\ R_2<:\mathsf{Sink}\ R_2` if counting direct injections on the same type).
 
-The final configuration is $`0\mid((\varnothing,l_1\mapsto 0),l_2\mapsto\mathsf{succ}\ 0)`.
+*24.3.* Starting from the empty store $`\varnothing`, `ref {x=0, y=0}` allocates a fresh location $`l` with $`\mu_1=(l\mapsto\{x{=}0,y{=}0\})`; β-reduction substitutes $`l` for $`r`; $`w\ l` updates $`l` to $`\mu_2=(l\mapsto\{x{=}0\})` and returns `unit`; sequencing drops `unit`; $`(!l).y` dereferences $`l` in $`\mu_2` to reach $`\{x{=}0\}.y`, which is stuck.
 
-*24.2.* (a) Step 3. If $`l\in\mathrm{dom}(\Sigma)`, then $`(\Sigma,l{:}T_1)` is undefined, and every $`\Sigma'` with $`\Sigma\subseteq\Sigma'` keeps $`\Sigma'(l)=\Sigma(l)`. When $`\Sigma(l)\neq T_1`, step 4 fails: T-Loc gives $`l` only the type $`\mathsf{Ref}\ \Sigma(l)`. (b) Take $`\mathsf{let}\ r=\mathsf{ref}\ 0\ \mathsf{in}\ \mathsf{let}\ q=\mathsf{ref}\ \mathsf{true}\ \mathsf{in}\ \mathsf{succ}\ ({!}r)`, of type Nat. The first allocation gives $`l` holding $`0`, and E-LetV puts $`l` for $`r`. If the second allocation chooses $`l` again, the store becomes $`(\varnothing,l\mapsto\mathsf{true})`. After E-LetV the term is $`\mathsf{succ}\ ({!}l)`, which steps to the stuck term $`\mathsf{succ}\ \mathsf{true}`.
+*24.4.* Structural induction on $`S`: Top uses SA-Top; base types use SA-Base; $`S_1\to S_2` uses SA-Arrow on the two hypotheses; $`\{\ell_i{:}S_i\}` uses SA-Rcd since every label is present and each $`\vdash_{\mathrm a}S_i<:S_i` holds by the hypothesis (see `SubA.refl` in `Subtyping.lean`).
 
-*24.3.* Take the cyclic store $`\mu=(\varnothing,l\mapsto\lambda y{:}\mathsf{Unit}.({!}l)\,y)` of §24.1, $`\Sigma_1=(\varnothing,l{:}\mathsf{Unit}\to\mathsf{Unit})` and $`\Sigma_2=(\varnothing,l{:}\mathsf{Unit}\to\mathsf{Nat})`. Under $`\Sigma_2`, $`{!}l` has type $`\mathsf{Unit}\to\mathsf{Nat}`, so $`({!}l)\,y` has type Nat and the stored abstraction has type $`\mathsf{Unit}\to\mathsf{Nat}=\Sigma_2(l)`. The derivation of §24.1 covers $`\Sigma_1`. So a store does not determine its store typing. Theorem 24.6 asserts that some suitable $`\Sigma'` exists. It does not compute $`\Sigma'` from $`\mu'`.
+*24.5.* Strong induction on $`\mathrm{size}(U)`: if $`T=\mathsf{Top}`, SA-Top applies directly. Otherwise $`T` determines the shape of $`U` and hence $`S`. Base types are equal; arrows reverse the domain direction ($`T_1<:U_1<:S_1` at $`U_1` with $`\mathrm{size}(U_1)<\mathrm{size}(U)`) and keep the codomain direction ($`S_2<:U_2<:T_2` at $`U_2`); records compose label lookups ($`\ell_i` occurs in $`U` with some type $`U_r` of strictly smaller size, hence occurs in $`S` with $`S_j<:U_r<:T_i`). See `SubA.trans` in `Subtyping.lean`.
 
-*24.4.* (a) The right-hand side is an application, not a value, so $`g` is not generalized. It gets one type $`S\to S`. The component $`g\ 0` needs $`S=\mathsf{Nat}` and $`g\ \mathsf{true}` needs $`S=\mathsf{Bool}`, so the term has no type. Generalizing would be safe here: the right-hand side allocates nothing, and the term evaluates to $`\{0,\mathsf{true}\}`. The value restriction rejects some safe programs. (b) The right-hand side is an abstraction, hence a value. It has type $`X\to X`, $`g` receives $`\forall X.X\to X`, and the term has type $`\mathsf{Nat}\times\mathsf{Bool}`. Wrapping a right-hand side in $`\lambda y.\ldots\,y` makes it a value without changing what it computes when applied.
+*24.6.* S-Prod relates $`S_1\times S_2<:T_1\times T_2` when $`S_1<:T_1` and $`S_2<:T_2`; S-Sum relates $`S_1+S_2<:T_1+T_2` under the same premises. Inversion and canonical forms mirror the arrow/record cases; in preservation, E-Proj1/E-Proj2 use inversion on pairs, while E-CaseInl/E-CaseInr lift the payload with T-Sub before calling Lemma 24.13(b).
 
-*Further problem.* Let the swap exchange $`l_1` and $`l_2` and fix every other location. On a term it renames each location wherever it occurs, also inside abstractions, and leaves variables, types and the other constructors unchanged. On a store it renames each location in the domain and in each stored value. On a store typing it renames the domain; types contain no locations. By induction on typing derivations, every location in a term typed under $`\Sigma` lies in $`\mathrm{dom}(\Sigma)`, and the same holds for each stored value of a store well typed under $`\Sigma`. Since $`l_1,l_2\notin\mathrm{dom}(\mu)=\mathrm{dom}(\Sigma)`, neither location occurs in $`\mathsf{ref}\ v`, in $`\mu` or in $`\Sigma`, so the swap fixes all three. The result $`l_1\mid(\mu,l_1\mapsto v)` with store typing $`(\Sigma,l_1{:}T_1)` is carried to $`l_2\mid(\mu,l_2\mapsto v)` with $`(\Sigma,l_2{:}T_1)`. Every T-Loc leaf of the old derivations is renamed consistently. E-RefV makes one-step evaluation nondeterministic in the choice of the fresh location, but two choices differ only by such a renaming.
+*24.7.* Base types join to themselves when equal and to $`\mathsf{Top}` otherwise; $`S\vee\mathsf{Top}=\mathsf{Top}\vee T=\mathsf{Top}`; records join on the intersection of their label sets by joining matching field types; arrows join as $`(S_1\wedge T_1)\to(S_2\vee T_2)` when the meet $`S_1\wedge T_1` exists, and $`\mathsf{Top}` otherwise. TA-If requires $`\vdash_{\mathrm a}T_1<:\mathsf{Bool}` and returns $`T_2\vee T_3`.
 
-*Further reading · Recursion through the store.* Even without the `fix` operator of [Chapter 21](chapter-21/index.html), the cyclic cell of §24.1 gives a typed program that never stops. The program $`\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ (r\mathrel{:=}(\lambda y{:}\mathsf{Unit}.({!}r)\,y);\ ({!}r)\ \mathsf{unit})` has type Unit and never stops. After the write, $`({!}l)\ \mathsf{unit}` steps to $`(\lambda y{:}\mathsf{Unit}.({!}l)\,y)\ \mathsf{unit}` by E-DerefLoc under E-App1, and back to $`({!}l)\ \mathsf{unit}` by E-AppAbs. Safety is not affected: every term on the path is typed and takes a step. Store typings impose no well-foundedness condition on the chain of locations reachable from a value.
-
-*Further reading · Subtyping and mutable cells.* Suppose we extend the language with immutable records and with subtyping. Write $`S<:T` if a value of type $`S` may be used where a value of type $`T` is expected. Let $`S` describe records with two numeric fields, $`x` and $`y`, and let $`T` require only the numeric field $`x`. Then $`S<:T`. Reading a record through the less informative type is safe: every such record still has an $`x` field.
-
-Now allocate a cell $`r` containing the record $`\{x=0,y=0\}`. Suppose we could pass $`r:\mathsf{Ref}\ S` to a function expecting $`\mathsf{Ref}\ T`. The function could write $`\{x=1\}` into the cell. Back in the caller, reading $`r` and projecting $`y` would be well typed, yet the stored record now has no such field. Both names refer to the same location, just as in §24.1. Reading through the second reference requires $`S<:T`, while writing through it requires $`T<:S`. A reference supporting both operations is therefore *invariant* in its content type: substituting one reference type for the other requires subtyping in both directions. TAPL §15.5 treats read-only and write-only references separately.
-
-*Further reading · Polymorphism and references.* TAPL §22.7 introduces the value restriction and points to the literature on its soundness and on alternatives to it. This book does not prove that the inference form with the value restriction is safe. [Pierce.](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+*Further reading.* Pierce, _Types and Programming Languages_, Ch. 15 (Subtyping) and Ch. 16 (Metatheory of Subtyping) follow the same route with more constructs, including the join/meet algorithm and the Source/Sink split. Cardelli, _A Semantics of Multiple Inheritance_ (1988), introduced record subtyping in this form. Pierce and Sangiorgi's work on typing and subtyping for mobile processes introduced read/write capability types for channels. Harper's _Practical Foundations for Programming Languages_ treats subtyping together with coercion semantics. Undecidability of full $`F_{<:}` is due to Pierce (1992/1994).
 
 # Sources and Formalization
 %%%
@@ -279,12 +472,15 @@ tag := "ch24-notes"
 number := false
 %%%
 
-Pierce, _Types and Programming Languages_ (TAPL). The constructs, evaluation rules, store typings and typing rules of C.6 are those of §§13.1–13.4. §13.5 states progress and preservation for the simply typed lambda calculus with Unit and references, together with the two store lemmas used here. Theorems 24.5–24.6 and Lemmas 24.2–24.3 are the same statements for the typed language of this session, which also has Bool, Nat, products, sums and let. §24.7 shows that let-polymorphism is unsound with references and introduces the value restriction. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+Pierce, _Types and Programming Languages_, Ch. 15 (subtyping, variance, preservation and progress, Source/Sink) and Ch. 16 (algorithmic subtyping, minimal typing, joins and meets). [Source sections](lambda-card/index.html#lambda-sources)
 
-* *Lemma 24.1.* Formulated in this book. Paper proof only ([§24.2](chapter-24/index.html#ch24-s2)).
-* *Lemma 24.2.* Corresponds to TAPL §13.5. Paper proof only ([§24.2](chapter-24/index.html#ch24-s2)).
-* *Lemma 24.3.* Corresponds to TAPL §13.5. Paper proof only ([§24.2](chapter-24/index.html#ch24-s2)).
-* *Lemma 24.4.* Formulated in this book. Paper proof only ([§24.3](chapter-24/index.html#ch24-s3)).
-* *Theorem 24.5.* Corresponds to TAPL §13.5. Paper proof only ([§24.3](chapter-24/index.html#ch24-s3)).
-* *Theorem 24.6.* Corresponds to TAPL §13.5. Paper proof only ([§24.3](chapter-24/index.html#ch24-s3)).
-* *Proposition 24.7.* Corresponds to TAPL §22.7. Paper proof only ([§24.5](chapter-24/index.html#ch24-s5)).
+* *Lemma 24.10.* Corresponds to TAPL Lemma 15.3.1. Paper proof only ([§24.4](chapter-24/index.html#ch24-s4)).
+* *Lemma 24.11.* Corresponds to TAPL Lemma 15.3.2. Paper proof only ([§24.4](chapter-24/index.html#ch24-s4)).
+* *Lemma 24.12.* Corresponds to TAPL Lemma 15.3.5. Paper proof only ([§24.4](chapter-24/index.html#ch24-s4)).
+* *Lemma 24.13.* Corresponds to TAPL Lemma 15.3.6. Paper proof only ([§24.4](chapter-24/index.html#ch24-s4)).
+* *Theorem 24.14.* Corresponds to TAPL Theorem 15.3.3. Paper proof only ([§24.5](chapter-24/index.html#ch24-s5)).
+* *Theorem 24.15.* Corresponds to TAPL Theorem 15.3.4. Paper proof only ([§24.5](chapter-24/index.html#ch24-s5)).
+* *Theorem 24.20.* Corresponds to TAPL §16.1. Checked in Lean for the chapter's type language (base types, `Top`, arrows, and distinct-label records: [`SubA.refl`](lean/Subtyping.html#SubA.refl), [`SubA.trans`](lean/Subtyping.html#SubA.trans), [`sub_to_subA`](lean/Subtyping.html#sub_to_subA), [`subA_to_sub`](lean/Subtyping.html#subA_to_sub), [`sub_iff_subA`](lean/Subtyping.html#sub_iff_subA) · [§24.7](chapter-24/index.html#ch24-s7)).
+* *Theorem 24.22.* Corresponds to TAPL §16.2 (statement and proof sketch only). Paper proof only ([§24.7](chapter-24/index.html#ch24-s7)).
+
+Lean module: [PLBook/Lambda/Subtyping.lean](lean/Subtyping.html). Term-level typing and evaluation (Lemmas 24.11–24.13, Theorems 24.14–24.15, 24.22) remain paper proofs.
