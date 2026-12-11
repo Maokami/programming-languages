@@ -13,6 +13,7 @@ from editions import (
     unit_slug,
     unit_tag,
 )
+from passages import RETIRED_CHAPTER_REDIRECTS
 from translation import state
 from study import ReaderLocations
 
@@ -112,8 +113,31 @@ for u in ALL_UNITS:
         assert data['revision'] == served_revision, path
         assert tag in data['anchors'] and len(data['anchors']) >= 10, path
         assert set(data['anchors']).issubset(locations.anchors), path
-for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workbook.js"):
+for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workbook.js",
+              "historical-redirects.js", "historical-redirects-data.js"):
     assert (ROOT / "static" / asset).is_file(), asset
+
+# Reused chapters must load the historical redirect layer before reader.js, and retired chapters must serve redirect stubs.
+for u in ALL_UNITS:
+    slug = unit_slug(u)
+    for edition in ('', 'ko'):
+        page_path = ROOT / edition / f'{slug}/index.html'
+        if not page_path.is_file():
+            continue
+        html = page_path.read_text()
+        if '<main>' not in html:
+            continue
+        assert html.index('static/historical-redirects-data.js') < html.index('static/historical-redirects.js') < html.index('static/reader.js'), page_path
+
+for old_slug, (target_slug, *_rest) in RETIRED_CHAPTER_REDIRECTS.items():
+    for edition in ('', 'ko'):
+        stub_path = ROOT / edition / f'{old_slug}/index.html'
+        assert stub_path.is_file(), stub_path
+        stub = stub_path.read_text()
+        assert f'name="historical-redirect-slug" content="{old_slug}"' in stub, stub_path
+        assert 'http-equiv="refresh"' in stub, stub_path
+        assert f'{target_slug}/index.html' in stub, stub_path
+        assert 'static/historical-redirects-data.js' in stub and 'static/historical-redirects.js' in stub, stub_path
 
 # Old reader bookmarks must still select the same result in both languages.
 HISTORICAL_BOOKMARKS = (
@@ -296,6 +320,28 @@ for html_file in sorted(ROOT.rglob('index.html')):
         if parsed.fragment and target in page_ids and not parsed.fragment.startswith('/'):
             assert parsed.fragment in page_ids[target], f'Broken fragment in {rel}: {href}'
 print('All internal links and fragments across published HTML pages resolved cleanly.')
+
+# Historical redirect fragments must never be shadowed on their old page and must exist on their target page.
+redirect_payload = (ROOT / 'static/historical-redirects-data.js').read_text(encoding='utf-8')
+assert redirect_payload.startswith('globalThis.PL_HISTORICAL_REDIRECTS = ')
+redirect_config = json.loads(redirect_payload.split('=', 1)[1].rstrip().rstrip(';'))
+translated_slugs = set(redirect_config['translated'])
+for old_slug, fragment_map in redirect_config['fragments'].items():
+    for old_anchor, (target_slug, target_anchor) in fragment_map.items():
+        for src in (ROOT / old_slug / 'index.html', ROOT / 'ko' / old_slug / 'index.html'):
+            if src in page_ids:
+                assert old_anchor not in page_ids[src], (
+                    f'Historical redirect anchor #{old_anchor} on {old_slug} is shadowed by a live ID on {src.relative_to(ROOT)}'
+                )
+        en_target = ROOT / target_slug / 'index.html'
+        assert en_target in page_ids and target_anchor in page_ids[en_target], (
+            f'Historical redirect target {target_slug}#{target_anchor} missing on {en_target.relative_to(ROOT)}'
+        )
+        if target_slug in translated_slugs:
+            ko_target = ROOT / 'ko' / target_slug / 'index.html'
+            assert ko_target in page_ids and target_anchor in page_ids[ko_target], (
+                f'Historical redirect target ko/{target_slug}#{target_anchor} missing on {ko_target.relative_to(ROOT)}'
+            )
 
 # Published Korean search results must point to a real passage in this edition.
 search = json.loads((ROOT / 'ko/search-passages.json').read_text())

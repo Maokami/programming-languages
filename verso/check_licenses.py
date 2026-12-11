@@ -24,8 +24,8 @@ SLIDE_LIB = "static/slides/lib/{code-block-bg.js,diagram.css,highlighting.css,hi
 SEARCH = "-verso-search/{domain-display.css,domain-mappers.d.ts,domain-mappers.js,jsconfig.json," \
     "README.txt,search-box.css,search-config.js,search-highlight.css,search-highlight.js," \
     "search-init.js,search-page.css,search-page.js}"
-STATIC = "static/{composer.css,composer.js,korean-search.js,reader.css,reader.js,study.js," \
-    "study-math.js,study-threads.json,workbook.js}"
+STATIC = "static/{composer.css,composer.js,historical-redirects.js,historical-redirects-data.js," \
+    "korean-search.js,reader.css,reader.js,study.js,study-math.js,study-threads.json,workbook.js}"
 
 # First match wins. Paths are relative to the site root. "*" stays within one
 # path segment, "**" crosses segments and {a,b} lists alternatives, so a new

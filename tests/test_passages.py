@@ -445,6 +445,129 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             '<span id="ch13-notes-p-theorem-13-1" data-current-passage="ch26-notes-p-theorem-26-1"></span>',
             ch26,
         )
+        self.assertIn(
+            '<span id="ch04-s2-p-theorem-4-1" data-current-passage="ch26-s2-p-theorem-26-1"></span>',
+            ch26,
+        )
+        self.assertIn(
+            '<span id="ch04-notes-p-theorem-4-1" data-current-passage="ch26-notes-p-theorem-26-1"></span>',
+            ch26,
+        )
+
+    def test_historical_url_redirect_resolution(self):
+        translated = [f'chapter-{i:02}' for i in range(1, 14)] + ['chapter-26']
+        target_sections = {
+            'chapter-13': ['ch13', 'ch13-s1', 'ch13-s2', 'ch13-s3', 'ch13-s4', 'ch13-s5', 'ch13-s6', 'ch13-notes'],
+            'chapter-14': ['ch14', 'ch14-s1', 'ch14-s2', 'ch14-s3', 'ch14-notes'],
+            'chapter-17': ['ch17', 'ch17-s1', 'ch17-s2', 'ch17-s3', 'ch17-notes'],
+            'chapter-23': ['ch23', 'ch23-s1', 'ch23-s2', 'ch23-s3', 'ch23-notes'],
+            'chapter-24': ['ch24', 'ch24-s1', 'ch24-s2', 'ch24-notes'],
+            'chapter-25': ['ch25', 'ch25-s1', 'ch25-s2', 'ch25-notes'],
+            'chapter-26': ['ch26', 'ch26-s1', 'ch26-s2', 'ch26-s3', 'ch26-s4', 'ch26-s5', 'ch26-s6', 'ch26-notes'],
+            'chapter-27': ['ch27', 'ch27-s1', 'ch27-s2', 'ch27-s3', 'ch27-notes'],
+            'chapter-31': ['ch31', 'ch31-s1', 'ch31-s2', 'ch31-s3', 'ch31-notes'],
+            'appendix-a1': ['app-a1', 'app-a1-s1', 'app-a1-s2', 'app-a1-s3', 'app-a1-notes'],
+            'appendix-a3': ['app-a3', 'app-a3-s1', 'app-a3-s2', 'app-a3-notes'],
+            'appendix-a7': ['app-a7', 'app-a7-s1', 'app-a7-s2', 'app-a7-notes'],
+        }
+        config = passages.historical_redirect_config(translated, target_sections)
+
+        # Old Ch. 21 (Part 1 conclusion) -> Ch. 13
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-21', '#ch21-s1-p-theorem-6-2'),
+            'chapter-13/#ch21-s1-p-theorem-6-2',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-21', '#ch21-notes-p-theorem-10-2', is_korean=True),
+            'ko/chapter-13/#ch21-notes-p-theorem-10-2',
+        )
+
+        # Old Fold (v1.2 Ch. 4 and old Ch. 13) -> Ch. 26 (preserving /ko/ because Ch. 26 is translated)
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-13', '#ch13-s2-p-theorem-13-1'),
+            'chapter-26/#ch13-s2-p-theorem-13-1',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-13', '#ch13-s2-p-theorem-13-1', is_korean=True),
+            'ko/chapter-26/#ch13-s2-p-theorem-13-1',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-04', '#ch04-s2-p-theorem-4-1', is_korean=True),
+            'ko/chapter-26/#ch04-s2-p-theorem-4-1',
+        )
+        # Non-existent section in Fold (s9 belongs only to new Ch. 13) must NOT falsely redirect.
+        self.assertIsNone(
+            passages.resolve_historical_redirect(config, 'chapter-13', '#ch13-s9-p-deadbeef1234'),
+        )
+
+        # Old compiler & analysis chapters (Ch. 14-20) -> Appendix A.1-A.7 (untranslated -> EN fallback)
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-14', '#ch14-s3-p-corollary-14-4'),
+            'appendix-a1/#ch14-s3-p-corollary-14-4',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-14', '#ch14-s2-p-theorem-14-2', is_korean=True),
+            'appendix-a1/#app-a1-s2-p-theorem-a-1-2',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-16', '#ch16-s2-p-theorem-16-2'),
+            'appendix-a3/#ch16-s2-p-theorem-16-2',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-20', '#ch20-s2-p-theorem-20-2'),
+            'appendix-a7/#ch20-s2-p-theorem-20-2',
+        )
+
+        # Relocated Parts 2-3 (reused Ch. 22-31 and retired Ch. 32-38)
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-22', '#ch22-s3-p-theorem-22-3'),
+            'chapter-14/#ch14-s3-p-theorem-14-3',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-22', '#ch22-s3-p-corollary-22-4'),
+            'chapter-14/#ch22-s3-p-corollary-22-4',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-25', '#ch25-s3-p-theorem-25-5'),
+            'chapter-17/#ch17-s3-p-theorem-17-5',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-31', '#ch31-s2-p-proposition-31-2'),
+            'chapter-23/#ch23-s2-p-proposition-23-2',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-32', ''),
+            'chapter-24/',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-33', '#ch33-s2-p-theorem-33-2', is_korean=True),
+            'chapter-25/#ch25-s2-p-theorem-25-2',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-34', '#ch34-s3-p-theorem-34-8'),
+            'chapter-27/#ch27-s3-p-theorem-27-8',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-38', '#ch38-s1'),
+            'chapter-31/#ch31-s1',
+        )
+
+        # Valid IDs on the current reused page must NEVER redirect.
+        self.assertIsNone(
+            passages.resolve_historical_redirect(
+                config, 'chapter-21', '#ch21-s1-p-definition-21-1',
+                existing_ids={'ch21', 'ch21-s1', 'ch21-s1-p-definition-21-1'},
+            )
+        )
+        self.assertIsNone(
+            passages.resolve_historical_redirect(
+                config, 'chapter-13', '#ch13-s2-p-theorem-13-2',
+                existing_ids={'ch13', 'ch13-s2', 'ch13-s2-p-theorem-13-2'},
+            )
+        )
+        self.assertIsNone(
+            passages.resolve_historical_redirect(config, 'chapter-21', ''),
+        )
 
 
 if __name__ == "__main__":

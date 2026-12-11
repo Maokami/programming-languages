@@ -2,10 +2,10 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 python3 -m unittest discover -s tests
-node --test tests/reader-intake.test.mjs
+node --test tests/reader-intake.test.mjs tests/historical-redirects.test.mjs
 python3 verso/check_translation.py
 python3 verso/translation.py
-for asset in composer reader study study-math workbook korean-search; do
+for asset in composer historical-redirects reader study study-math workbook korean-search; do
   node --check "verso/static/$asset.js"
 done
 python3 scripts/check_workflow_locks.py

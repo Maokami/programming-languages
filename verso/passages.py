@@ -8,6 +8,8 @@ ELEMENT = re.compile(r'<h[1-3]\b[^>]*\bid="(?P<section>[^"]+)"[^>]*>|'
                      r'<(?P<tag>p|pre)(?P<attrs>\s[^>]*|)>(?P<body>.*?)</(?P=tag)>', re.S)
 LABEL = re.compile(r'<strong>\s*(Definition|Lemma|Theorem|Proposition|Corollary|Example|Exercise)'
                    r'\s+((?:A\.)?\d+(?:\.\d+)+)\b')
+ANCHOR_CHAPTER = re.compile(r'^(?:ch(\d\d)|app-(a[1-7]))(?:-|$)')
+RESULT_KEY = re.compile(r'(-p-(?:definition|lemma|theorem|proposition|corollary|example|exercise)-)([^-]+)-(\d+.*)$')
 
 # Keep previously shared Chapter 1 links attached to the same result after
 # reordering and unifying Chapter 1's counter. The proof-status list uses the same keys.
@@ -29,6 +31,44 @@ DISAMBIGUATED_ANCHORS = {
     'ch10-s3-p-definition-10-5': 'ch10-s3-p-definition-10-5-triple',
     'ch11-s1-p-definition-11-1': 'ch11-s1-p-definition-11-1-guard',
     'ch11-s2-p-definition-11-2': 'ch11-s2-p-definition-11-2-invariant',
+    'ch14-s3-p-corollary-14-4': 'ch14-s3-p-corollary-14-4-closed',
+    'ch14-notes-p-corollary-14-4': 'ch14-notes-p-corollary-14-4-closed',
+}
+
+# Historical 38-chapter (pre-Phase 3-B) slug ->
+#   (target_slug, old_prefix, new_prefix, old_num, new_num, retired).
+# Chapters 13..31 were reused for new/renumbered chapters; chapters 32..38 were retired.
+HISTORICAL_CHAPTER_REDIRECTS = {
+    'chapter-13': ('chapter-26', 'ch13', 'ch26', '13', '26', False),
+    'chapter-14': ('appendix-a1', 'ch14', 'app-a1', '14', 'a-1', False),
+    'chapter-15': ('appendix-a2', 'ch15', 'app-a2', '15', 'a-2', False),
+    'chapter-16': ('appendix-a3', 'ch16', 'app-a3', '16', 'a-3', False),
+    'chapter-17': ('appendix-a4', 'ch17', 'app-a4', '17', 'a-4', False),
+    'chapter-18': ('appendix-a5', 'ch18', 'app-a5', '18', 'a-5', False),
+    'chapter-19': ('appendix-a6', 'ch19', 'app-a6', '19', 'a-6', False),
+    'chapter-20': ('appendix-a7', 'ch20', 'app-a7', '20', 'a-7', False),
+    'chapter-21': ('chapter-13', 'ch21', 'ch13', '21', '13', False),
+    'chapter-22': ('chapter-14', 'ch22', 'ch14', '22', '14', False),
+    'chapter-23': ('chapter-15', 'ch23', 'ch15', '23', '15', False),
+    'chapter-24': ('chapter-16', 'ch24', 'ch16', '24', '16', False),
+    'chapter-25': ('chapter-17', 'ch25', 'ch17', '25', '17', False),
+    'chapter-26': ('chapter-18', 'ch26', 'ch18', '26', '18', False),
+    'chapter-27': ('chapter-19', 'ch27', 'ch19', '27', '19', False),
+    'chapter-28': ('chapter-20', 'ch28', 'ch20', '28', '20', False),
+    'chapter-29': ('chapter-21', 'ch29', 'ch21', '29', '21', False),
+    'chapter-30': ('chapter-22', 'ch30', 'ch22', '30', '22', False),
+    'chapter-31': ('chapter-23', 'ch31', 'ch23', '31', '23', False),
+    'chapter-32': ('chapter-24', 'ch32', 'ch24', '32', '24', True),
+    'chapter-33': ('chapter-25', 'ch33', 'ch25', '33', '25', True),
+    'chapter-34': ('chapter-27', 'ch34', 'ch27', '34', '27', True),
+    'chapter-35': ('chapter-28', 'ch35', 'ch28', '35', '28', True),
+    'chapter-36': ('chapter-29', 'ch36', 'ch29', '36', '29', True),
+    'chapter-37': ('chapter-30', 'ch37', 'ch30', '37', '30', True),
+    'chapter-38': ('chapter-31', 'ch38', 'ch31', '38', '31', True),
+}
+
+RETIRED_CHAPTER_REDIRECTS = {
+    slug: entry for slug, entry in HISTORICAL_CHAPTER_REDIRECTS.items() if entry[5]
 }
 
 # Keep previously published anchors in Chapters 2, 3, 7-13, 26, and Appendix A
@@ -99,9 +139,13 @@ PUBLISHED_ALIASES = {
     'ch13-notes-p-theorem-13-11': ('ch21-notes-p-theorem-16-2',),
     'ch13-s5-p-theorem-13-16': ('ch21-s1-p-theorem-20-2',),
     'ch13-notes-p-theorem-13-16': ('ch21-notes-p-theorem-20-2',),
-    # Relocated Fold chapter (old Ch. 13 -> Ch. 26).
-    'ch26-s2-p-theorem-26-1': ('ch13-s2-p-theorem-13-1',),
-    'ch26-notes-p-theorem-26-1': ('ch13-notes-p-theorem-13-1',),
+    # Disambiguated Chapter 14 Corollary 14.4 (old Ch. 22) keeps its own old alias
+    # while leaving ch14-*-p-corollary-14-4 free to redirect to Appendix A.1.
+    'ch14-s3-p-corollary-14-4-closed': ('ch22-s3-p-corollary-22-4',),
+    'ch14-notes-p-corollary-14-4-closed': ('ch22-notes-p-corollary-22-4',),
+    # Relocated Fold chapter (v1.2 Ch. 4 -> old Ch. 13 -> Ch. 26).
+    'ch26-s2-p-theorem-26-1': ('ch13-s2-p-theorem-13-1', 'ch04-s2-p-theorem-4-1'),
+    'ch26-notes-p-theorem-26-1': ('ch13-notes-p-theorem-13-1', 'ch04-notes-p-theorem-4-1'),
     # Preserved Appendix A chapters (old Ch. 14–20 -> App. A.1–A.7).
     'app-a1-s3-p-corollary-a-1-4': ('ch14-s3-p-corollary-14-4',),
     'app-a1-notes-p-corollary-a-1-4': ('ch14-notes-p-corollary-14-4',),
@@ -118,6 +162,92 @@ PUBLISHED_ALIASES = {
     'app-a7-s2-p-theorem-a-7-2': ('ch20-s2-p-theorem-20-2',),
     'app-a7-notes-p-theorem-a-7-2': ('ch20-notes-p-theorem-20-2',),
 }
+
+
+def anchor_chapter_slug(anchor):
+    match = ANCHOR_CHAPTER.match(anchor)
+    if not match:
+        return None
+    return f'chapter-{match[1]}' if match[1] else f'appendix-{match[2]}'
+
+
+def historical_redirect_config(translated_slugs=(), target_sections=None):
+    """Build the single-source-of-truth redirect manifest consumed by the static site."""
+    sections_by_slug = target_sections or {}
+    fragments = {}
+    for current_anchor, aliases in PUBLISHED_ALIASES.items():
+        target_slug = anchor_chapter_slug(current_anchor)
+        if not target_slug:
+            continue
+        for old_anchor in aliases:
+            old_slug = anchor_chapter_slug(old_anchor)
+            if old_slug and old_slug != target_slug:
+                fragments.setdefault(old_slug, {})[old_anchor] = [target_slug, old_anchor]
+
+    chapters = {}
+    for old_slug, (target, old_prefix, new_prefix, old_num, new_num, retired) in HISTORICAL_CHAPTER_REDIRECTS.items():
+        chapters[old_slug] = {
+            'target': target,
+            'from': old_prefix,
+            'to': new_prefix,
+            'fromNum': old_num,
+            'toNum': new_num,
+            'retired': retired,
+            'sections': sorted(sections_by_slug.get(target, ())),
+        }
+
+    return {
+        'translated': sorted(set(translated_slugs)),
+        'chapters': chapters,
+        'fragments': fragments,
+    }
+
+
+def resolve_historical_redirect(config, current_slug, fragment, existing_ids=(), is_korean=False):
+    """Resolve a historical URL (slug + fragment) to its relocated destination, or None if it stays."""
+    rule = config.get('chapters', {}).get(current_slug)
+    retired = bool(rule and rule.get('retired'))
+    translated = set(config.get('translated', ()))
+
+    def format_target(target_slug, target_hash):
+        prefix = 'ko/' if (is_korean and target_slug in translated) else ''
+        suffix = f'#{target_hash}' if target_hash else ''
+        return f'{prefix}{target_slug}/{suffix}'
+
+    anchor = fragment[1:] if fragment.startswith('#') else fragment
+    if not anchor:
+        return format_target(rule['target'], '') if retired else None
+
+    if not retired and anchor in existing_ids:
+        return None
+
+    exact = config.get('fragments', {}).get(current_slug, {}).get(anchor)
+    if exact:
+        return format_target(exact[0], exact[1])
+
+    if not rule:
+        return None
+
+    old_prefix, new_prefix = rule['from'], rule['to']
+    if anchor == old_prefix:
+        return format_target(rule['target'], new_prefix) if retired else None
+
+    if anchor.startswith(old_prefix + '-'):
+        rewritten = new_prefix + anchor[len(old_prefix):]
+        result_match = RESULT_KEY.search(rewritten)
+        if result_match and result_match[2] == rule['fromNum']:
+            rewritten = (
+                rewritten[:result_match.start()]
+                + result_match[1] + rule['toNum'] + '-' + result_match[3]
+            )
+        sections = rule.get('sections') or ()
+        if not retired and sections:
+            section_id = rewritten.split('-p-', 1)[0]
+            if section_id not in sections:
+                return None
+        return format_target(rule['target'], rewritten)
+
+    return format_target(rule['target'], anchor) if retired else None
 
 
 def address_passages(page):
