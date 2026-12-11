@@ -10,13 +10,15 @@ tag := "ch09"
 file := "chapter-09"
 %%%
 
-> *Map position.* Part 1 · denotational semantics, last of [Chapters 7–9](chapter-07/index.html): the bridge from the denotational meaning $`f_c` back to the big-step execution rules of [Chapter 2](chapter-02/index.html).
->
-> *Limit of Chapters 7–8.* [Chapters 7–8](chapter-07/index.html) built $`f_c:\Sigma\to\Sigma_\bot`, with loops as least fixed points, but nothing yet says that $`f_c` agrees with the execution relation; [Chapter 5](chapter-05/index.html) related only big-step and small-step execution.
->
-> *Link to what follows.* [Chapter 10](chapter-10/index.html) (Hoare logic) defines validity of triples through executions; Theorem 9.6 lets us read that definition equally through $`f_c`, which is the view behind weakest preconditions.
+:::chapterGuide
+*In this chapter.* Part 1 · denotational semantics, last of [Chapters 7–9](chapter-07/index.html): the bridge from the denotational meaning $`f_c` back to the big-step execution rules of [Chapter 2](chapter-02/index.html).
 
-*Lean 4 verification:* 5 declarations checked in Lean (5/5 listed results) · [Browse Correspondence.lean](lean/Correspondence.html) · [Browse Denotation.lean](lean/Denotation.html)
+*Limit of Chapters 7–8.* [Chapters 7–8](chapter-07/index.html) built $`f_c:\Sigma\to\Sigma_\bot`, with loops as least fixed points, but nothing yet says that $`f_c` agrees with the execution relation; [Chapter 5](chapter-05/index.html) related only big-step and small-step execution.
+
+*Next.* [Chapter 10](chapter-10/index.html) (Hoare logic) defines validity of triples through executions; Theorem 9.6 lets us read that definition equally through $`f_c`, which is the view behind weakest preconditions.
+:::
+
+*Lean 4* · [Correspondence.lean](lean/Correspondence.html), [Denotation.lean](lean/Denotation.html) (5 declarations)
 
 # Motivation: one loop, two accounts
 %%%
@@ -72,7 +74,7 @@ $$`h^\dagger(g(\sigma))=\sigma'\iff\exists\sigma_1\in\Sigma,\ g(\sigma)=\sigma_1
 4. ($`\Leftarrow`) Any witness satisfies $`\sigma_1=g(\sigma)=\sigma''`, hence $`h(\sigma'')=\sigma'`. $`\square`
 
 :::disclosure
-Lean 4 formalization · intermediateStore (Checked in Lean)
+Lean 4 formalization · intermediateStore
 
 ```signature
 theorem PLBook.IMP.intermediateStore
@@ -99,7 +101,7 @@ $$`\sigma\vdash c\Downarrow\sigma'\iff f_c(\sigma)=\sigma'.`
 Equivalently, $`\mathrm{graph}(f_c)=\mathrm{Exec}(c)`. Note that $`\sigma'` ranges over states, never $`\bot`.
 
 :::disclosure
-Lean 4 formalization · executionIffDenotation (Checked in Lean)
+Lean 4 formalization · executionIffDenotation
 
 ```signature
 theorem PLBook.IMP.executionIffDenotation
@@ -234,7 +236,7 @@ Consider $`\Omega=\mathsf{while\ true\ do\ skip}`. [Chapter 2, §2.4](chapter-02
 3. Conversely, if $`\sigma\vdash c\Downarrow\sigma'`, Theorem 9.6 gives $`f_c(\sigma)=\sigma'\ne\bot`. $`\square`
 
 :::disclosure
-Lean 4 formalization · graphAndDivergence (Checked in Lean)
+Lean 4 formalization · graphAndDivergence
 
 ```signature
 theorem PLBook.IMP.graphAndDivergence (c : PLBook.IMP.com) :
@@ -257,7 +259,7 @@ Uses `funext` and `propext` with `executionIffDenotation` for graph equality, an
 3. If $`f_c(\sigma)=\bot`, no pair $`(\sigma,\cdot)` lies in $`\mathrm{Exec}(c)=\mathrm{Exec}(d)`, so $`f_d(\sigma)=\bot` by Corollary 9.7. $`\square`
 
 :::disclosure
-Lean 4 formalization · equivalentIffDenoteEq (Checked in Lean)
+Lean 4 formalization · equivalentIffDenoteEq
 
 ```signature
 theorem PLBook.IMP.equivalentIffDenoteEq (c d : PLBook.IMP.com) :
@@ -331,7 +333,7 @@ $$`f_c(\sigma)=\sigma'\iff\sigma\vdash c\Downarrow\sigma'\iff\langle c,\sigma\ra
 *Proof.* Compose Theorem 9.6 with [Chapter 5, Theorem 5.8](chapter-05/index.html#ch05-s3). $`\square`
 
 :::disclosure
-Lean 4 formalization · threeSemanticsAgreement (Checked in Lean)
+Lean 4 formalization · threeSemanticsAgreement
 
 ```signature
 theorem PLBook.IMP.threeSemanticsAgreement
@@ -415,8 +417,8 @@ number := false
 
 The execution rules follow Leroy’s IMP ([A.5](imp-card/index.html#imp-a5)). The meanings $`f_c` follow Reynolds, _Theories of Programming Languages_, §§2.2–2.4, as presented in [Chapters 7–8](chapter-07/index.html). The proof structure follows Winskel, _The Formal Semantics of Programming Languages_, §5.3. Winskel and, in _Concrete Semantics_, Nipkow and Klein prove the corresponding theorem for a meaning defined directly as a relation between states. [Winskel, §5.3](https://doi.org/10.7551/mitpress/3054.001.0001) · [Concrete Semantics, §11.1.1, p. 183](https://concrete-semantics.org/concrete-semantics.pdf#page=193)
 
-* *Lemma 9.4.* Formulated in this book. Checked in Lean ([`intermediateStore`](lean/Denotation.html#intermediateStore) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 9.6.* Formulated in this book; corresponds to Winskel Theorem 5.7 and CS Theorem 11.6. Checked in Lean ([`executionIffDenotation`](lean/Correspondence.html#executionIffDenotation) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Corollary 9.7.* Formulated in this book. Checked in Lean ([`graphAndDivergence`](lean/Correspondence.html#graphAndDivergence) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Corollary 9.8.* Formulated in this book; corresponds to CS Corollary 11.7. Checked in Lean ([`equivalentIffDenoteEq`](lean/Correspondence.html#equivalentIffDenoteEq) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Corollary 9.10.* Formulated in this book. Checked in Lean ([`threeSemanticsAgreement`](lean/Correspondence.html#threeSemanticsAgreement) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 9.4.* Formulated in this book. Lean: [`intermediateStore`](lean/Denotation.html#intermediateStore) · [IMP card references](imp-card/index.html#imp-sources).
+* *Theorem 9.6.* Formulated in this book; corresponds to Winskel Theorem 5.7 and CS Theorem 11.6. Lean: [`executionIffDenotation`](lean/Correspondence.html#executionIffDenotation) · [IMP card references](imp-card/index.html#imp-sources).
+* *Corollary 9.7.* Formulated in this book. Lean: [`graphAndDivergence`](lean/Correspondence.html#graphAndDivergence) · [IMP card references](imp-card/index.html#imp-sources).
+* *Corollary 9.8.* Formulated in this book; corresponds to CS Corollary 11.7. Lean: [`equivalentIffDenoteEq`](lean/Correspondence.html#equivalentIffDenoteEq) · [IMP card references](imp-card/index.html#imp-sources).
+* *Corollary 9.10.* Formulated in this book. Lean: [`threeSemanticsAgreement`](lean/Correspondence.html#threeSemanticsAgreement) · [IMP card references](imp-card/index.html#imp-sources).

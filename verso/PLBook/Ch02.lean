@@ -10,13 +10,15 @@ tag := "ch02"
 file := "chapter-02"
 %%%
 
-> *Map position.* Part 1 · operational semantics · big-step branch, building on the arithmetic expressions and states of [Chapter 1](chapter-01/index.html).
->
-> *Goal.* Define Boolean guards, commands, and the six big-step execution rules; invert sequential composition and use derivation height to show why a nonterminating loop has no final state.
->
-> *Next.* [Chapter 3](chapter-03/index.html) proves that this big-step relation is deterministic by induction on derivations and places it on the map of semantics.
+:::chapterGuide
+*In this chapter.* Part 1 · operational semantics · big-step branch, building on the arithmetic expressions and states of [Chapter 1](chapter-01/index.html).
 
-*Lean 4 verification:* 3/3 declarations checked in Lean · [Browse Determinacy.lean](lean/Determinacy.html)
+*Goal.* Define Boolean guards, commands, and the six big-step execution rules; invert sequential composition and use derivation height to show why a nonterminating loop has no final state.
+
+*Next.* [Chapter 3](chapter-03/index.html) proves that this big-step relation is deterministic by induction on derivations and places it on the map of semantics.
+:::
+
+*Lean 4* · [Determinacy.lean](lean/Determinacy.html) (3 declarations)
 
 In Chapter 1 we designed a small language of arithmetic expressions for a calculator. Suppose `x` holds 8. Ask the calculator for the value of `x + 3` twice. It answers 11 both times. An expression such as `(x + 4) - (y + 1)` can read several values from the state, but evaluating it leaves each value where it was.
 
@@ -109,7 +111,7 @@ $$`\frac{B(b,\sigma)=\mathsf{true}\quad \sigma\vdash c\Downarrow\sigma'}{\sigma\
 *Proof.* For the left rule the selected command is $`c`, so its given derivation supplies the premise of the conditional rule (If). The right rule follows by the same calculation with $`d`. Conversely, the single conditional rule is the only rule whose conclusion is a conditional. Inverting a derivation of $`\sigma\vdash I\Downarrow\sigma'` therefore gives a derivation of $`\sigma\vdash k\Downarrow\sigma'` for the selected command $`k`, before we distinguish the two Boolean values. $`\square`
 
 :::disclosure
-Lean 4 formalization · ifTrue, ifFalse (Checked in Lean)
+Lean 4 formalization · ifTrue, ifFalse
 
 ```signature
 theorem PLBook.IMP.ifTrue
@@ -158,7 +160,7 @@ Here $`\exists` reads “there is,” and $`\land` joins the two claims that mus
 3. Conversely, take the state $`\sigma_1` and the derivations of $`\sigma\vdash c\Downarrow\sigma_1` and $`\sigma_1\vdash d\Downarrow\sigma'` supplied on the right. Apply the sequence rule. The tree is finite because both of its subtrees are finite. $`\square`
 
 :::disclosure
-Lean 4 formalization · sequenceExecution (Checked in Lean)
+Lean 4 formalization · sequenceExecution
 
 ```signature
 theorem PLBook.IMP.sequenceExecution
@@ -308,5 +310,5 @@ number := false
 
 The guards, commands and six execution rules follow Leroy’s IMP. Nipkow and Klein derive the sequence equivalence for their execution relation. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, pp. 81–82](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *Lemma 2.4.* Formulated in this book. Corresponds to CS IfTrue, IfFalse. Checked in Lean ([`ifTrue`](lean/Determinacy.html#ifTrue), [`ifFalse`](lean/Determinacy.html#ifFalse) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 2.6.* Formulated in this book. Corresponds to CS §7.2.3. Checked in Lean ([`sequenceExecution`](lean/Determinacy.html#sequenceExecution) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 2.4.* Formulated in this book. Corresponds to CS IfTrue, IfFalse. Lean: [`ifTrue`](lean/Determinacy.html#ifTrue), [`ifFalse`](lean/Determinacy.html#ifFalse) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 2.6.* Formulated in this book. Corresponds to CS §7.2.3. Lean: [`sequenceExecution`](lean/Determinacy.html#sequenceExecution) · [IMP card references](imp-card/index.html#imp-sources).

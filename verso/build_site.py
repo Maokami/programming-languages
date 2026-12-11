@@ -17,6 +17,7 @@ from passages import (
     RETIRED_CHAPTER_REDIRECTS,
     historical_redirect_config,
 )
+from polish import polish_page
 from study import finish_chapters
 
 ROOT = Path(__file__).resolve().parent
@@ -215,6 +216,7 @@ def build():
                 # Korean translation waiting pages omit the head tags.
                 html = html.replace("<title>", f"{meta}<title>", 1)
             if "</main>" in html:
+                html = polish_page(html, is_chapter=False)
                 head, tail = html.rsplit("</main>", 1)
                 html = head + license_footer(page, html, stage) + "</main>" + tail
             page.write_text(html, encoding="utf-8")

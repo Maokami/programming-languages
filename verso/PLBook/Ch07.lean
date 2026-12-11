@@ -10,13 +10,15 @@ tag := "ch07"
 file := "chapter-07"
 %%%
 
-> *Map position.* Part 1 · denotational semantics, first of three chapters ([Chapter 7](chapter-07/index.html) state transformers → [Chapter 8](chapter-08/index.html) finite approximations and least fixed points → [Chapter 9](chapter-09/index.html) agreement with operational semantics).
->
-> *Limit of Chapter 6.* [Chapter 6](chapter-06/index.html) compared execution relations for program equivalence and showed that every `while` loop satisfies its unfolding equation, but a command still had no meaning computed from the meanings of its parts.
->
-> *Link to what follows.* [Chapter 8](chapter-08/index.html) uses the information order and least upper bounds of this chapter to select the least solution of the loop equation as the meaning of a loop.
+:::chapterGuide
+*In this chapter.* Part 1 · denotational semantics, first of three chapters ([Chapter 7](chapter-07/index.html) state transformers → [Chapter 8](chapter-08/index.html) finite approximations and least fixed points → [Chapter 9](chapter-09/index.html) agreement with operational semantics).
 
-*Lean 4 verification:* 14 declarations checked in Lean (9/10 listed items; Lemma 7.4 is paper-proved and definitional in Lean) · [Browse Denotation.lean](lean/Denotation.html)
+*Limit of Chapter 6.* [Chapter 6](chapter-06/index.html) compared execution relations for program equivalence and showed that every `while` loop satisfies its unfolding equation, but a command still had no meaning computed from the meanings of its parts.
+
+*Next.* [Chapter 8](chapter-08/index.html) uses the information order and least upper bounds of this chapter to select the least solution of the loop equation as the meaning of a loop.
+:::
+
+*Lean 4* · [Denotation.lean](lean/Denotation.html) (14 declarations; Lemma 7.4 is definitional in Lean)
 
 *Motivation: from an equation to a meaning.* [Chapter 6](chapter-06/index.html#ch06-s6) ended with loop unfolding ([Theorem 6.7](chapter-06/index.html#ch06-s2)). For $`W=\mathsf{while}\ b\ \mathsf{do}\ c`,
 
@@ -157,7 +159,7 @@ On the right, $`h^{\dagger}\circ g` maps a state to an outcome, so it is a state
 The two sides agree at every state. $`\square`
 
 :::disclosure
-Lean 4 formalization · sequencingAssoc (Checked in Lean)
+Lean 4 formalization · sequencingAssoc
 
 ```signature
 theorem PLBook.IMP.sequencingAssoc (f g h : PLBook.IMP.Meaning) :
@@ -179,7 +181,7 @@ Case 2 never asks whether $`g(\sigma_1)` is a state or $`\bot`: both sides have 
 3. Theorem 7.8 with $`f=f_{c_1}`, $`g=f_{c_2}`, $`h=f_{c_3}` equates the two. $`\square`
 
 :::disclosure
-Lean 4 formalization · commandSequencingAssoc (Checked in Lean)
+Lean 4 formalization · commandSequencingAssoc
 
 ```signature
 theorem PLBook.IMP.commandSequencingAssoc
@@ -241,7 +243,7 @@ Read $`r\sqsubseteq r'` as “$`r` is less defined than or equal to $`r'`”. Fo
 4. For state transformers each property holds at every state, hence pointwise. $`\square`
 
 :::disclosure
-Lean 4 formalization · `flatLe_refl`, `flatLe_antisymm`, `flatLe_trans`, `meaningLe_refl`, `meaningLe_antisymm`, `meaningLe_trans` (Checked in Lean)
+Lean 4 formalization · `flatLe_refl`, `flatLe_antisymm`, `flatLe_trans`, `meaningLe_refl`, `meaningLe_antisymm`, `meaningLe_trans`
 
 ```signature
 theorem PLBook.IMP.flatLe_refl (a : PLBook.IMP.Outcome) : PLBook.IMP.FlatLe a a
@@ -284,7 +286,7 @@ The next lemma is the precise link between the information order and partial fun
 2. ($`\Leftarrow`) Fix $`\sigma`. If $`f(\sigma)=\bot`, then $`f(\sigma)\sqsubseteq f'(\sigma)`. Otherwise $`f(\sigma)=\sigma'`, the pair $`(\sigma,\sigma')` is in $`\mathrm{graph}(f)\subseteq\mathrm{graph}(f')`, so $`f'(\sigma)=\sigma'=f(\sigma)`. $`\square`
 
 :::disclosure
-Lean 4 formalization · `meaningLe_iff_graph` (Checked in Lean)
+Lean 4 formalization · `meaningLe_iff_graph`
 
 ```signature
 theorem PLBook.IMP.meaningLe_iff_graph (f f' : PLBook.IMP.Meaning) :
@@ -302,7 +304,7 @@ The forward direction rules out `f s = none` against `f s = some t`; the reverse
 2. If $`f(\sigma)=\sigma_1`, then $`g^{\dagger}(f(\sigma))=g(\sigma_1)`; both sides say $`g(\sigma_1)=\sigma'`, the witness being forced to be $`\sigma_1`. $`\square`
 
 :::disclosure
-Lean 4 formalization · intermediateStore (Checked in Lean)
+Lean 4 formalization · intermediateStore
 
 ```signature
 theorem PLBook.IMP.intermediateStore
@@ -327,7 +329,7 @@ This has the shape of the sequence rule of [A.5](imp-card/index.html#imp-a5): an
 4. Lemma 7.12 converts the inclusion back to $`\sqsubseteq`. $`\square`
 
 :::disclosure
-Lean 4 formalization · sequencingMono (Checked in Lean)
+Lean 4 formalization · sequencingMono
 
 ```signature
 theorem PLBook.IMP.sequencingMono
@@ -405,7 +407,7 @@ tag := "ch07-s5"
 5. Any upper bound $`r'` satisfies $`\sigma'=r_k\sqsubseteq r'`. Hence $`\sigma'` is least. $`\square`
 
 :::disclosure
-Lean 4 formalization · outcomeChainCases (Checked in Lean)
+Lean 4 formalization · outcomeChainCases
 
 ```signature
 theorem PLBook.IMP.outcomeChainCases
@@ -432,7 +434,7 @@ $$`\Bigl(\bigsqcup_n g_n\Bigr)(\sigma)=\bigsqcup_n g_n(\sigma).`
 3. If $`h` is any upper bound, $`h(\sigma)` bounds the outcomes $`g_n(\sigma)`, so $`g(\sigma)\sqsubseteq h(\sigma)` for every $`\sigma`, that is, $`g\sqsubseteq h`. $`\square`
 
 :::disclosure
-Lean 4 formalization · `chainSup_isLub` (Checked in Lean)
+Lean 4 formalization · `chainSup_isLub`
 
 ```signature
 theorem PLBook.IMP.chainSup_isLub
@@ -463,7 +465,7 @@ It is the clause of Definition 7.6 for $`\mathsf{if}\ b\ \mathsf{then}\ (c;W)\ \
 *Example 7.20 (The equation alone does not determine the meaning).* Let $`b=\mathsf{true}` and $`c=\mathsf{skip}`. For every state transformer $`g` and every $`\sigma`, $`F(g)(\sigma)=g^{\dagger}(f_{\mathsf{skip}}(\sigma))=g^{\dagger}(\sigma)=g(\sigma)`. So _every_ state transformer solves the equation. Operationally, `while true do skip` has no terminating execution from any state, so its intended meaning is the state transformer that is $`\bot` everywhere: the _least_ solution in the information order.
 
 :::disclosure
-Lean 4 formalization · `trueSkip_every_fixed` (Checked in Lean)
+Lean 4 formalization · `trueSkip_every_fixed`
 
 ```signature
 theorem PLBook.IMP.trueSkip_every_fixed (g : PLBook.IMP.Meaning) :
@@ -550,12 +552,12 @@ number := false
 The outcomes, strict extension, command meanings and information order follow John C. Reynolds, _Theories of Programming Languages_, §§2.2–2.3, applied to the commands of [A.4](imp-card/index.html#imp-a4). Definitions 7.1, 7.2, 7.5, 7.6, 7.10 and 7.15 correspond to [`Outcome`](lean/Denotation.html#Outcome), [`Meaning`](lean/Denotation.html#Meaning), [`extend`](lean/Denotation.html#extend), [`denote`](lean/Denotation.html#denote), [`FlatLe`](lean/Denotation.html#FlatLe), [`MeaningLe`](lean/Denotation.html#MeaningLe) and [`IsLub`](lean/Denotation.html#IsLub) in `PLBook/IMP/Denotation.lean`. [Reynolds, contents](https://www.cs.cmu.edu/~jcr/tpl-toc.html)
 
 * *Lemma 7.4.* Formulated in this book. Paper proof only ([§7.1](chapter-07/index.html#ch07-s1); in Lean it is definitional because [`Outcome`](lean/Denotation.html#Outcome) is `Option store`).
-* *Theorem 7.8.* Source: Reynolds §§2.2–2.3, strict extension. Checked in Lean ([`sequencingAssoc`](lean/Denotation.html#sequencingAssoc) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Corollary 7.9.* Source: Reynolds §§2.2–2.3, the sequencing clause. Checked in Lean ([`commandSequencingAssoc`](lean/Denotation.html#commandSequencingAssoc) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 7.11.* Formulated in this book. Checked in Lean ([`flatLe_refl`](lean/Denotation.html#flatLe_refl), [`flatLe_antisymm`](lean/Denotation.html#flatLe_antisymm), [`flatLe_trans`](lean/Denotation.html#flatLe_trans), [`meaningLe_refl`](lean/Denotation.html#meaningLe_refl), [`meaningLe_antisymm`](lean/Denotation.html#meaningLe_antisymm), [`meaningLe_trans`](lean/Denotation.html#meaningLe_trans) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 7.12.* Formulated in this book. Checked in Lean ([`meaningLe_iff_graph`](lean/Denotation.html#meaningLe_iff_graph) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 7.13.* Formulated in this book. Checked in Lean ([`intermediateStore`](lean/Denotation.html#intermediateStore) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 7.14.* Formulated in this book. Checked in Lean ([`sequencingMono`](lean/Denotation.html#sequencingMono) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 7.17.* Formulated in this book. Checked in Lean ([`outcomeChainCases`](lean/Denotation.html#outcomeChainCases) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 7.19.* Formulated in this book. Checked in Lean ([`chainSup_isLub`](lean/Denotation.html#chainSup_isLub) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Example 7.20.* Formulated in this book. Checked in Lean ([`trueSkip_every_fixed`](lean/Denotation.html#trueSkip_every_fixed) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Theorem 7.8.* Source: Reynolds §§2.2–2.3, strict extension. Lean: [`sequencingAssoc`](lean/Denotation.html#sequencingAssoc) · [IMP card references](imp-card/index.html#imp-sources).
+* *Corollary 7.9.* Source: Reynolds §§2.2–2.3, the sequencing clause. Lean: [`commandSequencingAssoc`](lean/Denotation.html#commandSequencingAssoc) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 7.11.* Formulated in this book. Lean: [`flatLe_refl`](lean/Denotation.html#flatLe_refl), [`flatLe_antisymm`](lean/Denotation.html#flatLe_antisymm), [`flatLe_trans`](lean/Denotation.html#flatLe_trans), [`meaningLe_refl`](lean/Denotation.html#meaningLe_refl), [`meaningLe_antisymm`](lean/Denotation.html#meaningLe_antisymm), [`meaningLe_trans`](lean/Denotation.html#meaningLe_trans) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 7.12.* Formulated in this book. Lean: [`meaningLe_iff_graph`](lean/Denotation.html#meaningLe_iff_graph) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 7.13.* Formulated in this book. Lean: [`intermediateStore`](lean/Denotation.html#intermediateStore) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 7.14.* Formulated in this book. Lean: [`sequencingMono`](lean/Denotation.html#sequencingMono) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 7.17.* Formulated in this book. Lean: [`outcomeChainCases`](lean/Denotation.html#outcomeChainCases) · [IMP card references](imp-card/index.html#imp-sources).
+* *Theorem 7.19.* Formulated in this book. Lean: [`chainSup_isLub`](lean/Denotation.html#chainSup_isLub) · [IMP card references](imp-card/index.html#imp-sources).
+* *Example 7.20.* Formulated in this book. Lean: [`trueSkip_every_fixed`](lean/Denotation.html#trueSkip_every_fixed) · [IMP card references](imp-card/index.html#imp-sources).

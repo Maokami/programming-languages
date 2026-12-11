@@ -10,13 +10,15 @@ tag := "ch08"
 file := "chapter-08"
 %%%
 
-> *Map position.* Part 1 · denotational semantics, second of three chapters ([Chapters 7–9](chapter-07/index.html)). Operational semantics ([Chapters 2–6](chapter-02/index.html)) is behind us; axiomatic semantics ([Chapters 10–12](chapter-10/index.html)) is ahead.
->
-> *Limit of Chapter 7.* [Chapter 7, Definition 7.6](chapter-07/index.html#ch07-s2) gives a state transformer $`f_c` to every command except `while`, and the loop-unfolding equation of [Chapter 6](chapter-06/index.html#ch06-s6) has many solutions ([Example 7.20](chapter-07/index.html#ch07-s6)).
->
-> *Link to what follows.* [Chapter 9](chapter-09/index.html) compares the least fixed point $`f_W` built here with big-step execution, proving that the denotational and operational meanings agree.
+:::chapterGuide
+*In this chapter.* Part 1 · denotational semantics, second of three chapters ([Chapters 7–9](chapter-07/index.html)). Operational semantics ([Chapters 2–6](chapter-02/index.html)) is behind us; axiomatic semantics ([Chapters 10–12](chapter-10/index.html)) is ahead.
 
-*Lean 4 verification:* 10 declarations checked in Lean (6/6 listed results) · [Browse Denotation.lean](lean/Denotation.html)
+*Limit of Chapter 7.* [Chapter 7, Definition 7.6](chapter-07/index.html#ch07-s2) gives a state transformer $`f_c` to every command except `while`, and the loop-unfolding equation of [Chapter 6](chapter-06/index.html#ch06-s6) has many solutions ([Example 7.20](chapter-07/index.html#ch07-s6)).
+
+*Next.* [Chapter 9](chapter-09/index.html) compares the least fixed point $`f_W` built here with big-step execution, proving that the denotational and operational meanings agree.
+:::
+
+*Lean 4* · [Denotation.lean](lean/Denotation.html) (10 declarations)
 
 # Motivation: the loop equation does not choose a meaning
 %%%
@@ -62,7 +64,7 @@ $`F` is the *unfolding operator* of $`W`. It depends only on $`b` and $`f_c`; si
 *Proof.* Split on $`B(b,\sigma)` and, when it is true, on $`f_c(\sigma)`; then apply the two equations $`h^\dagger(\bot)=\bot` and $`h^\dagger(\sigma_1)=h(\sigma_1)` of [Definition 7.5](chapter-07/index.html#ch07-s2). $`\square`
 
 :::disclosure
-Lean 4 formalization · `unfoldLoop_case1`, `unfoldLoop_case2`, `unfoldLoop_case3` (Checked in Lean)
+Lean 4 formalization · `unfoldLoop_case1`, `unfoldLoop_case2`, `unfoldLoop_case3`
 
 ```signature
 theorem PLBook.IMP.unfoldLoop_case1
@@ -150,7 +152,7 @@ Why $`k+1` and not $`k`? A run of $`k` bodies tests the guard $`k+1` times, and 
 5. Case 3: $`w_n(\sigma_1)=\sigma'`. By $`S(n)` some run from $`\sigma_1` ends in $`\sigma'` with $`k<n` bodies. Placing $`\sigma` in front gives a run from $`\sigma` with $`k+1<n+1` bodies, since $`B(b,\sigma)=\mathsf{true}` and $`f_c(\sigma)=\sigma_1`. $`\square`
 
 :::disclosure
-Lean 4 formalization · `stageCount_run`, `stageCount_inv` (Checked in Lean)
+Lean 4 formalization · `stageCount_run`, `stageCount_inv`
 
 ```signature
 theorem PLBook.IMP.stageCount_run
@@ -184,7 +186,7 @@ Read each row of Example 8.4 from left to right: each entry is $`\bot` or equals
 *Proof.* Fix $`\sigma` and use Lemma 8.2. In case 1 both sides are $`\sigma`. In case 2 both are $`\bot`. In case 3 the sides are $`h(\sigma_1)` and $`h'(\sigma_1)`, and $`h(\sigma_1)\sqsubseteq h'(\sigma_1)` is the hypothesis at $`\sigma_1`. $`\square`
 
 :::disclosure
-Lean 4 formalization · unfoldMono (Checked in Lean)
+Lean 4 formalization · unfoldMono
 
 ```signature
 theorem PLBook.IMP.unfoldMono
@@ -204,7 +206,7 @@ Fixes a store `s`, splits on `beval s b` and `body s`, closes the false and `non
 2. Assume $`P(n)` as the induction hypothesis. Lemma 8.7 gives $`F(w_n)\sqsubseteq F(w_{n+1})`, which by Definition 8.3 is $`w_{n+1}\sqsubseteq w_{n+2}`, that is, $`P(n+1)`. $`\square`
 
 :::disclosure
-Lean 4 formalization · approxIncreasing (Checked in Lean)
+Lean 4 formalization · approxIncreasing
 
 ```signature
 theorem PLBook.IMP.approxIncreasing
@@ -274,7 +276,7 @@ In every case $`F(f_W)(\sigma)=f_W(\sigma)`; as $`\sigma` was arbitrary, $`F(f_W
 3. Fix $`\sigma`. By $`Q(n)` for all $`n`, $`g(\sigma)` is an upper bound of the $`w_n(\sigma)`, so the least upper bound satisfies $`f_W(\sigma)\sqsubseteq g(\sigma)`. Hence $`f_W\sqsubseteq g`. $`\square`
 
 :::disclosure
-Lean 4 formalization · loopLeastFixed, whileDenotationLeastFixed (Checked in Lean)
+Lean 4 formalization · loopLeastFixed, whileDenotationLeastFixed
 
 ```signature
 theorem PLBook.IMP.loopLeastFixed
@@ -317,7 +319,7 @@ Informally: combine the approximations and then apply $`\Phi`, or apply $`\Phi` 
 3. Case 3: $`F(\bigsqcup_n h_n)(\sigma)=(\bigsqcup_n h_n)(\sigma_1)=\bigsqcup_n h_n(\sigma_1)=\bigsqcup_n F(h_n)(\sigma)`, using that least upper bounds of state transformers are taken state by state ([Theorem 7.19](chapter-07/index.html#ch07-s5)). $`\square`
 
 :::disclosure
-Lean 4 formalization · unfoldContinuous (Checked in Lean)
+Lean 4 formalization · unfoldContinuous
 
 ```signature
 theorem PLBook.IMP.unfoldContinuous
@@ -488,9 +490,9 @@ number := false
 
 Reynolds, _Theories of Programming Languages_, §2.4, proves the least fixed-point theorem for continuous functions and uses it to define the meaning of a loop as a state transformer. Here we prove the instance for the unfolding operator of a loop directly and also verify continuity. Definitions 8.1, 8.3, 8.5 and 8.9 correspond to [`unfoldLoop`](lean/Denotation.html#unfoldLoop), [`approx`](lean/Denotation.html#approx), [`CompletedRun`](lean/Denotation.html#CompletedRun) and [`loopMeaning`](lean/Denotation.html#loopMeaning) (with `denote (.WHILE b c) = loopMeaning b (denote c)`) in `PLBook/IMP/Denotation.lean`. [Reynolds, contents](https://www.cs.cmu.edu/~jcr/tpl-toc.html) · [Concrete Semantics, §11.1.2, p. 185](https://concrete-semantics.org/concrete-semantics.pdf#page=195)
 
-* *Lemma 8.2.* Formulated in this book. Checked in Lean ([`unfoldLoop_case1`](lean/Denotation.html#unfoldLoop_case1), [`unfoldLoop_case2`](lean/Denotation.html#unfoldLoop_case2), [`unfoldLoop_case3`](lean/Denotation.html#unfoldLoop_case3) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 8.6.* Formulated in this book. Checked in Lean ([`stageCount_run`](lean/Denotation.html#stageCount_run), [`stageCount_inv`](lean/Denotation.html#stageCount_inv) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 8.7.* Formulated in this book; corresponds to CS Lemma 11.3. Checked in Lean ([`unfoldMono`](lean/Denotation.html#unfoldMono) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 8.8.* Formulated in this book. Checked in Lean ([`approxIncreasing`](lean/Denotation.html#approxIncreasing) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 8.13.* Source: Reynolds §2.4, specialized to loop unfolding; corresponds to CS Theorem 11.12. Checked in Lean ([`loopLeastFixed`](lean/Denotation.html#loopLeastFixed), [`whileDenotationLeastFixed`](lean/Denotation.html#whileDenotationLeastFixed) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 8.15.* Formulated in this book; corresponds to CS Lemma 11.13. Checked in Lean ([`unfoldContinuous`](lean/Denotation.html#unfoldContinuous) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 8.2.* Formulated in this book. Lean: [`unfoldLoop_case1`](lean/Denotation.html#unfoldLoop_case1), [`unfoldLoop_case2`](lean/Denotation.html#unfoldLoop_case2), [`unfoldLoop_case3`](lean/Denotation.html#unfoldLoop_case3) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 8.6.* Formulated in this book. Lean: [`stageCount_run`](lean/Denotation.html#stageCount_run), [`stageCount_inv`](lean/Denotation.html#stageCount_inv) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 8.7.* Formulated in this book; corresponds to CS Lemma 11.3. Lean: [`unfoldMono`](lean/Denotation.html#unfoldMono) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 8.8.* Formulated in this book. Lean: [`approxIncreasing`](lean/Denotation.html#approxIncreasing) · [IMP card references](imp-card/index.html#imp-sources).
+* *Theorem 8.13.* Source: Reynolds §2.4, specialized to loop unfolding; corresponds to CS Theorem 11.12. Lean: [`loopLeastFixed`](lean/Denotation.html#loopLeastFixed), [`whileDenotationLeastFixed`](lean/Denotation.html#whileDenotationLeastFixed) · [IMP card references](imp-card/index.html#imp-sources).
+* *Theorem 8.15.* Formulated in this book; corresponds to CS Lemma 11.13. Lean: [`unfoldContinuous`](lean/Denotation.html#unfoldContinuous) · [IMP card references](imp-card/index.html#imp-sources).

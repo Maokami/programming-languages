@@ -24,6 +24,7 @@
 독학하는 독자와 60분 스터디 발표자 모두 현재 장이 전체 책에서 어떤 역할을 하는지 잃지 않도록 세 층위의 지도를 제공한다.
 
 ### 1.1 레벨 1 · 책 서문 (`verso/PLBook.lean`, `verso/PLBook/Translations/home.html`)
+- 서문 본문 첫머리에는 3줄 안내 카드를 넣지 않고, 도입 문단들이 끊김 없이 이어지도록 서술한다.
 - **의미론 3갈래 지도**를 서문에 명시한다:
   - **실행(운영) 의미론** (*Operational semantics*): 프로그램이 *어떻게* 단계별로 또는 한 번에 계산되는가? (Big-Step, Small-Step, CEK)
   - **표시 의미론** (*Denotational semantics*): 프로그램이 *어떤 수학적 대상(함수·영역 원소)*을 뜻하는가?
@@ -37,27 +38,45 @@
 3. 장 간 의존 관계표(또는 간단한 흐름도)
 4. 반복되는 대표 증명 기법(예: 1부는 구조적 귀납·유도 귀납·고정점 귀납, 2부는 타입 유도 귀납·정준형·치환 보조정리, 3부는 논리 관계·Scott 귀납)
 
-### 1.3 레벨 3 · 장 첫머리 3줄 위치 박스 + Lean 4 검증 요약 배지
-1장부터 모든 본편 장과 부록 장의 서두(제목 직후, 첫 절 직전)에 고정 3줄 위치 박스를 두고, Lean으로 검증된 정리가 있는 장에는 그 바로 아래에 한 줄 **Lean 4 검증 요약 배지**를 둔다.
+### 1.3 레벨 3 · 장 첫머리 3줄 안내 카드 (`:::chapterGuide`) + 조용한 Lean 4 메타 줄
+1장부터 모든 본편 장과 부록 장의 서두(제목 직후, 첫 절 직전)에 일반 인용구(`>`) 대신 전용 `:::chapterGuide` 블록(`<aside class="chapter-guide">`)으로 3줄 안내 카드를 둔다. Lean으로 검증된 정리가 있는 장에는 그 바로 아래에 한 줄 **Lean 4 메타 줄**을 둔다.
 
 **영어 정본 예시 (Verso 본문 형식)**:
 ```markdown
-> **Where we are.** Part 1 (Operational semantics of IMP), building on the big-step execution rules of Chapters 1–2.
-> **Goal.** Establish determinacy of big-step execution by induction on derivations, and map out the three semantics of Part 1.
-> **Where it leads.** Chapters 4–5 introduce small-step execution and prove it equivalent to the big-step relation proved deterministic here.
+:::chapterGuide
+*In this chapter.* Part 1 · operational semantics · big-step branch. This is the last big-step chapter before the small-step chapters.
+
+*Limit of Chapter 2.* $`\Downarrow` is a relation defined by six inference rules. Nothing so far guarantees that a command and an initial state have at most one final state.
+
+*Next.* We prove determinacy but not totality; the small-step chapters follow a run one transition at a time.
+:::
+
+*Lean 4* · [Determinacy.lean](lean/Determinacy.html) (9 declarations; derivation induction is built into Lean)
 ```
 
 **한국어 정본 예시**:
 ```markdown
-> **지금 여기.** 1부(IMP의 실행 의미론) — 1–2장의 big-step 실행 규칙 위에서 이어진다.
-> **이 장의 목표.** 유도 귀납으로 big-step 실행의 결정성을 증명하고, 1부 전체의 세 가지 의미론 지도를 조망한다.
-> **다음 연결.** 4–5장에서 small-step 실행을 도입하고, 이 장에서 결정성을 보인 big-step 관계와의 동치를 증명한다.
+:::chapterGuide
+*이 장에서.* 1부 · 운영적 의미론 · 큰걸음 갈래. 작은걸음 장들에 앞서는 마지막 큰걸음 장이다.
+
+*2장의 한계.* $`\Downarrow`는 여섯 추론 규칙으로 정의한 관계다. 하나의 명령과 초기 상태에 최종 상태가 많아야 하나라는 보장은 아직 없다.
+
+*이어지는 내용.* 이 장은 결정성을 증명하지만 전체성은 증명하지 않는다. 작은걸음 장에서는 실행을 전이 하나씩 따라간다.
+:::
+
+*Lean 4* · [Determinacy.lean](lean/Determinacy.html) (9개 선언; 유도에 대한 귀납 원리는 Lean 내장)
 ```
 
+**라벨 통일 규약**:
+- 1행: 영문 `*In this chapter.*` / 한국어 `*이 장에서.*` (부 도입은 `*In this part.*` / `*이 부에서.*`)
+- 2행: 선수 지식을 밝힐 때는 `*Prerequisites.*` / `*선수 지식.*`, 목표는 `*Goal.*` / `*이 장의 목표.*`, 직전 장의 한계를 짚을 때는 `*Limit of Chapter N.*` / `*N장의 한계.*`
+- 3행: 영문 `*Next.*` / 한국어 `*이어지는 내용.*`
+
 **체크리스트**:
-- [ ] 세 줄 모두 1–2문장 이내로 간결하게 작성했는가?
+- [ ] `>` 인용구 대신 `:::chapterGuide`를 쓰고, 세 줄 모두 1–2문장 이내로 간결하게 작성했는가?
+- [ ] 번역투(`지도 위치.`, `앞선 전제.`, `다음 장과의 연결.`) 없이 통일된 라벨을 썼는가?
 - [ ] 앞 장 번호와 다음 장 번호가 [커리큘럼 v2.0](curriculum-v2.ko.md)의 신판 번호와 일치하는가?
-- [ ] 1–2장의 기존 주제·정리·학습 순서를 보존하면서 3줄 위치 박스와 장 상단 Lean 4 검증 배지를 일관되게 배치했는가?
+- [ ] 1–2장의 기존 주제·정리·학습 순서를 보존하면서 3줄 안내 카드와 장 상단 Lean 4 메타 줄을 일관되게 배치했는가?
 
 ---
 
@@ -259,18 +278,19 @@ v1.2에서는 60분 분량 제약을 의식해 교과서 핵심 개념까지 `Fu
 1. **수학 본문 산문의 독립성**:
    - 본문 산문과 종이 증명 자체는 Lean 문법이나 Lean 식별자 읽기를 전제하지 않고 완결되게 서술한다.
    - 본문 정리를 실제로 검증하지 않는 장식용(비검증) Lean 코드 블록은 넣지 않는다.
-2. **장 상단 Lean 4 검증 요약 배지**:
-   - 각 장 첫머리의 3줄 위치 박스 바로 아래에 한 줄 요약 배지를 둔다(예: `*Lean 4 검증:* 4/4 정리 Lean으로 검사됨 · [Arithmetic.lean 모듈 보기](lean/Arithmetic.html)`).
-   - 배지의 숫자는 해당 장 `Sources and Formalization` (`출처와 형식화`) 절의 실제 `Checked in Lean` (`Lean으로 검사됨`) 선언 수와 정확히 일치시킨다.
+2. **장 상단 Lean 4 메타 줄**:
+   - 각 장 첫머리의 `:::chapterGuide` 바로 아래에 장당 한 곳만 조용한 메타 줄을 둔다(예: `*Lean 4* · [Arithmetic.lean](lean/Arithmetic.html) (4개 정리)` / `*Lean 4* · [Arithmetic.lean](lean/Arithmetic.html) (4 theorems)`).
+   - 형식화가 빠진 정리가 있는 장에서만 예외를 괄호 안에 짧게 밝힌다(예: `5개 선언; 정리 4.19와 4.21은 종이 증명`).
 3. **정리별 접이식 `Lean 4 형식화` 카드 (`:::disclosure`)**:
    - Lean 4로 실제 검증된 핵심 정리·보조정리·따름정리·예제 바로 아래에 접이식 `:::disclosure` 카드를 배치한다(기본 접힘 상태이므로 비-Lean 독자의 읽기 흐름을 끊지 않는다).
-   - 제목 규약:
-     - 영문: `Lean 4 formalization · <선언명> (Checked in Lean)`
-     - 한국어: `Lean 4 형식화 · <선언명> (Lean으로 검사됨)`
+   - 제목 규약 (반복적인 `(Checked in Lean)` / `(Lean으로 검사됨)` 문구는 붙이지 않는다):
+     - 영문: `Lean 4 formalization · <선언명>`
+     - 한국어: `Lean 4 형식화 · <선언명>`
    - 카드 본문 3요소:
      1) 해당 모듈(`PLBook/IMP/*.lean` 등)의 **실제 컴파일 검증되는 정리 시그니처** 코드 블록(Verso `InlineLean`의 ```` ```signature ```` 블록 사용)
      2) 증명 전략 1–2문장 요약
      3) 구문 강조된 Lean 소스 페이지의 해당 선언 앵커 링크(예: `[View full proof in Determinacy.lean](lean/Determinacy.html#deterministic)` / `[Determinacy.lean에서 전체 증명 보기](lean/Determinacy.html#deterministic)`)
+   - 장 끝 `Sources and Formalization` (`출처와 형식화`)에서는 매 항목마다 `Checked in Lean` / `Lean으로 검사됨`을 반복하지 않고 간결한 매핑 표기(`Lean: [...]`)를 쓰며, 형식화가 없는 항목에만 예외 상태(`Paper proof only` / `종이 증명만` 등)를 명시한다.
    - 영문 정본과 한국어 정본은 `:::disclosure` 개수·위치·시그니처 블록·링크·문단 구조를 1:1 정확히 일치시켜 `translation.py` 및 `check_study.py`의 `passage parity` 검사를 통과해야 한다.
 4. **기계 검증 무결성**:
    - Lean 검증 PR은 `sorry`·`admit`·미승인 공리가 없음을 `#print axioms`로 확인하고, 저장소 검증 명령(`scripts/verify.sh`, `verso/build_site.py`, `verso/check_study.py`, `verso/check_translation.py`, `verso/check_licenses.py`)을 모두 통과해야 한다.

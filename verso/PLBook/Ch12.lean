@@ -10,13 +10,15 @@ tag := "ch12"
 file := "chapter-12"
 %%%
 
-> *Map position.* Part 1 · axiomatic semantics, third and final Hoare-logic chapter ([Chapters 10–12](chapter-10/index.html)), completing the axiomatic branch before the Part 1 summary.
->
-> *Limit of Chapter 11.* [Chapter 11](chapter-11/index.html)’s while rule proves partial correctness only, so a loop that never stops satisfies every postcondition vacuously.
->
-> *Link to what follows.* This chapter adds a variant to the while rule, proves soundness for total correctness, pairs $`\mathrm{wlp}` with the terminating weakest precondition $`\mathrm{wp}`, and lays out the soundness and relative-completeness picture gathered across Part 1 in [Chapter 13](chapter-13/index.html).
+:::chapterGuide
+*In this chapter.* Part 1 · axiomatic semantics, third and final Hoare-logic chapter ([Chapters 10–12](chapter-10/index.html)), completing the axiomatic branch before the Part 1 summary.
 
-*Lean 4 verification:* 5 declarations checked in Lean (3/6 listed results; remaining items are concrete corollaries or completeness statements) · [Browse Hoare.lean](lean/Hoare.html)
+*Limit of Chapter 11.* [Chapter 11](chapter-11/index.html)’s while rule proves partial correctness only, so a loop that never stops satisfies every postcondition vacuously.
+
+*Next.* This chapter adds a variant to the while rule, proves soundness for total correctness, pairs $`\mathrm{wlp}` with the terminating weakest precondition $`\mathrm{wp}`, and lays out the soundness and relative-completeness picture gathered across Part 1 in [Chapter 13](chapter-13/index.html).
+:::
+
+*Lean 4* · [Hoare.lean](lean/Hoare.html) (5 declarations; Corollary 12.8 and Theorems 12.13–12.14 are paper-only)
 
 # Motivation: two loops, one triple
 %%%
@@ -204,7 +206,7 @@ Inside the while case no execution of the loop is given, since producing one is 
 Every rule preserves $`V_{\mathrm{tot}}`, so $`V_{\mathrm{tot}}(H)` holds for every derivation $`H`. $`\square`
 
 :::disclosure
-Lean 4 formalization · totalHoareSound (Checked in Lean)
+Lean 4 formalization · totalHoareSound
 
 ```signature
 theorem PLBook.IMP.totalHoareSound
@@ -255,7 +257,7 @@ $`\mathrm{wlp}` allows nontermination; $`\mathrm{wp}` requires termination. Both
 2. Part 2 is Definition 12.1 with the existential named $`\mathrm{wp}(c,Q)(\sigma)`. $`\square`
 
 :::disclosure
-Lean 4 formalization · validIffWlp & totalValidIffWp (Checked in Lean)
+Lean 4 formalization · validIffWlp & totalValidIffWp
 
 ```signature
 theorem PLBook.IMP.validIffWlp
@@ -287,7 +289,7 @@ That is, $`\mathrm{wp}=\mathrm{wlp}\wedge\text{termination}`. In particular, $`\
 3. For the second claim, combine part ($`\Rightarrow`) with Lemma 12.10. $`\square`
 
 :::disclosure
-Lean 4 formalization · `wpIffWlpAndTerm`, `totalValid_valid` (Checked in Lean)
+Lean 4 formalization · `wpIffWlpAndTerm`, `totalValid_valid`
 
 ```signature
 theorem PLBook.IMP.wpIffWlpAndTerm
@@ -378,7 +380,7 @@ tag := "ch12-s7"
   * structural induction on $`c`, using $`\mathrm{wlp}/\mathrm{wp}` as preconditions
 *
   * This book
-  * [Theorem 11.6](chapter-11/index.html#ch11-s4), Theorem 12.7 (checked in Lean)
+  * [Theorem 11.6](chapter-11/index.html#ch11-s4), Theorem 12.7
   * Theorem 12.13 below (stated; proof sketched)
 *
   * Caveat
@@ -496,9 +498,9 @@ number := false
 
 Validity for total correctness, the total while rule with a variant, and soundness follow Nipkow and Klein, _Concrete Semantics_, §12.5 (adapted to the execution relation of [A.5](imp-card/index.html#imp-a5)). Weakest preconditions follow Dijkstra and _Concrete Semantics_, §§12.3 and 12.5. [Concrete Semantics, §12.5, pp. 212–214](https://concrete-semantics.org/concrete-semantics.pdf#page=222)
 
-* *Theorem 12.7.* Corresponds to CS Lemma 12.13. Checked in Lean ([`totalHoareSound`](lean/Hoare.html#totalHoareSound) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Theorem 12.7.* Corresponds to CS Lemma 12.13. Lean: [`totalHoareSound`](lean/Hoare.html#totalHoareSound) · [IMP card references](imp-card/index.html#imp-sources).
 * *Corollary 12.8.* Formulated in this book. Paper proof only (§12.5).
-* *Lemma 12.10.* Formulated in this book; part 1 corresponds to CS Fact 12.3. Checked in Lean ([`validIffWlp`](lean/Hoare.html#validIffWlp), [`totalValidIffWp`](lean/Hoare.html#totalValidIffWp) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 12.11.* Formulated in this book. Checked in Lean ([`wpIffWlpAndTerm`](lean/Hoare.html#wpIffWlpAndTerm), [`totalValid_valid`](lean/Hoare.html#totalValid_valid) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 12.10.* Formulated in this book; part 1 corresponds to CS Fact 12.3. Lean: [`validIffWlp`](lean/Hoare.html#validIffWlp), [`totalValidIffWp`](lean/Hoare.html#totalValidIffWp) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 12.11.* Formulated in this book. Lean: [`wpIffWlpAndTerm`](lean/Hoare.html#wpIffWlpAndTerm), [`totalValid_valid`](lean/Hoare.html#totalValid_valid) · [IMP card references](imp-card/index.html#imp-sources).
 * *Theorem 12.13.* Source: CS Theorems 12.5 and 12.15. Paper proof only (§12.7, proof sketch).
 * *Theorem 12.14.* Source: Cook (1978), _SIAM J. Comput._ 7(1). Paper proof only (§12.7, statement only; no proof in this book).

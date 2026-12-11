@@ -1,4 +1,4 @@
--- English SHA-256: 1d9486373d60815aedb436cf5edcf7d5a37bda66a9d82a7ceee93e4a96e3a95a
+-- English SHA-256: c964486b355d6c3b48cdffe903ecc4cd54fe38b5229f35ae9dc656598b488a28
 -- Terminology SHA-256: 3d5c3345231055c41aa1e9f5683e3e9e71d5d5b775e03b9cfed29b9bd17f23f2
 import PLBook.Disclosure
 import PLBook.IMP.Paths
@@ -12,13 +12,15 @@ tag := "ch05"
 file := "chapter-05"
 %%%
 
-> *지도 위치.* 1부 · 운영적 의미론. 이 장은 큰걸음 의미론([2–3장](chapter-02/index.html))과 작은걸음 의미론([4장](chapter-04/index.html))을 하나로 잇는다.
->
-> *4장의 한계.* [4장](chapter-04/index.html)은 실행을 전이의 경로로 기술한다. 그러나 이 경로가 [2장](chapter-02/index.html)의 실행 트리가 예측하는 상태에서 정확히 끝난다는 보장은 아직 없다.
->
-> *다음 장 연결.* 정리 5.8 덕분에 [6장](chapter-06/index.html)에서는 두 의미론 가운데 편한 쪽을 골라 쓸 수 있다. 이 장의 양방향 증명 패턴은 [9장](chapter-09/index.html)(표시적 대 운영적), 컴파일러 장들([부록 A.1–A.3](appendix-a1/index.html))에서 다시 쓰이며, 평가 문맥을 통해 CEK 기계(v2.0의 16장)로도 이어진다.
+:::chapterGuide
+*이 장에서.* 1부 · 운영적 의미론. 이 장은 큰걸음 의미론([2–3장](chapter-02/index.html))과 작은걸음 의미론([4장](chapter-04/index.html))을 하나로 잇는다.
 
-*Lean 4 검증:* 7개 정리 Lean으로 검사됨 (수록 7/7 항목) · [Paths.lean 모듈 보기](lean/Paths.html)
+*4장의 한계.* [4장](chapter-04/index.html)은 실행을 전이의 경로로 기술한다. 그러나 이 경로가 [2장](chapter-02/index.html)의 실행 트리가 예측하는 상태에서 정확히 끝난다는 보장은 아직 없다.
+
+*이어지는 내용.* 정리 5.8 덕분에 [6장](chapter-06/index.html)에서는 두 의미론 가운데 편한 쪽을 골라 쓸 수 있다. 이 장의 양방향 증명 패턴은 [9장](chapter-09/index.html)(표시적 대 운영적), 컴파일러 장들([부록 A.1–A.3](appendix-a1/index.html))에서 다시 쓰이며, 평가 문맥을 통해 CEK 기계(v2.0의 16장)로도 이어진다.
+:::
+
+*Lean 4* · [Paths.lean](lean/Paths.html) (7개 정리)
 
 # 두 의미론의 일치를 왜 증명하는가
 %%%
@@ -81,7 +83,7 @@ $$`\langle c;k,\sigma\rangle \xrightarrow{\text{lifted step of }c} \langle c';k,
 2. $`E=E_0;k`이면 귀납가정에서 $`\langle E_0[c],\sigma\rangle\to\langle E_0[c'],\sigma'\rangle`를 얻는다. 여기에 뒷부분이 $`k`인 올리기 규칙을 한 번 적용하면 $`E_0[c];k`의 걸음이 나온다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · ectx, ectx.plug, stepInContext (Lean으로 검사됨)
+Lean 4 형식화 · ectx, ectx.plug, stepInContext
 
 ```signature
 theorem PLBook.IMP.stepInContext
@@ -134,7 +136,7 @@ theorem PLBook.IMP.stepInContext
 4. 새로운 시작점 $`\langle d,\tau\rangle`에서 귀납가정을 적용하면 $`\langle d;k,\tau\rangle\to^{j}\langle c';k,\sigma'\rangle`을 얻는다. 앞에 첫 간선을 붙이면 간선 $`j+1`개가 된다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · liftLength (Lean으로 검사됨)
+Lean 4 형식화 · liftLength
 
 ```signature
 theorem PLBook.IMP.liftLength
@@ -158,7 +160,7 @@ $`c'=\mathsf{skip}`이면 올린 경로는 $`\langle k,\sigma'\rangle`이 _아�
 4. 세 조각을 이으면(다시 [보조정리 4.7](chapter-04/index.html#ch04-s2)을 사용) 주장이 나온다. $`c_1=\mathsf{skip}`이면 $`i=0`이지만 이때도 3단계는 여전히 필요하다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · sequencePath (Lean으로 검사됨)
+Lean 4 형식화 · sequencePath
 
 ```signature
 theorem PLBook.IMP.sequencePath
@@ -182,7 +184,7 @@ tag := "ch05-s3"
 $$`\sigma\vdash c\Downarrow\sigma'\iff\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle.`
 
 :::disclosure
-Lean 4 형식화 · terminatingEquivalence (Lean으로 검사됨)
+Lean 4 형식화 · terminatingEquivalence
 
 ```signature
 theorem PLBook.IMP.terminatingEquivalence
@@ -283,7 +285,7 @@ $$`H(\langle c,\sigma\rangle\to\langle d,\sigma_1\rangle)\coloneqq\forall\sigma'
 여섯 경우가 작은걸음 규칙을 모두 다룬다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · executionBeforeStep (Lean으로 검사됨)
+Lean 4 형식화 · executionBeforeStep
 
 ```signature
 theorem PLBook.IMP.executionBeforeStep
@@ -303,7 +305,7 @@ theorem PLBook.IMP.executionBeforeStep
 2. $`n=j+1`: $`\langle c,\sigma\rangle\to\langle d_1,\sigma_1\rangle`을 떼어 낸다. 길이 $`j`인 나머지 경로에 대한 귀납가정에서 $`\sigma_1\vdash d_1\Downarrow\sigma'`을 얻고 보조정리 5.10으로 이를 첫 간선만큼 늘린다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · executionBeforePath (Lean으로 검사됨)
+Lean 4 형식화 · executionBeforePath
 
 ```signature
 theorem PLBook.IMP.executionBeforePath
@@ -376,7 +378,7 @@ tag := "ch05-s6"
 2. 결정성([3장 정리 3.7](chapter-03/index.html#ch03-s2))에 의해 $`\sigma'=\sigma''`이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · terminalUnique (Lean으로 검사됨)
+Lean 4 형식화 · terminalUnique
 
 ```signature
 theorem PLBook.IMP.terminalUnique
@@ -484,10 +486,10 @@ number := false
 
 Leroy는 이 IMP 규칙에 대해 두 함의를 증명하며 역방향의 핵심 단계가 보조정리 5.10이다. Nipkow와 Klein도 자신들의 전이 규칙에 대해 같은 끝점 동치를 증명한다. [원전과 증명 참고 자료](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.3.1](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *보조정리 5.3.* 자체 진술(정의 5.2 포함). Lean으로 검사됨([`ectx`](lean/Paths.html#ectx), [`ectx.plug`](lean/Paths.html#ectx.plug), [`stepInContext`](lean/Paths.html#stepInContext) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 5.6.* 자체 진술. Lean으로 검사됨([`liftLength`](lean/Paths.html#liftLength) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 5.7.* 자체 진술. Lean으로 검사됨([`sequencePath`](lean/Paths.html#sequencePath) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *정리 5.8.* 원전: Leroy의 IMP; CS 따름정리 7.16에 대응한다. Lean으로 검사됨([`terminatingEquivalence`](lean/Paths.html#terminatingEquivalence) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 5.10.* 원전: Leroy의 IMP. Lean으로 검사됨([`executionBeforeStep`](lean/Paths.html#executionBeforeStep) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 5.11.* 자체 진술. Lean으로 검사됨([`executionBeforePath`](lean/Paths.html#executionBeforePath) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *따름정리 5.13.* 자체 진술. Lean으로 검사됨([`terminalUnique`](lean/Paths.html#terminalUnique) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *보조정리 5.3.* 자체 진술(정의 5.2 포함). Lean: [`ectx`](lean/Paths.html#ectx), [`ectx.plug`](lean/Paths.html#ectx.plug), [`stepInContext`](lean/Paths.html#stepInContext) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 5.6.* 자체 진술. Lean: [`liftLength`](lean/Paths.html#liftLength) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 5.7.* 자체 진술. Lean: [`sequencePath`](lean/Paths.html#sequencePath) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *정리 5.8.* 원전: Leroy의 IMP; CS 따름정리 7.16에 대응한다. Lean: [`terminatingEquivalence`](lean/Paths.html#terminatingEquivalence) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 5.10.* 원전: Leroy의 IMP. Lean: [`executionBeforeStep`](lean/Paths.html#executionBeforeStep) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 5.11.* 자체 진술. Lean: [`executionBeforePath`](lean/Paths.html#executionBeforePath) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *따름정리 5.13.* 자체 진술. Lean: [`terminalUnique`](lean/Paths.html#terminalUnique) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).

@@ -9,11 +9,13 @@ file := "appendix-a6"
 number := false
 %%%
 
-> *Map position.* Appendix A · preservation track on static analysis for IMP (A.4–A.7), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
->
-> *Prerequisites.* [Chapters 2–6](chapter-02/index.html) (observation and free variables).
->
-> *Where it leads.* [Appendix A.7](appendix-a7/index.html) uses the three loop-head inclusions proved here to justify dead-assignment elimination; see `lean4-compiler-verification` for further verified analyses.
+:::chapterGuide
+*In this appendix.* Appendix A · preservation track on static analysis for IMP (A.4–A.7), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
+
+*Prerequisites.* [Chapters 2–6](chapter-02/index.html) (observation and free variables).
+
+*Next.* [Appendix A.7](appendix-a7/index.html) uses the three loop-head inclusions proved here to justify dead-assignment elimination; see `lean4-compiler-verification` for further verified analyses.
+:::
 
 Consider the loop $`W=\mathsf{while}\ 0<g\ \mathsf{do}\ (z:=y;\ y:=x;\ g:=g-1)` with distinct names $`g,x,y,z`, and suppose that only $`z` is read after it. Which initial values can change the final $`z`? Start with $`g=2`, $`y=8` and $`x=5`. The first iteration sets $`z` to 8, $`y` to 5 and $`g` to 1. The second sets $`z` to 5 and $`g` to 0, and the loop exits with $`z=5`. Change only the initial $`x` to 6, and the loop exits with $`z=6`. No assignment copies $`x` into $`z`, yet the initial $`x` matters: it reaches $`z` through $`y`, one iteration later. An analysis that reads the program backwards from $`z` must go around the loop twice to find $`x`.
 

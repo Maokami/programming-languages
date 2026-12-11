@@ -1,4 +1,4 @@
--- English SHA-256: d6bc6ae3289d647e69facc1be95216fd2233b0bd326502583a1513d53a8cf881
+-- English SHA-256: 815a5ae2c5c81712791efb334dd12a2a8a315441537acfe10d54b63538eb2431
 -- Terminology SHA-256: 94aef5aa263fddf8b2cc1fd8c755146f635d0eb339973f624e17677c53d36ea1
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
@@ -12,13 +12,15 @@ tag := "ch02"
 file := "chapter-02"
 %%%
 
-> *지도 위치.* 1부 · 운영적 의미론 · 큰걸음 갈래. [1장](chapter-01/index.html)의 산술식과 상태 위에 세운다.
->
-> *이 장의 목표.* 조건식 가드, 명령, 여섯 개의 큰걸음 실행 규칙을 정의하고, 순차 합성을 역전하며, 유도의 높이로 끝나지 않는 반복문에 최종 상태가 없는 이유를 보인다.
->
-> *다음 장과의 연결.* [3장](chapter-03/index.html)은 유도에 대한 귀납법으로 이 큰걸음 관계가 결정적임을 증명하고, 이를 의미론 지도 위에 배치한다.
+:::chapterGuide
+*이 장에서.* 1부 · 운영적 의미론 · 큰걸음 갈래. [1장](chapter-01/index.html)의 산술식과 상태 위에 세운다.
 
-*Lean 4 검증:* 3/3 선언 Lean으로 검사됨 · [Determinacy.lean 모듈 보기](lean/Determinacy.html)
+*이 장의 목표.* 조건식 가드, 명령, 여섯 개의 큰걸음 실행 규칙을 정의하고, 순차 합성을 역전하며, 유도의 높이로 끝나지 않는 반복문에 최종 상태가 없는 이유를 보인다.
+
+*이어지는 내용.* [3장](chapter-03/index.html)은 유도에 대한 귀납법으로 이 큰걸음 관계가 결정적임을 증명하고, 이를 의미론 지도 위에 배치한다.
+:::
+
+*Lean 4* · [Determinacy.lean](lean/Determinacy.html) (3개 선언)
 
 1장에서 우리는 계산기를 위한 작은 산술식 언어를 설계했다. `x`가 8을 갖고 있다고 하자. 계산기에 `x + 3`의 값을 두 번 물어보면 두 번 모두 11이라고 답한다. `(x + 4) - (y + 1)` 같은 식은 상태에서 여러 값을 읽을 수 있지만, 평가해도 각 값은 있던 자리에 그대로 남는다.
 
@@ -111,7 +113,7 @@ $$`\frac{B(b,\sigma)=\mathsf{true}\quad \sigma\vdash c\Downarrow\sigma'}{\sigma\
 *증명.* 왼쪽 규칙에서는 선택된 명령이 $`c`이므로, 주어진 그 유도가 조건 규칙 (If)의 전제를 채운다. 오른쪽 규칙은 $`d`로 같은 계산을 하면 얻는다. 거꾸로, 결론이 조건문인 규칙은 단일 조건 규칙뿐이다. 따라서 $`\sigma\vdash I\Downarrow\sigma'`의 유도를 역전하면, 두 불리언 값을 구분하기 전에도 선택된 명령 $`k`에 대한 $`\sigma\vdash k\Downarrow\sigma'`의 유도가 나온다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · ifTrue, ifFalse (Lean으로 검사됨)
+Lean 4 형식화 · ifTrue, ifFalse
 
 ```signature
 theorem PLBook.IMP.ifTrue
@@ -160,7 +162,7 @@ $$`\sigma \vdash c\ \text{;}\ d \Downarrow \sigma'\Longleftrightarrow\exists \si
 3. 거꾸로, 오른쪽 변에서 주어진 상태 $`\sigma_1`과 $`\sigma\vdash c\Downarrow\sigma_1`, $`\sigma_1\vdash d\Downarrow\sigma'`의 유도를 택한다. 순차 규칙을 적용한다. 두 부분 트리가 모두 유한하므로 이 트리도 유한하다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · sequenceExecution (Lean으로 검사됨)
+Lean 4 형식화 · sequenceExecution
 
 ```signature
 theorem PLBook.IMP.sequenceExecution
@@ -310,5 +312,5 @@ number := false
 
 가드, 명령, 여섯 실행 규칙은 Leroy의 IMP를 따른다. Nipkow와 Klein은 자신들의 실행 관계에 대해 순차 합성의 동치를 유도한다. [원전과 증명 참고 자료](imp-card/index.html#imp-sources) · [Concrete Semantics, 81–82쪽](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *보조정리 2.4.* 자체 진술. CS IfTrue, IfFalse에 대응한다. Lean으로 검사됨 ([`ifTrue`](lean/Determinacy.html#ifTrue), [`ifFalse`](lean/Determinacy.html#ifFalse) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 2.6.* 자체 진술. CS §7.2.3에 대응한다. Lean으로 검사됨 ([`sequenceExecution`](lean/Determinacy.html#sequenceExecution) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *보조정리 2.4.* 자체 진술. CS IfTrue, IfFalse에 대응한다. Lean: [`ifTrue`](lean/Determinacy.html#ifTrue), [`ifFalse`](lean/Determinacy.html#ifFalse) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 2.6.* 자체 진술. CS §7.2.3에 대응한다. Lean: [`sequenceExecution`](lean/Determinacy.html#sequenceExecution) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).

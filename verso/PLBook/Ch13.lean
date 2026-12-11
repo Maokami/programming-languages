@@ -12,13 +12,15 @@ tag := "ch13"
 file := "chapter-13"
 %%%
 
-> *Map position.* This chapter closes Part 1. It gathers the operational (big-step, small-step), denotational and axiomatic theorems of [Chapters 2–12](chapter-02/index.html) on one map and then summarizes [Appendix A](appendix-a1/index.html), which covers the IMP compiler and static analyses.
->
-> *Limit of the previous chapters.* Each chapter proved its own theorem. None of them set the theorems side by side to ask what each one compares and which premises it needs.
->
-> *Next.* [Chapter 14](chapter-14/index.html) leaves IMP for the lambda calculus. There functions are values, and substitution takes over the role of state update.
+:::chapterGuide
+*In this chapter.* This chapter closes Part 1. It gathers the operational (big-step, small-step), denotational and axiomatic theorems of [Chapters 2–12](chapter-02/index.html) on one map and then summarizes [Appendix A](appendix-a1/index.html), which covers the IMP compiler and static analyses.
 
-*Lean 4 verification:* 6 declarations checked in Lean (5/13 restated results; Appendix A results are externally checked in Leroy’s course) · [Browse Correspondence.lean](lean/Correspondence.html) · [Hoare.lean](lean/Hoare.html) · [Fold.lean](lean/Fold.html)
+*Limit of the previous chapters.* Each chapter proved its own theorem. None of them set the theorems side by side to ask what each one compares and which premises it needs.
+
+*Next.* [Chapter 14](chapter-14/index.html) leaves IMP for the lambda calculus. There functions are values, and substitution takes over the role of state update.
+:::
+
+*Lean 4* · [Correspondence.lean](lean/Correspondence.html), [Hoare.lean](lean/Hoare.html), [Fold.lean](lean/Fold.html) (6 declarations; Appendix A results are externally checked in Leroy’s course)
 
 Let $`x,y` be distinct names, let $`c=(y:=x+1;\ x:=0)`, and let $`\sigma` be a state with $`\sigma(x)=4`. The run of $`c` ends in a state $`\sigma'` with $`\sigma'(y)=5` and $`\sigma'(x)=0`. Suppose that afterwards we read only $`y`. An optimizer may then replace $`x:=0` by $`\mathsf{skip}`. The new program ends with $`y=5` as before, but $`x` keeps the value $`4`. Do the two programs agree? They agree at $`y` and differ at $`x`.
 
@@ -96,7 +98,7 @@ We restate the semantic theorems of Part 1 in this form. Their proofs remain in 
 $$`\sigma\vdash c\Downarrow\sigma'\iff\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle.`
 
 :::disclosure
-Lean 4 formalization · terminatingEquivalence (Checked in Lean)
+Lean 4 formalization · terminatingEquivalence
 
 ```signature
 theorem PLBook.IMP.terminatingEquivalence
@@ -114,7 +116,7 @@ $$`\sigma\vdash c\Downarrow\sigma'\iff f_c(\sigma)=\sigma'.`
 *Corollary 13.4 (Bottom means no terminating execution; [Chapter 9, Corollary 9.7](chapter-09/index.html#ch09-s6)).* $`f_c(\sigma)=\bot` if and only if no state $`\sigma'` satisfies $`\sigma\vdash c\Downarrow\sigma'`.
 
 :::disclosure
-Lean 4 formalization · executionIffDenotation, graphAndDivergence, threeSemanticsAgreement (Checked in Lean)
+Lean 4 formalization · executionIffDenotation, graphAndDivergence, threeSemanticsAgreement
 
 ```signature
 theorem PLBook.IMP.executionIffDenotation
@@ -142,7 +144,7 @@ theorem PLBook.IMP.threeSemanticsAgreement
 *Theorem 13.5 (Soundness of Hoare logic; [Chapter 11, Theorem 11.6](chapter-11/index.html#ch11-s4)).* For all assertions $`P,Q` and every command $`c`, if $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}` then $`\models\{P\}\,c\,\{Q\}`. That is, for all states $`\sigma,\sigma'`, if $`\sigma` satisfies $`P` and $`\sigma\vdash c\Downarrow\sigma'`, then $`\sigma'` satisfies $`Q`.
 
 :::disclosure
-Lean 4 formalization · hoareSound (Checked in Lean)
+Lean 4 formalization · hoareSound
 
 ```signature
 theorem PLBook.IMP.hoareSound
@@ -262,7 +264,7 @@ tag := "ch13-s5"
 *Theorem 13.8 (Existence and uniqueness of folds; [Chapter 26, Theorem 26.1](chapter-26/index.html#ch26-s2)).* For every set $`A` and operations $`L:\mathbb Z\to A`, $`V_A:V\to A`, $`P,M:A\times A\to A`, there is exactly one $`h:E\to A` with $`h(n)=L(n)`, $`h(x)=V_A(x)`, $`h(e_1+e_2)=P(h(e_1),h(e_2))` and $`h(e_1-e_2)=M(h(e_1),h(e_2))`.
 
 :::disclosure
-Lean 4 formalization · uniqueFold (Checked in Lean)
+Lean 4 formalization · uniqueFold
 
 ```signature
 theorem PLBook.IMP.uniqueFold
@@ -483,11 +485,11 @@ number := false
 
 No new results are proved in this chapter. Theorems 13.2–13.5 and 13.8–13.16 are restatements, and each keeps the source and proof status recorded in its home chapter ([Chapters 5, 9, 11, 26](chapter-05/index.html) and [Appendix A](appendix-a1/index.html)). Examples 13.6 and 13.17 are computations by hand. [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf#page=120)
 
-* *Theorem 13.2.* Restated from [Chapter 5, Theorem 5.8](chapter-05/index.html#ch05-notes). Checked in Lean ([`terminatingEquivalence`](lean/Paths.html#terminatingEquivalence)).
-* *Theorem 13.3.* Restated from [Chapter 9, Theorem 9.6](chapter-09/index.html#ch09-notes). Checked in Lean ([`executionIffDenotation`](lean/Correspondence.html#executionIffDenotation), [`threeSemanticsAgreement`](lean/Correspondence.html#threeSemanticsAgreement)).
-* *Corollary 13.4.* Restated from [Chapter 9, Corollary 9.7](chapter-09/index.html#ch09-notes). Checked in Lean ([`graphAndDivergence`](lean/Correspondence.html#graphAndDivergence)).
-* *Theorem 13.5.* Restated from [Chapter 11, Theorem 11.6](chapter-11/index.html#ch11-notes). Checked in Lean ([`hoareSound`](lean/Hoare.html#hoareSound)).
-* *Theorem 13.8.* Restated from [Chapter 26, Theorem 26.1](chapter-26/index.html#ch26-notes). Checked in Lean ([`uniqueFold`](lean/Fold.html#uniqueFold)).
+* *Theorem 13.2.* Restated from [Chapter 5, Theorem 5.8](chapter-05/index.html#ch05-notes). Lean: [`terminatingEquivalence`](lean/Paths.html#terminatingEquivalence).
+* *Theorem 13.3.* Restated from [Chapter 9, Theorem 9.6](chapter-09/index.html#ch09-notes). Lean: [`executionIffDenotation`](lean/Correspondence.html#executionIffDenotation), [`threeSemanticsAgreement`](lean/Correspondence.html#threeSemanticsAgreement).
+* *Corollary 13.4.* Restated from [Chapter 9, Corollary 9.7](chapter-09/index.html#ch09-notes). Lean: [`graphAndDivergence`](lean/Correspondence.html#graphAndDivergence).
+* *Theorem 13.5.* Restated from [Chapter 11, Theorem 11.6](chapter-11/index.html#ch11-notes). Lean: [`hoareSound`](lean/Hoare.html#hoareSound).
+* *Theorem 13.8.* Restated from [Chapter 26, Theorem 26.1](chapter-26/index.html#ch26-notes). Lean: [`uniqueFold`](lean/Fold.html#uniqueFold).
 * *Theorem 13.9.* Restated from [Appendix A.1, Corollary A.1.4](appendix-a1/index.html#app-a1-notes). Externally checked.
 * *Theorem 13.10.* Restated from [Appendix A.2, Theorem A.2.2](appendix-a2/index.html#app-a2-notes). Externally checked.
 * *Theorem 13.11.* Restated from [Appendix A.3, Theorem A.3.2](appendix-a3/index.html#app-a3-notes). Externally checked.

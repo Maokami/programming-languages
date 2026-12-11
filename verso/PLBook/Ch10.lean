@@ -10,13 +10,15 @@ tag := "ch10"
 file := "chapter-10"
 %%%
 
-> *Map position.* Part 1 · axiomatic semantics, first of three chapters ([Chapters 10–12](chapter-10/index.html)), following operational semantics (big-step, [Chapter 2](chapter-02/index.html); small-step, [Chapters 4–5](chapter-04/index.html)) and denotational semantics ([Chapters 7–9](chapter-07/index.html)).
->
-> *Limit of Chapter 9.* [Chapter 9](chapter-09/index.html) proved that the denotational and operational meanings of a command agree, yet both still answer only a forward question: _given_ an initial state, what is the outcome?
->
-> *Link to what follows.* This chapter asks the backward question for loop-free commands via substitution and weakest liberal preconditions; [Chapter 11](chapter-11/index.html) adds loops (invariants, the Hoare proof system, and verification-condition generation), and [Chapter 12](chapter-12/index.html) adds termination.
+:::chapterGuide
+*In this chapter.* Part 1 · axiomatic semantics, first of three chapters ([Chapters 10–12](chapter-10/index.html)), following operational semantics (big-step, [Chapter 2](chapter-02/index.html); small-step, [Chapters 4–5](chapter-04/index.html)) and denotational semantics ([Chapters 7–9](chapter-07/index.html)).
 
-*Lean 4 verification:* 14 declarations checked in Lean (9/9 listed results) · [Browse Hoare.lean](lean/Hoare.html)
+*Limit of Chapter 9.* [Chapter 9](chapter-09/index.html) proved that the denotational and operational meanings of a command agree, yet both still answer only a forward question: _given_ an initial state, what is the outcome?
+
+*Next.* This chapter asks the backward question for loop-free commands via substitution and weakest liberal preconditions; [Chapter 11](chapter-11/index.html) adds loops (invariants, the Hoare proof system, and verification-condition generation), and [Chapter 12](chapter-12/index.html) adds termination.
+:::
+
+*Lean 4* · [Hoare.lean](lean/Hoare.html) (14 declarations)
 
 # Motivation: from results to requirements
 %%%
@@ -67,7 +69,7 @@ $$`\mathrm{eval}(a[e/x],\sigma)=\mathrm{eval}\bigl(a,\,\sigma[x\mapsto\mathrm{ev
 5. *Subtraction.* This is the same chain with $`-` in place of $`+`. $`\square`
 
 :::disclosure
-Lean 4 formalization · evalSubst (Checked in Lean)
+Lean 4 formalization · evalSubst
 
 ```signature
 theorem PLBook.IMP.evalSubst
@@ -151,7 +153,7 @@ Definition 10.8 uses the state update, not text. For assertions written with exp
 3. Replace each argument. The result is $`\varphi(\mathrm{eval}(a_1[e/x],\sigma),\dots,\mathrm{eval}(a_j[e/x],\sigma))`, which is the right side at $`\sigma`. $`\square`
 
 :::disclosure
-Lean 4 formalization · writtenSubst (Checked in Lean)
+Lean 4 formalization · writtenSubst
 
 ```signature
 theorem PLBook.IMP.writtenSubst {j : Nat}
@@ -182,7 +184,7 @@ If $`Q=\varphi(a_1,\dots,a_j)`, then $`\models\{\varphi(a_1[e/x],\dots,a_j[e/x])
 4. For the second statement, Lemma 10.9 identifies the given precondition with $`Q[e/x]`, so the first statement applies. $`\square`
 
 :::disclosure
-Lean 4 formalization · assignmentValid & writtenAssignmentValid (Checked in Lean)
+Lean 4 formalization · assignmentValid & writtenAssignmentValid
 
 ```signature
 theorem PLBook.IMP.assignmentValid
@@ -215,7 +217,7 @@ $$`\models\{P\}\,x:=e\,\{Q\}\iff\forall\sigma\in\Sigma,\ P(\sigma)\Rightarrow Q[
 2. ($`\Rightarrow`) Fix $`\sigma` with $`P(\sigma)`. The assignment rule derives $`\sigma\vdash x:=e\Downarrow\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. Validity gives $`Q` at that state, which is $`Q[e/x](\sigma)`. $`\square`
 
 :::disclosure
-Lean 4 formalization · assignmentPrecondition (Checked in Lean)
+Lean 4 formalization · assignmentPrecondition
 
 ```signature
 theorem PLBook.IMP.assignmentPrecondition
@@ -246,7 +248,7 @@ tag := "ch10-s5"
 3. (b) From $`P'(\sigma)` we get $`P(\sigma)`, then $`Q(\sigma')` from the triple, then $`Q'(\sigma')`. $`\square`
 
 :::disclosure
-Lean 4 formalization · validSequence & validConsequence (Checked in Lean)
+Lean 4 formalization · validSequence & validConsequence
 
 ```signature
 theorem PLBook.IMP.validSequence
@@ -298,7 +300,7 @@ $$`\models\{P\}\,c\,\{Q\}\iff\forall\sigma\in\Sigma,\ P(\sigma)\Rightarrow\mathr
 2. ($`\Leftarrow`) Assume the implication. Fix $`\sigma,\sigma'` with $`P(\sigma)` and $`\sigma\vdash c\Downarrow\sigma'`. The implication gives $`\mathrm{wlp}(c,Q)(\sigma)`. Applied to $`\sigma'` and the execution, it gives $`Q(\sigma')`. $`\square`
 
 :::disclosure
-Lean 4 formalization · validIffWlp (Checked in Lean)
+Lean 4 formalization · validIffWlp
 
 ```signature
 theorem PLBook.IMP.validIffWlp
@@ -314,7 +316,7 @@ A direct one-line reordering of binders between `Valid` and `wlp`. [View full pr
 *Proof.* (a) is Theorem 10.15 ($`\Leftarrow`) with $`P=\mathrm{wlp}(c,Q)`. (b) is Theorem 10.15 ($`\Rightarrow`). $`\square`
 
 :::disclosure
-Lean 4 formalization · wlpValid (Checked in Lean)
+Lean 4 formalization · wlpValid
 
 ```signature
 theorem PLBook.IMP.wlpValid
@@ -330,7 +332,7 @@ Directly unfolds `Valid` and applies the `wlp` hypothesis to the given execution
 *Proof.* Fix $`\sigma` with $`\mathrm{wlp}(c,Q)(\sigma)` and an execution $`\sigma\vdash c\Downarrow\sigma'`. Then $`Q(\sigma')` holds, hence $`Q'(\sigma')`. $`\square`
 
 :::disclosure
-Lean 4 formalization · wlpMono (Checked in Lean)
+Lean 4 formalization · wlpMono
 
 ```signature
 theorem PLBook.IMP.wlpMono {Q Q' : PLBook.IMP.Assertion} (c : PLBook.IMP.com)
@@ -362,7 +364,7 @@ Definition 10.14 quantifies over executions, so it does not yet tell us how to _
 6. *(d).* Write $`c_\sigma` for $`c` if $`B(b,\sigma)=\mathsf{true}` and for $`d` otherwise. The conditional rule has exactly one premise, $`\sigma\vdash c_\sigma\Downarrow\sigma'`. By inversion and by the rule itself, $`\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d\Downarrow\sigma'` holds exactly when $`\sigma\vdash c_\sigma\Downarrow\sigma'` holds. The two sets of final states quantified in Definition 10.14 are therefore equal, so $`\mathrm{wlp}(\mathsf{if}\ldots,Q)(\sigma)\iff\mathrm{wlp}(c_\sigma,Q)(\sigma)`. $`\square`
 
 :::disclosure
-Lean 4 formalization · wlpSkip, wlpAssign, wlpSeq & wlpIf (Checked in Lean)
+Lean 4 formalization · wlpSkip, wlpAssign, wlpSeq & wlpIf
 
 ```signature
 theorem PLBook.IMP.wlpSkip (Q : PLBook.IMP.Assertion) :
@@ -571,12 +573,12 @@ number := false
 
 Triples and validity follow Nipkow and Klein, _Concrete Semantics_, §12.2.2 (assertions as predicates on states), applied to the execution relation of [A.5](imp-card/index.html#imp-a5). Definition 10.14 and Theorem 10.15 correspond to CS §12.3.1 and its Fact 12.3. [Concrete Semantics, §§12.2–12.3, pp. 192–205](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *Lemma 10.3.* Formulated in this book; corresponds to CS Exercise 3.3. Checked in Lean ([`evalSubst`](lean/Hoare.html#evalSubst) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 10.9.* Formulated in this book; corresponds to CS Lemma 12.1. Checked in Lean ([`writtenSubst`](lean/Hoare.html#writtenSubst) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 10.10.* Formulated in this book; corresponds to CS Lemma 12.2, assignment case. Checked in Lean ([`assignmentValid`](lean/Hoare.html#assignmentValid), [`writtenAssignmentValid`](lean/Hoare.html#writtenAssignmentValid) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 10.11.* Formulated in this book. Checked in Lean ([`assignmentPrecondition`](lean/Hoare.html#assignmentPrecondition) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 10.12.* Formulated in this book. Checked in Lean ([`validSequence`](lean/Hoare.html#validSequence), [`validConsequence`](lean/Hoare.html#validConsequence) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 10.15.* Formulated in this book; corresponds to CS Fact 12.3. Checked in Lean ([`validIffWlp`](lean/Hoare.html#validIffWlp) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Corollary 10.16.* Formulated in this book. Checked in Lean ([`wlpValid`](lean/Hoare.html#wlpValid) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 10.17.* Formulated in this book. Checked in Lean ([`wlpMono`](lean/Hoare.html#wlpMono) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 10.18.* Formulated in this book. Checked in Lean ([`wlpSkip`](lean/Hoare.html#wlpSkip), [`wlpAssign`](lean/Hoare.html#wlpAssign), [`wlpSeq`](lean/Hoare.html#wlpSeq), [`wlpIf`](lean/Hoare.html#wlpIf) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 10.3.* Formulated in this book; corresponds to CS Exercise 3.3. Lean: [`evalSubst`](lean/Hoare.html#evalSubst) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 10.9.* Formulated in this book; corresponds to CS Lemma 12.1. Lean: [`writtenSubst`](lean/Hoare.html#writtenSubst) · [IMP card references](imp-card/index.html#imp-sources).
+* *Theorem 10.10.* Formulated in this book; corresponds to CS Lemma 12.2, assignment case. Lean: [`assignmentValid`](lean/Hoare.html#assignmentValid), [`writtenAssignmentValid`](lean/Hoare.html#writtenAssignmentValid) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 10.11.* Formulated in this book. Lean: [`assignmentPrecondition`](lean/Hoare.html#assignmentPrecondition) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 10.12.* Formulated in this book. Lean: [`validSequence`](lean/Hoare.html#validSequence), [`validConsequence`](lean/Hoare.html#validConsequence) · [IMP card references](imp-card/index.html#imp-sources).
+* *Theorem 10.15.* Formulated in this book; corresponds to CS Fact 12.3. Lean: [`validIffWlp`](lean/Hoare.html#validIffWlp) · [IMP card references](imp-card/index.html#imp-sources).
+* *Corollary 10.16.* Formulated in this book. Lean: [`wlpValid`](lean/Hoare.html#wlpValid) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 10.17.* Formulated in this book. Lean: [`wlpMono`](lean/Hoare.html#wlpMono) · [IMP card references](imp-card/index.html#imp-sources).
+* *Theorem 10.18.* Formulated in this book. Lean: [`wlpSkip`](lean/Hoare.html#wlpSkip), [`wlpAssign`](lean/Hoare.html#wlpAssign), [`wlpSeq`](lean/Hoare.html#wlpSeq), [`wlpIf`](lean/Hoare.html#wlpIf) · [IMP card references](imp-card/index.html#imp-sources).

@@ -9,11 +9,13 @@ file := "appendix-a2"
 number := false
 %%%
 
-> *Map position.* Appendix A · preservation track on the IMP stack-machine compiler (A.1–A.3), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
->
-> *Prerequisites.* [Appendix A.1](appendix-a1/index.html) and [stack machine card B.7](machine-card/index.html#machine-b7).
->
-> *Where it leads.* [Appendix A.3](appendix-a3/index.html) compiles commands and loops using the guard contract proved here; for deeper compiler passes, see `lean4-compiler-verification`.
+:::chapterGuide
+*In this appendix.* Appendix A · preservation track on the IMP stack-machine compiler (A.1–A.3), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
+
+*Prerequisites.* [Appendix A.1](appendix-a1/index.html) and [stack machine card B.7](machine-card/index.html#machine-b7).
+
+*Next.* [Appendix A.3](appendix-a3/index.html) compiles commands and loops using the guard contract proved here; for deeper compiler passes, see `lean4-compiler-verification`.
+:::
 
 Appendix A.3 compiles the loop $`\mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1`. Placed at position $`0`, the test $`[\mathsf{load}(x),\mathsf{push}(1),\mathsf{ble}(0,5)]` occupies positions 0–2, the body $`[\mathsf{load}(x),\mathsf{push}(1),\mathsf{plus},\mathsf{setvar}(x)]` occupies positions 3–6, and $`\mathsf{branch}(-8)` sits at position 7. Run it from a state with $`\sigma(x)=1` and the empty stack. The first two instructions of the test leave $`[1,1]` on the stack. Since $`1\le1`, the instruction $`\mathsf{ble}(0,5)` pops both integers and continues at $`2+1+0=3`, the start of the body. The body sets $`x` to $`2`, and the branch at 7 continues at $`7+1-8=0`. Now the first two instructions leave $`[1,2]`. Since $`2\le1` is false, it continues at $`2+1+5=8`, just past the loop. Each time the test ended with the stack and the state it started with. The proof in Appendix A.3 needs this from the code of every guard, however many branches that code contains. A true guard must end at the end of the test, a false guard five instructions further, and neither may change the stack or the state. This session states that requirement as a contract and proves that the compiler meets it.
 

@@ -1,4 +1,4 @@
--- English SHA-256: cf7711117fee305b6a4d60ac44feb20b315944cd6b5e9a1d4688216c85d70bb1
+-- English SHA-256: 1790914b2bb8f83e121099e1aa67061750241c804fc34a3f5865e1addd887afc
 -- Terminology SHA-256: 228baac2c492ec83e58ad2af4f3a7c3fde34ffbe7bf3ed8413c29b805f285dc1
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
@@ -12,13 +12,15 @@ tag := "ch10"
 file := "chapter-10"
 %%%
 
-> *지도 위치.* 1부 · 공리적 의미론의 첫 번째 장([10–12장](chapter-10/index.html))으로, 운영적 의미론(큰걸음 [2장](chapter-02/index.html), 작은걸음 [4–5장](chapter-04/index.html))과 표시적 의미론([7–9장](chapter-07/index.html))의 뒤를 잇는다.
->
-> *9장의 한계.* [9장](chapter-09/index.html)에서 명령의 표시적 의미와 운영적 의미가 일치함을 증명했지만, 두 의미론 모두 초기 상태가 _주어졌을 때_ 결과가 무엇인가라는 앞으로 향하는 질문에만 답한다.
->
-> *다음 장 연결.* 이 장은 치환과 최약 자유 사전 조건으로 루프 없는 명령에 대해 거꾸로 향하는 질문을 다룬다. [11장](chapter-11/index.html)은 루프(불변식, Hoare 증명 체계, 검증 조건 생성)를 더하고, [12장](chapter-12/index.html)은 종료를 더한다.
+:::chapterGuide
+*이 장에서.* 1부 · 공리적 의미론의 첫 번째 장([10–12장](chapter-10/index.html))으로, 운영적 의미론(큰걸음 [2장](chapter-02/index.html), 작은걸음 [4–5장](chapter-04/index.html))과 표시적 의미론([7–9장](chapter-07/index.html))의 뒤를 잇는다.
 
-*Lean 4 검증:* 14개 선언 Lean으로 검사됨 (수록 9/9 항목) · [Hoare.lean 모듈 보기](lean/Hoare.html)
+*9장의 한계.* [9장](chapter-09/index.html)에서 명령의 표시적 의미와 운영적 의미가 일치함을 증명했지만, 두 의미론 모두 초기 상태가 _주어졌을 때_ 결과가 무엇인가라는 앞으로 향하는 질문에만 답한다.
+
+*이어지는 내용.* 이 장은 치환과 최약 자유 사전 조건으로 루프 없는 명령에 대해 거꾸로 향하는 질문을 다룬다. [11장](chapter-11/index.html)은 루프(불변식, Hoare 증명 체계, 검증 조건 생성)를 더하고, [12장](chapter-12/index.html)은 종료를 더한다.
+:::
+
+*Lean 4* · [Hoare.lean](lean/Hoare.html) (14개 선언)
 
 # 동기: 결과에서 요구 조건으로
 %%%
@@ -69,7 +71,7 @@ $$`\mathrm{eval}(a[e/x],\sigma)=\mathrm{eval}\bigl(a,\,\sigma[x\mapsto\mathrm{ev
 5. *뺄셈.* $`+`를 $`-`로 바꾼 같은 등식 사슬이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · evalSubst (Lean으로 검사됨)
+Lean 4 형식화 · evalSubst
 
 ```signature
 theorem PLBook.IMP.evalSubst
@@ -153,7 +155,7 @@ $$`Q[e/x](\sigma)\quad\Longleftrightarrow\quad Q\bigl(\sigma[x\mapsto\mathrm{eva
 3. 각 인자를 바꾸어 넣으면 $`\varphi(\mathrm{eval}(a_1[e/x],\sigma),\dots,\mathrm{eval}(a_j[e/x],\sigma))`를 얻는데, 이것이 $`\sigma`에서의 우변이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · writtenSubst (Lean으로 검사됨)
+Lean 4 형식화 · writtenSubst
 
 ```signature
 theorem PLBook.IMP.writtenSubst {j : Nat}
@@ -184,7 +186,7 @@ $`Q=\varphi(a_1,\dots,a_j)`이면 $`\models\{\varphi(a_1[e/x],\dots,a_j[e/x])\}\
 4. 둘째 진술은, 보조정리 10.9가 주어진 사전 조건을 $`Q[e/x]`와 같게 만들어 주므로 첫째 진술에서 바로 나온다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · assignmentValid & writtenAssignmentValid (Lean으로 검사됨)
+Lean 4 형식화 · assignmentValid & writtenAssignmentValid
 
 ```signature
 theorem PLBook.IMP.assignmentValid
@@ -217,7 +219,7 @@ $$`\models\{P\}\,x:=e\,\{Q\}\iff\forall\sigma\in\Sigma,\ P(\sigma)\Rightarrow Q[
 2. ($`\Rightarrow`) $`P(\sigma)`를 만족하는 $`\sigma`를 고정한다. 대입 규칙으로 $`\sigma\vdash x:=e\Downarrow\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`를 유도할 수 있다. 타당성에 의해 그 상태에서 $`Q`가 성립하며, 이것이 곧 $`Q[e/x](\sigma)`이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · assignmentPrecondition (Lean으로 검사됨)
+Lean 4 형식화 · assignmentPrecondition
 
 ```signature
 theorem PLBook.IMP.assignmentPrecondition
@@ -248,7 +250,7 @@ tag := "ch10-s5"
 3. (b) $`P'(\sigma)`에서 $`P(\sigma)`를, 삼중항에서 $`Q(\sigma')`를, 이어서 $`Q'(\sigma')`를 얻는다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · validSequence & validConsequence (Lean으로 검사됨)
+Lean 4 형식화 · validSequence & validConsequence
 
 ```signature
 theorem PLBook.IMP.validSequence
@@ -300,7 +302,7 @@ $$`\models\{P\}\,c\,\{Q\}\iff\forall\sigma\in\Sigma,\ P(\sigma)\Rightarrow\mathr
 2. ($`\Leftarrow`) 함의를 가정한다. $`P(\sigma)`와 $`\sigma\vdash c\Downarrow\sigma'`를 만족하는 $`\sigma,\sigma'`를 고정한다. 함의에서 $`\mathrm{wlp}(c,Q)(\sigma)`를 얻고, 이를 $`\sigma'`와 그 실행에 적용하면 $`Q(\sigma')`를 얻는다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · validIffWlp (Lean으로 검사됨)
+Lean 4 형식화 · validIffWlp
 
 ```signature
 theorem PLBook.IMP.validIffWlp
@@ -316,7 +318,7 @@ theorem PLBook.IMP.validIffWlp
 *증명.* (a)는 $`P=\mathrm{wlp}(c,Q)`로 둔 정리 10.15 ($`\Leftarrow`)이다. (b)는 정리 10.15 ($`\Rightarrow`)이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · wlpValid (Lean으로 검사됨)
+Lean 4 형식화 · wlpValid
 
 ```signature
 theorem PLBook.IMP.wlpValid
@@ -332,7 +334,7 @@ theorem PLBook.IMP.wlpValid
 *증명.* $`\mathrm{wlp}(c,Q)(\sigma)`를 만족하는 $`\sigma`와 실행 $`\sigma\vdash c\Downarrow\sigma'`를 고정한다. 그러면 $`Q(\sigma')`가 성립하고, 따라서 $`Q'(\sigma')`도 성립한다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · wlpMono (Lean으로 검사됨)
+Lean 4 형식화 · wlpMono
 
 ```signature
 theorem PLBook.IMP.wlpMono {Q Q' : PLBook.IMP.Assertion} (c : PLBook.IMP.com)
@@ -364,7 +366,7 @@ theorem PLBook.IMP.wlpMono {Q Q' : PLBook.IMP.Assertion} (c : PLBook.IMP.com)
 6. *(d).* $`B(b,\sigma)=\mathsf{true}`이면 $`c`를, 그렇지 않으면 $`d`를 $`c_\sigma`로 쓴다. 조건문 규칙의 전제는 정확히 하나, $`\sigma\vdash c_\sigma\Downarrow\sigma'`이다. 역전과 규칙 자체에 의해, $`\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d\Downarrow\sigma'`는 $`\sigma\vdash c_\sigma\Downarrow\sigma'`일 때, 그리고 그때에만 성립한다. 따라서 정의 10.14가 양화하는 두 최종 상태 집합이 같고, $`\mathrm{wlp}(\mathsf{if}\ldots,Q)(\sigma)\iff\mathrm{wlp}(c_\sigma,Q)(\sigma)`이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · wlpSkip, wlpAssign, wlpSeq & wlpIf (Lean으로 검사됨)
+Lean 4 형식화 · wlpSkip, wlpAssign, wlpSeq & wlpIf
 
 ```signature
 theorem PLBook.IMP.wlpSkip (Q : PLBook.IMP.Assertion) :
@@ -573,12 +575,12 @@ number := false
 
 삼중항과 타당성은 Nipkow와 Klein, _Concrete Semantics_, §12.2.2(상태에 대한 술어로서의 단언)를 따르되, [A.5](imp-card/index.html#imp-a5)의 실행 관계에 적용했다. 정의 10.14와 정리 10.15는 CS §12.3.1과 그 Fact 12.3에 대응한다. [Concrete Semantics, §§12.2–12.3, 192–205쪽](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *보조정리 10.3.* 자체 진술; CS 연습문제 3.3에 대응한다. Lean으로 검사됨([`evalSubst`](lean/Hoare.html#evalSubst) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 10.9.* 자체 진술; CS 보조정리 12.1에 대응한다. Lean으로 검사됨([`writtenSubst`](lean/Hoare.html#writtenSubst) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *정리 10.10.* 자체 진술; CS 보조정리 12.2의 대입 경우에 대응한다. Lean으로 검사됨([`assignmentValid`](lean/Hoare.html#assignmentValid), [`writtenAssignmentValid`](lean/Hoare.html#writtenAssignmentValid) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 10.11.* 자체 진술. Lean으로 검사됨([`assignmentPrecondition`](lean/Hoare.html#assignmentPrecondition) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 10.12.* 자체 진술. Lean으로 검사됨([`validSequence`](lean/Hoare.html#validSequence), [`validConsequence`](lean/Hoare.html#validConsequence) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *정리 10.15.* 자체 진술; CS Fact 12.3에 대응한다. Lean으로 검사됨([`validIffWlp`](lean/Hoare.html#validIffWlp) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *따름정리 10.16.* 자체 진술. Lean으로 검사됨([`wlpValid`](lean/Hoare.html#wlpValid) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 10.17.* 자체 진술. Lean으로 검사됨([`wlpMono`](lean/Hoare.html#wlpMono) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *정리 10.18.* 자체 진술. Lean으로 검사됨([`wlpSkip`](lean/Hoare.html#wlpSkip), [`wlpAssign`](lean/Hoare.html#wlpAssign), [`wlpSeq`](lean/Hoare.html#wlpSeq), [`wlpIf`](lean/Hoare.html#wlpIf) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *보조정리 10.3.* 자체 진술; CS 연습문제 3.3에 대응한다. Lean: [`evalSubst`](lean/Hoare.html#evalSubst) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 10.9.* 자체 진술; CS 보조정리 12.1에 대응한다. Lean: [`writtenSubst`](lean/Hoare.html#writtenSubst) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *정리 10.10.* 자체 진술; CS 보조정리 12.2의 대입 경우에 대응한다. Lean: [`assignmentValid`](lean/Hoare.html#assignmentValid), [`writtenAssignmentValid`](lean/Hoare.html#writtenAssignmentValid) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 10.11.* 자체 진술. Lean: [`assignmentPrecondition`](lean/Hoare.html#assignmentPrecondition) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 10.12.* 자체 진술. Lean: [`validSequence`](lean/Hoare.html#validSequence), [`validConsequence`](lean/Hoare.html#validConsequence) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *정리 10.15.* 자체 진술; CS Fact 12.3에 대응한다. Lean: [`validIffWlp`](lean/Hoare.html#validIffWlp) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *따름정리 10.16.* 자체 진술. Lean: [`wlpValid`](lean/Hoare.html#wlpValid) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 10.17.* 자체 진술. Lean: [`wlpMono`](lean/Hoare.html#wlpMono) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *정리 10.18.* 자체 진술. Lean: [`wlpSkip`](lean/Hoare.html#wlpSkip), [`wlpAssign`](lean/Hoare.html#wlpAssign), [`wlpSeq`](lean/Hoare.html#wlpSeq), [`wlpIf`](lean/Hoare.html#wlpIf) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).

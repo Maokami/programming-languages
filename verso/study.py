@@ -6,6 +6,7 @@ import re
 import subprocess
 from html.parser import HTMLParser
 from editions import is_appendix, unit_label_en, unit_module, unit_session, unit_slug, unit_tag
+from polish import polish_page
 from review_index import chapter_reviews
 from pathlib import Path
 from urllib.parse import urlencode
@@ -158,6 +159,7 @@ def finish_chapters(site, names):
                 continue
             page, reviews = chapter_reviews(page, number, ko)
             page = reading_materials(page, number, ko)
+            page = polish_page(page, is_chapter=True)
             i = page.index('</nav>', page.rindex('<nav class="prev-next-buttons">')) + len('</nav>')
             locations = ReaderLocations()
             locations.feed(page[page.index('<main>'):page.index('</main>')])

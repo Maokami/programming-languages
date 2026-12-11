@@ -1,4 +1,4 @@
--- English SHA-256: 1c3bcec8baf3267fc2196c9be775cfe802ab0a324f423bf7f1420f8f3f6f8001
+-- English SHA-256: fb428bd9da3a2a73cde39f27973c403ac3941c0fc9089a51158fa208cbfa54b8
 -- Terminology SHA-256: 485507024b51557fb33600a5d74b7542c66324a4893903181815b7988a265b3c
 import PLBook.Disclosure
 import PLBook.IMP.Denotation
@@ -12,13 +12,15 @@ tag := "ch08"
 file := "chapter-08"
 %%%
 
-> *지도 위치.* 1부 · 표시적 의미론 갈래를 이루는 세 장([7–9장](chapter-07/index.html)) 가운데 두 번째 장이다. 운영적 의미론([2–6장](chapter-02/index.html))은 이미 다루었고, 공리적 의미론([10–12장](chapter-10/index.html))은 이 장 뒤에 나온다.
->
-> *7장의 한계.* [7장 정의 7.6](chapter-07/index.html#ch07-s2)은 `while`을 뺀 모든 명령에 상태 변환기 $`f_c`를 주지만, [6장](chapter-06/index.html#ch06-s6)의 루프 펼침 등식은 해를 여럿 가진다([예 7.20](chapter-07/index.html#ch07-s6)).
->
-> *다음 장 연결.* [9장](chapter-09/index.html)은 이 장에서 만든 최소 고정점 $`f_W`를 큰걸음 실행과 비교하여, 표시적 의미와 운영적 의미가 일치함을 증명한다.
+:::chapterGuide
+*이 장에서.* 1부 · 표시적 의미론 갈래를 이루는 세 장([7–9장](chapter-07/index.html)) 가운데 두 번째 장이다. 운영적 의미론([2–6장](chapter-02/index.html))은 이미 다루었고, 공리적 의미론([10–12장](chapter-10/index.html))은 이 장 뒤에 나온다.
 
-*Lean 4 검증:* 10개 선언 Lean으로 검사됨 (수록 6/6 항목) · [Denotation.lean 모듈 보기](lean/Denotation.html)
+*7장의 한계.* [7장 정의 7.6](chapter-07/index.html#ch07-s2)은 `while`을 뺀 모든 명령에 상태 변환기 $`f_c`를 주지만, [6장](chapter-06/index.html#ch06-s6)의 루프 펼침 등식은 해를 여럿 가진다([예 7.20](chapter-07/index.html#ch07-s6)).
+
+*이어지는 내용.* [9장](chapter-09/index.html)은 이 장에서 만든 최소 고정점 $`f_W`를 큰걸음 실행과 비교하여, 표시적 의미와 운영적 의미가 일치함을 증명한다.
+:::
+
+*Lean 4* · [Denotation.lean](lean/Denotation.html) (10개 선언)
 
 # 동기: 루프 등식만으로는 의미가 정해지지 않는다
 %%%
@@ -64,7 +66,7 @@ $`F`를 $`W`의 *펼침 연산자*라 한다. 이 연산자는 $`b`와 $`f_c`에
 *증명.* $`B(b,\sigma)`로 경우를 나누고, 참이면 다시 $`f_c(\sigma)`로 경우를 나눈다. 그다음 [정의 7.5](chapter-07/index.html#ch07-s2)의 두 등식 $`h^\dagger(\bot)=\bot`, $`h^\dagger(\sigma_1)=h(\sigma_1)`을 적용한다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · `unfoldLoop_case1`, `unfoldLoop_case2`, `unfoldLoop_case3` (Lean으로 검사됨)
+Lean 4 형식화 · `unfoldLoop_case1`, `unfoldLoop_case2`, `unfoldLoop_case3`
 
 ```signature
 theorem PLBook.IMP.unfoldLoop_case1
@@ -152,7 +154,7 @@ tag := "ch08-s3"
 5. 경우 3: $`w_n(\sigma_1)=\sigma'`이다. $`S(n)`에 의해 $`\sigma_1`에서 출발하여 $`\sigma'`에서 끝나고 본체 $`k<n`번을 마친 실행이 있다. $`B(b,\sigma)=\mathsf{true}`이고 $`f_c(\sigma)=\sigma_1`이므로, 그 앞에 $`\sigma`를 붙이면 $`\sigma`에서 출발하고 본체 $`k+1<n+1`번을 마친 실행이 된다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · `stageCount_run`, `stageCount_inv` (Lean으로 검사됨)
+Lean 4 형식화 · `stageCount_run`, `stageCount_inv`
 
 ```signature
 theorem PLBook.IMP.stageCount_run
@@ -186,7 +188,7 @@ tag := "ch08-s4"
 *증명.* $`\sigma`를 고정하고 보조정리 8.2를 쓴다. 경우 1에서는 양변이 모두 $`\sigma`이고, 경우 2에서는 모두 $`\bot`이다. 경우 3에서 양변은 $`h(\sigma_1)`과 $`h'(\sigma_1)`이며, $`h(\sigma_1)\sqsubseteq h'(\sigma_1)`은 $`\sigma_1`에서의 가정 그 자체이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · unfoldMono (Lean으로 검사됨)
+Lean 4 형식화 · unfoldMono
 
 ```signature
 theorem PLBook.IMP.unfoldMono
@@ -206,7 +208,7 @@ theorem PLBook.IMP.unfoldMono
 2. 귀납가정으로 $`P(n)`을 가정하자. 보조정리 8.7에서 $`F(w_n)\sqsubseteq F(w_{n+1})`을 얻는데, 정의 8.3에 따라 이는 $`w_{n+1}\sqsubseteq w_{n+2}`, 곧 $`P(n+1)`이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · approxIncreasing (Lean으로 검사됨)
+Lean 4 형식화 · approxIncreasing
 
 ```signature
 theorem PLBook.IMP.approxIncreasing
@@ -276,7 +278,7 @@ $$`\begin{array}{c|ccccc} n & 0 & 1 & 2 & 3 & \cdots\\ \hline w_n(\sigma) & \bot
 3. $`\sigma`를 고정한다. 모든 $`n`에 대한 $`Q(n)`에 의해 $`g(\sigma)`는 $`w_n(\sigma)`들의 상계이므로, 최소 상계는 $`f_W(\sigma)\sqsubseteq g(\sigma)`를 만족한다. 따라서 $`f_W\sqsubseteq g`이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · loopLeastFixed, whileDenotationLeastFixed (Lean으로 검사됨)
+Lean 4 형식화 · loopLeastFixed, whileDenotationLeastFixed
 
 ```signature
 theorem PLBook.IMP.loopLeastFixed
@@ -319,7 +321,7 @@ tag := "ch08-s6"
 3. 경우 3: 상태 변환기의 최소 상계를 상태별로 취한다는 사실([정리 7.19](chapter-07/index.html#ch07-s5))을 쓰면 $`F(\bigsqcup_n h_n)(\sigma)=(\bigsqcup_n h_n)(\sigma_1)=\bigsqcup_n h_n(\sigma_1)=\bigsqcup_n F(h_n)(\sigma)`이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · unfoldContinuous (Lean으로 검사됨)
+Lean 4 형식화 · unfoldContinuous
 
 ```signature
 theorem PLBook.IMP.unfoldContinuous
@@ -490,9 +492,9 @@ number := false
 
 Reynolds, _Theories of Programming Languages_, §2.4는 연속 함수에 대한 최소 고정점 정리를 증명하고 이를 써서 루프의 의미를 상태 변환기로 정의한다. 여기서는 루프의 펼침 연산자에 대한 사례를 직접 증명하고 연속성도 함께 검증한다. 정의 8.1, 8.3, 8.5, 8.9는 `PLBook/IMP/Denotation.lean`의 [`unfoldLoop`](lean/Denotation.html#unfoldLoop), [`approx`](lean/Denotation.html#approx), [`CompletedRun`](lean/Denotation.html#CompletedRun), [`loopMeaning`](lean/Denotation.html#loopMeaning)(명령 절 `denote (.WHILE b c) = loopMeaning b (denote c)`)에 대응한다. [Reynolds, 목차](https://www.cs.cmu.edu/~jcr/tpl-toc.html) · [Concrete Semantics, §11.1.2, 185쪽](https://concrete-semantics.org/concrete-semantics.pdf#page=195)
 
-* *보조정리 8.2.* 자체 진술. Lean으로 검사됨([`unfoldLoop_case1`](lean/Denotation.html#unfoldLoop_case1), [`unfoldLoop_case2`](lean/Denotation.html#unfoldLoop_case2), [`unfoldLoop_case3`](lean/Denotation.html#unfoldLoop_case3) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 8.6.* 자체 진술. Lean으로 검사됨([`stageCount_run`](lean/Denotation.html#stageCount_run), [`stageCount_inv`](lean/Denotation.html#stageCount_inv) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 8.7.* 자체 진술; CS 보조정리 11.3에 대응한다. Lean으로 검사됨([`unfoldMono`](lean/Denotation.html#unfoldMono) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 8.8.* 자체 진술. Lean으로 검사됨([`approxIncreasing`](lean/Denotation.html#approxIncreasing) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *정리 8.13.* 원전: Reynolds §2.4를 루프 펼침에 특수화; CS 정리 11.12에 대응한다. Lean으로 검사됨([`loopLeastFixed`](lean/Denotation.html#loopLeastFixed), [`whileDenotationLeastFixed`](lean/Denotation.html#whileDenotationLeastFixed) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *정리 8.15.* 자체 진술; CS 보조정리 11.13에 대응한다. Lean으로 검사됨([`unfoldContinuous`](lean/Denotation.html#unfoldContinuous) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *보조정리 8.2.* 자체 진술. Lean: [`unfoldLoop_case1`](lean/Denotation.html#unfoldLoop_case1), [`unfoldLoop_case2`](lean/Denotation.html#unfoldLoop_case2), [`unfoldLoop_case3`](lean/Denotation.html#unfoldLoop_case3) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 8.6.* 자체 진술. Lean: [`stageCount_run`](lean/Denotation.html#stageCount_run), [`stageCount_inv`](lean/Denotation.html#stageCount_inv) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 8.7.* 자체 진술; CS 보조정리 11.3에 대응한다. Lean: [`unfoldMono`](lean/Denotation.html#unfoldMono) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 8.8.* 자체 진술. Lean: [`approxIncreasing`](lean/Denotation.html#approxIncreasing) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *정리 8.13.* 원전: Reynolds §2.4를 루프 펼침에 특수화; CS 정리 11.12에 대응한다. Lean: [`loopLeastFixed`](lean/Denotation.html#loopLeastFixed), [`whileDenotationLeastFixed`](lean/Denotation.html#whileDenotationLeastFixed) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *정리 8.15.* 자체 진술; CS 보조정리 11.13에 대응한다. Lean: [`unfoldContinuous`](lean/Denotation.html#unfoldContinuous) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).

@@ -10,13 +10,15 @@ tag := "ch03"
 file := "chapter-03"
 %%%
 
-> *Map position.* Part 1 · operational semantics · big-step branch. This is the last big-step chapter before the small-step chapters ([Chapter 4](chapter-04/index.html#ch04-s1) and [Chapter 5](chapter-05/index.html#ch05-s1)).
->
-> *Limit of Chapter 2.* $`\Downarrow` is a relation defined by six inference rules. Nothing so far guarantees that a command and an initial state have at most one final state.
->
-> *Link to what follows.* We prove determinacy but not totality. Divergence, the reason totality fails, is invisible to big-step judgments, so the small-step chapter follows a run one transition at a time.
+:::chapterGuide
+*In this chapter.* Part 1 · operational semantics · big-step branch. This is the last big-step chapter before the small-step chapters ([Chapter 4](chapter-04/index.html#ch04-s1) and [Chapter 5](chapter-05/index.html#ch05-s1)).
 
-*Lean 4 verification:* 9 declarations checked in Lean (6/7 listed items; derivation induction is built into Lean) · [Browse Determinacy.lean](lean/Determinacy.html)
+*Limit of Chapter 2.* $`\Downarrow` is a relation defined by six inference rules. Nothing so far guarantees that a command and an initial state have at most one final state.
+
+*Next.* We prove determinacy but not totality. Divergence, the reason totality fails, is invisible to big-step judgments, so the small-step chapter follows a run one transition at a time.
+:::
+
+*Lean 4* · [Determinacy.lean](lean/Determinacy.html) (9 declarations; derivation induction is built into Lean)
 
 # Bridge: what Chapters 1–2 built, and the map of semantics
 %%%
@@ -129,7 +131,7 @@ This backward reading is *inversion* ([Chapter 1, §1.3](chapter-01/index.html#c
 *Proof.* A derivation ends with some rule of [Chapter 2, Definition 2.3](chapter-02/index.html#ch02-s2) whose conclusion matches the judgment. For skip, sequence and conditional, exactly one rule has a conclusion of that shape, and its premises are the ones listed. For a loop two rules match, (WhileF) and (WhileT); their side conditions name the two values of $`B(b,\sigma)`, and since $`B` is a function exactly one of them holds. $`\square`
 
 :::disclosure
-Lean 4 formalization · skipInversion, sequenceExecution, ifInversion, whileInversion (Checked in Lean)
+Lean 4 formalization · skipInversion, sequenceExecution, ifInversion, whileInversion
 
 ```signature
 theorem PLBook.IMP.skipInversion
@@ -166,7 +168,7 @@ Each inversion lemma runs `cases run` on the inductive derivation `cexec`, elimi
 *Proof.* (Asgn) is the only rule of [Chapter 2, Definition 2.3](chapter-02/index.html#ch02-s2) whose conclusion is an assignment. A derivation of $`\sigma\vdash x:=e\Downarrow\sigma'` therefore consists of that rule alone, and its conclusion forces $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`. $`\square`
 
 :::disclosure
-Lean 4 formalization · assignmentResult (Checked in Lean)
+Lean 4 formalization · assignmentResult
 
 ```signature
 theorem PLBook.IMP.assignmentResult
@@ -295,7 +297,7 @@ The induction hypothesis $`P(D_2)` concerns the very same command $`W`; this is 
 This establishes $`P(D)` for every $`D`. Given the two derivations of the theorem, apply $`P(D)` at $`\sigma''` to $`E` to conclude $`\sigma'=\sigma''`. $`\square`
 
 :::disclosure
-Lean 4 formalization · deterministic (Checked in Lean)
+Lean 4 formalization · deterministic
 
 ```signature
 theorem PLBook.IMP.deterministic
@@ -318,7 +320,7 @@ tag := "ch03-s3"
 *Proof.* By Theorem 3.7, for each $`\sigma` the set $`\{\sigma'\mid\sigma\vdash c\Downarrow\sigma'\}` is empty or a singleton. Define the function at $`\sigma` to be its unique element when there is one, and leave it undefined otherwise; its graph is the given relation (Definition 3.1). $`\square`
 
 :::disclosure
-Lean 4 formalization · execPartialFunction (Checked in Lean)
+Lean 4 formalization · execPartialFunction
 
 ```signature
 theorem PLBook.IMP.execPartialFunction (c : PLBook.IMP.com) (s : PLBook.IMP.store) :
@@ -331,7 +333,7 @@ This one-line corollary delegates directly to `deterministic`, exposing the part
 *Example 3.10 (Divergence is deterministic but not total).* Let $`\Omega=\mathsf{while\ true\ do\ skip}`. The least-height argument of [Chapter 2, §2.4](chapter-02/index.html#ch02-s4) shows that no derivation of $`\sigma\vdash\Omega\Downarrow\sigma'` exists. From each state the set of final states is empty, so it has at most one element: $`\Omega` is deterministic, vacuously. It is not total. So the execution relation of IMP is deterministic but not total, the distinction already anticipated by [Chapter 1, Corollary 1.8](chapter-01/index.html#ch01-s5).
 
 :::disclosure
-Lean 4 formalization · omegaNoRun (Checked in Lean)
+Lean 4 formalization · omegaNoRun
 
 ```signature
 theorem PLBook.IMP.omegaNoRun (s t : PLBook.IMP.store) :
@@ -460,7 +462,7 @@ number := false
 *3.4.* Use induction on derivations (Lemma 3.5), with the property: if the command of $`D` is a loop $`\mathsf{while}\ b\ \mathsf{do}\ c`, then $`B(b,\sigma')=\mathsf{false}` at the final state of $`D`. Cases other than the loop rules are vacuous. In (WhileF) the side condition gives it, since $`\sigma'=\sigma`. In (WhileT) use the induction hypothesis for $`D_2`, which runs the same loop to the same final state. Structural induction on $`c` would again lack this induction hypothesis.
 
 :::disclosure
-Lean 4 formalization · whileExitGuard (Checked in Lean)
+Lean 4 formalization · whileExitGuard
 
 ```signature
 theorem PLBook.IMP.whileExitGuard
@@ -488,10 +490,10 @@ number := false
 
 The execution relation is the six big-step rules of Xavier Leroy’s compiler verification course, ported to Lean in `PLBook/IMP/Language.lean` (as [`aexp`](lean/Language.html#aexp), [`bexp`](lean/Language.html#bexp), [`com`](lean/Language.html#com), [`store`](lean/Language.html#store), [`aeval`](lean/Language.html#aeval), [`beval`](lean/Language.html#beval) and [`cexec`](lean/Language.html#cexec)). Nipkow and Klein prove the corresponding theorem for their IMP in _Concrete Semantics_, §7.2.5. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *Lemma 3.3.* Formulated in this book (part (2) is Chapter 2, Lemma 2.6). Checked in Lean ([`skipInversion`](lean/Determinacy.html#skipInversion), [`sequenceExecution`](lean/Determinacy.html#sequenceExecution), [`ifInversion`](lean/Determinacy.html#ifInversion), [`whileInversion`](lean/Determinacy.html#whileInversion) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 3.4.* Formulated in this book. Checked in Lean ([`assignmentResult`](lean/Determinacy.html#assignmentResult) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 3.3.* Formulated in this book (part (2) is Chapter 2, Lemma 2.6). Lean: [`skipInversion`](lean/Determinacy.html#skipInversion), [`sequenceExecution`](lean/Determinacy.html#sequenceExecution), [`ifInversion`](lean/Determinacy.html#ifInversion), [`whileInversion`](lean/Determinacy.html#whileInversion) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 3.4.* Formulated in this book. Lean: [`assignmentResult`](lean/Determinacy.html#assignmentResult) · [IMP card references](imp-card/index.html#imp-sources).
 * *Lemma 3.5.* Formulated in this book. Paper proof only (§3.3 justifies it by strong induction on height; in Lean the principle is built into induction on [`cexec`](lean/Language.html#cexec)).
-* *Theorem 3.7.* Formulated in this book; corresponds to CS Lemma 7.9. Checked in Lean ([`deterministic`](lean/Determinacy.html#deterministic), where `induction first generalizing u` keeps $`\sigma''` quantified · [IMP card references](imp-card/index.html#imp-sources)).
-* *Corollary 3.9.* Formulated in this book. Checked in Lean ([`execPartialFunction`](lean/Determinacy.html#execPartialFunction) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Example 3.10.* Formulated in this book. Checked in Lean ([`omegaNoRun`](lean/Determinacy.html#omegaNoRun) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Exercise 3.4.* Formulated in this book. Checked in Lean ([`whileExitGuard`](lean/Determinacy.html#whileExitGuard) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Theorem 3.7.* Formulated in this book; corresponds to CS Lemma 7.9. Lean: [`deterministic`](lean/Determinacy.html#deterministic), where `induction first generalizing u` keeps $`\sigma''` quantified · [IMP card references](imp-card/index.html#imp-sources).
+* *Corollary 3.9.* Formulated in this book. Lean: [`execPartialFunction`](lean/Determinacy.html#execPartialFunction) · [IMP card references](imp-card/index.html#imp-sources).
+* *Example 3.10.* Formulated in this book. Lean: [`omegaNoRun`](lean/Determinacy.html#omegaNoRun) · [IMP card references](imp-card/index.html#imp-sources).
+* *Exercise 3.4.* Formulated in this book. Lean: [`whileExitGuard`](lean/Determinacy.html#whileExitGuard) · [IMP card references](imp-card/index.html#imp-sources).

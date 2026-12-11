@@ -1,4 +1,4 @@
--- English SHA-256: 00fa11df7c2d1e685eda8ae70386f221c7c75850db8b1f085073deb47cd3d5b4
+-- English SHA-256: f6b5af64db65a2f6dc222124f6e1f92eb1899f24c0800b3044e55c07ddceae85
 -- Terminology SHA-256: f39ce0a99bae4ea665e3fb0f57d83a5d2d76b45f7f76fc805cc80482b80205d6
 import PLBook.Disclosure
 import PLBook.IMP.Paths
@@ -12,13 +12,15 @@ tag := "ch04"
 file := "chapter-04"
 %%%
 
-> *지도 위치.* 1부 · 운영적 의미론 · 작은걸음 갈래. [2–3장](chapter-02/index.html)에서 큰걸음 방식을 다루었고, [5장](chapter-05/index.html)에서는 종료하는 실행에 대해 두 방식이 일치함을 증명한다.
->
-> *3장의 한계.* 큰걸음 판단 $`\sigma\vdash c\Downarrow\sigma'`은 끝난 실행만 기록한다. [3장의 결정성 정리](chapter-03/index.html#ch03-s2)는 _끝난_ 두 실행을 비교할 뿐이며, $`\Omega=\mathsf{while\ true\ do\ skip}` 같은 루프에 대해서는 아무것도 말하지 않는다.
->
-> *다음 장 연결.* 이 장에서는 한 걸음, 유한 경로, 진행, 한 걸음의 결정성, 무한 경로를 다룬다. [5장](chapter-05/index.html)에서는 $`\sigma\vdash c\Downarrow\sigma'`과 $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`이 동치임을 보이고, [6장](chapter-06/index.html)에서는 프로그램을 비교한다.
+:::chapterGuide
+*이 장에서.* 1부 · 운영적 의미론 · 작은걸음 갈래. [2–3장](chapter-02/index.html)에서 큰걸음 방식을 다루었고, [5장](chapter-05/index.html)에서는 종료하는 실행에 대해 두 방식이 일치함을 증명한다.
 
-*Lean 4 검증:* 5개 선언 Lean으로 검사됨 (수록 5/7 항목; 정리 4.19와 4.21은 종이 증명) · [Paths.lean 모듈 보기](lean/Paths.html)
+*3장의 한계.* 큰걸음 판단 $`\sigma\vdash c\Downarrow\sigma'`은 끝난 실행만 기록한다. [3장의 결정성 정리](chapter-03/index.html#ch03-s2)는 _끝난_ 두 실행을 비교할 뿐이며, $`\Omega=\mathsf{while\ true\ do\ skip}` 같은 루프에 대해서는 아무것도 말하지 않는다.
+
+*이어지는 내용.* 이 장에서는 한 걸음, 유한 경로, 진행, 한 걸음의 결정성, 무한 경로를 다룬다. [5장](chapter-05/index.html)에서는 $`\sigma\vdash c\Downarrow\sigma'`과 $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`이 동치임을 보이고, [6장](chapter-06/index.html)에서는 프로그램을 비교한다.
+:::
+
+*Lean 4* · [Paths.lean](lean/Paths.html) (5개 선언; 정리 4.19와 4.21은 종이 증명)
 
 *동기: 실행을 한 걸음씩 따라가기.* [2장(§2.4)](chapter-02/index.html#ch02-s4)에서 $`\Omega`에는 큰걸음 실행 트리가 없음을 보였다. 큰걸음 의미론이 이 루프에 대해 말할 수 있는 것은 유도가 _없다_는 사실이 전부다. 디버거처럼 $`\Omega`를 하나씩 따라가면 무엇이 보일까? 첫 가드 검사는 상태를 그대로 두고 본체 `skip`을 루프 앞에 놓는다. 그 `skip`을 버리면 처음 자리로 돌아온다. 이 실행은 두 구성 사이를 끝없이 오가는 순환이다.
 
@@ -127,7 +129,7 @@ $$`\langle a;d,\sigma\rangle\to\langle\mathsf{skip};d,\sigma_1\rangle\to\langle 
 6. $`n=j+1`이면 첫 간선 $`p\to r`을 떼어 낸다. 남은 간선 $`j`개가 $`r\to^j q`를 이루므로 시작점 $`r`에서 $`Q(j)`를 쓰면 $`r\to^*q`이다. 규칙 (step)으로 $`p\to r`을 다시 붙인다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · finiteIffLength (Lean으로 검사됨)
+Lean 4 형식화 · finiteIffLength
 
 ```signature
 theorem PLBook.IMP.finiteIffLength
@@ -201,7 +203,7 @@ $$`P(c)\coloneqq\forall\sigma,\ c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ \lang
 7. 그렇지 않으면 $`P(c_1)`이 $`\langle c_1,\sigma\rangle\to\langle c_1',\sigma'\rangle`을 주고, (lift)가 $`\langle c_1;c_2,\sigma\rangle\to\langle c_1';c_2,\sigma'\rangle`을 준다. 어느 경우에도 $`c_2`의 걸음은 필요 없다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · progress (Lean으로 검사됨)
+Lean 4 형식화 · progress
 
 ```signature
 theorem PLBook.IMP.progress (c : PLBook.IMP.com) (s : PLBook.IMP.store) :
@@ -229,7 +231,7 @@ $$`D(c)\coloneqq\forall\sigma,q,r,\ (\langle c,\sigma\rangle\to q)\land(\langle 
 6. $`c=c_1;c_2`이고 $`c_1\neq\mathsf{skip}`: (skip-discard)가 맞지 않으므로 두 걸음 모두 (lift)이며, 전제는 $`\langle c_1,\sigma\rangle\to\langle c_1',\sigma'\rangle`과 $`\langle c_1,\sigma\rangle\to\langle c_1'',\sigma''\rangle`이다. $`D(c_1)`에 의해 $`c_1'=c_1''`이고 $`\sigma'=\sigma''`이다. 바뀌지 않은 $`c_2`를 뒤에 붙이면 두 후속자가 같다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · stepDeterminacy (Lean으로 검사됨)
+Lean 4 형식화 · stepDeterminacy
 
 ```signature
 theorem PLBook.IMP.stepDeterminacy
@@ -254,7 +256,7 @@ tag := "ch04-s3"
 *예 4.16 (자연수로 번호 매긴 무한 경로).* $`\sigma`를 고정하고 $`p=\langle\Omega,\sigma\rangle`, $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`로 두자. $`B(\mathsf{true},\sigma)=\mathsf{true}`이므로 (loop iteration)이 $`p\to p'`을 주고 (skip-discard)가 $`p'\to p`를 준다. $`f(2i)=p`, $`f(2i+1)=p'`으로 정한다. 짝수 인덱스에서 필요한 간선은 $`p\to p'`이다. 홀수 인덱스 $`2i+1`의 다음 인덱스는 $`2(i+1)`이므로 필요한 간선은 $`p'\to p`이다. $`f(0)=p`이므로 $`f`는 무한 경로이고 $`p`는 발산한다.
 
 :::disclosure
-Lean 4 형식화 · skipLoopInfinite (Lean으로 검사됨)
+Lean 4 형식화 · skipLoopInfinite
 
 ```signature
 theorem PLBook.IMP.skipLoopInfinite (s : PLBook.IMP.store) :
@@ -276,7 +278,7 @@ theorem PLBook.IMP.skipLoopInfinite (s : PLBook.IMP.store) :
 4. $`p`와 $`p'` 어느 쪽도 잔여 명령이 skip이 아니다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · omegaNoTerminate (Lean으로 검사됨)
+Lean 4 형식화 · omegaNoTerminate
 
 ```signature
 theorem PLBook.IMP.omegaNoTerminate (s t : PLBook.IMP.store) :
@@ -425,10 +427,10 @@ number := false
 
 여섯 전이 규칙과 진행은 Leroy의 IMP를 따르며 `PLBook/IMP/Language.lean`에 Lean으로 옮겨져 있다([`red`](lean/Language.html#red), [`star`](lean/Language.html#star), [`infseq_with_function`](lean/Language.html#infseq_with_function), [`infseq`](lean/Language.html#infseq)). [원전과 증명 참고 자료](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.3](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *보조정리 4.7.* 자체 진술. Lean으로 검사됨([`finiteIffLength`](lean/Paths.html#finiteIffLength) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 4.12.* 원전: Leroy의 IMP; CS 보조정리 7.17에 대응한다. Lean으로 검사됨([`progress`](lean/Paths.html#progress) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 4.13.* 자체 진술. Lean으로 검사됨([`stepDeterminacy`](lean/Paths.html#stepDeterminacy) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *예 4.16.* 자체 진술. Lean으로 검사됨([`skipLoopInfinite`](lean/Paths.html#skipLoopInfinite) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *따름정리 4.17.* 자체 진술. Lean으로 검사됨([`omegaNoTerminate`](lean/Paths.html#omegaNoTerminate) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *보조정리 4.7.* 자체 진술. Lean: [`finiteIffLength`](lean/Paths.html#finiteIffLength) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 4.12.* 원전: Leroy의 IMP; CS 보조정리 7.17에 대응한다. Lean: [`progress`](lean/Paths.html#progress) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 4.13.* 자체 진술. Lean: [`stepDeterminacy`](lean/Paths.html#stepDeterminacy) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *예 4.16.* 자체 진술. Lean: [`skipLoopInfinite`](lean/Paths.html#skipLoopInfinite) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *따름정리 4.17.* 자체 진술. Lean: [`omegaNoTerminate`](lean/Paths.html#omegaNoTerminate) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
 * *정리 4.19.* 자체 진술. 종이 증명만([§4.4](chapter-04/index.html#ch04-s3)).
 * *정리 4.21.* 자체 진술. 종이 증명만([§4.4](chapter-04/index.html#ch04-s3)).

@@ -9,11 +9,13 @@ file := "appendix-a1"
 number := false
 %%%
 
-> *Map position.* Appendix A · preservation track on the IMP stack-machine compiler (A.1–A.3), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
->
-> *Prerequisites.* [Chapters 1–5](chapter-01/index.html), the fold uniqueness theorem ([Chapter 26, Theorem 26.1](chapter-26/index.html#ch26-s2)), and the [stack machine card](machine-card/index.html).
->
-> *Where it leads.* [Appendix A.2](appendix-a2/index.html) compiles Boolean guards and [Appendix A.3](appendix-a3/index.html) compiles commands; for deeper machine-checked compiler passes and optimizations, continue in the companion textbook `lean4-compiler-verification`.
+:::chapterGuide
+*In this appendix.* Appendix A · preservation track on the IMP stack-machine compiler (A.1–A.3), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
+
+*Prerequisites.* [Chapters 1–5](chapter-01/index.html), the fold uniqueness theorem ([Chapter 26, Theorem 26.1](chapter-26/index.html#ch26-s2)), and the [stack machine card](machine-card/index.html).
+
+*Next.* [Appendix A.2](appendix-a2/index.html) compiles Boolean guards and [Appendix A.3](appendix-a3/index.html) compiles commands; for deeper machine-checked compiler passes and optimizations, continue in the companion textbook `lean4-compiler-verification`.
+:::
 
 Compile $`x+1` to the three instructions $`\mathsf{load}(x)`, $`\mathsf{push}(1)`, $`\mathsf{plus}`. Run them with $`\sigma(x)=8`, starting from the stack $`[11]`. The stacks are $`[8,11]`, $`[1,8,11]` and $`[9,11]`. The value $`9` lands on top, and the $`11` below it is never touched. In the code for $`(x+1)+y`, the code for $`y` then starts from $`[9,11]`, a stack that already holds a partial result. A theorem about the empty initial stack alone could not justify that second run. The statement must hold for every initial stack, even though every complete program starts with an empty one.
 
