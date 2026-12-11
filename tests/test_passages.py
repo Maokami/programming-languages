@@ -223,6 +223,155 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             self.assertEqual(page.count('id="ch08-s2-p-lemma-8-2"'), 1)
             self.assertEqual(page.count('id="ch08-notes-p-lemma-8-2"'), 1)
 
+    def test_ch10_to_ch12_aliases_and_disambiguated_anchors_have_no_collisions(self):
+        ch10_en = passages.address_passages(
+            '<html><head><base href="./../"></head><body><main><section>'
+            '<h1>Chapter 10<span class="permalink-widget"></span></h1>'
+            '<h2 id="ch10-s2">Substitution<span class="permalink-widget"></span></h2>'
+            '<p><strong>Definition 10.1 (Substitution).</strong> Subst.</p>'
+            '<p><strong>Lemma 10.3 (Substitution lemma).</strong> Eval subst.</p>'
+            '<h2 id="ch10-s3">Assertions<span class="permalink-widget"></span></h2>'
+            '<p><strong>Definition 10.4 (Assertion).</strong> Assert.</p>'
+            '<p><strong>Definition 10.5 (Hoare triple).</strong> Triple.</p>'
+            '<h2 id="ch10-s4">Assignment<span class="permalink-widget"></span></h2>'
+            '<p><strong>Definition 10.8 (Substituted assertion).</strong> Q[e/x].</p>'
+            '<p><strong>Lemma 10.9 (Substitution in an assertion).</strong> Written.</p>'
+            '<p><strong>Theorem 10.10 (Validity of assignment triples).</strong> Valid.</p>'
+            '<p><strong>Lemma 10.11 (Preconditions of an assignment).</strong> Pre.</p>'
+            '<h2 id="ch10-s5">Sequences<span class="permalink-widget"></span></h2>'
+            '<p><strong>Lemma 10.12 (Sequence and consequence).</strong> Seq.</p>'
+            '<h2 id="ch10-notes">Sources<span class="permalink-widget"></span></h2>'
+            '<p><strong>Theorem 10.10.</strong> assignmentValid.</p>'
+            '<p><strong>Lemma 10.11.</strong> assignmentPrecondition.</p>'
+            '<p><strong>Lemma 10.12.</strong> validSequence.</p>'
+            '</section></main></body></html>'
+        )
+        ch10_ko = korean_site.localized_page(
+            ch10_en,
+            '<html><head><base href="./../"></head><body><main><section>'
+            '<h1>10장<span class="permalink-widget"></span></h1>'
+            '<h2 id="ch10-s2">치환<span class="permalink-widget"></span></h2>'
+            '<p><strong>정의 10.1 (치환).</strong> 치환.</p>'
+            '<p><strong>보조정리 10.3 (식 치환 보조정리).</strong> 평가.</p>'
+            '<h2 id="ch10-s3">단언<span class="permalink-widget"></span></h2>'
+            '<p><strong>정의 10.4 (단언).</strong> 단언.</p>'
+            '<p><strong>정의 10.5 (Hoare 삼중항).</strong> 삼중항.</p>'
+            '<h2 id="ch10-s4">대입<span class="permalink-widget"></span></h2>'
+            '<p><strong>정의 10.8 (치환한 단언).</strong> Q[e/x].</p>'
+            '<p><strong>보조정리 10.9 (단언 안의 치환).</strong> 식.</p>'
+            '<p><strong>정리 10.10 (대입 삼중항의 타당성).</strong> 타당.</p>'
+            '<p><strong>보조정리 10.11 (대입의 사전 조건).</strong> 사전 조건.</p>'
+            '<h2 id="ch10-s5">순차 합성<span class="permalink-widget"></span></h2>'
+            '<p><strong>보조정리 10.12 (순차 합성과 귀결).</strong> 순차.</p>'
+            '<h2 id="ch10-notes">출처<span class="permalink-widget"></span></h2>'
+            '<p><strong>정리 10.10.</strong> assignmentValid.</p>'
+            '<p><strong>보조정리 10.11.</strong> assignmentPrecondition.</p>'
+            '<p><strong>보조정리 10.12.</strong> validSequence.</p>'
+            '</section></main></body></html>',
+            10,
+            set(range(1, 13)),
+        )
+        for page in (ch10_en, ch10_ko):
+            self.assertIn('id="ch10-s3-p-definition-10-5-triple" data-passage', page)
+            self.assertIn(
+                '<span id="ch10-s3-p-definition-10-5" data-current-passage="ch10-s4-p-definition-10-8"></span>',
+                page,
+            )
+            self.assertIn(
+                '<span id="ch10-s3-p-theorem-10-7" data-current-passage="ch10-s4-p-theorem-10-10"></span>',
+                page,
+            )
+            self.assertIn(
+                '<span id="ch10-notes-p-proposition-10-8" data-current-passage="ch10-notes-p-lemma-10-11"></span>',
+                page,
+            )
+            self.assertEqual(page.count('id="ch10-s3-p-definition-10-5"'), 1)
+
+        ch11_en = passages.address_passages(
+            '<html><head><base href="./../"></head><body><main><section>'
+            '<h1>Chapter 11<span class="permalink-widget"></span></h1>'
+            '<h2 id="ch11-s1">Preliminaries<span class="permalink-widget"></span></h2>'
+            '<p><strong>Definition 11.1 (Guard assertions).</strong> Guard.</p>'
+            '<h2 id="ch11-s2">Invariants<span class="permalink-widget"></span></h2>'
+            '<p><strong>Definition 11.2 (Loop invariant).</strong> Inv.</p>'
+            '<h2 id="ch11-s3">Hoare system<span class="permalink-widget"></span></h2>'
+            '<p><strong>Definition 11.4 (Hoare proof system).</strong> Rules.</p>'
+            '<h2 id="ch11-s4">Soundness<span class="permalink-widget"></span></h2>'
+            '<p><strong>Theorem 11.6 (Soundness).</strong> Sound.</p>'
+            '<h2 id="ch11-notes">Sources<span class="permalink-widget"></span></h2>'
+            '<p><strong>Theorem 11.6.</strong> hoareSound.</p>'
+            '</section></main></body></html>'
+        )
+        ch11_ko = korean_site.localized_page(
+            ch11_en,
+            '<html><head><base href="./../"></head><body><main><section>'
+            '<h1>11장<span class="permalink-widget"></span></h1>'
+            '<h2 id="ch11-s1">준비<span class="permalink-widget"></span></h2>'
+            '<p><strong>정의 11.1 (가드 단언).</strong> 가드.</p>'
+            '<h2 id="ch11-s2">불변식<span class="permalink-widget"></span></h2>'
+            '<p><strong>정의 11.2 (루프 불변식).</strong> 불변식.</p>'
+            '<h2 id="ch11-s3">Hoare 체계<span class="permalink-widget"></span></h2>'
+            '<p><strong>정의 11.4 (Hoare 증명 체계).</strong> 규칙.</p>'
+            '<h2 id="ch11-s4">건전성<span class="permalink-widget"></span></h2>'
+            '<p><strong>정리 11.6 (건전성).</strong> 건전.</p>'
+            '<h2 id="ch11-notes">출처<span class="permalink-widget"></span></h2>'
+            '<p><strong>정리 11.6.</strong> hoareSound.</p>'
+            '</section></main></body></html>',
+            11,
+            set(range(1, 13)),
+        )
+        for page in (ch11_en, ch11_ko):
+            self.assertIn('id="ch11-s1-p-definition-11-1-guard" data-passage', page)
+            self.assertIn('id="ch11-s2-p-definition-11-2-invariant" data-passage', page)
+            self.assertIn(
+                '<span id="ch11-s1-p-definition-11-1" data-current-passage="ch11-s2-p-definition-11-2-invariant"></span>',
+                page,
+            )
+            self.assertIn(
+                '<span id="ch11-s2-p-definition-11-2" data-current-passage="ch11-s3-p-definition-11-4"></span>',
+                page,
+            )
+            self.assertIn(
+                '<span id="ch11-s3-p-theorem-11-3" data-current-passage="ch11-s4-p-theorem-11-6"></span>',
+                page,
+            )
+            self.assertIn(
+                '<span id="ch11-notes-p-theorem-11-3" data-current-passage="ch11-notes-p-theorem-11-6"></span>',
+                page,
+            )
+            self.assertEqual(page.count('id="ch11-s1-p-definition-11-1"'), 1)
+            self.assertEqual(page.count('id="ch11-s2-p-definition-11-2"'), 1)
+
+        ch12 = passages.address_passages(
+            '<html><body><main><section>'
+            '<h1 id="ch12">Ch 12</h1>'
+            '<h2 id="ch12-s2">Total</h2>'
+            '<p><strong>Definition 12.1 (Total correctness).</strong> Total.</p>'
+            '<h2 id="ch12-s3">Variants</h2>'
+            '<p><strong>Definition 12.4 (Total-correctness proof system).</strong> Rules.</p>'
+            '<h2 id="ch12-s5">Soundness</h2>'
+            '<p><strong>Theorem 12.7 (Soundness for total correctness).</strong> Sound.</p>'
+            '<h2 id="ch12-notes">Sources</h2>'
+            '<p><strong>Theorem 12.7.</strong> totalHoareSound.</p>'
+            '</section></main></body></html>'
+        )
+        self.assertIn(
+            '<span id="ch12-s1-p-definition-12-1" data-current-passage="ch12-s2-p-definition-12-1"></span>',
+            ch12,
+        )
+        self.assertIn(
+            '<span id="ch12-s2-p-definition-12-2" data-current-passage="ch12-s3-p-definition-12-4"></span>',
+            ch12,
+        )
+        self.assertIn(
+            '<span id="ch12-s3-p-theorem-12-3" data-current-passage="ch12-s5-p-theorem-12-7"></span>',
+            ch12,
+        )
+        self.assertIn(
+            '<span id="ch12-notes-p-theorem-12-3" data-current-passage="ch12-notes-p-theorem-12-7"></span>',
+            ch12,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

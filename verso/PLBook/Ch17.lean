@@ -135,7 +135,7 @@ If $`D` ends with the loop exit rule, then $`\sigma'=\sigma` and $`L(D)` holds. 
 
 Finally let $`D:\sigma\vdash W\Downarrow\sigma'` and $`\sigma\in\gamma(A)`. The entry inclusion gives $`\sigma\in\gamma(X)`, and $`L(D)` gives $`\sigma'\in\gamma(X)`. This completes the induction. $`\square`
 
-For a loop, then, two facts about the single abstract state $`X` must be shown. Every state described by $`A` is described by $`X` (entry). One execution of the body from a state described by $`X` ends in a state described by $`X` (preservation). The guard plays no role. The property $`L` keeps $`X` fixed, while $`P` lets the abstract state vary. This is the argument of Session 11, §11.3, with $`\gamma(X)` as the loop invariant.
+For a loop, then, two facts about the single abstract state $`X` must be shown. Every state described by $`A` is described by $`X` (entry). One execution of the body from a state described by $`X` ends in a state described by $`X` (preservation). The guard plays no role. The property $`L` keeps $`X` fixed, while $`P` lets the abstract state vary. This is the argument of Chapter 11, §11.4, with $`\gamma(X)` as the loop invariant.
 
 Theorem 17.8 speaks only about terminating executions, and it gives an inclusion. In the opening example the result $`\{x\mapsto7\}` also describes states with 5 at $`z`, which no run reaches. Soundness says that every recorded fact is true. It does not say that every true fact is recorded (Exercise 17.3).
 

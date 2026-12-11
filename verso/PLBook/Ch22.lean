@@ -46,7 +46,7 @@ A renaming inside a larger term replaces one abstraction by another with the sam
 tag := "ch22-s2"
 %%%
 
-[Session 10, Definition 10.1](chapter-10/index.html#ch10-s1) wrote $`a[e/x]` for substitution into an IMP expression. Part 2 follows TAPL and writes $`[x\mapsto s]t` for the term obtained from $`t` by replacing the free occurrences of $`x` by $`s`. With binders, literal replacement can go wrong. Replace $`x` by $`y` in $`\lambda y.x\,y`, and the result $`\lambda y.y\,y` binds the inserted $`y`. The original term applies the outside $`x` to its argument. The result applies its argument to itself. A substitution $`[x\mapsto s]t` *captures* a variable when a free occurrence of that variable in $`s` becomes bound in the result by an abstraction of $`t`.
+[Chapter 10, Definition 10.1](chapter-10/index.html#ch10-s2) wrote $`a[e/x]` for substitution into an IMP expression. Part 2 follows TAPL and writes $`[x\mapsto s]t` for the term obtained from $`t` by replacing the free occurrences of $`x` by $`s`. With binders, literal replacement can go wrong. Replace $`x` by $`y` in $`\lambda y.x\,y`, and the result $`\lambda y.y\,y` binds the inserted $`y`. The original term applies the outside $`x` to its argument. The result applies its argument to itself. A substitution $`[x\mapsto s]t` *captures* a variable when a free occurrence of that variable in $`s` becomes bound in the result by an abstraction of $`t`.
 
 C.1 defines substitution so that it never captures:
 
@@ -202,7 +202,7 @@ number := false
 
 *Further reading · Testing alpha-equivalence.* Traverse two syntax trees in parallel. The constructors must match. Each bound occurrence must refer to the corresponding abstraction on its path, and the free occurrences must have the same names. Exercise 22.5 applies this test. A nameless representation, in which each bound occurrence records how many abstractions lie between it and its own abstraction, makes alpha-equivalent terms identical. Substitution then never renames, and the question of which fresh variable to choose disappears. Pierce develops it in TAPL, chapter 6.
 
-*Further reading · Sources.* TAPL §5.3 defines the terms, free variables and substitution of C.1, and states the convention on alpha-equivalent terms. Reynolds, _Theories of Programming Languages_, §1.4, meets the same issue under the quantifiers of predicate logic. [Session 10, further reading](chapter-10/index.html#ch10-s7) gives an example of it. [Pierce.](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf) [Reynolds.](https://www.cs.cmu.edu/~jcr/tpl-toc.html)
+*Further reading · Sources.* TAPL §5.3 defines the terms, free variables and substitution of C.1, and states the convention on alpha-equivalent terms. Reynolds, _Theories of Programming Languages_, §1.4, meets the same issue under the quantifiers of predicate logic. [Chapter 10, further reading](chapter-10/index.html#ch10-s10) gives an example of it. [Pierce.](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf) [Reynolds.](https://www.cs.cmu.edu/~jcr/tpl-toc.html)
 
 # Sources and Formalization
 %%%
