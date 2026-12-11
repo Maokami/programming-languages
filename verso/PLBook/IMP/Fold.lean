@@ -20,7 +20,7 @@ def constructorEquations (ops : Operations A) (f : aexp → A) : Prop :=
   (∀ a b, f (.PLUS a b) = ops.add (f a) (f b)) ∧
   (∀ a b, f (.MINUS a b) = ops.subtract (f a) (f b))
 
-/-- Existence and uniqueness for the four shared constructors (Theorem 31.1). -/
+/-- Existence and uniqueness for the four shared constructors (Theorem 32.4). -/
 theorem uniqueFold (ops : Operations A) :
     ∃ h, constructorEquations ops h ∧ ∀ g, constructorEquations ops g → g = h := by
   refine ⟨fold ops, ⟨fun _ ↦ rfl, fun _ ↦ rfl, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩, ?_⟩
@@ -31,5 +31,23 @@ theorem uniqueFold (ops : Operations A) :
   | VAR x => exact hv x
   | PLUS a b ih₁ ih₂ => simp only [ha, fold, ih₁, ih₂]
   | MINUS a b ih₁ ih₂ => simp only [hs, fold, ih₁, ih₂]
+
+/-- Homomorphism between two expression algebras (Definition 32.6). -/
+def Operations.Hom (A : Operations α) (B : Operations β) (φ : α → β) : Prop :=
+  (∀ n, φ (A.literal n) = B.literal n) ∧
+  (∀ x, φ (A.variableName x) = B.variableName x) ∧
+  (∀ a b, φ (A.add a b) = B.add (φ a) (φ b)) ∧
+  (∀ a b, φ (A.subtract a b) = B.subtract (φ a) (φ b))
+
+/-- Fusion for expression folds (Lemma 32.8): a homomorphism after a fold is a fold. -/
+theorem foldFusion (A : Operations α) (B : Operations β) (φ : α → β)
+    (hφ : A.Hom B φ) : φ ∘ fold A = fold B := by
+  obtain ⟨hl, hv, ha, hs⟩ := hφ
+  obtain ⟨h, hh, huniq⟩ := uniqueFold B
+  have hcomp : constructorEquations B (φ ∘ fold A) :=
+    ⟨hl, hv, fun a b => ha (fold A a) (fold A b), fun a b => hs (fold A a) (fold A b)⟩
+  have hfoldB : constructorEquations B (fold B) :=
+    ⟨fun _ => rfl, fun _ => rfl, fun _ _ => rfl, fun _ _ => rfl⟩
+  exact (huniq (φ ∘ fold A) hcomp).trans (huniq (fold B) hfoldB).symm
 
 end PLBook.IMP

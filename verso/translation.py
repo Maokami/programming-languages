@@ -12,10 +12,10 @@ import re
 ROOT = Path(__file__).resolve().parent
 BOOK = ROOT / 'PLBook'
 KOREAN = BOOK / 'Translations'
-CHAPTER_RANGE = range(1, 37)
+CHAPTER_RANGE = range(1, 38)
 APPENDIX_UNITS = tuple(f'A{i}' for i in range(1, 8))
 ALL_UNITS = (*CHAPTER_RANGE, *APPENDIX_UNITS)
-PART_INTROS = ('Part1Intro', 'Part2Intro')
+PART_INTROS = ('Part1Intro', 'Part2Intro', 'Part3Intro')
 ROW = re.compile(r'^\*\n  \* (.+)\n  \* (.+)\n  \* (.+)\n  \* (.+)$', re.M)
 PROTECTED = re.compile(r'```[^\n]*\n.*?\n```|\$\$?`[^`]+`|`[^`]+`|\]\([^ )]+\)', re.S)
 HEADER = re.compile(r'-- English SHA-256: ([0-9a-f]{64})\n-- Terminology SHA-256: ([0-9a-f]{64})\n')
@@ -34,7 +34,7 @@ def parse_unit(value):
         number = int(text)
         if number in CHAPTER_RANGE:
             return number
-    raise argparse.ArgumentTypeError(f'Expected chapter 1–36 or appendix A1–A7, got {value!r}')
+    raise argparse.ArgumentTypeError(f'Expected chapter 1–37 or appendix A1–A7, got {value!r}')
 
 
 def format_unit(unit):

@@ -74,6 +74,18 @@ $$`\frac{t_1\to_{\mathrm n}t_1'}{t_1\,t_2\to_{\mathrm n}t_1'\,t_2}\;\textsf{N-Ap
 
 Let $`\Omega=(\lambda x.x\,x)\,(\lambda x.x\,x)`. Then $`\Omega\to\Omega` by E-AppAbs. The term $`(\lambda y.\lambda z.z)\,\Omega` steps to itself by E-App2, whereas $`(\lambda y.\lambda z.z)\,\Omega\to_{\mathrm n}\lambda z.z` by N-AppAbs. The names N-App1 and N-AppAbs are this book’s.
 
+*Full beta-reduction and strong normalization · Chapters 15, 30.* Full beta-reduction $`t\to_\beta t'` contracts any redex anywhere in a term, including inside an abstraction body, and is defined by four rules (extended verbatim to typed abstractions $`\lambda x{:}T.t` in Chapter 30):
+
+$$`\frac{}{(\lambda x.t_{12})\,t_2\to_\beta [x\mapsto t_2]t_{12}}\;\textsf{R-Beta}\qquad\frac{t_1\to_\beta t_1'}{t_1\,t_2\to_\beta t_1'\,t_2}\;\textsf{R-App1}`
+
+$$`\frac{t_2\to_\beta t_2'}{t_1\,t_2\to_\beta t_1\,t_2'}\;\textsf{R-App2}\qquad\frac{t\to_\beta t'}{\lambda x.t\to_\beta\lambda x.t'}\;\textsf{R-Abs}`
+
+The set $`\mathrm{SN}` of *strongly normalizing* terms is the least set closed under one inductive rule:
+
+$$`\frac{\forall t'.\ t\to_\beta t'\implies t'\in\mathrm{SN}}{t\in\mathrm{SN}}\;\textsf{SN-Intro}`
+
+A normal form satisfies the premise vacuously, so every normal form lies in $`\mathrm{SN}`; Chapter 30 proves that every well-typed STLC term lies in $`\mathrm{SN}` (Theorem 30.14).
+
 *Evaluation contexts and the CEK machine · Chapter 16.* Call-by-value evaluation contexts $`E`, closures $`w`, environments $`\rho`, continuations $`\kappa` and states $`S` are defined by
 
 $$`E ::= \square\mid E\,t\mid v\,E\qquad w ::= \langle\lambda x.t,\rho\rangle\qquad \rho ::= \varnothing\mid\rho[x\mapsto w]`
@@ -626,7 +638,7 @@ number := false
 
 Section numbers refer to Benjamin C. Pierce, _Types and Programming Languages_, MIT Press, 2002, supplemented by Harper (_Practical Foundations for Programming Languages_, 2nd ed., 2016) and Walker (_Substructural Type Systems_, in ATTAPL, 2005) for Chapters 27–28. The presentations of typing unannotated terms, the constraint rules for Unit and pairs, and the generalization rules in [C.5](lambda-card/index.html#lambda-c5) are formulated in this book, as are the constraint rules for references in [C.6](lambda-card/index.html#lambda-c6). The names N-App1, N-AppAbs, T-VarInst, T-LetGen, CT-VarInst and CT-LetGen are also local to this book. Other rule names follow TAPL. [Table of contents.](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-* C.1: §5.3 (syntax, free variables, substitution and the call-by-value rules); §5.1 (evaluation strategies, including call by name); §5.2 (the term $`\Omega`); §3.5 (computation and congruence rules, normal forms, multi-step evaluation).
+* C.1: §5.3 (syntax, free variables, substitution and the call-by-value rules); §5.1 (evaluation strategies, including call by name and full beta-reduction); §5.2 (the term $`\Omega`); §3.5 (computation and congruence rules, normal forms, multi-step evaluation); §12.1 and Girard–Lafont–Taylor Ch. 6 (`SN-Intro` and strong normalization in Chapter 30).
 * C.2: §§3.2 and 3.5 (terms, values and evaluation, stuck terms); §§8.1–8.2 (types and typing rules).
 * C.3: §§9.1–9.2 (function types, typing contexts and the typing rules); §11.2 (Unit); §11.3 (sequencing as a derived form).
 * C.4: §11.6 (pairs); §11.9 (sums with type annotations); §9.4 (the Curry–Howard correspondence, read in Chapter 20, extended with `Empty` / `abort`).

@@ -15,7 +15,7 @@ file := "chapter-29"
 
 *Goal.* Restore every hidden premise of the Part 2 safety theorems, derive multi-step safety from progress and preservation once in full (verified in [`Safety.lean`](lean/Safety.html)), run one typed program through both theorems step by step, and list precisely what safety does not guarantee.
 
-*Next.* Each guarantee missing from safety becomes a question of Part 3: termination via unary logical relations, equivalence of implementations ([Chapter 30](chapter-30/index.html)), initial algebras and folds ([Chapter 31](chapter-31/index.html)), domains and PCF ([Chapters 32–33](chapter-32/index.html)), and computational adequacy and full abstraction ([Chapters 34–36](chapter-34/index.html)).
+*Next.* Each guarantee missing from safety becomes a question of Part 3: termination ([Chapter 30](chapter-30/index.html)), equivalence of implementations ([Chapter 31](chapter-31/index.html)), initial algebras and folds ([Chapter 32](chapter-32/index.html)), domains and PCF ([Chapters 33–34](chapter-33/index.html)), and computational adequacy and full abstraction ([Chapters 35–37](chapter-35/index.html)).
 :::
 
 *Lean 4* · [Safety.lean](lean/Safety.html) (1 of 3 numbered theorems checked in Lean: Theorem 29.4 via generic `safety` and `safety_nsteps`, with instantiations for Chapters 17 and 19–20; restated Theorems 29.2–29.3 with stores remain paper proofs; see [Sources and Formalization](chapter-29/index.html#ch29-notes)).
@@ -335,13 +335,13 @@ $$`p=\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ (
 
 Then $`\vdash p:\mathsf{Unit}`, and the path from $`p\mid\varnothing` never ends (Landin’s knot: the store ties a recursive loop without `fix`). Every configuration after the first step is typed under $`\Sigma_p=(\varnothing,l{:}\mathsf{Unit}\to\mathsf{Unit})`, and each one steps, so safety is not contradicted. (The computation is in the Further problem.)
 
-* *Termination.* Safety rules out a stuck endpoint for every finite prefix; an infinite run satisfies that at every prefix. Example 29.7 does it with references; $`\mathsf{fix}\,(\lambda f{:}\mathsf{Unit}\to\mathsf{Unit}.f)\ \mathsf{unit}` does it with [Chapter 21](chapter-21/index.html). For the pure STLC of Chapters 19–20, without `fix` and without references, every closed typed term does reach a value—but that is a _different theorem_, strong normalization, and its proof cannot be a plain induction on typing derivations: the β-case substitutes into a body whose normalization the hypothesis does not cover. Unary logical relations prove it by induction on types (see [Chapter 30, Further reading](chapter-30/index.html#ch30-s7)).
-* *Which value, and whether two programs are interchangeable.* E-RefV may choose any fresh location, so $`u` may also end at $`\{0,l'\}` with $`l'\ne l`; the results differ by a renaming of locations ([Chapter 25, Further problem](chapter-25/index.html#ch25-s6)). Safety says nothing about uniqueness or about when two programs behave the same in every context. That is a _binary_ question, answered by [Chapter 30](chapter-30/index.html): two counter implementations hidden behind an existential type ([Chapter 26](chapter-26/index.html)) are related by a binary logical relation and cannot be distinguished by any client.
+* *Termination.* Safety rules out a stuck endpoint for every finite prefix; an infinite run satisfies that at every prefix. Example 29.7 does it with references; $`\mathsf{fix}\,(\lambda f{:}\mathsf{Unit}\to\mathsf{Unit}.f)\ \mathsf{unit}` does it with [Chapter 21](chapter-21/index.html). For the pure STLC of Chapters 19–20, without `fix` and without references, every closed typed term does reach a value—but that is a _different theorem_, strong normalization, and its proof cannot be a plain induction on typing derivations: the β-case substitutes into a body whose normalization the hypothesis does not cover. [Chapter 30](chapter-30/index.html) proves it by induction on types using unary logical relations.
+* *Which value, and whether two programs are interchangeable.* E-RefV may choose any fresh location, so $`u` may also end at $`\{0,l'\}` with $`l'\ne l`; the results differ by a renaming of locations ([Chapter 25, Further problem](chapter-25/index.html#ch25-s6)). Safety says nothing about uniqueness or about when two programs behave the same in every context. That is a _binary_ question, answered by [Chapter 31](chapter-31/index.html): two counter implementations hidden behind an existential type ([Chapter 26](chapter-26/index.html)) are related by a binary logical relation and cannot be distinguished by any client.
 * *Untyped terms.* Safety assumes a typing. Without one a term may get stuck, as $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` does ([Chapter 17, §17.1](chapter-17/index.html#ch17-s1)), or may run well: $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}` has no type yet steps to $`0` ([Chapter 17, Exercise 17.3](chapter-17/index.html#ch17-exercises)). The type system is sound, not complete, with respect to “does not get stuck”.
 * *The inference form.* Theorems 29.2–29.3 concern the explicitly typed language, where T-Let generalizes nothing. Without the value restriction the inference form is not safe ([Chapter 25, Theorem 25.12](chapter-25/index.html#ch25-s4)). With it, this book does not prove the inference form safe; [Chapter 22](chapter-22/index.html) proves only that unification is sound and complete for declarative constraint typing.
 * *Other machines.* Safety is stated for the substitution semantics. For the untyped CBV core, [Chapter 16, Theorem 16.17](chapter-16/index.html#ch16-s6) (checked in [`CEK.lean`](lean/CEK.html)) proves that the CEK machine agrees with CBV substitution, transferring safety from substitution to the machine for closed programs; extending the machine with stores or handlers requires extending that correspondence as well.
 * *Resources.* For [Chapter 28](chapter-28/index.html), “not stuck” does not by itself mean “no use after free”; the linear-context resource invariant must be carried separately.
-* *Meaning.* Safety is a purely syntactic fact about steps. It never says what a term of type $`\mathsf{Nat}\to\mathsf{Nat}` _denotes_. Part 1 answered this question for IMP by least fixed points ([Chapters 7–9](chapter-07/index.html)); for higher-order recursive programs Part 3 supplies initial algebras for data ([Chapter 31](chapter-31/index.html)), Scott domains and fixed-point induction for recursion ([Chapter 32](chapter-32/index.html)), a language to interpret (PCF, [Chapter 33](chapter-33/index.html)), and the theorem that meaning and execution agree on observable results—computational adequacy ([Chapters 34–35](chapter-34/index.html))—with full abstraction as the limit ([Chapter 36](chapter-36/index.html)).
+* *Meaning.* Safety is a purely syntactic fact about steps. It never says what a term of type $`\mathsf{Nat}\to\mathsf{Nat}` _denotes_. Part 1 answered this question for IMP by least fixed points ([Chapters 7–9](chapter-07/index.html)); for higher-order recursive programs Part 3 supplies initial algebras for data ([Chapter 32](chapter-32/index.html)), Scott domains and fixed-point induction for recursion ([Chapter 33](chapter-33/index.html)), a language to interpret (PCF, [Chapter 34](chapter-34/index.html)), and the theorem that meaning and execution agree on observable results—computational adequacy ([Chapters 35–36](chapter-35/index.html))—with full abstraction as the limit ([Chapter 37](chapter-37/index.html)).
 
 *Table 29.4 (Gaps in type safety and where Part 3 answers them).*
 
@@ -354,27 +354,27 @@ Then $`\vdash p:\mathsf{Unit}`, and the path from $`p\mid\varnothing` never ends
 *
   * Termination
   * Example 29.7; `fix` ([Ch. 21](chapter-21/index.html))
-  * Strong normalization ([Ch. 30 notes](chapter-30/index.html#ch30-s7))
+  * [Ch. 30](chapter-30/index.html): strong normalization
   * Unary logical relation
 *
   * Equivalence of programs
   * $`\{0,l\}` vs $`\{0,l'\}`
-  * [Ch. 30](chapter-30/index.html): representation independence
+  * [Ch. 31](chapter-31/index.html): representation independence
   * Binary logical relation
 *
   * Meaning of data
   * —
-  * [Ch. 31](chapter-31/index.html): initial algebras, fold
+  * [Ch. 32](chapter-32/index.html): initial algebras, fold
   * Uniqueness of homomorphisms
 *
   * Meaning of recursion
   * `fix`, Landin’s knot
-  * [Ch. 32–33](chapter-32/index.html): domains, PCF
+  * [Ch. 33–34](chapter-33/index.html): domains, PCF
   * Scott induction
 *
   * Meaning vs execution
   * —
-  * [Ch. 34–36](chapter-34/index.html): adequacy, full abstraction
+  * [Ch. 35–37](chapter-35/index.html): adequacy, full abstraction
   * Formal approximation relation
 :::
 
@@ -385,8 +385,8 @@ Table 29.5 previews the two kinds of logical relation so that the reader enters 
 :::table +header
 *
   * Axis
-  * Unary logical relation (strong normalization)
-  * Binary logical relation ([Ch. 30](chapter-30/index.html))
+  * Unary logical relation ([Ch. 30](chapter-30/index.html))
+  * Binary logical relation ([Ch. 31](chapter-31/index.html))
 *
   * Arity
   * One term: $`t\in\mathcal{R}_T`
@@ -432,8 +432,8 @@ Finally, Table 29.6 places Parts 1–3 into the book’s semantic triad.
   * Types as lightweight specifications
 *
   * Part 3
-  * PCF evaluation ([Ch. 33](chapter-33/index.html))
-  * Domains and adequacy ([Ch. 32–36](chapter-32/index.html))
+  * PCF evaluation ([Ch. 34](chapter-34/index.html))
+  * Domains and adequacy ([Ch. 33–37](chapter-33/index.html))
   * —
 :::
 

@@ -1,4 +1,4 @@
--- English SHA-256: 03c1e9846438f0483962ead6fe8fa0f053dff9146d9ae402ebdd4120046a3941
+-- English SHA-256: 5afc500d3836430a2f01ee4ede560ce7c72e7a0c39e73dabd2a8e9229dc94c09
 -- Terminology SHA-256: 17bff533883a3ad8fc4928453e7e0ee639c4f0c2aa92fc8b278ee089959a283c
 import PLBook.Disclosure
 import PLBook.Lambda.Safety
@@ -17,7 +17,7 @@ file := "chapter-29"
 
 *이 장의 목표.* 2부 안전성 정리에 숨어 있던 전제를 모두 되살리고, 진행과 보존에서 다단계 안전성을 한 번 완전하게 유도하며([`Safety.lean`](lean/Safety.html)으로 검증), 타입이 있는 프로그램 하나를 두 정리에 단계별로 통과시키고 안전성이 보장하지 않는 것을 정확히 나열한다.
 
-*다음 장.* 안전성이 보장하지 않는 각 성질은 3부의 질문이 된다. 단항 논리 관계를 통한 종료, 구현의 동치([30장](chapter-30/index.html)), 초기 대수와 접기([31장](chapter-31/index.html)), 영역과 PCF([32–33장](chapter-32/index.html)), 계산적 적절성과 완전 추상화([34–36장](chapter-34/index.html))가 그것이다.
+*다음 장.* 안전성이 보장하지 않는 각 성질은 3부의 질문이 된다. 종료([30장](chapter-30/index.html)), 구현의 동치([31장](chapter-31/index.html)), 초기 대수와 접기([32장](chapter-32/index.html)), 영역과 PCF([33–34장](chapter-33/index.html)), 계산적 적절성과 완전 추상화([35–37장](chapter-35/index.html))가 그것이다.
 :::
 
 *Lean 4* · [Safety.lean](lean/Safety.html) (번호 붙은 정리 3개 중 1개 Lean으로 검사됨: 정리 29.4를 일반 `safety`와 `safety_nsteps`로 증명하고 17장과 19–20장에 인스턴스화; 저장소가 있는 재진술 정리 29.2–29.3은 종이 증명으로 남아 있음; [출처와 형식화](chapter-29/index.html#ch29-notes) 참고).
@@ -337,13 +337,13 @@ $$`p=\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ (
 
 그러면 $`\vdash p:\mathsf{Unit}`이고, $`p\mid\varnothing`에서 출발한 경로는 끝나지 않는다(Landin의 매듭: 저장소가 `fix` 없이 재귀 루프를 묶는다). 첫 걸음 뒤의 모든 구성은 $`\Sigma_p=(\varnothing,l{:}\mathsf{Unit}\to\mathsf{Unit})` 아래에서 타입이 있고 각각 한 걸음 가므로, 안전성과 모순되지 않는다. (계산은 심화 문제에 있다.)
 
-* *종료.* 안전성은 모든 유한 접두에 대해 막힌 끝점을 배제한다. 무한 실행은 모든 접두에서 이 조건을 만족한다. 예 29.7은 참조로 그런 실행을 만들고, $`\mathsf{fix}\,(\lambda f{:}\mathsf{Unit}\to\mathsf{Unit}.f)\ \mathsf{unit}`은 [21장](chapter-21/index.html)으로 그런 실행을 만든다. `fix`도 참조도 없는 19–20장의 순수 STLC에서는 모든 닫힌 타입 있는 항이 실제로 값에 도달한다. 그러나 그것은 _다른 정리_, 곧 강정규화이고, 그 증명은 타입 유도에 대한 단순한 귀납일 수 없다. β-경우에서 본체에 치환하는데, 그 본체의 정규화는 귀납가정이 다루지 않기 때문이다. 단항 논리 관계가 타입에 대한 귀납으로 이를 증명한다([30장, 더 읽을거리](chapter-30/index.html#ch30-s7) 참조).
-* *어떤 값인가, 두 프로그램을 서로 바꿔 써도 되는가.* E-RefV는 아무 새 위치나 고를 수 있으므로, $`u`는 $`l'\ne l`인 $`\{0,l'\}`에서 끝날 수도 있다. 두 결과는 위치의 이름 바꾸기만큼 다르다([25장, 심화 문제](chapter-25/index.html#ch25-s6)). 안전성은 유일성에 대해서도, 두 프로그램이 모든 문맥에서 같게 행동하는 조건에 대해서도 아무 말도 하지 않는다. 이것은 _이항_ 질문이고, [30장](chapter-30/index.html)이 답한다. 존재 타입([26장](chapter-26/index.html)) 뒤에 숨은 두 카운터 구현은 이항 논리 관계로 관계되며, 어떤 클라이언트도 둘을 구별할 수 없다.
+* *종료.* 안전성은 모든 유한 접두에 대해 막힌 끝점을 배제한다. 무한 실행은 모든 접두에서 이 조건을 만족한다. 예 29.7은 참조로 그런 실행을 만들고, $`\mathsf{fix}\,(\lambda f{:}\mathsf{Unit}\to\mathsf{Unit}.f)\ \mathsf{unit}`은 [21장](chapter-21/index.html)으로 그런 실행을 만든다. `fix`도 참조도 없는 19–20장의 순수 STLC에서는 모든 닫힌 타입 있는 항이 실제로 값에 도달한다. 그러나 그것은 _다른 정리_, 곧 강정규화이고, 그 증명은 타입 유도에 대한 단순한 귀납일 수 없다. β-경우에서 본체에 치환하는데, 그 본체의 정규화는 귀납가정이 다루지 않기 때문이다. [30장](chapter-30/index.html)이 단항 논리 관계를 써서 타입에 대한 귀납으로 이를 증명한다.
+* *어떤 값인가, 두 프로그램을 서로 바꿔 써도 되는가.* E-RefV는 아무 새 위치나 고를 수 있으므로, $`u`는 $`l'\ne l`인 $`\{0,l'\}`에서 끝날 수도 있다. 두 결과는 위치의 이름 바꾸기만큼 다르다([25장, 심화 문제](chapter-25/index.html#ch25-s6)). 안전성은 유일성에 대해서도, 두 프로그램이 모든 문맥에서 같게 행동하는 조건에 대해서도 아무 말도 하지 않는다. 이것은 _이항_ 질문이고, [31장](chapter-31/index.html)이 답한다. 존재 타입([26장](chapter-26/index.html)) 뒤에 숨은 두 카운터 구현은 이항 논리 관계로 관계되며, 어떤 클라이언트도 둘을 구별할 수 없다.
 * *타입 없는 항.* 안전성은 타입 판단을 가정한다. 타입이 없으면 항은 $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`처럼 막힐 수도 있고([17장, §17.1](chapter-17/index.html#ch17-s1)), 잘 실행될 수도 있다. $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}`는 타입이 없지만 $`0`으로 간다([17장, 연습문제 17.3](chapter-17/index.html#ch17-exercises)). 타입 시스템은 “막히지 않음”에 대해 건전하지만 완전하지 않다.
 * *추론 형태.* 정리 29.2–29.3은 T-Let이 아무것도 일반화하지 않는, 명시적으로 타입이 붙은 언어에 대한 것이다. 값 제한이 없으면 추론 형태는 안전하지 않다([25장, 정리 25.12](chapter-25/index.html#ch25-s4)). 값 제한이 있어도 이 책은 추론 형태의 안전성을 증명하지 않는다. [22장](chapter-22/index.html)은 단일화가 선언적 제약 타입 판단에 대해 건전하고 완전하다는 것만 증명한다.
 * *다른 기계.* 안전성은 치환 의미론에 대해 진술한다. 비타입 CBV 핵심에 대해서는 [16장, 정리 16.17](chapter-16/index.html#ch16-s6)([`CEK.lean`](lean/CEK.html)으로 검사됨)이 CEK 기계가 CBV 치환과 일치함을 증명하여 닫힌 프로그램의 안전성을 기계로 옮겨 준다. 저장소나 처리기를 더한 기계로 옮기려면 그 대응도 함께 확장해야 한다.
 * *자원.* [28장](chapter-28/index.html)에서 “막히지 않음”만으로는 “해제 뒤 사용 없음”을 뜻하지 않는다. 선형 문맥 자원 불변식은 따로 운반해야 한다.
-* *의미.* 안전성은 걸음에 대한 순수하게 구문적인 사실이다. $`\mathsf{Nat}\to\mathsf{Nat}` 타입의 항이 무엇을 _표시_하는지는 결코 말하지 않는다. 1부는 IMP에 대해 이 질문에 최소 고정점으로 답했다([7–9장](chapter-07/index.html)). 고차 재귀 프로그램에 대해서는 3부가 데이터를 위한 초기 대수([31장](chapter-31/index.html)), 재귀를 위한 Scott 영역과 고정점 귀납([32장](chapter-32/index.html)), 해석할 언어(PCF, [33장](chapter-33/index.html)), 그리고 관찰 가능한 결과에서 의미와 실행이 일치한다는 정리—계산적 적절성([34–35장](chapter-34/index.html))—과 그 한계인 완전 추상화([36장](chapter-36/index.html))를 제시한다.
+* *의미.* 안전성은 걸음에 대한 순수하게 구문적인 사실이다. $`\mathsf{Nat}\to\mathsf{Nat}` 타입의 항이 무엇을 _표시_하는지는 결코 말하지 않는다. 1부는 IMP에 대해 이 질문에 최소 고정점으로 답했다([7–9장](chapter-07/index.html)). 고차 재귀 프로그램에 대해서는 3부가 데이터를 위한 초기 대수([32장](chapter-32/index.html)), 재귀를 위한 Scott 영역과 고정점 귀납([33장](chapter-33/index.html)), 해석할 언어(PCF, [34장](chapter-34/index.html)), 그리고 관찰 가능한 결과에서 의미와 실행이 일치한다는 정리—계산적 적절성([35–36장](chapter-35/index.html))—과 그 한계인 완전 추상화([37장](chapter-37/index.html))를 제시한다.
 
 *표 29.4 (타입 안전성의 빈틈과 3부의 답).*
 
@@ -356,27 +356,27 @@ $$`p=\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ (
 *
   * 종료
   * 예 29.7, `fix`([21장](chapter-21/index.html))
-  * 강정규화([30장 참고](chapter-30/index.html#ch30-s7))
+  * [30장](chapter-30/index.html): 강정규화
   * 단항 논리 관계
 *
   * 프로그램의 동치
   * $`\{0,l\}` 대 $`\{0,l'\}`
-  * [30장](chapter-30/index.html): 표현 독립성
+  * [31장](chapter-31/index.html): 표현 독립성
   * 이항 논리 관계
 *
   * 데이터의 의미
   * —
-  * [31장](chapter-31/index.html): 초기 대수, fold
+  * [32장](chapter-32/index.html): 초기 대수, fold
   * 준동형의 유일성
 *
   * 재귀의 의미
   * `fix`, Landin의 매듭
-  * [32–33장](chapter-32/index.html): 영역, PCF
+  * [33–34장](chapter-33/index.html): 영역, PCF
   * Scott 귀납
 *
   * 의미 vs 실행
   * —
-  * [34–36장](chapter-34/index.html): 적절성, 완전 추상화
+  * [35–37장](chapter-35/index.html): 적절성, 완전 추상화
   * 형식 근사 관계
 :::
 
@@ -387,8 +387,8 @@ $$`p=\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ (
 :::table +header
 *
   * 축
-  * 단항 논리 관계 (강정규화)
-  * 이항 논리 관계 ([30장](chapter-30/index.html))
+  * 단항 논리 관계 ([30장](chapter-30/index.html))
+  * 이항 논리 관계 ([31장](chapter-31/index.html))
 *
   * 항수
   * 항 하나: $`t\in\mathcal{R}_T`
@@ -434,8 +434,8 @@ $$`p=\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ (
   * 가벼운 명세로서의 타입
 *
   * 3부
-  * PCF 평가([33장](chapter-33/index.html))
-  * 영역과 적절성([32–36장](chapter-32/index.html))
+  * PCF 평가([34장](chapter-34/index.html))
+  * 영역과 적절성([33–37장](chapter-33/index.html))
   * —
 :::
 

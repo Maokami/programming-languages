@@ -304,11 +304,21 @@ HISTORICAL_BOOKMARKS = (
         ("ch27-notes-p-theorem-25-10", "Theorem 29.3", "정리 29.3"),
     )),
     (31, (
-        ("ch29-s2-p-theorem-29-1", "Theorem 31.1", "정리 31.1"),
-        ("ch28-s2-p-theorem-28-1", "Theorem 31.1", "정리 31.1"),
-        ("ch27-s2-p-theorem-27-1", "Theorem 31.1", "정리 31.1"),
-        ("ch26-s2-p-theorem-26-1", "Theorem 31.1", "정리 31.1"),
-        ("ch13-s2-p-theorem-13-1", "Theorem 31.1", "정리 31.1"),
+        ("ch30-s1-p-proposition-30-2", "Lemma 31.3", "보조정리 31.3"),
+        ("ch30-notes-p-proposition-30-2", "CounterClients.html#simulation", "CounterClients.html#simulation"),
+        ("ch30-s3-p-theorem-30-6-fundamental", "Theorem 31.8", "정리 31.8"),
+        ("ch30-notes-p-theorem-30-6-fundamental", "TypedCounter.html#fundamental", "TypedCounter.html#fundamental"),
+        ("ch30-s4-p-corollary-30-7", "Corollary 31.9", "따름정리 31.9"),
+        ("ch30-notes-p-corollary-30-7", "TypedCounter.html#repIndep", "TypedCounter.html#repIndep"),
+    )),
+    (32, (
+        ("ch31-s2-p-theorem-31-1", "Theorem 32.4", "정리 32.4"),
+        ("ch31-notes-p-theorem-31-1", "Fold.html#uniqueFold", "Fold.html#uniqueFold"),
+        ("ch29-s2-p-theorem-29-1", "Theorem 32.4", "정리 32.4"),
+        ("ch28-s2-p-theorem-28-1", "Theorem 32.4", "정리 32.4"),
+        ("ch27-s2-p-theorem-27-1", "Theorem 32.4", "정리 32.4"),
+        ("ch26-s2-p-theorem-26-1", "Theorem 32.4", "정리 32.4"),
+        ("ch13-s2-p-theorem-13-1", "Theorem 32.4", "정리 32.4"),
         ("ch13-notes-p-theorem-13-1", "Fold.html#uniqueFold", "Fold.html#uniqueFold"),
     )),
     ("A1", (
@@ -341,7 +351,7 @@ for chapter_unit, checks in HISTORICAL_BOOKMARKS:
             assert page.count(f'id="{anchor}"') == 1, (edition, slug, anchor)
             paragraph = page.split(f'id="{anchor}"', 1)[1].split("</p>", 1)[0]
             assert expected in paragraph, (edition, slug, anchor, expected)
-print("36 chapters and 7 Appendix A chapters checked, including Lean exercises, discussion threads, and preserved historical bookmarks.")
+print("37 chapters and 7 Appendix A chapters checked, including Lean exercises, discussion threads, and preserved historical bookmarks.")
 
 for u in ALL_UNITS:
     slug = unit_slug(u)
@@ -467,6 +477,7 @@ for home_name in ('index.html', 'ko/index.html'):
     assert '<details class="reading-detail"' not in main_html, (home_name, 'homepage should not carry folded migration tables')
     assert ('href="ko/part-1/index.html"' if home_name.startswith('ko/') else 'href="part-1/index.html"') in main_html, home_name
     assert ('href="ko/part-2/index.html"' if home_name.startswith('ko/') else 'href="part-2/index.html"') in main_html, home_name
+    assert ('href="ko/part-3/index.html"' if home_name.startswith('ko/') else 'href="part-3/index.html"') in main_html, home_name
     if home_name.startswith('ko/'):
         toc_part = main_html[main_html.index('<div class="course-toc">'):]
         before_toc = main_html[main_html.index('<h2>차례</h2>'):main_html.index('<div class="course-toc">')]
@@ -477,6 +488,7 @@ for home_name in ('index.html', 'ko/index.html'):
 for part_slug, prev_href, next_href in (
     ('part-1', 'index.html', 'chapter-01/index.html'),
     ('part-2', 'chapter-13/index.html', 'chapter-14/index.html'),
+    ('part-3', 'chapter-29/index.html', 'chapter-30/index.html'),
 ):
     for edition in ('', 'ko'):
         page_path = ROOT / edition / part_slug / 'index.html'
@@ -492,7 +504,7 @@ for part_slug, prev_href, next_href in (
         assert f'rel="next" href="{expected_next}"' in page, (edition, part_slug, expected_next)
         alt = f'{part_slug}/index.html' if edition == 'ko' else f'ko/{part_slug}/index.html'
         assert f'href="{alt}"' in page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], (edition, part_slug)
-for n in range(1, 30):
+for n in range(1, 33):
     for edition in ('', 'ko'):
         page = (ROOT / edition / f'chapter-{n:02}/index.html').read_text()
         assert 'v2.0' not in page, (edition, n, 'stale internal v2.0 label in chapter')
@@ -526,4 +538,8 @@ assert (ROOT / 'lean/STLC.html').is_file(), 'missing lean/STLC.html'
 assert (ROOT / 'lean/Unify.html').is_file(), 'missing lean/Unify.html'
 assert (ROOT / 'lean/Subtyping.html').is_file(), 'missing lean/Subtyping.html'
 assert (ROOT / 'lean/Safety.html').is_file(), 'missing lean/Safety.html'
+assert (ROOT / 'lean/CounterClients.html').is_file(), 'missing lean/CounterClients.html'
+assert (ROOT / 'lean/TypedCounter.html').is_file(), 'missing lean/TypedCounter.html'
+assert (ROOT / 'lean/Fold.html').is_file(), 'missing lean/Fold.html'
+assert (ROOT / 'lean/Algebra.html').is_file(), 'missing lean/Algebra.html'
 print('Chapter guides, quiet Lean metadata, statement blocks, and table wrappers checked.')

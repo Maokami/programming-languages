@@ -27,17 +27,21 @@ def write_lean_sources(site):
     out.mkdir()
     imp = BOOK / "IMP"
     lam = BOOK / "Lambda"
+    cat = BOOK / "Category"
     modules = {}
     titles = {}
-    for subdir, prefix in ((imp, "PLBook.IMP"), (lam, "PLBook.Lambda")):
+    for subdir, prefix in ((imp, "PLBook.IMP"), (lam, "PLBook.Lambda"), (cat, "PLBook.Category")):
         if subdir.is_dir():
             for p in sorted(subdir.glob("*.lean")):
                 modules[p.stem] = p.read_text()
                 titles[p.stem] = f"{prefix}.{p.stem}"
-    for block in re.findall(r"^```lean\n(.*?)^```$", (BOOK / "Ch30.lean").read_text(), re.M | re.S):
+    for block in re.findall(r"^```lean\n(.*?)^```$", (BOOK / "Ch31.lean").read_text(), re.M | re.S):
         namespace = re.search(r"^namespace (\w+)$", block, re.M)[1]
-        modules[namespace] = block
-        titles[namespace] = f"Session 30 · {namespace}"
+        if namespace in modules:
+            modules[namespace] = modules[namespace] + "\n" + block
+        else:
+            modules[namespace] = block
+        titles[namespace] = f"Session 31 · {namespace}"
     (out / "source.css").write_text("""
 body {max-width:80rem; margin:auto; padding:1.5rem; font:1rem/1.55 system-ui,sans-serif; color:#192631}
 a {color:#1d567c} nav {margin-bottom:2rem} h1 {font-size:1.6rem}

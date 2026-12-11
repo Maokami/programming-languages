@@ -1,201 +1,434 @@
 import PLBook.Disclosure
+import PLBook.IMP.Fold
+import PLBook.Category.Algebra
 
 open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "Function Domains and Fixed-Point Induction" =>
+#doc (Manual) "Initial Algebras, Fold, and Categorical Connections" =>
 %%%
 tag := "ch32"
 file := "chapter-32"
 %%%
 
-Consider the recursive definition $`z(0)=0` and $`z(k+1)=z(k)` for natural numbers $`k`. Read as a program, $`z` counts its argument down to zero and returns zero. A machine that may unfold the definition at most $`n` times answers at the inputs $`0,\ldots,n-1` and has no answer yet at the others. Each such partial answer is a function on all inputs, with $`\bot` where the answer is missing. This session asks three questions. How are such functions compared? Is the least upper bound of the approximations again a function of the same kind? Which properties of the approximations hold at the least upper bound? Session 33 uses the answers to give the recursive programs of PCF a meaning.
+:::chapterGuide
+*In this chapter.* Part 3 (Logical relations, domain theory, PCF), returning to the arithmetic expressions of [Chapter 1](chapter-01/index.html) and the recursive types of [Chapter 21](chapter-21/index.html) after the logical relations of [Chapters 30–31](chapter-30/index.html).
 
-# Domains and continuous functions
+*Goal.* Prove that four constructor equations determine exactly one function on expression trees (the _fold_), prove the fold fusion law, recast both as initiality of an $`F`-algebra for an endofunctor, and derive Lambek’s lemma.
+
+*Next.* [Chapter 33](chapter-33/index.html) replaces sets and initial algebras by complete partial orders and least fixed points, supplying the setting needed to give meaning to general recursion in PCF ([Chapters 34–36](chapter-34/index.html)).
+:::
+
+*Lean 4* · [Fold.lean](lean/Fold.html), [Algebra.lean](lean/Algebra.html) (3 of 6 numbered results checked: Theorem 32.4, Lemma 32.8, Lemma 32.13; Corollaries 32.5, 32.7 and Theorem 32.12 are paper proofs; see [Sources and Formalization](chapter-32/index.html#ch32-notes)).
+
+# Motivation: one tree, many readings
+%%%
+tag := "ch32-s0"
+%%%
+
+Fix a state $`\sigma` with $`\sigma(x)=3`. The expression $`x+4` evaluates to seven. Its syntax tree has three nodes: a variable leaf, a literal leaf, and an addition at the root. Evaluation works from the leaves up. It looks up $`x`, reads the literal $`4`, and adds the two results at the root.
+
+A compiler engineer reads the same tree many other ways. A pretty-printer produces a string. A register allocator counts nodes. A dependency analysis collects free variables. A code generator emits a list of stack instructions ([Appendix A.1](appendix-a1/index.html#app-a1-s1)). Every one of these passes has the same shape. It chooses a result for each leaf, and it chooses how to combine two child results at each binary node.
+
+[Chapter 1, §1.2](chapter-01/index.html#ch01-s2) defined evaluation by four such equations and stated, without a general argument, that they determine a unique function. This chapter supplies that argument. It answers the following question: _if we choose new operations for the same constructors, how can we rule out a second function that satisfies the same equations?_
+
+The answer has two layers. The first is concrete. Structural induction proves existence and uniqueness for the four constructors of Chapter 1 (Theorem 32.4) and yields a fusion law (Lemma 32.8), both checked in [`Fold.lean`](lean/Fold.html). The second is categorical. The same argument works for _every_ inductive datatype once we describe one layer of the datatype by an endofunctor $`F`. The result is the notion of an _initial $`F`-algebra_, whose structure map is always a bijection (Lambek’s lemma, Lemma 32.13, checked in [`Algebra.lean`](lean/Algebra.html)). This general view explains three things: why `fold`/`unfold` appear for iso-recursive types in [Chapter 21](chapter-21/index.html#ch21), why some “datatypes” cannot exist, and how [Chapter 33](chapter-33/index.html#ch33)’s least fixed points generalize the same pattern.
+
+# Four operations on a set
 %%%
 tag := "ch32-s1"
 %%%
 
-Chapter 7 ordered outcomes by definedness. The same construction works for natural numbers. Let $`\mathbb N_\bot=\mathbb N\cup\{\bot\}` and put $`d\sqsubseteq d'` when $`d=\bot` or $`d=d'`. Then $`\bot\sqsubseteq3` and $`\bot\sqsubseteq5`, while $`3` and $`5` are incomparable. The order does not compare numbers by size.
+We start with hand computations and leave the definitions for later.
 
-Part 3 keeps the direction of [Chapter 7, Definition 7.10](chapter-07/index.html#ch07-s4). Read $`d\sqsubseteq d'` as “$`d` is less defined than or equal to $`d'`”. The less defined element is on the left, $`\bot` is the least element, and a least upper bound lies above every element of its sequence.
+*Evaluation at a fixed state.* Interpret a variable by lookup in $`\sigma`, a literal by its integer, and the root by integer addition. For $`x+4` this gives $`3+4=7`. For $`x-4` we use subtraction at the root and get $`-1`. The results lie in $`\mathbb Z`.
 
-*Definition 32.1 (Domain).* A *domain* is a set $`D` with a relation $`\sqsubseteq` such that
+*Node counting.* Give each leaf the count $`1`. Combine child counts $`i,j` by $`1+i+j` at either binary node. Both $`x+4` and $`x-4` have three nodes. The results lie in $`\mathbb N`.
 
-1. $`\sqsubseteq` is reflexive, antisymmetric and transitive, as listed for outcomes in Chapter 7, §7.4;
-2. $`D` has a least element $`\bot_D`, that is, $`\bot_D\sqsubseteq d` for every $`d\in D`;
-3. every increasing sequence $`d_0\sqsubseteq d_1\sqsubseteq\cdots` in $`D` has a least upper bound $`\bigsqcup_n d_n` in the sense of Chapter 7, Definition 7.15.
+*Leaf words.* Take finite words over the letters `N` and `X` as results. Send every literal to `N` and every variable to `X`. At a binary node, concatenate the two child words in order. Then $`\operatorname{add}(\operatorname{var}(x),\operatorname{lit}(7))` gives `XN` and $`\operatorname{add}(\operatorname{lit}(7),\operatorname{var}(x))` gives `NX`. Integer addition gives these two trees the same value in every state, so this reading separates trees that evaluation identifies.
 
-We write $`\bot` for $`\bot_D` when the domain is clear. This is a new use of the word: the domain $`\mathrm{dom}(\Gamma)` of a context (C.3) and the domain of a function type (Session 19) are not domains in this sense. Following the Cambridge notes, we call an increasing sequence a *chain*: each element lies below or equals the next in the information order. For a set $`X`, the *flat domain* $`X_\bot=X\cup\{\bot\}` has $`d\sqsubseteq d'` when $`d=\bot` or $`d=d'`. The outcomes $`\Sigma_\bot` of Chapter 7 are the case $`X=\Sigma`, and $`\mathbb N_\bot` is the case $`X=\mathbb N`. The proof of Lemma 7.17 uses only that an element other than $`\bot` lies below itself alone, so it applies to every flat domain. An increasing sequence in $`X_\bot` is $`\bot` at every index, with least upper bound $`\bot`, or it reaches an element of $`X` at some index $`k` and stays there, and that element is its least upper bound. Hence $`X_\bot` is a domain. The state transformers form a domain by Theorem 7.19. Their least element returns $`\bot` at every state.
+Write $`E` for the expressions of [Chapter 1, Definition 1.1](chapter-01/index.html#ch01-s1) and $`V` for the set of variable names (strings).
 
-A program cannot test whether its argument is $`\bot`, because a computation that has not finished cannot be observed to have failed. Consider $`\delta:\mathbb N_\bot\to\mathbb N_\bot` with $`\delta(\bot)=0` and $`\delta(k)=\bot` for every $`k\in\mathbb N`. Then $`\bot\sqsubseteq3`, but $`\delta(\bot)=0\not\sqsubseteq\bot=\delta(3)`. More information about the input gives less information about the output. The next definition excludes such functions.
+*Definition 32.1 (Expression operations).* An *expression algebra* is a set $`A` together with four operations
 
-*Definition 32.2 (Monotone and continuous functions).* Let $`D` and $`E` be domains. A function $`f:D\to E` is *monotone* if $`d\sqsubseteq d'` implies $`f(d)\sqsubseteq f(d')`. It is *strict* if $`f(\bot_D)=\bot_E`. To be *continuous*, it must also give the same answer when we apply the function to the least upper bound of a chain as when we apply it to each element and take the least upper bound of the results. Precisely, it is monotone and the following equation holds for every increasing sequence $`d_0\sqsubseteq d_1\sqsubseteq\cdots` in $`D`,
+$$`L:\mathbb Z\to A,\qquad V_A:V\to A,\qquad P,M:A\times A\to A.`
 
-$$`f\Bigl(\bigsqcup_n d_n\Bigr)=\bigsqcup_n f(d_n).`
+The operations need not satisfy any law. No associativity, commutativity or identity is assumed.
 
-Monotonicity makes the sequence $`f(d_n)` increase, so the right side exists. [Chapter 8, §8.6](chapter-08/index.html#ch08-s6) stated the same condition for operators on state transformers. The word strict is the one of Chapter 7, Definition 7.5. Every constant function is continuous, because both sides of the equation equal the constant. A continuous function need not be strict.
+*Example 32.2 (Three algebras).* Table 32.1 collects the three readings above as expression algebras.
 
-*Lemma 32.3 (Functions out of a flat domain).* Let $`X_\bot` be a flat domain and $`E` a domain. Every monotone function $`f:X_\bot\to E` is continuous.
+*Table 32.1 (Three expression algebras).*
 
-*Proof.* Let $`d_0\sqsubseteq d_1\sqsubseteq\cdots` be increasing in $`X_\bot`. By Lemma 7.17 for $`X_\bot` there is an index $`k` with $`d_i\sqsubseteq d_k` for every $`i` and $`\bigsqcup_i d_i=d_k`. If every $`d_i` is $`\bot`, take $`k=0`. By monotonicity $`f(d_i)\sqsubseteq f(d_k)` for every $`i`, so $`f(d_k)` is an upper bound of the $`f(d_i)`. Every upper bound lies above $`f(d_k)`, which is one of them. Hence $`\bigsqcup_i f(d_i)=f(d_k)=f(\bigsqcup_i d_i)`. $`\square`
+:::table +header
+*
+  * Reading
+  * Carrier $`A`
+  * $`L(n)`
+  * $`V_A(x)`
+  * $`P(a,b)`
+  * $`M(a,b)`
+*
+  * Evaluation at $`\sigma`
+  * $`\mathbb Z`
+  * $`n`
+  * $`\sigma(x)`
+  * $`a+b`
+  * $`a-b`
+*
+  * Node count
+  * $`\mathbb N`
+  * $`1`
+  * $`1`
+  * $`1+a+b`
+  * $`1+a+b`
+*
+  * Leaf word
+  * $`\{N,X\}^*`
+  * `N`
+  * `X`
+  * $`ab`
+  * $`ab`
+:::
 
-[Chapter 8](chapter-08/index.html#ch08-s4) built the meaning of a loop by starting from the state transformer that returns $`\bot` everywhere and applying the unfolding operator again and again. Theorem 8.13 proved that the least upper bound is the least fixed point. The argument works for every continuous function on a domain. For $`f:D\to D` put $`f^0(\bot)=\bot` and $`f^{n+1}(\bot)=f(f^n(\bot))`. As in Chapter 8, a *fixed point* of $`f` is an element $`d` with $`f(d)=d`, and a *least fixed point* is a fixed point below every fixed point.
+There is a fourth algebra with a distinguished role. The _tree algebra_ has carrier $`E` itself, and its operations are the constructors $`\operatorname{lit},\operatorname{var},\operatorname{add},\operatorname{sub}`. For example, its addition operation builds an addition node from the two given trees.
 
-*Proposition 32.4 (Least fixed point).* Let $`D` be a domain and $`f:D\to D` continuous.
+The trees $`\operatorname{add}(\operatorname{lit}(1),\operatorname{lit}(2))` and $`\operatorname{lit}(3)` evaluate to $`3` in every state, but their node counts are $`3` and $`1`. The tree algebra keeps these two trees distinct. Because it imposes no laws, it can be read in every expression algebra, including ones whose operations, like subtraction, are neither associative nor commutative.
 
-* (a) $`f^0(\bot)\sqsubseteq f^1(\bot)\sqsubseteq f^2(\bot)\sqsubseteq\cdots`.
-* (b) The least upper bound $`\mathrm{lfp}(f)\coloneqq\bigsqcup_n f^n(\bot)` satisfies $`f(\mathrm{lfp}(f))=\mathrm{lfp}(f)`.
-* (c) $`\mathrm{lfp}(f)\sqsubseteq d` for every $`d\in D` with $`f(d)\sqsubseteq d`. In particular $`\mathrm{lfp}(f)` is the least fixed point of $`f`.
+*Definition 32.3 (Constructor equations; fold).* Let $`A` be an expression algebra. A function $`h:E\to A` satisfies the *constructor equations* for $`A` if, for every integer $`n`, every name $`x`, and all $`e_1,e_2\in E`,
 
-*Proof.* (a) Induction on $`n` with $`R(n)\coloneqq f^n(\bot)\sqsubseteq f^{n+1}(\bot)`. $`R(0)` holds because $`\bot` is least. From $`R(n)`, monotonicity gives $`f(f^n(\bot))\sqsubseteq f(f^{n+1}(\bot))`, which is $`R(n+1)`. (b) Continuity gives $`f(\mathrm{lfp}(f))=\bigsqcup_n f(f^n(\bot))=\bigsqcup_n f^{n+1}(\bot)`. The sequences $`f^n(\bot)` and $`f^{n+1}(\bot)` have the same upper bounds, because every element lies above the first entry $`f^0(\bot)=\bot`. So they have the same least upper bound $`\mathrm{lfp}(f)`. (c) Induction on $`n` with $`S(n)\coloneqq f^n(\bot)\sqsubseteq d`. $`S(0)` holds because $`\bot` is least. From $`S(n)`, monotonicity and $`f(d)\sqsubseteq d` give $`f^{n+1}(\bot)=f(f^n(\bot))\sqsubseteq f(d)\sqsubseteq d`. So $`d` is an upper bound of the sequence, and $`\mathrm{lfp}(f)\sqsubseteq d`. A fixed point $`d` satisfies $`f(d)\sqsubseteq d` by reflexivity. $`\square`
+$$`\begin{aligned}
+h(\operatorname{lit} n)&=L(n) & h(\operatorname{var} x)&=V_A(x)\\
+h(\operatorname{add}(e_1,e_2))&=P(h(e_1),h(e_2)) & h(\operatorname{sub}(e_1,e_2))&=M(h(e_1),h(e_2)).
+\end{aligned}`
 
-The unfolding operator of a loop is continuous on the domain of state transformers ([Chapter 8, Theorem 8.15](chapter-08/index.html#ch08-s6)). Exercise 32.4 checks this for one loop, and the argument is the same for every loop. With $`f` that operator, $`f^n(\bot)` is the approximation $`w_n` and $`\mathrm{lfp}(f)` is $`f_W`. Theorem 8.13 is this instance. Chapter 8 proved the fixed-point equation by inspecting the operator at one state at a time as well as via continuity.
+A function satisfying all four equations is called a *fold* for $`A`. At a binary node the operation receives the left child’s result first and the right child’s result second.
 
-# Function domains
+# Existence and uniqueness of the fold
 %%%
 tag := "ch32-s2"
 %%%
 
-Return to the countdown. For each stage $`n` define $`z_n:\mathbb N_\bot\to\mathbb N_\bot` by $`z_n(\bot)=\bot` and, for $`k\in\mathbb N`,
+Consider how two candidate folds $`g,h` could be compared on $`(x+1)+2`. The addition equation at the root expresses each of $`g((x+1)+2)` and $`h((x+1)+2)` through the values at $`x+1` and $`2`. So agreement at the root follows from agreement at those two children. At $`x+1` the same step reduces agreement to the leaves $`x` and $`1`, where both functions are fixed by the leaf equations. Structural induction packages this repeated reduction.
 
-$$`z_n(k)=\begin{cases}0 & \text{if } k<n,\\ \bot & \text{if } k\ge n.\end{cases}`
+*Theorem 32.4 (Existence and uniqueness of a fold).* For every expression algebra $`(A,L,V_A,P,M)` there exists a function $`h:E\to A` satisfying the constructor equations of Definition 32.3. Moreover, for every $`g:E\to A` satisfying the same equations, $`g=h`.
 
-We say that a function $`g` *answers* at $`k` when $`g(k)\ne\bot`. The function $`z_n` answers exactly at the inputs that $`n` unfoldings reach.
+*Proof strategy.* Existence is a definition by structural recursion. Each clause of the recursive definition _is_ one of the four equations, and the recursion terminates because children have smaller height. Uniqueness is a structural induction on $`e\in E` ([Chapter 1, §1.1](chapter-01/index.html#ch01-s1)) with predicate $`Q(e)\coloneqq g(e)=h(e)`. The quantification over $`g` is fixed _outside_ the induction. We never need to vary $`g` or $`A`, so no generalization of the induction hypothesis is required. The two binary cases are the only ones that use induction hypotheses.
 
-$$`\begin{array}{c|cccc|c} k & z_0(k) & z_1(k) & z_2(k) & z_3(k) & z(k)\\ \hline 0 & \bot & 0 & 0 & 0 & 0\\ 1 & \bot & \bot & 0 & 0 & 0\\ 2 & \bot & \bot & \bot & 0 & 0 \end{array}`
+*Proof.* Existence. Define $`h` by structural recursion:
 
-Each row increases from left to right in $`\mathbb N_\bot`. Comparing functions input by input, $`z_0\sqsubseteq z_1\sqsubseteq\cdots`. At an input $`k` the row is $`\bot` up to stage $`k` and $`0` from stage $`k+1` on, so by Lemma 7.17 its least upper bound is $`0`. At $`\bot` every entry is $`\bot`. The least upper bound is the function $`z` with $`z(\bot)=\bot` and $`z(k)=0`. It differs from every $`z_n`, since $`z_n(n)=\bot` but $`z(n)=0`. The stage at which an answer appears depends on the input. Each $`z_n` is monotone because it sends $`\bot` to $`\bot`, so it is continuous by Lemma 32.3.
+1. $`h(\operatorname{lit} n)\coloneqq L(n)` and $`h(\operatorname{var} x)\coloneqq V_A(x)`.
+2. $`h(\operatorname{add}(e_1,e_2))\coloneqq P(h(e_1),h(e_2))` and $`h(\operatorname{sub}(e_1,e_2))\coloneqq M(h(e_1),h(e_2))`.
+3. Every recursive call is on an immediate child, whose height is strictly smaller. So $`h` is defined on every finite tree, and each of the four equations holds by definition.
 
-*Proposition 32.5 (Function domain).* Let $`D` and $`E` be domains. Let $`[D\to E]` be the set of continuous functions from $`D` to $`E`, ordered pointwise: $`g\sqsubseteq g'` when $`g(d)\sqsubseteq g'(d)` for every $`d\in D`. Then $`[D\to E]` is a domain, called a *function domain*. Its least element is the function with constant value $`\bot_E`. Every increasing sequence $`g_0\sqsubseteq g_1\sqsubseteq\cdots` in $`[D\to E]` has its least upper bound computed at each input:
+Uniqueness. Fix $`g:E\to A` satisfying the equations. We prove $`\forall e\in E.\ Q(e)` by structural induction.
 
-$$`\Bigl(\bigsqcup_n g_n\Bigr)(d)=\bigsqcup_n g_n(d).`
+1. Case $`e=\operatorname{lit} n`. Then $`g(e)=L(n)=h(e)`, by $`g`’s equation and $`h`’s definition.
+2. Case $`e=\operatorname{var} x`. Then $`g(e)=V_A(x)=h(e)`.
+3. Case $`e=\operatorname{add}(e_1,e_2)`. The induction hypotheses are $`Q(e_1):\ g(e_1)=h(e_1)` and $`Q(e_2):\ g(e_2)=h(e_2)`.
+4. $`g`’s addition equation gives $`g(e)=P(g(e_1),g(e_2))`.
+5. Rewrite the left argument with $`Q(e_1)` and the right argument with $`Q(e_2)` to obtain $`P(h(e_1),h(e_2))`.
+6. By $`h`’s definition this equals $`h(e)`, which proves $`Q(e)`.
+7. Case $`e=\operatorname{sub}(e_1,e_2)`. With the same hypotheses, $`g(e)=M(g(e_1),g(e_2))=M(h(e_1),h(e_2))=h(e)`.
 
-*Proof.* Reflexivity, antisymmetry and transitivity hold at each input because they hold in $`E`. Equality at every input is equality of functions. The constant function with value $`\bot_E` is continuous and lies below every $`g`. Let $`g_0\sqsubseteq g_1\sqsubseteq\cdots` be increasing. At each $`d` the elements $`g_n(d)` increase, so $`h(d)\coloneqq\bigsqcup_n g_n(d)` exists in $`E`. As in Theorem 7.19, $`h` is an upper bound of the $`g_n`, and $`h\sqsubseteq g'` for every upper bound $`g'`. It remains to show that $`h` is continuous.
+Since $`g(e)=h(e)` for every $`e`, function extensionality gives $`g=h`. $`\square`
 
-1. $`h` is monotone. Let $`d\sqsubseteq d'`. For every $`n`, $`g_n(d)\sqsubseteq g_n(d')\sqsubseteq h(d')`. So $`h(d')` is an upper bound of the $`g_n(d)`, and $`h(d)\sqsubseteq h(d')`.
-2. Let $`d_0\sqsubseteq d_1\sqsubseteq\cdots` be increasing in $`D` with least upper bound $`d`. By step 1 the $`h(d_i)` increase. Put $`r=\bigsqcup_i h(d_i)`. We must show $`h(d)=r`.
-3. Each $`d_i\sqsubseteq d`, so step 1 gives $`h(d_i)\sqsubseteq h(d)`. Hence $`r\sqsubseteq h(d)`.
-4. Fix $`n`. For every $`i`, $`g_n(d_i)\sqsubseteq h(d_i)\sqsubseteq r`. Continuity of $`g_n` gives $`g_n(d)=\bigsqcup_i g_n(d_i)\sqsubseteq r`. This is the only use of continuity of the $`g_n`. Solutions and Further Reading shows a monotone function that is not continuous.
-5. Step 4 holds for every $`n`, so $`r` is an upper bound of the $`g_n(d)`, and $`h(d)\sqsubseteq r`. Antisymmetry with step 3 gives $`h(d)=r`. $`\square`
+:::disclosure
+Lean 4 formalization · PLBook.IMP.uniqueFold
 
-The recursive definition of $`z` becomes a function on the domain $`[\mathbb N_\bot\to\mathbb N_\bot]`. As in Chapter 8, §8.2, replace $`z` on the right by a proposed solution $`g` and read the right side as an operation on $`g`. The first clause below says that the program needs its argument: with no input there is no answer. For $`g\in[\mathbb N_\bot\to\mathbb N_\bot]` define the *countdown operator* by
+```signature
+theorem PLBook.IMP.uniqueFold {A : Type u} (ops : PLBook.IMP.Operations A) :
+    ∃ h, PLBook.IMP.constructorEquations ops h ∧
+      ∀ g, PLBook.IMP.constructorEquations ops g → g = h
+```
 
-$$`F(g)(\bot)=\bot,\qquad F(g)(0)=0,\qquad F(g)(k+1)=g(k)\quad(k\in\mathbb N).`
+The witness is the structurally recursive `fold ops`, whose four equations hold by `rfl`. Uniqueness applies `funext` followed by `induction e`, rewriting each binary case with the competitor’s equation and the two induction hypotheses. The structure `Operations` bundles the four operations of Definition 32.1 over `aexp` constructors `CONST`, `VAR`, `PLUS`, `MINUS`.
 
-*Lemma 32.6 (Countdown operator).*
+[View full proof in Fold.lean](lean/Fold.html#uniqueFold)
+:::
 
-* (a) For every $`g\in[\mathbb N_\bot\to\mathbb N_\bot]`, $`F(g)\in[\mathbb N_\bot\to\mathbb N_\bot]`.
-* (b) $`F:[\mathbb N_\bot\to\mathbb N_\bot]\to[\mathbb N_\bot\to\mathbb N_\bot]` is continuous.
-* (c) $`F^n(\bot)=z_n` for every $`n`. Hence $`\mathrm{lfp}(F)=z`, and $`z` is the least fixed point of $`F` by Proposition 32.4.
-
-*Proof.* (a) Let $`d\sqsubseteq d'` in $`\mathbb N_\bot`. Then $`d=\bot` or $`d=d'`. If $`d=\bot`, then $`F(g)(d)=\bot\sqsubseteq F(g)(d')`. If $`d=d'` there is nothing to show. So $`F(g)` is monotone, and continuous by Lemma 32.3. (b) Let $`g\sqsubseteq g'`. At $`\bot` and at $`0` the functions $`F(g)` and $`F(g')` agree, and $`F(g)(k+1)=g(k)\sqsubseteq g'(k)=F(g')(k+1)`. So $`F` is monotone. Let $`g_0\sqsubseteq g_1\sqsubseteq\cdots` have least upper bound $`h`. By Proposition 32.5 we must show $`F(h)(d)=\bigsqcup_n F(g_n)(d)` at each $`d`. At $`\bot` both sides are $`\bot`, and at $`0` both are $`0`. At $`k+1`, Proposition 32.5 for $`h` gives $`F(h)(k+1)=h(k)=\bigsqcup_n g_n(k)=\bigsqcup_n F(g_n)(k+1)`. (c) Induction on $`n` with $`T(n)\coloneqq F^n(\bot)=z_n`. Both sides of $`T(0)` return $`\bot` everywhere. Assume $`T(n)`, so $`F^{n+1}(\bot)=F(z_n)`. At $`\bot` it gives $`\bot`. At $`0` it gives $`0=z_{n+1}(0)`. At $`k+1` it gives $`z_n(k)`, which is $`0` exactly when $`k<n`, that is, when $`k+1<n+1`. So $`F(z_n)=z_{n+1}`. The least upper bound of the $`z_n` is $`z`, as computed above. $`\square`
-
-# Scott induction
+# Evaluation as a fold, homomorphisms, and initiality
 %%%
 tag := "ch32-s3"
 %%%
 
-Every entry of the table is $`0` or $`\bot`. In the order of $`\mathbb N_\bot` this says $`z_n(d)\sqsubseteq0` at every input $`d`. Here $`z` was computed, and $`z(d)\sqsubseteq0` can be read off. For most recursive definitions the approximations have no closed formula. We want to prove a property of the least fixed point by three checks that do not compute the approximations: at $`\bot`, through one application of the operator, and through least upper bounds.
+The evaluation algebra of Example 32.2 depends on a single fixed state. To interpret all states at once, the result of a variable must record its value at _every_ state. So take the carrier $`A=\Sigma\to\mathbb Z`, where $`\Sigma` is the set of states ([Chapter 1, Definition 1.2](chapter-01/index.html#ch01-s1)). The four operations are:
 
-*Definition 32.7 (Chain-closed and admissible properties).* Let $`D` be a domain and $`P` a property of elements of $`D`. The property $`P` is *chain-closed* if for every increasing sequence $`d_0\sqsubseteq d_1\sqsubseteq\cdots` in $`D`,
+* a literal gives the constant function $`\sigma\mapsto n`;
+* a variable gives the lookup $`\sigma\mapsto\sigma(x)`;
+* addition is pointwise sum, $`(q,r)\mapsto(\sigma\mapsto q(\sigma)+r(\sigma))`;
+* subtraction is pointwise difference.
 
-$$`\bigl(\forall n,\ P(d_n)\bigr)\Rightarrow P\Bigl(\bigsqcup_n d_n\Bigr).`
+In this algebra the fold sends $`x+4` to $`\sigma\mapsto\sigma(x)+4`.
 
-It is *admissible* if it is chain-closed and $`P(\bot)` holds. A function $`f:D\to D` *preserves* $`P` if $`P(d)\Rightarrow P(f(d))` for every $`d\in D`. A set $`\mathcal A\subseteq D` is *admissible* if the property $`d\in\mathcal A` is admissible.
+*Corollary 32.5 (Denotation is a fold; compositionality).* The map $`e\mapsto\llbracket e\rrbracket\coloneqq(\sigma\mapsto\mathrm{eval}(e,\sigma))` is the unique fold into the function algebra $`\Sigma\to\mathbb Z`.
 
-In structural induction every finite tree is reached by the constructor cases. Here induction on $`n` reaches every finite approximation $`f^n(\bot)`. The least upper bound can differ from all of them, so chain closure supplies a further step. Compare [the coinduction argument for infinite paths](chapter-04/index.html#ch04-s3): there a set of configurations with successors in the same set witnesses membership in a greatest fixed point.
+*Proof.* By [Chapter 1, Definition 1.3](chapter-01/index.html#ch01-s2), $`\mathrm{eval}` satisfies its four defining equations at every state. Read pointwise in $`\sigma`, these are exactly the constructor equations for the function algebra. Theorem 32.4 then identifies $`\llbracket\cdot\rrbracket` with the fold. $`\square`
 
-*Theorem 32.8 (Scott induction, also called fixed-point induction).* Let $`D` be a domain, $`f:D\to D` continuous, and $`P` an admissible property of elements of $`D`. If $`f` preserves $`P`, then $`P(\mathrm{lfp}(f))`.
+This is the precise content of the word _compositional_ in Chapter 1. The meaning of a parent node is computed from the meanings of its children alone.
 
-*Proof.* We must show $`P(\mathrm{lfp}(f))`, where $`\mathrm{lfp}(f)=\bigsqcup_n f^n(\bot)` (Proposition 32.4). We first prove $`Q(n)` for every $`n` by induction on $`n`, with the induction property
+*Definition 32.6 (Homomorphism; initial algebra).* Let $`A` and $`B` be expression algebras. A function $`\varphi:A\to B` is a *homomorphism* if it preserves all four operations, that is, for all $`n,x,a,a'`,
 
-$$`Q(n)\quad\coloneqq\quad P\bigl(f^n(\bot)\bigr).`
+$$`\varphi(L_A n)=L_B n,\quad \varphi(V_A x)=V_B x,\quad \varphi(P_A(a,a'))=P_B(\varphi a,\varphi a'),\quad \varphi(M_A(a,a'))=M_B(\varphi a,\varphi a').`
 
-1. Base. $`f^0(\bot)=\bot`, and $`P(\bot)` holds because $`P` is admissible. So $`Q(0)` holds.
-2. Step. The induction hypothesis is $`Q(n):\ P(f^n(\bot))`. Apply preservation with $`d=f^n(\bot)`. It gives $`P(f(f^n(\bot)))`, which is $`Q(n+1)` because $`f^{n+1}(\bot)=f(f^n(\bot))`.
-3. By steps 1 and 2 and induction on $`n`, $`P(f^n(\bot))` holds for every $`n`.
-4. By Proposition 32.4(a), $`f^0(\bot)\sqsubseteq f^1(\bot)\sqsubseteq\cdots` is an increasing sequence. This step uses monotonicity of $`f`.
-5. $`P` is chain-closed. Apply Definition 32.7 to the sequence of step 4, using step 3 for its premise. It gives $`P(\bigsqcup_n f^n(\bot))`, that is, $`P(\mathrm{lfp}(f))`.
-6. By Proposition 32.4(b) and (c), $`\mathrm{lfp}(f)` is the least fixed point of $`f`. Continuity of $`f` is used only here. $`\square`
+An algebra $`I` is an *initial algebra* if for every algebra $`A` there exists exactly one homomorphism $`I\to A`.
 
-*Proposition 32.9 (The countdown answers zero).* Let $`z=\mathrm{lfp}(F)` for the countdown operator $`F`. Then $`z(d)\sqsubseteq0` for every $`d\in\mathbb N_\bot`. At each input, $`z` returns $`0` or $`\bot`.
+For a map out of the tree algebra, “homomorphism” and “satisfies the constructor equations” are the same condition. Theorem 32.4 therefore reads:
 
-*Proof.* We must show $`P(z)`, where $`P` is the property of elements of $`[\mathbb N_\bot\to\mathbb N_\bot]` given by
+*Corollary 32.7 (The tree algebra is initial).* For every expression algebra $`A` there exists exactly one homomorphism from the tree algebra $`E` to $`A`, namely the fold of Definition 32.3. $`\square`
 
-$$`P(g)\quad\coloneqq\quad\forall d\in\mathbb N_\bot,\ g(d)\sqsubseteq0.`
+In categorical language this unique map is called the *catamorphism* into $`A`, often written $`(\!|A|\!)`. We keep the name _fold_.
 
-We apply Theorem 32.8 with the domain $`[\mathbb N_\bot\to\mathbb N_\bot]` of Proposition 32.5 and the continuous function $`F` of Lemma 32.6(b). The formula for $`z_n` is not used.
+The uniqueness half of initiality is a reusable proof principle. Any map that satisfies the constructor equations _is_ the fold, so we can identify two functions by checking local equations instead of writing a fresh induction.
 
-1. $`P(\bot)`. The least element of $`[\mathbb N_\bot\to\mathbb N_\bot]` is the function with constant value $`\bot` (Proposition 32.5), and $`\bot\sqsubseteq0`.
-2. $`P` is chain-closed. Let $`g_0\sqsubseteq g_1\sqsubseteq\cdots` be increasing with $`P(g_n)` for every $`n`, and let $`h=\bigsqcup_n g_n`. We must show $`P(h)`. Fix $`d\in\mathbb N_\bot`. By $`P(g_n)`, $`g_n(d)\sqsubseteq0` for every $`n`, so $`0` is an upper bound of the increasing sequence $`g_n(d)`. By Proposition 32.5, $`h(d)=\bigsqcup_n g_n(d)` is the least upper bound, so $`h(d)\sqsubseteq0`.
-3. $`F` preserves $`P`. Assume $`P(g)`. We must show $`F(g)(d)\sqsubseteq0` for every $`d`. Suppose $`d=\bot`. Then $`F(g)(\bot)=\bot\sqsubseteq0`. Suppose $`d=0`. Then $`F(g)(0)=0\sqsubseteq0`. Suppose $`d=k+1`. Then $`F(g)(k+1)=g(k)`, and $`P(g)` at the input $`k` gives $`g(k)\sqsubseteq0`.
-4. By steps 1 and 2, $`P` is admissible. Theorem 32.8 with step 3 gives $`P(\mathrm{lfp}(F))`, that is, $`P(z)`. $`\square`
+*Lemma 32.8 (Fusion).* Let $`h_A:E\to A` be the fold into $`A`, and let $`\varphi:A\to B` be a homomorphism. Then $`\varphi\circ h_A=h_B`, where $`h_B` is the fold into $`B`.
 
-Lemma 32.6(c) confirms the result, since $`z(\bot)=\bot` and $`z(k)=0`. In step 2 the input $`d` is fixed before the stages are compared. The property $`P(g)` says $`g\sqsubseteq c_0`, where $`c_0` is the constant function with value $`0`. So Proposition 32.4(c) would also give it from $`F(c_0)\sqsubseteq c_0`. Exercise 32.4 proves a property that has no such form.
+*Proof strategy.* Do not induct. Instead, show that $`\varphi\circ h_A` satisfies $`B`’s constructor equations and appeal to the uniqueness half of Theorem 32.4.
 
-Chain-closure cannot be dropped. Let $`U(g)\coloneqq\exists k\in\mathbb N,\ g(k)=\bot` be the property “some natural input has no answer”. $`U` holds at the least element. $`F` preserves $`U`: if $`g(k)=\bot`, then $`F(g)(k+1)=g(k)=\bot`. Yet $`z(k)=0` for every $`k`, so $`U(z)` fails. By Theorem 32.8, $`U` is not chain-closed. The approximations show the failure. $`U(z_n)` holds with the witness $`k=n`, but the witness moves to larger inputs as $`n` grows, and no input is $`\bot` at every stage. The statement $`\forall n\,\exists k,\ z_n(k)=\bot` is true. The statement $`\exists k\,\forall n,\ z_n(k)=\bot` is false. Chain-closure is the hypothesis that forces us to check this exchange of quantifiers before arguing about a recursive definition.
+*Proof.*
 
-# Exercises
-%%%
-tag := "ch32-s4"
-number := false
-%%%
-
-*32.1.* Find the least $`n` with $`z_n(4)=0`. Show that the same $`n` does not work at input $`5`.
-
-*32.2.* Let $`\mathrm{Fin}(g)` say that the set $`\{k\in\mathbb N\mid g(k)\ne\bot\}` is finite. Check that $`\mathrm{Fin}(\bot)` holds, that $`F` preserves $`\mathrm{Fin}`, and that $`\mathrm{Fin}(z)` fails. Which hypothesis of Theorem 32.8 fails? Exhibit an increasing sequence that shows it.
-
-*32.3.* Give a continuous function $`\mathbb N_\bot\to\mathbb N_\bot` that is not strict. Which part of Definition 32.2 permits it?
-
-*32.4.* Let $`W=\mathsf{while}\ x<2\ \mathsf{do}\ x:=x+1` from Chapter 8, and write $`F_W` for its unfolding operator (Definition 8.1). (a) Show that $`F_W` is continuous on the domain of state transformers, and that $`\mathrm{lfp}(F_W)=f_W`. (b) Prove by Theorem 32.8, without the formula for $`f_W`, that for every state $`\sigma`, if $`f_W(\sigma)` is a state $`\sigma'` then $`\sigma'(x)\ge2`. Which step uses Lemma 7.17?
-
-*Further problem.* Let $`D` and $`E` be domains, let $`f:D\to D` and $`g:E\to E` be continuous, and let $`h:D\to E` be continuous and strict. Assume $`h(f(d))=g(h(d))` for every $`d\in D`. Prove $`h(\mathrm{lfp}(f))=\mathrm{lfp}(g)`. Show that the conclusion can fail when $`h` is not strict.
-
-::::proofExercise
-Prove Scott induction (Theorem 32.8), then apply it to the countdown in Proposition 32.9. Check the least element, closure under chains at a fixed input, and preservation in each clause of the definition.
+1. Leaves: $`\varphi(h_A(\operatorname{lit} n))=\varphi(L_A n)=L_B n`, and similarly $`\varphi(h_A(\operatorname{var} x))=V_B x`.
+2. Addition: $`\varphi(h_A(\operatorname{add}(e_1,e_2)))=\varphi(P_A(h_A e_1,h_A e_2))=P_B(\varphi(h_A e_1),\varphi(h_A e_2))`.
+3. Subtraction: the same calculation with $`M_A,M_B`.
+4. So $`\varphi\circ h_A` satisfies the constructor equations for $`B`. By the uniqueness part of Theorem 32.4, $`\varphi\circ h_A=h_B`. $`\square`
 
 :::disclosure
-Proof outline
+Lean 4 formalization · PLBook.IMP.foldFusion
 
-Prove $`Q(n)\coloneqq P(f^n(\bot))` by induction on $`n`. The base uses $`P(\bot)` and the step uses preservation. The elements $`f^n(\bot)` form an increasing sequence, so chain-closure gives $`P` at its least upper bound. Proposition 32.4 identifies that least upper bound as the least fixed point.
+```signature
+theorem PLBook.IMP.foldFusion {α : Type u} {β : Type v}
+    (A : PLBook.IMP.Operations α) (B : PLBook.IMP.Operations β)
+    (φ : α → β) (hφ : A.Hom B φ) :
+    φ ∘ PLBook.IMP.fold A = PLBook.IMP.fold B
+```
+
+Following the paper proof directly without a fresh induction: `hφ` verifies that `φ ∘ fold A` satisfies `constructorEquations B`, and the uniqueness half of `uniqueFold B` identifies it with `fold B`.
+
+[View full proof in Fold.lean](lean/Fold.html#foldFusion)
 :::
-::::
 
-# Reading for the Seminar
+For instance, evaluation at a fixed state $`\sigma` gives the homomorphism $`q\mapsto q(\sigma)` from the function algebra to the fixed-state algebra $`\mathbb Z`. Fusion shows that “fold into functions, then apply to $`\sigma`” equals “fold directly into $`\mathbb Z` with lookup in $`\sigma`”, for every tree at once. On $`x-4` with $`\sigma(x)=3`, both routes give $`-1`. Compiler writers use the same lemma to merge two consecutive passes over a tree into one.
+
+# The categorical generalization: $`F`-algebras
+%%%
+tag := "ch32-s4"
+%%%
+
+Nothing in the proof of Theorem 32.4 depended on there being _four_ constructors, or on their particular arities. We now abstract the “shape of one layer of a tree” into a functor. We work in the category $`\mathbf{Set}`: its objects are sets and its arrows are functions.
+
+*Definition 32.9 (Endofunctor; the expression functor).* An _endofunctor_ $`F` on $`\mathbf{Set}` assigns to each set $`X` a set $`F X` and to each function $`f:X\to Y` a function $`F f:F X\to F Y`, such that $`F(\mathrm{id}_X)=\mathrm{id}_{FX}` and $`F(g\circ f)=F g\circ F f`. The _expression functor_ is
+
+$$`F_E X\;=\;\mathbb Z\;+\;V\;+\;X\times X\;+\;X\times X,`
+
+where $`+` is tagged disjoint union. On arrows it acts by $`F_E f(\mathrm{in}_1 n)=\mathrm{in}_1 n`, $`F_E f(\mathrm{in}_2 x)=\mathrm{in}_2 x`, and applies $`f` to both components in the two product summands. An element of $`F_E X` is “one node whose children are labelled by elements of $`X`”.
+
+*Definition 32.10 ($`F`-algebra; homomorphism; initial algebra).* For an endofunctor $`F`, an _$`F`-algebra_ is a pair $`(A,\alpha)` with $`\alpha:F A\to A`. A *homomorphism* $`\varphi:(A,\alpha)\to(B,\beta)` is a function $`\varphi:A\to B` such that
+
+$$`\varphi\circ\alpha\;=\;\beta\circ F\varphi\qquad\text{(as maps } FA\to B).`
+
+An $`F`-algebra $`(I,\mathrm{in})` is an *initial algebra* if for every $`F`-algebra $`(A,\alpha)` there exists exactly one homomorphism $`(\!|\alpha|\!):(I,\mathrm{in})\to(A,\alpha)`, the *catamorphism* or *fold*.
+
+*Example 32.11 (Four operations are one algebra map).* An expression algebra in the sense of Definition 32.1 is the same as an $`F_E`-algebra. Given $`L,V_A,P,M`, form their _copairing_ $`[L,V_A,P,M]:F_E A\to A`, which applies $`L` on the first summand, $`V_A` on the second, and so on. Conversely, restricting $`\alpha` to each summand recovers the four operations. Unfolding the homomorphism square summand by summand gives exactly the four equations of Definition 32.6. The second summand, for example, gives $`\varphi(V_A x)=V_B x`, and the third gives $`\varphi(P_A(a,a'))=P_B(\varphi a,\varphi a')`.
+
+Other familiar datatypes arise from other functors:
+
+* $`F X=1+X` has the natural numbers with $`[\mathsf{zero},\mathsf{succ}]` as initial algebra. A fold out of it is iteration: $`h(0)=z`, $`h(k+1)=s(h(k))`.
+* $`F X=1+\mathbb Z\times X` has the lists of integers with $`[\mathsf{nil},\mathsf{cons}]` as initial algebra, and its folds are `foldr`.
+
+*Theorem 32.12 (Expression trees are the initial $`F_E`-algebra).* Let $`\mathrm{in}_E=[\operatorname{lit},\operatorname{var},\operatorname{add},\operatorname{sub}]:F_E E\to E`. Then $`(E,\mathrm{in}_E)` is an initial $`F_E`-algebra.
+
+*Proof.* By Example 32.11, $`F_E`-algebras correspond to expression algebras, and the homomorphisms of the two notions are the same functions. Under this correspondence, the statement is exactly Corollary 32.7, which follows from Theorem 32.4. $`\square`
+
+The same proof works for every _polynomial_ functor, that is, every finite sum of finite products of constant sets and copies of $`X`. The initial algebra is the set of finite trees whose nodes have the shapes listed by $`F`. Existence is structural recursion and uniqueness is structural induction.
+
+*Lambek’s lemma: the initial algebra is a fixed point.* Intuitively, an expression tree _is_ one layer of the functor applied to trees. Splitting a tree into its root constructor and children loses nothing, and rebuilding it gives the original tree back. Initiality forces this to hold in general.
+
+*Lemma 32.13 (Lambek).* If $`(I,\mathrm{in})` is an initial $`F`-algebra, then $`\mathrm{in}:F I\to I` is a bijection. Hence $`I\cong F I`.
+
+*Proof strategy.* We want an inverse $`\mathrm{out}:I\to FI`. Initiality only lets us build maps _out of_ $`I` into algebras, so we turn $`FI` into an algebra and take the fold. Then we use uniqueness on homomorphisms $`I\to I` and apply the functor laws.
+
+*Proof.*
+
+1. $`(FI,F\,\mathrm{in})` is an $`F`-algebra, since $`F\,\mathrm{in}:F(FI)\to FI`. Let $`\mathrm{out}:I\to FI` be the unique homomorphism, so $`\mathrm{out}\circ\mathrm{in}=F\,\mathrm{in}\circ F\,\mathrm{out}`.
+2. $`\mathrm{in}` is itself a homomorphism $`(FI,F\,\mathrm{in})\to(I,\mathrm{in})`, because the required square $`\mathrm{in}\circ F\,\mathrm{in}=\mathrm{in}\circ F\,\mathrm{in}` holds trivially.
+3. Homomorphisms compose, so $`\mathrm{in}\circ\mathrm{out}:(I,\mathrm{in})\to(I,\mathrm{in})` is a homomorphism. So is $`\mathrm{id}_I`. By uniqueness of homomorphisms out of the initial algebra, $`\mathrm{in}\circ\mathrm{out}=\mathrm{id}_I`.
+4. By step 1 and the functor laws, $`\mathrm{out}\circ\mathrm{in}=F\,\mathrm{in}\circ F\,\mathrm{out}=F(\mathrm{in}\circ\mathrm{out})=F(\mathrm{id}_I)=\mathrm{id}_{FI}`.
+5. Steps 3 and 4 show that $`\mathrm{in}` and $`\mathrm{out}` are mutually inverse. $`\square`
+
+:::disclosure
+Lean 4 formalization · PLBook.Category.lambek
+
+```signature
+theorem PLBook.Category.lambek {F : Type u → Type u} [Functor F] [LawfulFunctor F]
+    (I : PLBook.Category.FAlg F) (hI : PLBook.Category.IsInitial I) :
+    ∃ out : I.carrier → F I.carrier,
+      (∀ x, I.alg (out x) = x) ∧ (∀ y, out (I.alg y) = y)
+```
+
+In pure Lean 4 using `[LawfulFunctor F]`: construct `FI := ⟨F I.carrier, (I.alg <$> ·)⟩`, obtain `out` from `hI FI`, deduce `I.alg ∘ out = id` from `hI I` and `FAlg.isHom_comp`/`FAlg.isHom_id`, and rewrite `out (I.alg y)` via `comp_map` and `id_map`.
+
+[View full proof in Algebra.lean](lean/Algebra.html#lambek)
+:::
+
+For expressions, $`\mathrm{out}` is pattern matching. It sends $`\operatorname{add}(e_1,e_2)` to $`\mathrm{in}_3(e_1,e_2)`.
+
+*Connections: recursive types (Chapter 21) and least fixed points (Chapter 33).*
+
+*Recursive types.* In [Chapter 21](chapter-21/index.html#ch21) an iso-recursive type $`\mu X.\,T` comes with two term formers, `fold` ($`T[\mu X.T/X]\to\mu X.T`) and `unfold` in the opposite direction, and the type system treats them as mutually inverse. Read through Lemma 32.13, these are $`\mathrm{in}` and $`\mathrm{out}`. A type such as $`\mathsf{List}=\mu X.\,\mathsf{Unit}+\mathsf{Int}\times X` names the initial algebra of $`F X=1+\mathbb Z\times X`, and its constructors $`\mathsf{nil},\mathsf{cons}` are $`\mathrm{in}` restricted to each summand.
+
+The names clash. Chapter 21’s `fold` is the one-layer constructor $`\mathrm{in}`, while this chapter’s _fold_ is the whole-tree catamorphism $`(\!|\alpha|\!)`. The catamorphism is definable from Chapter 21’s primitives by general recursion: $`(\!|\alpha|\!)=\mathsf{fix}\,(\lambda h.\ \alpha\circ F h\circ\mathsf{unfold})`. Initiality is what guarantees that this recursion has exactly one solution and that the solution is total. With general recursion, as in PCF, the type $`\mu X.T` admits diverging and infinite values, and that guarantee fails. This is the gap [Chapter 33](chapter-33/index.html#ch33) addresses.
+
+*Least fixed points.* For a polynomial functor the initial algebra is built by iteration from the empty set:
+
+$$`E_0=\varnothing,\qquad E_{k+1}=F_E(E_k),\qquad E=\textstyle\bigcup_k E_k,`
+
+where $`E_k` contains the trees of height less than $`k` (identified along the evident inclusions). This is the same pattern as the Kleene chain $`\bot\sqsubseteq f(\bot)\sqsubseteq f^2(\bot)\sqsubseteq\cdots` of [Chapter 8](chapter-08/index.html#ch08). Initiality is the set-level analogue of “least fixed point”. [Chapter 33](chapter-33/index.html#ch33) makes the analogy exact in complete partial orders.
+
+*Table 32.2 (Initial algebra versus least fixed point).*
+
+:::table +header
+*
+  * Aspect
+  * Initial algebra (this chapter)
+  * Least fixed point ([Ch. 8](chapter-08/index.html), [Ch. 33](chapter-33/index.html))
+*
+  * Ambient structure
+  * Category $`\mathbf{Set}`, endofunctor $`F`
+  * domain $`D`, continuous function $`f:D\to D`
+*
+  * Object characterized
+  * $`(I,\mathrm{in})` with $`I\cong FI` (Lemma 32.13)
+  * $`\mathrm{lfp}(f)`, with $`f(\mathrm{lfp}(f))=\mathrm{lfp}(f)`
+*
+  * “Least / initial” means
+  * a unique homomorphism into every algebra
+  * $`\mathrm{lfp}(f)\sqsubseteq d` for every $`d` with $`f(d)\sqsubseteq d`
+*
+  * Construction
+  * $`\bigcup_k F^k(\varnothing)`
+  * $`\bigsqcup_k f^k(\bot)`
+*
+  * Proof principle
+  * uniqueness of fold / structural induction
+  * Scott (fixed-point) induction
+*
+  * Handles non-termination?
+  * No: all values are finite trees, all folds are total
+  * Yes: $`\bot` represents divergence
+:::
+
+The concrete and categorical views of this chapter also deserve a side-by-side summary.
+
+*Table 32.3 (Concrete versus categorical view of expression folds).*
+
+:::table +header
+*
+  * Aspect
+  * Concrete view (§§32.2–32.4)
+  * Categorical view (§32.5)
+*
+  * Algebra
+  * set with $`L,V_A,P,M`
+  * $`\alpha:F_E A\to A`
+*
+  * Homomorphism
+  * four preservation equations
+  * one square $`\varphi\circ\alpha=\beta\circ F\varphi`
+*
+  * Main theorem
+  * Theorem 32.4 ([`Fold.lean`](lean/Fold.html#uniqueFold))
+  * Theorem 32.12 and Lemma 32.13 ([`Algebra.lean`](lean/Algebra.html#lambek))
+*
+  * Reach
+  * one datatype
+  * every polynomial functor (naturals, lists, trees, ADTs)
+:::
+
+# Scope, counterexamples, and the bridge to Chapter 33
 %%%
 tag := "ch32-s5"
-number := false
 %%%
 
-*Definitions · 10 minutes.* State the order direction aloud: the left side is less defined. Write the three clauses of $`F`. Fill the table of $`z_n(k)` for $`k=0,1,2` and stages 0 to 3, and read one row from left to right.
+Theorem 32.4 says nothing about structures that are not finite trees. Three counterexamples mark its limits.
 
-*Joint proof · 30 minutes.* Prove Theorem 32.8 in its six steps, writing $`Q(n)` and its induction hypothesis. Then prove Proposition 32.9. One person checks $`P` at the least element, another checks chain-closure at a fixed input, and a third checks preservation in the three clauses of $`F`.
+*Example 32.14 (When initiality fails).*
 
-*Proof review · 20 minutes.* Check the hypotheses of Theorem 32.8 for the property $`U`. Locate the hypothesis that fails and write the two quantifier orders. Repeat with Exercise 32.2.
+1. *Cyclic objects.* Enlarge $`E` by an object $`q` with $`q=\operatorname{add}(q,q)`. The node-counting equations would require a natural number $`k=1+2k`, which does not exist. The existence half of the proof used the fact that every child is strictly smaller. Cyclic or infinite trees break that, and they are naturally described by _final coalgebras_, not initial algebras.
+2. *Laws on the carrier.* If we quotient $`E` by $`\operatorname{add}(e_1,e_2)=\operatorname{add}(e_2,e_1)`, the leaf-word algebra no longer yields a well-defined fold, because `XN` $`\neq` `NX`. The tree algebra is initial precisely because it satisfies no laws.
+3. *Non-polynomial functors.* The powerset functor $`\mathcal P` has no initial algebra. If $`(I,\mathrm{in})` were one, Lemma 32.13 would give a bijection $`I\cong\mathcal P(I)`, which contradicts Cantor’s theorem. A “datatype whose elements are sets of itself” therefore cannot exist as an inductive type.
 
-*Facilitator’s hint.* For a claim about all inputs, fix one input first. The stage at which an answer appears may depend on it. Before applying chain-closure, name the increasing sequence it is applied to.
+The third counterexample has a counterpart in types. Recursion through the left of an arrow, as in $`\mu X.\,X\to\mathbb Z`, is not polynomial, and in $`\mathbf{Set}` it suffers the same cardinality problem. Untyped lambda calculus needs exactly such a “type”, $`D\cong D\to D`.
 
-# Solutions and Further Reading
+*Bridge to Chapter 33.* [Chapter 21](chapter-21/index.html#ch21)’s `fix` and PCF’s general recursion produce programs that may diverge. Their meanings cannot live in plain sets with total folds. [Chapter 33](chapter-33/index.html#ch33) moves to complete partial orders and continuous functions, where every continuous map has a least fixed point and Scott induction plays the role that the uniqueness of fold plays here. That move is what makes the denotational semantics of PCF ([Chapter 34](chapter-34/index.html)) and its computational adequacy proof ([Chapters 35–36](chapter-35/index.html)) possible.
+
+# Exercises
 %%%
 tag := "ch32-s6"
 number := false
 %%%
 
-*32.1.* $`z_n(4)=0` exactly when $`4<n`, so the least stage is $`5`. At input $`5`, $`z_5(5)=\bot`, and the least stage there is $`6`. No single stage serves every input.
+*32.1.* Give the four operations for a fold that returns the set of variable names occurring in a tree.
 
-*32.2.* $`\mathrm{Fin}(\bot)` holds because $`\bot` answers nowhere. If $`\mathrm{Fin}(g)`, then $`F(g)` answers at $`0` and at the $`k+1` where $`g` answers, a finite set. $`\mathrm{Fin}(z)` fails because $`z` answers at every natural number. $`F` is continuous, $`\mathrm{Fin}(\bot)` holds and $`F` preserves $`\mathrm{Fin}`, so by Theorem 32.8 chain-closure must fail. The sequence $`z_0\sqsubseteq z_1\sqsubseteq\cdots` shows it: $`z_n` answers exactly at $`0,\ldots,n-1`, while its least upper bound $`z` answers everywhere.
+*32.2.* Using Lemma 32.8, prove that for every state $`\sigma` and every $`e`, $`\llbracket e\rrbracket(\sigma)` equals the fold of $`e` into the fixed-state algebra of Example 32.2. Check that $`q\mapsto q(\sigma)` is a homomorphism.
 
-*32.3.* The constant function $`c_0` with value $`0`. It is monotone because $`0\sqsubseteq0`, and both sides of the equation in Definition 32.2 equal $`0`. Definition 32.2 asks for monotonicity and preservation of least upper bounds, not for $`f(\bot)=\bot`. Strictness is a separate property. The first clause of the countdown operator makes each $`F(g)` strict.
+*32.3.* Show that the node-counting equations have no solution on $`E\cup\{q\}`, where $`q=\operatorname{add}(q,q)`.
 
-*32.4.* (a) Monotonicity is Lemma 8.7. Let $`h_0\sqsubseteq h_1\sqsubseteq\cdots` have least upper bound $`h`, computed state by state (Theorem 7.19). Fix $`\sigma`. If $`\sigma(x)\ge2`, the guard is false and $`F_W(h)(\sigma)=\sigma=\bigsqcup_n F_W(h_n)(\sigma)`. Otherwise the body returns $`\sigma_1=\sigma[x\mapsto\sigma(x)+1]`, and case 3 of Lemma 8.2 gives $`F_W(h)(\sigma)=h(\sigma_1)=\bigsqcup_n h_n(\sigma_1)=\bigsqcup_n F_W(h_n)(\sigma)`. Case 2 does not occur. By Theorem 7.19 the right sides are the values of $`\bigsqcup_n F_W(h_n)`, so $`F_W` is continuous. The elements $`F_W^n(\bot)` are the approximations $`w_n`, so $`\mathrm{lfp}(F_W)=f_W` by Definition 8.9. (b) Let $`P(h)` say: for every state $`\sigma`, if $`h(\sigma)` is a state $`\sigma'` then $`\sigma'(x)\ge2`. $`P(\bot)` holds because $`\bot` returns no state. Chain-closure: let $`h=\bigsqcup_n h_n` with $`P(h_n)` for every $`n`, and suppose $`h(\sigma)=\sigma'` is a state. By Lemma 7.17, $`h_n(\sigma)=\sigma'` for some $`n`, and $`P(h_n)` gives $`\sigma'(x)\ge2`. Preservation: assume $`P(h)` and fix $`\sigma`. If $`\sigma(x)\ge2`, then $`F_W(h)(\sigma)=\sigma`, and $`\sigma(x)\ge2`. Otherwise $`F_W(h)(\sigma)=h(\sigma_1)`, and $`P(h)` at $`\sigma_1` applies. Theorem 32.8 gives $`P(f_W)`. Lemma 7.17 is used in the chain-closure step. Unlike Proposition 32.9, $`P` is not of the form $`h\sqsubseteq d` for one state transformer $`d`: two different states with $`x\ge2` would both have to lie below $`d(\sigma)`, and different states have no common upper bound. Chapter 8 computed $`f_W(\sigma)=\sigma[x\mapsto\max(\sigma(x),2)]`, which agrees.
+*32.4 (Simultaneous folds).* Let $`A,B` be expression algebras. Define operations on $`A\times B` so that one fold produces both original folds. Prove this using uniqueness. Explain why the argument fails if the product’s addition swaps its arguments in the second coordinate only.
 
-*Further problem.* Prove $`V(n)\coloneqq h(f^n(\bot_D))=g^n(\bot_E)` by induction on $`n`. $`V(0)` is strictness. From $`V(n)`, the hypothesis at $`f^n(\bot_D)` gives $`h(f^{n+1}(\bot_D))=g(h(f^n(\bot_D)))=g(g^n(\bot_E))=g^{n+1}(\bot_E)`. Continuity of $`h` then gives $`h(\mathrm{lfp}(f))=\bigsqcup_n h(f^n(\bot_D))=\bigsqcup_n g^n(\bot_E)=\mathrm{lfp}(g)`. For a counterexample take $`D=E=\{\bot,1\}` with $`\bot\sqsubseteq1`, let $`f` and $`g` be the identity, and let $`h` be constant with value $`1`. All three are continuous, and $`h(f(d))=1=g(h(d))`. Both least fixed points are $`\bot`, but $`h(\bot)=1`. The induction fails at $`V(0)`.
+*32.5.* For $`F X=1+X`, write the homomorphism square for $`(\mathbb N,[0,\mathsf{succ}])\to(A,[z,s])` and show that the fold is iteration. Then compute $`\mathrm{out}` of Lemma 32.13 explicitly.
 
-*Further reading · Monotone is not enough.* Let $`\mathbb N_\omega` be the natural numbers in their usual order with a largest element $`\omega` added. It is a domain: an increasing sequence that stops growing has its last value as least upper bound, and one that grows without bound has $`\omega`. Let $`\mathbb B_\bot` be the flat domain over $`\mathbb B=\{\mathrm{tt},\mathrm{ff}\}`, and let $`u(k)=\bot` for natural numbers $`k` and $`u(\omega)=\mathrm{tt}`. Then $`u` is monotone, but $`u(\bigsqcup_k k)=\mathrm{tt}` while $`\bigsqcup_k u(k)=\bot`. The output at the least upper bound is not determined by the outputs at the finite stages. Proposition 32.4(b) needs continuity for the same reason. Add a top element $`\omega+1` above $`\omega`, and let $`f(k)=k+1`, $`f(\omega)=f(\omega+1)=\omega+1`. This $`f` is monotone. Starting from the least element $`0`, the elements $`f^n(0)=n` have least upper bound $`\omega`, and $`f(\omega)=\omega+1\ne\omega`.
+*32.6.* Express `foldr` on integer lists as a catamorphism for $`F X=1+\mathbb Z\times X`, and state the fusion law (Lemma 32.8) for lists.
 
-*Further reading · Staying inside the function domain.* Change the first clause of the countdown operator to $`F'(g)(\bot)=0`. Then $`F'(\bot)(\bot)=0` and $`F'(\bot)(1)=\bot`, while $`\bot\sqsubseteq1`. So $`F'(\bot)` is not monotone, and $`F'` does not map $`[\mathbb N_\bot\to\mathbb N_\bot]` into itself. In general a monotone function on $`\mathbb N_\bot` that sends $`\bot` to $`0` sends every input to $`0`, because $`0\sqsubseteq g(k)` forces $`g(k)=0`. Lemma 32.6(a) is the check that this cannot happen for $`F`.
+::::proofExercise
+(a) Let $`g,h:E\to A` satisfy the same four constructor equations. At an addition node $`\operatorname{add}(e_1,e_2)`, use the two induction hypotheses to show $`g(\operatorname{add}(e_1,e_2))=h(\operatorname{add}(e_1,e_2))` (Theorem 32.4). (b) Prove step 3 of Lemma 32.13: that $`\mathrm{in}\circ\mathrm{out}` is an $`F`-algebra homomorphism $`(I,\mathrm{in})\to(I,\mathrm{in})`.
 
-*Further reading · Building chain-closed properties.* The Cambridge notes, §4.2, give rules for building chain-closed properties. For continuous $`g,g':D\to E`, the properties $`g(d)\sqsubseteq g'(d)` and $`g(d)=g'(d)` of $`d` are chain-closed: if $`g(d_n)\sqsubseteq g'(d_n)` for every $`n`, then $`g(\bigsqcup_n d_n)=\bigsqcup_n g(d_n)\sqsubseteq\bigsqcup_n g'(d_n)=g'(\bigsqcup_n d_n)`. If each of a family of properties is chain-closed, so is their conjunction. A property of $`g\in[D\to E]` of the form “$`Q_d(g(d))` for every $`d`”, with each $`Q_d` chain-closed on $`E`, is chain-closed because least upper bounds are computed at each input. Step 2 of Proposition 32.9 is this rule with $`Q_d(r)\coloneqq r\sqsubseteq0`. Every property of a flat domain is chain-closed, because an increasing sequence there reaches its least upper bound (Lemma 7.17). Exercise 32.4 uses this. An existential quantifier can break chain-closure, as the property $`U` shows. So can negation: the property “not $`z\sqsubseteq g`” holds at every $`z_n` and fails at $`z`.
+:::disclosure
+Hint
+
+For (a), start with the addition equation for $`g` and identify the two arguments to $`P`. For (b), compose the two squares $`\mathrm{out}\circ\mathrm{in}=F\,\mathrm{in}\circ F\,\mathrm{out}` and $`\mathrm{in}\circ F\,\mathrm{in}=\mathrm{in}\circ F\,\mathrm{in}`, using the functor composition law $`F(\mathrm{in}\circ\mathrm{out})=F\,\mathrm{in}\circ F\,\mathrm{out}`.
+:::
+
+:::disclosure
+Proof outline
+
+Part (a): chain $`g(\operatorname{add}(e_1,e_2))=P(g e_1,g e_2)=P(h e_1,h e_2)=h(\operatorname{add}(e_1,e_2))` (steps 4–6 of Theorem 32.4). Part (b): $`(\mathrm{in}\circ\mathrm{out})\circ\mathrm{in}=\mathrm{in}\circ(\mathrm{out}\circ\mathrm{in})=\mathrm{in}\circ(F\,\mathrm{in}\circ F\,\mathrm{out})=\mathrm{in}\circ F(\mathrm{in}\circ\mathrm{out})`, which is the homomorphism square for $`\mathrm{in}\circ\mathrm{out}:(I,\mathrm{in})\to(I,\mathrm{in})`.
+:::
+::::
+
+# Reading for the Seminar
+%%%
+tag := "ch32-s7"
+number := false
+%%%
+
+*Definitions · 10 minutes.* Draw the tree for $`x+4`. Fill in Table 32.1 for all three algebras, then rewrite one row as a single map $`F_E A\to A` (Example 32.11).
+
+*Joint proof · 30 minutes.* At the board, prove Theorem 32.4 (doing the addition case of uniqueness in full; the subtraction case is identical). Then prove Lemma 32.13 using only initiality—the one genuinely categorical proof in the chapter.
+
+*Proof review · 20 minutes.* Run Lemma 32.8 on $`x-4` with $`\sigma(x)=3`. Discuss Example 32.14, especially the powerset argument, and relate $`\mathrm{in}/\mathrm{out}` to `fold`/`unfold` of [Chapter 21](chapter-21/index.html).
+
+*Facilitator’s hint.* For uniqueness, keep the result set arbitrary and fix the competing function before starting the induction. Apply the competitor’s own equation first, and only then the child induction hypotheses. For Lambek’s lemma, insist on writing every square explicitly; skipping a square hides the only use of the functor laws.
+
+# Solutions and Further Reading
+%%%
+tag := "ch32-s8"
+number := false
+%%%
+
+*32.1.* Use subsets of $`V` as the carrier: $`L(n)=\varnothing`, $`V_A(x)=\{x\}`, and $`P=M=\cup`.
+
+*32.2.* $`\mathrm{ev}_\sigma(q)=q(\sigma)` sends a constant function to its constant, a lookup to $`\sigma(x)`, and a pointwise sum to the sum of the values, so it is a homomorphism. Lemma 32.8 gives $`\mathrm{ev}_\sigma\circ\llbracket\cdot\rrbracket=h_\sigma`.
+
+*32.3.* The value $`k` at $`q` would satisfy $`k=1+2k`, which no natural number does. Theorem 32.4 relied on the children of a finite tree having strictly smaller height.
+
+*32.4.* Define $`L(n)=(L_A n,L_B n)`, $`V(x)=(V_A x,V_B x)`, $`P((a,b),(a',b'))=(P_A(a,a'),P_B(b,b'))`, and $`M` componentwise in the same order. Both projections are homomorphisms, so by Lemma 32.8 each projection of the product fold equals the corresponding component fold. With swapping, the second projection is a homomorphism only if $`P_B(b',b)=P_B(b,b')`. Take $`B` to be strings with concatenation and decimal literals: on $`1+2` the true fold gives `"12"` and the swapped component gives `"21"`.
+
+*32.5.* The square says $`h(0)=z` and $`h(k+1)=s(h(k))`. The map $`\mathrm{out}` sends $`0\mapsto\mathrm{in}_1(\ast)` and $`k+1\mapsto\mathrm{in}_2(k)`, which is the predecessor with a zero test.
+
+*32.6.* $`\mathrm{foldr}\ z\ c=(\!|[z,c]|\!)`. Fusion: if $`\varphi(z)=z'` and $`\varphi(c(n,a))=c'(n,\varphi a)`, then $`\varphi\circ\mathrm{foldr}\ z\ c=\mathrm{foldr}\ z'\ c'`.
+
+*Compiler preview.* The expression compiler of [machine card B.6](machine-card/index.html#machine-b6) is a fold into lists of stack instructions. Leaves give $`[\mathsf{load}(x)]` and $`[\mathsf{push}(n)]`, and the root concatenates the children’s code and appends $`\mathsf{plus}`. [Appendix A.1](appendix-a1/index.html#app-a1-s1) proves it correct by comparing two folds through the uniqueness of Theorem 32.4.
+
+*Further reading.* The organizer’s special lecture [S1 (initial algebras)](static/slides/s1/index.html#/15) presents the categorical formulation in slides. For compositional interpretation, see [Reynolds, §§1.1–1.2](https://www.cs.cmu.edu/~jcr/tpl-toc.html). Final coalgebras, the dual of this chapter that handles infinite and cyclic data, are an optional extension and are not needed later in the book.
 
 # Sources and Formalization
 %%%
@@ -203,11 +436,13 @@ tag := "ch32-notes"
 number := false
 %%%
 
-Cambridge _Denotational Semantics_ lecture notes for 2025–26 (version of 5 December 2024): function domains in §3.3 (Definition 15); chain-closed and admissible subsets, Scott induction, its examples and the rules for building chain-closed subsets in §§4.1–4.3. Definition 32.7 uses their Theorem 17(i)–(ii) and Remark 4. A property $`P` here corresponds to the subset of elements at which $`P` holds. The notes also prove the least fixed-point theorem for continuous functions (their Theorem 6), Proposition 32.4 here. Chapter 8 proved the least fixed-point theorem for loop operators. Theorem 32.8 is their Theorem 17. Nipkow and Klein prove the least fixed-point theorem for continuous functions on sets ordered by inclusion. [Cambridge notes](https://www.cl.cam.ac.uk/teaching/2526/DenotSem/DenSem-Notes.pdf) · [Concrete Semantics, §11.1.2, p. 185](https://concrete-semantics.org/concrete-semantics.pdf#page=195)
+The uniqueness and categorical arguments follow the organizer’s special lecture S1 on initial algebras. The four constructor equations are stated for the string names and expression trees of Leroy’s IMP. [Source and proof references](imp-card/index.html#imp-sources)
 
-* *Lemma 32.3.* Formulated in this book. Paper proof only ([§32.1](chapter-32/index.html#ch32-s1)).
-* *Proposition 32.4.* Source: Cambridge notes, Theorem 6. Corresponds to CS Theorem 11.12. Paper proof only ([§32.1](chapter-32/index.html#ch32-s1)).
-* *Proposition 32.5.* Source: Cambridge notes §3.3, Definition 15 and its proof. Paper proof only ([§32.2](chapter-32/index.html#ch32-s2)).
-* *Lemma 32.6.* Formulated in this book. Paper proof only ([§32.2](chapter-32/index.html#ch32-s2)).
-* *Theorem 32.8.* Source: Cambridge notes, Theorem 17. The notions of chain closure and admissibility in Definition 32.7 follow conditions (i) and (ii) of that theorem and Remark 4. Paper proof only ([§32.3](chapter-32/index.html#ch32-s3)).
-* *Proposition 32.9.* Formulated in this book. Paper proof only ([§32.3](chapter-32/index.html#ch32-s3)).
+* *Theorem 32.4 (Existence and uniqueness of a fold).* Formulated in this book. Lean: [`PLBook.IMP.uniqueFold`](lean/Fold.html#uniqueFold) ([§32.3](chapter-32/index.html#ch32-s2); [IMP card references](imp-card/index.html#imp-sources)).
+* *Corollary 32.5 (Denotation is a fold; compositionality).* Formulated in this book. Paper proof only ([§32.4](chapter-32/index.html#ch32-s3)).
+* *Corollary 32.7 (The tree algebra is initial).* Formulated in this book. Paper proof only ([§32.4](chapter-32/index.html#ch32-s3)).
+* *Lemma 32.8 (Fusion).* Formulated in this book. Lean: [`PLBook.IMP.foldFusion`](lean/Fold.html#foldFusion) ([§32.4](chapter-32/index.html#ch32-s3)).
+* *Theorem 32.12 (Expression trees are the initial $`F_E`-algebra).* Formulated in this book. Paper proof only ([§32.5](chapter-32/index.html#ch32-s4)).
+* *Lemma 32.13 (Lambek).* Standard categorical lemma (Lambek 1968). Lean: [`PLBook.Category.lambek`](lean/Algebra.html#lambek) ([§32.5](chapter-32/index.html#ch32-s4)).
+
+Lean modules: [PLBook/IMP/Fold.lean](lean/Fold.html), [PLBook/Category/Algebra.lean](lean/Algebra.html).

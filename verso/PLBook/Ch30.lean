@@ -1,357 +1,410 @@
 import PLBook.Disclosure
 
 open Verso.Genre Manual
-open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "Representation Independence" =>
+#doc (Manual) "Unary Logical Relations and Strong Normalization of STLC" =>
 %%%
 tag := "ch30"
 file := "chapter-30"
 %%%
 
-Session 26 hid the representation of a counter behind the type $`\mathit{Counter}`. A second package of the same type can represent the count $`n` by a pair of numbers. A client unpacks either package without knowing which one it unpacked. The client of [Chapter 26, Example 26.8](chapter-26/index.html#ch26-s2) evaluates to $`\mathsf{succ}\ 0` with both packages. Does every client give the same result with both? Typing alone cannot answer. A package whose read operation always returns $`0` also has type $`\mathit{Counter}`, and the same client gives $`0` with it. This session answers the question by relating the two representations and checking the relation once for each operation.
+:::chapterGuide
+*In this chapter.* Part 3 (Logical relations, domain theory, PCF) begins here with the first chapter on _logical relations_—a family of predicates (here unary) defined by structural recursion on types and proved to hold of every well-typed term.
 
-# Two counters and a relation
+*Limit of Chapter 29.* [Chapter 29](chapter-29/index.html) gathered progress and preservation into type safety: a closed well-typed term never gets stuck. Type safety does _not_ say that evaluation ever stops.
+
+*Next.* [Chapter 31](chapter-31/index.html) replaces the unary predicate $`R_T` by a binary relation between two interpretations of a term and proves representation independence by the same two-layer pattern.
+:::
+
+*Lean 4* · Paper proof only (6 numbered results: Lemma 30.9, Corollary 30.10, Lemma 30.11, Lemma 30.13, Theorem 30.14, Corollary 30.15; see [Sources and Formalization](chapter-30/index.html#ch30-notes)).
+
+# Motivation: safety is not termination
 %%%
 tag := "ch30-s1"
 %%%
 
-[Session 26, §26.2](chapter-26/index.html#ch26-s2) defined the interface and the first package:
+[Chapter 19, Theorem 19.8](chapter-19/index.html#ch19-s3) proved two facts for the simply typed language of [C.2–C.3](lambda-card/index.html#lambda-c2). First, a closed well-typed term is a value or can take a step. Second, a step preserves the type. Iterating these two facts gives the safety statement of [Chapter 29](chapter-29/index.html#ch29-s2): every term reachable from $`\vdash t:T` is a value or steps again.
 
-$$`T_{\mathrm c}=X\times((X\to X)\times(X\to\mathsf{Nat})),\qquad\mathit{Counter}=\{\exists X,T_{\mathrm c}\},\qquad\mathit{counter}=\{{*}\mathsf{Nat},v_0\}\ \mathsf{as}\ \mathit{Counter},`
+This leaves two possibilities open: the run ends at a value, or it continues forever. Safety cannot tell them apart. An infinite run of well-typed terms violates neither progress nor preservation. In the untyped calculus of [C.1](lambda-card/index.html#lambda-c1) we have $`\Omega=(\lambda x.x\,x)(\lambda x.x\,x)\to\Omega`. [Chapter 21](chapter-21/index.html) adds $`\mathsf{fix}`, and with it a _well-typed_ term that diverges. Termination is therefore a property of a specific type system, and the type system must be used to prove it.
 
-where $`v_0=\{0,\{\mathit{inc},\mathit{read}\}\}`, $`\mathit{inc}=\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` and $`\mathit{read}=\lambda x{:}\mathsf{Nat}.x`. The second package keeps the count in the first component of a pair. The second component also counts the increments, and no operation reads it.
+This chapter proves that in the pure simply typed lambda calculus (STLC) _every reduction sequence from a well-typed term is finite_. This holds for every reduction strategy and even for reductions inside the body of a lambda abstraction. The property is called *strong normalization*.
 
-$$`\mathit{inc}'=\lambda y{:}\mathsf{Nat}\times\mathsf{Nat}.\{\mathsf{succ}\ y.1,\ \mathsf{succ}\ y.2\},\qquad\mathit{read}'=\lambda y{:}\mathsf{Nat}\times\mathsf{Nat}.y.1,`
+*Why plain induction fails.* The first attempt is induction on the typing derivation, with the claim “$`\Gamma\vdash t:T` implies $`t\in\mathrm{SN}`.” Consider the case T-App. The induction hypotheses give $`t_1\in\mathrm{SN}` and $`t_2\in\mathrm{SN}`. We must show $`t_1\,t_2\in\mathrm{SN}`. Suppose $`t_1` reduces to $`\lambda x{:}S.\,s` and $`t_2` reduces to $`u`. Then $`t_1\,t_2` reaches $`[x\mapsto u]s`. This term is not a subterm of $`t_1\,t_2`, and substitution can copy $`u` many times. Nothing we know about $`t_1` ensures that applying it to a normalizing argument gives a normalizing result.
 
-$$`v_0'=\{\{0,0\},\{\mathit{inc}',\mathit{read}'\}\},\qquad\mathit{counter}'=\{{*}\mathsf{Nat}\times\mathsf{Nat},v_0'\}\ \mathsf{as}\ \mathit{Counter}.`
+*Example 30.1 (SN is not closed under application).* Let $`\delta=\lambda x.x\,x`. Then $`\delta\in\mathrm{SN}`, since it is a normal form. Yet $`\delta\,\delta=\Omega` does not normalize. Because $`\delta` is untyped, this example does not refute the typed theorem. It does show that the predicate “SN” is too weak to carry through the application case: the hypothesis “$`t_1\in\mathrm{SN}`” says nothing about $`t_1` _as a function_.
 
-The typing rules of C.2–C.4 give $`v_0'` the type $`[X\mapsto\mathsf{Nat}\times\mathsf{Nat}]T_{\mathrm c}`, so T-Pack gives $`\vdash\mathit{counter}':\mathit{Counter}`. The client $`\mathsf{let}\ \{X,c\}=\mathit{counter}'\ \mathsf{in}\ c.2.2\ (c.2.1\ c.1)` reaches $`\{\mathsf{succ}\ 0,\mathsf{succ}\ 0\}.1` and then the value $`\mathsf{succ}\ 0`, as the client of Example 26.8 does with $`\mathit{counter}`.
+*Tait’s idea.* Strengthen the induction hypothesis so that at an arrow type it says what the term does _when applied_. At type $`T_1\to T_2`, a term is “reducible” if applying it to any reducible argument of type $`T_1` produces a reducible result of type $`T_2`. Such a predicate is defined by structural recursion on the _type_, and the main lemma is then proved by induction on the _typing derivation_. Every logical relation in Part 3 has this two-layer shape.
 
-Read Nat as the set $`\mathbb N` and pairs as ordered pairs. The *natural counter* has the start value $`0\in\mathbb N`, the increment $`n\mapsto n+1` and the read operation $`n\mapsto n`. The *pair counter* has the start value $`(0,0)\in\mathbb N\times\mathbb N`, the increment $`(a,b)\mapsto(a+1,b+1)` and the read operation $`(a,b)\mapsto a`. A number $`n` and a pair $`(a,b)` represent the same count when $`n=a`. Write
-
-$$`n\approx(a,b)\iff n=a\qquad(n,a,b\in\mathbb N).`
-
-So $`3\approx(3,3)` and also $`3\approx(3,0)`: the relation ignores the second component, which no operation reads. The start values are related, since $`0\approx(0,0)`. The two increments map related elements to related elements, and the two read operations give equal numbers on related elements. §30.4 checks these facts in detail.
-
-A client that only increments and reads can be described without terms.
-
-*Definition 30.1 (Client trees).* First restrict attention to clients that can only return the current count, tick the counter and continue, or choose what to do next by testing whether the count is zero. A *client tree* $`k` records one such choice at each node:
-
-$$`k ::= \mathsf{done}\mid\mathsf{adv}\ k\mid\mathsf{test}\ k\ k`
-
-Let $`A` be a set with functions $`f:A\to A` (the increment) and $`g:A\to\mathbb N` (the read operation). The *counter observation* $`\mathrm{obs}(k,d)\in\mathbb N` of a tree $`k` from an element $`d\in A` (an observation in the sense of [Chapter 6, §6.1](chapter-06/index.html#ch06-s1)) is defined by structural recursion on $`k`:
-
-$$`\begin{aligned}
-\mathrm{obs}(\mathsf{done},d)&=g(d),\\
-\mathrm{obs}(\mathsf{adv}\ k_1,d)&=\mathrm{obs}(k_1,f(d)),\\
-\mathrm{obs}(\mathsf{test}\ k_1\ k_2,d)&=\mathrm{obs}(k_1,d)\text{ if }g(d)=0,\text{ and }\mathrm{obs}(k_2,d)\text{ otherwise.}
-\end{aligned}`
-
-For a second set $`A'` with $`f':A'\to A'` and $`g':A'\to\mathbb N`, write $`\mathrm{obs}'` for the observation built from $`f'` and $`g'`.
-
-For example, take $`k=\mathsf{test}\ (\mathsf{adv}\ \mathsf{done})\ \mathsf{done}` and the natural counter from $`0`. The reading $`g(0)` is $`0`, so $`\mathrm{obs}(k,0)=\mathrm{obs}(\mathsf{adv}\ \mathsf{done},0)=\mathrm{obs}(\mathsf{done},1)=1`. For the pair counter from $`(0,0)`, the reading is $`0` as well, and $`\mathrm{obs}'(k,(0,0))=\mathrm{obs}'(\mathsf{done},(1,1))=1`.
-
-*Proposition 30.2 (Client trees agree on related elements).* Let $`A,f,g` and $`A',f',g'` be as in Definition 30.1, and let $`R\subseteq A\times A'`. Suppose that for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`, both $`f(d)\mathrel{R}f'(d')` and $`g(d)=g'(d')`. Then $`\mathrm{obs}(k,d)=\mathrm{obs}'(k,d')` for every client tree $`k` and all $`d\mathrel{R}d'`.
-
-*Proof.* By structural induction on $`k`, with the induction property
-
-$$`Q(k)\coloneqq\forall d\in A,\ \forall d'\in A',\ d\mathrel{R}d'\Rightarrow\mathrm{obs}(k,d)=\mathrm{obs}'(k,d').`
-
-For $`\mathsf{done}`, fix $`d\mathrel{R}d'`. The second assumption gives $`g(d)=g'(d')`, which is the claim. For $`\mathsf{adv}\ k_1`, fix $`d\mathrel{R}d'`. The first assumption gives $`f(d)\mathrel{R}f'(d')`, and $`Q(k_1)` applied to this new pair gives $`\mathrm{obs}(k_1,f(d))=\mathrm{obs}'(k_1,f'(d'))`, which is the claim. For $`\mathsf{test}\ k_1\ k_2`, fix $`d\mathrel{R}d'`. Since $`g(d)=g'(d')`, both sides choose the same subtree $`k_i`, and $`Q(k_i)` applied to $`(d,d')` gives the claim. $`\square`
-
-The case $`\mathsf{adv}\ k_1` uses the induction hypothesis at a new pair of elements. So $`Q(k)` must quantify over all related pairs, not only over the start values. For the two counters, take $`R` to be $`\approx` and start from $`0\approx(0,0)`.
-
-The Lean code below checks Proposition 30.2. Reading it is optional. Its three tree forms are, in order, $`\mathsf{done}`, $`\mathsf{adv}` and $`\mathsf{test}`. A set is a Lean type, and a relation is a predicate on two arguments.
-
-```lean
-namespace CounterClients
-inductive Client where
-  | read
-  | next (rest : Client)
-  | branchZero (yes no : Client)
-
-def observe {S : Type} (step : S → S) (readout : S → Nat) :
-    Client → S → Nat
-  | .read, s => readout s
-  | .next k, s => observe step readout k (step s)
-  | .branchZero yes no, s =>
-    if readout s = 0 then observe step readout yes s
-    else observe step readout no s
-
-theorem simulation {S T : Type} (ss : S → S) (ts : T → T)
-    (sr : S → Nat) (tr : T → Nat) (R : S → T → Prop)
-    (stepEq : ∀ s t, R s t → R (ss s) (ts t))
-    (readEq : ∀ s t, R s t → sr s = tr t)
-    (k : Client) (s : S) (t : T) (h : R s t) :
-    observe ss sr k s = observe ts tr k t := by
-  induction k generalizing s t with
-  | read => exact readEq s t h
-  | next k ih => exact ih _ _ (stepEq s t h)
-  | branchZero yes no ihYes ihNo =>
-    simp only [observe, readEq s t h]
-    split
-    · exact ihYes _ _ h
-    · exact ihNo _ _ h
-end CounterClients
-```
-
-# Meaning of types and terms
+# The language and full reduction
 %%%
 tag := "ch30-s2"
 %%%
 
-A client tree cannot hand an operation to a function. The following term does. Its variables $`\mathit{start}`, $`\mathit{tick}` and $`\mathit{get}` stand for the start value, the increment and the read operation. It passes the increment to a function that applies its argument twice:
+To keep the proof focused, we work with the pure STLC over one base type. [§30.7](chapter-30/index.html#ch30-s7) explains how to add Booleans, natural numbers and products.
 
-$$`t_{\mathrm h}=\mathit{get}\ (u\ \mathit{tick}),\qquad u=\lambda h{:}X\to X.\,h\ (h\ \mathit{start}).`
+*Definition 30.2 (Syntax of $`\lambda_\to`).* The types and terms of pure STLC are
 
-To compare the results of such clients, each type gets a set and each term an element of that set.
+$$`T ::= \mathsf{B}\mid T\to T\qquad\qquad t ::= x\mid \lambda x{:}T.t\mid t\ t`
 
-*Definition 30.3 (Client fragment).* The types and terms of the *client fragment* are
+Here $`\mathsf{B}` is an uninhabited base type with no constants. Contexts, free variables, alpha-equivalence and capture-avoiding substitution are those of [C.1](lambda-card/index.html#lambda-c1) and [C.3](lambda-card/index.html#lambda-c3). Typing uses T-Var, T-Abs and T-App of [C.3](lambda-card/index.html#lambda-c3) without change.
 
-$$`T ::= X\mid\mathsf{Nat}\mid T\to T\qquad\qquad t ::= x\mid\lambda x{:}T.t\mid t\ t`
+Call-by-value evaluation from [C.1](lambda-card/index.html#lambda-c1) never steps under $`\lambda`. Strong normalization is a claim about _every_ reduction strategy, so we use the most liberal one-step relation available.
 
-Here $`X` is one fixed type variable. The typing judgment $`\Gamma\vdash t:T` is derived by T-Var, T-Abs and T-App of [C.3](lambda-card/index.html#lambda-c3), with contexts that bind term variables only. The type $`X` behaves like a base type. It stands for the abstract type in the body of an unpacking ([C.7](lambda-card/index.html#lambda-c7)). The *counter context* is
+*Definition 30.3 (Full β-reduction).* The relation $`t\leadsto t'` is defined inductively by four rules:
 
-$$`\Gamma_{\mathrm{ctr}}=\mathit{start}{:}X,\ \mathit{tick}{:}X\to X,\ \mathit{get}{:}X\to\mathsf{Nat}.`
+$$`\frac{}{(\lambda x{:}T.t_{12})\,t_2\leadsto[x\mapsto t_2]t_{12}}\;\textsf{R-Beta}\qquad\frac{t_1\leadsto t_1'}{t_1\,t_2\leadsto t_1'\,t_2}\;\textsf{R-App1}`
 
-A *client body* is a term $`t` with $`\Gamma_{\mathrm{ctr}}\vdash t:T` for some type $`T` of the fragment.
+$$`\frac{t_2\leadsto t_2'}{t_1\,t_2\leadsto t_1\,t_2'}\;\textsf{R-App2}\qquad\frac{t\leadsto t'}{\lambda x{:}T.t\leadsto\lambda x{:}T.t'}\;\textsf{R-Abs}`
 
-A client $`\mathsf{let}\ \{X,c\}=p\ \mathsf{in}\ t_2` of Session 26 uses the package through $`c.1`, $`c.2.1` and $`c.2.2`. Suppose $`t_2` uses $`c` only in these three forms and lies otherwise in the fragment. Replacing the three forms by $`\mathit{start}`, $`\mathit{tick}` and $`\mathit{get}` gives a client body. The body $`c.2.2\ (c.2.1\ c.1)` of Example 26.8 becomes $`\mathit{get}\ (\mathit{tick}\ \mathit{start})`.
+The operand of R-Beta can be any term, and R-App2 does not require $`t_1` to be a value. Every CBV step (E-App1, E-App2, E-AppAbs) and every CBN step (N-App1, N-AppAbs) is a $`\leadsto`-step. We write $`t\leadsto^*t'` for the reflexive transitive closure of $`\leadsto`. The rule names R-\* are collected in [C.1](lambda-card/index.html#lambda-c1).
 
-For example, $`\Gamma_{\mathrm{ctr}}\vdash t_{\mathrm h}:\mathsf{Nat}`. T-Var and T-App twice give $`\Gamma_{\mathrm{ctr}},h{:}X\to X\vdash h\ (h\ \mathit{start}):X`. T-Abs gives $`\Gamma_{\mathrm{ctr}}\vdash u:(X\to X)\to X`. T-App with $`\mathit{tick}:X\to X` gives $`u\ \mathit{tick}:X`, and T-App with $`\mathit{get}:X\to\mathsf{Nat}` gives the type Nat.
+*Definition 30.4 (Strong normalization).* The set $`\mathrm{SN}` of strongly normalizing terms is defined inductively by the single rule
 
-*Definition 30.4 (Meaning).* Let $`A` be a set, the meaning of $`X`. The *meaning* of a type is a set:
+$$`\frac{\forall t'.\ (t\leadsto t' \Rightarrow t'\in\mathrm{SN})}{t\in\mathrm{SN}}\;\textsf{SN-Intro}`
 
-$$`\llbracket X\rrbracket_A=A,\qquad\llbracket\mathsf{Nat}\rrbracket_A=\mathbb N,\qquad\llbracket T_1\to T_2\rrbracket_A=\text{the set of all functions from }\llbracket T_1\rrbracket_A\text{ to }\llbracket T_2\rrbracket_A.`
+Equivalently, $`t\in\mathrm{SN}` when there is no infinite reduction sequence $`t\leadsto t_1\leadsto t_2\leadsto\cdots`. For $`t\in\mathrm{SN}`, let $`\nu(t)\in\mathbb N` be the length of the longest reduction sequence starting from $`t`. Because every finite term has only finitely many subterms and therefore only finitely many one-step reducts, König’s lemma guarantees that $`\nu(t)` is finite and that $`t\leadsto t'` implies $`\nu(t')<\nu(t)`. Equivalently, every proof below that inducts on $`\nu(t)` can be phrased directly as induction on the accessibility derivation of $`t\in\mathrm{SN}` via SN-Intro.
 
-An *environment* for a context $`\Gamma` at $`A` is a function $`\rho` on $`\mathrm{dom}(\Gamma)` with $`\rho(x)\in\llbracket T\rrbracket_A` for each binding $`x{:}T` of $`\Gamma`. The environment $`\rho[x\mapsto d]` maps $`x` to $`d` and agrees with $`\rho` at every other variable. For a derivation of $`\Gamma\vdash t:T` and an environment $`\rho` for $`\Gamma` at $`A`, the *meaning* $`\llbracket t\rrbracket_A\rho\in\llbracket T\rrbracket_A` is defined by recursion on the derivation, with one clause for each rule:
+*Example 30.5 (Strong normalization is stronger than CBV termination).* Let $`I=\lambda y{:}\mathsf{B}.y`. Consider $`(\lambda f{:}\mathsf{B}\to\mathsf{B}.\,\lambda z{:}\mathsf{B}.\,f\,(f\,z))\,I`. Since $`I` and the body are already normal, the only first step is R-Beta at the root, yielding $`\lambda z{:}\mathsf{B}.\,I\,(I\,z)`. Under R-Abs we may contract either the inner redex $`I\,z` or the outer redex $`I\,(I\,z)`; both reach $`\lambda z{:}\mathsf{B}.\,I\,z` and then the normal form $`\lambda z{:}\mathsf{B}.z`. Hence $`\nu=3`. By contrast, the CBV evaluation of [C.3](lambda-card/index.html#lambda-c3) stops after a single step at $`\lambda z{:}\mathsf{B}.\,I\,(I\,z)` because it is already a value.
 
-$$`\begin{aligned}
-\llbracket x\rrbracket_A\rho&=\rho(x)&&\textsf{T-Var}\\
-\llbracket\lambda x{:}T_1.t_2\rrbracket_A\rho&=\text{the function }d\mapsto\llbracket t_2\rrbracket_A(\rho[x\mapsto d])\text{ on }\llbracket T_1\rrbracket_A&&\textsf{T-Abs}\\
-\llbracket t_1\ t_2\rrbracket_A\rho&=(\llbracket t_1\rrbracket_A\rho)(\llbracket t_2\rrbracket_A\rho)&&\textsf{T-App}
-\end{aligned}`
+*Definition 30.6 (Neutral term).* A term is *neutral* if it is not an abstraction, that is, if it is a variable $`x` or an application $`t_1\,t_2`. The key property is immediate: if $`n` is neutral, then $`n\,u` is never a redex at the root, so every one-step reduct of $`n\,u` comes from R-App1 inside $`n` or R-App2 inside $`u`.
 
-Each clause gives an element of the right set. At T-Var, the binding $`x{:}T` of $`\Gamma` gives $`\rho(x)\in\llbracket T\rrbracket_A`. At T-Abs, $`\rho[x\mapsto d]` is an environment for $`\Gamma,x{:}T_1` for each $`d\in\llbracket T_1\rrbracket_A`, since $`x\notin\mathrm{dom}(\Gamma)` (C.3). So the body has a meaning in $`\llbracket T_2\rrbracket_A`. At T-App, the operator means a function from $`\llbracket T_{11}\rrbracket_A` to $`\llbracket T_{12}\rrbracket_A`, and the operand means an element of $`\llbracket T_{11}\rrbracket_A`. Every function counts, and the fragment has no recursion, so every typed term has a meaning. The meaning does not evaluate the term. It reads the term as a description of an element of a set.
-
-The two counters of §30.1 give two environments for $`\Gamma_{\mathrm{ctr}}`, one at $`\mathbb N` and one at $`\mathbb N\times\mathbb N`:
-
-$$`\rho_{\mathrm N}:\quad\mathit{start}\mapsto 0,\quad\mathit{tick}\mapsto(n\mapsto n+1),\quad\mathit{get}\mapsto(n\mapsto n),`
-
-$$`\rho_{\mathrm P}:\quad\mathit{start}\mapsto(0,0),\quad\mathit{tick}\mapsto((a,b)\mapsto(a+1,b+1)),\quad\mathit{get}\mapsto((a,b)\mapsto a).`
-
-Compute the meaning of $`t_{\mathrm h}` in both. In the environment $`\rho_{\mathrm N}[h\mapsto\varphi]`, the body $`h\ (h\ \mathit{start})` means $`\varphi(\varphi(0))`. So $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}` is the function $`\varphi\mapsto\varphi(\varphi(0))` on the functions from $`\mathbb N` to $`\mathbb N`. Applied to $`n\mapsto n+1` it gives $`2`, and the read operation gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N}\rho_{\mathrm N}=2`. In the same way, $`\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` is the function $`\varphi'\mapsto\varphi'(\varphi'((0,0)))` on the functions from $`\mathbb N\times\mathbb N` to itself. Applied to the increment it gives $`(2,2)`, and the read operation gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}=2`. The two meanings of $`u` are functions on different sets, so they are not equal. Yet $`t_{\mathrm h}` gives the same number. §30.3 says how the two meanings of $`u` correspond.
-
-# The logical relation and the fundamental theorem
+# The reducibility predicate
 %%%
 tag := "ch30-s3"
 %%%
 
-Fix two sets $`A,A'` and a relation $`R\subseteq A\times A'`. In the example, $`A=\mathbb N`, $`A'=\mathbb N\times\mathbb N` and $`R` is $`\approx`.
+*Definition 30.7 (Reducibility candidates $`R_T`; Tait).* Define a set $`R_T` of terms by structural recursion on the type $`T`:
 
-*Definition 30.5 (Logical relation).* For each type $`T` of the fragment, a relation $`R_T\subseteq\llbracket T\rrbracket_A\times\llbracket T\rrbracket_{A'}` is defined by recursion on $`T`:
+$$`R_{\mathsf{B}} = \mathrm{SN}\qquad\qquad R_{T_1\to T_2}=\{\,t \mid \forall u\in R_{T_1}.\ t\,u\in R_{T_2}\,\}.`
 
-$$`R_X=R,\qquad R_{\mathsf{Nat}}=\{(n,n)\mid n\in\mathbb N\},`
+A term in $`R_T` is called *reducible at $`T`*.
 
-$$`\varphi\mathrel{R_{T_1\to T_2}}\varphi'\iff\text{for all }d\in\llbracket T_1\rrbracket_A\text{ and }d'\in\llbracket T_1\rrbracket_{A'},\ d\mathrel{R_{T_1}}d'\Rightarrow\varphi(d)\mathrel{R_{T_2}}\varphi'(d').`
+The definition is well founded because each clause on the right mentions only the strictly smaller types $`T_1` and $`T_2`. Notice that the arrow clause quantifies over the _whole_ set $`R_{T_1}`, including open terms. That quantification is what closes the gap exposed by Example 30.1.
 
-The family of relations $`R_T` is the *logical relation* built from $`R`. Environments $`\rho` for $`\Gamma` at $`A` and $`\rho'` for $`\Gamma` at $`A'` are *related*, written $`\rho\mathrel{R_\Gamma}\rho'`, if $`\rho(x)\mathrel{R_T}\rho'(x)` for every binding $`x{:}T` of $`\Gamma`.
+*Example 30.8 (The identity is reducible).* We check $`I=\lambda y{:}\mathsf{B}.y\in R_{\mathsf{B}\to\mathsf{B}}`. Take any $`u\in R_{\mathsf{B}}=\mathrm{SN}`. Every one-step reduct of $`I\,u` either contracts the root to $`u` (R-Beta) or reduces inside $`u` to $`I\,u'` with $`u\leadsto u'` (R-App2). By induction on $`\nu(u)`, every such reduct lies in $`\mathrm{SN}`, so $`I\,u\in\mathrm{SN}` by SN-Intro. Lemma 30.11 below generalizes this calculation to every abstraction.
 
-At $`X` the logical relation is the chosen relation. At Nat it is equality, because a number is what a client observes. At an arrow type it says that related arguments give related results. The arrow clause uses only $`R_{T_1}` and $`R_{T_2}` at the smaller types, so the recursion is well founded.
+*Table 30.1 (What $`\mathrm{SN}` and $`R_T` each carry).*
 
-Take $`R` to be $`\approx` and write $`\approx_T` for $`R_T`. Unfold the arrow clause. Then $`\rho_{\mathrm N}(\mathit{tick})\approx_{X\to X}\rho_{\mathrm P}(\mathit{tick})` says that the two increments map related elements to related elements, and $`\rho_{\mathrm N}(\mathit{get})\approx_{X\to\mathsf{Nat}}\rho_{\mathrm P}(\mathit{get})` says that the two read operations give equal numbers on related elements. These are the two assumptions of Proposition 30.2. So $`\rho_{\mathrm N}\approx_{\Gamma_{\mathrm{ctr}}}\rho_{\mathrm P}` says that the start values are related and that both assumptions hold.
+:::table +header
+*
+  * Aspect
+  * Plain predicate $`\mathrm{SN}`
+  * Reducibility $`R_T`
+*
+  * Defined by
+  * induction on reduction (Definition 30.4)
+  * structural recursion on the type $`T` (Definition 30.7)
+*
+  * Depends on $`T`?
+  * no
+  * yes
+*
+  * Arrow-type information
+  * none
+  * applying it to any reducible argument gives a reducible result
+*
+  * Closed under application?
+  * no (Example 30.1)
+  * yes, by definition at arrow types
+*
+  * Main lemma proved by
+  * — (fails at T-App)
+  * induction on typing derivations (Lemma 30.13)
+:::
 
-*Theorem 30.6 (Fundamental theorem).* For all sets $`A,A'`, every relation $`R\subseteq A\times A'`, every derivation of $`\Gamma\vdash t:T` in the client fragment, and all environments $`\rho` for $`\Gamma` at $`A` and $`\rho'` for $`\Gamma` at $`A'`: if $`\rho\mathrel{R_\Gamma}\rho'`, then $`\llbracket t\rrbracket_A\rho\mathrel{R_T}\llbracket t\rrbracket_{A'}\rho'`.
-
-The theorem is called the *fundamental theorem* of the logical relation: every well-typed term is related to itself. Fix $`A`, $`A'` and $`R`. We prove $`P(D)` for every derivation $`D` by induction on $`D`, with the induction property
-
-$$`P(D)\coloneqq\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t\rrbracket_A\rho\mathrel{R_T}\llbracket t\rrbracket_{A'}\rho'.`
-
-Read $`\Gamma,t,T` from the conclusion $`\Gamma\vdash t:T` of $`D`. The variables $`\rho` and $`\rho'` range over the environments for $`\Gamma` at $`A` and at $`A'`.
-
-*Variable.* Suppose $`D` ends with T-Var. Then $`t=x` with $`x{:}T` in $`\Gamma`. Fix $`\rho\mathrel{R_\Gamma}\rho'`. The two meanings are $`\rho(x)` and $`\rho'(x)`, and $`\rho(x)\mathrel{R_T}\rho'(x)` because the environments are related.
-
-*Application.* Suppose $`D` ends with T-App. Then $`t=t_1\ t_2` and $`T=T_{12}`, and the premises are $`D_1:\Gamma\vdash t_1:T_{11}\to T_{12}` and $`D_2:\Gamma\vdash t_2:T_{11}`. Their induction hypotheses are
-
-$$`\begin{aligned}
-P(D_1)&:\quad\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t_1\rrbracket_A\rho\mathrel{R_{T_{11}\to T_{12}}}\llbracket t_1\rrbracket_{A'}\rho',\\
-P(D_2)&:\quad\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t_2\rrbracket_A\rho\mathrel{R_{T_{11}}}\llbracket t_2\rrbracket_{A'}\rho'.
-\end{aligned}`
-
-Fix $`\rho\mathrel{R_\Gamma}\rho'`. $`P(D_1)` relates the two meanings of $`t_1` at $`T_{11}\to T_{12}`, and $`P(D_2)` relates the two meanings of $`t_2` at $`T_{11}`. The arrow clause, applied to the second pair, gives $`(\llbracket t_1\rrbracket_A\rho)(\llbracket t_2\rrbracket_A\rho)\mathrel{R_{T_{12}}}(\llbracket t_1\rrbracket_{A'}\rho')(\llbracket t_2\rrbracket_{A'}\rho')`. By Definition 30.4 these are the two meanings of $`t_1\ t_2`.
-
-*Abstraction.* Suppose $`D` ends with T-Abs. Then $`t=\lambda x{:}T_1.t_2` and $`T=T_1\to T_2`, and the premise is $`D_2:\Gamma,x{:}T_1\vdash t_2:T_2`. Its induction hypothesis is
-
-$$`P(D_2):\quad\forall\eta,\eta',\ \eta\mathrel{R_{\Gamma,x:T_1}}\eta'\Rightarrow\llbracket t_2\rrbracket_A\eta\mathrel{R_{T_2}}\llbracket t_2\rrbracket_{A'}\eta'.`
-
-1. Fix $`\rho\mathrel{R_\Gamma}\rho'`. By the arrow clause we must show: for all $`d\in\llbracket T_1\rrbracket_A` and $`d'\in\llbracket T_1\rrbracket_{A'}` with $`d\mathrel{R_{T_1}}d'`, we have $`\llbracket t_2\rrbracket_A(\rho[x\mapsto d])\mathrel{R_{T_2}}\llbracket t_2\rrbracket_{A'}(\rho'[x\mapsto d'])`. Fix such $`d` and $`d'`.
-2. The extended environments are related at $`\Gamma,x{:}T_1`. At $`x` they give $`d` and $`d'`, which are related at $`T_1`. At each binding $`y{:}S` of $`\Gamma` they give $`\rho(y)` and $`\rho'(y)`, because $`y\neq x`, and these are related at $`S` because $`\rho\mathrel{R_\Gamma}\rho'`.
-3. $`P(D_2)` with $`\eta=\rho[x\mapsto d]` and $`\eta'=\rho'[x\mapsto d']` gives the claim of step 1. $`\square`
-
-The abstraction case applies the induction hypothesis to the extended environments, not to $`\rho` and $`\rho'`. This is why $`P(D)` quantifies over environments. In the same way, $`Q(k)` in Proposition 30.2 quantified over related elements, and [Session 3, Theorem 3.7](chapter-03/index.html#ch03-s2) quantified the final state inside its induction property.
-
-The Lean code below checks Theorem 30.6. Reading it is optional. It represents a typing derivation directly, as a term indexed by its context and its type. A variable is represented by its position in the context, counted from the most recent binding, so variable names play no role. The types are the abstract type, Nat and arrows. A set is a Lean type, and the meaning of an arrow type is the Lean function type. The meaning of types, environments and their extension, the meaning of terms, the logical relation and related environments follow Definitions 30.4 and 30.5. The last declaration is Theorem 30.6, and its three cases are the three cases above.
-
-```lean
-namespace TypedCounter
-
-inductive Ty where
-  | rep | nat | arr (a b : Ty)
-
-def Val (S : Type) : Ty → Type
-  | .rep => S
-  | .nat => Nat
-  | .arr a b => Val S a → Val S b
-
-def Rel {S T : Type} (R : S → T → Prop) :
-    (a : Ty) → Val S a → Val T a → Prop
-  | .rep => R
-  | .nat => Eq
-  | .arr a b => fun f g =>
-      ∀ x y, Rel R a x y → Rel R b (f x) (g y)
-
-inductive Var : List Ty → Ty → Type where
-  | here : Var (a :: Γ) a
-  | there : Var Γ a → Var (b :: Γ) a
-
-inductive Term : List Ty → Ty → Type where
-  | var : Var Γ a → Term Γ a
-  | lam : Term (a :: Γ) b → Term Γ (.arr a b)
-  | app : Term Γ (.arr a b) → Term Γ a → Term Γ b
-
-abbrev Env (S : Type) (Γ : List Ty) :=
-  ∀ {a}, Var Γ a → Val S a
-
-def extend (ρ : Env S Γ) (x : Val S a) : Env S (a :: Γ)
-  | _, .here => x
-  | _, .there i => ρ i
-
-def denote {S : Type} : Term Γ a → Env S Γ → Val S a
-  | .var i, ρ => ρ i
-  | .lam body, ρ => fun x => denote body (extend ρ x)
-  | .app f u, ρ => denote f ρ (denote u ρ)
-
-def EnvRel (R : S → T → Prop) (ρ : Env S Γ) (η : Env T Γ) :=
-  ∀ {a} (i : Var Γ a), Rel R a (ρ i) (η i)
-
-theorem fundamental (R : S → T → Prop) (e : Term Γ a)
-    (ρ : Env S Γ) (η : Env T Γ) (h : EnvRel R ρ η) :
-    Rel R a (denote e ρ) (denote e η) := by
-  induction e with
-  | var i => exact h i
-  | app f u ihf ihu => exact ihf ρ η h _ _ (ihu ρ η h)
-  | lam body ih =>
-    intro x y hxy
-    apply ih (extend ρ x) (extend η y)
-    intro t i
-    cases i with
-    | here => exact hxy
-    | there j => exact h j
-
-end TypedCounter
-```
-
-# Representation independence
+# Closure properties (CR1–CR3)
 %%%
 tag := "ch30-s4"
 %%%
 
-Two implementations of an abstract type are *representation independent* when every client gives the same observable result with either of them. Here an implementation of the counter is an environment for $`\Gamma_{\mathrm{ctr}}`, and the observable result of a client body of type Nat is its meaning, a number.
+To use $`R_T` inside an induction on typing derivations, we need three structural properties of every set $`R_T`: every reducible term strongly normalizes, reducibility is preserved forward by reduction, and a neutral term is reducible whenever all of its one-step reducts are.
 
-*Corollary 30.7 (Representation independence).* Let $`\rho` and $`\rho'` be environments for $`\Gamma_{\mathrm{ctr}}` at sets $`A` and $`A'`, and let $`R\subseteq A\times A'`. Suppose
+*Lemma 30.9 (Reducibility properties, CR1–CR3).* For every type $`T`:
 
-* (i) $`\rho(\mathit{start})\mathrel{R}\rho'(\mathit{start})`;
-* (ii) for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`: $`\rho(\mathit{tick})(d)\mathrel{R}\rho'(\mathit{tick})(d')`;
-* (iii) for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`: $`\rho(\mathit{get})(d)=\rho'(\mathit{get})(d')`.
+* *(CR1)* $`R_T\subseteq\mathrm{SN}`.
+* *(CR2)* If $`t\in R_T` and $`t\leadsto t'`, then $`t'\in R_T`.
+* *(CR3)* If $`n` is neutral and every one-step reduct $`n'` of $`n` lies in $`R_T`, then $`n\in R_T`.
 
-Then $`\llbracket t\rrbracket_A\rho=\llbracket t\rrbracket_{A'}\rho'` for every client body $`t` with $`\Gamma_{\mathrm{ctr}}\vdash t:\mathsf{Nat}`. The conditions hold for $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}` and $`\approx`.
+*Corollary 30.10 (Variables are reducible).* Every variable $`x` lies in $`R_T` for every type $`T`.
 
-*Proof.* By Definition 30.5, $`\rho\mathrel{R_{\Gamma_{\mathrm{ctr}}}}\rho'` requires $`\rho(\mathit{start})\mathrel{R_X}\rho'(\mathit{start})`, $`\rho(\mathit{tick})\mathrel{R_{X\to X}}\rho'(\mathit{tick})` and $`\rho(\mathit{get})\mathrel{R_{X\to\mathsf{Nat}}}\rho'(\mathit{get})`. Since $`R_X=R` and $`R_{\mathsf{Nat}}` is equality, the arrow clause turns these three requirements into (i), (ii) and (iii). So $`\rho\mathrel{R_{\Gamma_{\mathrm{ctr}}}}\rho'`. Theorem 30.6 with $`\Gamma=\Gamma_{\mathrm{ctr}}` and $`T=\mathsf{Nat}` gives $`\llbracket t\rrbracket_A\rho\mathrel{R_{\mathsf{Nat}}}\llbracket t\rrbracket_{A'}\rho'`, which is the claimed equality. It remains to check (i)–(iii) for the two counters.
+*Proof.* A variable is neutral and has no one-step reducts, so the premise of CR3 holds vacuously. $`\square`
 
-The quantifier over clients in Corollary 30.7 ranges over the typed fragment of Definition 30.3. In that fragment a client can manipulate the hidden type through the supplied operations. At the hidden type $`X` the two representations need only be related; at the observable type $`\mathsf{Nat}` the relation is equality. Extending this result to clients using references or type abstraction would require cases for those constructs in the fundamental theorem.
+*Proof strategy for Lemma 30.9.* All three properties are proved _together_ by structural induction on $`T`, with induction property $`P(T)\coloneqq\text{CR1}(T)\wedge\text{CR2}(T)\wedge\text{CR3}(T)`. Simultaneous induction is essential: the arrow case of CR1 needs a witness in $`R_{T_1}`, which comes from CR3 at $`T_1` (Corollary 30.10), while the arrow case of CR3 needs CR1 and CR2 at $`T_1`. No single property passes the arrow case alone. Inside the arrow case of CR3 there is a second, inner induction on $`\nu(u)`.
 
-*The increment.* We must show (ii) for $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}` and $`\approx`, that is, $`\rho_{\mathrm N}(\mathit{tick})\approx_{X\to X}\rho_{\mathrm P}(\mathit{tick})`.
+*Proof of Lemma 30.9.*
 
-1. Here $`A=\mathbb N` and $`A'=\mathbb N\times\mathbb N`. Fix $`n\in\mathbb N` and $`(a,b)\in\mathbb N\times\mathbb N` with $`n\approx(a,b)`. By the definition of $`\approx`, $`n=a`.
-2. By the definitions of $`\rho_{\mathrm N}` and $`\rho_{\mathrm P}`, $`\rho_{\mathrm N}(\mathit{tick})(n)=n+1` and $`\rho_{\mathrm P}(\mathit{tick})(a,b)=(a+1,b+1)`.
-3. By the definition of $`\approx`, $`n+1\approx(a+1,b+1)` holds if and only if $`n+1=a+1`.
-4. From $`n=a` in step 1, $`n+1=a+1`. So $`n+1\approx(a+1,b+1)`.
-5. The numbers $`n,a,b` were arbitrary, so (ii) holds.
+*Case $`T=\mathsf{B}`.* Here $`R_{\mathsf B}=\mathrm{SN}`.
 
-*Start value.* (i) is $`0\approx(0,0)`, which holds because $`0=0`. *Read operation.* For (iii), fix $`n\approx(a,b)`, so $`n=a`. Then $`\rho_{\mathrm N}(\mathit{get})(n)=n` and $`\rho_{\mathrm P}(\mathit{get})(a,b)=a`, and these are equal. $`\square`
+1. *CR1.* Immediate since $`R_{\mathsf B}=\mathrm{SN}`.
+2. *CR2.* If $`t\in\mathrm{SN}` and $`t\leadsto t'`, then inversion of SN-Intro gives $`t'\in\mathrm{SN}`.
+3. *CR3.* The hypothesis states that every $`n'` with $`n\leadsto n'` lies in $`\mathrm{SN}`, which is the exact premise of SN-Intro, so $`n\in\mathrm{SN}`.
 
-For the client body $`t_{\mathrm h}` of §30.2, Corollary 30.7 gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N}\rho_{\mathrm N}=\llbracket t_{\mathrm h}\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` without computing either side. §30.2 computed $`2` for both. Inside the proof, Theorem 30.6 relates the two meanings of $`u` at $`(X\to X)\to X`: the functions $`\varphi\mapsto\varphi(\varphi(0))` and $`\varphi'\mapsto\varphi'(\varphi'((0,0)))` map related increments to related elements (Exercise 30.1).
+*Case $`T=T_1\to T_2`.* The induction hypotheses are $`P(T_1)` (CR1–CR3 for $`T_1`) and $`P(T_2)` (CR1–CR3 for $`T_2`).
 
-*What the corollary does not say.* First, the result type matters. The client body $`\mathit{start}` has type $`X`. Theorem 30.6 gives only $`0\approx(0,0)`, and the two meanings, a number and a pair, differ. The escape condition of Session 26 rejects every client whose result type mentions $`X`. For a type $`T` without $`X`, the relation $`R_T` is equality (Exercise 30.3). So every client body whose type satisfies the escape condition has equal meanings in related environments.
+4. *CR1.* Let $`t\in R_{T_1\to T_2}` and pick any variable $`x`. By CR3 for $`T_1` (vacuously, since $`x` is neutral with no reducts), $`x\in R_{T_1}`. By Definition 30.7, $`t\,x\in R_{T_2}`, and by CR1 for $`T_2`, $`t\,x\in\mathrm{SN}`. Any infinite reduction $`t\leadsto t_1\leadsto\cdots` lifts by R-App1 to an infinite reduction $`t\,x\leadsto t_1\,x\leadsto\cdots`, contradicting $`t\,x\in\mathrm{SN}`. Hence $`t\in\mathrm{SN}`.
+5. *CR2.* Let $`t\in R_{T_1\to T_2}` and $`t\leadsto t'`. Fix $`u\in R_{T_1}`. Then $`t\,u\in R_{T_2}`, and R-App1 gives $`t\,u\leadsto t'\,u`. By CR2 for $`T_2`, $`t'\,u\in R_{T_2}`. Since $`u` was arbitrary, $`t'\in R_{T_1\to T_2}`.
+6. *CR3.* Let $`n` be neutral with every one-step reduct $`n'` of $`n` in $`R_{T_1\to T_2}`. We must show $`n\,u\in R_{T_2}` for every $`u\in R_{T_1}`. By CR1 for $`T_1`, every $`u\in R_{T_1}` lies in $`\mathrm{SN}`, so $`\nu(u)` is defined. We prove $`Q(m)\coloneqq\forall u\in R_{T_1},\ \nu(u)=m\Rightarrow n\,u\in R_{T_2}` by strong induction on $`m\in\mathbb N`.
+7. Fix $`u\in R_{T_1}` with $`\nu(u)=m`. The application $`n\,u` is neutral, so by CR3 for $`T_2` it suffices to show that every one-step reduct of $`n\,u` lies in $`R_{T_2}`. Because $`n` is not an abstraction, R-Beta does not apply at the root (Definition 30.6), leaving two cases:
+   * (a) $`n\,u\leadsto n'\,u` by R-App1 with $`n\leadsto n'`. By hypothesis $`n'\in R_{T_1\to T_2}`, so Definition 30.7 gives $`n'\,u\in R_{T_2}`.
+   * (b) $`n\,u\leadsto n\,u'` by R-App2 with $`u\leadsto u'`. By CR2 for $`T_1`, $`u'\in R_{T_1}`, and $`\nu(u')<\nu(u)=m`. The inner induction hypothesis $`Q(\nu(u'))` gives $`n\,u'\in R_{T_2}`.
+8. Hence every reduct of $`n\,u` lies in $`R_{T_2}`, so CR3 for $`T_2` gives $`n\,u\in R_{T_2}`. Since $`u\in R_{T_1}` was arbitrary, $`n\in R_{T_1\to T_2}`. $`\square`
 
-Second, the corollary compares meanings, not evaluations. Suppose we want to conclude that every client evaluates to the same value with $`\mathit{counter}` and with $`\mathit{counter}'`. We also need that the evaluation of a client computes its meaning. Sessions 34–35 prove a theorem of this kind, adequacy, for PCF. For the client of Example 26.8 the two agree: it evaluates to $`\mathsf{succ}\ 0` with both packages, and its body $`\mathit{get}\ (\mathit{tick}\ \mathit{start})` means $`1` in both environments.
+Look back at step 4: proving CR1 at an arrow type requires knowing that $`R_{T_1}` is nonempty. Corollary 30.10, derived from CR3, supplies a variable witness even when $`\mathsf B` has no closed terms. That is why CR1–CR3 are proved together.
 
-Third, the fragment is small. Numbers and pairs each add cases to the proof of Theorem 30.6 (Exercises 30.3 and 30.4). Recursion needs the domains of Sessions 32–33. Type abstraction is discussed under Further Reading.
+*Backward closure (head expansion).* The fundamental lemma needs one more closure property: if the _contractum_ of a β-redex is reducible, then so is the redex itself. This is the logical-relation counterpart of the head-expansion lemma used for Small-to-Big correspondence in [Chapter 5](chapter-05/index.html).
 
-Fourth, the relation must be found. Theorem 30.6 holds for every $`R`, but the corollary needs an $`R` that satisfies (i)–(iii). If some client body of type Nat has different meanings in $`\rho` and $`\rho'`, then no such relation exists (Exercise 30.2).
+*Lemma 30.11 (Weak head expansion).* Suppose $`[x\mapsto u]s\in R_{T_2}` and $`u\in\mathrm{SN}`. Then $`(\lambda x{:}T_1.s)\,u\in R_{T_2}`.
+
+*Proof strategy.* The redex $`r=(\lambda x{:}T_1.s)\,u` is neutral, so by CR3 at $`T_2` it suffices to show that every one-step reduct of $`r` lies in $`R_{T_2}`. A reduct may reduce inside $`s` or inside $`u`. Substitution preserves one-step reduction in $`s` ($`s\leadsto s'\Rightarrow[x\mapsto u]s\leadsto[x\mapsto u]s'`) and preserves multi-step reduction in $`u` ($`u\leadsto u'\Rightarrow[x\mapsto u]s\leadsto^*[x\mapsto u']s`, proved in Exercise 30.4 by structural induction on $`s`). From the first fact and $`[x\mapsto u]s\in\mathrm{SN}` (CR1), any infinite reduction of $`s` would lift to an infinite reduction of $`[x\mapsto u]s`, so $`s\in\mathrm{SN}` as well. Thus both $`\nu(s)` and $`\nu(u)` are finite natural numbers, and we induct lexicographically on the pair $`(\nu(s),\nu(u))\in\mathbb N\times\mathbb N`: either $`\nu(s)` strictly decreases, or $`\nu(s)` stays fixed and $`\nu(u)` strictly decreases.
+
+*Proof.* We prove by lexicographic induction on $`(\nu(s),\nu(u))` that for all $`s,u\in\mathrm{SN}` with $`[x\mapsto u]s\in R_{T_2}`, we have $`(\lambda x{:}T_1.s)\,u\in R_{T_2}`.
+
+1. Let $`r=(\lambda x{:}T_1.s)\,u`. Since $`r` is an application, it is neutral. By CR3 at $`T_2`, it suffices to show $`r'\in R_{T_2}` for every $`r'` with $`r\leadsto r'`.
+2. By inversion on $`\leadsto` (Definition 30.3), there are three cases:
+   * (a) *R-Beta.* $`r'=[x\mapsto u]s`. This lies in $`R_{T_2}` by hypothesis.
+   * (b) *R-App1 above R-Abs.* $`r'=(\lambda x{:}T_1.s')\,u` with $`s\leadsto s'`. By Exercise 30.4, $`[x\mapsto u]s\leadsto[x\mapsto u]s'`, so CR2 gives $`[x\mapsto u]s'\in R_{T_2}`. Also $`s'\in\mathrm{SN}` with $`\nu(s')<\nu(s)`, so the pair $`(\nu(s'),\nu(u))` is lexicographically smaller than $`(\nu(s),\nu(u))`, and the induction hypothesis gives $`r'\in R_{T_2}`.
+   * (c) *R-App2.* $`r'=(\lambda x{:}T_1.s)\,u'` with $`u\leadsto u'`. By Exercise 30.4, $`[x\mapsto u]s\leadsto^*[x\mapsto u']s` (one step for each free occurrence of $`x` in $`s`, possibly zero). Applying CR2 once per step gives $`[x\mapsto u']s\in R_{T_2}`. Since $`u'\in\mathrm{SN}` and $`\nu(u')<\nu(u)` while $`\nu(s)` is unchanged, the pair $`(\nu(s),\nu(u'))` is lexicographically smaller than $`(\nu(s),\nu(u))`, and the induction hypothesis gives $`r'\in R_{T_2}`.
+3. Therefore every one-step reduct of $`r` lies in $`R_{T_2}`, so CR3 gives $`r\in R_{T_2}`. $`\square`
+
+*Why $`u\in\mathrm{SN}` is indispensable.* Case (c) is the exact place where $`u\in\mathrm{SN}` is used. If $`x\notin\mathrm{FV}(s)`, then $`u` disappears from $`[x\mapsto u]s=s`. Reducibility of the contractum then says nothing about $`u`, and an untyped divergent $`u` would prevent $`(\lambda x{:}T_1.s)\,u` from normalizing (Exercise 30.5). In the fundamental lemma below we always have $`u\in R_{T_1}\subseteq\mathrm{SN}`, so the hypothesis is always satisfied.
+
+# The fundamental lemma
+%%%
+tag := "ch30-s5"
+%%%
+
+Just as in the computational-adequacy proof of [Chapter 36, Definition 36.1](chapter-36/index.html#ch36-s1), an induction over typing derivations must pass through the body of an abstraction, which has a free variable. We therefore prove a statement about open terms under every suitable substitution.
+
+*Definition 30.12 (Reducible substitution).* Let $`\Gamma=x_1{:}T_1,\ldots,x_k{:}T_k`. A *reducible substitution* for $`\Gamma` is a list $`\gamma=u_1,\ldots,u_k` of terms (not necessarily closed) with $`u_i\in R_{T_i}` for each $`i`. We write $`\gamma\models\Gamma`, write $`\gamma(t)` for the simultaneous capture-avoiding substitution $`[\vec x\mapsto\vec u]t`, and write $`\gamma,x{\mapsto}u` for the extension of $`\gamma` to $`\Gamma,x{:}T_1`.
+
+Because the $`u_i` may contain free variables, the abstraction case must rename the bound variable to a fresh name: choose $`x\notin\mathrm{dom}(\Gamma)\cup\bigcup_i\mathrm{FV}(u_i)`, as permitted by the alpha-equivalence convention of [C.1](lambda-card/index.html#lambda-c1). Then $`\gamma(\lambda x{:}T_1.s)=\lambda x{:}T_1.\gamma(s)` and $`[x\mapsto u](\gamma(s))=(\gamma,x{\mapsto}u)(s)`. (By contrast, [Chapter 36](chapter-36/index.html#ch36-s1) uses only closed terms $`u_i`, where no variable capture can occur.)
+
+*Lemma 30.13 (Fundamental lemma).* If $`\Gamma\vdash t:T`, then for every reducible substitution $`\gamma\models\Gamma`, we have $`\gamma(t)\in R_T`.
+
+*Proof strategy.* Induct on the typing derivation $`\mathcal D`, with the induction property
+
+$$`P(\Gamma\vdash t:T)\;\coloneqq\;\forall\gamma.\ \gamma\models\Gamma\Rightarrow\gamma(t)\in R_T.`
+
+The substitution $`\gamma` is quantified _inside_ $`P`. The T-Abs case applies the induction hypothesis for the body to an _extended_ substitution $`\gamma,x{\mapsto}u` for an arbitrary $`u\in R_{T_1}`, not to the $`\gamma` fixed at the start of the case. This is the same quantifier placement used for the final state in [Chapter 3, Theorem 3.7](chapter-03/index.html#ch03-s2).
+
+*Proof.* Fix $`\gamma\models\Gamma` in each case.
+
+1. *Case T-Var.* Then $`t=x_i` and $`T=T_i`. By definition of $`\gamma\models\Gamma`, $`\gamma(x_i)=u_i\in R_{T_i}`.
+2. *Case T-App.* Then $`t=t_1\,t_2` with premises $`\Gamma\vdash t_1:T_{11}\to T` and $`\Gamma\vdash t_2:T_{11}`. The induction hypotheses give $`\gamma(t_1)\in R_{T_{11}\to T}` and $`\gamma(t_2)\in R_{T_{11}}`. By the arrow clause of Definition 30.7, $`\gamma(t_1)\,\gamma(t_2)=\gamma(t_1\,t_2)\in R_T`. (This is the exact case that failed in §30.1; the definition of $`R_T` makes it immediate.)
+3. *Case T-Abs.* Then $`t=\lambda x{:}T_1.s` and $`T=T_1\to T_2`, with premise $`\Gamma,x{:}T_1\vdash s:T_2`, where $`x` is chosen fresh as above so that $`\gamma(\lambda x{:}T_1.s)=\lambda x{:}T_1.\gamma(s)`. By Definition 30.7 we must show: for every $`u\in R_{T_1}`, $`(\lambda x{:}T_1.\gamma(s))\,u\in R_{T_2}`.
+4. Fix $`u\in R_{T_1}`. Then $`(\gamma,x{\mapsto}u)\models\Gamma,x{:}T_1`. Instantiating the induction hypothesis for the premise at this extended substitution gives $`(\gamma,x{\mapsto}u)(s)=[x\mapsto u](\gamma(s))\in R_{T_2}`.
+5. By CR1 (Lemma 30.9), $`u\in\mathrm{SN}`. Lemma 30.11 therefore gives $`(\lambda x{:}T_1.\gamma(s))\,u\in R_{T_2}`.
+6. Since $`u\in R_{T_1}` was arbitrary, $`\gamma(\lambda x{:}T_1.s)\in R_{T_1\to T_2}`. $`\square`
+
+*Theorem 30.14 (Strong normalization of STLC).* If $`\Gamma\vdash t:T` in $`\lambda_\to`, then $`t\in\mathrm{SN}`.
+
+*Proof.*
+
+1. Let $`\Gamma=x_1{:}T_1,\ldots,x_k{:}T_k`, and let $`\mathrm{id}` be the identity substitution mapping each $`x_i` to itself.
+2. By Corollary 30.10, $`x_i\in R_{T_i}` for every $`i`, so $`\mathrm{id}\models\Gamma`.
+3. Lemma 30.13 gives $`\mathrm{id}(t)=t\in R_T`.
+4. CR1 (Lemma 30.9) gives $`t\in\mathrm{SN}`. $`\square`
+
+*Corollary 30.15 (Call-by-value evaluation terminates).* If $`\vdash t:T` is a closed well-typed term of $`\lambda_\to`, then every CBV evaluation sequence $`t\to t_1\to\cdots` is finite and ends at a value.
+
+*Proof.* Every CBV step $`\to` is a full β-step $`\leadsto` (Definition 30.3), so an infinite CBV sequence would contradict Theorem 30.14. By preservation and progress ([Chapter 19, Theorem 19.8](chapter-19/index.html#ch19-s3)), every reachable term stays closed and well typed, so the final normal form is a value. (Because $`\mathsf{B}` is uninhabited in pure $`\lambda_\to`, no closed term has type $`\mathsf{B}`, so every closed well-typed term has an arrow type and evaluates to an abstraction; when Booleans or natural numbers are added as in §30.7, the same argument yields Boolean or numeric values as well.) $`\square`
+
+# How the pieces fit
+%%%
+tag := "ch30-s6"
+%%%
+
+Table 30.2 summarizes the dependency chain of the strong normalization proof, and Table 30.3 contrasts syntactic type safety with strong normalization.
+
+*Table 30.2 (Architecture of the strong normalization proof).*
+
+:::table +header
+*
+  * Step
+  * Statement
+  * Induction used
+  * Uses
+*
+  * (1)
+  * CR1: $`R_T\subseteq\mathrm{SN}`
+  * simultaneous on $`T`
+  * CR3 at $`T_1` (variable witness)
+*
+  * (2a)
+  * CR2: forward closure
+  * on $`T`
+  * —
+*
+  * (2b)
+  * CR3: neutral closure
+  * on $`T`, inner on $`\nu(u)`
+  * CR1, CR2 at $`T_1`
+*
+  * (2c)
+  * Weak head expansion (Lemma 30.11)
+  * lexicographic on $`(\nu(s),\nu(u))`
+  * CR2, CR3, Exercise 30.4
+*
+  * (3)
+  * Fundamental lemma (Lemma 30.13)
+  * on typing derivation
+  * Definition 30.7, Lemma 30.11
+*
+  * (4)
+  * Strong normalization (Theorem 30.14)
+  * —
+  * identity substitution, CR1
+:::
+
+*Table 30.3 (Type safety versus strong normalization).*
+
+:::table +header
+*
+  * Aspect
+  * Progress + Preservation ([Ch. 19](chapter-19/index.html), [Ch. 29](chapter-29/index.html))
+  * Strong normalization (Theorem 30.14)
+*
+  * Claim
+  * never gets stuck
+  * never reduces infinitely
+*
+  * Target terms
+  * closed, well-typed terms
+  * open or closed, well-typed terms
+*
+  * Reduction relation
+  * CBV $`\to`
+  * every strategy, full $`\leadsto`
+*
+  * Proof technique
+  * induction on derivations + inversion + substitution lemma
+  * unary logical relation + fundamental lemma
+*
+  * Survives $`\mathsf{fix}` ([Ch. 21](chapter-21/index.html))?
+  * yes
+  * no
+*
+  * Survives references ([Ch. 25](chapter-25/index.html))?
+  * yes (with $`\Sigma`)
+  * no (Landin’s knot)
+:::
+
+# Scope, counterexamples, and bridge to Chapter 31
+%%%
+tag := "ch30-s7"
+%%%
+
+Four boundaries mark the scope of Theorem 30.14 and point to extensions.
+
+* *General recursion breaks SN.* The operator $`\mathsf{fix}` of [Chapter 21](chapter-21/index.html) is well typed at every $`T\to T`, and $`\mathsf{fix}\,(\lambda x{:}T.x)` reduces to itself forever. The fundamental lemma fails in the case T-Fix: we would need $`\mathsf{fix}\,f\in R_T` from $`f\in R_{T\to T}`, which is circular (Exercise 30.8). [Chapters 33–36](chapter-33/index.html) respond by replacing termination predicates with _formal approximation_ relations indexed by domain elements.
+* *Recursive types break SN.* With a negative recursive type $`\mu X.X\to\mathsf{B}` ([Chapter 21](chapter-21/index.html)), the self-application term $`\delta` of Example 30.1 becomes typable, and Definition 30.7 is no longer well founded on the structure of types.
+* *Base types and products.* To add Bool and Nat ([C.2](lambda-card/index.html#lambda-c2)), set $`R_{\mathsf{Bool}}=R_{\mathsf{Nat}}=\mathrm{SN}`. Constants are normal forms, and $`\mathsf{if}`, $`\mathsf{succ}`, $`\mathsf{pred}`, $`\mathsf{iszero}` each receive a head-expansion lemma (Exercise 30.6). Neutrality must then exclude _every_ introduction form (abstractions, Booleans, numerals, pairs) so that CR3 continues to hold. For products ([C.4](lambda-card/index.html#lambda-c4)), set $`R_{T_1\times T_2}=\{t\mid t.1\in R_{T_1}\text{ and }t.2\in R_{T_2}\}` (Exercise 30.7).
+* *System F.* For System F ([Chapter 26](chapter-26/index.html)), quantifying $`R_{\forall X.T}` over all _sets of terms satisfying CR1–CR3_ (Girard’s reducibility candidates) yields strong normalization of System F. That is why CR1–CR3 are packaged and named together.
+
+*Table 30.4 (Unary versus binary logical relations).*
+
+:::table +header
+*
+  * Aspect
+  * Unary (this chapter)
+  * Binary ([Chapter 31](chapter-31/index.html))
+*
+  * Object at type $`T`
+  * a set $`R_T` of terms
+  * a relation $`\mathcal R_T` on pairs of meanings
+*
+  * Arrow clause
+  * $`u\in R_{T_1}\Rightarrow t\,u\in R_{T_2}`
+  * $`d\mathrel{\mathcal R_{T_1}}d'\Rightarrow \varphi(d)\mathrel{\mathcal R_{T_2}}\varphi'(d')`
+*
+  * Base clause
+  * $`\mathrm{SN}` (every reduction path finite)
+  * chosen relation $`R` at $`X`; equality at $`\mathsf{Nat}`
+*
+  * Fundamental theorem
+  * every typed term lies in $`R_T` under any $`\gamma\models\Gamma`
+  * every typed term is related to itself in related environments
+*
+  * Typical payoff
+  * strong normalization, termination
+  * representation independence, parametricity, program equivalence
+*
+  * Context generalization
+  * one reducible substitution $`\gamma\models\Gamma`
+  * a pair of related environments $`\rho\mathrel{\mathcal R_\Gamma}\rho'`
+:::
+
+*Bridge to Chapter 31.* [Chapter 31](chapter-31/index.html) doubles the arity of the logical relation: instead of testing one term for strong normalization, it relates two interpretations of an abstract counter. Even its first-order warm-up ([Chapter 31, Lemma 31.3](chapter-31/index.html#ch31-s1)) already exhibits the same quantifier move: quantifying over _all_ related pairs inside $`Q(k)` plays the exact role that quantifying over $`\gamma` inside $`P` played in Lemma 30.13.
 
 # Exercises
 %%%
-tag := "ch30-s5"
+tag := "ch30-s8"
 number := false
 %%%
 
-*30.1.* Let $`u=\lambda h{:}X\to X.\,h\ (h\ \mathit{start})`. (a) Show directly from Definition 30.5 that $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}\approx_{(X\to X)\to X}\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}`. (b) What does Theorem 30.6 give for the client body $`\mathit{tick}\ \mathit{start}`? Is it an equality?
+*30.1 (★).* Show that $`\mathrm{SN}` is closed under $`\leadsto` and under taking subterms.
 
-*30.2.* Let $`\rho_{\mathrm Z}` agree with $`\rho_{\mathrm P}` except that $`\rho_{\mathrm Z}(\mathit{get})` is the constant function $`(a,b)\mapsto 0`. (a) Find a client body of type Nat whose meanings in $`\rho_{\mathrm N}` and $`\rho_{\mathrm Z}` differ. (b) Conclude that no relation $`R\subseteq\mathbb N\times(\mathbb N\times\mathbb N)` satisfies (i)–(iii) of Corollary 30.7 for $`\rho_{\mathrm N}` and $`\rho_{\mathrm Z}`. (c) For $`R` equal to $`\approx`, which condition fails, and at which pair?
+*30.2 (★).* Compute $`\nu(t_0)` for $`t_0=(\lambda f{:}\mathsf B\to\mathsf B.\,f\,(f\,y))\,(\lambda z{:}\mathsf B.z)`, and list all maximal $`\leadsto`-reduction paths starting from $`t_0`.
 
-*30.3.* (a) Show by induction on $`T`: if $`X` does not occur in $`T`, then $`\llbracket T\rrbracket_A=\llbracket T\rrbracket_{A'}` and $`R_T` is equality on this set. (b) Add the constant $`0` and the form $`\mathsf{succ}\ t` of [C.2](lambda-card/index.html#lambda-c2) to the fragment, with the rules T-Zero and T-Succ and the meanings $`\llbracket 0\rrbracket_A\rho=0` and $`\llbracket\mathsf{succ}\ t_1\rrbracket_A\rho=\llbracket t_1\rrbracket_A\rho+1`. Prove the two new cases of Theorem 30.6.
+*30.3 (★★).* Show where the proof of CR1 in Lemma 30.9 fails if $`R_{T_1\to T_2}` quantifies only over _closed_ terms $`u`.
 
-*30.4.* Add the product type $`T\times T`, pairs and projections of [C.4](lambda-card/index.html#lambda-c4) to the fragment, with $`\llbracket T_1\times T_2\rrbracket_A=\llbracket T_1\rrbracket_A\times\llbracket T_2\rrbracket_A`. Give the clause for $`R_{T_1\times T_2}` and prove the cases T-Pair and T-Proj1. Then show that the two packages of §30.1 give related environments for the context $`c{:}T_{\mathrm c}`.
+*30.4 (★★).* Prove that capture-avoiding substitution respects full β-reduction: (a) if $`s\leadsto s'` then $`[x\mapsto u]s\leadsto[x\mapsto u]s'`; (b) if $`u\leadsto u'` then $`[x\mapsto u]s\leadsto^*[x\mapsto u']s`.
 
-*Further problem.* A third package of type $`\mathit{Counter}` has the representation type Nat, the start value $`\mathsf{succ}\ 0`, the increment $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` and the read operation $`\lambda x{:}\mathsf{Nat}.\mathsf{pred}\ x`. As sets, its start value is $`1`, its increment is $`m\mapsto m+1`, and its read operation maps $`m` to $`m-1` when $`m\geq 1` and $`0` to $`0`. Find a relation between the natural counter and this counter that satisfies (i)–(iii), and conclude for client trees and for client bodies. Is equality on $`\mathbb N` such a relation?
+*30.5 (★★).* Give a concrete term showing that Lemma 30.11 fails when the hypothesis $`u\in\mathrm{SN}` is dropped.
+
+*30.6 (★★).* Extend $`\lambda_\to` with $`\mathsf{Bool}` and $`\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`, and state the extra head-expansion lemma needed for the T-If case of Lemma 30.13.
+
+*30.7 (★★★).* Add product types $`T_1\times T_2` with pairs and projections ([C.4](lambda-card/index.html#lambda-c4)), define $`R_{T_1\times T_2}=\{t\mid t.1\in R_{T_1}\text{ and }t.2\in R_{T_2}\}`, and prove CR1–CR3 for $`R_{T_1\times T_2}`.
+
+*30.8 (★★★).* Explain precisely which case of Lemma 30.13 breaks when T-Fix is added, and prove that no choice of family $`R_T` satisfying CR1 can repair it.
 
 ::::proofExercise
-The counter (§30.4). Write the two implementations as environments $`\rho_{\mathrm N}` (representation $`\mathbb N`) and $`\rho_{\mathrm P}` (representation $`\mathbb N\times\mathbb N`), and the relation $`n\approx(a,b)\iff n=a`. Prove in five numbered steps that the two increments are related at $`X\to X`. The start value and the read operation take one line each.
+Prove the arrow case of CR1 and CR3 in Lemma 30.9 (steps 4 and 6–8), and then prove the T-Abs case of the Fundamental Lemma 30.13 (steps 3–6), stating explicitly where Corollary 30.10, CR1, and Lemma 30.11 enter.
 
 :::disclosure
 Proof outline
 
-Give each type a set and each typed term an element of that set (Definition 30.4). Lift $`R` to every type: $`R` itself at $`X`, equality at Nat, and at an arrow type, related arguments give related results (Definition 30.5). Theorem 30.6 is proved by induction on the typing derivation. Its induction property quantifies over related environments, because the abstraction case applies the induction hypothesis to two extended environments. For Corollary 30.7, the three conditions say exactly that the two environments are related, and the relation at Nat is equality.
+In Lemma 30.9 at $`T_1\to T_2`: for CR1, apply $`t\in R_{T_1\to T_2}` to a variable $`x\in R_{T_1}` (Corollary 30.10 via CR3 for $`T_1`), use CR1 for $`T_2` to get $`t\,x\in\mathrm{SN}`, and lift any infinite reduction of $`t` by R-App1. For CR3, fix $`u\in R_{T_1}` (so $`u\in\mathrm{SN}` by CR1 for $`T_1`) and run an inner induction on $`\nu(u)` to show every reduct of the neutral term $`n\,u` lies in $`R_{T_2}`, using CR2 for $`T_1` when $`u\leadsto u'`. In Lemma 30.13 at T-Abs: rename $`x` fresh, fix $`u\in R_{T_1}`, apply the body’s induction hypothesis to the extended substitution $`\gamma,x{\mapsto}u` to obtain $`[x\mapsto u](\gamma(s))\in R_{T_2}`, note $`u\in\mathrm{SN}` by CR1, and conclude by weak head expansion (Lemma 30.11).
 :::
 ::::
 
 # Reading for the Seminar
 %%%
-tag := "ch30-s6"
+tag := "ch30-s9"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Write the two counters as the environments $`\rho_{\mathrm N}` and $`\rho_{\mathrm P}`, and write the relation $`\approx`. Write $`\llbracket T\rrbracket_A` for $`X`, Nat and $`X\to X`. Compute the meaning of $`t_{\mathrm h}` in both environments.
+*Definitions · 10 minutes.* Write the four full β-reduction rules (Definition 30.3), SN-Intro (Definition 30.4), neutral terms (Definition 30.6), and the reducibility predicate $`R_T` (Definition 30.7). Show Example 30.1 on the board so everyone sees why plain SN fails at T-App.
 
-*Joint proof · 30 minutes.* Write Definition 30.5 and unfold it at $`X\to X` and at $`X\to\mathsf{Nat}`. Then prove the increment case in five steps, the start value and the read operation in one line each, and the application of Theorem 30.6 to $`t_{\mathrm h}`. With the remaining time, go through the abstraction case of Theorem 30.6, keeping both extended environments on the board.
+*Joint proof · 30 minutes.* Prove the arrow case of CR1 and CR3 (Lemma 30.9, steps 4 and 6–8) on the board, pointing out the simultaneous induction and the inner induction on $`\nu(u)`. Then prove Lemma 30.13 (T-App and T-Abs) and derive Theorem 30.14 via the identity substitution. Self-study reading: Lemma 30.11 (weak head expansion) and Exercise 30.4.
 
-*Proof review · 20 minutes.* Do Exercise 30.2: replace the read operation of the pair counter by the constant zero function and find the condition that fails. Explain why the induction property of Theorem 30.6 quantifies over environments, and compare the case $`\mathsf{adv}\ k_1` of Proposition 30.2. The System F remark under Further Reading is optional.
+*Proof review · 20 minutes.* Work through Exercise 30.5 (why $`u\in\mathrm{SN}` is needed in Lemma 30.11) and Exercise 30.3 (why $`R_{T_1\to T_2}` must include open terms). Close with Table 30.3 and Table 30.4 to bridge into [Chapter 31](chapter-31/index.html).
 
-*Facilitator’s hint.* Keep two columns on the board, one for each implementation, and write related elements on the same row. To check a relation at an arrow type, take one row of related arguments and produce one row of related results.
+*Facilitator’s hint.* Keep the two inductions visually separate on the board: _recursion on types_ defines $`R_T` and proves CR1–CR3; _induction on typing derivations_ proves the fundamental lemma.
 
 # Solutions and Further Reading
 %%%
-tag := "ch30-s7"
+tag := "ch30-s10"
 number := false
 %%%
 
-*30.1.* (a) $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}` is $`\varphi\mapsto\varphi(\varphi(0))` and $`\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` is $`\varphi'\mapsto\varphi'(\varphi'((0,0)))`. Fix $`\varphi\approx_{X\to X}\varphi'`. Since $`0\approx(0,0)`, the arrow clause gives $`\varphi(0)\approx\varphi'((0,0))`. Applying it again gives $`\varphi(\varphi(0))\approx\varphi'(\varphi'((0,0)))`. This is the arrow clause at $`(X\to X)\to X`. (b) $`\Gamma_{\mathrm{ctr}}\vdash\mathit{tick}\ \mathit{start}:X`, so Theorem 30.6 gives $`1\approx(1,1)`. The meanings are a number and a pair, so they are not equal. A client cannot return this value, because its type mentions $`X`.
+*30.1.* Closure under $`\leadsto` is inversion of SN-Intro. For subterms, induct on the syntax of $`t`: any infinite reduction of a subterm $`s` of $`t` lifts step by step through R-App1, R-App2, and R-Abs to an infinite reduction of $`t`, contradicting $`t\in\mathrm{SN}`.
 
-*30.2.* (a) The body $`\mathit{get}\ (\mathit{tick}\ \mathit{start})` means $`1` in $`\rho_{\mathrm N}` and $`0` in $`\rho_{\mathrm Z}`. (b) If some $`R` satisfied (i)–(iii), Corollary 30.7 would give $`1=0`. (c) Conditions (i) and (ii) hold as in §30.4, because $`\rho_{\mathrm Z}` agrees with $`\rho_{\mathrm P}` at $`\mathit{start}` and $`\mathit{tick}`. Condition (iii) fails at $`1\approx(1,1)`: the left read gives $`1` and the right read gives $`0`. It holds at the pairs $`0\approx(0,b)`.
+*30.2.* Write $`I=\lambda z{:}\mathsf B.z`. Because $`I` and $`f\,(f\,y)` are normal, the unique first step is R-Beta at the root: $`t_0\leadsto I\,(I\,y)`. From $`I\,(I\,y)` there are two redexes: (1) outer R-Beta gives $`I\,(I\,y)\leadsto I\,y\leadsto y`; (2) inner R-App2/R-Beta gives $`I\,(I\,y)\leadsto I\,y\leadsto y`. Thus there are two distinct maximal reduction paths (corresponding to outer-first vs. inner-first reduction at step 2), both of length 3, so $`\nu(t_0)=3`.
 
-*30.3.* (a) If $`X` does not occur in $`T`, then $`T` is Nat, or $`T=T_1\to T_2` with $`X` in neither $`T_1` nor $`T_2`. For Nat, both sets are $`\mathbb N` and $`R_{\mathsf{Nat}}` is equality. For an arrow, the induction hypothesis gives $`\llbracket T_i\rrbracket_A=\llbracket T_i\rrbracket_{A'}` with equality as $`R_{T_i}`, for $`i=1,2`. So the two sets of functions coincide, and $`\varphi\mathrel{R_{T_1\to T_2}}\varphi'` says $`\varphi(d)=\varphi'(d)` for every $`d`. Two functions on the same set are equal exactly when they agree at every argument. (b) Case T-Zero: both meanings are $`0`, which are related at Nat. Case T-Succ: the premise has type Nat, so its induction hypothesis gives $`\llbracket t_1\rrbracket_A\rho=\llbracket t_1\rrbracket_{A'}\rho'` for related $`\rho,\rho'`. Adding one to both sides gives equal numbers.
+*30.3.* In pure $`\lambda_\to` with uninhabited $`\mathsf B`, there is no closed term of type $`\mathsf B`. In step 4 of Lemma 30.9 for $`T=\mathsf B\to\mathsf B`, we must exhibit some $`u\in R_{\mathsf B}` to form $`t\,u`; if $`R_{\mathsf B}` contained only closed terms, $`R_{\mathsf B}` would be empty and step 4 would collapse. Open variables supplied by Corollary 30.10 keep every $`R_T` nonempty.
 
-*30.4.* Define $`(d_1,d_2)\mathrel{R_{T_1\times T_2}}(d_1',d_2')` if $`d_1\mathrel{R_{T_1}}d_1'` and $`d_2\mathrel{R_{T_2}}d_2'`. The pair $`\{t_1,t_2\}` means $`(\llbracket t_1\rrbracket_A\rho,\llbracket t_2\rrbracket_A\rho)`, and $`t_1.1` means the first component of $`\llbracket t_1\rrbracket_A\rho`. Case T-Pair: the two induction hypotheses relate the components, so the pairs are related. Case T-Proj1: the induction hypothesis relates the two pairs, and the product clause relates their first components. For the context $`c{:}T_{\mathrm c}`, the environments map $`c` to $`(0,(n\mapsto n+1,\ n\mapsto n))` and to $`((0,0),((a,b)\mapsto(a+1,b+1),\ (a,b)\mapsto a))`. By the product and arrow clauses, these are related at $`T_{\mathrm c}` exactly when (i)–(iii) hold, which §30.4 checked.
+*30.4.* (a) Induct on the derivation of $`s\leadsto s'`. For R-Beta, $`[x\mapsto u]((\lambda y{:}T.s_1)\,s_2)=(\lambda y{:}T.[x\mapsto u]s_1)\,([x\mapsto u]s_2)\leadsto [y\mapsto[x\mapsto u]s_2][x\mapsto u]s_1=[x\mapsto u]([y\mapsto s_2]s_1)` after renaming $`y` fresh ($`y\neq x` and $`y\notin\mathrm{FV}(u)`), using the substitution composition lemma of [Chapter 14](chapter-14/index.html). The congruence cases R-App1, R-App2, R-Abs follow immediately from the induction hypothesis. (b) Induct on the structure of $`s` (modulo alpha-equivalence): for $`s=x` one step gives $`u\leadsto u'`; for $`s=y\neq x` zero steps; for $`s=s_1\,s_2` combine the two multi-step sequences via R-App1 and R-App2; for $`s=\lambda y{:}T.s_1` (with $`y` renamed fresh) lift the multi-step sequence via R-Abs.
 
-*Further problem.* Relate $`n` to $`m` when $`m=n+1`. (i) $`0` is related to $`1`. (ii) If $`m=n+1`, then $`m+1=(n+1)+1`. (iii) If $`m=n+1`, then $`m\geq 1` and the right read gives $`m-1=n`, which is the left read. Proposition 30.2 and Corollary 30.7 apply. Equality is not such a relation: it fails (i), because $`0\neq 1`. Both representation sets are $`\mathbb N`. The relation, not the set, records which elements represent the same count.
+*30.5.* Take $`s=y` (a variable with $`y\neq x`), $`T_2=\mathsf B`, and $`u=\Omega=(\lambda z.z\,z)\,(\lambda z.z\,z)`. Then $`[x\mapsto\Omega]y=y\in R_{\mathsf B}=\mathrm{SN}` (Corollary 30.10), yet $`(\lambda x{:}T_1.y)\,\Omega` has an infinite reduction sequence via R-App2 ($`\Omega\leadsto\Omega\leadsto\cdots`), so it is not in $`\mathrm{SN}` and hence not in $`R_{\mathsf B}`.
 
-*Further reading · System F.* Theorem 30.6 gives the single type variable $`X` the relation $`R` and keeps Nat fixed. Reynolds’s abstraction theorem extends this idea to System F (Session 26). Each type variable, bound by $`\forall` or $`\exists`, is interpreted by an arbitrary relation, and the arrow clause stays as in Definition 30.5. Two values of a universal type are related when, for every two types and every relation between them, their instances at those types are related. Two packages of an existential type are related when some relation between their representations relates their components. The second clause is Corollary 30.7 built into the logical relation. For all of System F the meaning of types can no longer be plain sets, and the relations are usually defined on closed terms through evaluation. As an example of the first clause, let $`p` be a closed term of type $`\forall X.X\to X` in System F without recursion. The abstraction theorem relates $`p` to itself. Fix a type, a value $`a` of that type, and the relation that relates $`a` to $`a` and nothing else. The two instances of $`p` at that type are related at $`X\to X`, and $`a` is related to $`a`. So the results of applying the two instances to $`a` are related, and each result is $`a`. The term $`p` behaves as the identity. Pfenning’s notes develop representation independence and parametricity along these lines. [Pfenning, Representation Independence, §1.](https://www.cs.cmu.edu/~fp/courses/15814-f25/lectures/16-independence.pdf) [Pfenning, Parametricity.](https://www.cs.cmu.edu/~fp/courses/15814-f19/lectures/16-parametricity.pdf)
+*30.6.* Add R-IfTrue, R-IfFalse, and congruence rules R-If1, R-If2, R-If3 for $`\mathsf{if}`. The constants $`\mathsf{true}` and $`\mathsf{false}` are not neutral, while $`\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3` is neutral. The required head-expansion lemma is: if $`t_1\in\mathrm{SN}`, $`t_2\in R_T`, and $`t_3\in R_T`, then $`\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\in R_T` (proved by lexicographic induction on $`(\nu(t_1),\nu(t_2),\nu(t_3))` using CR3).
 
-*Further reading · Normalization.* Why does a proof of termination need a clause about function application? In the pure, simply typed language of [Session 19](chapter-19/index.html#ch19), an abstraction is already a value. Knowing that its evaluation terminates tells us nothing yet about what happens when we call it. Pierce, _Types and Programming Languages_, §12.1, strengthens the induction claim by defining a predicate $`R_T` on closed terms of type $`T`. At a base type it requires evaluation to a value. At $`A\to B` it requires both termination and the following property: for every $`u` satisfying $`R_A`, the application $`t\,u` satisfies $`R_B`. Both predicates on the right concern smaller types.
+*30.7.* Exclude pairs $`\{t_1,t_2\}` from neutral terms, while projections $`t.1`, $`t.2` are neutral. CR1: if $`t\in R_{T_1\times T_2}` then $`t.1\in R_{T_1}\subseteq\mathrm{SN}`; any infinite reduction of $`t` lifts to $`t.1` via R-Proj1, so $`t\in\mathrm{SN}`. CR2: if $`t\leadsto t'` then $`t.i\leadsto t'.i` so CR2 at $`T_i` gives $`t'\in R_{T_1\times T_2}`. CR3: if $`n` is neutral with all reducts in $`R_{T_1\times T_2}`, then $`n.1` is neutral and cannot trigger R-PairBeta1 at the root; every reduct has the form $`n'.1` with $`n\leadsto n'`, which lies in $`R_{T_1}`, so CR3 at $`T_1` gives $`n.1\in R_{T_1}` (and symmetrically $`n.2\in R_{T_2}`).
 
-For example, suppose $`f` satisfies $`R_{A\to A}` and $`u` satisfies $`R_A`. Apply the arrow clause once to obtain $`R_A(f\,u)` and again to obtain $`R_A(f\,(f\,u))`. Mere termination of $`f` and $`u` would not justify either inference. The general proof substitutes closed terms satisfying the corresponding predicates for the free variables of a well-typed term. With the empty substitution it gives termination for closed programs. This is a unary predicate on terms; Definition 30.5 instead relates two interpretations of a term. They use the same idea at an arrow type: test a function on arguments satisfying the hypothesis.
+*30.8.* In Lemma 30.13, T-Fix requires showing $`\mathsf{fix}\,\gamma(t_1)\in R_T` from $`\gamma(t_1)\in R_{T\to T}`, which cannot be derived from CR1–CR3 because $`\mathsf{fix}\,(\lambda x{:}\mathsf B.x)` has type $`\mathsf B` under T-Fix and reduces infinitely to itself ($`\mathsf{fix}\,(\lambda x{:}\mathsf B.x)\leadsto(\lambda x{:}\mathsf B.x)\,(\mathsf{fix}\,(\lambda x{:}\mathsf B.x))\leadsto\mathsf{fix}\,(\lambda x{:}\mathsf B.x)`). Any family satisfying CR1 has $`R_{\mathsf B}\subseteq\mathrm{SN}`, so no such family can contain $`\mathsf{fix}\,(\lambda x{:}\mathsf B.x)`, making Lemma 30.13 impossible.
+
+*Further reading.* The method of reducibility originates with W. W. Tait, “Intensional interpretations of functionals of finite type I”, _Journal of Symbolic Logic_ 32(2), 1967. The CR1–CR3 candidate axiomatization and neutral terms follow Jean-Yves Girard, Yves Lafont, and Paul Taylor, _Proofs and Types_, Chapter 6 (1989). Benjamin C. Pierce, _Types and Programming Languages_, §12.1 (2002), presents a closed-term weak-normalization variant for CBV; Robert Harper, _Practical Foundations for Programming Languages_, Chapter 46 (2nd ed., 2016), develops hereditary termination.
 
 # Sources and Formalization
 %%%
@@ -359,8 +412,13 @@ tag := "ch30-notes"
 number := false
 %%%
 
-The statements and proofs are this book’s, over the set meaning of Definition 30.4. They follow Frank Pfenning’s lecture notes on representation independence, whose §3 chooses a relation between two representations of an abstract type. TAPL §24.2 builds a counter as an abstract data type with records. Session 26 and this session write it with pairs. The Lean code in §30.1 and §30.3 checks Proposition 30.2 and Theorem 30.6 over definitions local to those sections. [Pfenning, Representation Independence, §3.](https://www.cs.cmu.edu/~fp/courses/15814-f25/lectures/16-independence.pdf) [Pfenning, Parametricity.](https://www.cs.cmu.edu/~fp/courses/15814-f19/lectures/16-parametricity.pdf)
+The presentation follows Tait (1967) and Girard, Lafont, and Taylor, _Proofs and Types_, Chapter 6, adapted to the notation of the [Lambda Language Card](lambda-card/index.html) ([C.1](lambda-card/index.html#lambda-c1), [C.3](lambda-card/index.html#lambda-c3)). The full β-reduction rule names R-Beta, R-App1, R-App2, R-Abs and SN-Intro are local to this book.
 
-* *Proposition 30.2.* Formulated in this book. Checked in Lean ([`simulation`](lean/CounterClients.html#simulation)) in [§30.1](chapter-30/index.html#ch30-s1).
-* *Theorem 30.6.* Formulated in this book. Checked in Lean ([`fundamental`](lean/TypedCounter.html#fundamental)) in [§30.3](chapter-30/index.html#ch30-s3).
-* *Corollary 30.7.* Formulated in this book. Paper proof only ([§30.4](chapter-30/index.html#ch30-s4)).
+* *Lemma 30.9 (Reducibility properties, CR1–CR3).* Source: Girard–Lafont–Taylor, _Proofs and Types_, §6.2. Paper proof only ([§30.4](chapter-30/index.html#ch30-s4)).
+* *Corollary 30.10 (Variables are reducible).* Source: Girard–Lafont–Taylor, _Proofs and Types_, §6.2. Paper proof only ([§30.4](chapter-30/index.html#ch30-s4)).
+* *Lemma 30.11 (Weak head expansion).* Source: Girard–Lafont–Taylor, _Proofs and Types_, §6.3. Paper proof only ([§30.4](chapter-30/index.html#ch30-s4)).
+* *Lemma 30.13 (Fundamental lemma).* Source: Tait (1967); Girard–Lafont–Taylor, _Proofs and Types_, §6.3. Paper proof only ([§30.5](chapter-30/index.html#ch30-s5)).
+* *Theorem 30.14 (Strong normalization of STLC).* Source: Tait (1967); Girard–Lafont–Taylor, _Proofs and Types_, Theorem 6.3. Paper proof only ([§30.5](chapter-30/index.html#ch30-s5)).
+* *Corollary 30.15 (Call-by-value evaluation terminates).* Formulated in this book from Theorem 30.14 and [Chapter 19, Theorem 19.8](chapter-19/index.html#ch19-s3). Paper proof only ([§30.5](chapter-30/index.html#ch30-s5)).
+
+No Lean module covers this chapter yet; all six numbered results are proved on paper.

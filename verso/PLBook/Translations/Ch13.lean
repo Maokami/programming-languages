@@ -1,4 +1,4 @@
--- English SHA-256: 1a9c30b761641c012dadebae5c49866f857dd247b6e0031b426d7d7a31ccd6b9
+-- English SHA-256: 03919a2fe86cce428a5e9efa878fcd3d4c97226d669f2cb685d0fceb8e18b4d0
 -- Terminology SHA-256: 50f29b6b49b8ea226afe767a20edc55a2dcd496cfba2b43aa2355e3a43d60b77
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
@@ -261,9 +261,9 @@ tag := "ch13-s5"
 
 [부록 A](appendix-a1/index.html)는 IMP를 스택 기계로 컴파일하는 문제와 정적 분석을 다루는 일곱 장(A.1–A.7)을 보존하며, 모든 정리를 그곳에서 증명한다. 여기서는 각 장마다 한 문단과 핵심 정리 하나만 둔다. 더 깊은 기계 검증 컴파일러 패스와 최적화는 연계 교재 `lean4-compiler-verification`으로 이어진다. 부록의 장 A.1–A.7과 구별하기 위해, 이 절에서는 언어 카드를 _카드 A.n_(IMP)과 _카드 B.n_(기계)으로 적는다.
 
-*접기 (A.1의 선수 정리; [31장](chapter-31/index.html)).* 식 트리 위의 함수는 생성자마다 연산 하나를 정해 주는 방식으로 명세할 수 있다. 고정된 상태에서의 평가, 노드 세기, 식 컴파일러가 모두 이런 꼴이다. [31장](chapter-31/index.html#ch31-s2)(3부의 함수 영역 앞에 배치)은 이런 선택이 언제나 함수를 정확히 하나 결정한다는 사실을 증명하며, 부록 A.1이 이 유일성을 직접 사용한다.
+*접기 (A.1의 선수 정리; [32장](chapter-32/index.html)).* 식 트리 위의 함수는 생성자마다 연산 하나를 정해 주는 방식으로 명세할 수 있다. 고정된 상태에서의 평가, 노드 세기, 식 컴파일러가 모두 이런 꼴이다. [32장](chapter-32/index.html#ch32-s2)(3부의 함수 영역 앞에 배치)은 이런 선택이 언제나 함수를 정확히 하나 결정한다는 사실을 증명하며, 부록 A.1이 이 유일성을 직접 사용한다.
 
-*정리 13.8 (접기의 존재와 유일성; [31장 정리 31.1](chapter-31/index.html#ch31-s2)).* 모든 집합 $`A`와 연산 $`L:\mathbb Z\to A`, $`V_A:V\to A`, $`P,M:A\times A\to A`에 대해, $`h(n)=L(n)`, $`h(x)=V_A(x)`, $`h(e_1+e_2)=P(h(e_1),h(e_2))`, $`h(e_1-e_2)=M(h(e_1),h(e_2))`를 만족하는 $`h:E\to A`가 정확히 하나 존재한다.
+*정리 13.8 (접기의 존재와 유일성; [32장 정리 32.4](chapter-32/index.html#ch32-s2)).* 모든 집합 $`A`와 연산 $`L:\mathbb Z\to A`, $`V_A:V\to A`, $`P,M:A\times A\to A`에 대해, $`h(n)=L(n)`, $`h(x)=V_A(x)`, $`h(e_1+e_2)=P(h(e_1),h(e_2))`, $`h(e_1-e_2)=M(h(e_1),h(e_2))`를 만족하는 $`h:E\to A`가 정확히 하나 존재한다.
 
 :::disclosure
 Lean 4 형식화 · uniqueFold
@@ -369,7 +369,7 @@ $$`\langle0,[\,],\sigma\rangle\to\langle1,[4],\sigma\rangle\to\langle2,[1,4],\si
 *
   * 컴파일러
   * [A.1](appendix-a1/index.html) → [A.2](appendix-a2/index.html) → [A.3](appendix-a3/index.html)
-  * 접기 ([31장](chapter-31/index.html), 정리 13.8); [4장](chapter-04/index.html)의 경로
+  * 접기 ([32장](chapter-32/index.html), 정리 13.8); [4장](chapter-04/index.html)의 경로
 *
   * 상수
   * [A.4](appendix-a4/index.html) → [A.5](appendix-a5/index.html)
@@ -404,13 +404,13 @@ IMP에는 전역 상태가 하나뿐이고, 계산에 이름을 붙여 다시 �
   * 막힌 항이 존재한다. 타입 안전성 = 진행 + 보존 ([17–19장](chapter-17/index.html))
 *
   * 반복문의 최소 고정점
-  * 함수 영역, Scott 귀납과 PCF ([32–33장](chapter-32/index.html))
+  * 함수 영역, Scott 귀납과 PCF ([33–34장](chapter-33/index.html))
 *
   * 관찰, 프로그램 동치
-  * 표현 독립성 ([30장](chapter-30/index.html)), 적절성을 통한 문맥 동치 ([36장](chapter-36/index.html))
+  * 표현 독립성 ([31장](chapter-31/index.html)), 적절성을 통한 문맥 동치 ([37장](chapter-37/index.html))
 *
   * 정리 13.3: 표시와 실행의 일치
-  * PCF의 계산적 적절성 ([34–35장](chapter-34/index.html))
+  * PCF의 계산적 적절성 ([35–36장](chapter-35/index.html))
 :::
 
 이 장의 두 질문, 곧 무엇을 확인해야 하고 무엇을 비교하는가는 [29장](chapter-29/index.html)에서 다시 등장한다. 그곳에서는 타입 안전성이 무엇을 말하고 무엇을 말하지 않는지 묻는다.
@@ -485,13 +485,13 @@ tag := "ch13-notes"
 number := false
 %%%
 
-이 장에서는 새로운 결과를 증명하지 않는다. 정리 13.2–13.5와 13.8–13.16은 다시 진술한 것이며, 각각 자기 장([5, 9, 11, 31장](chapter-05/index.html)과 [부록 A](appendix-a1/index.html))에 기록된 출처와 증명 상태를 그대로 따른다. 예 13.6과 13.17은 손으로 한 계산이다. [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf#page=120)
+이 장에서는 새로운 결과를 증명하지 않는다. 정리 13.2–13.5와 13.8–13.16은 다시 진술한 것이며, 각각 자기 장([5, 9, 11, 32장](chapter-05/index.html)과 [부록 A](appendix-a1/index.html))에 기록된 출처와 증명 상태를 그대로 따른다. 예 13.6과 13.17은 손으로 한 계산이다. [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf#page=120)
 
 * *정리 13.2.* [5장 정리 5.8](chapter-05/index.html#ch05-notes)의 재진술. Lean: [`terminatingEquivalence`](lean/Paths.html#terminatingEquivalence).
 * *정리 13.3.* [9장 정리 9.6](chapter-09/index.html#ch09-notes)의 재진술. Lean: [`executionIffDenotation`](lean/Correspondence.html#executionIffDenotation), [`threeSemanticsAgreement`](lean/Correspondence.html#threeSemanticsAgreement).
 * *따름정리 13.4.* [9장 따름정리 9.7](chapter-09/index.html#ch09-notes)의 재진술. Lean: [`graphAndDivergence`](lean/Correspondence.html#graphAndDivergence).
 * *정리 13.5.* [11장 정리 11.6](chapter-11/index.html#ch11-notes)의 재진술. Lean: [`hoareSound`](lean/Hoare.html#hoareSound).
-* *정리 13.8.* [31장 정리 31.1](chapter-31/index.html#ch31-notes)의 재진술. Lean: [`uniqueFold`](lean/Fold.html#uniqueFold).
+* *정리 13.8.* [32장 정리 32.4](chapter-32/index.html#ch32-notes)의 재진술. Lean: [`uniqueFold`](lean/Fold.html#uniqueFold).
 * *정리 13.9.* [부록 A.1 따름정리 A.1.4](appendix-a1/index.html#app-a1-notes)의 재진술. 외부에서 검사됨.
 * *정리 13.10.* [부록 A.2 정리 A.2.2](appendix-a2/index.html#app-a2-notes)의 재진술. 외부에서 검사됨.
 * *정리 13.11.* [부록 A.3 정리 A.3.2](appendix-a3/index.html#app-a3-notes)의 재진술. 외부에서 검사됨.
