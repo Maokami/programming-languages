@@ -2,237 +2,372 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "Typechecking and Inference" =>
+#doc (Manual) "General Recursion: fix, Recursive Types, and Algebraic Data Types" =>
 %%%
 tag := "ch21"
 file := "chapter-21"
 %%%
 
-The annotation in $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` tells a checker the type of $`x` before it looks at the body. Erase it. In $`(\lambda x.\mathsf{succ}\ x)\,0` the type of $`x` is still forced, because $`\mathsf{succ}` requires a number. In $`\lambda f.\lambda x.f\,(f\,x)` nothing requires Bool or Nat. The two uses of $`f` force only that the result type of $`f` be its parameter type. Write these requirements as equations between types. A substitution for the unknown types that makes both sides of every equation identical is a *unifier*. Searching for one is called *unification*. The algorithm either reports that none exists or returns one from which every other solution can be obtained by further substitution.
+:::chapterGuide
+*In this chapter.* Part 2 · term-level recursion (`fix`), iso-recursive types ($`\mu X.T`), and algebraic data types ([C.4′](lambda-card/index.html#lambda-c4p)). This is the first chapter in which a well-typed program may fail to terminate.
 
-# Checking annotated terms
+*Limit of Chapters 17–20.* The language of [Chapters 17–20](chapter-20/index.html) has no recursion and no unbounded data, so every closed well-typed term reaches a value. The price is that we cannot write a factorial, a list, or a tree.
+
+*Next.* [Chapter 22](chapter-22/index.html) infers the types written here by hand; [Chapter 30](chapter-30/index.html) gives `fix` a denotational meaning as a least fixed point in PCF; and the planned Part 3 chapter on strong normalization explains with logical relations why termination holds _without_ `fix` or negative $`\mu`.
+:::
+
+*Lean 4* · Paper proof only (4 results: Theorem 21.6, Lemma 21.7, Lemma 21.12, Theorem 21.13)
+
+# Motivation: what the typed language cannot say
 %%%
 tag := "ch21-s1"
 %%%
 
-In this section terms are those of [C.2](lambda-card/index.html#lambda-c2) and [C.3](lambda-card/index.html#lambda-c3) without $`\mathsf{unit}`, so every abstraction carries its parameter type. Types are built from Bool, Nat and $`\to`. For each form of term exactly one typing rule has a conclusion of that form.
+A compiler engineer reading [Chapters 17–20](chapter-20/index.html) will soon want to write
 
-Take $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0` in the empty context. T-Abs reads the parameter type Nat from the annotation, and T-Var and T-Succ type the body at Nat, so the operator has type $`\mathsf{Nat}\to\mathsf{Nat}`. T-Zero gives the operand type Nat. T-App requires the operand type to be the domain of the operator type. Both are Nat, so the term has type Nat. Each step looked up the context, read the annotation, or compared two types already computed.
+```
+let rec fact n = if n = 0 then 1 else n * fact (n - 1)
+type list = Nil | Cons of nat * list
+```
 
-*Definition 21.1 (The checker).* The function $`\mathrm{check}` takes a context $`\Gamma` and an annotated term $`t`, and returns a type or fails:
+Neither is expressible. The first needs a function to refer to itself. The second needs a type to refer to itself. In the untyped calculus of [Chapter 14](chapter-14/index.html), self-reference was available through self-application, as in $`\Omega=(\lambda x.x\,x)\,(\lambda x.x\,x)`. The typed language rules this out. For $`x\,x` to be typed, $`x` would need a type $`T` with $`T=T\to S`. No finite type tree satisfies this equation, so T-App cannot type the term.
 
-$$`\begin{aligned}
-\mathrm{check}(\Gamma,x)&=T&&\text{if }x{:}T\in\Gamma\\
-\mathrm{check}(\Gamma,\lambda x{:}T_1.t_2)&=T_1\to T_2&&\text{if }\mathrm{check}((\Gamma,x{:}T_1),t_2)=T_2\\
-\mathrm{check}(\Gamma,t_1\,t_2)&=T_{12}&&\text{if }\mathrm{check}(\Gamma,t_1)=T_{11}\to T_{12}\text{ and }\mathrm{check}(\Gamma,t_2)=T_{11}\\
-\mathrm{check}(\Gamma,\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3)&=T&&\text{if }\mathrm{check}(\Gamma,t_1)=\mathsf{Bool},\ \mathrm{check}(\Gamma,t_2)=T\text{ and }\mathrm{check}(\Gamma,t_3)=T\\
-\mathrm{check}(\Gamma,\mathsf{succ}\ t_1)&=\mathsf{Nat}&&\text{if }\mathrm{check}(\Gamma,t_1)=\mathsf{Nat}
-\end{aligned}`
+This chapter adds self-reference back in two controlled forms:
 
-The clauses for $`\mathsf{true}`, $`\mathsf{false}`, $`0`, $`\mathsf{pred}` and $`\mathsf{iszero}` follow T-True, T-False, T-Zero, T-Pred and T-IsZero in the same way. In every other case $`\mathrm{check}` fails. For example, on $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,\mathsf{true}` the application clause compares Nat with Bool and fails. As in C.3, the extension $`\Gamma,x{:}T_1` renames the parameter if $`x\in\mathrm{dom}(\Gamma)`. Each recursive call is on an immediate subterm, so $`\mathrm{check}` terminates.
+1. *Term-level recursion:* a primitive operator $`\mathsf{fix}` with its own typing and evaluation rules (§21.2–21.4).
+2. *Type-level recursion:* recursive types $`\mu X.T`, which let a type mention itself (§21.5–21.6). Lists and trees then become _algebraic data types_ built from products, sums, and $`\mu` (§21.7).
 
-*Proposition 21.2 (Correctness of the checker).* For every context $`\Gamma`, annotated term $`t` and type $`T`: $`\mathrm{check}(\Gamma,t)=T` if and only if $`\Gamma\vdash t:T`.
+Both additions keep type safety, which is the content of Theorems 21.6 and 21.13, but both destroy termination (§21.8). Recursive types even recover $`\Omega` without $`\mathsf{fix}`. This trade—safety kept, termination lost—is the central lesson of the chapter.
 
-*Proof.* (⇒) By structural induction on $`t`, with $`P(t)\coloneqq\forall\Gamma,\ \forall T,\ \mathrm{check}(\Gamma,t)=T\Rightarrow\Gamma\vdash t:T`. The conditions of each clause are the premises of the one typing rule for that form, and the induction hypotheses turn the recursive results into derivations of them. The abstraction clause calls $`\mathrm{check}` under $`\Gamma,x{:}T_1`, so $`\Gamma` must be quantified inside $`P(t)`. (⇐) By induction on the derivation of $`\Gamma\vdash t:T`. In the T-App case the induction hypotheses give $`\mathrm{check}(\Gamma,t_1)=T_{11}\to T_{12}` and $`\mathrm{check}(\Gamma,t_2)=T_{11}`, so the application clause returns $`T_{12}`. The other cases are similar. $`\square`
-
-Since $`\mathrm{check}(\Gamma,t)` has at most one result, a term has at most one type under $`\Gamma`. When $`\mathrm{check}` fails, the term has no type under $`\Gamma`.
-
-Every test in Definition 21.1 compares types that are already known. The type of a parameter is known because the abstraction carries it. Without the annotation, the checker reaches the body of $`\lambda x.t_2` before anything is known about $`x`. Inference instead gives $`x` a type variable, turns each comparison into an equation, and solves the equations after it has visited the whole term.
-
-# Constraints and the unification algorithm
+# Intuition: recursion as a fixed point
 %%%
 tag := "ch21-s2"
 %%%
 
-From now on terms are unannotated and types may contain type variables. This session uses the following part of [C.5](lambda-card/index.html#lambda-c5):
+Write the factorial body with the recursive call abstracted away:
 
-$$`T ::= X\mid\mathsf{Bool}\mid\mathsf{Nat}\mid T\to T\qquad t ::= x\mid\lambda x.t\mid t\ t\mid\mathsf{true}\mid\mathsf{false}\mid\mathsf{if}\ t\ \mathsf{then}\ t\ \mathsf{else}\ t\mid 0\mid\mathsf{succ}\ t\mid\mathsf{pred}\ t\mid\mathsf{iszero}\ t`
+$$`G=\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\ \lambda x{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ \ldots\ \mathsf{else}\ \ldots f\,(\mathsf{pred}\ x)\ldots`
 
-Unit, pairs and the product case of $`\mathrm{unify}` are left out. Exercise 21.4 adds the product case. Write $`\mathrm{FV}(C)` for the set of type variables occurring in a constraint set $`C`. In a constraint set, $`S=T` is an equation that may or may not hold. Everywhere else an equals sign between two types states that they are identical.
+$`G` is a _generator_. Given an approximation $`f` of the function, it builds a better one. The function we want is a solution of $`F=G\,F`, that is, a fixed point of $`G`. The operator $`\mathsf{fix}` names that solution and computes with it by _unfolding_: $`\mathsf{fix}\,G` behaves like $`G\,(\mathsf{fix}\,G)`.
 
-Constraint typing $`\Gamma\vdash t:S\mid_{\mathcal X}C` visits a term once, as $`\mathrm{check}` does. Where $`\mathrm{check}` compares two types, it adds an equation to $`C`. Where $`\mathrm{check}` reads an annotation, CT-AbsInf uses a fresh type variable. The rules for functions are:
+We follow the countdown function of [Chapter 30](chapter-30/index.html#ch30-s1) because it needs only the [Chapter 17](chapter-17/index.html) primitives:
 
-$$`\frac{x{:}T\in\Gamma}{\Gamma\vdash x:T\mid_{\varnothing}\varnothing}\;\textsf{CT-Var}\qquad\frac{\Gamma,x{:}X\vdash t_2:T_2\mid_{\mathcal X}C\quad X\ \text{fresh}}{\Gamma\vdash\lambda x.t_2:X\to T_2\mid_{\mathcal X\cup\{X\}}C}\;\textsf{CT-AbsInf}`
+$$`G=\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\ \lambda x{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ 0\ \mathsf{else}\ f\ (\mathsf{pred}\ x),\qquad K=\mathsf{fix}\ G.`
 
-$$`\frac{\Gamma\vdash t_1:T_1\mid_{\mathcal X_1}C_1\quad\Gamma\vdash t_2:T_2\mid_{\mathcal X_2}C_2\quad X\ \text{fresh}}{\Gamma\vdash t_1\,t_2:X\mid_{\mathcal X_1\cup\mathcal X_2\cup\{X\}}C_1\cup C_2\cup\{T_1=T_2\to X\}}\;\textsf{CT-App}`
-
-The constant rules give Bool or Nat with no equations. CT-Succ, CT-Pred and CT-IsZero add $`T=\mathsf{Nat}` for the type $`T` of the argument, and CT-If adds $`T_1=\mathsf{Bool}` and $`T_2=T_3`. Let $`s=(\lambda x.\mathsf{succ}\ x)\,0`. Reading the derivation from the root, CT-App chooses the fresh $`Y` and CT-AbsInf the fresh $`X`:
-
-$$`\begin{aligned}
-x{:}X&\vdash x:X\mid_{\varnothing}\varnothing&&\textsf{CT-Var}\\
-x{:}X&\vdash\mathsf{succ}\ x:\mathsf{Nat}\mid_{\varnothing}\{X=\mathsf{Nat}\}&&\textsf{CT-Succ}\\
-&\vdash\lambda x.\mathsf{succ}\ x:X\to\mathsf{Nat}\mid_{\{X\}}\{X=\mathsf{Nat}\}&&\textsf{CT-AbsInf}\\
-&\vdash 0:\mathsf{Nat}\mid_{\varnothing}\varnothing&&\textsf{CT-Zero}\\
-&\vdash s:Y\mid_{\{X,Y\}}C_s&&\textsf{CT-App}
-\end{aligned}`
-
-Here $`C_s=\{X=\mathsf{Nat},\ X\to\mathsf{Nat}=\mathsf{Nat}\to Y\}`. The second equation records the comparison that $`\mathrm{check}` made at the application. The substitution $`[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]` unifies $`C_s`, and it maps the type $`Y` of $`s` to Nat, the type of the annotated term.
-
-*Substitutions.* By C.5, $`(\sigma\circ\gamma)T=\sigma(\gamma T)`, so $`\gamma` acts first. Two substitutions are *equal* if they give identical results on every type. A substitution leaves Bool and Nat unchanged and acts on $`S\to T` by acting on $`S` and on $`T`. So, by structural induction on types, two substitutions that agree on every type variable are equal. For example, $`[Y\mapsto\mathsf{Nat}]\circ[X\mapsto\mathsf{Nat}]=[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`. Hence $`[X\mapsto\mathsf{Nat}]\sqsubseteq[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`.
-
-*Running unify.* The function $`\mathrm{unify}` of C.5 selects an equation $`S=T` of $`C`, and $`C'` is the set of the other equations. Any equation may be selected. Fix one rule for this choice, so that $`\mathrm{unify}` is a function. Theorem 21.3 holds for every such rule. On $`C_s`:
-
-$$`\begin{aligned}
-\mathrm{unify}(C_s)&=\mathrm{unify}(\{\mathsf{Nat}\to\mathsf{Nat}=\mathsf{Nat}\to Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{second case, on }X=\mathsf{Nat}\\
-&=\mathrm{unify}(\{\mathsf{Nat}=\mathsf{Nat},\ \mathsf{Nat}=Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{arrow case}\\
-&=\mathrm{unify}(\{\mathsf{Nat}=Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{first case}\\
-&=[Y\mapsto\mathsf{Nat}]\circ[X\mapsto\mathsf{Nat}]&&\text{third case, and }\mathrm{unify}(\varnothing)=[\,]
-\end{aligned}`
-
-*The board term.* Let $`u=\lambda f.\lambda x.f\,(f\,x)`. Reading the derivation from the root, CT-AbsInf gives $`f` the fresh $`X` and $`x` the fresh $`Y`. Let $`\Gamma=f{:}X,x{:}Y`.
-
-1. CT-Var gives $`\Gamma\vdash f:X\mid_{\varnothing}\varnothing` and $`\Gamma\vdash x:Y\mid_{\varnothing}\varnothing`.
-2. CT-App with the fresh $`Z_1` gives $`\Gamma\vdash f\,x:Z_1\mid_{\{Z_1\}}\{X=Y\to Z_1\}`.
-3. CT-App with the fresh $`Z_2`, the operator $`f` of step 1 and the operand $`f\,x` of step 2 gives $`\Gamma\vdash f\,(f\,x):Z_2\mid_{\{Z_1,Z_2\}}C_u`, where $`C_u=\{X=Y\to Z_1,\ X=Z_1\to Z_2\}`. Both occurrences of $`f` receive the same $`X` from $`\Gamma`, so both equations constrain $`X`.
-4. CT-AbsInf twice gives $`\vdash u:X\to Y\to Z_2\mid_{\{X,Y,Z_1,Z_2\}}C_u`.
-5. Run $`\mathrm{unify}` on $`C_u`. Select $`X=Y\to Z_1`. The second case applies, since $`X\notin\mathrm{FV}(Y\to Z_1)=\{Y,Z_1\}`. It gives $`\mathrm{unify}(C_u)=\mathrm{unify}(\{Y\to Z_1=Z_1\to Z_2\})\circ[X\mapsto Y\to Z_1]`.
-6. The arrow case gives $`\mathrm{unify}(\{Y=Z_1,\ Z_1=Z_2\})`.
-7. Select $`Y=Z_1`. The second case gives $`\mathrm{unify}(\{Z_1=Z_2\})\circ[Y\mapsto Z_1]`, since $`[Y\mapsto Z_1]` leaves $`Z_1=Z_2` unchanged.
-8. Select $`Z_1=Z_2`. The second case gives $`\mathrm{unify}(\varnothing)\circ[Z_1\mapsto Z_2]=[Z_1\mapsto Z_2]`.
-
-Hence $`\mathrm{unify}(C_u)=[Z_1\mapsto Z_2]\circ[Y\mapsto Z_1]\circ[X\mapsto Y\to Z_1]`. To write it as one map, apply the factors to each variable, rightmost first. For instance, $`X` becomes $`Y\to Z_1`, then $`Z_1\to Z_1`, then $`Z_2\to Z_2`. So
-
-$$`\mathrm{unify}(C_u)=[X\mapsto Z_2\to Z_2,\ Y\mapsto Z_2,\ Z_1\mapsto Z_2],`
-
-and it maps the type $`X\to Y\to Z_2` of $`u` to $`(Z_2\to Z_2)\to Z_2\to Z_2`. The composition matters. The three bindings applied at once, $`[X\mapsto Y\to Z_1,Y\mapsto Z_1,Z_1\mapsto Z_2]`, map $`X` to $`Y\to Z_1` but $`Y\to Z_1` to $`Z_1\to Z_2`, so they do not unify $`C_u`.
-
-Another unifier of $`C_u` is $`\sigma'=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},\ Y\mapsto\mathsf{Nat},\ Z_1\mapsto\mathsf{Nat},\ Z_2\mapsto\mathsf{Nat}]`. It equals $`[Z_2\mapsto\mathsf{Nat}]\circ\mathrm{unify}(C_u)`, since both map $`X` to $`\mathsf{Nat}\to\mathsf{Nat}` and $`Y,Z_1,Z_2` to Nat. So $`\mathrm{unify}(C_u)\sqsubseteq\sigma'`. On the other hand, $`\mathrm{unify}` fails on $`\{X=X\to Y\}`, the constraint set of $`\lambda x.x\,x`: the unknown on the left already occurs inside the type on the right. No finite type can contain itself as a proper part. Testing for this occurrence is the *occurs check*, which rules out the second case; no other case applies. It also fails on $`\{\mathsf{Bool}=\mathsf{Nat}\}`, the constraint set of $`\mathsf{succ}\ \mathsf{true}`.
-
-# Correctness of unification
+# Syntax and rules for fix
 %%%
 tag := "ch21-s3"
 %%%
 
-The *size* of a type counts its nodes: $`\mathrm{size}(X)=\mathrm{size}(\mathsf{Bool})=\mathrm{size}(\mathsf{Nat})=1` and $`\mathrm{size}(S\to T)=1+\mathrm{size}(S)+\mathrm{size}(T)`. Let $`\mathrm{size}(C)` be the sum of the sizes of both sides of all equations of $`C`. The *degree* of $`C` is the pair $`(|\mathrm{FV}(C)|,\mathrm{size}(C))`. Pairs are compared lexicographically: one pair is smaller than another if its first component is smaller, or if the first components are equal and its second component is smaller. In the run on $`C_u` the degrees are $`(4,8)`, $`(3,6)`, $`(3,4)`, $`(2,2)` and $`(0,0)`, each smaller than the one before.
+The language of this chapter is the call-by-value, left-to-right typed language of the Lambda card [C.2–C.4](lambda-card/index.html#lambda-c4) (Booleans, naturals, functions, Unit, products, sums), extended as follows ([C.4′](lambda-card/index.html#lambda-c4p)).
 
-*Theorem 21.3 (Unification).* For every constraint set $`C`:
-(a) the computation of $`\mathrm{unify}(C)` terminates, by failing or by returning a substitution;
-(b) if $`\mathrm{unify}(C)` returns $`\sigma`, then $`\sigma` unifies $`C`;
-(c) if $`\sigma'` unifies $`C`, then $`\mathrm{unify}(C)` returns a substitution $`\sigma` with $`\sigma\sqsubseteq\sigma'`.
-Consequently $`\mathrm{unify}(C)` fails exactly when $`C` has no unifier. Otherwise it returns a principal unifier of $`C`.
+*Definition 21.1 (Syntax with `fix`).*
 
-*Proof of (a).* Each case of $`\mathrm{unify}` stops or calls $`\mathrm{unify}` once on a set of smaller degree. The first case removes an equation $`S=S`: no type variable is added and the size drops. The second case removes $`X`: the set $`[X\mapsto T]C'` contains no $`X`, because $`X\notin\mathrm{FV}(T)`, and no type variable outside $`\mathrm{FV}(C)`, so the first component drops. The third case is the same with $`S` in place of $`T`. The arrow case adds no type variable and removes two arrow nodes. A sequence of degrees that decreases at every call is finite: the first component can drop at most $`|\mathrm{FV}(C)|` times, and between two drops the second component, a natural number, drops at every call. $`\square`
+$$`t ::= \cdots\mid\mathsf{fix}\ t`
 
-Let $`k(C)` be the number of calls of $`\mathrm{unify}` in the computation of $`\mathrm{unify}(C)`, the first call included. By (a) it is a natural number. If the first call makes a recursive call on a set $`C''`, then $`k(C'')=k(C)-1`. Parts (b) and (c) are proved by induction on $`k(C)`.
+Values are unchanged. $`\mathsf{fix}\ t` is never a value. The form binds no variable, so $`\mathrm{FV}(\mathsf{fix}\,t)=\mathrm{FV}(t)` and $`[x\mapsto s](\mathsf{fix}\,t)=\mathsf{fix}\,([x\mapsto s]t)`.
 
-*Proof of (b).* The induction property is $`B(C)\coloneqq\forall\sigma,\ (\mathrm{unify}(C)=\sigma)\Rightarrow\sigma\text{ unifies }C`. For $`C=\varnothing`, $`[\,]` unifies $`\varnothing`. In the first case $`\sigma=\mathrm{unify}(C')` unifies $`C'` by $`B(C')`, and $`\sigma S=\sigma T` because $`S` and $`T` are identical. In the second case $`\sigma=\sigma_1\circ[X\mapsto T]`, where $`\sigma_1=\mathrm{unify}([X\mapsto T]C')` unifies $`[X\mapsto T]C'` by the induction hypothesis. For each equation $`U_1=U_2` of $`C'`, $`\sigma U_1=\sigma_1([X\mapsto T]U_1)=\sigma_1([X\mapsto T]U_2)=\sigma U_2`. For the selected equation, $`\sigma X=\sigma_1T=\sigma_1([X\mapsto T]T)=\sigma T`, because $`X\notin\mathrm{FV}(T)`. The third case is symmetric. In the arrow case $`\sigma` unifies $`C'\cup\{S_1=T_1,S_2=T_2\}` by the induction hypothesis, so $`\sigma(S_1\to S_2)=\sigma S_1\to\sigma S_2=\sigma T_1\to\sigma T_2=\sigma(T_1\to T_2)`. $`\square`
+*Definition 21.2 (Typing and evaluation of `fix`).*
 
-In the run on $`C_u`, the selected equation $`X=Y\to Z_1` holds under $`\sigma'`: both sides become $`\mathsf{Nat}\to\mathsf{Nat}`. So replacing $`X` by $`Y\to Z_1` before applying $`\sigma'` changes nothing. For example, $`\sigma'([X\mapsto Y\to Z_1](X\to Z_2))=\sigma'((Y\to Z_1)\to Z_2)=(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}=\sigma'(X\to Z_2)`.
+$$`\frac{\Gamma\vdash t_1:T_1\to T_1}{\Gamma\vdash\mathsf{fix}\ t_1:T_1}\;\textsf{T-Fix}`
 
-*Lemma 21.4 (Solved variable).* For every substitution $`\sigma'`, type variable $`X` and types $`T,U`: if $`\sigma'X=\sigma'T`, then $`\sigma'([X\mapsto T]U)=\sigma'U`.
+$$`\frac{t_1\to t_1'}{\mathsf{fix}\ t_1\to\mathsf{fix}\ t_1'}\;\textsf{E-Fix}\qquad\frac{}{\mathsf{fix}\ (\lambda x{:}T_1.t_2)\to[x\mapsto\mathsf{fix}\ (\lambda x{:}T_1.t_2)]t_2}\;\textsf{E-FixBeta}`
 
-*Proof.* By structural induction on $`U`. If $`U=X`, then $`\sigma'([X\mapsto T]X)=\sigma'T=\sigma'X`. If $`U` is another type variable, Bool or Nat, then $`[X\mapsto T]U=U`. If $`U=U_1\to U_2`, the induction hypotheses for $`U_1` and $`U_2` give $`\sigma'([X\mapsto T]U)=\sigma'([X\mapsto T]U_1)\to\sigma'([X\mapsto T]U_2)=\sigma'U_1\to\sigma'U_2=\sigma'U`. $`\square`
+E-Fix is a congruence rule and E-FixBeta is a computation rule, in the sense of [C.1](lambda-card/index.html#lambda-c1). T-Fix is the same rule as T-Fix in [Chapter 30](chapter-30/index.html#ch30-s1). The small-step rules are those of TAPL §11.11. [Chapter 30](chapter-30/index.html#ch30-s1) uses the big-step call-by-name rule B-Fix instead (see Table 21.2 below). Under call by value, E-FixBeta substitutes the _unevaluated_ term $`\mathsf{fix}\,(\lambda x{:}T_1.t_2)`. It may do so because it is the only form of $`\mathsf{fix}` with a computation rule, and it unfolds only one layer at a time.
 
-*Proof of (c).* The induction property is
+*Definition 21.3 (`letrec`, derived form).*
 
-$$`Q(C)\coloneqq\forall\sigma',\ (\sigma'\text{ unifies }C)\Rightarrow\mathrm{unify}(C)\text{ returns some }\sigma\text{ with }\sigma\sqsubseteq\sigma'.`
+$$`\mathsf{letrec}\ x{:}T_1=t_1\ \mathsf{in}\ t_2\ \ \stackrel{\mathrm{def}}{=}\ \ \mathsf{let}\ x=\mathsf{fix}\ (\lambda x{:}T_1.t_1)\ \mathsf{in}\ t_2`
 
-The induction hypothesis is $`Q(C'')` for the set $`C''` of the recursive call. Fix $`\sigma'` that unifies $`C`. Before the general variable case, follow it on the first call of the run on $`C_u`, with the unifier $`\sigma'` of §21.2. There $`[X\mapsto Y\to Z_1]C'=\{Y\to Z_1=Z_1\to Z_2\}`, and $`\sigma'` maps both of its sides to $`\mathsf{Nat}\to\mathsf{Nat}`. The recursive call returns $`\sigma_1=[Z_1\mapsto Z_2]\circ[Y\mapsto Z_1]`, and $`\sigma'=\gamma\circ\sigma_1` with $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`. Here $`\gamma` must map $`X`, because $`\sigma_1` leaves $`X` unchanged. At $`X` the composite $`\gamma\circ\sigma_1\circ[X\mapsto Y\to Z_1]` gives $`\gamma(Z_2\to Z_2)=\mathsf{Nat}\to\mathsf{Nat}=\sigma'X`.
+Here $`x` is bound in both $`t_1` and $`t_2`. If `let` ([C.5](lambda-card/index.html#lambda-c5)) is not available, take $`(\lambda x{:}T_1.t_2)\,(\mathsf{fix}\,(\lambda x{:}T_1.t_1))`. The derived typing rule is
 
-*Variable case.* Suppose $`\mathrm{unify}` selects $`X=T` with $`X\notin\mathrm{FV}(T)`, so the second case applies and $`C=\{X=T\}\cup C'`. We must show that $`\mathrm{unify}(C)` returns some $`\sigma` with $`\sigma\sqsubseteq\sigma'`.
+$$`\frac{\Gamma,x{:}T_1\vdash t_1:T_1\quad\Gamma,x{:}T_1\vdash t_2:T_2}{\Gamma\vdash\mathsf{letrec}\ x{:}T_1=t_1\ \mathsf{in}\ t_2:T_2}\;\textsf{T-LetRec (derived)}`
 
-1. $`\sigma'` unifies the selected equation, so $`\sigma'X=\sigma'T`.
-2. Let $`U_1=U_2` be an equation of $`C'`. By Lemma 21.4 with step 1, and since $`\sigma'` unifies $`C'`, $`\sigma'([X\mapsto T]U_1)=\sigma'U_1=\sigma'U_2=\sigma'([X\mapsto T]U_2)`. So $`\sigma'` unifies $`[X\mapsto T]C'`.
-3. The computation of $`\mathrm{unify}(C)` calls $`\mathrm{unify}([X\mapsto T]C')`. Apply the induction hypothesis $`Q([X\mapsto T]C')` to $`\sigma'` and step 2. It gives that $`\mathrm{unify}([X\mapsto T]C')` returns some $`\sigma_1`, and that $`\sigma'=\gamma\circ\sigma_1` for some substitution $`\gamma`.
-4. By the second case of $`\mathrm{unify}`, $`\mathrm{unify}(C)` returns $`\sigma=\sigma_1\circ[X\mapsto T]`. It remains to show $`\sigma'=\gamma\circ\sigma`. We compare both sides on each type variable.
-5. For a type variable $`Z\neq X`: $`(\gamma\circ\sigma)Z=\gamma(\sigma_1([X\mapsto T]Z))=\gamma(\sigma_1Z)=\sigma'Z`, by step 3.
-6. For $`X`: $`(\gamma\circ\sigma)X=\gamma(\sigma_1([X\mapsto T]X))=\gamma(\sigma_1T)=\sigma'T=\sigma'X`, by step 3 applied to the type $`T` and then step 1.
-7. By steps 5 and 6 the two substitutions agree on every type variable, so $`\sigma'=\gamma\circ\sigma`. That is, $`\sigma\sqsubseteq\sigma'`.
+It follows from T-Abs, T-Fix and T-Let (or T-App).
 
-*Other cases.* If $`C=\varnothing`, then $`\mathrm{unify}(C)=[\,]` and $`\sigma'=\sigma'\circ[\,]`. In the first case $`\sigma'` unifies $`C'`, and $`Q(C')` gives the result, since $`\mathrm{unify}(C)=\mathrm{unify}(C')`. The third case is the variable case with the two sides exchanged. In the arrow case $`\sigma'S_1\to\sigma'S_2=\sigma'T_1\to\sigma'T_2`. Two arrow types are identical only if their domains are identical and their codomains are identical. So $`\sigma'` unifies $`C'\cup\{S_1=T_1,S_2=T_2\}`, and the induction hypothesis for that set gives the result.
+*Example 21.4 (Typing and running the countdown).* Under $`f{:}\mathsf{Nat}\to\mathsf{Nat},x{:}\mathsf{Nat}` the conditional has type Nat by T-If, T-IsZero, T-Zero and T-App. Two uses of T-Abs give $`\vdash G:(\mathsf{Nat}\to\mathsf{Nat})\to(\mathsf{Nat}\to\mathsf{Nat})`, and T-Fix gives $`\vdash K:\mathsf{Nat}\to\mathsf{Nat}`. Write $`H=\lambda x{:}\mathsf{Nat}.\,\mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ 0\ \mathsf{else}\ K\,(\mathsf{pred}\ x)`. Then:
 
-*Failure cannot occur.* Suppose $`\mathrm{unify}` reaches fail at the selected equation $`S=T`. Since no earlier case applies, one of the following holds. (i) $`S` is a type variable $`X`, $`X\in\mathrm{FV}(T)`, and $`T` is not $`X`. Then $`T` is an arrow containing $`X`, and structural induction on $`T` gives $`\mathrm{size}(\sigma'T)>\mathrm{size}(\sigma'X)`, contradicting $`\sigma'X=\sigma'T`. (ii) $`T` is a type variable that occurs in $`S`, and $`S` is not that variable. This is (i) with the sides exchanged. (iii) Neither side is a type variable, and their outermost constructors, among Bool, Nat and $`\to`, differ. A substitution keeps the outermost constructor of a type that is not a variable, so $`\sigma'S` and $`\sigma'T` differ, a contradiction. This completes the proof of (c). $`\square`
+1. $`K\,1\to H\,1` by E-App1 over E-FixBeta. Here $`G` is $`\lambda f.\,(\lambda x.\ldots)`, so the substituted body is $`H`.
+2. $`H\,1\to\mathsf{if}\ \mathsf{iszero}\ 1\ \mathsf{then}\ 0\ \mathsf{else}\ K\,(\mathsf{pred}\ 1)` by E-AppAbs.
+3. The guard then steps to $`\mathsf{false}`, and E-IfFalse gives $`K\,(\mathsf{pred}\ 1)`.
+4. $`K\,(\mathsf{pred}\ 1)\to H\,(\mathsf{pred}\ 1)` by E-App1 over E-FixBeta. Then $`\to H\,0` by E-App2 over E-PredSucc, which is legal because $`H` is a value.
+5. Three more steps reach $`0`.
 
-*The consequence.* If $`C` has no unifier, then by (b) $`\mathrm{unify}(C)` cannot return a substitution, so by (a) it fails. If $`C` has a unifier, then by (c) $`\mathrm{unify}(C)` returns some $`\sigma`, which unifies $`C` by (b). Since $`\mathrm{unify}(C)` has only one result, (c) gives $`\sigma\sqsubseteq\sigma''` for every unifier $`\sigma''` of $`C`. So $`\sigma` is a principal unifier. $`\square`
+E-FixBeta is used twice. This matches the two uses of B-Fix in the [Chapter 30](chapter-30/index.html#ch30-s2) derivation of $`K\,\overline{1}\Downarrow 0`. Note that in step 4 call by value evaluates $`\mathsf{pred}\,1` _before_ the call, whereas call by name passes it unevaluated. $`\square`
 
-# Principal types
+*Example 21.5 (A well-typed divergent term).* Let $`\Omega_T=\mathsf{fix}\,(\lambda x{:}T.x)`. T-Fix gives $`\vdash\Omega_T:T` for _every_ type $`T`. By E-FixBeta, $`\Omega_T\to[x\mapsto\Omega_T]x=\Omega_T`, so its only evaluation sequence is infinite. Because $`T` is arbitrary, $`\Omega_{\mathsf{Bool}}` “proves” Bool. Under the [Curry–Howard correspondence](chapter-20/index.html#ch20-s4) it proves _any_ proposition, including $`\mathsf{Empty}`. The logic becomes inconsistent. We return to this in §21.8. $`\square`
+
+# Safety with fix
 %%%
 tag := "ch21-s4"
 %%%
 
-The type $`(Z_2\to Z_2)\to Z_2\to Z_2` computed for $`u` in §21.2 is a type of $`u`: under $`f{:}Z_2\to Z_2,x{:}Z_2`, T-App twice types $`f\,(f\,x)` at $`Z_2`, and T-Abs twice gives the rest. So is its image $`(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}` under $`[Z_2\mapsto\mathsf{Nat}]`. Every image has the form $`(U\to U)\to U\to U`, so $`(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Bool}\to\mathsf{Nat}` is not one. The following results say that the types of $`u` are exactly these images.
+Progress and preservation ([Chapter 19](chapter-19/index.html) for functions, [Chapter 20](chapter-20/index.html) for products and sums) must be re-stated for the extended language. They do not change in form.
 
-*Proposition 21.5 (Constraint typing).* Let $`\vdash t:S\mid_{\mathcal X}C`.
-(a) If $`\sigma` unifies $`C`, then $`\vdash t:\sigma S`.
-(b) If $`\vdash t:T`, then some unifier $`\sigma'` of $`C` satisfies $`\sigma'S=T`.
+*Theorem 21.6 (Progress and preservation with `fix`).* In the language of Definitions 21.1–21.2:
 
-*Proof of (a).* We prove that if $`\Gamma\vdash t:S\mid_{\mathcal X}C` and $`\sigma` unifies $`C`, then $`\sigma\Gamma\vdash t:\sigma S`, by induction on the constraint typing derivation. CT-AbsInf: the induction hypothesis gives $`\sigma\Gamma,x{:}\sigma X\vdash t_2:\sigma T_2`, and the unannotated T-Abs with parameter type $`\sigma X` gives $`\sigma\Gamma\vdash\lambda x.t_2:\sigma(X\to T_2)`. CT-App: $`\sigma` unifies $`C_1`, $`C_2` and $`T_1=T_2\to X`, so the induction hypotheses give $`\sigma\Gamma\vdash t_1:\sigma T_2\to\sigma X` and $`\sigma\Gamma\vdash t_2:\sigma T_2`, and T-App gives $`\sigma\Gamma\vdash t_1\,t_2:\sigma X`. The other rules are similar, using $`\sigma\mathsf{Bool}=\mathsf{Bool}` and $`\sigma\mathsf{Nat}=\mathsf{Nat}`. $`\square`
+* (a) _Progress._ If $`\vdash t:T`, then $`t` is a value or $`t\to t'` for some $`t'`.
+* (b) _Preservation._ If $`\Gamma\vdash t:T` and $`t\to t'`, then $`\Gamma\vdash t':T`.
 
-Part (b) is stated without proof. Its proof gives each fresh type variable the type found at its place in the given derivation of $`\vdash t:T` (Further Reading).
+Note what the theorem does _not_ say. It does not say that $`t` reaches a value. Example 21.5 is a well-typed term that steps forever, and Theorem 21.6 is consistent with it: every state of $`\Omega_T` can step, and every state has type $`T`.
 
-*Corollary 21.6 (Principal types).* Let $`\vdash t:S\mid_{\mathcal X}C`. If $`\mathrm{unify}(C)` fails, then $`t` has no type. If $`\mathrm{unify}(C)` returns $`\sigma`, then $`\vdash t:\sigma S`, and for every type $`T` with $`\vdash t:T` there is a substitution $`\gamma` with $`T=\gamma(\sigma S)`. Moreover $`\sigma S` is a principal type of $`t` (C.5).
+*Proof strategy.* Both parts go by induction on the typing derivation, as in [Chapters 19–20](chapter-20/index.html). For the old term forms the cases are unchanged. This is because the induction is _on derivations_, and adding a rule only adds a case (structural vs rule induction, [Chapter 3](chapter-03/index.html)). We need four new ingredients:
 
-*Proof.* If $`\vdash t:T`, Proposition 21.5(b) gives a unifier $`\sigma'` of $`C` with $`\sigma'S=T`, so $`\mathrm{unify}(C)` does not fail by Theorem 21.3. If $`\mathrm{unify}(C)` returns $`\sigma`, then $`\sigma` unifies $`C` by Theorem 21.3(b), and $`\vdash t:\sigma S` by Proposition 21.5(a). Given $`\vdash t:T`, take $`\sigma'` as before. Theorem 21.3(c) gives $`\sigma'=\gamma\circ\sigma` for some $`\gamma`, so $`T=\sigma'S=\gamma(\sigma S)`. Finally, every solution $`(\sigma'',T'')` for $`(\varnothing,t,S,C)` has $`\sigma''` unifying $`C`, so $`\sigma\sqsubseteq\sigma''` by Theorem 21.3(c), and $`(\sigma,\sigma S)` is a principal solution. $`\square`
+* an inversion clause for $`\mathsf{fix}`;
+* a canonical-forms fact that already exists: a closed value of type $`T_1\to T_1` is an abstraction ([Lemma 19.7(a)](chapter-19/index.html#ch19-s2));
+* the substitution lemma ([Theorem 18.11](chapter-18/index.html#ch18-s3)), which E-FixBeta uses;
+* an extension of the substitution lemma’s own proof by one structural case for $`\mathsf{fix}`, which is routine because $`\mathsf{fix}` binds nothing.
 
-*What is proved and what is stated.* Theorem 21.3 is proved completely in §21.3, and Proposition 21.5(a) above. Proposition 21.5(b) is only stated. The corollary uses it for two claims: that $`t` has no type when $`\mathrm{unify}(C)` fails, and that every type of $`t` is some $`\gamma(\sigma S)`. Its other claims rest on proved results only.
+*Lemma 21.7 (Inversion for `fix`).* If $`\Gamma\vdash\mathsf{fix}\,t_1:T`, then $`\Gamma\vdash t_1:T\to T`.
 
-For annotated terms Proposition 21.2 gives at most one type. An unannotated term can have many: $`\lambda x.x` has types $`\mathsf{Nat}\to\mathsf{Nat}` and $`\mathsf{Bool}\to\mathsf{Bool}`. The principal type takes the place of the unique type, since every type of the term is obtained from it by a substitution.
+*Proof.* $`\mathsf{fix}\,t_1` is the conclusion form of exactly one typing rule, T-Fix. Its premise is the claim, with $`T_1=T`. $`\square`
+
+*Proof of Theorem 21.6 (new cases).*
+
+*Progress, case T-Fix.* Here $`t=\mathsf{fix}\,t_1` and $`\vdash t_1:T\to T`.
+
+1. By the induction hypothesis, $`t_1` is a value or $`t_1\to t_1'`.
+2. If $`t_1\to t_1'`, then E-Fix gives $`\mathsf{fix}\,t_1\to\mathsf{fix}\,t_1'`.
+3. If $`t_1` is a value, canonical forms for functions ([Lemma 19.7(a)](chapter-19/index.html#ch19-s2)) gives $`t_1=\lambda x{:}T.t_2`. Then E-FixBeta applies.
+
+*Preservation, case T-Fix.* Here $`t=\mathsf{fix}\,t_1`, $`\Gamma\vdash t_1:T\to T`, and $`t\to t'`. Invert the step.
+
+1. _E-Fix:_ $`t'=\mathsf{fix}\,t_1'` with $`t_1\to t_1'`. The induction hypothesis gives $`\Gamma\vdash t_1':T\to T`, and T-Fix gives $`\Gamma\vdash t':T`.
+2. _E-FixBeta:_ $`t_1=\lambda x{:}T_1.t_2` and $`t'=[x\mapsto\mathsf{fix}\,t_1]t_2`.
+   - (i) By inversion for abstractions ([Lemma 19.6(b)](chapter-19/index.html#ch19-s2)), $`T\to T=T_1\to T_2` with $`\Gamma,x{:}T_1\vdash t_2:T_2`. So $`T_1=T_2=T`, because types are syntax trees.
+   - (ii) The derivation $`\Gamma\vdash\mathsf{fix}\,t_1:T` is the one we started from.
+   - (iii) The substitution lemma ([Theorem 18.11](chapter-18/index.html#ch18-s3)), applied to (i) and (ii), gives $`\Gamma\vdash[x\mapsto\mathsf{fix}\,t_1]t_2:T`. $`\square`
+
+*Hard step to watch.* In 2(iii) the substituted term $`\mathsf{fix}\,t_1` is _not_ a value. That step goes through precisely because [Theorem 18.11](chapter-18/index.html#ch18-s3) is stated for an arbitrary term $`s` with $`\Gamma\vdash s:S`, not only for values.
+
+# Recursive types: intuition
+%%%
+tag := "ch21-s5"
+%%%
+
+To type lists of naturals we want a type $`L` with
+
+$$`L\;=\;\mathsf{Unit}+(\mathsf{Nat}\times L).`
+
+Here the left summand is `Nil` and the right summand is `Cons`. As with $`\mathsf{fix}` at the term level, we introduce a binder that names the solution: $`\mathsf{NatList}=\mu X.\,\mathsf{Unit}+(\mathsf{Nat}\times X)`. There are two ways to read the “$`=`”.
+
+* *Iso-recursive.* $`\mu X.T` and its _unfolding_ $`[X\mapsto\mu X.T]T` are _different_ types that are _isomorphic_. Explicit coercions $`\mathsf{fold}` and $`\mathsf{unfold}` witness the isomorphism.
+* *Equi-recursive.* The two are _equal_ as types. Types are read as possibly infinite regular trees, and no coercions appear in terms.
+
+# Iso-recursive types, formally
+%%%
+tag := "ch21-s6"
+%%%
+
+*Definition 21.8 (Syntax of recursive types).*
+
+$$`T ::= \cdots\mid X\mid\mu X.T\qquad t ::= \cdots\mid\mathsf{fold}\,[T]\ t\mid\mathsf{unfold}\,[T]\ t\qquad v ::= \cdots\mid\mathsf{fold}\,[T]\ v`
+
+$`\mu X.T` binds the type variable $`X` in $`T`. Type-level free variables, alpha-equivalence and substitution $`[X\mapsto S]T` follow [C.1](lambda-card/index.html#lambda-c1), with type variables $`X,Y,Z` as in [C.7](lambda-card/index.html#lambda-c7). Only _closed_ types occur in typing contexts and annotations. The annotations $`[T]` make types unique, in the same way that $`\mathsf{as}\,T` does on injections ([C.4](lambda-card/index.html#lambda-c4)). Neither $`\mathsf{fold}` nor $`\mathsf{unfold}` binds a term variable.
+
+*Definition 21.9 (Iso-recursive typing and evaluation).* Let $`U=\mu X.T_1`.
+
+$$`\frac{\Gamma\vdash t_1:[X\mapsto U]T_1}{\Gamma\vdash\mathsf{fold}\,[U]\ t_1:U}\;\textsf{T-Fold}\qquad\frac{\Gamma\vdash t_1:U}{\Gamma\vdash\mathsf{unfold}\,[U]\ t_1:[X\mapsto U]T_1}\;\textsf{T-Unfold}`
+
+$$`\frac{}{\mathsf{unfold}\,[S]\,(\mathsf{fold}\,[T]\ v_1)\to v_1}\;\textsf{E-UnfldFld}\qquad\frac{t_1\to t_1'}{\mathsf{fold}\,[T]\,t_1\to\mathsf{fold}\,[T]\,t_1'}\;\textsf{E-Fld}\qquad\frac{t_1\to t_1'}{\mathsf{unfold}\,[T]\,t_1\to\mathsf{unfold}\,[T]\,t_1'}\;\textsf{E-Unfld}`
+
+The rule names follow TAPL §20.2. Evaluation ignores annotations.
+
+*Example 21.10 (Lists).* Let $`\mathsf{NL}=\mu X.\,\mathsf{Unit}+(\mathsf{Nat}\times X)` and $`\mathsf{NLBody}=\mathsf{Unit}+(\mathsf{Nat}\times\mathsf{NL})` be its unfolding. Define
+
+$$`\mathsf{nil}=\mathsf{fold}\,[\mathsf{NL}]\,(\mathsf{inl}\ \mathsf{unit}\ \mathsf{as}\ \mathsf{NLBody}),\qquad \mathsf{cons}=\lambda n{:}\mathsf{Nat}.\lambda l{:}\mathsf{NL}.\,\mathsf{fold}\,[\mathsf{NL}]\,(\mathsf{inr}\ \{n,l\}\ \mathsf{as}\ \mathsf{NLBody}).`
+
+T-Inl and T-Fold give $`\vdash\mathsf{nil}:\mathsf{NL}`. T-Pair, T-Inr, T-Fold and T-Abs twice give $`\vdash\mathsf{cons}:\mathsf{Nat}\to\mathsf{NL}\to\mathsf{NL}`. Pattern matching is $`\mathsf{case}` after $`\mathsf{unfold}`:
+
+$$`\mathsf{sum}=\mathsf{fix}\,\big(\lambda s{:}\mathsf{NL}\to\mathsf{Nat}.\,\lambda l{:}\mathsf{NL}.\ \mathsf{case}\ \mathsf{unfold}\,[\mathsf{NL}]\,l\ \mathsf{of}\ \mathsf{inl}\ u\Rightarrow 0\mid\mathsf{inr}\ p\Rightarrow\mathsf{plus}\ p.1\ (s\ p.2)\big)`
+
+Here $`\mathsf{plus}` is itself defined by $`\mathsf{fix}` (Exercise 21.2). $`\mathsf{sum}` uses both kinds of recursion: $`\mu` for the data and $`\mathsf{fix}` for the traversal. $`\square`
+
+*Example 21.11 (Binary trees).* $`\mathsf{NT}=\mu X.\,\mathsf{Unit}+(X\times\mathsf{Nat}\times X)`, where $`\times` associates to the right by convention. A leaf is $`\mathsf{fold}\,[\mathsf{NT}]\,(\mathsf{inl}\ \mathsf{unit}\ \mathsf{as}\ \ldots)`. $`\square`
+
+*Lemma 21.12 (Inversion and canonical forms for $`\mu`).*
+
+* (a) If $`\Gamma\vdash\mathsf{fold}\,[U]\,t_1:T`, then $`U=T=\mu X.T_1` and $`\Gamma\vdash t_1:[X\mapsto U]T_1`.
+* (b) If $`\Gamma\vdash\mathsf{unfold}\,[U]\,t_1:T`, then $`U=\mu X.T_1`, $`T=[X\mapsto U]T_1` and $`\Gamma\vdash t_1:U`.
+* (c) If $`v` is a value and $`\vdash v:\mu X.T_1`, then $`v=\mathsf{fold}\,[\mu X.T_1]\,v_1` for some value $`v_1`.
+
+*Proof sketch.* (a) and (b): each form is the conclusion of exactly one rule. (c): go through the value forms. Of the typing rules that conclude a $`\mu`-type, only T-Fold has a value as its subject. T-Var does not apply in the empty context. Every other value form (abstraction, pair, injection, constants) concludes an arrow, product, sum or base type, and these differ syntactically from $`\mu X.T_1`. $`\square`
+
+*Theorem 21.13 (Safety with iso-recursive types).* Progress and preservation (Theorem 21.6) continue to hold after adding Definitions 21.8–21.9.
+
+*Proof (new cases).*
+
+1. _Progress, T-Fold._ By the induction hypothesis, $`t_1` steps, so E-Fld applies, or $`t_1` is a value, so $`\mathsf{fold}\,[U]\,t_1` is a value.
+2. _Progress, T-Unfold._ If $`t_1` steps, use E-Unfld. Otherwise $`t_1` is a value of type $`\mu X.T_1`. Lemma 21.12(c) gives $`t_1=\mathsf{fold}\,[U]\,v_1`, so E-UnfldFld applies.
+3. _Preservation, E-Fld and E-Unfld._ Apply the induction hypothesis, then reapply T-Fold or T-Unfold.
+4. _Preservation, E-UnfldFld._ We have $`\Gamma\vdash\mathsf{unfold}\,[U]\,(\mathsf{fold}\,[U']\,v_1):T`. Lemma 21.12(b) gives $`T=[X\mapsto U]T_1` and $`\Gamma\vdash\mathsf{fold}\,[U']\,v_1:U`. Lemma 21.12(a) then gives $`U'=U` and $`\Gamma\vdash v_1:[X\mapsto U]T_1=T`. $`\square`
+
+No new substitution lemma is needed. E-UnfldFld substitutes nothing, and _type_ substitution appears only inside rule premises, where both sides use the same unfolding.
+
+*Equi-recursive types (design summary, no proofs in this chapter).* Drop $`\mathsf{fold}` and $`\mathsf{unfold}` and add a type-equivalence rule
+
+$$`\frac{\Gamma\vdash t:S\quad S\equiv T}{\Gamma\vdash t:T}\;\textsf{T-Eq}`
+
+Here $`\equiv` relates $`\mu X.T` to $`[X\mapsto\mu X.T]T` and is closed under the type constructors. To decide $`\equiv`, take the greatest fixed point: two types are equal when their infinite unfoldings, read as regular trees, coincide (TAPL Ch. 21; coinduction as contrasted with initial algebras in [Chapter 28](chapter-28/index.html)). The rule T-Eq is _not syntax-directed_, so the inversion lemmas of [Chapters 19–20](chapter-20/index.html) (“exactly one rule concludes this form”) fail. That is the price of equi-recursion.
+
+*Table 21.1 (Iso-recursive vs equi-recursive).*
+
+:::table +header
+*
+  * Aspect
+  * Iso-recursive
+  * Equi-recursive
+*
+  * Relation of $`\mu X.T` and its unfolding
+  * isomorphic, distinct types
+  * equal types
+*
+  * Term syntax
+  * explicit $`\mathsf{fold}`/$`\mathsf{unfold}`
+  * no coercions
+*
+  * Typing rules
+  * syntax-directed; inversion as in Ch. 19–20
+  * T-Eq breaks syntax-direction
+*
+  * Type equality
+  * syntactic (up to alpha)
+  * coinductive equivalence of regular trees
+*
+  * Checking cost
+  * trivial
+  * needs a coinductive algorithm (memoized assumptions)
+*
+  * Safety proof
+  * adds 4 routine cases (Theorem 21.13)
+  * needs inversion modulo $`\equiv`
+*
+  * Real languages
+  * ML/Haskell/Rust/Lean datatypes: constructors = fold, match = unfold
+  * Typed objects, some structural systems (e.g. OCaml `-rectypes`)
+:::
+
+# Algebraic data types as μ + sums + products
+%%%
+tag := "ch21-s7"
+%%%
+
+An ML-style declaration
+
+```
+type T = C1 of S1 | C2 of S2 | ... | Cn of Sn     (Si may mention T)
+```
+
+desugars to
+
+$$`T=\mu X.\ S_1'+(S_2'+\cdots+S_n'),\qquad S_i'=S_i[T\mapsto X],`
+
+where a constructor without arguments uses $`\mathsf{Unit}`. Each constructor $`C_i` is “inject into summand $`i`, then $`\mathsf{fold}`”. A `match` is “$`\mathsf{unfold}`, then nested $`\mathsf{case}`”. This explains the shape of real data types:
+
+* *Sum* = choice of constructor (the tag of [C.4](lambda-card/index.html#lambda-c4)).
+* *Product* = the fields carried by a constructor.
+* *$`\mu`* = the self-reference that allows unbounded size.
+* The _algebraic_ in ADT refers to the polynomial shape $`1+N\times X`. This is the functor whose initial algebra [Chapter 28](chapter-28/index.html) studies for expressions (and whose structural-recursion theme was previewed in [Chapter 13](chapter-13/index.html) and [Appendix A](appendix-a1/index.html)).
+
+*Table 21.2 (Structural recursion vs general recursion).*
+
+:::table +header
+*
+  * Aspect
+  * Structural recursion (fold over an ADT; [Ch. 1](chapter-01/index.html), [Ch. 28](chapter-28/index.html))
+  * General recursion ($`\mathsf{fix}`)
+*
+  * Recursive call on
+  * immediate sub-structure only
+  * any argument
+*
+  * Termination
+  * guaranteed for finite data
+  * not guaranteed (Example 21.5)
+*
+  * Definition principle
+  * unique fold / initial algebra
+  * fixed point; uniqueness fails in general
+*
+  * Reasoning principle
+  * structural induction
+  * induction on evaluation derivations / fixed-point induction ([Ch. 29](chapter-29/index.html))
+*
+  * Logical reading (Curry–Howard)
+  * consistent (proof by induction)
+  * inconsistent ($`\Omega_T` inhabits every $`T`)
+*
+  * Where enforced
+  * Lean, Coq, Agda termination checkers
+  * ML, Haskell, PCF
+*
+  * Semantics
+  * set-theoretic functions
+  * partial functions; least fixed points in domains ([Ch. 30](chapter-30/index.html))
+:::
+
+Note also the contrast with the semantics of [Chapter 30](chapter-30/index.html#ch30-s1). There, $`\mathsf{fix}` is evaluated by name with B-Fix ($`t_1\,(\mathsf{fix}\,t_1)\Downarrow v\ \Rightarrow\ \mathsf{fix}\,t_1\Downarrow v`). Here it is evaluated by value with E-FixBeta. The two rules agree on the countdown but differ on strictness of arguments (Exercise 21.6).
+
+# Scope, counterexamples, and why termination disappears
+%%%
+tag := "ch21-s8"
+%%%
+
+1. *`fix` alone breaks termination.* $`\Omega_T` (Example 21.5) is closed, well typed and divergent.
+2. *$`\mu` alone also breaks termination.* No $`\mathsf{fix}` is needed. Let $`D=\mu X.\,X\to T` and
+   $$`\omega=\lambda x{:}D.\,(\mathsf{unfold}\,[D]\,x)\ x\ :\ D\to T,\qquad \Omega'=\omega\,(\mathsf{fold}\,[D]\,\omega)\ :\ T.`
+   One E-AppAbs step and one E-UnfldFld step return to $`\Omega'` (Exercise 21.4). The type $`D` is _negative_: $`X` occurs to the left of an arrow. Restricting to _strictly positive_ occurrences, as Lean’s inductive types do, rules out this term.
+3. *Even $`\mathsf{fix}` can be encoded.* At any function type $`T_1\to T_2`, the typed call-by-value Z combinator, built from $`D=\mu X.\,X\to(T_1\to T_2)`, is a closed term of type $`((T_1\to T_2)\to(T_1\to T_2))\to(T_1\to T_2)` that unfolds one step on demand without diverging before its argument arrives (Exercise 21.7). Under call by name the un-expanded Y combinator suffices at any type $`T`.
+4. *What survives.* Type safety survives: Theorems 21.6 and 21.13 hold. Determinacy of a step survives too, since each new form has disjoint rules. What fails is _normalization_. The planned Part 3 chapter on strong normalization proves that STLC without $`\mathsf{fix}` and $`\mu` is strongly normalizing, and its logical-relation proof fails exactly at T-Fix and at negative $`\mu`.
+5. *Bridge to Chapter 30.* If programs can diverge, a semantics must assign them a meaning. [Chapter 30](chapter-30/index.html) interprets $`\mathsf{fix}\,t` as the least fixed point $`\bigsqcup_n f^n(\bot)` in a domain, and $`\Omega_{\mathsf{Nat}}` as $`\bot`. [Chapters 31–32](chapter-31/index.html) prove that this meaning agrees with evaluation.
 
 # Exercises
 %%%
-tag := "ch21-s5"
+tag := "ch21-exercises"
 number := false
 %%%
 
-*21.1.* A faulty checker returns $`T_{11}` instead of $`T_{12}` in the application clause of Definition 21.1. Find a closed annotated term on which it returns a type that the term does not have. Would tests that only apply identity functions find the error?
-
-*21.2.* Generate the constraints of $`\lambda f.\lambda x.f\,x`, run $`\mathrm{unify}`, and give the principal type. Which equation fixes the type of $`f`?
-
-*21.3.* Generate the constraints of $`0\ \mathsf{true}` and of $`\lambda x.x\,x`. For each, explain why $`\mathrm{unify}` reaches fail, and name the subcase of “Failure cannot occur” in §21.3 that excludes a unifier.
-
-*21.4.* Add the types $`S\times T` and the product case of C.5 to $`\mathrm{unify}`. Extend the proofs of Lemma 21.4 and of parts (a), (b) and (c) of Theorem 21.3.
-
-*Further problem.* Find the principal type of $`\lambda x.\lambda f.f\,(f\,x)`. Can the term have type $`\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}`? Locate the equation at which $`\mathrm{unify}` fails, and explain why typing the inner application $`f\,x` alone does not reveal the problem.
+* *Exercise 21.1 (★).* Give the full typing derivation of $`\vdash K:\mathsf{Nat}\to\mathsf{Nat}`. _Hint:_ T-Fix at the root; the conditional needs T-App with $`f`.
+* *Exercise 21.2 (★).* Define $`\mathsf{plus}:\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}` with $`\mathsf{fix}` and evaluate $`\mathsf{plus}\ 1\ 1`. _Hint:_ recurse on the first argument and use $`\mathsf{pred}`.
+* *Exercise 21.3 (★★).* Prove that T-LetRec is derivable. _Hint:_ expand Definition 21.3 and use weakening ([Chapter 18](chapter-18/index.html)) for $`t_2`.
+* *Exercise 21.4 (★★).* Type $`\omega` and $`\Omega'` of §21.8 and show $`\Omega'\to^2\Omega'`. _Hint:_ the unfolding of $`D` is $`D\to T`.
+* *Exercise 21.5 (★★).* State and prove the substitution case for $`\mathsf{fold}`/$`\mathsf{unfold}` needed by Theorem 21.13. _Hint:_ the annotations are closed types and contain no term variables.
+* *Exercise 21.6 (★★).* Find a term that converges under the call-by-name B-Fix/B-App rules of [Chapter 30](chapter-30/index.html#ch30-s1) but diverges under the call-by-value rules of this chapter. _Hint:_ $`(\lambda y{:}\mathsf{Nat}.0)\,\Omega_{\mathsf{Nat}}`.
+* *Exercise 21.7 (★★★).* Using $`D=\mu X.\,X\to(T_1\to T_2)`, define a closed call-by-value fixed-point combinator $`Z_{T_1,T_2}:((T_1\to T_2)\to(T_1\to T_2))\to(T_1\to T_2)` such that for every generator value $`g` and argument value $`v:T_1`, $`(Z_{T_1,T_2}\,g)\,v` reduces in our call-by-value semantics to $`(g\,(\lambda y{:}T_1.\,w\,w\,y))\,v` where $`w` is the folded self-applicator. Also explain why the simpler call-by-name combinator $`Y_T=\lambda g.\,(\lambda x{:}D.\,g\,((\mathsf{unfold}\,[D]\,x)\,x))\,(\mathsf{fold}\,[D]\,(\lambda x{:}D.\,g\,((\mathsf{unfold}\,[D]\,x)\,x)))` diverges immediately under call by value. _Hint:_ η-expand the inner self-application to $`\lambda y{:}T_1.\,(\mathsf{unfold}\,[D]\,x)\,x\,y`.
+* *Exercise 21.8 (★★★).* Show that the T-Eq system of §21.6 fails syntax-directed inversion. Exhibit a value of type $`\mu X.\mathsf{Nat}\to X` that is an abstraction. _Hint:_ this is exactly what Lemma 21.12(c) forbids in the iso-recursive system.
 
 ::::proofExercise
-Two parts. First, generate the constraints of $`u=\lambda f.\lambda x.f\,(f\,x)` and run $`\mathrm{unify}` on them (§21.2, steps 1–8). Second, the variable case of Theorem 21.3(c) (§21.3, steps 1–7): from $`\sigma'X=\sigma'T`, show that $`\sigma'` unifies $`[X\mapsto T]C'`, apply the induction hypothesis, and compare $`\gamma\circ\sigma_1\circ[X\mapsto T]` with $`\sigma'` on each type variable.
+*Exercise 21.9 (Check the two key preservation steps).* Write out the preservation proof for both computation rules introduced in this chapter: (a) E-FixBeta in Theorem 21.6 and (b) E-UnfldFld in Theorem 21.13. Identify which step needs the general substitution lemma ([Theorem 18.11](chapter-18/index.html#ch18-s3)) and why the other does not.
 
 :::disclosure
-Proof outline
+Proof sketch
 
-(a) Each recursive call lowers the number of type variables, or keeps it and lowers the total size of the types. (b) and (c) by induction on the number of calls $`k(C)`. For (c) the induction property is $`Q(C)\coloneqq\forall\sigma',\ (\sigma'\text{ unifies }C)\Rightarrow\mathrm{unify}(C)\text{ returns some }\sigma\text{ with }\sigma\sqsubseteq\sigma'`. The variable case uses Lemma 21.4. Failure cannot occur, because a substitution keeps outermost constructors and cannot make a type identical to a larger type containing it.
+1. *For E-FixBeta:* From $`\Gamma\vdash\mathsf{fix}\,(\lambda x{:}T_1.t_2):T`, Lemma 21.7 gives $`\Gamma\vdash\lambda x{:}T_1.t_2:T\to T`. Inversion for abstractions ([Lemma 19.6(b)](chapter-19/index.html#ch19-s2)) gives $`T_1=T` and $`\Gamma,x{:}T\vdash t_2:T`. Because [Theorem 18.11](chapter-18/index.html#ch18-s3) applies to any well-typed term $`s` (not only values), substituting the original derivation $`\Gamma\vdash\mathsf{fix}\,(\lambda x{:}T.t_2):T` for $`x` yields $`\Gamma\vdash[x\mapsto\mathsf{fix}\,(\lambda x{:}T.t_2)]t_2:T`.
+2. *For E-UnfldFld:* From $`\Gamma\vdash\mathsf{unfold}\,[U]\,(\mathsf{fold}\,[U']\,v_1):T`, Lemma 21.12(b) gives $`U=\mu X.T_1`, $`T=[X\mapsto U]T_1`, and $`\Gamma\vdash\mathsf{fold}\,[U']\,v_1:U`. Lemma 21.12(a) then gives $`U'=U` and $`\Gamma\vdash v_1:[X\mapsto U]T_1=T`. No term substitution happens, so no substitution lemma is invoked.
 :::
 ::::
 
 # Reading for the Seminar
 %%%
-tag := "ch21-s6"
+tag := "ch21-seminar"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Run $`\mathrm{check}` on $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0`. Erase the annotation, generate $`C_s` and run $`\mathrm{unify}` on it. Point to the equation of $`C_s` that records the comparison $`\mathrm{check}` made at the application.
-
-*Joint proof · 30 minutes.* One person generates $`C_u` for $`u=\lambda f.\lambda x.f\,(f\,x)` and runs $`\mathrm{unify}` (steps 1–8 of §21.2), writing the result as one map. A second writes $`Q(C)` and steps 1–3 of the variable case. A third does steps 4–7, first on the first call of the run on $`C_u` with $`\sigma'` and $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`, then in general.
-
-*Proof review · 20 minutes.* Say which claims of Theorem 21.3, Proposition 21.5 and Corollary 21.6 are proved and which are only stated. Do Exercise 21.3 and match each failure with a subcase of the failure argument. Explain what goes wrong if the occurs check is dropped.
-
-*Facilitator’s hint.* In step 6 the substitution $`[X\mapsto T]` acts first and replaces $`X` by $`T`. Step 1 then turns $`\sigma'T` back into $`\sigma'X`.
+* *Read carefully:* Definition 21.2 (T-Fix, E-Fix, E-FixBeta), Theorem 21.6 (especially the E-FixBeta preservation step), Definitions 21.8–21.9 (iso-recursive `fold`/`unfold`), Theorem 21.13, and §21.8 (why both `fix` and negative $`\mu` break termination).
+* *Before seminar:* work through Example 21.4 and Exercise 21.4 so you can see both ways non-termination enters—once via `fix` and once via negative $`\mu` alone.
+* *Discussion question:* Why do proof assistants such as Lean enforce strict positivity on inductive types while functional languages such as OCaml and Haskell allow arbitrary negative recursive types?
 
 # Solutions and Further Reading
 %%%
-tag := "ch21-s7"
+tag := "ch21-solutions"
 number := false
 %%%
 
-*21.1.* Take $`(\lambda x{:}\mathsf{Nat}.\mathsf{true})\,0`. The operator has type $`\mathsf{Nat}\to\mathsf{Bool}` and the operand Nat, so the comparison succeeds. The correct checker returns Bool and the faulty one returns Nat. By Proposition 21.2 the term has type Bool, and a term has at most one type, so Nat is wrong. An identity function has a type $`T\to T` whose domain and codomain coincide, so on its applications both checkers return $`T`. A test needs a function whose domain and codomain differ.
-
-*21.2.* Give $`f` the type $`X`, $`x` the type $`Y`, and the application the fresh $`Z`. CT-App gives $`C=\{X=Y\to Z\}`, and the term has type $`X\to Y\to Z`. The second case of $`\mathrm{unify}` gives $`[X\mapsto Y\to Z]`, so the principal type is $`(Y\to Z)\to Y\to Z`. The equation $`X=Y\to Z` fixes the type of $`f`.
-
-*21.3.* For $`0\ \mathsf{true}`, CT-App with a fresh $`Y` gives $`\{\mathsf{Nat}=\mathsf{Bool}\to Y\}`. Neither side is a type variable and the outermost constructors are Nat and $`\to`, so no case applies. This is subcase (iii). For $`\lambda x.x\,x`, $`x` receives $`X`, and CT-App with a fresh $`Y` gives $`\{X=X\to Y\}`. The occurs check blocks the second case, the third case needs a variable on the right, and the arrow case needs an arrow on the left. This is subcase (i): a unifier $`\sigma'` would need $`\sigma'X=\sigma'(X\to Y)`, whose size is at least $`\mathrm{size}(\sigma'X)+2`.
-
-*21.4.* Let $`\mathrm{size}(S\times T)=1+\mathrm{size}(S)+\mathrm{size}(T)`. Lemma 21.4 and part (b) gain a case written like the arrow case, with $`\times` for $`\to`. (a) The product case adds no type variable and removes two $`\times` nodes. (c) Two product types are identical only if their components are, so $`\sigma'` unifies the new set and the induction hypothesis applies. In the failure argument, $`\times` is one more outermost constructor that substitutions keep, and the size argument of (i) also covers a variable inside a product.
-
-*Further problem.* Give $`x` the type $`X`, $`f` the type $`Y`, and the two applications the fresh $`Z_1` and $`Z_2`. Then $`C=\{Y=X\to Z_1,\ Y=Z_1\to Z_2\}` and the term has type $`X\to Y\to Z_2`. Selecting from left to right, $`\mathrm{unify}` returns $`[Z_1\mapsto Z_2]\circ[X\mapsto Z_1]\circ[Y\mapsto X\to Z_1]`, and the principal type is $`Z_2\to(Z_2\to Z_2)\to Z_2`. By Corollary 21.6 every type of the term has the form $`U\to(U\to U)\to U`, and the demanded type would need $`U=\mathsf{Bool}` and $`U=\mathsf{Nat}`. To locate the failure, add $`X\to Y\to Z_2=\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}` to $`C`. The arrow case gives $`X=\mathsf{Bool}`, $`Y=\mathsf{Bool}\to\mathsf{Nat}` and $`Z_2=\mathsf{Nat}`, which turn the two equations for $`f` into $`\mathsf{Bool}\to\mathsf{Nat}=\mathsf{Bool}\to Z_1` and $`\mathsf{Bool}\to\mathsf{Nat}=Z_1\to\mathsf{Nat}`. The first gives $`Z_1=\mathsf{Nat}`, and the second then gives $`\mathsf{Bool}=\mathsf{Nat}`, where $`\mathrm{unify}` fails. The inner application $`f\,x` is well typed with $`x{:}\mathsf{Bool}` and $`f{:}\mathsf{Bool}\to\mathsf{Nat}`. The outer one passes a number to $`f`, whose domain is Bool.
-
-*Further reading · Comparing types in a checker.* The application clause of Definition 21.1 compares two types node by node. A comparison of outermost constructors alone would accept an operand of type $`(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}` where $`(\mathsf{Nat}\to\mathsf{Bool})\to\mathsf{Nat}` is required. With subtyping the rule T-App itself changes (TAPL, chapter 15). TAPL §10.3 implements the checker, and TAPL §9.3 proves that a term has at most one type.
-
-*Further reading · Completeness of constraint typing.* Proposition 21.5(b) is proved by induction on the derivation of $`\vdash t:T`, building the unifier as it goes. The parameter variable of each abstraction receives the parameter type that T-Abs chose there, and the result variable of each application receives the type of that application. The type variables of different subderivations are distinct, so the substitutions built for them can be joined into one. TAPL §22.3 proves this for annotated abstractions, and TAPL §22.6 explains why CT-AbsInf behaves the same way.
-
-*Further reading · Choice and renaming.* The rule for choosing an equation can change the result of $`\mathrm{unify}`. For example, $`\mathrm{unify}(\{X=Y\})=[X\mapsto Y]` and $`\mathrm{unify}(\{Y=X\})=[Y\mapsto X]`, although both sets have the same unifiers. Each result is more general than the other: $`[Y\mapsto X]=[Y\mapsto X]\circ[X\mapsto Y]` and $`[X\mapsto Y]=[X\mapsto Y]\circ[Y\mapsto X]`. So principal unifiers are not unique, and neither are principal types: $`(Y\to Y)\to Y\to Y` is as good a principal type of $`u` as $`(Z_2\to Z_2)\to Z_2\to Z_2`.
-
-*Further reading · The occurs check and infinite types.* Subcase (i) of the failure argument rests on types being finite trees. If types could be infinite trees, $`X=X\to Y` would have a unifier mapping $`X` to the infinite tree $`((\cdots\to Y)\to Y)\to Y`. TAPL, chapters 20 and 21, studies such recursive types.
-
-*Further reading · Session 22.* The rule CT-LetGen of C.5 calls $`\mathrm{unify}` on the constraints of the right-hand side of a let, applies the result, and quantifies the type variables that are not free in the context. Session 22 relies on Theorem 21.3 at that step.
+* *Exercise 21.2:* $`\mathsf{plus}=\mathsf{fix}\,(\lambda p{:}\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}.\,\lambda m{:}\mathsf{Nat}.\,\lambda n{:}\mathsf{Nat}.\,\mathsf{if}\ \mathsf{iszero}\ m\ \mathsf{then}\ n\ \mathsf{else}\ \mathsf{succ}\ (p\,(\mathsf{pred}\ m)\,n))`.
+* *Exercise 21.4:* Under $`x{:}D`, T-Unfold gives $`\mathsf{unfold}\,[D]\,x:D\to T`, so T-App gives $`(\mathsf{unfold}\,[D]\,x)\,x:T` and T-Abs gives $`\vdash\omega:D\to T`. Since $`[X\mapsto D](X\to T)=D\to T`, T-Fold gives $`\vdash\mathsf{fold}\,[D]\,\omega:D`, and T-App gives $`\vdash\Omega':T`. One E-AppAbs step reaches $`(\mathsf{unfold}\,[D]\,(\mathsf{fold}\,[D]\,\omega))\,(\mathsf{fold}\,[D]\,\omega)`, and E-App1 over E-UnfldFld returns to $`\omega\,(\mathsf{fold}\,[D]\,\omega)=\Omega'`.
+* *Exercise 21.6:* Under call by name, B-App substitutes $`\Omega_{\mathsf{Nat}}` into $`0` without evaluating it, so $`(\lambda y{:}\mathsf{Nat}.0)\,\Omega_{\mathsf{Nat}}\Downarrow 0`. Under call by value, E-App2 must reduce $`\Omega_{\mathsf{Nat}}` first, looping forever via E-FixBeta.
+* *Exercise 21.7:* Set $`F=T_1\to T_2`, $`D=\mu X.\,X\to F`, and $`h=\lambda x{:}D.\,g\,(\lambda y{:}T_1.\,(\mathsf{unfold}\,[D]\,x)\,x\,y):D\to F`; then $`Z_{T_1,T_2}=\lambda g{:}F\to F.\,h\,(\mathsf{fold}\,[D]\,h)` is well typed. Under call by value, applying $`Z_{T_1,T_2}` to a generator value $`g` steps to $`g\,(\lambda y{:}T_1.\,(\mathsf{unfold}\,[D]\,(\mathsf{fold}\,[D]\,h))\,(\mathsf{fold}\,[D]\,h)\,y)`, whose argument is a lambda value and therefore does not unfold again until called with a value $`v:T_1`. Without the η-expansion around $`(\mathsf{unfold}\,[D]\,x)\,x`, E-App2 would immediately force $`(\mathsf{unfold}\,[D]\,(\mathsf{fold}\,[D]\,h))\,(\mathsf{fold}\,[D]\,h)` before calling $`g`, looping forever.
+* *Further reading:* Pierce, _Types and Programming Languages_, §11.11 (`fix` and `letrec`), Chapter 20 (iso-recursive and equi-recursive types), and Chapter 21 (metatheory of equi-recursive types via coinduction); Harper, _Practical Foundations for Programming Languages_, Parts IV and VI (general recursion and recursive types).
 
 # Sources and Formalization
 %%%
@@ -240,10 +375,9 @@ tag := "ch21-notes"
 number := false
 %%%
 
-Pierce, _Types and Programming Languages_ (TAPL): constraint typing in §22.3, unification and its correctness in §22.4, principal types in §22.5, and CT-AbsInf for unannotated abstractions in §22.6. TAPL proves Theorem 21.3 for the same algorithm on the same types, built from type variables, Bool, Nat and $`\to`. TAPL proves the counterparts of Proposition 21.5 and Corollary 21.6 for annotated abstractions. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+The `fix`, `letrec`, and recursive-type rules follow Pierce, _Types and Programming Languages_, §11.11 and Chapters 20–21, and Harper, _Practical Foundations for Programming Languages_. T-Fix and the countdown $`K` connect directly to [Chapter 30](chapter-30/index.html#ch30-s1). All four named results in this chapter are proved on paper only; none are formalized in Lean yet.
 
-* *Proposition 21.2.* Formulated in this book. Paper proof only ([§21.1](chapter-21/index.html#ch21-s1)).
-* *Theorem 21.3.* Source: TAPL §22.4. Paper proof only ([§21.3](chapter-21/index.html#ch21-s3)).
-* *Lemma 21.4.* Formulated in this book. Paper proof only ([§21.3](chapter-21/index.html#ch21-s3)).
-* *Proposition 21.5.* Corresponds to TAPL §22.3. Part (a): Paper proof only ([§21.4](chapter-21/index.html#ch21-s4)). Part (b): Paper proof only (TAPL §22.3 for annotated abstractions; no proof in this book).
-* *Corollary 21.6.* Corresponds to TAPL §22.5. Paper proof only ([§21.4](chapter-21/index.html#ch21-s4)).
+* *Theorem 21.6 (Progress and preservation with `fix`):* Paper proof only.
+* *Lemma 21.7 (Inversion for `fix`):* Paper proof only.
+* *Lemma 21.12 (Inversion and canonical forms for $`\mu`):* Paper proof only.
+* *Theorem 21.13 (Safety with iso-recursive types):* Paper proof only.

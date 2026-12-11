@@ -86,7 +86,7 @@ The previous section defined which expressions we can build. Evaluation now give
 
 Each equation follows the way the expression was built. At a sum or a difference, $`\mathrm{eval}` calls itself on the *immediate children* of the expression, the two subtrees directly below its root. At a leaf it returns a value without a recursive call. Defining a function in this way is called *structural recursion*. Each call is on a smaller tree, so on any finite expression the computation reaches leaves whose values are already determined. The four equations therefore determine a unique total function.
 
-Structural recursion defines a value at a parent from the values at its children. Structural induction proves a property at a parent using the induction hypotheses for its children. Both follow the same constructors in the inductive definition. [Chapter 27 (folds and initial algebras)](chapter-27/index.html#ch27-s1) (Chapter 32 in the full v2.0 roadmap) studies this pattern of recursion and its uniqueness more generally.
+Structural recursion defines a value at a parent from the values at its children. Structural induction proves a property at a parent using the induction hypotheses for its children. Both follow the same constructors in the inductive definition. [Chapter 28 (folds and initial algebras)](chapter-28/index.html#ch28-s1) (Chapter 32 in the full v2.0 roadmap) studies this pattern of recursion and its uniqueness more generally.
 
 *Example 1.4.* If $`\sigma(x) = 3`, then
 

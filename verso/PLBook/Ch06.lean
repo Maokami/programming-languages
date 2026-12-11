@@ -48,12 +48,12 @@ Every optimization pass, every refactoring tool and every compiler-correctness t
   * the values of a chosen set of names
   * initial states that agree on a computed set of names
 *
-  * Representation independence ([Chapter 26](chapter-26/index.html), Ch. 31 in v2.0)
+  * Representation independence ([Chapter 27](chapter-27/index.html), Ch. 31 in v2.0)
   * two implementations of an abstract type
   * the number a client returns
   * all well-typed clients
 *
-  * Contextual equivalence ([Chapter 32](chapter-32/index.html), Ch. 37 in v2.0)
+  * Contextual equivalence ([Chapter 33](chapter-33/index.html), Ch. 37 in v2.0)
   * two PCF terms
   * a number or truth value
   * all closing contexts of ground type
@@ -405,7 +405,7 @@ tag := "ch06-s5"
   * a relation defined through contexts
   * one small observation (one name; a ground value)
   * all contexts and initial states
-  * Theorem 6.18 for IMP; Chapters 26 and 32 (v2.0 Ch. 31, 37)
+  * Theorem 6.18 for IMP; Chapters 27 and 33 (v2.0 Ch. 31, 37)
 :::
 
 Program equivalence is chosen by us, and congruence must then be proved (Theorem 6.16). Contextual equivalence is defined so that it is automatically preserved by contexts, but checking it directly means quantifying over all contexts. In IMP the two coincide.
@@ -422,7 +422,7 @@ Program equivalence is chosen by us, and congruence must then be proved (Theorem
 
 Now call $`c` and $`d` _contextually equivalent_ if, for every context $`C` and state $`\sigma`, $`C[c]` and $`C[d]` can leave the same set of final values in $`r` from $`\sigma`. If $`c\equiv d`, Theorem 6.16 gives $`C[c]\equiv C[d]`, so the final values agree. Conversely, the contexts $`\square;(r:=y)` and Theorem 6.18 give $`c\equiv d`. So in IMP, $`\equiv` is exactly contextual equivalence for this observation.
 
-*Scope.* Step 4 fixes one final state $`\sigma''` for all names, and this needs determinacy. Add the choice command of [Chapter 3, Example 3.11](chapter-03/index.html#ch03-s3). One command sets the values at $`x,y` to $`(0,0)` or $`(1,1)`; another sets them to $`(0,1)` or $`(1,0)`. Each name alone shows the values 0 and 1 after either command, yet only the first can end with equal values at $`x` and $`y`. In [Chapter 26](chapter-26/index.html) (v2.0 Ch. 31) and [Chapter 32](chapter-32/index.html) (v2.0 Ch. 37) the contexts contain functions and types, and showing that a relational or denotational criterion implies contextual equivalence becomes a major theorem.
+*Scope.* Step 4 fixes one final state $`\sigma''` for all names, and this needs determinacy. Add the choice command of [Chapter 3, Example 3.11](chapter-03/index.html#ch03-s3). One command sets the values at $`x,y` to $`(0,0)` or $`(1,1)`; another sets them to $`(0,1)` or $`(1,0)`. Each name alone shows the values 0 and 1 after either command, yet only the first can end with equal values at $`x` and $`y`. In [Chapter 27](chapter-27/index.html) (v2.0 Ch. 31) and [Chapter 33](chapter-33/index.html) (v2.0 Ch. 37) the contexts contain functions and types, and showing that a relational or denotational criterion implies contextual equivalence becomes a major theorem.
 
 # Bridge: the loop as an equation
 %%%

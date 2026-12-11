@@ -20,7 +20,7 @@ def constructorEquations (ops : Operations A) (f : aexp → A) : Prop :=
   (∀ a b, f (.PLUS a b) = ops.add (f a) (f b)) ∧
   (∀ a b, f (.MINUS a b) = ops.subtract (f a) (f b))
 
-/-- Existence and uniqueness for the four shared constructors (Theorem 27.1). -/
+/-- Existence and uniqueness for the four shared constructors (Theorem 28.1). -/
 theorem uniqueFold (ops : Operations A) :
     ∃ h, constructorEquations ops h ∧ ∀ g, constructorEquations ops g → g = h := by
   refine ⟨fold ops, ⟨fun _ ↦ rfl, fun _ ↦ rfl, fun _ _ ↦ rfl, fun _ _ ↦ rfl⟩, ?_⟩

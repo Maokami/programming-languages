@@ -398,7 +398,7 @@ This gives a second proof of Theorem 8.13(a): $`F(f_W)=\bigsqcup_n F(w_n)=\bigsq
   * —
 :::
 
-The general form of Theorem 8.13 is Kleene’s fixed-point theorem: on a domain (a partial order with a least element in which every increasing sequence has a least upper bound), every continuous function $`f` has the least fixed point $`\bigsqcup_n f^n(\bot)`. [Chapter 28](chapter-28/index.html) (v2.0 Ch. 33) develops domains in general; here we proved the instance directly.
+The general form of Theorem 8.13 is Kleene’s fixed-point theorem: on a domain (a partial order with a least element in which every increasing sequence has a least upper bound), every continuous function $`f` has the least fixed point $`\bigsqcup_n f^n(\bot)`. [Chapter 29](chapter-29/index.html) (v2.0 Ch. 33) develops domains in general; here we proved the instance directly.
 
 # Scope, counterexamples and the bridge to Chapter 9
 %%%
@@ -408,7 +408,7 @@ tag := "ch08-s7"
 * *The limit is infinite.* For $`\mathsf{while}\ 0<x\ \mathsf{do}\ x:=x-2` every input has a finite first stage, yet $`w_n\ne w_{n+1}` for every $`n` (Exercise 8.5). Iterations that stop at a finite stage, such as the bounded iteration of the static analyses in [Appendix A.4–A.7](appendix-a4/index.html), rely on orders without infinite strictly increasing chains; $`\Sigma\to\Sigma_\bot` is not such an order.
 * *$`\bot` merges two ways to diverge.* A diverging body (case 2) and a loop that never exits (case 3 forever) both give $`\bot` (Exercise 8.6). The denotation records _that_ no final state exists, not _why_.
 * *Stages belong to one loop.* For nested loops each loop has its own sequence of approximations; neither index counts machine steps (Exercise 8.7).
-* *Bridge to Chapter 9.* Lemma 8.6 already relates stages to runs of the body meaning. [Chapter 9](chapter-09/index.html) uses Theorem 8.13 and induction on derivations to prove $`f_c(\sigma)=\sigma'` exactly when $`\sigma\vdash c\Downarrow\sigma'`. [Chapter 28](chapter-28/index.html) (v2.0 Ch. 33) returns to least fixed points with Scott induction, and [Chapter 29](chapter-29/index.html) (v2.0 Ch. 34) interprets PCF’s `fix` the same way.
+* *Bridge to Chapter 9.* Lemma 8.6 already relates stages to runs of the body meaning. [Chapter 9](chapter-09/index.html) uses Theorem 8.13 and induction on derivations to prove $`f_c(\sigma)=\sigma'` exactly when $`\sigma\vdash c\Downarrow\sigma'`. [Chapter 29](chapter-29/index.html) (v2.0 Ch. 33) returns to least fixed points with Scott induction, and [Chapter 30](chapter-30/index.html) (v2.0 Ch. 34) interprets PCF’s `fix` the same way.
 
 # Exercises
 %%%
