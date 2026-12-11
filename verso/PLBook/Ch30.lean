@@ -1,201 +1,357 @@
 import PLBook.Disclosure
 
 open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "Function Domains and Fixed-Point Induction" =>
+#doc (Manual) "Representation Independence" =>
 %%%
 tag := "ch30"
 file := "chapter-30"
 %%%
 
-Consider the recursive definition $`z(0)=0` and $`z(k+1)=z(k)` for natural numbers $`k`. Read as a program, $`z` counts its argument down to zero and returns zero. A machine that may unfold the definition at most $`n` times answers at the inputs $`0,\ldots,n-1` and has no answer yet at the others. Each such partial answer is a function on all inputs, with $`\bot` where the answer is missing. This session asks three questions. How are such functions compared? Is the least upper bound of the approximations again a function of the same kind? Which properties of the approximations hold at the least upper bound? Session 31 uses the answers to give the recursive programs of PCF a meaning.
+Session 26 hid the representation of a counter behind the type $`\mathit{Counter}`. A second package of the same type can represent the count $`n` by a pair of numbers. A client unpacks either package without knowing which one it unpacked. The client of [Chapter 26, Example 26.8](chapter-26/index.html#ch26-s2) evaluates to $`\mathsf{succ}\ 0` with both packages. Does every client give the same result with both? Typing alone cannot answer. A package whose read operation always returns $`0` also has type $`\mathit{Counter}`, and the same client gives $`0` with it. This session answers the question by relating the two representations and checking the relation once for each operation.
 
-# Domains and continuous functions
+# Two counters and a relation
 %%%
 tag := "ch30-s1"
 %%%
 
-Chapter 7 ordered outcomes by definedness. The same construction works for natural numbers. Let $`\mathbb N_\bot=\mathbb N\cup\{\bot\}` and put $`d\sqsubseteq d'` when $`d=\bot` or $`d=d'`. Then $`\bot\sqsubseteq3` and $`\bot\sqsubseteq5`, while $`3` and $`5` are incomparable. The order does not compare numbers by size.
+[Session 26, §26.2](chapter-26/index.html#ch26-s2) defined the interface and the first package:
 
-Part 3 keeps the direction of [Chapter 7, Definition 7.10](chapter-07/index.html#ch07-s4). Read $`d\sqsubseteq d'` as “$`d` is less defined than or equal to $`d'`”. The less defined element is on the left, $`\bot` is the least element, and a least upper bound lies above every element of its sequence.
+$$`T_{\mathrm c}=X\times((X\to X)\times(X\to\mathsf{Nat})),\qquad\mathit{Counter}=\{\exists X,T_{\mathrm c}\},\qquad\mathit{counter}=\{{*}\mathsf{Nat},v_0\}\ \mathsf{as}\ \mathit{Counter},`
 
-*Definition 30.1 (Domain).* A *domain* is a set $`D` with a relation $`\sqsubseteq` such that
+where $`v_0=\{0,\{\mathit{inc},\mathit{read}\}\}`, $`\mathit{inc}=\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` and $`\mathit{read}=\lambda x{:}\mathsf{Nat}.x`. The second package keeps the count in the first component of a pair. The second component also counts the increments, and no operation reads it.
 
-1. $`\sqsubseteq` is reflexive, antisymmetric and transitive, as listed for outcomes in Chapter 7, §7.4;
-2. $`D` has a least element $`\bot_D`, that is, $`\bot_D\sqsubseteq d` for every $`d\in D`;
-3. every increasing sequence $`d_0\sqsubseteq d_1\sqsubseteq\cdots` in $`D` has a least upper bound $`\bigsqcup_n d_n` in the sense of Chapter 7, Definition 7.15.
+$$`\mathit{inc}'=\lambda y{:}\mathsf{Nat}\times\mathsf{Nat}.\{\mathsf{succ}\ y.1,\ \mathsf{succ}\ y.2\},\qquad\mathit{read}'=\lambda y{:}\mathsf{Nat}\times\mathsf{Nat}.y.1,`
 
-We write $`\bot` for $`\bot_D` when the domain is clear. This is a new use of the word: the domain $`\mathrm{dom}(\Gamma)` of a context (C.3) and the domain of a function type (Session 19) are not domains in this sense. Following the Cambridge notes, we call an increasing sequence a *chain*: each element lies below or equals the next in the information order. For a set $`X`, the *flat domain* $`X_\bot=X\cup\{\bot\}` has $`d\sqsubseteq d'` when $`d=\bot` or $`d=d'`. The outcomes $`\Sigma_\bot` of Chapter 7 are the case $`X=\Sigma`, and $`\mathbb N_\bot` is the case $`X=\mathbb N`. The proof of Lemma 7.17 uses only that an element other than $`\bot` lies below itself alone, so it applies to every flat domain. An increasing sequence in $`X_\bot` is $`\bot` at every index, with least upper bound $`\bot`, or it reaches an element of $`X` at some index $`k` and stays there, and that element is its least upper bound. Hence $`X_\bot` is a domain. The state transformers form a domain by Theorem 7.19. Their least element returns $`\bot` at every state.
+$$`v_0'=\{\{0,0\},\{\mathit{inc}',\mathit{read}'\}\},\qquad\mathit{counter}'=\{{*}\mathsf{Nat}\times\mathsf{Nat},v_0'\}\ \mathsf{as}\ \mathit{Counter}.`
 
-A program cannot test whether its argument is $`\bot`, because a computation that has not finished cannot be observed to have failed. Consider $`\delta:\mathbb N_\bot\to\mathbb N_\bot` with $`\delta(\bot)=0` and $`\delta(k)=\bot` for every $`k\in\mathbb N`. Then $`\bot\sqsubseteq3`, but $`\delta(\bot)=0\not\sqsubseteq\bot=\delta(3)`. More information about the input gives less information about the output. The next definition excludes such functions.
+The typing rules of C.2–C.4 give $`v_0'` the type $`[X\mapsto\mathsf{Nat}\times\mathsf{Nat}]T_{\mathrm c}`, so T-Pack gives $`\vdash\mathit{counter}':\mathit{Counter}`. The client $`\mathsf{let}\ \{X,c\}=\mathit{counter}'\ \mathsf{in}\ c.2.2\ (c.2.1\ c.1)` reaches $`\{\mathsf{succ}\ 0,\mathsf{succ}\ 0\}.1` and then the value $`\mathsf{succ}\ 0`, as the client of Example 26.8 does with $`\mathit{counter}`.
 
-*Definition 30.2 (Monotone and continuous functions).* Let $`D` and $`E` be domains. A function $`f:D\to E` is *monotone* if $`d\sqsubseteq d'` implies $`f(d)\sqsubseteq f(d')`. It is *strict* if $`f(\bot_D)=\bot_E`. To be *continuous*, it must also give the same answer when we apply the function to the least upper bound of a chain as when we apply it to each element and take the least upper bound of the results. Precisely, it is monotone and the following equation holds for every increasing sequence $`d_0\sqsubseteq d_1\sqsubseteq\cdots` in $`D`,
+Read Nat as the set $`\mathbb N` and pairs as ordered pairs. The *natural counter* has the start value $`0\in\mathbb N`, the increment $`n\mapsto n+1` and the read operation $`n\mapsto n`. The *pair counter* has the start value $`(0,0)\in\mathbb N\times\mathbb N`, the increment $`(a,b)\mapsto(a+1,b+1)` and the read operation $`(a,b)\mapsto a`. A number $`n` and a pair $`(a,b)` represent the same count when $`n=a`. Write
 
-$$`f\Bigl(\bigsqcup_n d_n\Bigr)=\bigsqcup_n f(d_n).`
+$$`n\approx(a,b)\iff n=a\qquad(n,a,b\in\mathbb N).`
 
-Monotonicity makes the sequence $`f(d_n)` increase, so the right side exists. [Chapter 8, §8.6](chapter-08/index.html#ch08-s6) stated the same condition for operators on state transformers. The word strict is the one of Chapter 7, Definition 7.5. Every constant function is continuous, because both sides of the equation equal the constant. A continuous function need not be strict.
+So $`3\approx(3,3)` and also $`3\approx(3,0)`: the relation ignores the second component, which no operation reads. The start values are related, since $`0\approx(0,0)`. The two increments map related elements to related elements, and the two read operations give equal numbers on related elements. §30.4 checks these facts in detail.
 
-*Lemma 30.3 (Functions out of a flat domain).* Let $`X_\bot` be a flat domain and $`E` a domain. Every monotone function $`f:X_\bot\to E` is continuous.
+A client that only increments and reads can be described without terms.
 
-*Proof.* Let $`d_0\sqsubseteq d_1\sqsubseteq\cdots` be increasing in $`X_\bot`. By Lemma 7.17 for $`X_\bot` there is an index $`k` with $`d_i\sqsubseteq d_k` for every $`i` and $`\bigsqcup_i d_i=d_k`. If every $`d_i` is $`\bot`, take $`k=0`. By monotonicity $`f(d_i)\sqsubseteq f(d_k)` for every $`i`, so $`f(d_k)` is an upper bound of the $`f(d_i)`. Every upper bound lies above $`f(d_k)`, which is one of them. Hence $`\bigsqcup_i f(d_i)=f(d_k)=f(\bigsqcup_i d_i)`. $`\square`
+*Definition 30.1 (Client trees).* First restrict attention to clients that can only return the current count, tick the counter and continue, or choose what to do next by testing whether the count is zero. A *client tree* $`k` records one such choice at each node:
 
-[Chapter 8](chapter-08/index.html#ch08-s4) built the meaning of a loop by starting from the state transformer that returns $`\bot` everywhere and applying the unfolding operator again and again. Theorem 8.13 proved that the least upper bound is the least fixed point. The argument works for every continuous function on a domain. For $`f:D\to D` put $`f^0(\bot)=\bot` and $`f^{n+1}(\bot)=f(f^n(\bot))`. As in Chapter 8, a *fixed point* of $`f` is an element $`d` with $`f(d)=d`, and a *least fixed point* is a fixed point below every fixed point.
+$$`k ::= \mathsf{done}\mid\mathsf{adv}\ k\mid\mathsf{test}\ k\ k`
 
-*Proposition 30.4 (Least fixed point).* Let $`D` be a domain and $`f:D\to D` continuous.
+Let $`A` be a set with functions $`f:A\to A` (the increment) and $`g:A\to\mathbb N` (the read operation). The *counter observation* $`\mathrm{obs}(k,d)\in\mathbb N` of a tree $`k` from an element $`d\in A` (an observation in the sense of [Chapter 6, §6.1](chapter-06/index.html#ch06-s1)) is defined by structural recursion on $`k`:
 
-* (a) $`f^0(\bot)\sqsubseteq f^1(\bot)\sqsubseteq f^2(\bot)\sqsubseteq\cdots`.
-* (b) The least upper bound $`\mathrm{lfp}(f)\coloneqq\bigsqcup_n f^n(\bot)` satisfies $`f(\mathrm{lfp}(f))=\mathrm{lfp}(f)`.
-* (c) $`\mathrm{lfp}(f)\sqsubseteq d` for every $`d\in D` with $`f(d)\sqsubseteq d`. In particular $`\mathrm{lfp}(f)` is the least fixed point of $`f`.
+$$`\begin{aligned}
+\mathrm{obs}(\mathsf{done},d)&=g(d),\\
+\mathrm{obs}(\mathsf{adv}\ k_1,d)&=\mathrm{obs}(k_1,f(d)),\\
+\mathrm{obs}(\mathsf{test}\ k_1\ k_2,d)&=\mathrm{obs}(k_1,d)\text{ if }g(d)=0,\text{ and }\mathrm{obs}(k_2,d)\text{ otherwise.}
+\end{aligned}`
 
-*Proof.* (a) Induction on $`n` with $`R(n)\coloneqq f^n(\bot)\sqsubseteq f^{n+1}(\bot)`. $`R(0)` holds because $`\bot` is least. From $`R(n)`, monotonicity gives $`f(f^n(\bot))\sqsubseteq f(f^{n+1}(\bot))`, which is $`R(n+1)`. (b) Continuity gives $`f(\mathrm{lfp}(f))=\bigsqcup_n f(f^n(\bot))=\bigsqcup_n f^{n+1}(\bot)`. The sequences $`f^n(\bot)` and $`f^{n+1}(\bot)` have the same upper bounds, because every element lies above the first entry $`f^0(\bot)=\bot`. So they have the same least upper bound $`\mathrm{lfp}(f)`. (c) Induction on $`n` with $`S(n)\coloneqq f^n(\bot)\sqsubseteq d`. $`S(0)` holds because $`\bot` is least. From $`S(n)`, monotonicity and $`f(d)\sqsubseteq d` give $`f^{n+1}(\bot)=f(f^n(\bot))\sqsubseteq f(d)\sqsubseteq d`. So $`d` is an upper bound of the sequence, and $`\mathrm{lfp}(f)\sqsubseteq d`. A fixed point $`d` satisfies $`f(d)\sqsubseteq d` by reflexivity. $`\square`
+For a second set $`A'` with $`f':A'\to A'` and $`g':A'\to\mathbb N`, write $`\mathrm{obs}'` for the observation built from $`f'` and $`g'`.
 
-The unfolding operator of a loop is continuous on the domain of state transformers ([Chapter 8, Theorem 8.15](chapter-08/index.html#ch08-s6)). Exercise 30.4 checks this for one loop, and the argument is the same for every loop. With $`f` that operator, $`f^n(\bot)` is the approximation $`w_n` and $`\mathrm{lfp}(f)` is $`f_W`. Theorem 8.13 is this instance. Chapter 8 proved the fixed-point equation by inspecting the operator at one state at a time as well as via continuity.
+For example, take $`k=\mathsf{test}\ (\mathsf{adv}\ \mathsf{done})\ \mathsf{done}` and the natural counter from $`0`. The reading $`g(0)` is $`0`, so $`\mathrm{obs}(k,0)=\mathrm{obs}(\mathsf{adv}\ \mathsf{done},0)=\mathrm{obs}(\mathsf{done},1)=1`. For the pair counter from $`(0,0)`, the reading is $`0` as well, and $`\mathrm{obs}'(k,(0,0))=\mathrm{obs}'(\mathsf{done},(1,1))=1`.
 
-# Function domains
+*Proposition 30.2 (Client trees agree on related elements).* Let $`A,f,g` and $`A',f',g'` be as in Definition 30.1, and let $`R\subseteq A\times A'`. Suppose that for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`, both $`f(d)\mathrel{R}f'(d')` and $`g(d)=g'(d')`. Then $`\mathrm{obs}(k,d)=\mathrm{obs}'(k,d')` for every client tree $`k` and all $`d\mathrel{R}d'`.
+
+*Proof.* By structural induction on $`k`, with the induction property
+
+$$`Q(k)\coloneqq\forall d\in A,\ \forall d'\in A',\ d\mathrel{R}d'\Rightarrow\mathrm{obs}(k,d)=\mathrm{obs}'(k,d').`
+
+For $`\mathsf{done}`, fix $`d\mathrel{R}d'`. The second assumption gives $`g(d)=g'(d')`, which is the claim. For $`\mathsf{adv}\ k_1`, fix $`d\mathrel{R}d'`. The first assumption gives $`f(d)\mathrel{R}f'(d')`, and $`Q(k_1)` applied to this new pair gives $`\mathrm{obs}(k_1,f(d))=\mathrm{obs}'(k_1,f'(d'))`, which is the claim. For $`\mathsf{test}\ k_1\ k_2`, fix $`d\mathrel{R}d'`. Since $`g(d)=g'(d')`, both sides choose the same subtree $`k_i`, and $`Q(k_i)` applied to $`(d,d')` gives the claim. $`\square`
+
+The case $`\mathsf{adv}\ k_1` uses the induction hypothesis at a new pair of elements. So $`Q(k)` must quantify over all related pairs, not only over the start values. For the two counters, take $`R` to be $`\approx` and start from $`0\approx(0,0)`.
+
+The Lean code below checks Proposition 30.2. Reading it is optional. Its three tree forms are, in order, $`\mathsf{done}`, $`\mathsf{adv}` and $`\mathsf{test}`. A set is a Lean type, and a relation is a predicate on two arguments.
+
+```lean
+namespace CounterClients
+inductive Client where
+  | read
+  | next (rest : Client)
+  | branchZero (yes no : Client)
+
+def observe {S : Type} (step : S → S) (readout : S → Nat) :
+    Client → S → Nat
+  | .read, s => readout s
+  | .next k, s => observe step readout k (step s)
+  | .branchZero yes no, s =>
+    if readout s = 0 then observe step readout yes s
+    else observe step readout no s
+
+theorem simulation {S T : Type} (ss : S → S) (ts : T → T)
+    (sr : S → Nat) (tr : T → Nat) (R : S → T → Prop)
+    (stepEq : ∀ s t, R s t → R (ss s) (ts t))
+    (readEq : ∀ s t, R s t → sr s = tr t)
+    (k : Client) (s : S) (t : T) (h : R s t) :
+    observe ss sr k s = observe ts tr k t := by
+  induction k generalizing s t with
+  | read => exact readEq s t h
+  | next k ih => exact ih _ _ (stepEq s t h)
+  | branchZero yes no ihYes ihNo =>
+    simp only [observe, readEq s t h]
+    split
+    · exact ihYes _ _ h
+    · exact ihNo _ _ h
+end CounterClients
+```
+
+# Meaning of types and terms
 %%%
 tag := "ch30-s2"
 %%%
 
-Return to the countdown. For each stage $`n` define $`z_n:\mathbb N_\bot\to\mathbb N_\bot` by $`z_n(\bot)=\bot` and, for $`k\in\mathbb N`,
+A client tree cannot hand an operation to a function. The following term does. Its variables $`\mathit{start}`, $`\mathit{tick}` and $`\mathit{get}` stand for the start value, the increment and the read operation. It passes the increment to a function that applies its argument twice:
 
-$$`z_n(k)=\begin{cases}0 & \text{if } k<n,\\ \bot & \text{if } k\ge n.\end{cases}`
+$$`t_{\mathrm h}=\mathit{get}\ (u\ \mathit{tick}),\qquad u=\lambda h{:}X\to X.\,h\ (h\ \mathit{start}).`
 
-We say that a function $`g` *answers* at $`k` when $`g(k)\ne\bot`. The function $`z_n` answers exactly at the inputs that $`n` unfoldings reach.
+To compare the results of such clients, each type gets a set and each term an element of that set.
 
-$$`\begin{array}{c|cccc|c} k & z_0(k) & z_1(k) & z_2(k) & z_3(k) & z(k)\\ \hline 0 & \bot & 0 & 0 & 0 & 0\\ 1 & \bot & \bot & 0 & 0 & 0\\ 2 & \bot & \bot & \bot & 0 & 0 \end{array}`
+*Definition 30.3 (Client fragment).* The types and terms of the *client fragment* are
 
-Each row increases from left to right in $`\mathbb N_\bot`. Comparing functions input by input, $`z_0\sqsubseteq z_1\sqsubseteq\cdots`. At an input $`k` the row is $`\bot` up to stage $`k` and $`0` from stage $`k+1` on, so by Lemma 7.17 its least upper bound is $`0`. At $`\bot` every entry is $`\bot`. The least upper bound is the function $`z` with $`z(\bot)=\bot` and $`z(k)=0`. It differs from every $`z_n`, since $`z_n(n)=\bot` but $`z(n)=0`. The stage at which an answer appears depends on the input. Each $`z_n` is monotone because it sends $`\bot` to $`\bot`, so it is continuous by Lemma 30.3.
+$$`T ::= X\mid\mathsf{Nat}\mid T\to T\qquad\qquad t ::= x\mid\lambda x{:}T.t\mid t\ t`
 
-*Proposition 30.5 (Function domain).* Let $`D` and $`E` be domains. Let $`[D\to E]` be the set of continuous functions from $`D` to $`E`, ordered pointwise: $`g\sqsubseteq g'` when $`g(d)\sqsubseteq g'(d)` for every $`d\in D`. Then $`[D\to E]` is a domain, called a *function domain*. Its least element is the function with constant value $`\bot_E`. Every increasing sequence $`g_0\sqsubseteq g_1\sqsubseteq\cdots` in $`[D\to E]` has its least upper bound computed at each input:
+Here $`X` is one fixed type variable. The typing judgment $`\Gamma\vdash t:T` is derived by T-Var, T-Abs and T-App of [C.3](lambda-card/index.html#lambda-c3), with contexts that bind term variables only. The type $`X` behaves like a base type. It stands for the abstract type in the body of an unpacking ([C.7](lambda-card/index.html#lambda-c7)). The *counter context* is
 
-$$`\Bigl(\bigsqcup_n g_n\Bigr)(d)=\bigsqcup_n g_n(d).`
+$$`\Gamma_{\mathrm{ctr}}=\mathit{start}{:}X,\ \mathit{tick}{:}X\to X,\ \mathit{get}{:}X\to\mathsf{Nat}.`
 
-*Proof.* Reflexivity, antisymmetry and transitivity hold at each input because they hold in $`E`. Equality at every input is equality of functions. The constant function with value $`\bot_E` is continuous and lies below every $`g`. Let $`g_0\sqsubseteq g_1\sqsubseteq\cdots` be increasing. At each $`d` the elements $`g_n(d)` increase, so $`h(d)\coloneqq\bigsqcup_n g_n(d)` exists in $`E`. As in Theorem 7.19, $`h` is an upper bound of the $`g_n`, and $`h\sqsubseteq g'` for every upper bound $`g'`. It remains to show that $`h` is continuous.
+A *client body* is a term $`t` with $`\Gamma_{\mathrm{ctr}}\vdash t:T` for some type $`T` of the fragment.
 
-1. $`h` is monotone. Let $`d\sqsubseteq d'`. For every $`n`, $`g_n(d)\sqsubseteq g_n(d')\sqsubseteq h(d')`. So $`h(d')` is an upper bound of the $`g_n(d)`, and $`h(d)\sqsubseteq h(d')`.
-2. Let $`d_0\sqsubseteq d_1\sqsubseteq\cdots` be increasing in $`D` with least upper bound $`d`. By step 1 the $`h(d_i)` increase. Put $`r=\bigsqcup_i h(d_i)`. We must show $`h(d)=r`.
-3. Each $`d_i\sqsubseteq d`, so step 1 gives $`h(d_i)\sqsubseteq h(d)`. Hence $`r\sqsubseteq h(d)`.
-4. Fix $`n`. For every $`i`, $`g_n(d_i)\sqsubseteq h(d_i)\sqsubseteq r`. Continuity of $`g_n` gives $`g_n(d)=\bigsqcup_i g_n(d_i)\sqsubseteq r`. This is the only use of continuity of the $`g_n`. Solutions and Further Reading shows a monotone function that is not continuous.
-5. Step 4 holds for every $`n`, so $`r` is an upper bound of the $`g_n(d)`, and $`h(d)\sqsubseteq r`. Antisymmetry with step 3 gives $`h(d)=r`. $`\square`
+A client $`\mathsf{let}\ \{X,c\}=p\ \mathsf{in}\ t_2` of Session 26 uses the package through $`c.1`, $`c.2.1` and $`c.2.2`. Suppose $`t_2` uses $`c` only in these three forms and lies otherwise in the fragment. Replacing the three forms by $`\mathit{start}`, $`\mathit{tick}` and $`\mathit{get}` gives a client body. The body $`c.2.2\ (c.2.1\ c.1)` of Example 26.8 becomes $`\mathit{get}\ (\mathit{tick}\ \mathit{start})`.
 
-The recursive definition of $`z` becomes a function on the domain $`[\mathbb N_\bot\to\mathbb N_\bot]`. As in Chapter 8, §8.2, replace $`z` on the right by a proposed solution $`g` and read the right side as an operation on $`g`. The first clause below says that the program needs its argument: with no input there is no answer. For $`g\in[\mathbb N_\bot\to\mathbb N_\bot]` define the *countdown operator* by
+For example, $`\Gamma_{\mathrm{ctr}}\vdash t_{\mathrm h}:\mathsf{Nat}`. T-Var and T-App twice give $`\Gamma_{\mathrm{ctr}},h{:}X\to X\vdash h\ (h\ \mathit{start}):X`. T-Abs gives $`\Gamma_{\mathrm{ctr}}\vdash u:(X\to X)\to X`. T-App with $`\mathit{tick}:X\to X` gives $`u\ \mathit{tick}:X`, and T-App with $`\mathit{get}:X\to\mathsf{Nat}` gives the type Nat.
 
-$$`F(g)(\bot)=\bot,\qquad F(g)(0)=0,\qquad F(g)(k+1)=g(k)\quad(k\in\mathbb N).`
+*Definition 30.4 (Meaning).* Let $`A` be a set, the meaning of $`X`. The *meaning* of a type is a set:
 
-*Lemma 30.6 (Countdown operator).*
+$$`\llbracket X\rrbracket_A=A,\qquad\llbracket\mathsf{Nat}\rrbracket_A=\mathbb N,\qquad\llbracket T_1\to T_2\rrbracket_A=\text{the set of all functions from }\llbracket T_1\rrbracket_A\text{ to }\llbracket T_2\rrbracket_A.`
 
-* (a) For every $`g\in[\mathbb N_\bot\to\mathbb N_\bot]`, $`F(g)\in[\mathbb N_\bot\to\mathbb N_\bot]`.
-* (b) $`F:[\mathbb N_\bot\to\mathbb N_\bot]\to[\mathbb N_\bot\to\mathbb N_\bot]` is continuous.
-* (c) $`F^n(\bot)=z_n` for every $`n`. Hence $`\mathrm{lfp}(F)=z`, and $`z` is the least fixed point of $`F` by Proposition 30.4.
+An *environment* for a context $`\Gamma` at $`A` is a function $`\rho` on $`\mathrm{dom}(\Gamma)` with $`\rho(x)\in\llbracket T\rrbracket_A` for each binding $`x{:}T` of $`\Gamma`. The environment $`\rho[x\mapsto d]` maps $`x` to $`d` and agrees with $`\rho` at every other variable. For a derivation of $`\Gamma\vdash t:T` and an environment $`\rho` for $`\Gamma` at $`A`, the *meaning* $`\llbracket t\rrbracket_A\rho\in\llbracket T\rrbracket_A` is defined by recursion on the derivation, with one clause for each rule:
 
-*Proof.* (a) Let $`d\sqsubseteq d'` in $`\mathbb N_\bot`. Then $`d=\bot` or $`d=d'`. If $`d=\bot`, then $`F(g)(d)=\bot\sqsubseteq F(g)(d')`. If $`d=d'` there is nothing to show. So $`F(g)` is monotone, and continuous by Lemma 30.3. (b) Let $`g\sqsubseteq g'`. At $`\bot` and at $`0` the functions $`F(g)` and $`F(g')` agree, and $`F(g)(k+1)=g(k)\sqsubseteq g'(k)=F(g')(k+1)`. So $`F` is monotone. Let $`g_0\sqsubseteq g_1\sqsubseteq\cdots` have least upper bound $`h`. By Proposition 30.5 we must show $`F(h)(d)=\bigsqcup_n F(g_n)(d)` at each $`d`. At $`\bot` both sides are $`\bot`, and at $`0` both are $`0`. At $`k+1`, Proposition 30.5 for $`h` gives $`F(h)(k+1)=h(k)=\bigsqcup_n g_n(k)=\bigsqcup_n F(g_n)(k+1)`. (c) Induction on $`n` with $`T(n)\coloneqq F^n(\bot)=z_n`. Both sides of $`T(0)` return $`\bot` everywhere. Assume $`T(n)`, so $`F^{n+1}(\bot)=F(z_n)`. At $`\bot` it gives $`\bot`. At $`0` it gives $`0=z_{n+1}(0)`. At $`k+1` it gives $`z_n(k)`, which is $`0` exactly when $`k<n`, that is, when $`k+1<n+1`. So $`F(z_n)=z_{n+1}`. The least upper bound of the $`z_n` is $`z`, as computed above. $`\square`
+$$`\begin{aligned}
+\llbracket x\rrbracket_A\rho&=\rho(x)&&\textsf{T-Var}\\
+\llbracket\lambda x{:}T_1.t_2\rrbracket_A\rho&=\text{the function }d\mapsto\llbracket t_2\rrbracket_A(\rho[x\mapsto d])\text{ on }\llbracket T_1\rrbracket_A&&\textsf{T-Abs}\\
+\llbracket t_1\ t_2\rrbracket_A\rho&=(\llbracket t_1\rrbracket_A\rho)(\llbracket t_2\rrbracket_A\rho)&&\textsf{T-App}
+\end{aligned}`
 
-# Scott induction
+Each clause gives an element of the right set. At T-Var, the binding $`x{:}T` of $`\Gamma` gives $`\rho(x)\in\llbracket T\rrbracket_A`. At T-Abs, $`\rho[x\mapsto d]` is an environment for $`\Gamma,x{:}T_1` for each $`d\in\llbracket T_1\rrbracket_A`, since $`x\notin\mathrm{dom}(\Gamma)` (C.3). So the body has a meaning in $`\llbracket T_2\rrbracket_A`. At T-App, the operator means a function from $`\llbracket T_{11}\rrbracket_A` to $`\llbracket T_{12}\rrbracket_A`, and the operand means an element of $`\llbracket T_{11}\rrbracket_A`. Every function counts, and the fragment has no recursion, so every typed term has a meaning. The meaning does not evaluate the term. It reads the term as a description of an element of a set.
+
+The two counters of §30.1 give two environments for $`\Gamma_{\mathrm{ctr}}`, one at $`\mathbb N` and one at $`\mathbb N\times\mathbb N`:
+
+$$`\rho_{\mathrm N}:\quad\mathit{start}\mapsto 0,\quad\mathit{tick}\mapsto(n\mapsto n+1),\quad\mathit{get}\mapsto(n\mapsto n),`
+
+$$`\rho_{\mathrm P}:\quad\mathit{start}\mapsto(0,0),\quad\mathit{tick}\mapsto((a,b)\mapsto(a+1,b+1)),\quad\mathit{get}\mapsto((a,b)\mapsto a).`
+
+Compute the meaning of $`t_{\mathrm h}` in both. In the environment $`\rho_{\mathrm N}[h\mapsto\varphi]`, the body $`h\ (h\ \mathit{start})` means $`\varphi(\varphi(0))`. So $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}` is the function $`\varphi\mapsto\varphi(\varphi(0))` on the functions from $`\mathbb N` to $`\mathbb N`. Applied to $`n\mapsto n+1` it gives $`2`, and the read operation gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N}\rho_{\mathrm N}=2`. In the same way, $`\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` is the function $`\varphi'\mapsto\varphi'(\varphi'((0,0)))` on the functions from $`\mathbb N\times\mathbb N` to itself. Applied to the increment it gives $`(2,2)`, and the read operation gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}=2`. The two meanings of $`u` are functions on different sets, so they are not equal. Yet $`t_{\mathrm h}` gives the same number. §30.3 says how the two meanings of $`u` correspond.
+
+# The logical relation and the fundamental theorem
 %%%
 tag := "ch30-s3"
 %%%
 
-Every entry of the table is $`0` or $`\bot`. In the order of $`\mathbb N_\bot` this says $`z_n(d)\sqsubseteq0` at every input $`d`. Here $`z` was computed, and $`z(d)\sqsubseteq0` can be read off. For most recursive definitions the approximations have no closed formula. We want to prove a property of the least fixed point by three checks that do not compute the approximations: at $`\bot`, through one application of the operator, and through least upper bounds.
+Fix two sets $`A,A'` and a relation $`R\subseteq A\times A'`. In the example, $`A=\mathbb N`, $`A'=\mathbb N\times\mathbb N` and $`R` is $`\approx`.
 
-*Definition 30.7 (Chain-closed and admissible properties).* Let $`D` be a domain and $`P` a property of elements of $`D`. The property $`P` is *chain-closed* if for every increasing sequence $`d_0\sqsubseteq d_1\sqsubseteq\cdots` in $`D`,
+*Definition 30.5 (Logical relation).* For each type $`T` of the fragment, a relation $`R_T\subseteq\llbracket T\rrbracket_A\times\llbracket T\rrbracket_{A'}` is defined by recursion on $`T`:
 
-$$`\bigl(\forall n,\ P(d_n)\bigr)\Rightarrow P\Bigl(\bigsqcup_n d_n\Bigr).`
+$$`R_X=R,\qquad R_{\mathsf{Nat}}=\{(n,n)\mid n\in\mathbb N\},`
 
-It is *admissible* if it is chain-closed and $`P(\bot)` holds. A function $`f:D\to D` *preserves* $`P` if $`P(d)\Rightarrow P(f(d))` for every $`d\in D`. A set $`\mathcal A\subseteq D` is *admissible* if the property $`d\in\mathcal A` is admissible.
+$$`\varphi\mathrel{R_{T_1\to T_2}}\varphi'\iff\text{for all }d\in\llbracket T_1\rrbracket_A\text{ and }d'\in\llbracket T_1\rrbracket_{A'},\ d\mathrel{R_{T_1}}d'\Rightarrow\varphi(d)\mathrel{R_{T_2}}\varphi'(d').`
 
-In structural induction every finite tree is reached by the constructor cases. Here induction on $`n` reaches every finite approximation $`f^n(\bot)`. The least upper bound can differ from all of them, so chain closure supplies a further step. Compare [the coinduction argument for infinite paths](chapter-04/index.html#ch04-s3): there a set of configurations with successors in the same set witnesses membership in a greatest fixed point.
+The family of relations $`R_T` is the *logical relation* built from $`R`. Environments $`\rho` for $`\Gamma` at $`A` and $`\rho'` for $`\Gamma` at $`A'` are *related*, written $`\rho\mathrel{R_\Gamma}\rho'`, if $`\rho(x)\mathrel{R_T}\rho'(x)` for every binding $`x{:}T` of $`\Gamma`.
 
-*Theorem 30.8 (Scott induction, also called fixed-point induction).* Let $`D` be a domain, $`f:D\to D` continuous, and $`P` an admissible property of elements of $`D`. If $`f` preserves $`P`, then $`P(\mathrm{lfp}(f))`.
+At $`X` the logical relation is the chosen relation. At Nat it is equality, because a number is what a client observes. At an arrow type it says that related arguments give related results. The arrow clause uses only $`R_{T_1}` and $`R_{T_2}` at the smaller types, so the recursion is well founded.
 
-*Proof.* We must show $`P(\mathrm{lfp}(f))`, where $`\mathrm{lfp}(f)=\bigsqcup_n f^n(\bot)` (Proposition 30.4). We first prove $`Q(n)` for every $`n` by induction on $`n`, with the induction property
+Take $`R` to be $`\approx` and write $`\approx_T` for $`R_T`. Unfold the arrow clause. Then $`\rho_{\mathrm N}(\mathit{tick})\approx_{X\to X}\rho_{\mathrm P}(\mathit{tick})` says that the two increments map related elements to related elements, and $`\rho_{\mathrm N}(\mathit{get})\approx_{X\to\mathsf{Nat}}\rho_{\mathrm P}(\mathit{get})` says that the two read operations give equal numbers on related elements. These are the two assumptions of Proposition 30.2. So $`\rho_{\mathrm N}\approx_{\Gamma_{\mathrm{ctr}}}\rho_{\mathrm P}` says that the start values are related and that both assumptions hold.
 
-$$`Q(n)\quad\coloneqq\quad P\bigl(f^n(\bot)\bigr).`
+*Theorem 30.6 (Fundamental theorem).* For all sets $`A,A'`, every relation $`R\subseteq A\times A'`, every derivation of $`\Gamma\vdash t:T` in the client fragment, and all environments $`\rho` for $`\Gamma` at $`A` and $`\rho'` for $`\Gamma` at $`A'`: if $`\rho\mathrel{R_\Gamma}\rho'`, then $`\llbracket t\rrbracket_A\rho\mathrel{R_T}\llbracket t\rrbracket_{A'}\rho'`.
 
-1. Base. $`f^0(\bot)=\bot`, and $`P(\bot)` holds because $`P` is admissible. So $`Q(0)` holds.
-2. Step. The induction hypothesis is $`Q(n):\ P(f^n(\bot))`. Apply preservation with $`d=f^n(\bot)`. It gives $`P(f(f^n(\bot)))`, which is $`Q(n+1)` because $`f^{n+1}(\bot)=f(f^n(\bot))`.
-3. By steps 1 and 2 and induction on $`n`, $`P(f^n(\bot))` holds for every $`n`.
-4. By Proposition 30.4(a), $`f^0(\bot)\sqsubseteq f^1(\bot)\sqsubseteq\cdots` is an increasing sequence. This step uses monotonicity of $`f`.
-5. $`P` is chain-closed. Apply Definition 30.7 to the sequence of step 4, using step 3 for its premise. It gives $`P(\bigsqcup_n f^n(\bot))`, that is, $`P(\mathrm{lfp}(f))`.
-6. By Proposition 30.4(b) and (c), $`\mathrm{lfp}(f)` is the least fixed point of $`f`. Continuity of $`f` is used only here. $`\square`
+The theorem is called the *fundamental theorem* of the logical relation: every well-typed term is related to itself. Fix $`A`, $`A'` and $`R`. We prove $`P(D)` for every derivation $`D` by induction on $`D`, with the induction property
 
-*Proposition 30.9 (The countdown answers zero).* Let $`z=\mathrm{lfp}(F)` for the countdown operator $`F`. Then $`z(d)\sqsubseteq0` for every $`d\in\mathbb N_\bot`. At each input, $`z` returns $`0` or $`\bot`.
+$$`P(D)\coloneqq\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t\rrbracket_A\rho\mathrel{R_T}\llbracket t\rrbracket_{A'}\rho'.`
 
-*Proof.* We must show $`P(z)`, where $`P` is the property of elements of $`[\mathbb N_\bot\to\mathbb N_\bot]` given by
+Read $`\Gamma,t,T` from the conclusion $`\Gamma\vdash t:T` of $`D`. The variables $`\rho` and $`\rho'` range over the environments for $`\Gamma` at $`A` and at $`A'`.
 
-$$`P(g)\quad\coloneqq\quad\forall d\in\mathbb N_\bot,\ g(d)\sqsubseteq0.`
+*Variable.* Suppose $`D` ends with T-Var. Then $`t=x` with $`x{:}T` in $`\Gamma`. Fix $`\rho\mathrel{R_\Gamma}\rho'`. The two meanings are $`\rho(x)` and $`\rho'(x)`, and $`\rho(x)\mathrel{R_T}\rho'(x)` because the environments are related.
 
-We apply Theorem 30.8 with the domain $`[\mathbb N_\bot\to\mathbb N_\bot]` of Proposition 30.5 and the continuous function $`F` of Lemma 30.6(b). The formula for $`z_n` is not used.
+*Application.* Suppose $`D` ends with T-App. Then $`t=t_1\ t_2` and $`T=T_{12}`, and the premises are $`D_1:\Gamma\vdash t_1:T_{11}\to T_{12}` and $`D_2:\Gamma\vdash t_2:T_{11}`. Their induction hypotheses are
 
-1. $`P(\bot)`. The least element of $`[\mathbb N_\bot\to\mathbb N_\bot]` is the function with constant value $`\bot` (Proposition 30.5), and $`\bot\sqsubseteq0`.
-2. $`P` is chain-closed. Let $`g_0\sqsubseteq g_1\sqsubseteq\cdots` be increasing with $`P(g_n)` for every $`n`, and let $`h=\bigsqcup_n g_n`. We must show $`P(h)`. Fix $`d\in\mathbb N_\bot`. By $`P(g_n)`, $`g_n(d)\sqsubseteq0` for every $`n`, so $`0` is an upper bound of the increasing sequence $`g_n(d)`. By Proposition 30.5, $`h(d)=\bigsqcup_n g_n(d)` is the least upper bound, so $`h(d)\sqsubseteq0`.
-3. $`F` preserves $`P`. Assume $`P(g)`. We must show $`F(g)(d)\sqsubseteq0` for every $`d`. Suppose $`d=\bot`. Then $`F(g)(\bot)=\bot\sqsubseteq0`. Suppose $`d=0`. Then $`F(g)(0)=0\sqsubseteq0`. Suppose $`d=k+1`. Then $`F(g)(k+1)=g(k)`, and $`P(g)` at the input $`k` gives $`g(k)\sqsubseteq0`.
-4. By steps 1 and 2, $`P` is admissible. Theorem 30.8 with step 3 gives $`P(\mathrm{lfp}(F))`, that is, $`P(z)`. $`\square`
+$$`\begin{aligned}
+P(D_1)&:\quad\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t_1\rrbracket_A\rho\mathrel{R_{T_{11}\to T_{12}}}\llbracket t_1\rrbracket_{A'}\rho',\\
+P(D_2)&:\quad\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t_2\rrbracket_A\rho\mathrel{R_{T_{11}}}\llbracket t_2\rrbracket_{A'}\rho'.
+\end{aligned}`
 
-Lemma 30.6(c) confirms the result, since $`z(\bot)=\bot` and $`z(k)=0`. In step 2 the input $`d` is fixed before the stages are compared. The property $`P(g)` says $`g\sqsubseteq c_0`, where $`c_0` is the constant function with value $`0`. So Proposition 30.4(c) would also give it from $`F(c_0)\sqsubseteq c_0`. Exercise 30.4 proves a property that has no such form.
+Fix $`\rho\mathrel{R_\Gamma}\rho'`. $`P(D_1)` relates the two meanings of $`t_1` at $`T_{11}\to T_{12}`, and $`P(D_2)` relates the two meanings of $`t_2` at $`T_{11}`. The arrow clause, applied to the second pair, gives $`(\llbracket t_1\rrbracket_A\rho)(\llbracket t_2\rrbracket_A\rho)\mathrel{R_{T_{12}}}(\llbracket t_1\rrbracket_{A'}\rho')(\llbracket t_2\rrbracket_{A'}\rho')`. By Definition 30.4 these are the two meanings of $`t_1\ t_2`.
 
-Chain-closure cannot be dropped. Let $`U(g)\coloneqq\exists k\in\mathbb N,\ g(k)=\bot` be the property “some natural input has no answer”. $`U` holds at the least element. $`F` preserves $`U`: if $`g(k)=\bot`, then $`F(g)(k+1)=g(k)=\bot`. Yet $`z(k)=0` for every $`k`, so $`U(z)` fails. By Theorem 30.8, $`U` is not chain-closed. The approximations show the failure. $`U(z_n)` holds with the witness $`k=n`, but the witness moves to larger inputs as $`n` grows, and no input is $`\bot` at every stage. The statement $`\forall n\,\exists k,\ z_n(k)=\bot` is true. The statement $`\exists k\,\forall n,\ z_n(k)=\bot` is false. Chain-closure is the hypothesis that forces us to check this exchange of quantifiers before arguing about a recursive definition.
+*Abstraction.* Suppose $`D` ends with T-Abs. Then $`t=\lambda x{:}T_1.t_2` and $`T=T_1\to T_2`, and the premise is $`D_2:\Gamma,x{:}T_1\vdash t_2:T_2`. Its induction hypothesis is
 
-# Exercises
+$$`P(D_2):\quad\forall\eta,\eta',\ \eta\mathrel{R_{\Gamma,x:T_1}}\eta'\Rightarrow\llbracket t_2\rrbracket_A\eta\mathrel{R_{T_2}}\llbracket t_2\rrbracket_{A'}\eta'.`
+
+1. Fix $`\rho\mathrel{R_\Gamma}\rho'`. By the arrow clause we must show: for all $`d\in\llbracket T_1\rrbracket_A` and $`d'\in\llbracket T_1\rrbracket_{A'}` with $`d\mathrel{R_{T_1}}d'`, we have $`\llbracket t_2\rrbracket_A(\rho[x\mapsto d])\mathrel{R_{T_2}}\llbracket t_2\rrbracket_{A'}(\rho'[x\mapsto d'])`. Fix such $`d` and $`d'`.
+2. The extended environments are related at $`\Gamma,x{:}T_1`. At $`x` they give $`d` and $`d'`, which are related at $`T_1`. At each binding $`y{:}S` of $`\Gamma` they give $`\rho(y)` and $`\rho'(y)`, because $`y\neq x`, and these are related at $`S` because $`\rho\mathrel{R_\Gamma}\rho'`.
+3. $`P(D_2)` with $`\eta=\rho[x\mapsto d]` and $`\eta'=\rho'[x\mapsto d']` gives the claim of step 1. $`\square`
+
+The abstraction case applies the induction hypothesis to the extended environments, not to $`\rho` and $`\rho'`. This is why $`P(D)` quantifies over environments. In the same way, $`Q(k)` in Proposition 30.2 quantified over related elements, and [Session 3, Theorem 3.7](chapter-03/index.html#ch03-s2) quantified the final state inside its induction property.
+
+The Lean code below checks Theorem 30.6. Reading it is optional. It represents a typing derivation directly, as a term indexed by its context and its type. A variable is represented by its position in the context, counted from the most recent binding, so variable names play no role. The types are the abstract type, Nat and arrows. A set is a Lean type, and the meaning of an arrow type is the Lean function type. The meaning of types, environments and their extension, the meaning of terms, the logical relation and related environments follow Definitions 30.4 and 30.5. The last declaration is Theorem 30.6, and its three cases are the three cases above.
+
+```lean
+namespace TypedCounter
+
+inductive Ty where
+  | rep | nat | arr (a b : Ty)
+
+def Val (S : Type) : Ty → Type
+  | .rep => S
+  | .nat => Nat
+  | .arr a b => Val S a → Val S b
+
+def Rel {S T : Type} (R : S → T → Prop) :
+    (a : Ty) → Val S a → Val T a → Prop
+  | .rep => R
+  | .nat => Eq
+  | .arr a b => fun f g =>
+      ∀ x y, Rel R a x y → Rel R b (f x) (g y)
+
+inductive Var : List Ty → Ty → Type where
+  | here : Var (a :: Γ) a
+  | there : Var Γ a → Var (b :: Γ) a
+
+inductive Term : List Ty → Ty → Type where
+  | var : Var Γ a → Term Γ a
+  | lam : Term (a :: Γ) b → Term Γ (.arr a b)
+  | app : Term Γ (.arr a b) → Term Γ a → Term Γ b
+
+abbrev Env (S : Type) (Γ : List Ty) :=
+  ∀ {a}, Var Γ a → Val S a
+
+def extend (ρ : Env S Γ) (x : Val S a) : Env S (a :: Γ)
+  | _, .here => x
+  | _, .there i => ρ i
+
+def denote {S : Type} : Term Γ a → Env S Γ → Val S a
+  | .var i, ρ => ρ i
+  | .lam body, ρ => fun x => denote body (extend ρ x)
+  | .app f u, ρ => denote f ρ (denote u ρ)
+
+def EnvRel (R : S → T → Prop) (ρ : Env S Γ) (η : Env T Γ) :=
+  ∀ {a} (i : Var Γ a), Rel R a (ρ i) (η i)
+
+theorem fundamental (R : S → T → Prop) (e : Term Γ a)
+    (ρ : Env S Γ) (η : Env T Γ) (h : EnvRel R ρ η) :
+    Rel R a (denote e ρ) (denote e η) := by
+  induction e with
+  | var i => exact h i
+  | app f u ihf ihu => exact ihf ρ η h _ _ (ihu ρ η h)
+  | lam body ih =>
+    intro x y hxy
+    apply ih (extend ρ x) (extend η y)
+    intro t i
+    cases i with
+    | here => exact hxy
+    | there j => exact h j
+
+end TypedCounter
+```
+
+# Representation independence
 %%%
 tag := "ch30-s4"
-number := false
 %%%
 
-*30.1.* Find the least $`n` with $`z_n(4)=0`. Show that the same $`n` does not work at input $`5`.
+Two implementations of an abstract type are *representation independent* when every client gives the same observable result with either of them. Here an implementation of the counter is an environment for $`\Gamma_{\mathrm{ctr}}`, and the observable result of a client body of type Nat is its meaning, a number.
 
-*30.2.* Let $`\mathrm{Fin}(g)` say that the set $`\{k\in\mathbb N\mid g(k)\ne\bot\}` is finite. Check that $`\mathrm{Fin}(\bot)` holds, that $`F` preserves $`\mathrm{Fin}`, and that $`\mathrm{Fin}(z)` fails. Which hypothesis of Theorem 30.8 fails? Exhibit an increasing sequence that shows it.
+*Corollary 30.7 (Representation independence).* Let $`\rho` and $`\rho'` be environments for $`\Gamma_{\mathrm{ctr}}` at sets $`A` and $`A'`, and let $`R\subseteq A\times A'`. Suppose
 
-*30.3.* Give a continuous function $`\mathbb N_\bot\to\mathbb N_\bot` that is not strict. Which part of Definition 30.2 permits it?
+* (i) $`\rho(\mathit{start})\mathrel{R}\rho'(\mathit{start})`;
+* (ii) for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`: $`\rho(\mathit{tick})(d)\mathrel{R}\rho'(\mathit{tick})(d')`;
+* (iii) for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`: $`\rho(\mathit{get})(d)=\rho'(\mathit{get})(d')`.
 
-*30.4.* Let $`W=\mathsf{while}\ x<2\ \mathsf{do}\ x:=x+1` from Chapter 8, and write $`F_W` for its unfolding operator (Definition 8.1). (a) Show that $`F_W` is continuous on the domain of state transformers, and that $`\mathrm{lfp}(F_W)=f_W`. (b) Prove by Theorem 30.8, without the formula for $`f_W`, that for every state $`\sigma`, if $`f_W(\sigma)` is a state $`\sigma'` then $`\sigma'(x)\ge2`. Which step uses Lemma 7.17?
+Then $`\llbracket t\rrbracket_A\rho=\llbracket t\rrbracket_{A'}\rho'` for every client body $`t` with $`\Gamma_{\mathrm{ctr}}\vdash t:\mathsf{Nat}`. The conditions hold for $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}` and $`\approx`.
 
-*Further problem.* Let $`D` and $`E` be domains, let $`f:D\to D` and $`g:E\to E` be continuous, and let $`h:D\to E` be continuous and strict. Assume $`h(f(d))=g(h(d))` for every $`d\in D`. Prove $`h(\mathrm{lfp}(f))=\mathrm{lfp}(g)`. Show that the conclusion can fail when $`h` is not strict.
+*Proof.* By Definition 30.5, $`\rho\mathrel{R_{\Gamma_{\mathrm{ctr}}}}\rho'` requires $`\rho(\mathit{start})\mathrel{R_X}\rho'(\mathit{start})`, $`\rho(\mathit{tick})\mathrel{R_{X\to X}}\rho'(\mathit{tick})` and $`\rho(\mathit{get})\mathrel{R_{X\to\mathsf{Nat}}}\rho'(\mathit{get})`. Since $`R_X=R` and $`R_{\mathsf{Nat}}` is equality, the arrow clause turns these three requirements into (i), (ii) and (iii). So $`\rho\mathrel{R_{\Gamma_{\mathrm{ctr}}}}\rho'`. Theorem 30.6 with $`\Gamma=\Gamma_{\mathrm{ctr}}` and $`T=\mathsf{Nat}` gives $`\llbracket t\rrbracket_A\rho\mathrel{R_{\mathsf{Nat}}}\llbracket t\rrbracket_{A'}\rho'`, which is the claimed equality. It remains to check (i)–(iii) for the two counters.
 
-::::proofExercise
-Prove Scott induction (Theorem 30.8), then apply it to the countdown in Proposition 30.9. Check the least element, closure under chains at a fixed input, and preservation in each clause of the definition.
+The quantifier over clients in Corollary 30.7 ranges over the typed fragment of Definition 30.3. In that fragment a client can manipulate the hidden type through the supplied operations. At the hidden type $`X` the two representations need only be related; at the observable type $`\mathsf{Nat}` the relation is equality. Extending this result to clients using references or type abstraction would require cases for those constructs in the fundamental theorem.
 
-:::disclosure
-Proof outline
+*The increment.* We must show (ii) for $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}` and $`\approx`, that is, $`\rho_{\mathrm N}(\mathit{tick})\approx_{X\to X}\rho_{\mathrm P}(\mathit{tick})`.
 
-Prove $`Q(n)\coloneqq P(f^n(\bot))` by induction on $`n`. The base uses $`P(\bot)` and the step uses preservation. The elements $`f^n(\bot)` form an increasing sequence, so chain-closure gives $`P` at its least upper bound. Proposition 30.4 identifies that least upper bound as the least fixed point.
-:::
-::::
+1. Here $`A=\mathbb N` and $`A'=\mathbb N\times\mathbb N`. Fix $`n\in\mathbb N` and $`(a,b)\in\mathbb N\times\mathbb N` with $`n\approx(a,b)`. By the definition of $`\approx`, $`n=a`.
+2. By the definitions of $`\rho_{\mathrm N}` and $`\rho_{\mathrm P}`, $`\rho_{\mathrm N}(\mathit{tick})(n)=n+1` and $`\rho_{\mathrm P}(\mathit{tick})(a,b)=(a+1,b+1)`.
+3. By the definition of $`\approx`, $`n+1\approx(a+1,b+1)` holds if and only if $`n+1=a+1`.
+4. From $`n=a` in step 1, $`n+1=a+1`. So $`n+1\approx(a+1,b+1)`.
+5. The numbers $`n,a,b` were arbitrary, so (ii) holds.
 
-# Reading for the Seminar
+*Start value.* (i) is $`0\approx(0,0)`, which holds because $`0=0`. *Read operation.* For (iii), fix $`n\approx(a,b)`, so $`n=a`. Then $`\rho_{\mathrm N}(\mathit{get})(n)=n` and $`\rho_{\mathrm P}(\mathit{get})(a,b)=a`, and these are equal. $`\square`
+
+For the client body $`t_{\mathrm h}` of §30.2, Corollary 30.7 gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N}\rho_{\mathrm N}=\llbracket t_{\mathrm h}\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` without computing either side. §30.2 computed $`2` for both. Inside the proof, Theorem 30.6 relates the two meanings of $`u` at $`(X\to X)\to X`: the functions $`\varphi\mapsto\varphi(\varphi(0))` and $`\varphi'\mapsto\varphi'(\varphi'((0,0)))` map related increments to related elements (Exercise 30.1).
+
+*What the corollary does not say.* First, the result type matters. The client body $`\mathit{start}` has type $`X`. Theorem 30.6 gives only $`0\approx(0,0)`, and the two meanings, a number and a pair, differ. The escape condition of Session 26 rejects every client whose result type mentions $`X`. For a type $`T` without $`X`, the relation $`R_T` is equality (Exercise 30.3). So every client body whose type satisfies the escape condition has equal meanings in related environments.
+
+Second, the corollary compares meanings, not evaluations. Suppose we want to conclude that every client evaluates to the same value with $`\mathit{counter}` and with $`\mathit{counter}'`. We also need that the evaluation of a client computes its meaning. Sessions 34–35 prove a theorem of this kind, adequacy, for PCF. For the client of Example 26.8 the two agree: it evaluates to $`\mathsf{succ}\ 0` with both packages, and its body $`\mathit{get}\ (\mathit{tick}\ \mathit{start})` means $`1` in both environments.
+
+Third, the fragment is small. Numbers and pairs each add cases to the proof of Theorem 30.6 (Exercises 30.3 and 30.4). Recursion needs the domains of Sessions 32–33. Type abstraction is discussed under Further Reading.
+
+Fourth, the relation must be found. Theorem 30.6 holds for every $`R`, but the corollary needs an $`R` that satisfies (i)–(iii). If some client body of type Nat has different meanings in $`\rho` and $`\rho'`, then no such relation exists (Exercise 30.2).
+
+# Exercises
 %%%
 tag := "ch30-s5"
 number := false
 %%%
 
-*Definitions · 10 minutes.* State the order direction aloud: the left side is less defined. Write the three clauses of $`F`. Fill the table of $`z_n(k)` for $`k=0,1,2` and stages 0 to 3, and read one row from left to right.
+*30.1.* Let $`u=\lambda h{:}X\to X.\,h\ (h\ \mathit{start})`. (a) Show directly from Definition 30.5 that $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}\approx_{(X\to X)\to X}\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}`. (b) What does Theorem 30.6 give for the client body $`\mathit{tick}\ \mathit{start}`? Is it an equality?
 
-*Joint proof · 30 minutes.* Prove Theorem 30.8 in its six steps, writing $`Q(n)` and its induction hypothesis. Then prove Proposition 30.9. One person checks $`P` at the least element, another checks chain-closure at a fixed input, and a third checks preservation in the three clauses of $`F`.
+*30.2.* Let $`\rho_{\mathrm Z}` agree with $`\rho_{\mathrm P}` except that $`\rho_{\mathrm Z}(\mathit{get})` is the constant function $`(a,b)\mapsto 0`. (a) Find a client body of type Nat whose meanings in $`\rho_{\mathrm N}` and $`\rho_{\mathrm Z}` differ. (b) Conclude that no relation $`R\subseteq\mathbb N\times(\mathbb N\times\mathbb N)` satisfies (i)–(iii) of Corollary 30.7 for $`\rho_{\mathrm N}` and $`\rho_{\mathrm Z}`. (c) For $`R` equal to $`\approx`, which condition fails, and at which pair?
 
-*Proof review · 20 minutes.* Check the hypotheses of Theorem 30.8 for the property $`U`. Locate the hypothesis that fails and write the two quantifier orders. Repeat with Exercise 30.2.
+*30.3.* (a) Show by induction on $`T`: if $`X` does not occur in $`T`, then $`\llbracket T\rrbracket_A=\llbracket T\rrbracket_{A'}` and $`R_T` is equality on this set. (b) Add the constant $`0` and the form $`\mathsf{succ}\ t` of [C.2](lambda-card/index.html#lambda-c2) to the fragment, with the rules T-Zero and T-Succ and the meanings $`\llbracket 0\rrbracket_A\rho=0` and $`\llbracket\mathsf{succ}\ t_1\rrbracket_A\rho=\llbracket t_1\rrbracket_A\rho+1`. Prove the two new cases of Theorem 30.6.
 
-*Facilitator’s hint.* For a claim about all inputs, fix one input first. The stage at which an answer appears may depend on it. Before applying chain-closure, name the increasing sequence it is applied to.
+*30.4.* Add the product type $`T\times T`, pairs and projections of [C.4](lambda-card/index.html#lambda-c4) to the fragment, with $`\llbracket T_1\times T_2\rrbracket_A=\llbracket T_1\rrbracket_A\times\llbracket T_2\rrbracket_A`. Give the clause for $`R_{T_1\times T_2}` and prove the cases T-Pair and T-Proj1. Then show that the two packages of §30.1 give related environments for the context $`c{:}T_{\mathrm c}`.
 
-# Solutions and Further Reading
+*Further problem.* A third package of type $`\mathit{Counter}` has the representation type Nat, the start value $`\mathsf{succ}\ 0`, the increment $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` and the read operation $`\lambda x{:}\mathsf{Nat}.\mathsf{pred}\ x`. As sets, its start value is $`1`, its increment is $`m\mapsto m+1`, and its read operation maps $`m` to $`m-1` when $`m\geq 1` and $`0` to $`0`. Find a relation between the natural counter and this counter that satisfies (i)–(iii), and conclude for client trees and for client bodies. Is equality on $`\mathbb N` such a relation?
+
+::::proofExercise
+The counter (§30.4). Write the two implementations as environments $`\rho_{\mathrm N}` (representation $`\mathbb N`) and $`\rho_{\mathrm P}` (representation $`\mathbb N\times\mathbb N`), and the relation $`n\approx(a,b)\iff n=a`. Prove in five numbered steps that the two increments are related at $`X\to X`. The start value and the read operation take one line each.
+
+:::disclosure
+Proof outline
+
+Give each type a set and each typed term an element of that set (Definition 30.4). Lift $`R` to every type: $`R` itself at $`X`, equality at Nat, and at an arrow type, related arguments give related results (Definition 30.5). Theorem 30.6 is proved by induction on the typing derivation. Its induction property quantifies over related environments, because the abstraction case applies the induction hypothesis to two extended environments. For Corollary 30.7, the three conditions say exactly that the two environments are related, and the relation at Nat is equality.
+:::
+::::
+
+# Reading for the Seminar
 %%%
 tag := "ch30-s6"
 number := false
 %%%
 
-*30.1.* $`z_n(4)=0` exactly when $`4<n`, so the least stage is $`5`. At input $`5`, $`z_5(5)=\bot`, and the least stage there is $`6`. No single stage serves every input.
+*Definitions · 10 minutes.* Write the two counters as the environments $`\rho_{\mathrm N}` and $`\rho_{\mathrm P}`, and write the relation $`\approx`. Write $`\llbracket T\rrbracket_A` for $`X`, Nat and $`X\to X`. Compute the meaning of $`t_{\mathrm h}` in both environments.
 
-*30.2.* $`\mathrm{Fin}(\bot)` holds because $`\bot` answers nowhere. If $`\mathrm{Fin}(g)`, then $`F(g)` answers at $`0` and at the $`k+1` where $`g` answers, a finite set. $`\mathrm{Fin}(z)` fails because $`z` answers at every natural number. $`F` is continuous, $`\mathrm{Fin}(\bot)` holds and $`F` preserves $`\mathrm{Fin}`, so by Theorem 30.8 chain-closure must fail. The sequence $`z_0\sqsubseteq z_1\sqsubseteq\cdots` shows it: $`z_n` answers exactly at $`0,\ldots,n-1`, while its least upper bound $`z` answers everywhere.
+*Joint proof · 30 minutes.* Write Definition 30.5 and unfold it at $`X\to X` and at $`X\to\mathsf{Nat}`. Then prove the increment case in five steps, the start value and the read operation in one line each, and the application of Theorem 30.6 to $`t_{\mathrm h}`. With the remaining time, go through the abstraction case of Theorem 30.6, keeping both extended environments on the board.
 
-*30.3.* The constant function $`c_0` with value $`0`. It is monotone because $`0\sqsubseteq0`, and both sides of the equation in Definition 30.2 equal $`0`. Definition 30.2 asks for monotonicity and preservation of least upper bounds, not for $`f(\bot)=\bot`. Strictness is a separate property. The first clause of the countdown operator makes each $`F(g)` strict.
+*Proof review · 20 minutes.* Do Exercise 30.2: replace the read operation of the pair counter by the constant zero function and find the condition that fails. Explain why the induction property of Theorem 30.6 quantifies over environments, and compare the case $`\mathsf{adv}\ k_1` of Proposition 30.2. The System F remark under Further Reading is optional.
 
-*30.4.* (a) Monotonicity is Lemma 8.7. Let $`h_0\sqsubseteq h_1\sqsubseteq\cdots` have least upper bound $`h`, computed state by state (Theorem 7.19). Fix $`\sigma`. If $`\sigma(x)\ge2`, the guard is false and $`F_W(h)(\sigma)=\sigma=\bigsqcup_n F_W(h_n)(\sigma)`. Otherwise the body returns $`\sigma_1=\sigma[x\mapsto\sigma(x)+1]`, and case 3 of Lemma 8.2 gives $`F_W(h)(\sigma)=h(\sigma_1)=\bigsqcup_n h_n(\sigma_1)=\bigsqcup_n F_W(h_n)(\sigma)`. Case 2 does not occur. By Theorem 7.19 the right sides are the values of $`\bigsqcup_n F_W(h_n)`, so $`F_W` is continuous. The elements $`F_W^n(\bot)` are the approximations $`w_n`, so $`\mathrm{lfp}(F_W)=f_W` by Definition 8.9. (b) Let $`P(h)` say: for every state $`\sigma`, if $`h(\sigma)` is a state $`\sigma'` then $`\sigma'(x)\ge2`. $`P(\bot)` holds because $`\bot` returns no state. Chain-closure: let $`h=\bigsqcup_n h_n` with $`P(h_n)` for every $`n`, and suppose $`h(\sigma)=\sigma'` is a state. By Lemma 7.17, $`h_n(\sigma)=\sigma'` for some $`n`, and $`P(h_n)` gives $`\sigma'(x)\ge2`. Preservation: assume $`P(h)` and fix $`\sigma`. If $`\sigma(x)\ge2`, then $`F_W(h)(\sigma)=\sigma`, and $`\sigma(x)\ge2`. Otherwise $`F_W(h)(\sigma)=h(\sigma_1)`, and $`P(h)` at $`\sigma_1` applies. Theorem 30.8 gives $`P(f_W)`. Lemma 7.17 is used in the chain-closure step. Unlike Proposition 30.9, $`P` is not of the form $`h\sqsubseteq d` for one state transformer $`d`: two different states with $`x\ge2` would both have to lie below $`d(\sigma)`, and different states have no common upper bound. Chapter 8 computed $`f_W(\sigma)=\sigma[x\mapsto\max(\sigma(x),2)]`, which agrees.
+*Facilitator’s hint.* Keep two columns on the board, one for each implementation, and write related elements on the same row. To check a relation at an arrow type, take one row of related arguments and produce one row of related results.
 
-*Further problem.* Prove $`V(n)\coloneqq h(f^n(\bot_D))=g^n(\bot_E)` by induction on $`n`. $`V(0)` is strictness. From $`V(n)`, the hypothesis at $`f^n(\bot_D)` gives $`h(f^{n+1}(\bot_D))=g(h(f^n(\bot_D)))=g(g^n(\bot_E))=g^{n+1}(\bot_E)`. Continuity of $`h` then gives $`h(\mathrm{lfp}(f))=\bigsqcup_n h(f^n(\bot_D))=\bigsqcup_n g^n(\bot_E)=\mathrm{lfp}(g)`. For a counterexample take $`D=E=\{\bot,1\}` with $`\bot\sqsubseteq1`, let $`f` and $`g` be the identity, and let $`h` be constant with value $`1`. All three are continuous, and $`h(f(d))=1=g(h(d))`. Both least fixed points are $`\bot`, but $`h(\bot)=1`. The induction fails at $`V(0)`.
+# Solutions and Further Reading
+%%%
+tag := "ch30-s7"
+number := false
+%%%
 
-*Further reading · Monotone is not enough.* Let $`\mathbb N_\omega` be the natural numbers in their usual order with a largest element $`\omega` added. It is a domain: an increasing sequence that stops growing has its last value as least upper bound, and one that grows without bound has $`\omega`. Let $`\mathbb B_\bot` be the flat domain over $`\mathbb B=\{\mathrm{tt},\mathrm{ff}\}`, and let $`u(k)=\bot` for natural numbers $`k` and $`u(\omega)=\mathrm{tt}`. Then $`u` is monotone, but $`u(\bigsqcup_k k)=\mathrm{tt}` while $`\bigsqcup_k u(k)=\bot`. The output at the least upper bound is not determined by the outputs at the finite stages. Proposition 30.4(b) needs continuity for the same reason. Add a top element $`\omega+1` above $`\omega`, and let $`f(k)=k+1`, $`f(\omega)=f(\omega+1)=\omega+1`. This $`f` is monotone. Starting from the least element $`0`, the elements $`f^n(0)=n` have least upper bound $`\omega`, and $`f(\omega)=\omega+1\ne\omega`.
+*30.1.* (a) $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}` is $`\varphi\mapsto\varphi(\varphi(0))` and $`\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` is $`\varphi'\mapsto\varphi'(\varphi'((0,0)))`. Fix $`\varphi\approx_{X\to X}\varphi'`. Since $`0\approx(0,0)`, the arrow clause gives $`\varphi(0)\approx\varphi'((0,0))`. Applying it again gives $`\varphi(\varphi(0))\approx\varphi'(\varphi'((0,0)))`. This is the arrow clause at $`(X\to X)\to X`. (b) $`\Gamma_{\mathrm{ctr}}\vdash\mathit{tick}\ \mathit{start}:X`, so Theorem 30.6 gives $`1\approx(1,1)`. The meanings are a number and a pair, so they are not equal. A client cannot return this value, because its type mentions $`X`.
 
-*Further reading · Staying inside the function domain.* Change the first clause of the countdown operator to $`F'(g)(\bot)=0`. Then $`F'(\bot)(\bot)=0` and $`F'(\bot)(1)=\bot`, while $`\bot\sqsubseteq1`. So $`F'(\bot)` is not monotone, and $`F'` does not map $`[\mathbb N_\bot\to\mathbb N_\bot]` into itself. In general a monotone function on $`\mathbb N_\bot` that sends $`\bot` to $`0` sends every input to $`0`, because $`0\sqsubseteq g(k)` forces $`g(k)=0`. Lemma 30.6(a) is the check that this cannot happen for $`F`.
+*30.2.* (a) The body $`\mathit{get}\ (\mathit{tick}\ \mathit{start})` means $`1` in $`\rho_{\mathrm N}` and $`0` in $`\rho_{\mathrm Z}`. (b) If some $`R` satisfied (i)–(iii), Corollary 30.7 would give $`1=0`. (c) Conditions (i) and (ii) hold as in §30.4, because $`\rho_{\mathrm Z}` agrees with $`\rho_{\mathrm P}` at $`\mathit{start}` and $`\mathit{tick}`. Condition (iii) fails at $`1\approx(1,1)`: the left read gives $`1` and the right read gives $`0`. It holds at the pairs $`0\approx(0,b)`.
 
-*Further reading · Building chain-closed properties.* The Cambridge notes, §4.2, give rules for building chain-closed properties. For continuous $`g,g':D\to E`, the properties $`g(d)\sqsubseteq g'(d)` and $`g(d)=g'(d)` of $`d` are chain-closed: if $`g(d_n)\sqsubseteq g'(d_n)` for every $`n`, then $`g(\bigsqcup_n d_n)=\bigsqcup_n g(d_n)\sqsubseteq\bigsqcup_n g'(d_n)=g'(\bigsqcup_n d_n)`. If each of a family of properties is chain-closed, so is their conjunction. A property of $`g\in[D\to E]` of the form “$`Q_d(g(d))` for every $`d`”, with each $`Q_d` chain-closed on $`E`, is chain-closed because least upper bounds are computed at each input. Step 2 of Proposition 30.9 is this rule with $`Q_d(r)\coloneqq r\sqsubseteq0`. Every property of a flat domain is chain-closed, because an increasing sequence there reaches its least upper bound (Lemma 7.17). Exercise 30.4 uses this. An existential quantifier can break chain-closure, as the property $`U` shows. So can negation: the property “not $`z\sqsubseteq g`” holds at every $`z_n` and fails at $`z`.
+*30.3.* (a) If $`X` does not occur in $`T`, then $`T` is Nat, or $`T=T_1\to T_2` with $`X` in neither $`T_1` nor $`T_2`. For Nat, both sets are $`\mathbb N` and $`R_{\mathsf{Nat}}` is equality. For an arrow, the induction hypothesis gives $`\llbracket T_i\rrbracket_A=\llbracket T_i\rrbracket_{A'}` with equality as $`R_{T_i}`, for $`i=1,2`. So the two sets of functions coincide, and $`\varphi\mathrel{R_{T_1\to T_2}}\varphi'` says $`\varphi(d)=\varphi'(d)` for every $`d`. Two functions on the same set are equal exactly when they agree at every argument. (b) Case T-Zero: both meanings are $`0`, which are related at Nat. Case T-Succ: the premise has type Nat, so its induction hypothesis gives $`\llbracket t_1\rrbracket_A\rho=\llbracket t_1\rrbracket_{A'}\rho'` for related $`\rho,\rho'`. Adding one to both sides gives equal numbers.
+
+*30.4.* Define $`(d_1,d_2)\mathrel{R_{T_1\times T_2}}(d_1',d_2')` if $`d_1\mathrel{R_{T_1}}d_1'` and $`d_2\mathrel{R_{T_2}}d_2'`. The pair $`\{t_1,t_2\}` means $`(\llbracket t_1\rrbracket_A\rho,\llbracket t_2\rrbracket_A\rho)`, and $`t_1.1` means the first component of $`\llbracket t_1\rrbracket_A\rho`. Case T-Pair: the two induction hypotheses relate the components, so the pairs are related. Case T-Proj1: the induction hypothesis relates the two pairs, and the product clause relates their first components. For the context $`c{:}T_{\mathrm c}`, the environments map $`c` to $`(0,(n\mapsto n+1,\ n\mapsto n))` and to $`((0,0),((a,b)\mapsto(a+1,b+1),\ (a,b)\mapsto a))`. By the product and arrow clauses, these are related at $`T_{\mathrm c}` exactly when (i)–(iii) hold, which §30.4 checked.
+
+*Further problem.* Relate $`n` to $`m` when $`m=n+1`. (i) $`0` is related to $`1`. (ii) If $`m=n+1`, then $`m+1=(n+1)+1`. (iii) If $`m=n+1`, then $`m\geq 1` and the right read gives $`m-1=n`, which is the left read. Proposition 30.2 and Corollary 30.7 apply. Equality is not such a relation: it fails (i), because $`0\neq 1`. Both representation sets are $`\mathbb N`. The relation, not the set, records which elements represent the same count.
+
+*Further reading · System F.* Theorem 30.6 gives the single type variable $`X` the relation $`R` and keeps Nat fixed. Reynolds’s abstraction theorem extends this idea to System F (Session 26). Each type variable, bound by $`\forall` or $`\exists`, is interpreted by an arbitrary relation, and the arrow clause stays as in Definition 30.5. Two values of a universal type are related when, for every two types and every relation between them, their instances at those types are related. Two packages of an existential type are related when some relation between their representations relates their components. The second clause is Corollary 30.7 built into the logical relation. For all of System F the meaning of types can no longer be plain sets, and the relations are usually defined on closed terms through evaluation. As an example of the first clause, let $`p` be a closed term of type $`\forall X.X\to X` in System F without recursion. The abstraction theorem relates $`p` to itself. Fix a type, a value $`a` of that type, and the relation that relates $`a` to $`a` and nothing else. The two instances of $`p` at that type are related at $`X\to X`, and $`a` is related to $`a`. So the results of applying the two instances to $`a` are related, and each result is $`a`. The term $`p` behaves as the identity. Pfenning’s notes develop representation independence and parametricity along these lines. [Pfenning, Representation Independence, §1.](https://www.cs.cmu.edu/~fp/courses/15814-f25/lectures/16-independence.pdf) [Pfenning, Parametricity.](https://www.cs.cmu.edu/~fp/courses/15814-f19/lectures/16-parametricity.pdf)
+
+*Further reading · Normalization.* Why does a proof of termination need a clause about function application? In the pure, simply typed language of [Session 19](chapter-19/index.html#ch19), an abstraction is already a value. Knowing that its evaluation terminates tells us nothing yet about what happens when we call it. Pierce, _Types and Programming Languages_, §12.1, strengthens the induction claim by defining a predicate $`R_T` on closed terms of type $`T`. At a base type it requires evaluation to a value. At $`A\to B` it requires both termination and the following property: for every $`u` satisfying $`R_A`, the application $`t\,u` satisfies $`R_B`. Both predicates on the right concern smaller types.
+
+For example, suppose $`f` satisfies $`R_{A\to A}` and $`u` satisfies $`R_A`. Apply the arrow clause once to obtain $`R_A(f\,u)` and again to obtain $`R_A(f\,(f\,u))`. Mere termination of $`f` and $`u` would not justify either inference. The general proof substitutes closed terms satisfying the corresponding predicates for the free variables of a well-typed term. With the empty substitution it gives termination for closed programs. This is a unary predicate on terms; Definition 30.5 instead relates two interpretations of a term. They use the same idea at an arrow type: test a function on arguments satisfying the hypothesis.
 
 # Sources and Formalization
 %%%
@@ -203,11 +359,8 @@ tag := "ch30-notes"
 number := false
 %%%
 
-Cambridge _Denotational Semantics_ lecture notes for 2025–26 (version of 5 December 2024): function domains in §3.3 (Definition 15); chain-closed and admissible subsets, Scott induction, its examples and the rules for building chain-closed subsets in §§4.1–4.3. Definition 30.7 uses their Theorem 17(i)–(ii) and Remark 4. A property $`P` here corresponds to the subset of elements at which $`P` holds. The notes also prove the least fixed-point theorem for continuous functions (their Theorem 6), Proposition 30.4 here. Chapter 8 proved the least fixed-point theorem for loop operators. Theorem 30.8 is their Theorem 17. Nipkow and Klein prove the least fixed-point theorem for continuous functions on sets ordered by inclusion. [Cambridge notes](https://www.cl.cam.ac.uk/teaching/2526/DenotSem/DenSem-Notes.pdf) · [Concrete Semantics, §11.1.2, p. 185](https://concrete-semantics.org/concrete-semantics.pdf#page=195)
+The statements and proofs are this book’s, over the set meaning of Definition 30.4. They follow Frank Pfenning’s lecture notes on representation independence, whose §3 chooses a relation between two representations of an abstract type. TAPL §24.2 builds a counter as an abstract data type with records. Session 26 and this session write it with pairs. The Lean code in §30.1 and §30.3 checks Proposition 30.2 and Theorem 30.6 over definitions local to those sections. [Pfenning, Representation Independence, §3.](https://www.cs.cmu.edu/~fp/courses/15814-f25/lectures/16-independence.pdf) [Pfenning, Parametricity.](https://www.cs.cmu.edu/~fp/courses/15814-f19/lectures/16-parametricity.pdf)
 
-* *Lemma 30.3.* Formulated in this book. Paper proof only ([§30.1](chapter-30/index.html#ch30-s1)).
-* *Proposition 30.4.* Source: Cambridge notes, Theorem 6. Corresponds to CS Theorem 11.12. Paper proof only ([§30.1](chapter-30/index.html#ch30-s1)).
-* *Proposition 30.5.* Source: Cambridge notes §3.3, Definition 15 and its proof. Paper proof only ([§30.2](chapter-30/index.html#ch30-s2)).
-* *Lemma 30.6.* Formulated in this book. Paper proof only ([§30.2](chapter-30/index.html#ch30-s2)).
-* *Theorem 30.8.* Source: Cambridge notes, Theorem 17. The notions of chain closure and admissibility in Definition 30.7 follow conditions (i) and (ii) of that theorem and Remark 4. Paper proof only ([§30.3](chapter-30/index.html#ch30-s3)).
-* *Proposition 30.9.* Formulated in this book. Paper proof only ([§30.3](chapter-30/index.html#ch30-s3)).
+* *Proposition 30.2.* Formulated in this book. Checked in Lean ([`simulation`](lean/CounterClients.html#simulation)) in [§30.1](chapter-30/index.html#ch30-s1).
+* *Theorem 30.6.* Formulated in this book. Checked in Lean ([`fundamental`](lean/TypedCounter.html#fundamental)) in [§30.3](chapter-30/index.html#ch30-s3).
+* *Corollary 30.7.* Formulated in this book. Paper proof only ([§30.4](chapter-30/index.html#ch30-s4)).

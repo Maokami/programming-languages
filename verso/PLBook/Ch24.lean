@@ -15,7 +15,7 @@ file := "chapter-24"
 
 *Limit of Chapters 17–23.* In Chapters 17–23 a term has the type its form dictates and `T-App` demands _equal_ types, so a function that reads only field $`x` rejects a record that also has a field $`y`.
 
-*Next.* [Chapter 25](chapter-25/index.html) shows why $`\mathsf{Ref}\ T` must be invariant; [Chapter 26](chapter-26/index.html) adds explicit universal and existential quantification; [Chapter 27](chapter-27/index.html) places subsumption in the Part 2 safety picture.
+*Next.* [Chapter 25](chapter-25/index.html) shows why $`\mathsf{Ref}\ T` must be invariant; [Chapter 26](chapter-26/index.html) adds explicit universal and existential quantification; [Chapter 29](chapter-29/index.html) places subsumption in the Part 2 safety picture.
 :::
 
 *Lean 4* · [Subtyping.lean](lean/Subtyping.html) (1 of 8 numbered lemmas/theorems checked in Lean: Theorem 24.20, including `SubA.refl`, `SubA.trans`, and equivalence with declarative subtyping for base types, `Top`, arrows, and distinct-label records; see [Sources and Formalization](chapter-24/index.html#ch24-notes)).
@@ -398,7 +398,7 @@ _What we proved._ Subsumption keeps type safety for functions, records and Top, 
 
 _What we did not prove._ Decidability for the full language with if (needs the join of Exercise 24.7 and meets for arrow domains), subtyping with polymorphism ($`F_{<:}`, for which full subtyping is known to be undecidable; see further reading) and recursive types ([Chapter 21](chapter-21/index.html) types are not related here).
 
-_Bridge._ [Chapter 25](chapter-25/index.html) types cells with store typings and uses exactly the invariance argued here. [Chapter 26](chapter-26/index.html) introduces $`\forall X.T`; bounded quantification $`\forall X{<:}U.T` is mentioned there only as a pointer. [Chapter 27](chapter-27/index.html) collects the safety table rows of Part 2 alongside T-Sub, T-Rcd and T-Proj.
+_Bridge._ [Chapter 25](chapter-25/index.html) types cells with store typings and uses exactly the invariance argued here. [Chapter 26](chapter-26/index.html) introduces $`\forall X.T`; bounded quantification $`\forall X{<:}U.T` is mentioned there only as a pointer. [Chapter 29](chapter-29/index.html) collects the safety table rows of Part 2 alongside T-Sub, T-Rcd and T-Proj.
 
 # Exercises
 %%%

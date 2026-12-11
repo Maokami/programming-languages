@@ -1,5 +1,5 @@
--- English SHA-256: e95e9e55b655136ce7aa91f207e2889b983a8f0fd3aab4a1fb3fec8bae8a6406
--- Terminology SHA-256: d23c0421eccfa5894b26e302eec6a8010c2eb67872f3c34f6d698c99378ff5c0
+-- English SHA-256: 1a5350dd6848b41a7eafa62dcd8ea74a174017944acc53cb34fbe099015ababb
+-- Terminology SHA-256: c88b4b1e41bb26809a5482e8a5bc842028320e943eae7fe0b68f71fc477a4e83
 import PLBook.Disclosure
 import PLBook.Lambda.STLC
 
@@ -17,7 +17,7 @@ file := "chapter-18"
 
 *17장의 한계.* [17장](chapter-17/index.html)의 불리언·자연수 언어에는 변수가 없으므로 문맥은 늘 비어 있고, 어떤 평가 규칙도 변수에 항을 치환하지 않는다.
 
-*이어지는 내용.* [19장](chapter-19/index.html)은 치환 보조정리(정리 18.11)를 E-AppAbs에 적용해 단순 타입 람다 계산의 보존과 타입 안전성을 증명한다. v2.0의 후속 장(선형·소유권 타입, 28장 예정)에서는 여기서 비교한 구조 규칙을 다시 다루며 축약과 약화를 제한한다.
+*이어지는 내용.* [19장](chapter-19/index.html)은 치환 보조정리(정리 18.11)를 E-AppAbs에 적용해 단순 타입 람다 계산의 보존과 타입 안전성을 증명한다. 뒤이어 [28장](chapter-28/index.html)(선형·소유권 타입)에서는 여기서 비교한 구조 규칙을 다시 다루며 축약과 약화를 제한한다.
 :::
 
 *Lean 4* · [STLC.lean](lean/STLC.html) (7개 중 6개 결과: 문맥 범위, 닫힘, 교환, 약화, 치환 보조정리, 닫힌 치환을 de Bruijn 표현으로 검증; 이름 있는 매개변수 이름 바꾸기는 종이 증명)
@@ -106,7 +106,7 @@ tag := "ch18-s2-intuition"
 
 $`\Gamma_2`의 바인딩은 다른 순서로, 예컨대 $`n{:}\mathsf{Nat},z{:}\mathsf{Bool},x{:}\mathsf{Nat}`로 나열할 수도 있다. $`E_2`의 각 잎은 여전히 자기 바인딩을 찾으므로, 같은 세 잎과 T-If가 순서를 바꾼 문맥에서 같은 판단을 유도한다. 마찬가지로 $`n{:}\mathsf{Nat}\vdash\mathsf{succ}\ n:\mathsf{Nat}`에는 높이 1의 유도(T-Var, T-Succ)가 있다. 이 유도의 두 문맥에 모두 $`z{:}\mathsf{Bool}`을 더하면 $`n{:}\mathsf{Nat},z{:}\mathsf{Bool}\vdash\mathsf{succ}\ n:\mathsf{Nat}`의 유도를 얻고, 높이는 역시 1이다.
 
-이 둘은 고전적인 *구조 규칙* 가운데 두 가지다. 구조 규칙이란 항을 보지 않고 문맥만 조작하는 규칙이다. 세 번째 규칙인 축약은 같은 타입의 두 가정을 하나로 합친다. 우리 체계에서는 축약이 드러나지 않는다. 만들어진 문맥은 한 변수를 두 번 묶지 않고, 한 바인딩은 몇 번이든 찾아볼 수 있기 때문이다. v2.0의 후속 장(28장 예정)에서는 세 규칙을 모두 드러낸 다음 이를 _제한_한다.
+이 둘은 고전적인 *구조 규칙* 가운데 두 가지다. 구조 규칙이란 항을 보지 않고 문맥만 조작하는 규칙이다. 세 번째 규칙인 축약은 같은 타입의 두 가정을 하나로 합친다. 우리 체계에서는 축약이 드러나지 않는다. 만들어진 문맥은 한 변수를 두 번 묶지 않고, 한 바인딩은 몇 번이든 찾아볼 수 있기 때문이다. [28장](chapter-28/index.html)에서는 세 규칙을 모두 드러낸 다음 이를 _제한_한다.
 
 :::table +header
 *
@@ -135,7 +135,7 @@ $`\Gamma_2`의 바인딩은 다른 순서로, 예컨대 $`n{:}\mathsf{Nat},z{:}\
   * 선형·아핀 타입 모두 *버린다*(“많아야 한 번 사용”); 이것이 Rust의 이동 의미론이다
 :::
 
-이 비교가 v2.0 28장(예정)이 존재하는 이유다. 소유권에 의한 메모리 안전성은 바로 축약을 거부하고(소유 포인터를 몰래 복사하지 않음), 선형 타입의 경우 약화까지 거부해서(몰래 누수하지 않음) 얻는다.
+이 비교가 [28장](chapter-28/index.html)이 존재하는 이유다. 소유권에 의한 메모리 안전성은 바로 축약을 거부하고(소유 포인터를 몰래 복사하지 않음), 선형 타입의 경우 약화까지 거부해서(몰래 누수하지 않음) 얻는다.
 
 ## 정식 진술과 증명
 %%%
@@ -377,7 +377,7 @@ tag := "ch18-s6"
 number := false
 %%%
 
-*정의 · 10분.* $`E_2`와 $`E`(예 18.2)를 그리고, 모든 마디에 문맥을 적고, 높이를 계산하라(정의 18.3). 첫머리 예의 문맥으로 보조정리 18.7과 18.9를 진술하라. 구조 규칙 대조표를 훑으며 축약을 v2.0 28장(예정)의 주제로 표시하라.
+*정의 · 10분.* $`E_2`와 $`E`(예 18.2)를 그리고, 모든 마디에 문맥을 적고, 높이를 계산하라(정의 18.3). 첫머리 예의 문맥으로 보조정리 18.7과 18.9를 진술하라. 구조 규칙 대조표를 훑으며 축약을 [28장](chapter-28/index.html)의 주제로 표시하라.
 
 *공동 증명 · 30분.* 칠판에서 $`P(D)`를 쓰고 정리 18.11의 변수 경우를 발표한 다음, 람다 추상 경우를 여섯 단계로 발표하라. 단계 5 직전에 $`s`가 어느 문맥에서 타입을 가져야 하는지, 왜 귀납가정을 $`D_2`에 바로 적용할 수 없는지 물어라. 보조정리 18.8과 18.9는 독학 읽기로 지정한다.
 
@@ -399,7 +399,7 @@ number := false
 
 *18.4.* $`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma,\Delta\vdash[x\mapsto s]t:T)`로 두고, $`\Gamma,\Delta`는 $`D`에서 읽는다. 변수 경우 $`w=x`이면 $`T=S`이고, $`\Delta`의 바인딩마다 보조정리 18.9를 한 번씩 적용해 $`\Gamma,\Delta\vdash s:S`를 얻는다($`\Gamma,x{:}S,\Delta`가 만들어진 문맥이므로 $`\Delta`의 각 변수는 새 변수다). $`w\neq x`이면 $`w`의 바인딩은 $`\Gamma,\Delta`에 있다. 람다 추상 경우에 전제 $`\Gamma,x{:}S,\Delta,y{:}T_1\vdash t_2:T_2`는 $`\Delta,y{:}T_1`로 이미 필요한 꼴이므로 직속 전제의 귀납가정을 적용할 수 있다. 보조정리 18.4가 $`y\notin\mathrm{FV}(s)`를 주고, T-Abs로 닫는다. 유도에 대한 귀납법으로 충분하다. 정리 18.11은 $`\Delta=\emptyset`인 경우다. 약화는 람다 추상 경우에서 변수 경우로 옮겨 갔고, $`|\Delta|`번 쓰인다.
 
-*18.5.* $`\lambda x{:}\mathsf{Nat}.\,\mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ x\ \mathsf{else}\ \mathsf{pred}\ x`는 $`x`를 두 번 이상 찾는다(축약). 선형·아핀 체계 모두 거부한다. $`\lambda x{:}\mathsf{Nat}.\,0`은 $`x`를 한 번도 찾지 않는다(약화). 선형 체계는 거부하고 아핀 체계는 받아들인다. v2.0 28장(예정)에서 이를 정확히 다룬다(조건식은 가법적으로 처리한다).
+*18.5.* $`\lambda x{:}\mathsf{Nat}.\,\mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ x\ \mathsf{else}\ \mathsf{pred}\ x`는 $`x`를 두 번 이상 찾는다(축약). 선형·아핀 체계 모두 거부한다. $`\lambda x{:}\mathsf{Nat}.\,0`은 $`x`를 한 번도 찾지 않는다(약화). 선형 체계는 거부하고 아핀 체계는 받아들인다. [28장](chapter-28/index.html)에서 이를 정확히 다룬다(조건식은 가법적으로 처리한다).
 
 *추가 문제.* $`f\in\mathrm{dom}(\Gamma)`이므로 유도는 $`\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda w{:}\mathsf{Nat}.\,g\,w`를 쓰고, 그 타입은 $`(\mathsf{Nat}\to\mathsf{Bool})\to(\mathsf{Nat}\to\mathsf{Bool})`이다. 또 $`\Gamma\vdash V:\mathsf{Nat}\to\mathsf{Bool}`이다. T-App으로 적용의 타입은 $`\mathsf{Nat}\to\mathsf{Bool}`이다. $`w\neq g`, $`w\notin\mathrm{FV}(V)=\{f\}`이므로 E-AppAbs는 $`[g\mapsto V](\lambda w{:}\mathsf{Nat}.\,g\,w)=\lambda w{:}\mathsf{Nat}.\,V\,w`를 준다. $`x=g`로 둔 정리 18.11에서 단계 4는 $`\Gamma,w{:}\mathsf{Nat}\vdash V:\mathsf{Nat}\to\mathsf{Bool}`을, 단계 5는 $`\Gamma,w{:}\mathsf{Nat}\vdash V\,w:\mathsf{Bool}`을 주고, T-Abs가 원래 타입을 되찾는다. $`\lambda f{:}\mathsf{Nat}.\,g\,f`에서 글자 그대로 바꾸면 $`\lambda f{:}\mathsf{Nat}.\,(\lambda y{:}\mathsf{Nat}.\,f\,y)\,f`가 된다. $`V`의 자유 변수 $`f`가 포획되어 $`f\,y`가 수를 함수처럼 적용하므로 결과에는 타입이 없다. 이 걸음은 비어 있지 않은 $`\Gamma`에서 일어나며, 모든 문맥에 대한 보존이 이를 허용한다.
 

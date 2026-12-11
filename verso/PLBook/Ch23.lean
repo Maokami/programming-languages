@@ -57,7 +57,7 @@ $$`\frac{\Gamma\vdash t_1:T_1\quad\Gamma,x{:}T_1\vdash t_2:T_2}{\Gamma\vdash\mat
 
 T-Let is the only rule whose conclusion is a let. So _inversion_: from $`\Gamma\vdash\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2:T_2` we obtain some $`T_1` with $`\Gamma\vdash t_1:T_1` and $`\Gamma,x{:}T_1\vdash t_2:T_2`. The weakening and substitution lemmas of [Chapter 18](chapter-18/index.html#ch18-s3) (Lemma 18.9 and Theorem 18.11) gain a T-Let case, handled exactly like their T-Abs case, since let binds $`x` in $`t_2` as an abstraction binds its parameter.
 
-*Theorem 23.3 (Row 4 of the safety table).* In the typed language with let, the safety table of C.8 gains the row:
+*Theorem 23.3 (Row 5 of the safety table).* In the typed language with let, the safety table of C.8 gains the row:
 
 * _Canonical forms._ No new case: no value is a let term.
 * _Progress._ For all $`t,T`: if $`\vdash t:T` by a derivation ending in T-Let, then $`t` steps by E-Let or E-LetV.
@@ -81,7 +81,7 @@ $$`Q(E)\coloneqq\forall\Gamma\ \forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\
 5. Case E-LetV: $`t=\mathsf{let}\ x=v_1\ \mathsf{in}\ t_2`, $`t'=[x\mapsto v_1]t_2`. Inversion gives $`\Gamma\vdash v_1:T_1` and $`\Gamma,x{:}T_1\vdash t_2:T`; the substitution lemma (Theorem 18.11) gives $`\Gamma\vdash[x\mapsto v_1]t_2:T`.
 6. Case E-Let with premise $`E_1:t_1\to t_1'`. Inversion gives $`\Gamma\vdash t_1:T_1` and $`\Gamma,x{:}T_1\vdash t_2:T`. The IH $`Q(E_1)` at $`\Gamma` and $`T_1` gives $`\Gamma\vdash t_1':T_1`; T-Let gives $`\Gamma\vdash\mathsf{let}\ x=t_1'\ \mathsf{in}\ t_2:T`. $`\square`
 
-Row 4 adds no value, so the canonical-forms lemmas of Rows 1–3 gain no case.
+Row 5 adds no value, so the canonical-forms lemmas of Rows 1–4 gain no case.
 
 # Type schemes and two instances
 %%%

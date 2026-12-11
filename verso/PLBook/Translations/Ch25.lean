@@ -1,5 +1,5 @@
--- English SHA-256: c05c8202c6542440ff3e9505c626907550413dc531565c2ae2b147d132cd8dc5
--- Terminology SHA-256: d5fd3c5c3ff59c10113edaa35bf0ca9304bbd2c3bf219ae078de320c9a10a871
+-- English SHA-256: 91f66088be00b7a37609f8c659ff0b3cb496c878ba6155450c21d7973e3b647f
+-- Terminology SHA-256: 1c05279ef021c222c5dbe62af080dc650d6aa8d79fef36dfd65eebfa8e37bf92
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -15,7 +15,7 @@ file := "chapter-25"
 
 *17–24장의 한계.* 14–24장의 바인딩은 모두 불가변(immutable)이며, 어떤 타입 규칙도 할당으로 생기는 실행 시점 저장소 위치에 타입을 줄 수 없다.
 
-*다음 장.* [26장](chapter-26/index.html)은 암묵적 `let` 일반화를 System F의 명시적 양화사로 바꾼다. v2.0의 이후 계획에서는 27장이 비국소 제어를 더하고, 28장이 선형·소유권 타입으로 명시적 해제 문제를 다룬다.
+*다음 장.* [26장](chapter-26/index.html)은 암묵적 `let` 일반화를 System F의 명시적 양화사로 바꾼다. 이어서 [27장](chapter-27/index.html)은 비국소 제어를 더하고, [28장](chapter-28/index.html)은 선형·소유권 타입으로 명시적 해제 문제를 다룬다.
 :::
 
 *Lean 4* · 종이 증명만 (보조정리·정리·따름정리 8개: 보조정리 25.5–25.8, 정리 25.9–25.10, 따름정리 25.11, 정리 25.12; [출처와 형식화](chapter-25/index.html#ch25-notes) 참조).
@@ -179,7 +179,7 @@ $`\Sigma_1=(\varnothing,l{:}\mathsf{Nat})`라 하자. 그러면 $`\varnothing\mi
 
 *증명.* (b) 보조정리 25.5(a)에 따라 위치의 타입은 모두 $`\mathsf{Ref}\ \Sigma(l)` 꼴이다. (a) 값의 문법에 따라 $`v`는 불 값, 수 값, 람다 추상, $`\mathsf{unit}`, 쌍, 주입, 위치 가운데 하나다. 위치가 아닌 형태에 타입을 주는 규칙은 T-True, T-False, T-Zero, T-Succ, T-Abs, T-Unit, T-Pair, T-Inl, T-Inr이다. 이 가운데 어느 것도 Ref 타입을 결론으로 내지 않으므로 $`v`는 위치 $`l`이다. 그러면 보조정리 25.5(a)에서 $`\mathsf{Ref}\ T_1=\mathsf{Ref}\ \Sigma(l)`, 곧 $`\Sigma(l)=T_1`을 얻는다. $`\square`
 
-(b)에 따라 [C.8](lambda-card/index.html#lambda-c8)의 1–4행 정준형 보조정리는 증명을 그대로 유지한다. 새로운 종류의 값은 결코 그 타입들을 갖지 않기 때문이다.
+(b)에 따라 [C.8](lambda-card/index.html#lambda-c8)의 1–5행 정준형 보조정리는 증명을 그대로 유지한다. 새로운 종류의 값은 결코 그 타입들을 갖지 않기 때문이다.
 
 *정리 25.9 (진행).* 모든 항 $`t`, 타입 $`T`, 저장소 타입 $`\Sigma`에 대해, $`\varnothing\mid\Sigma\vdash t:T`이면 $`t`가 값이거나, 아니면 $`\varnothing\mid\Sigma\vdash\mu`인 모든 저장소 $`\mu`에 대해 $`t\mid\mu\to t'\mid\mu'`인 $`t'`과 $`\mu'`이 존재한다.
 
@@ -189,7 +189,7 @@ $`\Sigma_1=(\varnothing,l{:}\mathsf{Nat})`라 하자. 그러면 $`\varnothing\mi
 
 $$`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\ \text{is a value}\ \lor\ \forall\mu,\ (\varnothing\mid\Sigma\vdash\mu)\Rightarrow\exists t',\mu',\ t\mid\mu\to t'\mid\mu'\bigr).`
 
-$`D`에 대한 귀납으로 $`P(D)`를 증명한다. 1–4행의 경우는 17–20장과 23장의 경우에 저장소를 넘기는 것만 더한 것이다. 그 경우들이 정준형을 쓰는 자리마다 보조정리 25.8(b)가 위치를 배제한다. 아래의 새 경우마다 $`\Gamma=\varnothing`을 가정하고 $`\varnothing\mid\Sigma\vdash\mu`인 $`\mu`를 고정한다.
+$`D`에 대한 귀납으로 $`P(D)`를 증명한다. 1–5행의 경우는 17–21장과 23장의 경우에 저장소를 넘기는 것만 더한 것이다. 그 경우들이 정준형을 쓰는 자리마다 보조정리 25.8(b)가 위치를 배제한다. 아래의 새 경우마다 $`\Gamma=\varnothing`을 가정하고 $`\varnothing\mid\Sigma\vdash\mu`인 $`\mu`를 고정한다.
 
 1. T-Loc: $`t=l`은 값이다.
 2. T-Ref: $`t=\mathsf{ref}\ t_1`. $`t_1`이 값 $`v_1`이면 $`l\notin\mathrm{dom}(\mu)`를 고른다. $`\mathrm{dom}(\mu)`는 유한하고 위치는 무한히 많으므로 그런 $`l`이 존재한다. 그러면 E-RefV가 적용된다. 그렇지 않으면 귀납가정에서 $`t_1\mid\mu\to t_1'\mid\mu'`을 얻고, E-Ref가 적용된다.
@@ -243,7 +243,7 @@ $$`Q(E_1):\ \forall\Sigma_0,S,\ (\Gamma\mid\Sigma_0\vdash t_1:S\land\Gamma\mid\S
 
 E-Assign2, E-Ref, E-Deref도 같은 방식으로 다룬다. E-Assign2에서 보조정리 25.6으로 다시 타입을 주는 형제는 값 $`v_1`이다.
 
-_1–4행._ 앞의 계산 규칙은 모두 저장소를 그대로 두므로 $`\Sigma'=\Sigma`로 잡는다. E-AppAbs, E-CaseInl, E-CaseInr, E-LetV는 $`\Sigma`를 고정한 채 치환 보조정리([18장, 정리 18.11](chapter-18/index.html#ch18-s3))를 쓴다. 그 증명과 그 증명이 쓰는 약화 보조정리의 증명에는 T-Loc, T-Ref, T-Deref, T-Assign 경우가 더해진다. T-Loc 경우는 $`[x\mapsto s]l=l`이고 T-Loc이 문맥을 읽지 않으므로 바로 끝난다. 앞의 합동 규칙은 모두 E-Assign1처럼 다룬다. 주어진 $`\Sigma`와 $`T`에서 $`Q(E)`를 적용하면 증명이 끝난다. $`\square`
+_1–5행._ 앞의 계산 규칙은 모두 저장소를 그대로 두므로 $`\Sigma'=\Sigma`로 잡는다. E-AppAbs, E-CaseInl, E-CaseInr, E-LetV는 $`\Sigma`를 고정한 채 치환 보조정리([18장, 정리 18.11](chapter-18/index.html#ch18-s3))를 쓴다. 그 증명과 그 증명이 쓰는 약화 보조정리의 증명에는 T-Loc, T-Ref, T-Deref, T-Assign 경우가 더해진다. T-Loc 경우는 $`[x\mapsto s]l=l`이고 T-Loc이 문맥을 읽지 않으므로 바로 끝난다. 앞의 합동 규칙은 모두 E-Assign1처럼 다룬다. 주어진 $`\Sigma`와 $`T`에서 $`Q(E)`를 적용하면 증명이 끝난다. $`\square`
 
 *따름정리 25.11 (저장소를 갖춘 안전성).* $`\varnothing\mid\Sigma\vdash t:T`, $`\varnothing\mid\Sigma\vdash\mu`, $`t\mid\mu\to^*t'\mid\mu'`이면, $`t'`이 값이거나 $`t'\mid\mu'`이 한 걸음을 내딛는다. 특히 $`\Sigma=\mu=\varnothing`으로 잡으면 모든 프로그램에 대해 이것이 성립한다.
 
@@ -256,13 +256,13 @@ $$`R(\pi)\coloneqq\forall\Sigma,\ (\varnothing\mid\Sigma\vdash t:T\land\varnothi
 3. 경로 $`t\mid\mu\to t_1\mid\mu_1\to^*t'\mid\mu'`이면, $`\Gamma=\varnothing`에서 정리 25.10을 적용해 $`t_1`과 $`\mu_1`에 타입을 주는 $`\Sigma_1\supseteq\Sigma`를 얻는다. $`\Sigma_1`에서 귀납가정을 적용하면 원하는 $`\Sigma'`을 얻는다.
 4. 마지막 $`\Sigma'`에서 정리 25.9를 적용하면 증명이 끝난다. $`\square`
 
-[C.8](lambda-card/index.html#lambda-c8)의 *5행 · 참조 · 25장*:
+[C.8](lambda-card/index.html#lambda-c8)의 *7행 · 참조 · 25장*:
 
 * _정준형:_ 보조정리 25.8.
 * _진행:_ 유한성에서 나오는 위치의 신선성, 그리고 $`l\in\mathrm{dom}(\Sigma)=\mathrm{dom}(\mu)`.
 * _보존:_ E-RefV는 $`\Sigma`를 확장한다. E-Assign은 보조정리 25.7을 쓴다. 합동 규칙은 보조정리 25.6을 쓴다.
 
-이 장부터 1–4행은 저장소 꼴로 다시 진술한다.
+이 장부터 1–5행은 저장소 꼴로 다시 진술한다.
 
 # 단조 저장소 타입, 불변성, 값 제한
 %%%
@@ -372,7 +372,7 @@ tag := "ch25-s4-comparison"
 tag := "ch25-s4-scope"
 %%%
 
-정리 25.9–25.10은 종료를 약속하지 않는다. §25.1의 순환 셀로부터 영원히 멈추지 않는 타입이 있는 프로그램을 얻는다(해답 참고). 이것이 저장소를 통한 재귀다. 이 정리들은 저장소가 저장소 타입을 결정한다고 말하지도 않는다(연습문제 25.3). 해제에 대해서는 아무것도 말하지 않는다. 명시적 `free`가 있으면 위치가 $`\Sigma`에는 남은 채 $`\mathrm{dom}(\mu)`를 떠날 수 있고, 그러면 보조정리 25.8은 더 이상 정의된 셀을 보장하지 못한다. v2.0의 이후 계획에서는 28장이 선형·소유권 타입으로 이 문제에 돌아온다. 신선성은 필수다. $`l\notin\mathrm{dom}(\mu)`를 빼면 E-RefV 경우의 3단계가 무너진다(연습문제 25.2). 마지막으로, 값 제한은 암묵적 일반화를 위한 처방이다. [26장](chapter-26/index.html)은 System F에서 양화를 명시적으로 만드는데, 거기서는 $`\Lambda X.t` 자체가 값이며 같은 긴장이 더 깔끔한 꼴로 다시 나타난다.
+정리 25.9–25.10은 종료를 약속하지 않는다. §25.1의 순환 셀로부터 영원히 멈추지 않는 타입이 있는 프로그램을 얻는다(해답 참고). 이것이 저장소를 통한 재귀다. 이 정리들은 저장소가 저장소 타입을 결정한다고 말하지도 않는다(연습문제 25.3). 해제에 대해서는 아무것도 말하지 않는다. 명시적 `free`가 있으면 위치가 $`\Sigma`에는 남은 채 $`\mathrm{dom}(\mu)`를 떠날 수 있고, 그러면 보조정리 25.8은 더 이상 정의된 셀을 보장하지 못한다. [28장](chapter-28/index.html)이 선형·소유권 타입으로 이 문제에 돌아온다. 신선성은 필수다. $`l\notin\mathrm{dom}(\mu)`를 빼면 E-RefV 경우의 3단계가 무너진다(연습문제 25.2). 마지막으로, 값 제한은 암묵적 일반화를 위한 처방이다. [26장](chapter-26/index.html)은 System F에서 양화를 명시적으로 만드는데, 거기서는 $`\Lambda X.t` 자체가 값이며 같은 긴장이 더 깔끔한 꼴로 다시 나타난다.
 
 # 연습문제
 %%%

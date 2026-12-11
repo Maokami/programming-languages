@@ -1,5 +1,5 @@
--- English SHA-256: 1998da6f436dd3fef72bf55f9085990af919c6bb00a8e2c8f2e6875d704066f7
--- Terminology SHA-256: 944d1f0f79309aa42174c90f1df975c854e8f2d54cbc32290cd2a6e4058a3ee4
+-- English SHA-256: 207cc742aae55b5abe463d9973d70f8894475a35c15e95338e5763a43e84a095
+-- Terminology SHA-256: c138237e52781beb99a626cdce48cd630b67b298c52444747943acfdc117d371
 import PLBook.Disclosure
 import PLBook.Lambda.Subtyping
 
@@ -17,7 +17,7 @@ file := "chapter-24"
 
 *17–23장의 한계.* 17–23장에서는 항의 타입이 항의 모양으로 정해지고 `T-App`이 두 타입이 _같기_를 요구한다. 그래서 필드 $`x`만 읽는 함수도 필드 $`y`를 함께 가진 레코드는 받지 못한다.
 
-*다음 장.* [25장](chapter-25/index.html)은 $`\mathsf{Ref}\ T`가 왜 불변이어야 하는지 보인다. [26장](chapter-26/index.html)은 명시적 전칭·존재 양화를 더하고, [27장](chapter-27/index.html)은 포섭을 2부 안전성 그림 속에 배치한다.
+*다음 장.* [25장](chapter-25/index.html)은 $`\mathsf{Ref}\ T`가 왜 불변이어야 하는지 보인다. [26장](chapter-26/index.html)은 명시적 전칭·존재 양화를 더하고, [29장](chapter-29/index.html)은 포섭을 2부 안전성 그림 속에 배치한다.
 :::
 
 *Lean 4* · [Subtyping.lean](lean/Subtyping.html) (번호 붙은 보조정리·정리 8개 중 1개 Lean으로 검사됨: 정리 24.20 — 기본 타입, `Top`, 화살표, 서로 다른 레이블의 레코드에 대한 `SubA.refl`, `SubA.trans`, 선언적 서브타이핑과의 동치; [출처와 형식화](chapter-24/index.html#ch24-notes) 참조).
@@ -400,7 +400,7 @@ _증명한 것._ 정의역이 반변이고(예 24.9) 셀이 불변이면(예 24.
 
 _증명하지 않은 것._ if를 포함한 전체 언어의 결정 가능성(연습문제 24.7의 이음과 화살표 정의역의 만남이 필요하다), 다형성과 서브타이핑의 결합($`F_{<:}`. 완전한 서브타이핑은 결정 불가능하다고 알려져 있다. 더 읽을거리 참고), 재귀 타입([21장](chapter-21/index.html)의 타입은 여기서 관계 짓지 않는다).
 
-_다리._ [25장](chapter-25/index.html)은 저장소 타입으로 셀에 타입을 매기며, 여기서 논증한 불변성을 그대로 쓴다. [26장](chapter-26/index.html)은 $`\forall X.T`를 도입하는데, 유계 양화 $`\forall X{<:}U.T`는 그곳에서 언급만 한다. [27장](chapter-27/index.html)은 T-Sub, T-Rcd, T-Proj와 함께 2부의 안전성 표 행들을 모은다.
+_다리._ [25장](chapter-25/index.html)은 저장소 타입으로 셀에 타입을 매기며, 여기서 논증한 불변성을 그대로 쓴다. [26장](chapter-26/index.html)은 $`\forall X.T`를 도입하는데, 유계 양화 $`\forall X{<:}U.T`는 그곳에서 언급만 한다. [29장](chapter-29/index.html)은 T-Sub, T-Rcd, T-Proj와 함께 2부의 안전성 표 행들을 모은다.
 
 # 연습문제
 %%%
