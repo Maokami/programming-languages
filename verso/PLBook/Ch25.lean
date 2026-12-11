@@ -83,7 +83,7 @@ T-Abs then gives $`\Gamma\vdash[x\mapsto s]t:\mathsf{Bool}\to\mathsf{Nat}`. Comp
 
 *Theorem 25.5 (Substitution lemma).* For all contexts $`\Gamma`, variables $`x`, terms $`s,t` and types $`S,T`: if $`\Gamma,x{:}S\vdash t:T` and $`\Gamma\vdash s:S`, then $`\Gamma\vdash[x\mapsto s]t:T`.
 
-We call Theorem 25.5 the *substitution lemma*, as C.8 does. It concerns typing. The substitution lemma for IMP expressions (Session 10, Lemma 10.3) concerns evaluation and is a different statement. Its first hypothesis includes that the context $`\Gamma,x{:}S` is formed, so $`x\notin\mathrm{dom}(\Gamma)`.
+We call Theorem 25.5 the *substitution lemma*, as C.8 does. It concerns typing. The substitution lemma for IMP expressions (Chapter 10, Lemma 10.3) concerns evaluation and is a different statement. Its first hypothesis includes that the context $`\Gamma,x{:}S` is formed, so $`x\notin\mathrm{dom}(\Gamma)`.
 
 *Proof.* Fix $`x`, $`S` and $`s`. For a derivation $`D` of a judgment $`\Gamma,x{:}S\vdash t:T`, whose context ends with the binding $`x{:}S`, let
 

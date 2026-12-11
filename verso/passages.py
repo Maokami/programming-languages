@@ -26,9 +26,12 @@ CH01_PUBLISHED_KEYS = {
 DISAMBIGUATED_ANCHORS = {
     'ch08-s2-p-lemma-8-2': 'ch08-s2-p-lemma-8-2-cases',
     'ch08-notes-p-lemma-8-2': 'ch08-notes-p-lemma-8-2-cases',
+    'ch10-s3-p-definition-10-5': 'ch10-s3-p-definition-10-5-triple',
+    'ch11-s1-p-definition-11-1': 'ch11-s1-p-definition-11-1-guard',
+    'ch11-s2-p-definition-11-2': 'ch11-s2-p-definition-11-2-invariant',
 }
 
-# Keep previously published anchors in Chapters 2, 3, 7-9, and 21 pointing to the
+# Keep previously published anchors in Chapters 2, 3, 7-12, and 21 pointing to the
 # same result after renumbering, while letting new links use the current ID.
 PUBLISHED_ALIASES = {
     'ch02-s2-p-definition-2-3': ('ch02-s2-p-definition-2-1',),
@@ -66,6 +69,27 @@ PUBLISHED_ALIASES = {
     'ch09-notes-p-theorem-9-6': ('ch09-notes-p-theorem-9-2',),
     'ch09-s6-p-corollary-9-7': ('ch09-s4-p-corollary-9-3',),
     'ch09-notes-p-corollary-9-7': ('ch09-notes-p-corollary-9-3',),
+    'ch10-s2-p-definition-10-1': ('ch10-s1-p-definition-10-1',),
+    'ch10-s2-p-example-10-2': ('ch10-s1-p-example-10-2',),
+    'ch10-s2-p-lemma-10-3': ('ch10-s1-p-lemma-10-3',),
+    'ch10-s3-p-definition-10-4': ('ch10-s2-p-definition-10-4',),
+    'ch10-s4-p-definition-10-8': ('ch10-s3-p-definition-10-5',),
+    'ch10-s4-p-lemma-10-9': ('ch10-s3-p-lemma-10-6',),
+    'ch10-notes-p-lemma-10-9': ('ch10-notes-p-lemma-10-6',),
+    'ch10-s4-p-theorem-10-10': ('ch10-s3-p-theorem-10-7',),
+    'ch10-notes-p-theorem-10-10': ('ch10-notes-p-theorem-10-7',),
+    'ch10-s4-p-lemma-10-11': ('ch10-s3-p-proposition-10-8',),
+    'ch10-notes-p-lemma-10-11': ('ch10-notes-p-proposition-10-8',),
+    'ch10-s5-p-lemma-10-12': ('ch10-s4-p-proposition-10-9',),
+    'ch10-notes-p-lemma-10-12': ('ch10-notes-p-proposition-10-9',),
+    'ch11-s2-p-definition-11-2-invariant': ('ch11-s1-p-definition-11-1',),
+    'ch11-s3-p-definition-11-4': ('ch11-s2-p-definition-11-2',),
+    'ch11-s4-p-theorem-11-6': ('ch11-s3-p-theorem-11-3',),
+    'ch11-notes-p-theorem-11-6': ('ch11-notes-p-theorem-11-3',),
+    'ch12-s2-p-definition-12-1': ('ch12-s1-p-definition-12-1',),
+    'ch12-s3-p-definition-12-4': ('ch12-s2-p-definition-12-2',),
+    'ch12-s5-p-theorem-12-7': ('ch12-s3-p-theorem-12-3',),
+    'ch12-notes-p-theorem-12-7': ('ch12-notes-p-theorem-12-3',),
     'ch21-s1-p-theorem-5-8': ('ch21-s1-p-theorem-6-2',),
     'ch21-notes-p-theorem-5-8': ('ch21-notes-p-theorem-6-2',),
     'ch21-s1-p-theorem-9-6': ('ch21-s1-p-theorem-10-2', 'ch21-s1-p-theorem-9-2'),

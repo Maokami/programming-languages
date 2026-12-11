@@ -139,6 +139,28 @@ HISTORICAL_BOOKMARKS = (
         ("ch09-notes-p-theorem-9-2", "Correspondence.html#executionIffDenotation", "Correspondence.html#executionIffDenotation"),
         ("ch09-s4-p-corollary-9-3", "Corollary 9.7", "따름정리 9.7"),
     )),
+    (10, (
+        ("ch10-s1-p-definition-10-1", "Definition 10.1", "정의 10.1"),
+        ("ch10-s1-p-lemma-10-3", "Lemma 10.3", "보조정리 10.3"),
+        ("ch10-s2-p-definition-10-4", "Definition 10.4", "정의 10.4"),
+        ("ch10-s3-p-definition-10-5", "Definition 10.8", "정의 10.8"),
+        ("ch10-s3-p-theorem-10-7", "Theorem 10.10", "정리 10.10"),
+        ("ch10-notes-p-theorem-10-7", "Hoare.html#assignmentValid", "Hoare.html#assignmentValid"),
+        ("ch10-notes-p-proposition-10-8", "Hoare.html#assignmentPrecondition", "Hoare.html#assignmentPrecondition"),
+        ("ch10-notes-p-proposition-10-9", "Hoare.html#validSequence", "Hoare.html#validSequence"),
+    )),
+    (11, (
+        ("ch11-s1-p-definition-11-1", "Definition 11.2", "정의 11.2"),
+        ("ch11-s2-p-definition-11-2", "Definition 11.4", "정의 11.4"),
+        ("ch11-s3-p-theorem-11-3", "Theorem 11.6", "정리 11.6"),
+        ("ch11-notes-p-theorem-11-3", "Hoare.html#hoareSound", "Hoare.html#hoareSound"),
+    )),
+    (12, (
+        ("ch12-s1-p-definition-12-1", "Definition 12.1", "정의 12.1"),
+        ("ch12-s2-p-definition-12-2", "Definition 12.4", "정의 12.4"),
+        ("ch12-s3-p-theorem-12-3", "Theorem 12.7", "정리 12.7"),
+        ("ch12-notes-p-theorem-12-3", "Hoare.html#totalHoareSound", "Hoare.html#totalHoareSound"),
+    )),
     (21, (
         ("ch21-s1-p-theorem-6-2", "Theorem 5.8", "Theorem 5.8"),
         ("ch21-notes-p-theorem-6-2", "Theorem 5.8", "Theorem 5.8"),

@@ -1,4 +1,4 @@
--- English SHA-256: a08cb0bf382bd99974a1e1f0a440c721ea6d5b2e9ecfa1cbf7807344cb7596cb
+-- English SHA-256: 88538d4a6cbbf275388ebcb1e99a2daaf21fe03a9ebda31fe457775ef4efbe0b
 -- Terminology SHA-256: 697ebfedec84409f75043851c0c19f2d0102fde36e9f7e7ce1c59f78590b7677
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
@@ -489,7 +489,7 @@ Glynn Winskel, [_The Formal Semantics of Programming Languages: An Introduction_
 
 Tobias Nipkow와 Gerwin Klein, [_Concrete Semantics with Isabelle/HOL_](https://concrete-semantics.org/), 3장 §§3.1.1–3.1.2, 27–29쪽. §1.2와 함께 산술식 자료형에서 aval의 등식까지 읽어 보자. [Isabelle 이론과 평가 예제](https://isabelle.in.tum.de/library/HOL/HOL-IMP/AExp.html)
 
-John C. Reynolds, [_Theories of Programming Languages_](https://www.cs.cmu.edu/~jcr/tpl-toc.html) (Cambridge University Press, 1998), 1장 §§1.1–1.2, 1–11쪽과 §1.4, 15쪽부터. §1.2 및 [10장 §10.1](chapter-10/index.html#ch10-s1)과 함께 읽는다. 생성자별로 해석을 어떻게 정하는지 따라가 보자. 바인딩을 살필 때는 치환 후에도 어느 변수 출현이 자유롭게 남는지 추적하자.
+John C. Reynolds, [_Theories of Programming Languages_](https://www.cs.cmu.edu/~jcr/tpl-toc.html) (Cambridge University Press, 1998), 1장 §§1.1–1.2, 1–11쪽과 §1.4, 15쪽부터. §1.2 및 [10장 §10.2](chapter-10/index.html#ch10-s2)과 함께 읽는다. 생성자별로 해석을 어떻게 정하는지 따라가 보자. 바인딩을 살필 때는 치환 후에도 어느 변수 출현이 자유롭게 남는지 추적하자.
 
 Benjamin C. Pierce, [_Types and Programming Languages_](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf) (MIT Press, 2002), 3장 §§3.2–3.3, 26–31쪽. §1.1의 선택 읽을거리다. Pierce의 문법에서 귀납법의 각 경우를 도출한 뒤 정의 1.1에도 같은 일을 해 보자.
 

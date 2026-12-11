@@ -25,7 +25,7 @@ Look up a term in the part where you encountered it. Each row gives the English 
 * *Externally checked* (외부에서 검사됨). The statement matches a checked declaration in the cited development. The linked card gives the repository, revision and declaration.
 * *Paper proof only* (종이 증명만). The note points to the section of this book that gives the proof and identifies any sketch. When the book omits the proof, the note names the source and says “no proof in this book.”
 
-*Numbering.* Sessions 14, 18, 20 and 22 number definitions and results with separate counters, so that for example Definition 14.1 and Lemma 14.1 both exist. Chapters 1–6 and every other session number all their items with one counter.
+*Numbering.* Sessions 14, 18, 20 and 22 number definitions and results with separate counters, so that for example Definition 14.1 and Lemma 14.1 both exist. Chapters 1–12 and every other session number all their items with one counter.
 
 *Order conventions.* In [§7.4](chapter-07/index.html#ch07-s4) and [§34.1](chapter-34/index.html#ch34-s1), moving upward in the information order can make an undefined result defined. In [§17.1](chapter-17/index.html#ch17-s1), moving upward in the precision order can replace a known integer by the unknown abstract value. For type substitutions in [C.5](lambda-card/index.html#lambda-c5), the more general substitution is on the left: the right substitution factors through it.
 
@@ -440,122 +440,167 @@ number := false
   * axiomatic semantics
   * 공리적 의미론
   * A semantics given by axioms and inference rules for assertions about programs. Hoare logic derives precondition–command–postcondition triples.
-  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
+  * Chapter 10 · [§10.3](chapter-10/index.html#ch10-s3)
 *
   * assertion
   * 단언
-  * A statement about a state that is true or false at each state
-  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
+  * A statement about a state that is true or false at each state.
+  * Chapter 10 · [§10.3](chapter-10/index.html#ch10-s3)
 *
   * assertion written with expressions
   * 식으로 쓴 단언
-  * An assertion φ(a\_1,…,a\_j) that reads the state only through the values of expressions
-  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
+  * An assertion φ(a\_1,…,a\_j) that reads the state only through the values of expressions.
+  * Chapter 10 · [§10.3](chapter-10/index.html#ch10-s3)
 *
   * substitution lemma (IMP expressions)
   * 식 치환 보조정리
   * $`\mathrm{eval}(a[e/x],\sigma)=\mathrm{eval}(a,\sigma[x\mapsto\mathrm{eval}(e,\sigma)])`
-  * Session 10 · [§10.1](chapter-10/index.html#ch10-s1)
+  * Chapter 10 · [§10.2](chapter-10/index.html#ch10-s2)
 *
   * Hoare triple
   * Hoare 삼중항
-  * \{P\} c \{Q\}: precondition, command, postcondition
-  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
+  * \{P\} c \{Q\}: precondition, command, postcondition.
+  * Chapter 10 · [§10.3](chapter-10/index.html#ch10-s3)
 *
   * partial correctness
   * 부분 정확성
-  * The validity notion of Def 10.4; it constrains only terminating executions
-  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
+  * The validity notion of Definition 10.5; it constrains only terminating executions.
+  * Chapter 10 · [§10.3](chapter-10/index.html#ch10-s3)
 *
   * postcondition
   * 사후 조건
-  * The assertion promised of every final state in a triple
-  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
+  * The assertion promised of every final state in a triple.
+  * Chapter 10 · [§10.3](chapter-10/index.html#ch10-s3)
 *
   * precondition
   * 사전 조건
-  * The assertion required of the initial state in a triple
-  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
+  * The assertion required of the initial state in a triple.
+  * Chapter 10 · [§10.3](chapter-10/index.html#ch10-s3)
 *
   * substituted assertion
   * 치환한 단언
-  * Q\[e/x\]: holds at $`\sigma` when Q holds at $`\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`
-  * Session 10 · [§10.3](chapter-10/index.html#ch10-s3)
+  * Q\[e/x\]: holds at $`\sigma` when Q holds at $`\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`.
+  * Chapter 10 · [§10.4](chapter-10/index.html#ch10-s4)
 *
   * substitution
   * 치환
-  * a\[e/x\]: the expression a with each occurrence of x replaced once by e
-  * Session 10 · [§10.1](chapter-10/index.html#ch10-s1)
+  * a\[e/x\]: the expression a with each occurrence of x replaced once by e.
+  * Chapter 10 · [§10.2](chapter-10/index.html#ch10-s2)
 *
   * valid triple
   * 타당한 삼중항
-  * Every terminating execution from a state satisfying P ends in a state satisfying Q
-  * Session 10 · [§10.2](chapter-10/index.html#ch10-s2)
+  * Every terminating execution from a state satisfying P ends in a state satisfying Q.
+  * Chapter 10 · [§10.3](chapter-10/index.html#ch10-s3)
+*
+  * weakest liberal precondition
+  * 최약 자유 사전 조건
+  * $`\mathrm{wlp}(c,Q)`: holds at $`\sigma` when every terminating execution of c from $`\sigma` ends in Q.
+  * Chapter 10 · [§10.6](chapter-10/index.html#ch10-s6)
+*
+  * weakest precondition
+  * 최약 사전 조건
+  * The weakest valid precondition for a command and postcondition: $`\mathrm{wlp}(c,Q)` for partial correctness ([§10.6](chapter-10/index.html#ch10-s6)) and $`\mathrm{wp}(c,Q)` for total correctness ([§12.6](chapter-12/index.html#ch12-s6)).
+  * Chapter 10 · [§10.6](chapter-10/index.html#ch10-s6)
+*
+  * annotated command
+  * 주석 달린 명령
+  * A command whose while loops carry invariant annotations; its erasure |C| deletes the annotations.
+  * Chapter 11 · [§11.6](chapter-11/index.html#ch11-s6)
 *
   * consequence rule
   * 귀결 규칙
-  * The rule strengthening a precondition and weakening a postcondition
-  * Session 11 · [§11.2](chapter-11/index.html#ch11-s2)
+  * The rule strengthening a precondition and weakening a postcondition.
+  * Chapter 11 · [§11.3](chapter-11/index.html#ch11-s3)
 *
   * derivable triple
   * 유도 가능한 삼중항
   * A triple with a finite derivation in the Hoare proof system, written ⊢\_H \{P\} c \{Q\}.
-  * Session 11 · [§11.2](chapter-11/index.html#ch11-s2)
+  * Chapter 11 · [§11.3](chapter-11/index.html#ch11-s3)
+*
+  * erasure
+  * 지우기
+  * |C|: the ordinary IMP command obtained by deleting invariant annotations from an annotated command C.
+  * Chapter 11 · [§11.6](chapter-11/index.html#ch11-s6)
+*
+  * greatest fixed point
+  * 최대 고정점
+  * A fixed point above every post-fixed point; $`\mathrm{wlp}(\mathsf{while}\ b\ \mathsf{do}\ c,Q)` is the greatest fixed point of the predicate unfolding operator.
+  * Chapter 11 · [§11.5](chapter-11/index.html#ch11-s5)
 *
   * guard assertion
   * 가드 단언
   * The assertion T\_b (resp. F\_b) holding at a state exactly when the guard's value there is true (resp. false).
-  * Session 11 · [§11.1](chapter-11/index.html#ch11-s1)
+  * Chapter 11 · [§11.1](chapter-11/index.html#ch11-s1)
 *
   * Hoare proof system
   * Hoare 증명 체계
   * The six rules (skip, assignment, sequence, conditional, while, consequence) that derive triples without mentioning executions.
-  * Session 11 · [§11.2](chapter-11/index.html#ch11-s2)
+  * Chapter 11 · [§11.3](chapter-11/index.html#ch11-s3)
 *
   * loop invariant
   * 루프 불변식
   * An assertion P with ⊨ \{P ∧ T\_b\} c \{P\} for the loop `while b do c`.
-  * Session 11 · [§11.1](chapter-11/index.html#ch11-s1)
+  * Chapter 11 · [§11.2](chapter-11/index.html#ch11-s2)
 *
   * relative completeness (Hoare logic)
   * 상대적 완전성
   * Every valid expressible triple can be derived, given sufficient expressive power for intermediate assertions and access to true implications of the assertion theory.
-  * Session 11 · [§11.3](chapter-11/index.html#ch11-s3)
+  * Chapter 11 · [§11.4](chapter-11/index.html#ch11-s4). Details in [§12.7](chapter-12/index.html#ch12-s7).
 *
   * soundness
   * 건전성
-  * Relative to a specified semantics, every derivable judgment agrees with it. In Session 1, every result derived by the evaluation rules equals the evaluator’s result. For Hoare logic, every derivable triple is valid; see [§11.3](chapter-11/index.html#ch11-s3).
+  * Relative to a specified semantics, every derivable judgment agrees with it. In Session 1, every result derived by the evaluation rules equals the evaluator’s result. For Hoare logic, every derivable triple is valid; see [§11.4](chapter-11/index.html#ch11-s4).
   * Session 1 · [§1.4](chapter-01/index.html#ch01-s5)
+*
+  * verification condition
+  * 검증 조건
+  * A statewise implication generated mechanically from an annotated command; if all verification conditions hold, the Hoare triple is derivable.
+  * Chapter 11 · [§11.6](chapter-11/index.html#ch11-s6)
+*
+  * verification-condition generator
+  * 검증 조건 생성기
+  * A structural-recursion procedure (`pre` and `vc`) that turns an annotated command and postcondition into verification conditions.
+  * Chapter 11 · [§11.6](chapter-11/index.html#ch11-s6)
 *
   * strong induction
   * 강한 귀납법
-  * Prove L(j) for every natural number j by proving L(j) from L(j′) for all j′ < j
-  * Session 12 · [§12.3](chapter-12/index.html#ch12-s3)
+  * Prove L(j) for every natural number j by proving L(j) from L(j′) for all j′ < j.
+  * Chapter 12 · [§12.3](chapter-12/index.html#ch12-s3)
 *
   * total correctness (valid for total correctness)
   * 전체 정확성
-  * ⊨\_tot \{P\} c \{Q\}: from every state satisfying P some execution of c terminates in a state satisfying Q
-  * Session 12 · [§12.1](chapter-12/index.html#ch12-s1)
+  * ⊨\_tot \{P\} c \{Q\}: from every state satisfying P some execution of c terminates in a state satisfying Q.
+  * Chapter 12 · [§12.2](chapter-12/index.html#ch12-s2)
 *
   * total while rule
   * 전체 정확성 반복문 규칙
-  * From ⊢\_tot \{P ∧ T\_b ∧ (μ=j)\} c \{P ∧ (μ<j)\} for every j ∈ ℕ, conclude ⊢\_tot \{P\} while b do c \{P ∧ F\_b\}
-  * Session 12 · [§12.2](chapter-12/index.html#ch12-s2)
+  * From ⊢\_tot \{P ∧ T\_b ∧ (μ=j)\} c \{P ∧ (μ<j)\} for every j ∈ ℕ, conclude ⊢\_tot \{P\} while b do c \{P ∧ F\_b\}.
+  * Chapter 12 · [§12.3](chapter-12/index.html#ch12-s3)
 *
   * total-correctness proof system
   * 전체 정확성 증명 체계
-  * The rules of Def 11.2 with the while rule replaced by the total while rule; derivability is written ⊢\_tot
-  * Session 12 · [§12.2](chapter-12/index.html#ch12-s2)
+  * The rules of Definition 11.4 with the while rule replaced by the total while rule; derivability is written ⊢\_tot.
+  * Chapter 12 · [§12.3](chapter-12/index.html#ch12-s3)
 *
   * variant
   * 변량
-  * A function μ from states to natural numbers that every execution of a loop body, from a state where the guard is true, must strictly lower
-  * Session 12 · [§12.2](chapter-12/index.html#ch12-s2)
+  * A function μ from states to natural numbers that every execution of a loop body, from a state where the guard is true, must strictly lower.
+  * Chapter 12 · [§12.3](chapter-12/index.html#ch12-s3)
 *
-  * well-founded relation (Further Reading only)
+  * well-founded relation
   * 정초 관계
-  * A relation with no infinite descending chain; it supports induction from all smaller elements
-  * Session 12 · [Further reading](chapter-12/index.html#ch12-s6)
+  * A relation with no infinite descending chain; it supports induction from all smaller elements.
+  * Chapter 12 · [§12.8](chapter-12/index.html#ch12-s8)
+:::
+
+*Expression folds, compiler, and static analysis (Sessions 13–20).*
+
+:::table +header
+*
+  * English
+  * Korean
+  * Meaning
+  * First use
 *
   * algebra / homomorphism (for expressions)
   * 대수 / 준동형

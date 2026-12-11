@@ -1,5 +1,5 @@
 -- English SHA-256: d9e8a2f76ff259add5833bafcb744bf0e36dcb5f1ce7eca0f984d602b3b7d277
--- Terminology SHA-256: a2325fbde863528eb6b6b0ec43fec8e4c90c3eb05ff496721449cd5f0c802fa7
+-- Terminology SHA-256: b6a0286bd84779a9c4b8f32ca7a56ca27c18dfa12fe98dba8a40d58b6698d342
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
 
@@ -16,7 +16,7 @@ file := "chapter-09"
 >
 > *7–8장의 한계.* [7–8장](chapter-07/index.html)은 루프를 최소 고정점으로 삼아 $`f_c:\Sigma\to\Sigma_\bot`를 만들었지만, $`f_c`가 실행 관계와 일치한다는 보장은 아직 없다. [5장](chapter-05/index.html)이 이어 준 것은 큰걸음과 작은걸음 실행뿐이다.
 >
-> *다음 장 연결.* [10장](chapter-10/index.html)(Hoare 논리)은 삼중항의 타당성을 실행으로 정의한다. 정리 9.6 덕분에 같은 정의를 $`f_c`로도 읽을 수 있고, 최약 사전조건은 바로 이 관점에서 출발한다.
+> *다음 장 연결.* [10장](chapter-10/index.html)(Hoare 논리)은 삼중항의 타당성을 실행으로 정의한다. 정리 9.6 덕분에 같은 정의를 $`f_c`로도 읽을 수 있고, 최약 사전 조건은 바로 이 관점에서 출발한다.
 
 *Lean 4 검증:* 5개 선언 Lean으로 검사됨 (수록 5/5 항목) · [Correspondence.lean 모듈 보기](lean/Correspondence.html) · [Denotation.lean 모듈 보기](lean/Denotation.html)
 
@@ -345,7 +345,7 @@ theorem PLBook.IMP.threeSemanticsAgreement
 `executionIffDenotation`의 대칭형과 `PLBook.IMP.Paths`의 `terminatingEquivalence`를 하나로 묶는다. [Correspondence.lean에서 전체 증명 보기](lean/Correspondence.html#threeSemanticsAgreement)
 :::
 
-*10장으로의 다리.* [10장](chapter-10/index.html)에서는 상태가 $`P`를 만족하면 거기서 시작한 종료 실행이 모두 $`Q`를 만족하는 상태에서 끝날 때 삼중항 $`\{P\}\,c\,\{Q\}`가 타당하다고 한다. 정리 9.6에 따라 이 정의는 이렇게도 읽힌다. $`P(\sigma)`인 모든 $`\sigma`에 대해 $`f_c(\sigma)`가 상태이면 그 상태에서 $`Q`가 성립한다. 이 두 번째 형태에서는 $`c`가 $`Q`를 어길 수 없는 상태들의 집합이 $`f_c`로 계산되는 $`Q`의 함수 하나로 정해진다. 최약 사전조건([10장](chapter-10/index.html#ch10-s6)에서 예고하고 v2.0의 [12장](chapter-12/index.html)에서 전개한다)의 착상이 여기에 있다. 다만 Hoare 논리는 $`f_c`를 계산하지도, 유도를 만들지도 않고 $`c`에 대해 추론한다. 그것이 지도의 세 번째 갈래다.
+*10장으로의 다리.* [10장](chapter-10/index.html)에서는 상태가 $`P`를 만족하면 거기서 시작한 종료 실행이 모두 $`Q`를 만족하는 상태에서 끝날 때 삼중항 $`\{P\}\,c\,\{Q\}`가 타당하다고 한다. 정리 9.6에 따라 이 정의는 이렇게도 읽힌다. $`P(\sigma)`인 모든 $`\sigma`에 대해 $`f_c(\sigma)`가 상태이면 그 상태에서 $`Q`가 성립한다. 이 두 번째 형태에서는 $`c`가 $`Q`를 어길 수 없는 상태들의 집합이 $`f_c`로 계산되는 $`Q`의 함수 하나로 정해진다. 최약 사전 조건([10장](chapter-10/index.html#ch10-s6)에서 예고하고 v2.0의 [12장](chapter-12/index.html)에서 전개한다)의 착상이 여기에 있다. 다만 Hoare 논리는 $`f_c`를 계산하지도, 유도를 만들지도 않고 $`c`에 대해 추론한다. 그것이 지도의 세 번째 갈래다.
 
 # 연습문제
 %%%
