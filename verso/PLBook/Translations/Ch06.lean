@@ -1,4 +1,4 @@
--- English SHA-256: 9871395cd1d88963b99e99448c6f74b9be7a7a2a724c660f178a88bc7dd2f341
+-- English SHA-256: f6e20c67fd9334172e67c54bdf03215c5f46447303014e291fabbe0a3f29420a
 -- Terminology SHA-256: df1902e525a6ae2d88b8bbbc3b5b949004e99fd8930381914ed5e7205e494a8a
 import PLBook.Disclosure
 import PLBook.IMP.Equivalence
@@ -12,13 +12,15 @@ tag := "ch06"
 file := "chapter-06"
 %%%
 
-> *지도 위치.* 1부 · 운영적 의미론(큰걸음). 표시적 의미론을 다루는 장들([7–9장](chapter-07/index.html)) 직전의 마지막 운영적 의미론 장이다.
->
-> *5장의 한계.* [5장](chapter-05/index.html)에서는 큰걸음 트리와 작은걸음 경로가 _한 명령_의 종료하는 실행을 똑같이 기술함을 보였다. 하지만 서로 _다른_ 두 명령을 비교하지는 않았다.
->
-> *다음 장 연결.* 루프 펼침(§6.2)은 모든 루프가 만족하는 등식이다. [7장](chapter-07/index.html)은 이런 등식의 해로 명령의 의미를 _정의_할 수 있는지 묻는다.
+:::chapterGuide
+*이 장에서.* 1부 · 운영적 의미론(큰걸음). 표시적 의미론을 다루는 장들([7–9장](chapter-07/index.html)) 직전의 마지막 운영적 의미론 장이다.
 
-*Lean 4 검증:* 8개 정리 Lean으로 검사됨 (수록 6/9 항목; 보조정리 6.12, 정리 6.18, 따름정리 6.19는 종이 증명) · [Equivalence.lean 모듈 보기](lean/Equivalence.html)
+*5장의 한계.* [5장](chapter-05/index.html)에서는 큰걸음 트리와 작은걸음 경로가 _한 명령_의 종료하는 실행을 똑같이 기술함을 보였다. 하지만 서로 _다른_ 두 명령을 비교하지는 않았다.
+
+*이어지는 내용.* 루프 펼침(§6.2)은 모든 루프가 만족하는 등식이다. [7장](chapter-07/index.html)은 이런 등식의 해로 명령의 의미를 _정의_할 수 있는지 묻는다.
+:::
+
+*Lean 4* · [Equivalence.lean](lean/Equivalence.html) (8개 정리; 보조정리 6.12, 정리 6.18, 따름정리 6.19는 종이 증명)
 
 # 두 프로그램은 언제 같은가?
 %%%
@@ -151,7 +153,7 @@ $$`\sigma\vdash W\Downarrow\sigma'\iff\sigma\vdash U\Downarrow\sigma'.`
 두 방향이 모든 $`\sigma,\sigma'`에서 성립하므로 $`\mathrm{Exec}(W)=\mathrm{Exec}(U)`이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · loopUnfolding (Lean으로 검사됨)
+Lean 4 형식화 · loopUnfolding
 
 ```signature
 theorem PLBook.IMP.loopUnfolding (b : PLBook.IMP.bexp) (c : PLBook.IMP.com)
@@ -185,7 +187,7 @@ tag := "ch06-s3"
 5. 역방향은 $`c,d`를 바꾸어 같은 논증을 하면 된다($`\equiv`는 대칭적이다). $`\square`
 
 :::disclosure
-Lean 4 형식화 · equivalentBeforeSuffix (Lean으로 검사됨)
+Lean 4 형식화 · equivalentBeforeSuffix
 
 ```signature
 theorem PLBook.IMP.equivalentBeforeSuffix (c d a : PLBook.IMP.com)
@@ -244,7 +246,7 @@ $$`(\mathsf{if}\ b\ \mathsf{then}\ d\ \mathsf{else}\ c)\mathrel{R}(\mathsf{if}\ 
 3. 순차 합성 규칙으로 $`\sigma\vdash(a;d)\Downarrow\sigma'`를 얻는다. 역방향은 $`c,d`를 바꾸면 된다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · equivalentAfterPrefix (Lean으로 검사됨)
+Lean 4 형식화 · equivalentAfterPrefix
 
 ```signature
 theorem PLBook.IMP.equivalentAfterPrefix (a c d : PLBook.IMP.com)
@@ -264,7 +266,7 @@ theorem PLBook.IMP.equivalentAfterPrefix (a c d : PLBook.IMP.com)
 3. 어느 경우든 조건문 규칙으로 다른 쪽 명령의 판단을 얻는다. else 가지도 대칭적이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · equivalentInThen, equivalentInElse (Lean으로 검사됨)
+Lean 4 형식화 · equivalentInThen, equivalentInElse
 
 ```signature
 theorem PLBook.IMP.equivalentInThen (b : PLBook.IMP.bexp) (c c' d : PLBook.IMP.com)
@@ -304,7 +306,7 @@ $$`P(D)\ :=\ \sigma\vdash W'\Downarrow\sigma'\qquad\text{for }D:\sigma\vdash W\D
 이로써 $`\mathrm{Exec}(W)\subseteq\mathrm{Exec}(W')`이다. 대칭성에 의해 $`c'\equiv c`이므로 $`c,c'`을 바꾸어 같은 증명을 하면 역방향 포함도 얻는다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · whileBodySubset, equivalentWhileBody (Lean으로 검사됨)
+Lean 4 형식화 · whileBodySubset, equivalentWhileBody
 
 ```signature
 theorem PLBook.IMP.whileBodySubset {b : PLBook.IMP.bexp} {c c' : PLBook.IMP.com}
@@ -359,7 +361,7 @@ theorem PLBook.IMP.equivalentWhileBody (b : PLBook.IMP.bexp) (c c' : PLBook.IMP.
 *증명.* $`\equiv`는 동치 관계이다(§6.1). 정의 6.11의 다섯 조항은 보조정리 6.9, 보조정리 6.13, 보조정리 6.14(두 가지 모두), 정리 6.15이다. 뒤의 결론은 보조정리 6.12이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · ccontext, ccontext.plug, equivalentCongruence (Lean으로 검사됨)
+Lean 4 형식화 · ccontext, ccontext.plug, equivalentCongruence
 
 ```signature
 theorem PLBook.IMP.equivalentCongruence (C : PLBook.IMP.ccontext) {c c' : PLBook.IMP.com}
@@ -543,12 +545,12 @@ number := false
 
 실행 규칙은 [A.5](imp-card/index.html#imp-a5)에 제시한 Leroy의 IMP를 따른다. 정의 6.2는 `PLBook/IMP/Equivalence.lean`의 [`Equivalent`](lean/Equivalence.html#Equivalent), 정의 6.10은 [`ccontext`](lean/Equivalence.html#ccontext)와 [`ccontext.plug`](lean/Equivalence.html#ccontext.plug)이다. [원전과 증명 참고 자료](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.2.4](https://concrete-semantics.org/concrete-semantics.pdf#page=92)
 
-* *정리 6.7.* 자체 진술; CS 보조정리 7.3에 대응한다. Lean으로 검사됨([`loopUnfolding`](lean/Equivalence.html#loopUnfolding) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 6.9.* 자체 진술. Lean으로 검사됨([`equivalentBeforeSuffix`](lean/Equivalence.html#equivalentBeforeSuffix) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *정리 6.7.* 자체 진술; CS 보조정리 7.3에 대응한다. Lean: [`loopUnfolding`](lean/Equivalence.html#loopUnfolding) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 6.9.* 자체 진술. Lean: [`equivalentBeforeSuffix`](lean/Equivalence.html#equivalentBeforeSuffix) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
 * *보조정리 6.12.* 자체 진술. 종이 증명만([§6.4](chapter-06/index.html#ch06-s4); [`Equivalent`](lean/Equivalence.html#Equivalent)에 대해서는 [`equivalentCongruence`](lean/Equivalence.html#equivalentCongruence)로 구체화됨).
-* *보조정리 6.13.* 자체 진술. Lean으로 검사됨([`equivalentAfterPrefix`](lean/Equivalence.html#equivalentAfterPrefix) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 6.14.* 자체 진술. Lean으로 검사됨([`equivalentInThen`](lean/Equivalence.html#equivalentInThen), [`equivalentInElse`](lean/Equivalence.html#equivalentInElse) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *정리 6.15.* 자체 진술; CS 보조정리 7.5에 대응한다. Lean으로 검사됨([`whileBodySubset`](lean/Equivalence.html#whileBodySubset), [`equivalentWhileBody`](lean/Equivalence.html#equivalentWhileBody) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *정리 6.16.* 자체 진술; CS §7.2.4의 합동성 언급에 대응한다. Lean으로 검사됨([`equivalentCongruence`](lean/Equivalence.html#equivalentCongruence) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *보조정리 6.13.* 자체 진술. Lean: [`equivalentAfterPrefix`](lean/Equivalence.html#equivalentAfterPrefix) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 6.14.* 자체 진술. Lean: [`equivalentInThen`](lean/Equivalence.html#equivalentInThen), [`equivalentInElse`](lean/Equivalence.html#equivalentInElse) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *정리 6.15.* 자체 진술; CS 보조정리 7.5에 대응한다. Lean: [`whileBodySubset`](lean/Equivalence.html#whileBodySubset), [`equivalentWhileBody`](lean/Equivalence.html#equivalentWhileBody) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *정리 6.16.* 자체 진술; CS §7.2.4의 합동성 언급에 대응한다. Lean: [`equivalentCongruence`](lean/Equivalence.html#equivalentCongruence) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
 * *정리 6.18.* 자체 진술. 종이 증명만([§6.5](chapter-06/index.html#ch06-s5)).
 * *따름정리 6.19.* 자체 진술. 종이 증명만([§6.6](chapter-06/index.html#ch06-s6)).

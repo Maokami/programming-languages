@@ -1,3 +1,4 @@
+import PLBook.Disclosure
 import PLBook.Ch01
 import PLBook.Ch02
 import PLBook.Ch03
@@ -51,12 +52,6 @@ tag := "pl-study"
 %%%
 
 Even before we run a program, we can say a great deal about what it will do. We read the code and predict how its result will change with the input. Sometimes we rewrite part of a program and expect the result to stay the same. A compiler engineer relies on this every time an optimization pass fires. A hardware engineer relies on it whenever two descriptions of a circuit are declared interchangeable. What grounds do we have for these judgments?
-
-> *Map position.* Front matter: the map of the whole book (Parts 1–3 and Appendix A).
->
-> *Before.* Only programming experience is assumed; no prior experience with proofs is needed.
->
-> *Next.* The Part 1 Introduction below, then [Chapter 1](chapter-01/index.html) (arithmetic expressions).
 
 In this book we look for those grounds in the rules of a programming language. We start with small languages and simple examples, and learn to describe precisely how programs behave. Checking a property on a few examples is different from proving that it holds for every program satisfying given conditions. We learn to tell the two apart and to construct such proofs. Each induction principle is stated and explained where it is first used.
 
@@ -338,11 +333,13 @@ Three reference cards collect the rules: the [IMP card](imp-card/index.html) for
 
 *Part 1 Introduction · An imperative language and three semantics.*
 
-> *Map position.* Part 1 (v2.0 Chapters 1–13): all three branches of semantics for one language, IMP.
->
-> *Before.* The Preface drew the whole map (Table P.1). Here we zoom into its first region.
->
-> *Next.* [Chapter 1](chapter-01/index.html). Chapter 13 closes Part 1 and points to Appendix A and to Part 2.
+:::chapterGuide
+*In this part.* Part 1 (v2.0 Chapters 1–13): all three branches of semantics for one language, IMP.
+
+*From the Preface.* The Preface drew the whole map (Table P.1). Here we zoom into its first region.
+
+*Next.* [Chapter 1](chapter-01/index.html). Chapter 13 closes Part 1 and points to Appendix A and to Part 2.
+:::
 
 *I.1 The question of Part 1.* Part 1 answers one question: _what does an IMP program mean, and why do three different descriptions of that meaning agree?_ We keep the language fixed and change only the style of description, so every difference we observe comes from the style and not from the language. The question splits into five.
 

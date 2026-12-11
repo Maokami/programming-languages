@@ -1,4 +1,4 @@
--- English SHA-256: e90744aae488b3a850f30d099ecf6e400faf17d5128df3e0b9156c25b489c593
+-- English SHA-256: 82e37e6d5455949c030576c84c9f395cd1d541ef698541c35db384974919182d
 -- Terminology SHA-256: 697ebfedec84409f75043851c0c19f2d0102fde36e9f7e7ce1c59f78590b7677
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
@@ -12,13 +12,15 @@ tag := "ch01"
 file := "chapter-01"
 %%%
 
-> *지도 위치.* 1부 · 산술식. 운영적 의미론과 표시적 의미론을 축소판으로 함께 도입한다.
->
-> *앞선 전제.* 프로그래밍 경험만 있으면 된다. 구조적 귀납법과 추론 규칙은 여기서 처음부터 도입한다.
->
-> *다음 장과의 연결.* [2장](chapter-02/index.html)은 이 식과 상태 위에 조건식 가드, 명령, 큰걸음 실행 규칙을 세운다.
+:::chapterGuide
+*이 장에서.* 1부 · 산술식. 운영적 의미론과 표시적 의미론을 축소판으로 함께 도입한다.
 
-*Lean 4 검증:* 4/4 정리 Lean으로 검사됨 · [Arithmetic.lean 모듈 보기](lean/Arithmetic.html)
+*선수 지식.* 프로그래밍 경험만 있으면 된다. 구조적 귀납법과 추론 규칙은 여기서 처음부터 도입한다.
+
+*이어지는 내용.* [2장](chapter-02/index.html)은 이 식과 상태 위에 조건식 가드, 명령, 큰걸음 실행 규칙을 세운다.
+:::
+
+*Lean 4* · [Arithmetic.lean](lean/Arithmetic.html) (4개 정리)
 
 계산기에 쓸 작은 언어를 만들어 보자. 이 언어에서는 정수와 변수로 덧셈과 뺄셈을 할 수 있다. $`x+4`라는 식을 쓰고, 그 식을 통째로 넣어 $`(x+4)-(y+1)`이라는 새 식을 쓸 수도 있다. 이런 식으로 얼마든지 긴 식을 만들 수 있다. 계산기는 이렇게 만든 식을 어떻게 빠짐없이 처리할 수 있을까?
 
@@ -231,7 +233,7 @@ $$`Q(e)\coloneqq \sigma\vdash e\Downarrow\mathrm{eval}(e,\sigma).`
 뺄셈의 경우 같은 두 자식 유도에 뺄셈 규칙을 적용한다. 결과는 $`\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma)=\mathrm{eval}(e_1-e_2,\sigma)`이다. 끝으로 $`\mathrm{eval}(e,\sigma)=n`이면 방금 만든 유도의 결과가 원하는 값 $`n`이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · correspondence (Lean으로 검사됨)
+Lean 4 형식화 · correspondence
 
 ```signature
 theorem PLBook.IMP.correspondence
@@ -249,7 +251,7 @@ theorem PLBook.IMP.correspondence
 *증명.* $`n=\mathrm{eval}(e,\sigma)`으로 놓는다. 정리 1.7의 역방향에서 $`\sigma\vdash e\Downarrow n`을 얻는다. $`\sigma\vdash e\Downarrow m`이면 정방향에서 $`\mathrm{eval}(e,\sigma)=m`을 얻으므로 $`n=m`이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · uniqueValue (Lean으로 검사됨)
+Lean 4 형식화 · uniqueValue
 
 ```signature
 theorem PLBook.IMP.uniqueValue
@@ -319,7 +321,7 @@ $$`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma)
 :::
 
 :::disclosure
-Lean 4 형식화 · coincidence (Lean으로 검사됨)
+Lean 4 형식화 · coincidence
 
 ```signature
 theorem PLBook.IMP.coincidence
@@ -344,7 +346,7 @@ $$`\operatorname{eval}\left( {e,\sigma\left\lbrack {x\mapsto n} \right\rbrack} \
 *증명.* $`y\in\mathrm{FV}(e)`라 하자. $`x\notin\mathrm{FV}(e)`이므로 $`y\neq x`이고, 갱신의 정의에 따라 $`\sigma[x\mapsto n](y)=\sigma(y)`이다. 따라서 $`\sigma[x\mapsto n]`과 $`\sigma`는 $`\mathrm{FV}(e)` 위에서 일치한다. 보조정리 1.10을 적용하면 된다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · updateIrrelevant (Lean으로 검사됨)
+Lean 4 형식화 · updateIrrelevant
 
 ```signature
 theorem PLBook.IMP.updateIrrelevant
@@ -504,7 +506,7 @@ number := false
 구문, 상태, 평가 함수는 Leroy의 IMP에서 산술 부분을 따른다. 네 평가 규칙은 그 구문 위에 이 책에서 진술했다. Winskel은 식의 의미를 나타내는 함수의 그래프, 즉 상태와 그 상태에서의 값을 짝지은 집합이 자신의 규칙으로 정당화한 상태와 정수의 쌍들의 집합과 같음을 보인다. [원전과 증명 참고 자료](imp-card/index.html#imp-sources) · [Winskel, §5.3, 61–62쪽](https://doi.org/10.7551/mitpress/3054.001.0001)
 
 * *정의 1.5.* 자체 진술.
-* *정리 1.7.* 자체 진술. Winskel 보조정리 5.3에 대응한다. Lean으로 검사됨 ([`correspondence`](lean/Arithmetic.html#correspondence) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *따름정리 1.8.* 자체 진술. Lean으로 검사됨 ([`uniqueValue`](lean/Arithmetic.html#uniqueValue) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 1.10.* 자체 진술. Lean으로 검사됨 ([`coincidence`](lean/Arithmetic.html#coincidence) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *따름정리 1.11.* 자체 진술. Lean으로 검사됨 ([`updateIrrelevant`](lean/Arithmetic.html#updateIrrelevant) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *정리 1.7.* 자체 진술. Winskel 보조정리 5.3에 대응한다. Lean: [`correspondence`](lean/Arithmetic.html#correspondence) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *따름정리 1.8.* 자체 진술. Lean: [`uniqueValue`](lean/Arithmetic.html#uniqueValue) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 1.10.* 자체 진술. Lean: [`coincidence`](lean/Arithmetic.html#coincidence) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *따름정리 1.11.* 자체 진술. Lean: [`updateIrrelevant`](lean/Arithmetic.html#updateIrrelevant) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).

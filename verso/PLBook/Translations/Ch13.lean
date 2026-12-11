@@ -1,4 +1,4 @@
--- English SHA-256: cc468d83d1700fa23259e3272a158c08a22b79980ce2af43bedbd8b31f3e3e55
+-- English SHA-256: 219e3a6c01e9eeac76e98753edfb68e031fe3bdf790edc97863692efa046e0fd
 -- Terminology SHA-256: 01f77acacb198917db10bb96a8c89e9c1fc68d6afb36618f411e0bb9d56c4f64
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
@@ -14,13 +14,15 @@ tag := "ch13"
 file := "chapter-13"
 %%%
 
-> *지도 위치.* 1부를 마무리하는 장이다. [2–12장](chapter-02/index.html)에서 얻은 운영적 의미론(큰걸음·작은걸음), 표시적 의미론, 공리적 의미론의 정리들을 한 지도 위에 모으고, 이어서 IMP 컴파일러와 정적 분석을 다루는 [부록 A](appendix-a1/index.html)를 요약한다.
->
-> *앞 장의 한계.* 앞 장들은 저마다 자기 정리를 증명했다. 그러나 그 정리들을 한자리에 놓고, 각 정리가 무엇을 비교하며 어떤 전제를 요구하는지 따져 본 장은 없었다.
->
-> *다음 장 연결.* [14장](chapter-14/index.html)에서는 IMP를 떠나 람다 계산법으로 넘어간다. 그곳에서는 함수가 값이며, 상태 갱신이 하던 역할을 치환이 맡는다.
+:::chapterGuide
+*이 장에서.* 1부를 마무리하는 장이다. [2–12장](chapter-02/index.html)에서 얻은 운영적 의미론(큰걸음·작은걸음), 표시적 의미론, 공리적 의미론의 정리들을 한 지도 위에 모으고, 이어서 IMP 컴파일러와 정적 분석을 다루는 [부록 A](appendix-a1/index.html)를 요약한다.
 
-*Lean 4 검증:* 6개 선언 Lean으로 검사됨 (재진술 5/13 항목; 부록 A 결과는 Leroy 강좌에서 외부에서 검사됨) · [Correspondence.lean 모듈 보기](lean/Correspondence.html) · [Hoare.lean](lean/Hoare.html) · [Fold.lean](lean/Fold.html)
+*앞 장의 한계.* 앞 장들은 저마다 자기 정리를 증명했다. 그러나 그 정리들을 한자리에 놓고, 각 정리가 무엇을 비교하며 어떤 전제를 요구하는지 따져 본 장은 없었다.
+
+*이어지는 내용.* [14장](chapter-14/index.html)에서는 IMP를 떠나 람다 계산법으로 넘어간다. 그곳에서는 함수가 값이며, 상태 갱신이 하던 역할을 치환이 맡는다.
+:::
+
+*Lean 4* · [Correspondence.lean](lean/Correspondence.html), [Hoare.lean](lean/Hoare.html), [Fold.lean](lean/Fold.html) (6개 선언; 부록 A 결과는 Leroy 강좌에서 외부에서 검사됨)
 
 $`x,y`를 서로 다른 이름이라 하고, $`c=(y:=x+1;\ x:=0)`, $`\sigma(x)=4`인 상태를 $`\sigma`라 하자. $`c`를 실행하면 $`\sigma'(y)=5`, $`\sigma'(x)=0`인 상태 $`\sigma'`에서 끝난다. 실행이 끝난 뒤에는 $`y`만 읽는다고 하자. 그러면 최적화기는 $`x:=0`을 $`\mathsf{skip}`으로 바꾸어도 된다. 바뀐 프로그램도 $`y=5`로 끝나지만, $`x`에는 값 $`4`가 그대로 남는다. 두 프로그램은 같은가? $`y`에서는 같고 $`x`에서는 다르다.
 
@@ -98,7 +100,7 @@ tag := "ch13-s2"
 $$`\sigma\vdash c\Downarrow\sigma'\iff\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle.`
 
 :::disclosure
-Lean 4 형식화 · terminatingEquivalence (Lean으로 검사됨)
+Lean 4 형식화 · terminatingEquivalence
 
 ```signature
 theorem PLBook.IMP.terminatingEquivalence
@@ -116,7 +118,7 @@ $$`\sigma\vdash c\Downarrow\sigma'\iff f_c(\sigma)=\sigma'.`
 *따름정리 13.4 (바닥은 종료하는 실행이 없음을 뜻한다; [9장 따름정리 9.7](chapter-09/index.html#ch09-s6)).* $`f_c(\sigma)=\bot`일 필요충분조건은 $`\sigma\vdash c\Downarrow\sigma'`를 만족하는 상태 $`\sigma'`가 없는 것이다.
 
 :::disclosure
-Lean 4 형식화 · executionIffDenotation, graphAndDivergence, threeSemanticsAgreement (Lean으로 검사됨)
+Lean 4 형식화 · executionIffDenotation, graphAndDivergence, threeSemanticsAgreement
 
 ```signature
 theorem PLBook.IMP.executionIffDenotation
@@ -144,7 +146,7 @@ theorem PLBook.IMP.threeSemanticsAgreement
 *정리 13.5 (Hoare 논리의 건전성; [11장 정리 11.6](chapter-11/index.html#ch11-s4)).* 모든 단언 $`P,Q`와 모든 명령 $`c`에 대해, $`\vdash_{\mathrm H}\{P\}\,c\,\{Q\}`이면 $`\models\{P\}\,c\,\{Q\}`이다. 곧 모든 상태 $`\sigma,\sigma'`에 대해 $`\sigma`가 $`P`를 만족하고 $`\sigma\vdash c\Downarrow\sigma'`이면 $`\sigma'`은 $`Q`를 만족한다.
 
 :::disclosure
-Lean 4 형식화 · hoareSound (Lean으로 검사됨)
+Lean 4 형식화 · hoareSound
 
 ```signature
 theorem PLBook.IMP.hoareSound
@@ -264,7 +266,7 @@ tag := "ch13-s5"
 *정리 13.8 (접기의 존재와 유일성; [26장 정리 26.1](chapter-26/index.html#ch26-s2)).* 모든 집합 $`A`와 연산 $`L:\mathbb Z\to A`, $`V_A:V\to A`, $`P,M:A\times A\to A`에 대해, $`h(n)=L(n)`, $`h(x)=V_A(x)`, $`h(e_1+e_2)=P(h(e_1),h(e_2))`, $`h(e_1-e_2)=M(h(e_1),h(e_2))`를 만족하는 $`h:E\to A`가 정확히 하나 존재한다.
 
 :::disclosure
-Lean 4 형식화 · uniqueFold (Lean으로 검사됨)
+Lean 4 형식화 · uniqueFold
 
 ```signature
 theorem PLBook.IMP.uniqueFold
@@ -485,11 +487,11 @@ number := false
 
 이 장에서는 새로운 결과를 증명하지 않는다. 정리 13.2–13.5와 13.8–13.16은 다시 진술한 것이며, 각각 자기 장([5, 9, 11, 26장](chapter-05/index.html)과 [부록 A](appendix-a1/index.html))에 기록된 출처와 증명 상태를 그대로 따른다. 예 13.6과 13.17은 손으로 한 계산이다. [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf#page=120)
 
-* *정리 13.2.* [5장 정리 5.8](chapter-05/index.html#ch05-notes)의 재진술. Lean으로 검사됨 ([`terminatingEquivalence`](lean/Paths.html#terminatingEquivalence)).
-* *정리 13.3.* [9장 정리 9.6](chapter-09/index.html#ch09-notes)의 재진술. Lean으로 검사됨 ([`executionIffDenotation`](lean/Correspondence.html#executionIffDenotation), [`threeSemanticsAgreement`](lean/Correspondence.html#threeSemanticsAgreement)).
-* *따름정리 13.4.* [9장 따름정리 9.7](chapter-09/index.html#ch09-notes)의 재진술. Lean으로 검사됨 ([`graphAndDivergence`](lean/Correspondence.html#graphAndDivergence)).
-* *정리 13.5.* [11장 정리 11.6](chapter-11/index.html#ch11-notes)의 재진술. Lean으로 검사됨 ([`hoareSound`](lean/Hoare.html#hoareSound)).
-* *정리 13.8.* [26장 정리 26.1](chapter-26/index.html#ch26-notes)의 재진술. Lean으로 검사됨 ([`uniqueFold`](lean/Fold.html#uniqueFold)).
+* *정리 13.2.* [5장 정리 5.8](chapter-05/index.html#ch05-notes)의 재진술. Lean: [`terminatingEquivalence`](lean/Paths.html#terminatingEquivalence).
+* *정리 13.3.* [9장 정리 9.6](chapter-09/index.html#ch09-notes)의 재진술. Lean: [`executionIffDenotation`](lean/Correspondence.html#executionIffDenotation), [`threeSemanticsAgreement`](lean/Correspondence.html#threeSemanticsAgreement).
+* *따름정리 13.4.* [9장 따름정리 9.7](chapter-09/index.html#ch09-notes)의 재진술. Lean: [`graphAndDivergence`](lean/Correspondence.html#graphAndDivergence).
+* *정리 13.5.* [11장 정리 11.6](chapter-11/index.html#ch11-notes)의 재진술. Lean: [`hoareSound`](lean/Hoare.html#hoareSound).
+* *정리 13.8.* [26장 정리 26.1](chapter-26/index.html#ch26-notes)의 재진술. Lean: [`uniqueFold`](lean/Fold.html#uniqueFold).
 * *정리 13.9.* [부록 A.1 따름정리 A.1.4](appendix-a1/index.html#app-a1-notes)의 재진술. 외부에서 검사됨.
 * *정리 13.10.* [부록 A.2 정리 A.2.2](appendix-a2/index.html#app-a2-notes)의 재진술. 외부에서 검사됨.
 * *정리 13.11.* [부록 A.3 정리 A.3.2](appendix-a3/index.html#app-a3-notes)의 재진술. 외부에서 검사됨.

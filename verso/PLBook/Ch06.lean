@@ -10,13 +10,15 @@ tag := "ch06"
 file := "chapter-06"
 %%%
 
-> *Map position.* Part 1 · operational semantics (big-step). This is the last operational chapter before the denotational chapters ([Chapters 7–9](chapter-07/index.html)).
->
-> *Limit of Chapter 5.* [Chapter 5](chapter-05/index.html) showed that big-step trees and small-step paths describe the same terminating executions _of one command_. It never compared two _different_ commands.
->
-> *Link to what follows.* Loop unfolding (§6.2) is an equation that every loop satisfies. [Chapter 7](chapter-07/index.html) asks whether a command’s meaning can be _defined_ as a solution of such an equation.
+:::chapterGuide
+*In this chapter.* Part 1 · operational semantics (big-step). This is the last operational chapter before the denotational chapters ([Chapters 7–9](chapter-07/index.html)).
 
-*Lean 4 verification:* 8 theorems checked in Lean (6/9 listed results; Lemma 6.12, Theorem 6.18 and Corollary 6.19 are paper-proved) · [Browse Equivalence.lean](lean/Equivalence.html)
+*Limit of Chapter 5.* [Chapter 5](chapter-05/index.html) showed that big-step trees and small-step paths describe the same terminating executions _of one command_. It never compared two _different_ commands.
+
+*Next.* Loop unfolding (§6.2) is an equation that every loop satisfies. [Chapter 7](chapter-07/index.html) asks whether a command’s meaning can be _defined_ as a solution of such an equation.
+:::
+
+*Lean 4* · [Equivalence.lean](lean/Equivalence.html) (8 theorems; Lemma 6.12, Theorem 6.18 and Corollary 6.19 are paper-only)
 
 # When are two programs the same?
 %%%
@@ -149,7 +151,7 @@ By Lemma 6.6(1) there are no other cases.
 Both directions hold for all $`\sigma,\sigma'`, so $`\mathrm{Exec}(W)=\mathrm{Exec}(U)`. $`\square`
 
 :::disclosure
-Lean 4 formalization · loopUnfolding (Checked in Lean)
+Lean 4 formalization · loopUnfolding
 
 ```signature
 theorem PLBook.IMP.loopUnfolding (b : PLBook.IMP.bexp) (c : PLBook.IMP.com)
@@ -183,7 +185,7 @@ An unfolded loop usually sits inside a larger program. Take the loop of Example 
 5. The converse is the same argument with $`c,d` exchanged ($`\equiv` is symmetric). $`\square`
 
 :::disclosure
-Lean 4 formalization · equivalentBeforeSuffix (Checked in Lean)
+Lean 4 formalization · equivalentBeforeSuffix
 
 ```signature
 theorem PLBook.IMP.equivalentBeforeSuffix (c d a : PLBook.IMP.com)
@@ -242,7 +244,7 @@ So to show that $`\equiv` is a congruence we need five one-layer facts. Lemma 6.
 3. The sequence rule gives $`\sigma\vdash(a;d)\Downarrow\sigma'`; exchange $`c,d` for the converse. $`\square`
 
 :::disclosure
-Lean 4 formalization · equivalentAfterPrefix (Checked in Lean)
+Lean 4 formalization · equivalentAfterPrefix
 
 ```signature
 theorem PLBook.IMP.equivalentAfterPrefix (a c d : PLBook.IMP.com)
@@ -262,7 +264,7 @@ Inverts sequential execution via `sequenceExecution` and transports the second s
 3. In either case the conditional rule gives the other command. The else branch is symmetric. $`\square`
 
 :::disclosure
-Lean 4 formalization · equivalentInThen, equivalentInElse (Checked in Lean)
+Lean 4 formalization · equivalentInThen, equivalentInElse
 
 ```signature
 theorem PLBook.IMP.equivalentInThen (b : PLBook.IMP.bexp) (c c' d : PLBook.IMP.com)
@@ -302,7 +304,7 @@ $$`P(D)\ :=\ \sigma\vdash W'\Downarrow\sigma'\qquad\text{for }D:\sigma\vdash W\D
 This proves $`\mathrm{Exec}(W)\subseteq\mathrm{Exec}(W')`. Since $`c'\equiv c` by symmetry, the same proof with $`c,c'` exchanged gives the converse. $`\square`
 
 :::disclosure
-Lean 4 formalization · whileBodySubset, equivalentWhileBody (Checked in Lean)
+Lean 4 formalization · whileBodySubset, equivalentWhileBody
 
 ```signature
 theorem PLBook.IMP.whileBodySubset {b : PLBook.IMP.bexp} {c c' : PLBook.IMP.com}
@@ -357,7 +359,7 @@ Each guard test reads the same state on both sides; only the derivations of the 
 *Proof.* $`\equiv` is an equivalence relation (§6.1). The five clauses of Definition 6.11 are Lemma 6.9, Lemma 6.13, Lemma 6.14 (both branches) and Theorem 6.15. The consequence is Lemma 6.12. $`\square`
 
 :::disclosure
-Lean 4 formalization · ccontext, ccontext.plug, equivalentCongruence (Checked in Lean)
+Lean 4 formalization · ccontext, ccontext.plug, equivalentCongruence
 
 ```signature
 theorem PLBook.IMP.equivalentCongruence (C : PLBook.IMP.ccontext) {c c' : PLBook.IMP.com}
@@ -541,12 +543,12 @@ number := false
 
 The execution rules follow Leroy’s IMP as presented in [A.5](imp-card/index.html#imp-a5). Definition 6.2 is [`Equivalent`](lean/Equivalence.html#Equivalent) and Definition 6.10 is [`ccontext`](lean/Equivalence.html#ccontext) with [`ccontext.plug`](lean/Equivalence.html#ccontext.plug) in `PLBook/IMP/Equivalence.lean`. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.2.4](https://concrete-semantics.org/concrete-semantics.pdf#page=92)
 
-* *Theorem 6.7.* Formulated in this book; corresponds to CS Lemma 7.3. Checked in Lean ([`loopUnfolding`](lean/Equivalence.html#loopUnfolding) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 6.9.* Formulated in this book. Checked in Lean ([`equivalentBeforeSuffix`](lean/Equivalence.html#equivalentBeforeSuffix) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Theorem 6.7.* Formulated in this book; corresponds to CS Lemma 7.3. Lean: [`loopUnfolding`](lean/Equivalence.html#loopUnfolding) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 6.9.* Formulated in this book. Lean: [`equivalentBeforeSuffix`](lean/Equivalence.html#equivalentBeforeSuffix) · [IMP card references](imp-card/index.html#imp-sources).
 * *Lemma 6.12.* Formulated in this book. Paper proof only ([§6.4](chapter-06/index.html#ch06-s4); instantiated for [`Equivalent`](lean/Equivalence.html#Equivalent) in [`equivalentCongruence`](lean/Equivalence.html#equivalentCongruence)).
-* *Lemma 6.13.* Formulated in this book. Checked in Lean ([`equivalentAfterPrefix`](lean/Equivalence.html#equivalentAfterPrefix) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 6.14.* Formulated in this book. Checked in Lean ([`equivalentInThen`](lean/Equivalence.html#equivalentInThen), [`equivalentInElse`](lean/Equivalence.html#equivalentInElse) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 6.15.* Formulated in this book; corresponds to CS Lemma 7.5. Checked in Lean ([`whileBodySubset`](lean/Equivalence.html#whileBodySubset), [`equivalentWhileBody`](lean/Equivalence.html#equivalentWhileBody) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 6.16.* Formulated in this book; corresponds to the congruence remark of CS §7.2.4. Checked in Lean ([`equivalentCongruence`](lean/Equivalence.html#equivalentCongruence) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 6.13.* Formulated in this book. Lean: [`equivalentAfterPrefix`](lean/Equivalence.html#equivalentAfterPrefix) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 6.14.* Formulated in this book. Lean: [`equivalentInThen`](lean/Equivalence.html#equivalentInThen), [`equivalentInElse`](lean/Equivalence.html#equivalentInElse) · [IMP card references](imp-card/index.html#imp-sources).
+* *Theorem 6.15.* Formulated in this book; corresponds to CS Lemma 7.5. Lean: [`whileBodySubset`](lean/Equivalence.html#whileBodySubset), [`equivalentWhileBody`](lean/Equivalence.html#equivalentWhileBody) · [IMP card references](imp-card/index.html#imp-sources).
+* *Theorem 6.16.* Formulated in this book; corresponds to the congruence remark of CS §7.2.4. Lean: [`equivalentCongruence`](lean/Equivalence.html#equivalentCongruence) · [IMP card references](imp-card/index.html#imp-sources).
 * *Theorem 6.18.* Formulated in this book. Paper proof only ([§6.5](chapter-06/index.html#ch06-s5)).
 * *Corollary 6.19.* Formulated in this book. Paper proof only ([§6.6](chapter-06/index.html#ch06-s6)).

@@ -10,13 +10,15 @@ tag := "ch01"
 file := "chapter-01"
 %%%
 
-> *Map position.* Part 1 · arithmetic expressions, introducing both operational semantics and denotational semantics in miniature.
->
-> *Before.* Only programming experience is assumed; structural induction and inference rules are introduced here from scratch.
->
-> *Next.* [Chapter 2](chapter-02/index.html) builds Boolean guards, commands, and big-step execution rules on top of these expressions and states.
+:::chapterGuide
+*In this chapter.* Part 1 · arithmetic expressions, introducing both operational semantics and denotational semantics in miniature.
 
-*Lean 4 verification:* 4/4 theorems checked in Lean · [Browse Arithmetic.lean](lean/Arithmetic.html)
+*Prerequisites.* Only programming experience is assumed; structural induction and inference rules are introduced here from scratch.
+
+*Next.* [Chapter 2](chapter-02/index.html) builds Boolean guards, commands, and big-step execution rules on top of these expressions and states.
+:::
+
+*Lean 4* · [Arithmetic.lean](lean/Arithmetic.html) (4 theorems)
 
 Let us design a language for a calculator. It has integers, variables, addition, and subtraction. We can already write $`x+4`, then use that whole expression in another one, such as $`(x+4)-(y+1)`. We can keep doing this for as long as we like. How could we write a calculator that handles every expression we can build this way?
 
@@ -229,7 +231,7 @@ For a literal use the literal axiom. For a variable use the variable axiom, whos
 For subtraction, use the subtraction rule on the same two child derivations. Its result is $`\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma)=\mathrm{eval}(e_1-e_2,\sigma)`. Finally, if $`\mathrm{eval}(e,\sigma)=n`, the derivation just constructed has the required result $`n`. $`\square`
 
 :::disclosure
-Lean 4 formalization · correspondence (Checked in Lean)
+Lean 4 formalization · correspondence
 
 ```signature
 theorem PLBook.IMP.correspondence
@@ -247,7 +249,7 @@ The induction on syntax builds a derivation of the computed integer, but the the
 *Proof.* Take $`n=\mathrm{eval}(e,\sigma)`. The reverse direction of Theorem 1.7 gives $`\sigma\vdash e\Downarrow n`. If $`\sigma\vdash e\Downarrow m`, the forward direction gives $`\mathrm{eval}(e,\sigma)=m`, so $`n=m`. $`\square`
 
 :::disclosure
-Lean 4 formalization · uniqueValue (Checked in Lean)
+Lean 4 formalization · uniqueValue
 
 ```signature
 theorem PLBook.IMP.uniqueValue
@@ -317,7 +319,7 @@ $$`\mathrm{eval}(e,\sigma)=\mathrm{eval}(e_1,\sigma)-\mathrm{eval}(e_2,\sigma)
 :::
 
 :::disclosure
-Lean 4 formalization · coincidence (Checked in Lean)
+Lean 4 formalization · coincidence
 
 ```signature
 theorem PLBook.IMP.coincidence
@@ -342,7 +344,7 @@ $$`\operatorname{eval}\left( {e,\sigma\left\lbrack {x\mapsto n} \right\rbrack} \
 *Proof.* Let $`y\in\mathrm{FV}(e)`. Since $`x\notin\mathrm{FV}(e)`, $`y\neq x`, so $`\sigma[x\mapsto n](y)=\sigma(y)` by the definition of update. Thus $`\sigma[x\mapsto n]` and $`\sigma` agree on $`\mathrm{FV}(e)`. Apply Lemma 1.10. $`\square`
 
 :::disclosure
-Lean 4 formalization · updateIrrelevant (Checked in Lean)
+Lean 4 formalization · updateIrrelevant
 
 ```signature
 theorem PLBook.IMP.updateIrrelevant
@@ -502,7 +504,7 @@ number := false
 The syntax, states and evaluation function follow the arithmetic fragment of Leroy’s IMP. The four evaluation rules are formulated here on that syntax. Winskel identifies the graph of an expression’s meaning, the set of pairs of a state and the value in that state, with the pairs of states and integers justified by his rules. [Source and proof references](imp-card/index.html#imp-sources) · [Winskel, §5.3, pp. 61–62](https://doi.org/10.7551/mitpress/3054.001.0001)
 
 * *Definition 1.5.* Formulated in this book.
-* *Theorem 1.7.* Formulated in this book. Corresponds to Winskel Lemma 5.3. Checked in Lean ([`correspondence`](lean/Arithmetic.html#correspondence) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Corollary 1.8.* Formulated in this book. Checked in Lean ([`uniqueValue`](lean/Arithmetic.html#uniqueValue) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 1.10.* Formulated in this book. Checked in Lean ([`coincidence`](lean/Arithmetic.html#coincidence) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Corollary 1.11.* Formulated in this book. Checked in Lean ([`updateIrrelevant`](lean/Arithmetic.html#updateIrrelevant) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Theorem 1.7.* Formulated in this book. Corresponds to Winskel Lemma 5.3. Lean: [`correspondence`](lean/Arithmetic.html#correspondence) · [IMP card references](imp-card/index.html#imp-sources).
+* *Corollary 1.8.* Formulated in this book. Lean: [`uniqueValue`](lean/Arithmetic.html#uniqueValue) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 1.10.* Formulated in this book. Lean: [`coincidence`](lean/Arithmetic.html#coincidence) · [IMP card references](imp-card/index.html#imp-sources).
+* *Corollary 1.11.* Formulated in this book. Lean: [`updateIrrelevant`](lean/Arithmetic.html#updateIrrelevant) · [IMP card references](imp-card/index.html#imp-sources).

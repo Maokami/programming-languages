@@ -9,11 +9,13 @@ file := "appendix-a3"
 number := false
 %%%
 
-> *Map position.* Appendix A · preservation track on the IMP stack-machine compiler (A.1–A.3), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
->
-> *Prerequisites.* [Chapters 2–5](chapter-02/index.html), [Appendix A.1](appendix-a1/index.html), [Appendix A.2](appendix-a2/index.html), and [stack machine card B.8–B.9](machine-card/index.html#machine-b8).
->
-> *Where it leads.* [Appendix A.4–A.7](appendix-a4/index.html) develop static analyses and optimizations on IMP; for further machine-checked compiler verification, continue in `lean4-compiler-verification`.
+:::chapterGuide
+*In this appendix.* Appendix A · preservation track on the IMP stack-machine compiler (A.1–A.3), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
+
+*Prerequisites.* [Chapters 2–5](chapter-02/index.html), [Appendix A.1](appendix-a1/index.html), [Appendix A.2](appendix-a2/index.html), and [stack machine card B.8–B.9](machine-card/index.html#machine-b8).
+
+*Next.* [Appendix A.4–A.7](appendix-a4/index.html) develop static analyses and optimizations on IMP; for further machine-checked compiler verification, continue in `lean4-compiler-verification`.
+:::
 
 Compile $`x:=0;\ \mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1` and run the code from any state. The code of the loop starts at position 2. The machine passes position 2 three times, with $`x` equal to $`0`, $`1` and $`2`. Each pass begins a run of the loop code that ends at position 10, the end of the program, and each later run is the final part of the earlier ones. To prove that the run from the first pass is correct, we need the same claim for the run from the second pass. That claim is about the code of the whole loop, from the same position, in a different state. It is not a claim about the body. The derivation of the loop execution contains a matching premise: the last premise of the loop iteration rule is an execution of the same loop. This session proves, by induction on that derivation, that the code of every terminating command changes the state as the command does.
 

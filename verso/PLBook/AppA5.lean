@@ -9,11 +9,13 @@ file := "appendix-a5"
 number := false
 %%%
 
-> *Map position.* Appendix A · preservation track on static analysis for IMP (A.4–A.7), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
->
-> *Prerequisites.* [Appendix A.4](appendix-a4/index.html) and [Chapter 6](chapter-06/index.html).
->
-> *Where it leads.* [Appendix A.6–A.7](appendix-a6/index.html) turn to backward liveness analysis and dead-assignment elimination; see `lean4-compiler-verification` for further verified optimizations.
+:::chapterGuide
+*In this appendix.* Appendix A · preservation track on static analysis for IMP (A.4–A.7), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
+
+*Prerequisites.* [Appendix A.4](appendix-a4/index.html) and [Chapter 6](chapter-06/index.html).
+
+*Next.* [Appendix A.6–A.7](appendix-a6/index.html) turn to backward liveness analysis and dead-assignment elimination; see `lean4-compiler-verification` for further verified optimizations.
+:::
 
 A compiler sees `z := x + 3` after a conditional whose two branches both set $`x` to 4, and replaces it by `z := 7`. The branches set $`y` to different values, so a read of $`y` there could not be replaced. Appendix A.4 explains which facts are known after the conditional: every state that reaches the suffix is described by the abstract state $`\{x\mapsto4\}`. This session defines the rewrite and proves that it is safe. On every terminating execution, the rewritten program ends in the same final state as the original.
 

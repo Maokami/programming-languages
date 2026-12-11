@@ -1,4 +1,4 @@
--- English SHA-256: b899deb11ef0eab09424292605b33fb132ed2e788ea29741e730970d95308ca6
+-- English SHA-256: 2af1f0b0c5992add4456eac8c25f6b17fc6e0af4a90771afac07cb65f1294e7c
 -- Terminology SHA-256: 1a89cb090121b576dc09846a4c267eb876a65a39ff933f0368e080df48eedfdc
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
@@ -12,13 +12,15 @@ tag := "ch11"
 file := "chapter-11"
 %%%
 
-> *지도 위치.* 1부 · 공리적 의미론의 두 번째 장([10–12장](chapter-10/index.html))으로, 루프 없는 명령에서 루프로 넘어간다.
->
-> *10장의 한계.* [10장](chapter-10/index.html)은 치환과 최약 자유 사전 조건 $`\mathrm{wlp}`로 skip, 대입, 순차 합성, 조건문을 정확히 다루었지만, 반복 횟수가 초기 상태에 따라 달라지므로 `while`에 대해서는 닫힌 공식을 주지 못했다.
->
-> *다음 장 연결.* 이 장은 루프 불변식을 도입하고, Hoare 증명 체계의 건전성을 증명하며, 건전한 검증 조건 생성기로 루프 없는 추론을 자동화한다. [12장](chapter-12/index.html)은 종료와 전체 정확성을 위한 변량 $`\mu`와 함께 $`\mathrm{wp}`를 더한다.
+:::chapterGuide
+*이 장에서.* 1부 · 공리적 의미론의 두 번째 장([10–12장](chapter-10/index.html))으로, 루프 없는 명령에서 루프로 넘어간다.
 
-*Lean 4 검증:* 5개 선언 Lean으로 검사됨 (수록 4/4 항목) · [Hoare.lean 모듈 보기](lean/Hoare.html)
+*10장의 한계.* [10장](chapter-10/index.html)은 치환과 최약 자유 사전 조건 $`\mathrm{wlp}`로 skip, 대입, 순차 합성, 조건문을 정확히 다루었지만, 반복 횟수가 초기 상태에 따라 달라지므로 `while`에 대해서는 닫힌 공식을 주지 못했다.
+
+*이어지는 내용.* 이 장은 루프 불변식을 도입하고, Hoare 증명 체계의 건전성을 증명하며, 건전한 검증 조건 생성기로 루프 없는 추론을 자동화한다. [12장](chapter-12/index.html)은 종료와 전체 정확성을 위한 변량 $`\mu`와 함께 $`\mathrm{wp}`를 더한다.
+:::
+
+*Lean 4* · [Hoare.lean](lean/Hoare.html) (5개 선언)
 
 # 동기와 준비
 %%%
@@ -160,7 +162,7 @@ $$`V(H)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ \bigl(P(\sigma)\land\sigma\vdas
 이로써 $`W`의 모든 유도에 대해 $`L(D)`가 성립하고, 따라서 $`V(H)`가 성립한다. 정의 11.4의 모든 규칙이 $`V`를 보존하므로 모든 유도 $`H`에 대해 $`V(H)`가 성립한다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · hoareSound (Lean으로 검사됨)
+Lean 4 형식화 · hoareSound
 
 ```signature
 theorem PLBook.IMP.hoareSound
@@ -191,7 +193,7 @@ theorem PLBook.IMP.hoareSound
   * 가장 약한 타당한 사전 조건으로서의 $`\mathrm{wlp}`
 *
   * 이 책에서의 상태
-  * 정리 11.6, Lean으로 검사됨
+  * 정리 11.6
   * §11.5와 [12장 §12.7](chapter-12/index.html#ch12-s7)에서 논의
 :::
 
@@ -222,7 +224,7 @@ $$`I(\sigma)\iff\bigl(\mathrm{T}_b(\sigma)\Rightarrow\mathrm{wlp}(c,I)(\sigma)\b
 4. 가드가 가질 수 있는 두 값에 대해 2단계와 3단계를 합치면 주장이 나온다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · wlpWhile (Lean으로 검사됨)
+Lean 4 형식화 · wlpWhile
 
 ```signature
 theorem PLBook.IMP.wlpWhile
@@ -248,7 +250,7 @@ $$`\Phi(X)\coloneqq(\mathrm{T}_b\Rightarrow\mathrm{wlp}(c,X))\wedge(\mathrm{F}_b
 *증명.* 보존 함의는 $`J`가 루프 불변식(정의 11.2)이라는 뜻이다. 정리 11.6의 반복문 경우에 의해 $`\models\{J\}\,W\,\{J\wedge\mathrm{F}_b\}`가 성립한다. 여기에 탈출 함의를 [10장 보조정리 10.12(b)](chapter-10/index.html#ch10-s5)로 합치면 $`\models\{J\}\,W\,\{Q\}`를 얻고, [정리 10.15](chapter-10/index.html#ch10-s6)로 이를 $`J\Rightarrow\mathrm{wlp}(W,Q)`로 바꾼다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · invariantPostFixed (Lean으로 검사됨)
+Lean 4 형식화 · invariantPostFixed
 
 ```signature
 theorem PLBook.IMP.invariantPostFixed
@@ -328,7 +330,7 @@ $$`S(C)\coloneqq\forall Q,\ \mathrm{vc}(C,Q)\Longrightarrow\ \vdash_{\mathrm H}\
 5. *귀결.* $`\mathrm{VC}(P,C,Q)`가 주어지면 $`P\Rightarrow\mathrm{pre}(C,Q)`로 H-cons를 적용해 $`\vdash_{\mathrm H}\{P\}\,|C|\,\{Q\}`를 얻고, 정리 11.6을 적용한다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · vcSound & vcSoundValid (Lean으로 검사됨)
+Lean 4 형식화 · vcSound & vcSoundValid
 
 ```signature
 theorem PLBook.IMP.vcSound (c : PLBook.IMP.acom) :
@@ -494,7 +496,7 @@ number := false
 
 여섯 증명 규칙은 Nipkow와 Klein의 _Concrete Semantics_, 그림 12.3(단언을 상태에 대한 술어로 보는 방식)을 따르되 [A.4](imp-card/index.html#imp-a4)의 가드와 [A.5](imp-card/index.html#imp-a5)의 실행 관계에 맞추었다. 주석 달린 명령과 VCG는 _Concrete Semantics_, §12.4를 따른다. [Concrete Semantics, §§12.2–12.4, 192–212쪽](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *정리 11.6.* CS 보조정리 12.2에 대응한다. Lean으로 검사됨([`hoareSound`](lean/Hoare.html#hoareSound) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 11.7.* 자체 진술. Lean으로 검사됨([`wlpWhile`](lean/Hoare.html#wlpWhile) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *따름정리 11.8.* 자체 진술. Lean으로 검사됨([`invariantPostFixed`](lean/Hoare.html#invariantPostFixed) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *정리 11.11.* CS 정리 12.9(`vc_sound`)에 대응한다. Lean으로 검사됨([`vcSound`](lean/Hoare.html#vcSound), [`vcSoundValid`](lean/Hoare.html#vcSoundValid) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *정리 11.6.* CS 보조정리 12.2에 대응한다. Lean: [`hoareSound`](lean/Hoare.html#hoareSound) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 11.7.* 자체 진술. Lean: [`wlpWhile`](lean/Hoare.html#wlpWhile) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *따름정리 11.8.* 자체 진술. Lean: [`invariantPostFixed`](lean/Hoare.html#invariantPostFixed) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *정리 11.11.* CS 정리 12.9(`vc_sound`)에 대응한다. Lean: [`vcSound`](lean/Hoare.html#vcSound), [`vcSoundValid`](lean/Hoare.html#vcSoundValid) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).

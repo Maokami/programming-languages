@@ -1,4 +1,4 @@
--- English SHA-256: 5d673104a99f2e5d90fa71fbb700d9203696f87ad16514b415864a3264d17dd2
+-- English SHA-256: 7682b3ab2eed672f8ec8141970eeed27156d0f978f3b0c61a5f04a7a4206cfaa
 -- Terminology SHA-256: 84c27370821388841faebd085d1186331ce4de941a0601e3d3fb4a213bb58dce
 import PLBook.Disclosure
 import PLBook.IMP.Denotation
@@ -12,13 +12,15 @@ tag := "ch07"
 file := "chapter-07"
 %%%
 
-> *지도 위치.* 1부 · 표시적 의미론 갈래의 세 장 가운데 첫 장이다([7장](chapter-07/index.html) 상태 변환기 → [8장](chapter-08/index.html) 유한 근사와 최소 고정점 → [9장](chapter-09/index.html) 운영적 의미론과의 대응).
->
-> *6장의 한계.* [6장](chapter-06/index.html)은 프로그램 동치를 위해 실행 관계끼리 비교하고 모든 `while` 루프가 펼침 등식을 만족함을 보였지만, 명령의 의미를 부분들의 의미로부터 계산하는 방법은 아직 없었다.
->
-> *다음 장 연결.* [8장](chapter-08/index.html)은 이 장의 정보 순서와 최소 상계를 써서 루프 등식의 가장 작은 해를 루프의 의미로 고른다.
+:::chapterGuide
+*이 장에서.* 1부 · 표시적 의미론 갈래의 세 장 가운데 첫 장이다([7장](chapter-07/index.html) 상태 변환기 → [8장](chapter-08/index.html) 유한 근사와 최소 고정점 → [9장](chapter-09/index.html) 운영적 의미론과의 대응).
 
-*Lean 4 검증:* 14개 선언 Lean으로 검사됨 (수록 9/10 항목; 보조정리 7.4는 종이 증명이며 Lean에서는 정의상 성립) · [Denotation.lean 모듈 보기](lean/Denotation.html)
+*6장의 한계.* [6장](chapter-06/index.html)은 프로그램 동치를 위해 실행 관계끼리 비교하고 모든 `while` 루프가 펼침 등식을 만족함을 보였지만, 명령의 의미를 부분들의 의미로부터 계산하는 방법은 아직 없었다.
+
+*이어지는 내용.* [8장](chapter-08/index.html)은 이 장의 정보 순서와 최소 상계를 써서 루프 등식의 가장 작은 해를 루프의 의미로 고른다.
+:::
+
+*Lean 4* · [Denotation.lean](lean/Denotation.html) (14개 선언; 보조정리 7.4는 Lean에서 정의상 성립)
 
 *동기: 등식에서 의미로.* [6장](chapter-06/index.html#ch06-s6)은 루프 펼침([정리 6.7](chapter-06/index.html#ch06-s2))으로 끝났다. $`W=\mathsf{while}\ b\ \mathsf{do}\ c`라 하면
 
@@ -159,7 +161,7 @@ $$`h^{\dagger}\circ(g^{\dagger}\circ f)=(h^{\dagger}\circ g)^{\dagger}\circ f.`
 모든 상태에서 양변이 일치한다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · sequencingAssoc (Lean으로 검사됨)
+Lean 4 형식화 · sequencingAssoc
 
 ```signature
 theorem PLBook.IMP.sequencingAssoc (f g h : PLBook.IMP.Meaning) :
@@ -181,7 +183,7 @@ theorem PLBook.IMP.sequencingAssoc (f g h : PLBook.IMP.Meaning) :
 3. $`f=f_{c_1}`, $`g=f_{c_2}`, $`h=f_{c_3}`으로 둔 정리 7.8이 둘을 같게 만든다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · commandSequencingAssoc (Lean으로 검사됨)
+Lean 4 형식화 · commandSequencingAssoc
 
 ```signature
 theorem PLBook.IMP.commandSequencingAssoc
@@ -243,7 +245,7 @@ $`r\sqsubseteq r'`은 “$`r`은 $`r'`보다 덜 정의되어 있거나 같다�
 4. 상태 변환기에 대해서는 각 성질이 모든 상태에서 성립하므로 점별로 성립한다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · `flatLe_refl`, `flatLe_antisymm`, `flatLe_trans`, `meaningLe_refl`, `meaningLe_antisymm`, `meaningLe_trans` (Lean으로 검사됨)
+Lean 4 형식화 · `flatLe_refl`, `flatLe_antisymm`, `flatLe_trans`, `meaningLe_refl`, `meaningLe_antisymm`, `meaningLe_trans`
 
 ```signature
 theorem PLBook.IMP.flatLe_refl (a : PLBook.IMP.Outcome) : PLBook.IMP.FlatLe a a
@@ -286,7 +288,7 @@ theorem PLBook.IMP.meaningLe_trans {f g h : PLBook.IMP.Meaning}
 2. ($`\Leftarrow`) $`\sigma`를 고정한다. $`f(\sigma)=\bot`이면 $`f(\sigma)\sqsubseteq f'(\sigma)`이다. 아니면 $`f(\sigma)=\sigma'`이고 쌍 $`(\sigma,\sigma')`이 $`\mathrm{graph}(f)\subseteq\mathrm{graph}(f')`에 속하므로 $`f'(\sigma)=\sigma'=f(\sigma)`이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · `meaningLe_iff_graph` (Lean으로 검사됨)
+Lean 4 형식화 · `meaningLe_iff_graph`
 
 ```signature
 theorem PLBook.IMP.meaningLe_iff_graph (f f' : PLBook.IMP.Meaning) :
@@ -304,7 +306,7 @@ theorem PLBook.IMP.meaningLe_iff_graph (f f' : PLBook.IMP.Meaning) :
 2. $`f(\sigma)=\sigma_1`이면 $`g^{\dagger}(f(\sigma))=g(\sigma_1)`이다. 양변 모두 $`g(\sigma_1)=\sigma'`을 말하며, 증인은 반드시 $`\sigma_1`이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · intermediateStore (Lean으로 검사됨)
+Lean 4 형식화 · intermediateStore
 
 ```signature
 theorem PLBook.IMP.intermediateStore
@@ -329,7 +331,7 @@ theorem PLBook.IMP.intermediateStore
 4. 보조정리 7.12로 포함 관계를 다시 $`\sqsubseteq`로 바꾼다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · sequencingMono (Lean으로 검사됨)
+Lean 4 형식화 · sequencingMono
 
 ```signature
 theorem PLBook.IMP.sequencingMono
@@ -407,7 +409,7 @@ tag := "ch07-s5"
 5. 임의의 상계 $`r'`은 $`\sigma'=r_k\sqsubseteq r'`을 만족한다. 따라서 $`\sigma'`이 최소다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · outcomeChainCases (Lean으로 검사됨)
+Lean 4 형식화 · outcomeChainCases
 
 ```signature
 theorem PLBook.IMP.outcomeChainCases
@@ -434,7 +436,7 @@ $$`\Bigl(\bigsqcup_n g_n\Bigr)(\sigma)=\bigsqcup_n g_n(\sigma).`
 3. $`h`가 임의의 상계이면 $`h(\sigma)`는 결과 $`g_n(\sigma)`들의 상계이므로 모든 $`\sigma`에 대해 $`g(\sigma)\sqsubseteq h(\sigma)`, 곧 $`g\sqsubseteq h`이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · `chainSup_isLub` (Lean으로 검사됨)
+Lean 4 형식화 · `chainSup_isLub`
 
 ```signature
 theorem PLBook.IMP.chainSup_isLub
@@ -465,7 +467,7 @@ $$`F(g)(\sigma)=\begin{cases}g^{\dagger}(f_c(\sigma))&B(b,\sigma)=\mathsf{true}\
 *예 7.20 (등식만으로는 의미가 정해지지 않는다).* $`b=\mathsf{true}`, $`c=\mathsf{skip}`으로 두자. 모든 상태 변환기 $`g`와 모든 $`\sigma`에 대해 $`F(g)(\sigma)=g^{\dagger}(f_{\mathsf{skip}}(\sigma))=g^{\dagger}(\sigma)=g(\sigma)`이다. 따라서 _모든_ 상태 변환기가 이 등식의 해다. 운영적으로 보면 `while true do skip`은 어떤 상태에서 출발해도 종료하는 실행이 없으므로, 의도한 의미는 어디서나 $`\bot`인 상태 변환기, 곧 정보 순서에서 _가장 작은_ 해다.
 
 :::disclosure
-Lean 4 형식화 · `trueSkip_every_fixed` (Lean으로 검사됨)
+Lean 4 형식화 · `trueSkip_every_fixed`
 
 ```signature
 theorem PLBook.IMP.trueSkip_every_fixed (g : PLBook.IMP.Meaning) :
@@ -552,12 +554,12 @@ number := false
 결과, 엄격 확장, 명령의 의미, 정보 순서는 John C. Reynolds, _Theories of Programming Languages_, §§2.2–2.3을 따르며 이를 [A.4](imp-card/index.html#imp-a4)의 명령에 적용했다. 정의 7.1, 7.2, 7.5, 7.6, 7.10, 7.15는 `PLBook/IMP/Denotation.lean`의 [`Outcome`](lean/Denotation.html#Outcome), [`Meaning`](lean/Denotation.html#Meaning), [`extend`](lean/Denotation.html#extend), [`denote`](lean/Denotation.html#denote), [`FlatLe`](lean/Denotation.html#FlatLe), [`MeaningLe`](lean/Denotation.html#MeaningLe), [`IsLub`](lean/Denotation.html#IsLub)에 대응한다. [Reynolds, 목차](https://www.cs.cmu.edu/~jcr/tpl-toc.html)
 
 * *보조정리 7.4.* 자체 진술. 종이 증명만([§7.1](chapter-07/index.html#ch07-s1); Lean에서는 [`Outcome`](lean/Denotation.html#Outcome)이 `Option store`이므로 정의상 성립한다).
-* *정리 7.8.* 원전: Reynolds §§2.2–2.3, 엄격 확장. Lean으로 검사됨([`sequencingAssoc`](lean/Denotation.html#sequencingAssoc) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *따름정리 7.9.* 원전: Reynolds §§2.2–2.3, 순차 합성 절. Lean으로 검사됨([`commandSequencingAssoc`](lean/Denotation.html#commandSequencingAssoc) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 7.11.* 자체 진술. Lean으로 검사됨([`flatLe_refl`](lean/Denotation.html#flatLe_refl), [`flatLe_antisymm`](lean/Denotation.html#flatLe_antisymm), [`flatLe_trans`](lean/Denotation.html#flatLe_trans), [`meaningLe_refl`](lean/Denotation.html#meaningLe_refl), [`meaningLe_antisymm`](lean/Denotation.html#meaningLe_antisymm), [`meaningLe_trans`](lean/Denotation.html#meaningLe_trans) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 7.12.* 자체 진술. Lean으로 검사됨([`meaningLe_iff_graph`](lean/Denotation.html#meaningLe_iff_graph) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 7.13.* 자체 진술. Lean으로 검사됨([`intermediateStore`](lean/Denotation.html#intermediateStore) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 7.14.* 자체 진술. Lean으로 검사됨([`sequencingMono`](lean/Denotation.html#sequencingMono) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 7.17.* 자체 진술. Lean으로 검사됨([`outcomeChainCases`](lean/Denotation.html#outcomeChainCases) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *정리 7.19.* 자체 진술. Lean으로 검사됨([`chainSup_isLub`](lean/Denotation.html#chainSup_isLub) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *예 7.20.* 자체 진술. Lean으로 검사됨([`trueSkip_every_fixed`](lean/Denotation.html#trueSkip_every_fixed) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *정리 7.8.* 원전: Reynolds §§2.2–2.3, 엄격 확장. Lean: [`sequencingAssoc`](lean/Denotation.html#sequencingAssoc) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *따름정리 7.9.* 원전: Reynolds §§2.2–2.3, 순차 합성 절. Lean: [`commandSequencingAssoc`](lean/Denotation.html#commandSequencingAssoc) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 7.11.* 자체 진술. Lean: [`flatLe_refl`](lean/Denotation.html#flatLe_refl), [`flatLe_antisymm`](lean/Denotation.html#flatLe_antisymm), [`flatLe_trans`](lean/Denotation.html#flatLe_trans), [`meaningLe_refl`](lean/Denotation.html#meaningLe_refl), [`meaningLe_antisymm`](lean/Denotation.html#meaningLe_antisymm), [`meaningLe_trans`](lean/Denotation.html#meaningLe_trans) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 7.12.* 자체 진술. Lean: [`meaningLe_iff_graph`](lean/Denotation.html#meaningLe_iff_graph) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 7.13.* 자체 진술. Lean: [`intermediateStore`](lean/Denotation.html#intermediateStore) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 7.14.* 자체 진술. Lean: [`sequencingMono`](lean/Denotation.html#sequencingMono) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 7.17.* 자체 진술. Lean: [`outcomeChainCases`](lean/Denotation.html#outcomeChainCases) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *정리 7.19.* 자체 진술. Lean: [`chainSup_isLub`](lean/Denotation.html#chainSup_isLub) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *예 7.20.* 자체 진술. Lean: [`trueSkip_every_fixed`](lean/Denotation.html#trueSkip_every_fixed) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).

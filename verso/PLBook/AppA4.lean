@@ -9,11 +9,13 @@ file := "appendix-a4"
 number := false
 %%%
 
-> *Map position.* Appendix A · preservation track on static analysis for IMP (A.4–A.7), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
->
-> *Prerequisites.* [Chapters 2–6](chapter-02/index.html) (and [Chapter 7](chapter-07/index.html) for contrast with the information order).
->
-> *Where it leads.* [Appendix A.5](appendix-a5/index.html) uses the soundness theorem proved here to justify constant propagation; for deeper machine-checked analyses and optimizations, continue in `lean4-compiler-verification`.
+:::chapterGuide
+*In this appendix.* Appendix A · preservation track on static analysis for IMP (A.4–A.7), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
+
+*Prerequisites.* [Chapters 2–6](chapter-02/index.html) (and [Chapter 7](chapter-07/index.html) for contrast with the information order).
+
+*Next.* [Appendix A.5](appendix-a5/index.html) uses the soundness theorem proved here to justify constant propagation; for deeper machine-checked analyses and optimizations, continue in `lean4-compiler-verification`.
+:::
 
 Consider the command `if y ≤ 0 then (x := 7; z := 0) else (x := 7; z := 1)`, run from a state about which nothing is known. Which branch runs depends on the value of $`y`, so a compiler cannot decide it. Still, every terminating run ends with 7 at $`x`. A following `w := x + 1` could therefore be compiled as `w := 8`. If the second branch assigned 8 to $`x`, the claim “$`x` is 7” would be false on some runs. This session makes “known” precise, computes the known facts for every command, and proves that they hold in every final state. Appendix A.5 uses these facts to rewrite programs.
 

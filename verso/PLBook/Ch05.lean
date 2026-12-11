@@ -10,13 +10,15 @@ tag := "ch05"
 file := "chapter-05"
 %%%
 
-> *Map position.* Part 1 · operational semantics. This chapter joins the big-step semantics ([Chapters 2–3](chapter-02/index.html)) to the small-step semantics ([Chapter 4](chapter-04/index.html)).
->
-> *Limit of Chapter 4.* [Chapter 4](chapter-04/index.html) describes a run as a path of transitions, but nothing yet guarantees that these paths end in exactly the states predicted by the execution trees of [Chapter 2](chapter-02/index.html).
->
-> *Link to what follows.* Theorem 5.8 lets [Chapter 6](chapter-06/index.html) use whichever semantics is convenient. Its two-direction proof pattern returns in [Chapter 9](chapter-09/index.html) (denotational versus operational), in the compiler chapters ([Appendix A.1–A.3](appendix-a1/index.html)), and through evaluation contexts in the CEK machine (Chapter 16 in v2.0).
+:::chapterGuide
+*In this chapter.* Part 1 · operational semantics. This chapter joins the big-step semantics ([Chapters 2–3](chapter-02/index.html)) to the small-step semantics ([Chapter 4](chapter-04/index.html)).
 
-*Lean 4 verification:* 7 theorems checked in Lean (7/7 listed items) · [Browse Paths.lean](lean/Paths.html)
+*Limit of Chapter 4.* [Chapter 4](chapter-04/index.html) describes a run as a path of transitions, but nothing yet guarantees that these paths end in exactly the states predicted by the execution trees of [Chapter 2](chapter-02/index.html).
+
+*Next.* Theorem 5.8 lets [Chapter 6](chapter-06/index.html) use whichever semantics is convenient. Its two-direction proof pattern returns in [Chapter 9](chapter-09/index.html) (denotational versus operational), in the compiler chapters ([Appendix A.1–A.3](appendix-a1/index.html)), and through evaluation contexts in the CEK machine (Chapter 16 in v2.0).
+:::
+
+*Lean 4* · [Paths.lean](lean/Paths.html) (7 theorems)
 
 # Why prove that two semantics agree
 %%%
@@ -79,7 +81,7 @@ Contexts nest. In $`(a;c);d` the active command $`a` sits in the hole of $`(\squ
 2. For $`E=E_0;k` the induction hypothesis gives $`\langle E_0[c],\sigma\rangle\to\langle E_0[c'],\sigma'\rangle`; one application of the lifting rule with suffix $`k` gives the step of $`E_0[c];k`. $`\square`
 
 :::disclosure
-Lean 4 formalization · ectx, ectx.plug, stepInContext (Checked in Lean)
+Lean 4 formalization · ectx, ectx.plug, stepInContext
 
 ```signature
 theorem PLBook.IMP.stepInContext
@@ -132,7 +134,7 @@ The same idea organizes Part 2. For call-by-value λ-terms, evaluation contexts 
 4. The induction hypothesis, applied at the new start $`\langle d,\tau\rangle`, gives $`\langle d;k,\tau\rangle\to^{j}\langle c';k,\sigma'\rangle`. Prepending the edge yields $`j+1` edges. $`\square`
 
 :::disclosure
-Lean 4 formalization · liftLength (Checked in Lean)
+Lean 4 formalization · liftLength
 
 ```signature
 theorem PLBook.IMP.liftLength
@@ -156,7 +158,7 @@ When $`c'=\mathsf{skip}` the lifted path ends at $`\langle\mathsf{skip};k,\sigma
 4. Joining the three pieces (using [Lemma 4.7](chapter-04/index.html#ch04-s2) again) gives the claim. If $`c_1=\mathsf{skip}` then $`i=0`, and step 3 is still needed. $`\square`
 
 :::disclosure
-Lean 4 formalization · sequencePath (Checked in Lean)
+Lean 4 formalization · sequencePath
 
 ```signature
 theorem PLBook.IMP.sequencePath
@@ -180,7 +182,7 @@ tag := "ch05-s3"
 $$`\sigma\vdash c\Downarrow\sigma'\iff\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle.`
 
 :::disclosure
-Lean 4 formalization · terminatingEquivalence (Checked in Lean)
+Lean 4 formalization · terminatingEquivalence
 
 ```signature
 theorem PLBook.IMP.terminatingEquivalence
@@ -281,7 +283,7 @@ In the lifting case we shall apply the induction hypothesis at an _intermediate_
 The six cases exhaust the small-step rules. $`\square`
 
 :::disclosure
-Lean 4 formalization · executionBeforeStep (Checked in Lean)
+Lean 4 formalization · executionBeforeStep
 
 ```signature
 theorem PLBook.IMP.executionBeforeStep
@@ -301,7 +303,7 @@ Runs `induction edge generalizing t`, keeping the final store quantified so `red
 2. $`n=j+1`: split off $`\langle c,\sigma\rangle\to\langle d_1,\sigma_1\rangle`. The induction hypothesis on the tail of length $`j` gives $`\sigma_1\vdash d_1\Downarrow\sigma'`. Lemma 5.10 extends it over the first edge. $`\square`
 
 :::disclosure
-Lean 4 formalization · executionBeforePath (Checked in Lean)
+Lean 4 formalization · executionBeforePath
 
 ```signature
 theorem PLBook.IMP.executionBeforePath
@@ -374,7 +376,7 @@ Facts stated only through endpoints do transfer.
 2. Determinacy ([Chapter 3, Theorem 3.7](chapter-03/index.html#ch03-s2)) gives $`\sigma'=\sigma''`. $`\square`
 
 :::disclosure
-Lean 4 formalization · terminalUnique (Checked in Lean)
+Lean 4 formalization · terminalUnique
 
 ```signature
 theorem PLBook.IMP.terminalUnique
@@ -482,10 +484,10 @@ number := false
 
 Leroy proves the two implications for these IMP rules, with Lemma 5.10 as the key step of the reverse implication. Nipkow and Klein prove the same endpoint equivalence for their transition rules. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.3.1](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *Lemma 5.3.* Formulated in this book (with Definition 5.2). Checked in Lean ([`ectx`](lean/Paths.html#ectx), [`ectx.plug`](lean/Paths.html#ectx.plug), [`stepInContext`](lean/Paths.html#stepInContext) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 5.6.* Formulated in this book. Checked in Lean ([`liftLength`](lean/Paths.html#liftLength) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 5.7.* Formulated in this book. Checked in Lean ([`sequencePath`](lean/Paths.html#sequencePath) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 5.8.* Source: Leroy’s IMP; corresponds to CS Corollary 7.16. Checked in Lean ([`terminatingEquivalence`](lean/Paths.html#terminatingEquivalence) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 5.10.* Source: Leroy’s IMP. Checked in Lean ([`executionBeforeStep`](lean/Paths.html#executionBeforeStep) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 5.11.* Formulated in this book. Checked in Lean ([`executionBeforePath`](lean/Paths.html#executionBeforePath) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Corollary 5.13.* Formulated in this book. Checked in Lean ([`terminalUnique`](lean/Paths.html#terminalUnique) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 5.3.* Formulated in this book (with Definition 5.2). Lean: [`ectx`](lean/Paths.html#ectx), [`ectx.plug`](lean/Paths.html#ectx.plug), [`stepInContext`](lean/Paths.html#stepInContext) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 5.6.* Formulated in this book. Lean: [`liftLength`](lean/Paths.html#liftLength) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 5.7.* Formulated in this book. Lean: [`sequencePath`](lean/Paths.html#sequencePath) · [IMP card references](imp-card/index.html#imp-sources).
+* *Theorem 5.8.* Source: Leroy’s IMP; corresponds to CS Corollary 7.16. Lean: [`terminatingEquivalence`](lean/Paths.html#terminatingEquivalence) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 5.10.* Source: Leroy’s IMP. Lean: [`executionBeforeStep`](lean/Paths.html#executionBeforeStep) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 5.11.* Formulated in this book. Lean: [`executionBeforePath`](lean/Paths.html#executionBeforePath) · [IMP card references](imp-card/index.html#imp-sources).
+* *Corollary 5.13.* Formulated in this book. Lean: [`terminalUnique`](lean/Paths.html#terminalUnique) · [IMP card references](imp-card/index.html#imp-sources).

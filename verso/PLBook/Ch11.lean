@@ -10,13 +10,15 @@ tag := "ch11"
 file := "chapter-11"
 %%%
 
-> *Map position.* Part 1 · axiomatic semantics, second of three chapters ([Chapters 10–12](chapter-10/index.html)), moving from loop-free commands to loops.
->
-> *Limit of Chapter 10.* [Chapter 10](chapter-10/index.html) handled skip, assignment, sequencing and conditionals exactly through substitution and the weakest liberal precondition $`\mathrm{wlp}`, but gave no closed formula for `while` because the number of iterations depends on the initial state.
->
-> *Link to what follows.* This chapter introduces loop invariants, proves the Hoare proof system sound, and automates loop-free reasoning with a sound verification-condition generator; [Chapter 12](chapter-12/index.html) adds a variant $`\mu` for termination and total correctness, together with $`\mathrm{wp}`.
+:::chapterGuide
+*In this chapter.* Part 1 · axiomatic semantics, second of three chapters ([Chapters 10–12](chapter-10/index.html)), moving from loop-free commands to loops.
 
-*Lean 4 verification:* 5 declarations checked in Lean (4/4 listed results) · [Browse Hoare.lean](lean/Hoare.html)
+*Limit of Chapter 10.* [Chapter 10](chapter-10/index.html) handled skip, assignment, sequencing and conditionals exactly through substitution and the weakest liberal precondition $`\mathrm{wlp}`, but gave no closed formula for `while` because the number of iterations depends on the initial state.
+
+*Next.* This chapter introduces loop invariants, proves the Hoare proof system sound, and automates loop-free reasoning with a sound verification-condition generator; [Chapter 12](chapter-12/index.html) adds a variant $`\mu` for termination and total correctness, together with $`\mathrm{wp}`.
+:::
+
+*Lean 4* · [Hoare.lean](lean/Hoare.html) (5 declarations)
 
 # Motivation and preliminaries
 %%%
@@ -158,7 +160,7 @@ For every rule except while, inversion of the execution plus the induction hypot
 This establishes $`L(D)` for every derivation of $`W`, hence $`V(H)`. Every rule of Definition 11.4 preserves $`V`, so $`V(H)` holds for every derivation $`H`. $`\square`
 
 :::disclosure
-Lean 4 formalization · hoareSound (Checked in Lean)
+Lean 4 formalization · hoareSound
 
 ```signature
 theorem PLBook.IMP.hoareSound
@@ -189,7 +191,7 @@ Inducts on the `Hoare` derivation (`assignmentValid`, `validSequence`, `validCon
   * $`\mathrm{wlp}` as the weakest valid precondition
 *
   * Status in this book
-  * Theorem 11.6, checked in Lean
+  * Theorem 11.6
   * discussed in §11.5 and [Chapter 12, §12.7](chapter-12/index.html#ch12-s7)
 :::
 
@@ -220,7 +222,7 @@ $$`I(\sigma)\iff\bigl(\mathrm{T}_b(\sigma)\Rightarrow\mathrm{wlp}(c,I)(\sigma)\b
 4. Combining steps 2 and 3 for the two possible guard values gives the claim. $`\square`
 
 :::disclosure
-Lean 4 formalization · wlpWhile (Checked in Lean)
+Lean 4 formalization · wlpWhile
 
 ```signature
 theorem PLBook.IMP.wlpWhile
@@ -246,7 +248,7 @@ Lemma 11.7 says that $`\mathrm{wlp}(W,Q)` is a fixed point of $`\Phi`. In fact i
 *Proof.* The preservation implication says that $`J` is a loop invariant (Definition 11.2). By the while case of Theorem 11.6, $`\models\{J\}\,W\,\{J\wedge\mathrm{F}_b\}` holds. Combining this with the exit implication via [Chapter 10, Lemma 10.12(b)](chapter-10/index.html#ch10-s5) gives $`\models\{J\}\,W\,\{Q\}`, and [Theorem 10.15](chapter-10/index.html#ch10-s6) converts that to $`J\Rightarrow\mathrm{wlp}(W,Q)`. $`\square`
 
 :::disclosure
-Lean 4 formalization · invariantPostFixed (Checked in Lean)
+Lean 4 formalization · invariantPostFixed
 
 ```signature
 theorem PLBook.IMP.invariantPostFixed
@@ -326,7 +328,7 @@ The quantifier must be inside because the sequence case uses the induction hypot
 5. *Consequence.* Given $`\mathrm{VC}(P,C,Q)`, apply H-cons with $`P\Rightarrow\mathrm{pre}(C,Q)` to obtain $`\vdash_{\mathrm H}\{P\}\,|C|\,\{Q\}`, and apply Theorem 11.6. $`\square`
 
 :::disclosure
-Lean 4 formalization · vcSound & vcSoundValid (Checked in Lean)
+Lean 4 formalization · vcSound & vcSoundValid
 
 ```signature
 theorem PLBook.IMP.vcSound (c : PLBook.IMP.acom) :
@@ -492,7 +494,7 @@ number := false
 
 The six proof rules follow Nipkow and Klein, _Concrete Semantics_, Fig. 12.3 (assertions as predicates on states), adapted to the guards of [A.4](imp-card/index.html#imp-a4) and the execution relation of [A.5](imp-card/index.html#imp-a5). Annotated commands and VCG follow _Concrete Semantics_, §12.4. [Concrete Semantics, §§12.2–12.4, pp. 192–212](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *Theorem 11.6.* Corresponds to CS Lemma 12.2. Checked in Lean ([`hoareSound`](lean/Hoare.html#hoareSound) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 11.7.* Formulated in this book. Checked in Lean ([`wlpWhile`](lean/Hoare.html#wlpWhile) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Corollary 11.8.* Formulated in this book. Checked in Lean ([`invariantPostFixed`](lean/Hoare.html#invariantPostFixed) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Theorem 11.11.* Corresponds to CS Theorem 12.9 (`vc_sound`). Checked in Lean ([`vcSound`](lean/Hoare.html#vcSound), [`vcSoundValid`](lean/Hoare.html#vcSoundValid) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Theorem 11.6.* Corresponds to CS Lemma 12.2. Lean: [`hoareSound`](lean/Hoare.html#hoareSound) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 11.7.* Formulated in this book. Lean: [`wlpWhile`](lean/Hoare.html#wlpWhile) · [IMP card references](imp-card/index.html#imp-sources).
+* *Corollary 11.8.* Formulated in this book. Lean: [`invariantPostFixed`](lean/Hoare.html#invariantPostFixed) · [IMP card references](imp-card/index.html#imp-sources).
+* *Theorem 11.11.* Corresponds to CS Theorem 12.9 (`vc_sound`). Lean: [`vcSound`](lean/Hoare.html#vcSound), [`vcSoundValid`](lean/Hoare.html#vcSoundValid) · [IMP card references](imp-card/index.html#imp-sources).

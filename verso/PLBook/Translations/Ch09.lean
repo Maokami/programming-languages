@@ -1,4 +1,4 @@
--- English SHA-256: d9e8a2f76ff259add5833bafcb744bf0e36dcb5f1ce7eca0f984d602b3b7d277
+-- English SHA-256: 119ea4a8754355d606ab644e168cc69581ac7943a6b0622b6eddaef5e2aa504e
 -- Terminology SHA-256: b6a0286bd84779a9c4b8f32ca7a56ca27c18dfa12fe98dba8a40d58b6698d342
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
@@ -12,13 +12,15 @@ tag := "ch09"
 file := "chapter-09"
 %%%
 
-> *지도 위치.* 1부 · 표시적 의미론 갈래([7–9장](chapter-07/index.html))의 마지막 장으로, 표시적 의미 $`f_c`를 [2장](chapter-02/index.html)의 큰걸음 실행 규칙과 다시 잇는 다리다.
->
-> *7–8장의 한계.* [7–8장](chapter-07/index.html)은 루프를 최소 고정점으로 삼아 $`f_c:\Sigma\to\Sigma_\bot`를 만들었지만, $`f_c`가 실행 관계와 일치한다는 보장은 아직 없다. [5장](chapter-05/index.html)이 이어 준 것은 큰걸음과 작은걸음 실행뿐이다.
->
-> *다음 장 연결.* [10장](chapter-10/index.html)(Hoare 논리)은 삼중항의 타당성을 실행으로 정의한다. 정리 9.6 덕분에 같은 정의를 $`f_c`로도 읽을 수 있고, 최약 사전 조건은 바로 이 관점에서 출발한다.
+:::chapterGuide
+*이 장에서.* 1부 · 표시적 의미론 갈래([7–9장](chapter-07/index.html))의 마지막 장으로, 표시적 의미 $`f_c`를 [2장](chapter-02/index.html)의 큰걸음 실행 규칙과 다시 잇는 다리다.
 
-*Lean 4 검증:* 5개 선언 Lean으로 검사됨 (수록 5/5 항목) · [Correspondence.lean 모듈 보기](lean/Correspondence.html) · [Denotation.lean 모듈 보기](lean/Denotation.html)
+*7–8장의 한계.* [7–8장](chapter-07/index.html)은 루프를 최소 고정점으로 삼아 $`f_c:\Sigma\to\Sigma_\bot`를 만들었지만, $`f_c`가 실행 관계와 일치한다는 보장은 아직 없다. [5장](chapter-05/index.html)이 이어 준 것은 큰걸음과 작은걸음 실행뿐이다.
+
+*이어지는 내용.* [10장](chapter-10/index.html)(Hoare 논리)은 삼중항의 타당성을 실행으로 정의한다. 정리 9.6 덕분에 같은 정의를 $`f_c`로도 읽을 수 있고, 최약 사전 조건은 바로 이 관점에서 출발한다.
+:::
+
+*Lean 4* · [Correspondence.lean](lean/Correspondence.html), [Denotation.lean](lean/Denotation.html) (5개 선언)
 
 # 동기: 한 루프에 대한 두 가지 설명
 %%%
@@ -74,7 +76,7 @@ $$`h^\dagger(g(\sigma))=\sigma'\iff\exists\sigma_1\in\Sigma,\ g(\sigma)=\sigma_1
 4. ($`\Leftarrow`) 어떤 증인이든 $`\sigma_1=g(\sigma)=\sigma''`를 만족하므로 $`h(\sigma'')=\sigma'`이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · intermediateStore (Lean으로 검사됨)
+Lean 4 형식화 · intermediateStore
 
 ```signature
 theorem PLBook.IMP.intermediateStore
@@ -101,7 +103,7 @@ $$`\sigma\vdash c\Downarrow\sigma'\iff f_c(\sigma)=\sigma'.`
 같은 말로 $`\mathrm{graph}(f_c)=\mathrm{Exec}(c)`이다. $`\sigma'`는 상태만 가리키며 $`\bot`이 될 수 없다.
 
 :::disclosure
-Lean 4 형식화 · executionIffDenotation (Lean으로 검사됨)
+Lean 4 형식화 · executionIffDenotation
 
 ```signature
 theorem PLBook.IMP.executionIffDenotation
@@ -236,7 +238,7 @@ $`\Omega=\mathsf{while\ true\ do\ skip}`을 보자. [2장 §2.4](chapter-02/inde
 3. 거꾸로 $`\sigma\vdash c\Downarrow\sigma'`이면 정리 9.6에 따라 $`f_c(\sigma)=\sigma'\ne\bot`이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · graphAndDivergence (Lean으로 검사됨)
+Lean 4 형식화 · graphAndDivergence
 
 ```signature
 theorem PLBook.IMP.graphAndDivergence (c : PLBook.IMP.com) :
@@ -259,7 +261,7 @@ theorem PLBook.IMP.graphAndDivergence (c : PLBook.IMP.com) :
 3. $`f_c(\sigma)=\bot`이면 $`(\sigma,\cdot)` 꼴의 순서쌍이 $`\mathrm{Exec}(c)=\mathrm{Exec}(d)`에 없으므로, 따름정리 9.7에 따라 $`f_d(\sigma)=\bot`. $`\square`
 
 :::disclosure
-Lean 4 형식화 · equivalentIffDenoteEq (Lean으로 검사됨)
+Lean 4 형식화 · equivalentIffDenoteEq
 
 ```signature
 theorem PLBook.IMP.equivalentIffDenoteEq (c d : PLBook.IMP.com) :
@@ -333,7 +335,7 @@ $$`f_c(\sigma)=\sigma'\iff\sigma\vdash c\Downarrow\sigma'\iff\langle c,\sigma\ra
 *증명.* 정리 9.6과 [5장 정리 5.8](chapter-05/index.html#ch05-s3)을 합성한다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · threeSemanticsAgreement (Lean으로 검사됨)
+Lean 4 형식화 · threeSemanticsAgreement
 
 ```signature
 theorem PLBook.IMP.threeSemanticsAgreement
@@ -417,8 +419,8 @@ number := false
 
 실행 규칙은 Leroy의 IMP([A.5](imp-card/index.html#imp-a5))를 따른다. 의미 $`f_c`는 [7–8장](chapter-07/index.html)에서 제시한 Reynolds, _Theories of Programming Languages_, §§2.2–2.4를 따른다. 증명 구조는 Winskel, _The Formal Semantics of Programming Languages_, §5.3을 따른다. Winskel과 _Concrete Semantics_의 Nipkow·Klein은 상태 사이의 관계로 직접 정의한 의미에 대해 대응하는 정리를 증명한다. [Winskel, §5.3](https://doi.org/10.7551/mitpress/3054.001.0001) · [Concrete Semantics, §11.1.1, 183쪽](https://concrete-semantics.org/concrete-semantics.pdf#page=193)
 
-* *보조정리 9.4.* 자체 진술. Lean으로 검사됨([`intermediateStore`](lean/Denotation.html#intermediateStore) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *정리 9.6.* 자체 진술; Winskel 정리 5.7, CS 정리 11.6에 대응한다. Lean으로 검사됨([`executionIffDenotation`](lean/Correspondence.html#executionIffDenotation) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *따름정리 9.7.* 자체 진술. Lean으로 검사됨([`graphAndDivergence`](lean/Correspondence.html#graphAndDivergence) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *따름정리 9.8.* 자체 진술; CS 따름정리 11.7에 대응한다. Lean으로 검사됨([`equivalentIffDenoteEq`](lean/Correspondence.html#equivalentIffDenoteEq) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *따름정리 9.10.* 자체 진술. Lean으로 검사됨([`threeSemanticsAgreement`](lean/Correspondence.html#threeSemanticsAgreement) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *보조정리 9.4.* 자체 진술. Lean: [`intermediateStore`](lean/Denotation.html#intermediateStore) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *정리 9.6.* 자체 진술; Winskel 정리 5.7, CS 정리 11.6에 대응한다. Lean: [`executionIffDenotation`](lean/Correspondence.html#executionIffDenotation) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *따름정리 9.7.* 자체 진술. Lean: [`graphAndDivergence`](lean/Correspondence.html#graphAndDivergence) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *따름정리 9.8.* 자체 진술; CS 따름정리 11.7에 대응한다. Lean: [`equivalentIffDenoteEq`](lean/Correspondence.html#equivalentIffDenoteEq) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *따름정리 9.10.* 자체 진술. Lean: [`threeSemanticsAgreement`](lean/Correspondence.html#threeSemanticsAgreement) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).

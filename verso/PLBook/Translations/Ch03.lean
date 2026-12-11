@@ -1,4 +1,4 @@
--- English SHA-256: 180e90eb3057c181f215dff5307d55fb3e24cc9555b5f58ce0945cfd069243fe
+-- English SHA-256: 577aab90dc2837659bf7844ecb889e8c48fbbc8422c9c78d2a394141034748ab
 -- Terminology SHA-256: deb867f750e2de36596a8e1d37aae78699b6577fa608e4c892cb24639a9b3e90
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
@@ -12,13 +12,15 @@ tag := "ch03"
 file := "chapter-03"
 %%%
 
-> *지도 위치.* 1부 · 운영적 의미론 · 큰걸음 갈래. 작은걸음을 다루는 장들([4장](chapter-04/index.html#ch04-s1)과 [5장](chapter-05/index.html#ch05-s1))에 앞서는 마지막 큰걸음 장이다.
->
-> *2장의 한계.* $`\Downarrow`는 여섯 추론 규칙으로 정의한 관계다. 하나의 명령과 초기 상태에 최종 상태가 많아야 하나라는 보장은 아직 없다.
->
-> *다음 장과의 연결.* 이 장은 결정성을 증명하지만 전체성은 증명하지 않는다. 전체성이 깨지는 원인인 발산은 큰걸음 판단에 드러나지 않으므로, 작은걸음 장에서는 실행을 전이 하나씩 따라간다.
+:::chapterGuide
+*이 장에서.* 1부 · 운영적 의미론 · 큰걸음 갈래. 작은걸음을 다루는 장들([4장](chapter-04/index.html#ch04-s1)과 [5장](chapter-05/index.html#ch05-s1))에 앞서는 마지막 큰걸음 장이다.
 
-*Lean 4 검증:* 9개 선언 Lean으로 검사됨 (수록 6/7 항목; 유도에 대한 귀납 원리는 Lean 내장) · [Determinacy.lean 모듈 보기](lean/Determinacy.html)
+*2장의 한계.* $`\Downarrow`는 여섯 추론 규칙으로 정의한 관계다. 하나의 명령과 초기 상태에 최종 상태가 많아야 하나라는 보장은 아직 없다.
+
+*이어지는 내용.* 이 장은 결정성을 증명하지만 전체성은 증명하지 않는다. 전체성이 깨지는 원인인 발산은 큰걸음 판단에 드러나지 않으므로, 작은걸음 장에서는 실행을 전이 하나씩 따라간다.
+:::
+
+*Lean 4* · [Determinacy.lean](lean/Determinacy.html) (9개 선언; 유도에 대한 귀납 원리는 Lean 내장)
 
 # 다리: 1–2장에서 쌓은 것과 의미론 지도
 %%%
@@ -131,7 +133,7 @@ $`E`의 윗부분을 가리고 결론만 보자. 세미콜론을 가장 바깥�
 *증명.* 유도는 결론이 판단과 맞는 [2장 정의 2.3](chapter-02/index.html#ch02-s2)의 어떤 규칙으로 끝난다. skip, 순차 합성, 조건문에서는 그 꼴의 결론을 갖는 규칙이 정확히 하나이고, 그 전제가 바로 위에 나열한 것이다. 반복문에는 (WhileF)와 (WhileT) 두 규칙이 맞는다. 두 규칙의 측면 조건은 $`B(b,\sigma)`의 두 값을 가리키며, $`B`는 함수이므로 둘 중 정확히 하나만 성립한다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · skipInversion, sequenceExecution, ifInversion, whileInversion (Lean으로 검사됨)
+Lean 4 형식화 · skipInversion, sequenceExecution, ifInversion, whileInversion
 
 ```signature
 theorem PLBook.IMP.skipInversion
@@ -168,7 +170,7 @@ theorem PLBook.IMP.whileInversion
 *증명.* [2장 정의 2.3](chapter-02/index.html#ch02-s2)의 규칙 가운데 결론이 대입인 것은 (Asgn)뿐이다. 따라서 $`\sigma\vdash x:=e\Downarrow\sigma'`의 유도는 이 규칙 하나로 이루어지고, 그 결론이 $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`을 강제한다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · assignmentResult (Lean으로 검사됨)
+Lean 4 형식화 · assignmentResult
 
 ```signature
 theorem PLBook.IMP.assignmentResult
@@ -297,7 +299,7 @@ P(D_2)&:\ \forall\sigma''',\ (\sigma_1\vdash W\Downarrow\sigma''')\Rightarrow\si
 이로써 모든 $`D`에 대해 $`P(D)`가 성립한다. 정리의 두 유도가 주어지면 $`P(D)`를 $`\sigma''`에서 $`E`에 적용해 $`\sigma'=\sigma''`을 결론짓는다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · deterministic (Lean으로 검사됨)
+Lean 4 형식화 · deterministic
 
 ```signature
 theorem PLBook.IMP.deterministic
@@ -320,7 +322,7 @@ tag := "ch03-s3"
 *증명.* 정리 3.7에 의해 각 $`\sigma`에 대해 집합 $`\{\sigma'\mid\sigma\vdash c\Downarrow\sigma'\}`은 공집합이거나 원소가 하나다. 원소가 있으면 $`\sigma`에서의 함숫값을 그 유일한 원소로 정하고, 없으면 정의하지 않는다. 이 함수의 그래프가 주어진 관계다(정의 3.1). $`\square`
 
 :::disclosure
-Lean 4 형식화 · execPartialFunction (Lean으로 검사됨)
+Lean 4 형식화 · execPartialFunction
 
 ```signature
 theorem PLBook.IMP.execPartialFunction (c : PLBook.IMP.com) (s : PLBook.IMP.store) :
@@ -333,7 +335,7 @@ theorem PLBook.IMP.execPartialFunction (c : PLBook.IMP.com) (s : PLBook.IMP.stor
 *예 3.10 (발산하는 반복문은 결정적이지만 전체적이지 않다).* $`\Omega=\mathsf{while\ true\ do\ skip}`이라 하자. [2장 §2.4](chapter-02/index.html#ch02-s4)의 최소 높이 논증에 의해 $`\sigma\vdash\Omega\Downarrow\sigma'`의 유도는 존재하지 않는다. 각 상태에서 최종 상태의 집합은 공집합이므로 원소가 많아야 하나다. 곧 $`\Omega`는 공허하게 결정적이다. 그러나 전체적이지는 않다. 따라서 IMP의 실행 관계는 결정적이지만 전체적이지 않으며, 이 구분은 [1장 따름정리 1.8](chapter-01/index.html#ch01-s5)에서 이미 예고되었다.
 
 :::disclosure
-Lean 4 형식화 · omegaNoRun (Lean으로 검사됨)
+Lean 4 형식화 · omegaNoRun
 
 ```signature
 theorem PLBook.IMP.omegaNoRun (s t : PLBook.IMP.store) :
@@ -462,7 +464,7 @@ number := false
 *3.4.* 유도에 대한 귀납법(보조정리 3.5)을 쓰고, 성질은 “$`D`의 명령이 반복문 $`\mathsf{while}\ b\ \mathsf{do}\ c`이면 $`D`의 최종 상태에서 $`B(b,\sigma')=\mathsf{false}`”로 잡는다. 반복 규칙이 아닌 경우는 공허하게 성립한다. (WhileF)에서는 $`\sigma'=\sigma`이므로 측면 조건이 곧 결론이다. (WhileT)에서는 같은 반복문을 같은 최종 상태까지 실행하는 $`D_2`에 대한 귀납가정을 쓴다. $`c`에 대한 구조적 귀납법에는 이번에도 이 귀납가정이 없다.
 
 :::disclosure
-Lean 4 형식화 · whileExitGuard (Lean으로 검사됨)
+Lean 4 형식화 · whileExitGuard
 
 ```signature
 theorem PLBook.IMP.whileExitGuard
@@ -490,10 +492,10 @@ number := false
 
 실행 관계는 Xavier Leroy의 컴파일러 검증 강의에 나오는 큰걸음 규칙 여섯 개이며, `PLBook/IMP/Language.lean`에 Lean으로 옮겨져 있다([`aexp`](lean/Language.html#aexp), [`bexp`](lean/Language.html#bexp), [`com`](lean/Language.html#com), [`store`](lean/Language.html#store), [`aeval`](lean/Language.html#aeval), [`beval`](lean/Language.html#beval), [`cexec`](lean/Language.html#cexec)). Nipkow와 Klein은 자신들의 IMP에 대해 대응하는 정리를 _Concrete Semantics_ §7.2.5에서 증명한다. [원전과 증명 참고 자료](imp-card/index.html#imp-sources) · [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *보조정리 3.3.* 자체 진술((2)는 2장 보조정리 2.6). Lean으로 검사됨([`skipInversion`](lean/Determinacy.html#skipInversion), [`sequenceExecution`](lean/Determinacy.html#sequenceExecution), [`ifInversion`](lean/Determinacy.html#ifInversion), [`whileInversion`](lean/Determinacy.html#whileInversion) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 3.4.* 자체 진술. Lean으로 검사됨([`assignmentResult`](lean/Determinacy.html#assignmentResult) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *보조정리 3.3.* 자체 진술((2)는 2장 보조정리 2.6). Lean: [`skipInversion`](lean/Determinacy.html#skipInversion), [`sequenceExecution`](lean/Determinacy.html#sequenceExecution), [`ifInversion`](lean/Determinacy.html#ifInversion), [`whileInversion`](lean/Determinacy.html#whileInversion) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 3.4.* 자체 진술. Lean: [`assignmentResult`](lean/Determinacy.html#assignmentResult) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
 * *보조정리 3.5.* 자체 진술. 종이 증명만(§3.3에서 높이에 대한 강한 귀납법으로 정당화하며, Lean에서는 [`cexec`](lean/Language.html#cexec)에 대한 귀납 원리로 내장되어 있다).
-* *정리 3.7.* 자체 진술; CS 보조정리 7.9에 대응한다. Lean으로 검사됨([`deterministic`](lean/Determinacy.html#deterministic), 여기서 `induction first generalizing u`가 $`\sigma''`을 전칭 한정된 채로 유지한다 · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *따름정리 3.9.* 자체 진술. Lean으로 검사됨([`execPartialFunction`](lean/Determinacy.html#execPartialFunction) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *예 3.10.* 자체 진술. Lean으로 검사됨([`omegaNoRun`](lean/Determinacy.html#omegaNoRun) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *연습문제 3.4.* 자체 진술. Lean으로 검사됨([`whileExitGuard`](lean/Determinacy.html#whileExitGuard) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *정리 3.7.* 자체 진술; CS 보조정리 7.9에 대응한다. Lean: [`deterministic`](lean/Determinacy.html#deterministic), 여기서 `induction first generalizing u`가 $`\sigma''`을 전칭 한정된 채로 유지한다 · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *따름정리 3.9.* 자체 진술. Lean: [`execPartialFunction`](lean/Determinacy.html#execPartialFunction) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *예 3.10.* 자체 진술. Lean: [`omegaNoRun`](lean/Determinacy.html#omegaNoRun) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *연습문제 3.4.* 자체 진술. Lean: [`whileExitGuard`](lean/Determinacy.html#whileExitGuard) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).

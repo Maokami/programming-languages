@@ -1,4 +1,4 @@
--- English SHA-256: 7f80d54f8232c043112e35f003d893b16922e7bab670f11e1e74f286ee2929c0
+-- English SHA-256: 309c8ff1b399914c68dc1f90434f9ec24aca834c8a0869d01f6669e21dc4ef46
 -- Terminology SHA-256: 2938fc2eef74c73843a9dfa91116d196a9bfbdd7ed9af088fea1ffba43f9543a
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
@@ -12,13 +12,15 @@ tag := "ch12"
 file := "chapter-12"
 %%%
 
-> *지도 위치.* 1부 · 공리적 의미론의 세 번째이자 마지막 Hoare 논리 장([10–12장](chapter-10/index.html))으로, 1부 결말에 앞서 공리적 갈래를 마무리한다.
->
-> *11장의 한계.* [11장](chapter-11/index.html)의 반복문 규칙은 부분 정확성만 증명하므로, 끝나지 않는 루프는 어떤 사후 조건이든 공허하게 만족한다.
->
-> *다음 장 연결.* 이 장은 반복문 규칙에 변량을 더해 전체 정확성의 건전성을 증명하고, $`\mathrm{wlp}`와 종료를 요구하는 최약 사전 조건 $`\mathrm{wp}`를 나란히 놓으며, [13장](chapter-13/index.html)이 1부 전체로 모으는 건전성과 상대적 완전성의 그림을 제시한다.
+:::chapterGuide
+*이 장에서.* 1부 · 공리적 의미론의 세 번째이자 마지막 Hoare 논리 장([10–12장](chapter-10/index.html))으로, 1부 결말에 앞서 공리적 갈래를 마무리한다.
 
-*Lean 4 검증:* 5개 선언 Lean으로 검사됨 (수록 3/6 항목; 나머지 항목은 구체적 따름정리 또는 완전성 진술) · [Hoare.lean 모듈 보기](lean/Hoare.html)
+*11장의 한계.* [11장](chapter-11/index.html)의 반복문 규칙은 부분 정확성만 증명하므로, 끝나지 않는 루프는 어떤 사후 조건이든 공허하게 만족한다.
+
+*이어지는 내용.* 이 장은 반복문 규칙에 변량을 더해 전체 정확성의 건전성을 증명하고, $`\mathrm{wlp}`와 종료를 요구하는 최약 사전 조건 $`\mathrm{wp}`를 나란히 놓으며, [13장](chapter-13/index.html)이 1부 전체로 모으는 건전성과 상대적 완전성의 그림을 제시한다.
+:::
+
+*Lean 4* · [Hoare.lean](lean/Hoare.html) (5개 선언; 따름정리 12.8과 정리 12.13–12.14는 종이 증명)
 
 # 동기: 두 루프, 하나의 삼중항
 %%%
@@ -206,7 +208,7 @@ $$`V_{\mathrm{tot}}(H)\coloneqq\forall\sigma\in\Sigma,\ P(\sigma)\Longrightarrow
 모든 규칙이 $`V_{\mathrm{tot}}`를 보존하므로, 모든 유도 $`H`에 대해 $`V_{\mathrm{tot}}(H)`가 성립한다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · totalHoareSound (Lean으로 검사됨)
+Lean 4 형식화 · totalHoareSound
 
 ```signature
 theorem PLBook.IMP.totalHoareSound
@@ -257,7 +259,7 @@ $`\mathrm{wlp}`는 비종료를 허용하고 $`\mathrm{wp}`는 종료를 요구�
 2. 2번은 정의 12.1의 존재 진술에 $`\mathrm{wp}(c,Q)(\sigma)`라는 이름을 붙인 것이다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · validIffWlp & totalValidIffWp (Lean으로 검사됨)
+Lean 4 형식화 · validIffWlp & totalValidIffWp
 
 ```signature
 theorem PLBook.IMP.validIffWlp
@@ -289,7 +291,7 @@ $$`\mathrm{wp}(c,Q)(\sigma)\iff\mathrm{wlp}(c,Q)(\sigma)\land\exists\sigma'\in\S
 3. 둘째 주장은 ($`\Rightarrow`) 방향과 보조정리 12.10을 합쳐 얻는다. $`\square`
 
 :::disclosure
-Lean 4 형식화 · `wpIffWlpAndTerm`, `totalValid_valid` (Lean으로 검사됨)
+Lean 4 형식화 · `wpIffWlpAndTerm`, `totalValid_valid`
 
 ```signature
 theorem PLBook.IMP.wpIffWlpAndTerm
@@ -380,7 +382,7 @@ tag := "ch12-s7"
   * $`\mathrm{wlp}/\mathrm{wp}`를 사전 조건으로 쓰는 $`c`에 대한 구조적 귀납법
 *
   * 이 책
-  * [정리 11.6](chapter-11/index.html#ch11-s4), 정리 12.7 (Lean으로 검사됨)
+  * [정리 11.6](chapter-11/index.html#ch11-s4), 정리 12.7
   * 아래 정리 12.13 (진술; 증명 개요)
 *
   * 단서
@@ -498,9 +500,9 @@ number := false
 
 전체 정확성 타당성, 변량을 갖춘 전체 정확성 반복문 규칙, 건전성은 Nipkow와 Klein의 _Concrete Semantics_, §12.5를 따르되 [A.5](imp-card/index.html#imp-a5)의 실행 관계에 맞추었다. 최약 사전 조건은 Dijkstra와 _Concrete Semantics_, §§12.3, 12.5를 따른다. [Concrete Semantics, §12.5, 212–214쪽](https://concrete-semantics.org/concrete-semantics.pdf#page=222)
 
-* *정리 12.7.* CS 보조정리 12.13에 대응한다. Lean으로 검사됨([`totalHoareSound`](lean/Hoare.html#totalHoareSound) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *정리 12.7.* CS 보조정리 12.13에 대응한다. Lean: [`totalHoareSound`](lean/Hoare.html#totalHoareSound) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
 * *따름정리 12.8.* 자체 진술. 종이 증명만(§12.5).
-* *보조정리 12.10.* 자체 진술; 1번은 CS Fact 12.3에 대응한다. Lean으로 검사됨([`validIffWlp`](lean/Hoare.html#validIffWlp), [`totalValidIffWp`](lean/Hoare.html#totalValidIffWp) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
-* *보조정리 12.11.* 자체 진술. Lean으로 검사됨([`wpIffWlpAndTerm`](lean/Hoare.html#wpIffWlpAndTerm), [`totalValid_valid`](lean/Hoare.html#totalValid_valid) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources)).
+* *보조정리 12.10.* 자체 진술; 1번은 CS Fact 12.3에 대응한다. Lean: [`validIffWlp`](lean/Hoare.html#validIffWlp), [`totalValidIffWp`](lean/Hoare.html#totalValidIffWp) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
+* *보조정리 12.11.* 자체 진술. Lean: [`wpIffWlpAndTerm`](lean/Hoare.html#wpIffWlpAndTerm), [`totalValid_valid`](lean/Hoare.html#totalValid_valid) · [IMP 카드 참고 자료](imp-card/index.html#imp-sources).
 * *정리 12.13.* 원전: CS 정리 12.5, 12.15. 종이 증명만(§12.7, 증명 개요).
 * *정리 12.14.* 원전: Cook (1978), _SIAM J. Comput._ 7(1). 종이 증명만(§12.7, 진술만; 이 책에 증명 없음).

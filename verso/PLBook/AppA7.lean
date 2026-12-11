@@ -9,11 +9,13 @@ file := "appendix-a7"
 number := false
 %%%
 
-> *Map position.* Appendix A · preservation track on static analysis for IMP (A.4–A.7), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
->
-> *Prerequisites.* [Appendix A.6](appendix-a6/index.html) and [Chapter 6](chapter-06/index.html).
->
-> *Where it leads.* [Chapter 13](chapter-13/index.html) compares the premises and observations of every Part 1 and Appendix A theorem, and `lean4-compiler-verification` continues the machine-checked compiler and optimization track.
+:::chapterGuide
+*In this appendix.* Appendix A · preservation track on static analysis for IMP (A.4–A.7), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
+
+*Prerequisites.* [Appendix A.6](appendix-a6/index.html) and [Chapter 6](chapter-06/index.html).
+
+*Next.* [Chapter 13](chapter-13/index.html) compares the premises and observations of every Part 1 and Appendix A theorem, and `lean4-compiler-verification` continues the machine-checked compiler and optimization track.
+:::
 
 Run `y := x + 1; z := y + 2; x := w` and afterwards read only $`z`. The last assignment cannot change $`z`, so a compiler may replace it by skip. The two programs then end in different states. After the original, $`x` holds the initial value of $`w`. After the transformed program, $`x` keeps its initial value. A correctness theorem must say which names are compared at the end. Its proof must also say on which names the two runs agree at the start, and that set changes from one program point to the next.
 

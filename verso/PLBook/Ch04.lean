@@ -10,13 +10,15 @@ tag := "ch04"
 file := "chapter-04"
 %%%
 
-> *Map position.* Part 1 · operational semantics · small-step branch. [Chapters 2–3](chapter-02/index.html) gave the big-step style; [Chapter 5](chapter-05/index.html) proves that the two styles agree on terminating runs.
->
-> *Limit of Chapter 3.* A big-step judgment $`\sigma\vdash c\Downarrow\sigma'` records only finished runs. [Chapter 3’s determinacy theorem](chapter-03/index.html#ch03-s2) compares two _finished_ runs and is silent about a loop such as $`\Omega=\mathsf{while\ true\ do\ skip}`.
->
-> *Link to what follows.* This chapter supplies single steps, finite paths, progress, determinacy of a step, and infinite paths. [Chapter 5](chapter-05/index.html) proves $`\sigma\vdash c\Downarrow\sigma'` if and only if $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`, and [Chapter 6](chapter-06/index.html) compares programs.
+:::chapterGuide
+*In this chapter.* Part 1 · operational semantics · small-step branch. [Chapters 2–3](chapter-02/index.html) gave the big-step style; [Chapter 5](chapter-05/index.html) proves that the two styles agree on terminating runs.
 
-*Lean 4 verification:* 5 declarations checked in Lean (5/7 listed items; Theorems 4.19 and 4.21 are paper-proved) · [Browse Paths.lean](lean/Paths.html)
+*Limit of Chapter 3.* A big-step judgment $`\sigma\vdash c\Downarrow\sigma'` records only finished runs. [Chapter 3’s determinacy theorem](chapter-03/index.html#ch03-s2) compares two _finished_ runs and is silent about a loop such as $`\Omega=\mathsf{while\ true\ do\ skip}`.
+
+*Next.* This chapter supplies single steps, finite paths, progress, determinacy of a step, and infinite paths. [Chapter 5](chapter-05/index.html) proves $`\sigma\vdash c\Downarrow\sigma'` if and only if $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`, and [Chapter 6](chapter-06/index.html) compares programs.
+:::
+
+*Lean 4* · [Paths.lean](lean/Paths.html) (5 declarations; Theorems 4.19 and 4.21 are paper-only)
 
 *Motivation: following a run one step at a time.* [Chapter 2 (§2.4)](chapter-02/index.html#ch02-s4) showed that $`\Omega` has no big-step execution tree. That is all the big-step semantics can say about it: there is _no_ derivation. What would we see if we followed $`\Omega` one instruction at a time, as a debugger does? The first guard test leaves the state alone and places the body `skip` in front of the loop. Discarding that `skip` brings us back to where we started. The run is an endless two-configuration cycle.
 
@@ -125,7 +127,7 @@ The first edge lifts the assignment step of $`a`; the second discards skip witho
 6. For $`n=j+1` split off the first edge $`p\to r`. The remaining $`j` edges give $`r\to^j q`, so $`Q(j)` at start $`r` gives $`r\to^*q`. Rule (step) reattaches $`p\to r`. $`\square`
 
 :::disclosure
-Lean 4 formalization · finiteIffLength (Checked in Lean)
+Lean 4 formalization · finiteIffLength
 
 ```signature
 theorem PLBook.IMP.finiteIffLength
@@ -199,7 +201,7 @@ $$`P(c)\coloneqq\forall\sigma,\ c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ \lang
 7. Otherwise $`P(c_1)` supplies $`\langle c_1,\sigma\rangle\to\langle c_1',\sigma'\rangle`, and (lift) gives $`\langle c_1;c_2,\sigma\rangle\to\langle c_1';c_2,\sigma'\rangle`. Neither case needs a step of $`c_2`. $`\square`
 
 :::disclosure
-Lean 4 formalization · progress (Checked in Lean)
+Lean 4 formalization · progress
 
 ```signature
 theorem PLBook.IMP.progress (c : PLBook.IMP.com) (s : PLBook.IMP.store) :
@@ -227,7 +229,7 @@ The state and both successors are quantified _inside_ $`D(c)`, because in the se
 6. $`c=c_1;c_2` with $`c_1\neq\mathsf{skip}`: (skip-discard) does not match, so both steps are (lift), with premises $`\langle c_1,\sigma\rangle\to\langle c_1',\sigma'\rangle` and $`\langle c_1,\sigma\rangle\to\langle c_1'',\sigma''\rangle`. By $`D(c_1)`, $`c_1'=c_1''` and $`\sigma'=\sigma''`. Appending the unchanged $`c_2` gives equal successors. $`\square`
 
 :::disclosure
-Lean 4 formalization · stepDeterminacy (Checked in Lean)
+Lean 4 formalization · stepDeterminacy
 
 ```signature
 theorem PLBook.IMP.stepDeterminacy
@@ -252,7 +254,7 @@ tag := "ch04-s3"
 *Example 4.16 (An infinite path indexed by the natural numbers).* Fix $`\sigma` and put $`p=\langle\Omega,\sigma\rangle`, $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`. Since $`B(\mathsf{true},\sigma)=\mathsf{true}`, (loop iteration) gives $`p\to p'`, and (skip-discard) gives $`p'\to p`. Set $`f(2i)=p` and $`f(2i+1)=p'`. At an even index the required edge is $`p\to p'`. At an odd index $`2i+1` the next index is $`2(i+1)`, so the required edge is $`p'\to p`. Since $`f(0)=p`, $`f` is an infinite path and $`p` diverges.
 
 :::disclosure
-Lean 4 formalization · skipLoopInfinite (Checked in Lean)
+Lean 4 formalization · skipLoopInfinite
 
 ```signature
 theorem PLBook.IMP.skipLoopInfinite (s : PLBook.IMP.store) :
@@ -274,7 +276,7 @@ The function shows that _one_ infinite run exists. That $`\Omega` has no termina
 4. Neither $`p` nor $`p'` has residual command skip. $`\square`
 
 :::disclosure
-Lean 4 formalization · omegaNoTerminate (Checked in Lean)
+Lean 4 formalization · omegaNoTerminate
 
 ```signature
 theorem PLBook.IMP.omegaNoTerminate (s t : PLBook.IMP.store) :
@@ -423,10 +425,10 @@ number := false
 
 The six transition rules and progress follow Leroy’s IMP, ported to Lean in `PLBook/IMP/Language.lean` (as [`red`](lean/Language.html#red), [`star`](lean/Language.html#star), [`infseq_with_function`](lean/Language.html#infseq_with_function) and [`infseq`](lean/Language.html#infseq)). [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, §7.3](https://concrete-semantics.org/concrete-semantics.pdf)
 
-* *Lemma 4.7.* Formulated in this book. Checked in Lean ([`finiteIffLength`](lean/Paths.html#finiteIffLength) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 4.12.* Source: Leroy’s IMP; corresponds to CS Lemma 7.17. Checked in Lean ([`progress`](lean/Paths.html#progress) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Lemma 4.13.* Formulated in this book. Checked in Lean ([`stepDeterminacy`](lean/Paths.html#stepDeterminacy) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Example 4.16.* Formulated in this book. Checked in Lean ([`skipLoopInfinite`](lean/Paths.html#skipLoopInfinite) · [IMP card references](imp-card/index.html#imp-sources)).
-* *Corollary 4.17.* Formulated in this book. Checked in Lean ([`omegaNoTerminate`](lean/Paths.html#omegaNoTerminate) · [IMP card references](imp-card/index.html#imp-sources)).
+* *Lemma 4.7.* Formulated in this book. Lean: [`finiteIffLength`](lean/Paths.html#finiteIffLength) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 4.12.* Source: Leroy’s IMP; corresponds to CS Lemma 7.17. Lean: [`progress`](lean/Paths.html#progress) · [IMP card references](imp-card/index.html#imp-sources).
+* *Lemma 4.13.* Formulated in this book. Lean: [`stepDeterminacy`](lean/Paths.html#stepDeterminacy) · [IMP card references](imp-card/index.html#imp-sources).
+* *Example 4.16.* Formulated in this book. Lean: [`skipLoopInfinite`](lean/Paths.html#skipLoopInfinite) · [IMP card references](imp-card/index.html#imp-sources).
+* *Corollary 4.17.* Formulated in this book. Lean: [`omegaNoTerminate`](lean/Paths.html#omegaNoTerminate) · [IMP card references](imp-card/index.html#imp-sources).
 * *Theorem 4.19.* Formulated in this book. Paper proof only ([§4.4](chapter-04/index.html#ch04-s3)).
 * *Theorem 4.21.* Formulated in this book. Paper proof only ([§4.4](chapter-04/index.html#ch04-s3)).

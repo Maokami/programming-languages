@@ -356,3 +356,40 @@ for _, href, snippet in search:
 for name in ('index.html', 'ko/index.html', 'chapter-01/index.html', 'ko/chapter-01/index.html',
              'chapter-13/index.html', 'ko/chapter-13/index.html', 'appendix-a1/index.html'):
     assert 'maximum-scale=1' not in (ROOT / name).read_text(), name
+
+# Verify 1-A, 2-A/2-C, and 3-A layout & wording regressions.
+import re as _re
+for home_name in ('index.html', 'ko/index.html'):
+    home = (ROOT / home_name).read_text()
+    assert '<blockquote>' not in home, (home_name, 'unexpected blockquote in home')
+    for legacy in ('Map position.', '지도 위치.', '앞선 전제.', '다음 장 연결.'):
+        assert legacy not in home, (home_name, legacy)
+    assert home.count('<div class="table-scroll"><table class="tabular">') == home.count('<table class="tabular">'), home_name
+for n in range(1, 14):
+    for edition in ('', 'ko'):
+        page = (ROOT / edition / f'chapter-{n:02}/index.html').read_text()
+        assert page.count('<aside class="chapter-guide">') == 1, (edition, n, 'chapter-guide')
+        assert page.count('class="lean-meta"') == 1, (edition, n, 'lean-meta')
+        for legacy in ('Map position.', 'Link to what follows.', '지도 위치.', '앞선 전제.', '다음 장과의 연결.', '<strong>다음 장 연결.</strong>'):
+            assert legacy not in page, (edition, n, legacy)
+        for summary in _re.findall(r'<details class="reading-detail"[^>]*><summary>(.*?)</summary>', page, _re.S):
+            assert '(Checked in Lean)' not in summary and '(Lean으로 검사됨)' not in summary, (edition, n, summary)
+        app_pos = page.index('<details class="chapter-appendix"')
+        assert 'math-block--' in page[:app_pos], (edition, n, 'missing math-block')
+        assert 'math-block--' not in page[app_pos:], (edition, n, 'math-block leaked into appendix')
+        assert page.count('<div class="table-scroll"><table class="tabular">') == page.count('<table class="tabular">'), (edition, n)
+    en_kinds = _re.findall(r'class="math-block math-block--(theorem|definition|example)"',
+                           (ROOT / f'chapter-{n:02}/index.html').read_text())
+    ko_kinds = _re.findall(r'class="math-block math-block--(theorem|definition|example)"',
+                           (ROOT / f'ko/chapter-{n:02}/index.html').read_text())
+    assert en_kinds == ko_kinds, (n, 'bilingual math-block parity')
+for app_n in range(1, 8):
+    page = (ROOT / f'appendix-a{app_n}/index.html').read_text()
+    assert page.count('<aside class="chapter-guide">') == 1, (f'appendix-a{app_n}', 'chapter-guide')
+    for legacy in ('Map position.', 'Where it leads.'):
+        assert legacy not in page, (f'appendix-a{app_n}', legacy)
+    app_pos = page.index('<details class="chapter-appendix"')
+    assert 'math-block--' in page[:app_pos], (f'appendix-a{app_n}', 'missing math-block')
+    assert 'math-block--' not in page[app_pos:], (f'appendix-a{app_n}', 'math-block leaked into appendix')
+    assert page.count('<div class="table-scroll"><table class="tabular">') == page.count('<table class="tabular">'), f'appendix-a{app_n}'
+print('Chapter guides, quiet Lean metadata, statement blocks, and table wrappers checked.')
