@@ -2,127 +2,165 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "Using Adequacy" =>
+#doc (Manual) "Computational Adequacy: The Proof" =>
 %%%
 tag := "ch32"
 file := "chapter-32"
 %%%
 
-Session 29 built a thirteen-line derivation of $`K\ \overline{1}\Downarrow 0` by hand. A program that adds two numbers by recursion needs a longer one: evaluated at $`\overline{2}` and $`\overline{1}`, it calls itself three times. Adequacy replaces that derivation by a calculation of the meaning. This session computes the meaning of the addition program and concludes what it evaluates to. Then it shows that two different programs have equal meanings and concludes that they evaluate to the same numeral.
+Theorem 31.1 follows once we know $`\llbracket t\rrbracket \lhd_T t` for every closed term $`t` of every type $`T`. A proof by induction on $`t` must pass through the body of an abstraction, and that body has a free variable. So we prove a statement about terms with free variables. Each free variable receives a semantic element on the left of $`\lhd` and a closed term on the right, and the two must be related.
 
-# Computing a meaning
+# Related environments and substitutions
 %%%
 tag := "ch32-s1"
 %%%
 
-Two theorems connect evaluation and meaning. Soundness (Session 29, Theorem 29.8) goes from evaluation to meaning: if $`\vdash t:T` and $`t\Downarrow v`, then $`\llbracket t\rrbracket=\llbracket v\rrbracket`. Adequacy goes back, at ground types only. For example, $`\llbracket K\ \overline{1}\rrbracket=0` by Session 29, Proposition 29.6, and adequacy alone gives $`K\ \overline{1}\Downarrow 0`.
+Take the context $`y{:}\mathsf{Nat}\to\mathsf{Nat},\,x{:}\mathsf{Nat}` and the term $`y\,x`. Give the variables semantic values by the environment $`\rho(y)=i`, $`\rho(x)=5`, and closed terms by the substitution of $`I` for $`y` and $`\overline{5}` for $`x`, with $`i` and $`I` the identities of [§31.2](chapter-31/index.html#ch31-s2). Both pairs are related: $`i\lhd_{\mathsf{Nat}\to\mathsf{Nat}}I` by §31.2, and $`5\lhd_{\mathsf{Nat}}\overline{5}` since $`\overline{5}\Downarrow\overline{5}`. The meaning of the term is $`\llbracket y\,x\rrbracket \rho=\rho(y)(\rho(x))=i(5)`. The term after substitution is $`I\,\overline{5}`. The arrow clause of $`i\lhd I`, applied to the pair $`(5,\overline{5})`, gives $`i(5)\lhd_{\mathsf{Nat}}I\,\overline{5}`. The argument used nothing about $`i`, $`I`, 5 or $`\overline{5}` except the two relations. The same two lines work for every related choice of values and closed terms.
 
-*Theorem 30.1 (Computational adequacy), restated.* Let $`t` be a closed term. If $`\vdash t:\mathsf{Nat}` and $`\llbracket t\rrbracket=n` for a natural number $`n`, then $`t\Downarrow\overline{n}`. If $`\vdash t:\mathsf{Bool}` and $`\llbracket t\rrbracket=\mathrm{tt}`, then $`t\Downarrow\mathsf{true}`. If $`\vdash t:\mathsf{Bool}` and $`\llbracket t\rrbracket=\mathrm{ff}`, then $`t\Downarrow\mathsf{false}`.
+*Definition 32.1 (Closing substitution, related environment and substitution).* Let $`\Gamma=x_1{:}T_1,\ldots,x_k{:}T_k`. To turn an open term into a closed one, replace each free variable by a closed term of the type the context assigns it. A *closing substitution* for $`\Gamma` supplies the replacements as a list $`\vec{u}=u_1,\ldots,u_k` of closed terms with $`\vdash u_i:T_i`. For a term $`t`, the term $`[\vec{x}\mapsto\vec{u}]t` replaces each free occurrence of each $`x_i` in $`t` by $`u_i`. An environment $`\rho` for $`\Gamma` and a closing substitution $`\vec{u}` for $`\Gamma` are *related*, written $`\rho\lhd_\Gamma\vec{u}`, if $`\rho(x_i)\lhd_{T_i}u_i` for every $`i`.
 
-Every use of the theorem checks three premises. First, the term is closed: evaluation is defined only for closed terms (Definition 29.3), and a term with a free variable has a meaning only in an environment. Second, the term has a ground type, Nat or Bool: §32.3 shows that at a function type equal meanings do not give equal values. Third, the meaning is a number or a truth value. When the meaning is $`\bot`, adequacy concludes nothing, and Session 31, §31.4 uses soundness to show that the term has no evaluation. We apply the theorem to the following closed terms.
+Since the $`u_i` are closed, no variable capture can occur, and replacing the $`x_i` one at a time gives the same term. Two facts about closing substitutions are used below. First, if $`\Gamma\vdash t:T` then $`\vdash[\vec{x}\mapsto\vec{u}]t:T`. This is the substitution lemma of Session 18 applied once for each variable; for PCF its proof has one more case, the fixed point, which goes like the successor case. Second, substitution passes through each term former. For example, $`[\vec{x}\mapsto\vec{u}](t_1\,t_2)=([\vec{x}\mapsto\vec{u}]t_1)\,([\vec{x}\mapsto\vec{u}]t_2)` and $`[\vec{x}\mapsto\vec{u}](\mathsf{fix}\ t_1)=\mathsf{fix}\,([\vec{x}\mapsto\vec{u}]t_1)`. For an abstraction whose parameter $`y` is not among $`x_1,\ldots,x_k`, $`[\vec{x}\mapsto\vec{u}](\lambda y{:}S.\,t_1)=\lambda y{:}S.\,[\vec{x}\mapsto\vec{u}]t_1`, because no $`u_i` contains $`y` free. For the same reason, substituting a closed term $`u` for $`y` afterwards gives $`[y\mapsto u]([\vec{x}\mapsto\vec{u}]t_1)=[\vec{x}\mapsto\vec{u},\,y\mapsto u]t_1`.
 
-$$`J=\lambda p{:}\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}.\ \lambda x{:}\mathsf{Nat}.\ \lambda y{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ y\ \mathsf{else}\ \mathsf{succ}\ (p\ (\mathsf{pred}\ x)\ y),\qquad A=\mathsf{fix}\ J.`
+*Theorem 32.2 (Fundamental theorem for the formal approximation relation).* Let $`\Gamma=x_1{:}T_1,\ldots,x_k{:}T_k` and $`\Gamma\vdash t:T`. For every environment $`\rho` for $`\Gamma` and every closing substitution $`\vec{u}` for $`\Gamma`, if $`\rho\lhd_\Gamma\vec{u}` then $`\llbracket t\rrbracket \rho\lhd_T[\vec{x}\mapsto\vec{u}]t`.
 
-The arrow associates to the right and application to the left, so $`A\ \overline{2}\ \overline{1}` is $`(A\ \overline{2})\ \overline{1}`. Under $`p{:}\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat},\,x{:}\mathsf{Nat},\,y{:}\mathsf{Nat}` the conditional has type Nat. T-Abs three times and T-Fix give $`\vdash A:\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}`, and T-App twice gives $`\vdash A\ \overline{2}\ \overline{1}:\mathsf{Nat}`. We call $`A` the addition term. On numerals it moves one successor at a time from its first argument to the result. Let $`\Phi=\llbracket J\rrbracket` and $`a=\llbracket A\rrbracket`. Write $`\mathit{inc}` for the function on $`\mathbb{N}_\bot` (not the term $`\mathit{inc}` of Session 26) with $`\mathit{inc}(n)=n+1` and $`\mathit{inc}(\bot)=\bot`, so that the succ clause of Definition 29.5 reads $`\llbracket\mathsf{succ}\ t_1\rrbracket\rho=\mathit{inc}(\llbracket t_1\rrbracket\rho)`. For $`g\in\llbracket\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}\rrbracket` and $`d,e\in\mathbb{N}_\bot`, the abstraction clause three times gives $`\Phi(g)(d)(e)=\llbracket\mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ y\ \mathsf{else}\ \mathsf{succ}\ (p\ (\mathsf{pred}\ x)\ y)\rrbracket\rho` with $`\rho=\rho_\varnothing[p\mapsto g][x\mapsto d][y\mapsto e]`. The iszero and conditional clauses give three cases, as for the countdown in Session 29, §29.3. The fix clause gives $`a=\mathrm{lfp}(\Phi)`, and the fixed-point equation gives $`a=\Phi(a)`, so the cases with $`g=a` describe $`a` itself.
+This is Theorem 30 of the Cambridge notes, which call it the fundamental property. Its shape is that of the fundamental theorem of [Session 27](chapter-27/index.html): every well-typed term is related to itself. Here the meaning of the term stands on the left and its closed instance on the right.
 
-1. $`\Phi(g)(\bot)(e)=\bot`.
-2. $`\Phi(g)(0)(e)=\llbracket y\rrbracket\rho=e`.
-3. $`\Phi(g)(k+1)(e)=\mathit{inc}(\llbracket p\ (\mathsf{pred}\ x)\ y\rrbracket\rho)=\mathit{inc}(g(k)(e))`, because $`\llbracket\mathsf{pred}\ x\rrbracket\rho=k`.
+We prove $`P(\mathcal{D})` for every typing derivation $`\mathcal{D}` by induction on $`\mathcal{D}`. For a derivation with conclusion $`\Gamma\vdash t:T`,
 
-*Evaluating the sum.* We must show $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}`.
+$$`P(\Gamma\vdash t:T)\coloneqq\forall\rho,\ \forall\vec{u},\ \rho\lhd_\Gamma\vec{u}\Rightarrow\llbracket t\rrbracket \rho\lhd_T[\vec{x}\mapsto\vec{u}]t.`
 
-1. The term $`A\ \overline{2}\ \overline{1}` is closed, and $`\vdash A\ \overline{2}\ \overline{1}:\mathsf{Nat}` (shown above).
-2. The equation $`a=\Phi(a)` and case 2 with $`e=1` give $`a(0)(1)=\Phi(a)(0)(1)=1`.
-3. The equation $`a=\Phi(a)`, case 3 with $`k=0` and step 2 give $`a(1)(1)=\mathit{inc}(a(0)(1))=\mathit{inc}(1)=2`.
-4. The equation $`a=\Phi(a)`, case 3 with $`k=1` and step 3 give $`a(2)(1)=\mathit{inc}(a(1)(1))=\mathit{inc}(2)=3`.
-5. The application clause twice and $`\llbracket\overline{n}\rrbracket=n` give $`\llbracket A\ \overline{2}\ \overline{1}\rrbracket=a(\llbracket\overline{2}\rrbracket)(\llbracket\overline{1}\rrbracket)=a(2)(1)=3`.
-6. Apply Theorem 30.1 at type Nat with $`t=A\ \overline{2}\ \overline{1}` and $`n=3`. Steps 1 and 5 supply its premises. So $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}`.
+The environment and the substitution are quantified inside $`P`, as the final state was in [Session 3](chapter-03/index.html#ch03-s2). The abstraction case applies the hypothesis for the body to an extended pair, not to the pair fixed at the start of the case.
 
-No derivation was built. A derivation of $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}` uses B-Fix once for each call of $`A`, three times in all, as the derivation for $`K\ \overline{1}` in Session 29, §29.2 used it twice. Adequacy says that such a derivation exists, not how large it is. Steps 2–4 used only the fixed-point equation, not the fact that $`a` is the least fixed point. Leastness matters when the equation does not fix the value: for $`\Omega=\mathsf{fix}\ (\lambda x{:}\mathsf{Nat}.x)` the equation holds for every element of $`\mathbb{N}_\bot`, and only leastness gives $`\llbracket\Omega\rrbracket=\bot`.
-
-*Lemma 32.1 (Meaning of the addition term).* For all natural numbers $`m,n`, $`a(m)(n)=m+n`. For every $`d\in\mathbb{N}_\bot`, $`a(\bot)(d)=\bot` and $`a(d)(\bot)=\bot`.
-
-*Proof.* Case 1 and $`a=\Phi(a)` give $`a(\bot)(d)=\bot`. The rest is an induction on $`m` with
-
-$$`R(m)\coloneqq a(m)(\bot)=\bot\ \wedge\ \forall n\in\mathbb{N},\ a(m)(n)=m+n.`
-
-Case 2 gives $`a(0)(e)=e` for every $`e\in\mathbb{N}_\bot`, hence $`R(0)`. Assume $`R(m)`. Case 3 gives $`a(m+1)(e)=\mathit{inc}(a(m)(e))`. At $`e=\bot`, $`R(m)` gives $`\mathit{inc}(\bot)=\bot`. At $`e=n`, $`R(m)` gives $`\mathit{inc}(m+n)=(m+1)+n`. So $`R(m+1)` holds. $`\square`
-
-# Equal meanings
+# The cases other than the fixed point
 %%%
 tag := "ch32-s2"
 %%%
 
-Compare $`A\ \overline{2}\ \overline{1}` with $`A\ \overline{1}\ \overline{2}`. Lemma 32.1 gives both the meaning 3. A derivation for the first uses B-Fix three times, and its innermost call returns $`\overline{1}`. A derivation for the second uses B-Fix twice, and its innermost call returns $`\overline{2}`. The derivations differ, and both terms evaluate to $`\overline{3}`. The general fact uses both directions between evaluation and meaning.
+In each case fix $`\rho` and $`\vec{u}` with $`\rho\lhd_\Gamma\vec{u}`. For any term $`t'` write $`t'^{*}` for $`[\vec{x}\mapsto\vec{u}]t'`. The clauses of Definition 30.5 and the evaluation rules are those of Session 30.
 
-*Corollary 32.2 (Equal meanings at type Nat).* Let $`t` and $`t'` be closed terms with $`\vdash t:\mathsf{Nat}`, $`\vdash t':\mathsf{Nat}` and $`\llbracket t\rrbracket=\llbracket t'\rrbracket`. Then for every natural number $`n`, $`t\Downarrow\overline{n}` if and only if $`t'\Downarrow\overline{n}`.
+*Variable.* If $`t=x_i`, then $`\llbracket x_i\rrbracket \rho=\rho(x_i)` and $`x_i^{*}=u_i`. The assumption $`\rho(x_i)\lhd_{T_i}u_i` is the claim.
 
-*Proof.* Fix $`n` and assume $`t\Downarrow\overline{n}`. We must show $`t'\Downarrow\overline{n}`. (1) Theorem 29.8 gives $`\llbracket t\rrbracket=\llbracket\overline{n}\rrbracket=n`. (2) The premise $`\llbracket t\rrbracket=\llbracket t'\rrbracket` gives $`\llbracket t'\rrbracket=n`. (3) Theorem 30.1 at type Nat, applied to the closed term $`t'`, gives $`t'\Downarrow\overline{n}`. The converse is (1)–(3) with $`t` and $`t'` exchanged. $`\square`
+*Constants.* $`\llbracket 0\rrbracket \rho=0` and $`0^{*}=0`. The only number equal to 0 is 0, and $`0\Downarrow0` because 0 is a value. So $`0\lhd_{\mathsf{Nat}}0`. The constants $`\mathsf{true}` and $`\mathsf{false}` are handled in the same way.
 
-Since $`t\Downarrow v` requires $`\vdash v:\mathsf{Nat}` (Definition 29.3) and every value of type Nat is a numeral (C.8, Row 1), the corollary also says that $`t` has an evaluation exactly when $`t'` has one. Now let $`u` and $`w` be any closed terms of type Nat. By Lemma 32.1, $`a(d)(e)=a(e)(d)` for all $`d,e\in\mathbb{N}_\bot`: both sides are $`m+n` when $`d=m` and $`e=n` are numbers, and $`\bot` otherwise. The application clause gives $`\llbracket A\ u\ w\rrbracket=a(\llbracket u\rrbracket)(\llbracket w\rrbracket)=a(\llbracket w\rrbracket)(\llbracket u\rrbracket)=\llbracket A\ w\ u\rrbracket`. By Corollary 32.2, for every $`n`, $`A\ u\ w\Downarrow\overline{n}` if and only if $`A\ w\ u\Downarrow\overline{n}`. We did not need to know whether $`u` and $`w` have evaluations. For $`u=\Omega` and $`w=\overline{0}`, Lemma 32.1 gives both terms the meaning $`\bot`, so by Session 31, §31.4 neither has an evaluation. Operationally, $`A\ \Omega\ \overline{0}` fails in its guard, which must evaluate $`\Omega`, and $`A\ \overline{0}\ \Omega` fails in its result, which is $`\Omega`. A proof of the equivalence from the evaluation rules alone would have to compare derivations of different shapes for every $`u` and $`w`.
+*Successor and predecessor.* Let $`t=\mathsf{succ}\ t_1`, with hypothesis $`\llbracket t_1\rrbracket \rho\lhd_{\mathsf{Nat}}t_1^{*}`. If $`\llbracket \mathsf{succ}\ t_1\rrbracket \rho=m`, then $`m=n+1` where $`\llbracket t_1\rrbracket \rho=n`, because the successor of $`\bot` is $`\bot`. The hypothesis gives $`t_1^{*}\Downarrow\overline{n}`, and B-Succ gives $`\mathsf{succ}\ t_1^{*}\Downarrow\overline{n+1}`. For $`t=\mathsf{pred}\ t_1`: if $`\llbracket \mathsf{pred}\ t_1\rrbracket \rho=n`, then $`\llbracket t_1\rrbracket \rho=n+1`, because the predecessor of 0 and of $`\bot` is $`\bot`. The hypothesis gives $`t_1^{*}\Downarrow\mathsf{succ}\ \overline{n}`, and B-PredSucc gives $`\mathsf{pred}\ t_1^{*}\Downarrow\overline{n}`. The zero test is Exercise 32.2.
 
-# What adequacy does not give
+*Conditional.* Let $`t=\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3` with $`\Gamma\vdash t:T`. The hypotheses give $`\llbracket t_1\rrbracket \rho\lhd_{\mathsf{Bool}}t_1^{*}`, $`\llbracket t_2\rrbracket \rho\lhd_T t_2^{*}` and $`\llbracket t_3\rrbracket \rho\lhd_T t_3^{*}`. If $`\llbracket t_1\rrbracket \rho=\bot`, the meaning of $`t` is $`\bot`, and Lemma 31.3(a) applies. If $`\llbracket t_1\rrbracket \rho=\mathrm{tt}`, the meaning of $`t` is $`\llbracket t_2\rrbracket \rho`, and the first hypothesis gives $`t_1^{*}\Downarrow\mathsf{true}`. With that premise B-IfTrue turns every derivation of $`t_2^{*}\Downarrow v` into a derivation of $`t^{*}\Downarrow v`. Lemma 31.4 moves $`\llbracket t_2\rrbracket \rho\lhd_T t_2^{*}` to $`\llbracket t_2\rrbracket \rho\lhd_T t^{*}`. The case $`\mathrm{ff}` is symmetric. The type $`T` may be a function type, so the clause of Definition 31.2 cannot be checked directly; Lemma 31.4 does it at every type.
+
+*Application.* Let $`t=t_1\,t_2` with premises $`\Gamma\vdash t_1:S\to T` and $`\Gamma\vdash t_2:S`.
+
+1. The hypothesis for $`t_1` gives $`\llbracket t_1\rrbracket \rho\lhd_{S\to T}t_1^{*}`, and the one for $`t_2` gives $`\llbracket t_2\rrbracket \rho\lhd_S t_2^{*}`.
+2. Apply the arrow clause of the first relation to the related pair $`(\llbracket t_2\rrbracket \rho,\,t_2^{*})`. This gives $`\llbracket t_1\rrbracket \rho\,(\llbracket t_2\rrbracket \rho)\lhd_T t_1^{*}\,t_2^{*}`.
+3. The left side is $`\llbracket t_1\,t_2\rrbracket \rho`, and the right side is $`(t_1\,t_2)^{*}`.
+
+*Abstraction.* Let $`t=\lambda y{:}S.\,t_1` with premise $`\Gamma,y{:}S\vdash t_1:U` and $`T=S\to U`. Rename $`y` if necessary so that it is not among $`x_1,\ldots,x_k`. The hypothesis for the premise is
+
+$$`P(\Gamma,y{:}S\vdash t_1:U):\quad\forall\rho',\ \forall\vec{u}',\ \rho'\lhd_{\Gamma,y:S}\vec{u}'\Rightarrow\llbracket t_1\rrbracket \rho'\lhd_U[\vec{x},y\mapsto\vec{u}']t_1.`
+
+1. We must show $`\llbracket \lambda y{:}S.\,t_1\rrbracket \rho\lhd_{S\to U}\lambda y{:}S.\,t_1^{*}`. Fix a related pair $`(d,u)` at $`S`. We must show $`\llbracket \lambda y{:}S.\,t_1\rrbracket \rho\,(d)\lhd_U(\lambda y{:}S.\,t_1^{*})\,u`.
+2. By the clause for abstraction, $`\llbracket \lambda y{:}S.\,t_1\rrbracket \rho\,(d)=\llbracket t_1\rrbracket (\rho[y\mapsto d])`.
+3. The environment $`\rho[y\mapsto d]` and the closing substitution $`\vec{u},u` are related for $`\Gamma,y{:}S`: at each $`x_i` by assumption, and at $`y` because $`d\lhd_S u`.
+4. Apply the hypothesis to this pair. It gives $`\llbracket t_1\rrbracket (\rho[y\mapsto d])\lhd_U[\vec{x}\mapsto\vec{u},\,y\mapsto u]t_1`, and this term equals $`[y\mapsto u]t_1^{*}`.
+5. Every value of $`[y\mapsto u]t_1^{*}` is a value of $`(\lambda y{:}S.\,t_1^{*})\,u`. B-App has the first premise $`\lambda y{:}S.\,t_1^{*}\Downarrow\lambda y{:}S.\,t_1^{*}`, since an abstraction is a value, and the second premise $`[y\mapsto u]t_1^{*}\Downarrow v`.
+6. Lemma 31.4, applied to steps 4 and 5, gives $`\llbracket \lambda y{:}S.\,t_1\rrbracket \rho\,(d)\lhd_U(\lambda y{:}S.\,t_1^{*})\,u`.
+
+# The fixed-point case
 %%%
 tag := "ch32-s3"
 %%%
 
-Adequacy concludes only at ground types. Consider $`\lambda x{:}\mathsf{Nat}.\ A\ x\ \overline{0}` and $`\lambda x{:}\mathsf{Nat}.\ x`. By the abstraction clause and Lemma 32.1, the first means $`d\mapsto a(d)(0)`, which maps each number $`m` to $`m+0=m` and $`\bot` to $`\bot`. So both terms mean the identity on $`\mathbb{N}_\bot`. Both are values, and a value evaluates only to itself. So the two terms have equal meanings and evaluate to different values. At a function type Theorem 30.1 has no conclusion. Equal meanings give equal results only under ground observation: for every closed $`u` of type Nat, the application clause gives $`\llbracket(\lambda x{:}\mathsf{Nat}.\ A\ x\ \overline{0})\ u\rrbracket=\llbracket(\lambda x{:}\mathsf{Nat}.\ x)\ u\rrbracket`, and Corollary 32.2 applies to the two applications.
+First the case of the closed term $`K=\mathsf{fix}\ G` from Session 30, §30.1, done by hand. In this paragraph every relation is at $`\mathsf{Nat}\to\mathsf{Nat}`, and we omit the subscript. The hypothesis for the premise $`\vdash G:(\mathsf{Nat}\to\mathsf{Nat})\to(\mathsf{Nat}\to\mathsf{Nat})`, with the empty environment and substitution, gives $`\llbracket G\rrbracket \lhd_{(\mathsf{Nat}\to\mathsf{Nat})\to(\mathsf{Nat}\to\mathsf{Nat})}G`. The approximations are $`g_0=\bot` and $`g_{j+1}=\llbracket G\rrbracket (g_j)`. Lemma 31.3(a) gives $`g_0\lhd K`. If $`g_j\lhd K`, the arrow clause for $`\llbracket G\rrbracket ` applied to the related pair $`(g_j,K)` gives $`g_{j+1}\lhd G\,K`. Every value of $`G\,K` is a value of $`K` ([§31.3](chapter-31/index.html#ch31-s3)), so Lemma 31.4 gives $`g_{j+1}\lhd K`. Hence $`g_j\lhd K` for every $`j`, and Lemma 31.3(b) gives $`\llbracket K\rrbracket =\bigsqcup_j g_j\lhd K`. The term $`K` is the same at every stage. Only the semantic element moves.
 
-A *closing context* for a term of type $`T` is a program with a hole that, when filled by a term of that type in the specified context, gives a closed, well-typed program. Two closed PCF terms of the same type are *contextually equivalent* if, in every such context of ground result type, the programs they give have the same observations: each numeral or Boolean is obtained from one exactly when it is obtained from the other.
+Scott induction ([Session 29, Theorem 29.8](chapter-29/index.html#ch29-s3)), applied to the property $`d\in\mathcal{A}`, packages these three steps. For a continuous function $`f` on a domain $`D` and an admissible set $`\mathcal{A}\subseteq D`: if $`f(d)\in\mathcal{A}` for every $`d\in\mathcal{A}`, then $`\mathrm{lfp}(f)\in\mathcal{A}`.
 
-For example, take the context $`C[\square]=\square\ \overline{0}`, which applies the function in its hole to zero. Filling the hole with the identity gives $`(\lambda x{:}\mathsf{Nat}.x)\ \overline{0}\Downarrow\overline{0}`. Filling it with the successor function gives $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\ \overline{0}\Downarrow\overline{1}`. This one context distinguishes the two functions, so they are not contextually equivalent.
+*Fixed point.* Suppose the typing derivation ends with T-Fix. Then $`t=\mathsf{fix}\ t_1`, and the premise is $`\Gamma\vdash t_1:T\to T`. Its induction hypothesis is
 
-By compositionality (Definition 29.5), substituting closed terms with equal denotations into the same context gives equal denotations for the resulting programs. At ground types evaluation soundness and computational adequacy turn this equality into agreement on every observation. Thus denotational equality implies contextual equivalence. *Full abstraction* requires the converse as well: whenever two denotations differ, some program context must distinguish the terms. Adequacy alone supplies no such context. The semantics of PCF in Session 29 fails this converse. The domain $`\llbracket\mathsf{Bool}\to\mathsf{Bool}\to\mathsf{Bool}\rrbracket` contains a _parallel or_: a function that returns $`\mathrm{tt}` when either argument is $`\mathrm{tt}`, even if the other is $`\bot`. No PCF term has this meaning. Plotkin gave two closed terms whose meanings agree at every function that some PCF term means and differ at parallel or, and he proved that no closed program of ground type tells them apart. The proof lies outside this book (Further Reading).
+$$`P(\Gamma\vdash t_1:T\to T):\quad\forall\rho',\ \forall\vec{u}',\ \rho'\lhd_\Gamma\vec{u}'\Rightarrow\llbracket t_1\rrbracket \rho'\lhd_{T\to T}[\vec{x}\mapsto\vec{u}']t_1.`
 
-# Exercises
+Write $`f=\llbracket t_1\rrbracket \rho`, $`h=t_1^{*}` and $`w=\mathsf{fix}\ h`. Then $`w=(\mathsf{fix}\ t_1)^{*}`. The term $`h` is closed with $`\vdash h:T\to T`, and $`w` is closed with $`\vdash w:T`.
+
+1. We must show $`\llbracket \mathsf{fix}\ t_1\rrbracket \rho\lhd_T w`. By the clause for the fixed point, $`\llbracket \mathsf{fix}\ t_1\rrbracket \rho=\mathrm{lfp}(f)`, where $`f` is a continuous function on $`\llbracket T\rrbracket `. So we must show $`\mathrm{lfp}(f)\lhd_T w`.
+2. Apply the induction hypothesis to the given pair $`\rho,\vec{u}`. This gives $`f\lhd_{T\to T}h`.
+3. Let $`\mathcal{A}=\{d\in\llbracket T\rrbracket \mid d\lhd_T w\}`. Lemma 31.3, applied to the closed term $`w`, says that $`\mathcal{A}` is admissible.
+4. By Scott induction for $`f` and $`\mathcal{A}`, it suffices to show $`f(d)\in\mathcal{A}` for every $`d\in\mathcal{A}`. Fix $`d\in\llbracket T\rrbracket ` with $`d\lhd_T w`.
+5. Apply the arrow clause of step 2 to the related pair $`(d,w)`. This gives $`f(d)\lhd_T h\,w`.
+6. By B-Fix, a derivation of $`h\,(\mathsf{fix}\ h)\Downarrow v` becomes a derivation of $`\mathsf{fix}\ h\Downarrow v`. Since $`\mathsf{fix}\ h=w`, every value of $`h\,w` is a value of $`w`.
+7. Apply Lemma 31.4 to the terms $`h\,w` and $`w`, using step 6, to the relation of step 5. This gives $`f(d)\lhd_T w`, that is, $`f(d)\in\mathcal{A}`.
+8. Scott induction now gives $`\mathrm{lfp}(f)\in\mathcal{A}`, that is, $`\llbracket \mathsf{fix}\ t_1\rrbracket \rho\lhd_T(\mathsf{fix}\ t_1)^{*}`.
+
+This completes the induction and proves Theorem 32.2. $`\square`
+
+In step 5 the term $`w` appears twice: as the term to be formally approximated and as the argument given to $`h`. This works because $`\mathcal{A}` is the set for the single term $`w`. If the term were allowed to change from stage to stage, Lemma 31.3(b) would not apply. Step 6 is the only use of B-Fix in the whole proof, as §31.1 said there must be one.
+
+# Adequacy
 %%%
 tag := "ch32-s4"
-number := false
 %%%
 
-*32.1.* Let $`L=\lambda x{:}\mathsf{Nat}.\ A\ x\ x`. Compute $`\llbracket L\ \overline{3}\rrbracket` with Lemma 32.1 and state what Theorem 30.1 gives. List the three premises you checked.
+*Proof of Theorem 31.1.* Let $`t` be closed with $`\vdash t:\mathsf{Nat}`, and suppose $`\llbracket t\rrbracket =n`. Apply Theorem 32.2 with the empty context, $`k=0`. There is one environment, the empty one, and one closing substitution, the empty list. They are related, because Definition 32.1 then requires nothing. The empty substitution leaves $`t` unchanged. So the theorem gives $`\llbracket t\rrbracket \lhd_{\mathsf{Nat}}t`. Definition 31.2 at $`\mathsf{Nat}`, used with this $`n`, gives $`t\Downarrow\overline{n}`. For $`\vdash t:\mathsf{Bool}`, the clause at $`\mathsf{Bool}` gives $`t\Downarrow\mathsf{true}` from $`\llbracket t\rrbracket =\mathrm{tt}` and $`t\Downarrow\mathsf{false}` from $`\llbracket t\rrbracket =\mathrm{ff}`. $`\square`
 
-*32.2.* Compute $`\llbracket A\ \overline{0}\ (\mathsf{pred}\ \overline{0})\rrbracket`. Which theorem shows that the term has no evaluation, soundness or adequacy? In an attempted derivation, find the judgment that no rule concludes.
+For $`K\,\overline{1}`, the computation of approximations in Session 30 gives $`\llbracket K\,\overline{1}\rrbracket =0`, and Theorem 31.1 turns this into the existence of a derivation of $`K\,\overline{1}\Downarrow\overline{0}`. The derivation built by hand in Session 30 is one such derivation, so the two accounts check each other.
 
-*Further problem.* Without Theorem 30.1, prove that $`u\Downarrow\overline{n}` implies $`A\ u\ \overline{0}\Downarrow\overline{n}` for every closed term $`u` and natural number $`n`. Use induction on $`n` as in Session 29, Exercise 29.2. Then prove the same fact with Lemma 32.1 and Corollary 32.2, and compare what each proof gives.
+At a ground type the meaning $`\bot` is also exact. Let $`\vdash t:\mathsf{Nat}`. If $`t` has a value, that value has type $`\mathsf{Nat}`, because a judgment $`t\Downarrow v` is formed only when $`t` and $`v` have one type (Session 30, Definition 30.3), so it is a numeral $`\overline{n}`. Theorem 30.8 then gives $`\llbracket t\rrbracket =n\ne\bot`. If $`t` has no value, Theorem 31.1 rules out $`\llbracket t\rrbracket =n` for every $`n`, so $`\llbracket t\rrbracket =\bot`. Thus $`\llbracket t\rrbracket =\bot` exactly when $`t` has no value. The first direction uses soundness and the second uses adequacy. The relation $`\bot\lhd_{\mathsf{Nat}}t` alone says nothing (Exercise 32.1).
 
-::::proofExercise
-Compute $`\llbracket A\ \overline{2}\ \overline{1}\rrbracket=3` and conclude $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}` (§32.1, six steps). Then prove Corollary 32.2 and apply it to $`A\ u\ w` and $`A\ w\ u` (§32.2).
-
-:::disclosure
-Proof outline
-
-Meanings are computed with the clauses of Definition 29.5 and the fixed-point equation. No evaluation derivation is built. Lemma 32.1 is an induction on the first argument of $`A`. Corollary 32.2 goes from evaluation to meaning by Theorem 29.8 and back by Theorem 30.1.
-:::
-::::
-
-# Reading for the Seminar
+# Exercises
 %%%
 tag := "ch32-s5"
 number := false
 %%%
 
-*Definitions · 10 minutes.* State soundness and adequacy side by side with all their premises. Write the three cases of $`\Phi` and the fixed-point equation for $`a`.
+*32.1.* Let $`\vdash t:\mathsf{Nat}` and $`\llbracket t\rrbracket =\bot`. Does $`\llbracket t\rrbracket \lhd_{\mathsf{Nat}}t` by itself imply that $`t` has no value? Which theorem shows that it has none?
 
-*Joint proof · 30 minutes.* One person carries out the six steps of the addition example in §32.1. A second proves Lemma 32.1 and writes $`R(m)` on the board. A third proves Corollary 32.2 and applies it to $`A\ u\ w` and $`A\ w\ u`, including $`u=\Omega` and $`w=\overline{0}`.
+*32.2.* Write the zero-test case of Theorem 32.2 in the style of the successor case. Use B-IszeroZero and B-IszeroSucc.
 
-*Proof review · 20 minutes.* Compare $`\lambda x{:}\mathsf{Nat}.\ A\ x\ \overline{0}` with $`\lambda x{:}\mathsf{Nat}.\ x` and say which conclusion adequacy does not give. Do Exercise 32.2. Read the paragraph on full abstraction.
+*32.3.* Suppose $`\rho` and $`\vec{u}` were fixed before the induction, so that the property of a derivation with conclusion $`\Gamma\vdash t:T` were only $`\llbracket t\rrbracket \rho\lhd_T[\vec{x}\mapsto\vec{u}]t`. Which case of §32.2 can no longer be proved? Name the step that fails.
 
-*Facilitator’s hint.* Every conclusion about evaluation passes through one of two theorems. Soundness goes from an evaluation to a meaning, and adequacy from a meaning to an evaluation. Name the theorem at each step.
+*32.4.* Replace $`\Downarrow` by the judgment $`\Downarrow^{-}` of [§31.1](chapter-31/index.html#ch31-s1), which lacks B-Fix, in Definition 31.2, in Lemmas 31.3 and 31.4 and in the proof of Theorem 32.2. Which proofs still go through? Which step of §32.3 fails? Check the answer against $`K\,\overline{1}`.
 
-# Solutions and Further Reading
+*Further problem.* Let $`t` and $`t'` be closed terms of type $`\mathsf{Nat}\to\mathsf{Nat}` with $`\llbracket t\rrbracket =\llbracket t'\rrbracket `. Show that for every closed term $`u` of type $`\mathsf{Nat}` and every number $`n`, $`t\,u\Downarrow\overline{n}` if and only if $`t'\,u\Downarrow\overline{n}`. Then give two closed terms of type $`\mathsf{Nat}\to\mathsf{Nat}` with the same meaning that do not evaluate to the same value.
+
+::::proofExercise
+Prove the fixed-point case of Theorem 32.2. Show which property of the approximations lets you pass to their least upper bound (§32.3).
+
+:::disclosure
+Proof outline
+
+Induction on the typing derivation, with $`P(\Gamma\vdash t:T)\coloneqq\forall\rho,\ \forall\vec{u},\ \rho\lhd_\Gamma\vec{u}\Rightarrow\llbracket t\rrbracket \rho\lhd_T[\vec{x}\mapsto\vec{u}]t`. Application instantiates the arrow clause of the operator’s hypothesis with the operand’s pair. Abstraction applies the body’s hypothesis to an extended pair and returns with Lemma 31.4. The fixed point applies Scott induction to the admissible set of Lemma 31.3 and unfolds once with Lemma 31.4. Adequacy is the case of the empty context.
+:::
+::::
+
+# Reading for the Seminar
 %%%
 tag := "ch32-s6"
 number := false
 %%%
 
-*32.1.* The application and abstraction clauses give $`\llbracket L\ \overline{3}\rrbracket=\llbracket A\ x\ x\rrbracket(\rho_\varnothing[x\mapsto 3])=a(3)(3)=6`. The term $`L\ \overline{3}` is closed. T-App twice and T-Abs give $`\vdash L:\mathsf{Nat}\to\mathsf{Nat}`, and T-App gives $`\vdash L\ \overline{3}:\mathsf{Nat}`. The meaning 6 is a number. Theorem 30.1 gives $`L\ \overline{3}\Downarrow\overline{6}`.
+*Definitions · 10 minutes.* Write the induction property $`P` with its two inner quantifiers. Work the example $`y\,x` of §32.1 on the board, and compare it with the application case.
 
-*32.2.* The pred clause gives $`\llbracket\mathsf{pred}\ \overline{0}\rrbracket=\bot`, so $`\llbracket A\ \overline{0}\ (\mathsf{pred}\ \overline{0})\rrbracket=a(0)(\bot)=\bot` by Lemma 32.1. Soundness shows that the term has no evaluation: an evaluation would end in a numeral $`\overline{n}`, and Theorem 29.8 would give the meaning $`n\neq\bot`. Adequacy is not used. In an attempted derivation the guard gives $`\mathsf{iszero}\ \overline{0}\Downarrow\mathsf{true}`, and B-IfTrue needs an evaluation of the branch $`y` with $`\mathsf{pred}\ \overline{0}` substituted. No rule concludes $`\mathsf{pred}\ \overline{0}\Downarrow v`: B-PredSucc needs $`\overline{0}\Downarrow\mathsf{succ}\ nv_1`, and $`\overline{0}` evaluates only to itself.
+*Joint proof · 30 minutes.* The fixed-point case. Begin with the hand computation for $`K`: $`g_0,g_1,g_2\lhd K`. Then one person sets up $`f`, $`h`, $`w` and $`\mathcal{A}` (steps 1–4), another applies the hypothesis and B-Fix (steps 5–6), and a third applies Lemma 31.4 and Scott induction (steps 7–8).
 
-*Further problem.* Induct on $`n` with $`Q(n)\coloneqq\forall u,\ (u\Downarrow\overline{n})\Rightarrow A\ u\ \overline{0}\Downarrow\overline{n}`. Unfold $`A` with B-Fix and B-App as in lines 1–4 of Session 29, §29.2, and apply B-App twice. It remains to derive $`\mathsf{if}\ \mathsf{iszero}\ u\ \mathsf{then}\ \overline{0}\ \mathsf{else}\ \mathsf{succ}\ (A\ (\mathsf{pred}\ u)\ \overline{0})\Downarrow\overline{n}`. For $`n=0`, B-IszeroZero and B-IfTrue with $`\overline{0}\Downarrow\overline{0}` give it. For $`n+1`, B-IszeroSucc gives the guard $`\mathsf{false}` and B-PredSucc gives $`\mathsf{pred}\ u\Downarrow\overline{n}`. $`Q(n)` gives $`A\ (\mathsf{pred}\ u)\ \overline{0}\Downarrow\overline{n}`, and B-Succ and B-IfFalse give the result $`\overline{n+1}`. With Lemma 32.1, $`\llbracket A\ u\ \overline{0}\rrbracket=a(\llbracket u\rrbracket)(0)=\llbracket u\rrbracket`, and Corollary 32.2 gives both directions at once, with no strengthened induction. The operational proof gives one direction and builds the derivation.
+*Proof review · 20 minutes.* Derive Theorem 31.1 (§32.4) and apply it to $`K\,\overline{1}`. Go through the abstraction case and locate the extended pair. Use Exercise 32.4 to locate the one place where B-Fix enters.
 
-*Further reading.* G. D. Plotkin, “LCF considered as a programming language”, _Theoretical Computer Science_ 5 (1977), defines PCF, proves adequacy, and shows with parallel or that the semantics is not fully abstract. The same paper shows that adding a parallel conditional to the language makes the semantics fully abstract. The Cambridge notes treat the question in their chapter on full abstraction. Pierce, _Types and Programming Languages_, §12.1, proves that every well-typed term of the simply typed lambda calculus evaluates to a value. Its proof defines, by recursion on types, a set of terms for each type, and the arrow clause quantifies over the arguments in the set at the argument type, as Definition 30.2 does for related pairs. PCF has no such theorem, because $`\Omega` has no evaluation.
+*Facilitator’s hint.* The term $`w` never changes. Only the semantic element moves along the increasing sequence of approximations.
+
+# Solutions and Further Reading
+%%%
+tag := "ch32-s7"
+number := false
+%%%
+
+*32.1.* No. Lemma 31.3(a) gives $`\bot\lhd_{\mathsf{Nat}}t` for every closed $`t`, so the relation carries no information here. Suppose $`t\Downarrow v`. The value is a numeral $`\overline{n}`, and Theorem 30.8 gives $`\llbracket t\rrbracket =n`, contradicting $`\llbracket t\rrbracket =\bot`. So $`t` has no value. The argument uses soundness, not adequacy.
+
+*32.2.* Let $`t=\mathsf{iszero}\ t_1`, with hypothesis $`\llbracket t_1\rrbracket \rho\lhd_{\mathsf{Nat}}t_1^{*}`. The meaning $`\llbracket \mathsf{iszero}\ t_1\rrbracket \rho` is $`\mathrm{tt}` if $`\llbracket t_1\rrbracket \rho=0`, $`\mathrm{ff}` if $`\llbracket t_1\rrbracket \rho=n+1` for some $`n`, and $`\bot` if $`\llbracket t_1\rrbracket \rho=\bot`. If it is $`\mathrm{tt}`, the hypothesis gives $`t_1^{*}\Downarrow0`, and B-IszeroZero gives $`\mathsf{iszero}\ t_1^{*}\Downarrow\mathsf{true}`. If it is $`\mathrm{ff}`, the hypothesis gives $`t_1^{*}\Downarrow\mathsf{succ}\ \overline{n}`, and B-IszeroSucc gives $`\mathsf{iszero}\ t_1^{*}\Downarrow\mathsf{false}`.
+
+*32.3.* The abstraction case, at step 4. There the hypothesis for the body is applied to $`\rho[y\mapsto d]` and $`\vec{u},u`, where the pair $`(d,u)` was chosen in step 1, after the induction hypothesis was formed. The premise $`\Gamma,y{:}S\vdash t_1:U` also has a larger context than $`\Gamma`. A fixed $`\rho` is not an environment for it, and fixing a value for $`y` in advance would fix $`d` before step 1 chooses it.
+
+*32.4.* Lemma 31.3 uses no evaluation rule, and Lemma 31.4 uses only B-App, so both proofs go through for $`\Downarrow^{-}`. The cases of §32.2 use only B-Value, B-Succ, B-PredSucc, B-IszeroZero, B-IszeroSucc, B-IfTrue, B-IfFalse and B-App, which $`\Downarrow^{-}` keeps. Step 6 of §32.3 fails: without B-Fix, a value of $`h\,w` need not be a value of $`w`. For $`K`, the relation $`\llbracket K\rrbracket \lhd K` for $`\Downarrow^{-}` would require $`K\,\overline{1}\Downarrow^{-}\overline{0}` at the related pair $`(1,\overline{1})`, and §31.1 showed that $`K\,\overline{1}` has no value under $`\Downarrow^{-}`.
+
+*Further problem.* The clause for application gives $`\llbracket t\,u\rrbracket =\llbracket t\rrbracket (\llbracket u\rrbracket )=\llbracket t'\rrbracket (\llbracket u\rrbracket )=\llbracket t'\,u\rrbracket `. If $`t\,u\Downarrow\overline{n}`, Theorem 30.8 gives $`\llbracket t\,u\rrbracket =n`, so $`\llbracket t'\,u\rrbracket =n`, and Theorem 31.1 gives $`t'\,u\Downarrow\overline{n}`. The converse is symmetric. The terms $`\lambda x{:}\mathsf{Nat}.\,x` and $`\lambda x{:}\mathsf{Nat}.\,(\lambda z{:}\mathsf{Nat}.\,z)\,x` both mean the identity on $`\mathbb{N}_\bot`. Each is a value and evaluates only to itself, and they are different terms. Equal meanings at a function type give equal results on ground observations, not equal values.
+
+*Further reading · Stages and derivations.* Adequacy is an existence result. Let $`t=\mathsf{fix}\ h` be closed of type $`\mathsf{Nat}\to\mathsf{Nat}` and $`f=\llbracket h\rrbracket `. Suppose a program computes the stages $`f^{j}(\bot)(k)` mechanically and finds the number 3 at some stage $`j`. These stages form an increasing sequence in the flat domain $`\mathbb{N}_\bot` whose least upper bound is $`\mathrm{lfp}(f)(k)=\llbracket t\,\overline{k}\rrbracket `, so $`\llbracket t\,\overline{k}\rrbracket =3`, and adequacy supplies a derivation of $`t\,\overline{k}\Downarrow\overline{3}`. Nothing relates the stage $`j` to the size of that derivation. If the first hundred stages give $`\bot`, nothing follows, since an increasing sequence may first reach a number at stage 101. To conclude that a term has no value, one needs a proof that the limit is $`\bot`, and then the argument at the end of §32.4 applies.
+
+*Further reading · Full abstraction.* Adequacy compares meanings only through ground observations. Session 33, §33.3, asks the converse question, full abstraction, and its Further Reading gives the sources.
 
 # Sources and Formalization
 %%%
@@ -130,8 +168,6 @@ tag := "ch32-notes"
 number := false
 %%%
 
-Theorem 30.1 is Theorem 31 of the Cambridge _Denotational Semantics_ lecture notes for 2025–26 (version of 5 December 2024). The addition term $`A` is this book’s. [Cambridge notes](https://www.cl.cam.ac.uk/teaching/2526/DenotSem/DenSem-Notes.pdf)
+Cambridge _Denotational Semantics_ lecture notes for 2025–26 (version of 5 December 2024). Theorem 32.2 is their Theorem 30 and Theorem 31.1 their Theorem 31. Lemma 31.3 is their Lemmas 32 and 33, and Lemma 31.4 is their Lemma 35. [Cambridge notes](https://www.cl.cam.ac.uk/teaching/2526/DenotSem/DenSem-Notes.pdf)
 
-* *Theorem 30.1.* Restated from Session 30; see [its notes](chapter-30/index.html#ch30-notes).
-* *Lemma 32.1.* Formulated in this book. Paper proof only ([§32.1](chapter-32/index.html#ch32-s1)).
-* *Corollary 32.2.* Formulated in this book. Paper proof only ([§32.2](chapter-32/index.html#ch32-s2)).
+* *Theorem 32.2.* Source: Cambridge notes, Theorem 30. Paper proof only ([§32.2](chapter-32/index.html#ch32-s2)–[§32.3](chapter-32/index.html#ch32-s3)).

@@ -221,9 +221,56 @@ HISTORICAL_BOOKMARKS = (
         ("ch23-s2-p-theorem-23-1", "Theorem 15.8", "정리 15.8"),
         ("ch23-s3-p-proposition-23-4", "Theorem 15.11", "정리 15.11"),
     )),
-    (27, (
-        ("ch26-s2-p-theorem-26-1", "Theorem 27.1", "정리 27.1"),
-        ("ch13-s2-p-theorem-13-1", "Theorem 27.1", "정리 27.1"),
+    (17, (
+        ("ch17-s2-p-lemma-17-1", "Lemma 17.5", "보조정리 17.5"),
+        ("ch17-notes-p-lemma-17-1", "ArithSafety.html#inversion_ite", "ArithSafety.html#inversion_ite"),
+        ("ch17-s2-p-lemma-17-2", "Lemma 17.6", "보조정리 17.6"),
+        ("ch17-notes-p-lemma-17-2", "ArithSafety.html#canonical_bool", "ArithSafety.html#canonical_bool"),
+        ("ch17-s3-p-theorem-17-3", "Theorem 17.7", "정리 17.7"),
+        ("ch17-s3-p-theorem-17-4", "Theorem 17.8", "정리 17.8"),
+        ("ch17-s4-p-corollary-17-5", "Theorem 17.9", "정리 17.9"),
+        ("ch24-s3-p-theorem-24-3", "Theorem 17.7", "정리 17.7"),
+    )),
+    (18, (
+        ("ch18-s1-p-lemma-18-1", "Lemma 18.4", "보조정리 18.4"),
+        ("ch18-notes-p-lemma-18-1", "STLC.html#hasType_closedAt", "STLC.html#hasType_closedAt"),
+        ("ch18-s2-p-lemma-18-2", "Lemma 18.7", "보조정리 18.7"),
+        ("ch18-notes-p-lemma-18-2", "STLC.html#rename_typing", "STLC.html#rename_typing"),
+        ("ch18-s2-p-lemma-18-3", "Lemma 18.8", "보조정리 18.8"),
+        ("ch18-notes-p-lemma-18-3", "Lemma 18.8", "보조정리 18.8"),
+        ("ch18-s2-p-lemma-18-4", "Lemma 18.9", "보조정리 18.9"),
+        ("ch18-notes-p-lemma-18-4", "STLC.html#weakening", "STLC.html#weakening"),
+        ("ch18-s3-p-theorem-18-5", "Theorem 18.11", "정리 18.11"),
+        ("ch18-notes-p-theorem-18-5", "STLC.html#subst_preserves_typing", "STLC.html#subst_preserves_typing"),
+    )),
+    (19, (
+        ("ch19-s1-p-lemma-19-1", "Lemma 19.6", "보조정리 19.6"),
+        ("ch19-notes-p-lemma-19-1", "Lemma 19.6", "보조정리 19.6"),
+        ("ch19-s2-p-lemma-19-2", "Lemma 19.7", "보조정리 19.7"),
+        ("ch19-notes-p-lemma-19-2", "STLC.html#canonical_arrow", "STLC.html#canonical_arrow"),
+        ("ch19-s2-p-theorem-19-3", "Theorem 19.8", "정리 19.8"),
+        ("ch19-s3-p-theorem-19-3", "Theorem 19.8", "정리 19.8"),
+        ("ch19-s4-p-theorem-19-4", "Theorem 19.8", "정리 19.8"),
+        ("ch19-s4-p-corollary-19-4", "Corollary 19.10", "따름정리 19.10"),
+        ("ch19-notes-p-corollary-19-4", "STLC.html#safety", "STLC.html#safety"),
+        ("ch26-s3-p-theorem-26-3", "Theorem 19.8", "정리 19.8"),
+    )),
+    (20, (
+        ("ch20-s1-p-lemma-20-1", "Lemma 20.6", "보조정리 20.6"),
+        ("ch20-notes-p-lemma-20-1", "Lemma 20.6", "보조정리 20.6"),
+        ("ch20-s2-p-lemma-20-2", "Lemma 20.8", "보조정리 20.8"),
+        ("ch20-notes-p-lemma-20-2", "STLC.html#canonical_prod", "STLC.html#canonical_prod"),
+        ("ch20-s3-p-lemma-20-4", "Lemma 20.9", "보조정리 20.9"),
+        ("ch20-notes-p-lemma-20-4", "STLC.html#rename_typing", "STLC.html#rename_typing"),
+        ("ch20-s2-p-theorem-20-3", "Theorem 20.10", "정리 20.10"),
+        ("ch20-notes-p-theorem-20-3", "STLC.html#progress", "STLC.html#progress"),
+        ("ch20-s3-p-theorem-20-5", "Theorem 20.10", "정리 20.10"),
+        ("ch27-s3-p-theorem-27-5", "Theorem 20.10", "정리 20.10"),
+    )),
+    (28, (
+        ("ch27-s2-p-theorem-27-1", "Theorem 28.1", "정리 28.1"),
+        ("ch26-s2-p-theorem-26-1", "Theorem 28.1", "정리 28.1"),
+        ("ch13-s2-p-theorem-13-1", "Theorem 28.1", "정리 28.1"),
         ("ch13-notes-p-theorem-13-1", "Fold.html#uniqueFold", "Fold.html#uniqueFold"),
     )),
     ("A1", (
@@ -256,7 +303,7 @@ for chapter_unit, checks in HISTORICAL_BOOKMARKS:
             assert page.count(f'id="{anchor}"') == 1, (edition, slug, anchor)
             paragraph = page.split(f'id="{anchor}"', 1)[1].split("</p>", 1)[0]
             assert expected in paragraph, (edition, slug, anchor, expected)
-print("32 chapters and 7 Appendix A chapters checked, including Lean exercises, discussion threads, and preserved historical bookmarks.")
+print("33 chapters and 7 Appendix A chapters checked, including Lean exercises, discussion threads, and preserved historical bookmarks.")
 
 for u in ALL_UNITS:
     slug = unit_slug(u)
@@ -374,7 +421,7 @@ for home_name in ('index.html', 'ko/index.html'):
     for legacy in ('Map position.', '지도 위치.', '앞선 전제.', '다음 장 연결.'):
         assert legacy not in home, (home_name, legacy)
     assert home.count('<div class="table-scroll"><table class="tabular">') == home.count('<table class="tabular">'), home_name
-for n in range(1, 17):
+for n in range(1, 22):
     for edition in ('', 'ko'):
         page = (ROOT / edition / f'chapter-{n:02}/index.html').read_text()
         assert page.count('<aside class="chapter-guide">') == 1, (edition, n, 'chapter-guide')
@@ -402,4 +449,6 @@ for app_n in range(1, 8):
     assert 'math-block--' not in page[app_pos:], (f'appendix-a{app_n}', 'math-block leaked into appendix')
     assert page.count('<div class="table-scroll"><table class="tabular">') == page.count('<table class="tabular">'), f'appendix-a{app_n}'
 assert (ROOT / 'lean/CEK.html').is_file(), 'missing lean/CEK.html'
+assert (ROOT / 'lean/ArithSafety.html').is_file(), 'missing lean/ArithSafety.html'
+assert (ROOT / 'lean/STLC.html').is_file(), 'missing lean/STLC.html'
 print('Chapter guides, quiet Lean metadata, statement blocks, and table wrappers checked.')

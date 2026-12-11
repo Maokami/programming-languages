@@ -1,4 +1,4 @@
--- English SHA-256: 5f5d185ced2f626a2b7c4b69549db9532491d916f4e8abcecf5b7495290371f2
+-- English SHA-256: 442efb686018fd6512d590881eeaa0f39c03761f27da697fffa12765cd2d91d8
 -- Terminology SHA-256: bab88afb4bf29cfa9092d7098a87dc2ed138a2b2c2b2db10cb6fa6bc03ec0c3f
 import PLBook.Disclosure
 import PLBook.Lambda.CEK
@@ -185,7 +185,7 @@ $$`\begin{array}{lll}
 이 규칙들에 대해 세 가지를 짚어 둔다.
 
 * *정적 유효 범위.* M-Call은 호출자의 환경이 아니라 클로저 _자신의_ 환경 $`\rho'`를 쓴다.
-* *새 변수 조건이 없다.* 어떤 규칙도 치환이나 이름 바꾸기를 하지 않으므로, 새 변수를 요구하는 측면 조건이 필요한 규칙도 없다. ([21장](chapter-21/index.html) — v2.0 22장 예정 — 의 제약 생성 규칙과 대조된다. 거기서 “새”는 _생성 과정 전체 어디에서도 쓰인 적 없음_을 뜻하고, 서로 다른 전제가 만드는 변수 집합은 쌍마다 서로소여야 한다. 이 규약은 제약 규칙 앞에 둘 내용이며 이 장에서는 필요하지 않다.)
+* *새 변수 조건이 없다.* 어떤 규칙도 치환이나 이름 바꾸기를 하지 않으므로, 새 변수를 요구하는 측면 조건이 필요한 규칙도 없다. ([22장](chapter-22/index.html)의 제약 생성 규칙과 대조된다. 거기서 “새”는 _생성 과정 전체 어디에서도 쓰인 적 없음_을 뜻하고, 서로 다른 전제가 만드는 변수 집합은 쌍마다 서로소여야 한다. 이 규약은 제약 규칙 앞에 둘 내용이며 이 장에서는 필요하지 않다.)
 * *구성상 결정적이다.* 각 상태에 적용되는 규칙은 많아야 하나이다. 왼쪽 변들이 겹치지 않기 때문이다.
 
 *보조정리 16.12 (CEK 결정성).* 모든 상태 $`S,S_1,S_2`에 대해 $`S\Rightarrow S_1`이고 $`S\Rightarrow S_2`이면 $`S_1=S_2`이다. 따라서 $`S\Rightarrow^*\langle\!\langle w_1,\mathsf{halt}\rangle\!\rangle`이고 $`S\Rightarrow^*\langle\!\langle w_2,\mathsf{halt}\rangle\!\rangle`이면 $`w_1=w_2`이다.
@@ -487,7 +487,7 @@ number := false
 
 *16.6 (★★).* CEK 기계에 $`\mathsf{true},\mathsf{false},\mathsf{if}`를 추가하고 정리 16.17을 다시 진술하라. _힌트:_ 틀 하나와 펼쳐 읽기 등식 하나를 추가하면 된다.
 
-*16.7 (★★★).* 정리 16.17과 타입 안전성([19장 정리 19.3](chapter-19/index.html#ch19-s2))을 이용하여, 타입이 있는 닫힌 항 $`t`에서 도달 가능한 모든 CEK 상태는 최종 상태이거나 전이를 가짐을 보여라. _힌트:_ 상태는 제자리걸음하지 않는다. 증명의 5단계와 보존을 결합하라.
+*16.7 (★★★).* 정리 16.17과 타입 안전성([19장 정리 19.8](chapter-19/index.html#ch19-s3))을 이용하여, 타입이 있는 닫힌 항 $`t`에서 도달 가능한 모든 CEK 상태는 최종 상태이거나 전이를 가짐을 보여라. _힌트:_ 상태는 제자리걸음하지 않는다. 증명의 5단계와 보존을 결합하라.
 
 ::::proofExercise
 *16.8 (★★★ · 관리 걸음의 측도).* 정리 16.17 증명의 4단계를 완성하라. $`|\mathsf{halt}|=0`, $`|\mathsf{arg}(t,\rho,\kappa)|=2|t|+1+|\kappa|`, $`|\mathsf{fn}(w,\kappa)|=|\kappa|`일 때 측도 $`m(\langle t,\rho,\kappa\rangle)=2|t|+|\kappa|`, $`m(\langle\!\langle w,\kappa\rangle\!\rangle)=|\kappa|`가 네 관리 규칙(`M-Var`, `M-Abs`, `M-App`, `M-Arg`) 모두에서 엄격히 줄어듦을 검증하고, $`\mathsf{fn}` 틀에 무게 $`1`을 주면 왜 `M-Arg`가 깨지는지 설명하라.

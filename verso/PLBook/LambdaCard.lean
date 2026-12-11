@@ -12,14 +12,14 @@ number := false
 The two questions in Part 2 are how a term steps and which type it has. For example, in [C.3](lambda-card/index.html#lambda-c3) the application $`(\lambda x{:}\mathsf{Bool}.x)\,\mathsf{true}` has type $`\mathsf{Bool}` by the typing rules and steps to $`\mathsf{true}` by the evaluation rules. [C.8](lambda-card/index.html#lambda-c8) collects the safety results that connect the two judgments.
 
 * [C.1](lambda-card/index.html#lambda-c1) gives evaluation and substitution for untyped lambda terms.
-* Each session keeps the typed constructs from the preceding sessions. The typed language starts with [Booleans and natural numbers](lambda-card/index.html#lambda-c2), then adds [functions and Unit](lambda-card/index.html#lambda-c3) and [products and sums](lambda-card/index.html#lambda-c4). In its grammars, $`\cdots` stands for previously introduced forms.
+* Each chapter keeps the typed constructs from the preceding chapters. The typed language starts with [Booleans and natural numbers](lambda-card/index.html#lambda-c2), then adds [functions and Unit](lambda-card/index.html#lambda-c3), [products, sums and Empty](lambda-card/index.html#lambda-c4), and [general recursion and iso-recursive types](lambda-card/index.html#lambda-c4p). In its grammars, $`\cdots` stands for previously introduced forms.
 * [C.5](lambda-card/index.html#lambda-c5) adds let to the typed language. Its inference form omits type annotations, as do the untyped terms in C.1. [C.6](lambda-card/index.html#lambda-c6) adds references and a store to the evaluation judgment. [C.7](lambda-card/index.html#lambda-c7) adds type abstraction.
 
 Rule names follow Pierce’s _Types and Programming Languages_. The [source sections](lambda-card/index.html#lambda-sources) identify the passages for each extension.
 
 *Letters.* $`t,s,u` range over terms, $`v` over values, $`x,y,z` over term variables, $`w` over closures, $`\rho` over environments, $`E` over evaluation contexts, $`\kappa` over continuations (Chapter 16), $`T,S,U` over types, $`X,Y,Z` over type variables, $`\Gamma` over typing contexts, $`\sigma,\gamma` over type substitutions, $`C` over constraint sets, $`l` over locations, $`\mu` over stores and $`\Sigma` over store typings. Subscripts and primes only distinguish metavariables, as in $`t_1`, $`t_{12}` and $`t'`. In Part 1, $`\sigma,\sigma',\sigma''` denote IMP states and $`\sigma_1,\sigma_2` denote intermediate states, $`\mu` is a variant (Chapter 12), $`\gamma` a concretization (Appendix A.4), and $`C` and $`S` are code and a stack (stack machine card). In Part 2 these letters have the meanings listed here.
 
-*Judgments.* One step of evaluation is written $`t\to t'`, read “$`t` steps to $`t'`”. Chapter 15 also writes $`t\to_{\mathrm n}t'` (call by name), $`t\to_\beta t'` (full beta-reduction) and $`t\Rrightarrow t'` (parallel reduction); Chapter 16 writes $`S\Rightarrow S'` for one CEK machine transition between eval states $`\langle t,\rho,\kappa\rangle` and return states $`\langle\!\langle w,\kappa\rangle\!\rangle`. From Session 23 it is written $`t\mid\mu\to t'\mid\mu'`. Evaluation is small-step, call by value and left to right, and no rule steps inside an abstraction. The typing judgment is $`\Gamma\mid\Sigma\vdash t:T`. It is an inductively defined relation, separate from the syntax of terms: it holds exactly when it has a finite derivation by the typing rules below. Until Session 23, $`\Sigma` is the empty store typing and is not written. Thus $`\Gamma\vdash t:T` abbreviates $`\Gamma\mid\varnothing\vdash t:T`, and $`\vdash t:T` abbreviates $`\varnothing\mid\varnothing\vdash t:T`. A term $`t` is *well typed* if $`\vdash t:T` for some type $`T` (from Session 23: $`\varnothing\mid\Sigma\vdash t:T` for some $`\Sigma` and $`T`).
+*Judgments.* One step of evaluation is written $`t\to t'`, read “$`t` steps to $`t'`”. Chapter 15 also writes $`t\to_{\mathrm n}t'` (call by name), $`t\to_\beta t'` (full beta-reduction) and $`t\Rrightarrow t'` (parallel reduction); Chapter 16 writes $`S\Rightarrow S'` for one CEK machine transition between eval states $`\langle t,\rho,\kappa\rangle` and return states $`\langle\!\langle w,\kappa\rangle\!\rangle`. From Session 24 it is written $`t\mid\mu\to t'\mid\mu'`. Evaluation is small-step, call by value and left to right, and no rule steps inside an abstraction. The typing judgment is $`\Gamma\mid\Sigma\vdash t:T`. It is an inductively defined relation, separate from the syntax of terms: it holds exactly when it has a finite derivation by the typing rules below. Until Session 24, $`\Sigma` is the empty store typing and is not written. Thus $`\Gamma\vdash t:T` abbreviates $`\Gamma\mid\varnothing\vdash t:T`, and $`\vdash t:T` abbreviates $`\varnothing\mid\varnothing\vdash t:T`. A term $`t` is *well typed* if $`\vdash t:T` for some type $`T` (from Session 24: $`\varnothing\mid\Sigma\vdash t:T` for some $`\Sigma` and $`T`).
 
 *Parentheses.* Application associates to the left and binds more tightly than every other form except projection. Projections associate to the left: $`t.2.1` is $`(t.2).1`. The body of an abstraction and the last part of if, let and case extend as far to the right as possible. The arrow associates to the right: $`T_1\to T_2\to T_3` is $`T_1\to(T_2\to T_3)`. The constructors $`\times` and $`+` bind more tightly than $`\to`. Other groupings are written with parentheses.
 
@@ -84,7 +84,7 @@ $$`\begin{array}{lll}
 \langle\!\langle w_2,\mathsf{fn}(\langle\lambda x.t_{12},\rho'\rangle,\kappa)\rangle\!\rangle & \Rightarrow \langle t_{12},\rho'[x\mapsto w_2],\kappa\rangle & \textsf{M-Call}
 \end{array}`
 
-# C.2 Booleans and natural numbers · Session 17
+# C.2 Booleans and natural numbers · Chapter 17
 %%%
 tag := "lambda-c2"
 number := false
@@ -118,9 +118,9 @@ $$`\frac{}{\Gamma\vdash\mathsf{true}:\mathsf{Bool}}\;\textsf{T-True}\qquad\frac{
 
 $$`\frac{}{\Gamma\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}\qquad\frac{\Gamma\vdash t_1:\mathsf{Nat}}{\Gamma\vdash\mathsf{succ}\ t_1:\mathsf{Nat}}\;\textsf{T-Succ}\qquad\frac{\Gamma\vdash t_1:\mathsf{Nat}}{\Gamma\vdash\mathsf{pred}\ t_1:\mathsf{Nat}}\;\textsf{T-Pred}\qquad\frac{\Gamma\vdash t_1:\mathsf{Nat}}{\Gamma\vdash\mathsf{iszero}\ t_1:\mathsf{Bool}}\;\textsf{T-IsZero}`
 
-Here $`\Gamma` is a typing context (C.3). The rules of this section do not inspect it. Session 17 uses only the empty context and writes $`\vdash t:T`. For example, $`\vdash\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0:\mathsf{Nat}`. The stuck term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` has no type, because T-If requires the guard to have type Bool. T-If types both branches, including the one that evaluation discards.
+Here $`\Gamma` is a typing context (C.3). The rules of this section do not inspect it. Chapter 17 uses only the empty context and writes $`\vdash t:T` (formalized in [`ArithSafety.lean`](lean/ArithSafety.html)). For example, $`\vdash\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0:\mathsf{Nat}`. The stuck term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` has no type, because T-If requires the guard to have type Bool. T-If types both branches, including the one that evaluation discards.
 
-# C.3 Functions and Unit · Sessions 18–19
+# C.3 Functions and Unit · Chapters 18–19
 %%%
 tag := "lambda-c3"
 number := false
@@ -150,17 +150,17 @@ $$`\frac{}{(\lambda x{:}T_{11}.t_{12})\,v_2\to[x\mapsto v_2]t_{12}}\;\textsf{E-A
 
 The constant $`\mathsf{unit}` is a value and has no rule. For example, $`\vdash(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0:\mathsf{Nat}` by T-App, and $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0\to\mathsf{succ}\ 0` by E-AppAbs. Erasing each annotation, so that $`\lambda x{:}T.` becomes $`\lambda x.`, maps the function terms of this section to C.1 and E-AppAbs to the rule of C.1.
 
-*Sequencing.* The term $`t_1;t_2` abbreviates $`(\lambda x{:}\mathsf{Unit}.t_2)\,t_1`, where $`x\notin\mathrm{FV}(t_2)`. It evaluates $`t_1` to a value, discards it and continues with $`t_2`. Session 23 uses it.
+*Sequencing.* The term $`t_1;t_2` abbreviates $`(\lambda x{:}\mathsf{Unit}.t_2)\,t_1`, where $`x\notin\mathrm{FV}(t_2)`. It evaluates $`t_1` to a value, discards it and continues with $`t_2`. Session 24 uses it.
 
-# C.4 Products and sums · Session 20
+# C.4 Products, sums and Empty · Chapter 20
 %%%
 tag := "lambda-c4"
 number := false
 %%%
 
-$$`T ::= \cdots\mid T\times T\mid T+T`
+$$`T ::= \cdots\mid T\times T\mid T+T\mid\mathsf{Empty}`
 
-$$`t ::= \cdots\mid\{t,t\}\mid t.1\mid t.2\mid\mathsf{inl}\ t\ \mathsf{as}\ T\mid\mathsf{inr}\ t\ \mathsf{as}\ T\mid\mathsf{case}\ t\ \mathsf{of}\ \mathsf{inl}\ x\Rightarrow t\mid\mathsf{inr}\ x\Rightarrow t`
+$$`t ::= \cdots\mid\{t,t\}\mid t.1\mid t.2\mid\mathsf{inl}\ t\ \mathsf{as}\ T\mid\mathsf{inr}\ t\ \mathsf{as}\ T\mid\mathsf{case}\ t\ \mathsf{of}\ \mathsf{inl}\ x\Rightarrow t\mid\mathsf{inr}\ x\Rightarrow t\mid\mathsf{abort}_T\ t`
 
 $$`v ::= \cdots\mid\{v,v\}\mid\mathsf{inl}\ v\ \mathsf{as}\ T\mid\mathsf{inr}\ v\ \mathsf{as}\ T`
 
@@ -192,17 +192,45 @@ $$`\frac{\Gamma\vdash t_0:T_1+T_2\quad\Gamma,x_1{:}T_1\vdash t_1:T\quad\Gamma,x_
 
 For example, $`\{\mathsf{succ}\ 0,\mathsf{true}\}.2\to\mathsf{true}` by E-PairBeta2, and $`\vdash\mathsf{inl}\ 0\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Bool}:\mathsf{Nat}+\mathsf{Bool}` by T-Inl.
 
-# C.5 Inference form, let and type schemes · Sessions 21–22
+*Empty type (extension for Curry–Howard).* The type $`\mathsf{Empty}` has no value form and no introduction rule; $`\mathsf{abort}_T\ t` eliminates it (formalized together with C.2–C.4 in [`STLC.lean`](lean/STLC.html)):
+
+$$`\frac{\Gamma\vdash t:\mathsf{Empty}}{\Gamma\vdash\mathsf{abort}_T\ t:T}\;\textsf{T-Abort}\qquad\frac{t\to t'}{\mathsf{abort}_T\ t\to\mathsf{abort}_T\ t'}\;\textsf{E-Abort}`
+
+# C.4′ General recursion and iso-recursive types · Chapter 21
+%%%
+tag := "lambda-c4p"
+number := false
+%%%
+
+$$`T ::= \cdots\mid X\mid\mu X.T`
+
+$$`t ::= \cdots\mid\mathsf{fix}\ t\mid\mathsf{fold}\,[T]\ t\mid\mathsf{unfold}\,[T]\ t\qquad\qquad v ::= \cdots\mid\mathsf{fold}\,[T]\ v`
+
+The form $`\mathsf{fix}\ t` is never a value and binds no variable. The recursive type $`\mu X.T` binds the type variable $`X` in $`T`; only closed types occur in typing contexts and annotations $`[T]`. Neither $`\mathsf{fold}` nor $`\mathsf{unfold}` binds a term variable.
+
+*Evaluation and typing of `fix`.*
+
+$$`\frac{\Gamma\vdash t_1:T_1\to T_1}{\Gamma\vdash\mathsf{fix}\ t_1:T_1}\;\textsf{T-Fix}\qquad\frac{t_1\to t_1'}{\mathsf{fix}\ t_1\to\mathsf{fix}\ t_1'}\;\textsf{E-Fix}\qquad\frac{}{\mathsf{fix}\ (\lambda x{:}T_1.t_2)\to[x\mapsto\mathsf{fix}\ (\lambda x{:}T_1.t_2)]t_2}\;\textsf{E-FixBeta}`
+
+The derived form $`\mathsf{letrec}\ x{:}T_1=t_1\ \mathsf{in}\ t_2` abbreviates $`\mathsf{let}\ x=\mathsf{fix}\ (\lambda x{:}T_1.t_1)\ \mathsf{in}\ t_2` (or $`(\lambda x{:}T_1.t_2)\,(\mathsf{fix}\ (\lambda x{:}T_1.t_1))`).
+
+*Evaluation and typing of iso-recursive types.* Let $`U=\mu X.T_1`.
+
+$$`\frac{\Gamma\vdash t_1:[X\mapsto U]T_1}{\Gamma\vdash\mathsf{fold}\,[U]\ t_1:U}\;\textsf{T-Fold}\qquad\frac{\Gamma\vdash t_1:U}{\Gamma\vdash\mathsf{unfold}\,[U]\ t_1:[X\mapsto U]T_1}\;\textsf{T-Unfold}`
+
+$$`\frac{}{\mathsf{unfold}\,[S]\,(\mathsf{fold}\,[T]\ v_1)\to v_1}\;\textsf{E-UnfldFld}\qquad\frac{t_1\to t_1'}{\mathsf{fold}\,[T]\ t_1\to\mathsf{fold}\,[T]\ t_1'}\;\textsf{E-Fld}\qquad\frac{t_1\to t_1'}{\mathsf{unfold}\,[T]\ t_1\to\mathsf{unfold}\,[T]\ t_1'}\;\textsf{E-Unfld}`
+
+# C.5 Inference form, let and type schemes · Sessions 22–23
 %%%
 tag := "lambda-c5"
 number := false
 %%%
 
-*Unannotated terms · Session 21.* The inference form erases the type annotations of the typed language:
+*Unannotated terms · Session 22.* The inference form erases the type annotations of the typed language:
 
 $$`t ::= x\mid\lambda x.t\mid t\ t\mid\mathsf{unit}\mid\mathsf{true}\mid\mathsf{false}\mid\mathsf{if}\ t\ \mathsf{then}\ t\ \mathsf{else}\ t\mid 0\mid\mathsf{succ}\ t\mid\mathsf{pred}\ t\mid\mathsf{iszero}\ t\mid\{t,t\}\mid t.1\mid t.2`
 
-Session 22 adds $`\mathsf{let}\ x=t\ \mathsf{in}\ t` (below). Values and evaluation rules are those of C.1–C.4 with the annotations erased. Thus E-AppAbs reads $`(\lambda x.t_{12})\,v_2\to[x\mapsto v_2]t_{12}`, and $`t_1;t_2` abbreviates $`(\lambda x.t_2)\,t_1` with $`x\notin\mathrm{FV}(t_2)`. Sums are not part of the inference form.
+Session 23 adds $`\mathsf{let}\ x=t\ \mathsf{in}\ t` (below). Values and evaluation rules are those of C.1–C.4 with the annotations erased. Thus E-AppAbs reads $`(\lambda x.t_{12})\,v_2\to[x\mapsto v_2]t_{12}`, and $`t_1;t_2` abbreviates $`(\lambda x.t_2)\,t_1` with $`x\notin\mathrm{FV}(t_2)`. Sums are not part of the inference form.
 
 *Types with type variables.*
 
@@ -258,9 +286,9 @@ $$`\begin{aligned}
 \end{cases}
 \end{aligned}`
 
-The test $`X\notin\mathrm{FV}(T)` is the *occurs check*. The product case is this book’s addition to TAPL’s algorithm. Session 21 proves, for the types built from type variables, Bool, Nat and $`\to`, that $`\mathrm{unify}(C)` fails exactly when $`C` has no unifier, and otherwise returns a principal unifier of $`C`. Its Exercise 21.4 adds the product case. For example, on $`\{X\to X=\mathsf{Nat}\to Y\}` the arrow case gives $`\{X=\mathsf{Nat},X=Y\}`. Taking $`X=\mathsf{Nat}` first, the result is $`[Y\mapsto\mathsf{Nat}]\circ[X\mapsto\mathsf{Nat}]`, while $`\{X=X\to Y\}` fails the occurs check.
+The test $`X\notin\mathrm{FV}(T)` is the *occurs check*. The product case is this book’s addition to TAPL’s algorithm. Session 22 proves, for the types built from type variables, Bool, Nat and $`\to`, that $`\mathrm{unify}(C)` fails exactly when $`C` has no unifier, and otherwise returns a principal unifier of $`C`. Its Exercise 22.4 adds the product case. For example, on $`\{X\to X=\mathsf{Nat}\to Y\}` the arrow case gives $`\{X=\mathsf{Nat},X=Y\}`. Taking $`X=\mathsf{Nat}` first, the result is $`[Y\mapsto\mathsf{Nat}]\circ[X\mapsto\mathsf{Nat}]`, while $`\{X=X\to Y\}` fails the occurs check.
 
-*let · Session 22.* The term $`\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2` binds $`x` in $`t_2` but not in $`t_1`, so $`\mathrm{FV}(\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2)=\mathrm{FV}(t_1)\cup(\mathrm{FV}(t_2)\setminus\{x\})`. It belongs to both the typed language and the inference form. No let term is a value.
+*let · Session 23.* The term $`\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2` binds $`x` in $`t_2` but not in $`t_1`, so $`\mathrm{FV}(\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2)=\mathrm{FV}(t_1)\cup(\mathrm{FV}(t_2)\setminus\{x\})`. It belongs to both the typed language and the inference form. No let term is a value.
 
 $$`\frac{}{\mathsf{let}\ x=v_1\ \mathsf{in}\ t_2\to[x\mapsto v_1]t_2}\;\textsf{E-LetV}\qquad\frac{t_1\to t_1'}{\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2\to\mathsf{let}\ x=t_1'\ \mathsf{in}\ t_2}\;\textsf{E-Let}`
 
@@ -270,7 +298,7 @@ $$`\frac{\Gamma\vdash t_1:T_1\quad\Gamma,x{:}T_1\vdash t_2:T_2}{\Gamma\vdash\mat
 
 In the inference form, let is typed with type schemes.
 
-*Type schemes · Session 22.* A *type scheme* has the form $`\forall X_1\ldots X_n.T` with $`n\ge 0`, where $`T` is a type of this section. For $`n=0` it is the type $`T`. Schemes occur only in contexts. In the inference form a context binds each variable to a scheme, $`\Gamma ::= \varnothing\mid\Gamma,x{:}\forall X_1\ldots X_n.T`, and a variable bound by an abstraction receives a scheme with $`n=0`. A scheme is never the type of a term and never occurs inside a type. Its quantifier is not the type $`\forall X.T` of C.7. $`\mathrm{FV}(\forall X_1\ldots X_n.T)=\mathrm{FV}(T)\setminus\{X_1,\ldots,X_n\}`, and $`\mathrm{FV}(\Gamma)` is the union of $`\mathrm{FV}` over the schemes in $`\Gamma`. An *instance* of $`\forall X_1\ldots X_n.T` is a type $`[X_1\mapsto T_1,\ldots,X_n\mapsto T_n]T`. Schemes that differ only in the names of their quantified variables are identified. A type substitution $`\sigma` acts on a scheme by first renaming its quantified variables to fresh variables that are not in $`\mathrm{dom}(\sigma)` and occur in no type $`\sigma X` with $`X\in\mathrm{dom}(\sigma)`, and then acting on its body (Session 22, §22.3).
+*Type schemes · Session 23.* A *type scheme* has the form $`\forall X_1\ldots X_n.T` with $`n\ge 0`, where $`T` is a type of this section. For $`n=0` it is the type $`T`. Schemes occur only in contexts. In the inference form a context binds each variable to a scheme, $`\Gamma ::= \varnothing\mid\Gamma,x{:}\forall X_1\ldots X_n.T`, and a variable bound by an abstraction receives a scheme with $`n=0`. A scheme is never the type of a term and never occurs inside a type. Its quantifier is not the type $`\forall X.T` of C.7. $`\mathrm{FV}(\forall X_1\ldots X_n.T)=\mathrm{FV}(T)\setminus\{X_1,\ldots,X_n\}`, and $`\mathrm{FV}(\Gamma)` is the union of $`\mathrm{FV}` over the schemes in $`\Gamma`. An *instance* of $`\forall X_1\ldots X_n.T` is a type $`[X_1\mapsto T_1,\ldots,X_n\mapsto T_n]T`. Schemes that differ only in the names of their quantified variables are identified. A type substitution $`\sigma` acts on a scheme by first renaming its quantified variables to fresh variables that are not in $`\mathrm{dom}(\sigma)` and occur in no type $`\sigma X` with $`X\in\mathrm{dom}(\sigma)`, and then acting on its body (Session 23, §23.3).
 
 *Generalization.* With schemes in the context, T-Var and T-Let are replaced by the following two rules. For $`n=0` they are T-Var and T-Let.
 
@@ -286,7 +314,7 @@ $$`\frac{\begin{gathered}\Gamma\vdash t_1:S_1\mid_{\mathcal X_1}C_1\qquad\sigma=
 
 CT-LetGen solves the constraints of $`t_1` first and applies the solution to $`\Gamma` before computing the quantified variables. If $`\mathrm{unify}(C_1)` fails, the let term has no constraint typing. The conclusion keeps $`C_1`, so that the equations on the variables of $`\Gamma` remain in force. For example, in $`\mathsf{let}\ \mathit{id}=\lambda x.x\ \mathsf{in}\ \mathsf{if}\ \mathit{id}\ \mathsf{true}\ \mathsf{then}\ \mathit{id}\ 0\ \mathsf{else}\ 0`, the right-hand side gives $`X\to X` with no constraints, so $`\mathit{id}{:}\forall X.X\to X`. The two occurrences of $`\mathit{id}` receive the fresh instances $`Y_1\to Y_1` and $`Y_2\to Y_2`, which unify with $`\mathsf{Bool}\to Z_1` and $`\mathsf{Nat}\to Z_2`. The whole term has type Nat.
 
-# C.6 References · Session 23
+# C.6 References · Session 24
 %%%
 tag := "lambda-c6"
 number := false
@@ -346,7 +374,7 @@ $$`\mathsf{let}\ r=\mathsf{ref}\ (\lambda x.x)\ \mathsf{in}\ (r\mathrel{:=}(\lam
 
 would be typed with $`r{:}\forall X.\mathsf{Ref}\ (X\to X)`, instantiated at Nat for the write and at Bool for the read. It evaluates to $`\mathsf{succ}\ \mathsf{true}`, which is stuck.
 
-# C.7 Type abstraction · Session 24
+# C.7 Type abstraction · Session 25
 %%%
 tag := "lambda-c7"
 number := false
@@ -390,69 +418,75 @@ $$`\mathit{counter}=\{{*}\mathsf{Nat},\{0,\{\lambda x{:}\mathsf{Nat}.\mathsf{suc
 
 T-Pack types it, since its second component has type $`[X\mapsto\mathsf{Nat}](X\times((X\to X)\times(X\to\mathsf{Nat})))`. The client $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.2.2\ (c.2.1\ c.1)` has type Nat and evaluates to $`\mathsf{succ}\ 0`. The client $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ c.1` has no type, because its body has type $`X`.
 
-# C.8 The safety table · Sessions 17–25
+# C.8 The safety table · Chapters 17–26
 %%%
 tag := "lambda-c8"
 number := false
 %%%
 
-*Values are normal forms.* In C.2–C.7 a value cannot take a step, in any store when the semantics uses stores. To prove this, induct on the structure of the value: no computation rule has a value on the left of its conclusion. The only congruence rules that could step from a value are E-Succ, E-Pair1, E-Pair2, E-Inl, E-Inr and E-Pack; each requires a step of an immediate component that is itself a value, which the induction hypothesis excludes.
+*Values are normal forms.* In C.2–C.7 (including C.4′) a value cannot take a step, in any store when the semantics uses stores. To prove this, induct on the structure of the value: no computation rule has a value on the left of its conclusion. The only congruence rules that could step from a value are E-Succ, E-Pair1, E-Pair2, E-Inl, E-Inr, E-Fld and E-Pack; each requires a step of an immediate component that is itself a value, which the induction hypothesis excludes.
 
-*General statements.* The statements quantify over the typed language of the session. Before Session 23 they read as follows.
+*General statements.* The statements quantify over the typed language of the chapter. Before Session 24 they read as follows.
 
 * *Progress.* For every term $`t` and type $`T`: if $`\vdash t:T`, then $`t` is a value or there is a term $`t'` with $`t\to t'`.
 * *Preservation.* For every context $`\Gamma`, terms $`t,t'` and type $`T`: if $`\Gamma\vdash t:T` and $`t\to t'`, then $`\Gamma\vdash t':T`.
 
-The premise $`\vdash t:T` of progress types $`t` in the empty context. Every free variable of a typed term lies in $`\mathrm{dom}(\Gamma)`, so $`t` is closed. The premise cannot be dropped: $`x{:}\mathsf{Nat}\to\mathsf{Nat}\vdash x\ 0:\mathsf{Nat}`, and $`x\ 0` is neither a value nor able to step. From Session 23 the statements read as follows.
+The premise $`\vdash t:T` of progress types $`t` in the empty context. Every free variable of a typed term lies in $`\mathrm{dom}(\Gamma)`, so $`t` is closed. The premise cannot be dropped: $`x{:}\mathsf{Nat}\to\mathsf{Nat}\vdash x\ 0:\mathsf{Nat}`, and $`x\ 0` is neither a value nor able to step. From Session 24 the statements read as follows.
 
 * *Progress.* For every term $`t`, type $`T` and store typing $`\Sigma`: if $`\varnothing\mid\Sigma\vdash t:T`, then $`t` is a value or, for every store $`\mu` with $`\varnothing\mid\Sigma\vdash\mu`, there are $`t'` and $`\mu'` with $`t\mid\mu\to t'\mid\mu'`.
-* *Preservation.* In the typed language of Session 23, let $`\Gamma` be any context. In the language extended with type abstraction (Session 24), take $`\Gamma=\varnothing` for every row of the table. For all $`\Sigma,\mu,t,t',\mu',T`, if $`\Gamma\mid\Sigma\vdash t:T`, $`\Gamma\mid\Sigma\vdash\mu` and $`t\mid\mu\to t'\mid\mu'`, then there is a store typing $`\Sigma'` with $`\Sigma\subseteq\Sigma'`, $`\Gamma\mid\Sigma'\vdash t':T` and $`\Gamma\mid\Sigma'\vdash\mu'`. The [allocation example in §24.3](chapter-24/index.html#ch24-s3) explains the restriction.
+* *Preservation.* In the typed language of Session 24, let $`\Gamma` be any context. In the language extended with type abstraction (Session 25), take $`\Gamma=\varnothing` for every row of the table. For all $`\Sigma,\mu,t,t',\mu',T`, if $`\Gamma\mid\Sigma\vdash t:T`, $`\Gamma\mid\Sigma\vdash\mu` and $`t\mid\mu\to t'\mid\mu'`, then there is a store typing $`\Sigma'` with $`\Sigma\subseteq\Sigma'`, $`\Gamma\mid\Sigma'\vdash t':T` and $`\Gamma\mid\Sigma'\vdash\mu'`. The [allocation example in §25.3](chapter-25/index.html#ch25-s3) explains the restriction.
 
-The store typing may grow, because allocation adds a location. For the typed languages of Sessions 17–22, take $`\Sigma=\varnothing` in the Session 23 statements and omit the stores.
+The store typing may grow, because allocation adds a location. For the typed languages of Chapters 17–23, take $`\Sigma=\varnothing` in the Session 24 statements and omit the stores.
 
-*Safety.* If $`\varnothing\mid\Sigma\vdash t:T`, $`\varnothing\mid\Sigma\vdash\mu` and $`t\mid\mu\to^*t'\mid\mu'`, then $`t'` is a value or $`t'\mid\mu'` takes a step. Before Session 23: if $`\vdash t:T` and $`t\to^*t'`, then $`t'` is a value or $`t'` takes a step. Safety follows from progress and from preservation with $`\Gamma=\varnothing`, by induction on the number of steps. Thus the evaluation of a well-typed program never gets stuck.
+*Safety.* If $`\varnothing\mid\Sigma\vdash t:T`, $`\varnothing\mid\Sigma\vdash\mu` and $`t\mid\mu\to^*t'\mid\mu'`, then $`t'` is a value or $`t'\mid\mu'` takes a step. Before Session 24: if $`\vdash t:T` and $`t\to^*t'`, then $`t'` is a value or $`t'` takes a step. Safety follows from progress and from preservation with $`\Gamma=\varnothing`, by induction on the number of steps. Thus the evaluation of a well-typed program never gets stuck.
 
-*Form of the table.* The table has one row per construct group. A row names the session that adds it and has three entries.
+*Form of the table.* The table has one row per construct group. A row names the chapter that adds it and has three entries.
 
 * *Canonical forms.* For each type constructor of the row: if $`v` is a value and $`\varnothing\mid\Sigma\vdash v:T` for a type $`T` with that constructor, then $`v` has the stated shape.
 * *Progress.* For each typing rule of the row: the progress statement for derivations of $`\varnothing\mid\Sigma\vdash t:T` that end with that rule, assuming it for those immediate subderivations whose context is empty. The entry names the evaluation rules that supply the step.
 * *Preservation.* For each evaluation rule of the row: the preservation statement for steps by that rule, assuming it for the evaluation premise. The entry gives $`\Sigma'` and names each lemma used besides inversion and the induction hypothesis.
 
-Before Session 23, read $`\Sigma` and $`\Sigma'` as $`\varnothing` and omit the stores. Sessions 17–22 then write an entry $`\Sigma'=\Sigma` as “no lemma” when it names no lemma, and as “uses” the named lemma otherwise: the case needs only inversion, a typing rule and that lemma. In a preservation entry, “premise” means that $`\Sigma'` is the store typing that the induction hypothesis gives for the evaluation premise. From Session 23, the other immediate subterms are then retyped under $`\Sigma'` by store weakening (Row 5). When a row is added, each earlier canonical-forms statement gains cases: its proof must exclude the new forms of value. Likewise the substitution lemma and the lemmas it uses (Session 18, Lemmas 18.1–18.4) gain one case for each new typing rule. Session 20, Lemma 20.4 adds the cases for C.4.
+Before Session 24, read $`\Sigma` and $`\Sigma'` as $`\varnothing` and omit the stores. Chapters 17–23 then write an entry $`\Sigma'=\Sigma` as “no lemma” when it names no lemma, and as “uses” the named lemma otherwise: the case needs only inversion, a typing rule and that lemma. In a preservation entry, “premise” means that $`\Sigma'` is the store typing that the induction hypothesis gives for the evaluation premise. From Session 24, the other immediate subterms are then retyped under $`\Sigma'` by store weakening (Row 5). When a row is added, each earlier canonical-forms statement gains cases: its proof must exclude the new forms of value. Likewise the substitution lemma and the lemmas it uses (Chapter 18, Lemmas 18.4, 18.7–18.9 and Theorem 18.11) gain one case for each new typing rule. Chapter 20, Lemma 20.9 adds the cases for C.4.
 
-*Row 1 · Booleans and natural numbers · Session 17.*
+*Row 1 · Booleans and natural numbers · Chapter 17.*
 
 * *Canonical forms.* If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\mathsf{Bool}`, then $`v=\mathsf{true}` or $`v=\mathsf{false}`. If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\mathsf{Nat}`, then $`v` is a numeric value $`nv`.
 * *Progress.* T-True, T-False, T-Zero: the term is a value. T-Succ: $`\mathsf{succ}\ t_1` is a value or steps by E-Succ. T-If: steps by E-If, E-IfTrue or E-IfFalse. T-Pred: steps by E-Pred, E-PredZero or E-PredSucc. T-IsZero: steps by E-IsZero, E-IszeroZero or E-IszeroSucc.
 * *Preservation.* E-IfTrue, E-IfFalse, E-PredZero, E-PredSucc, E-IszeroZero, E-IszeroSucc: $`\Sigma'=\Sigma`. E-If, E-Succ, E-Pred, E-IsZero: premise.
 
-*Row 2 · Functions and Unit · Session 19.*
+*Row 2 · Functions and Unit · Chapter 19.*
 
 * *Canonical forms.* If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:T_1\to T_2`, then $`v=\lambda x{:}T_1.t_2` for some $`x` and $`t_2`. If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\mathsf{Unit}`, then $`v=\mathsf{unit}`.
 * *Progress.* T-Var: no derivation of $`\varnothing\mid\Sigma\vdash x:T` exists. T-Abs, T-Unit: the term is a value. T-App: steps by E-App1, E-App2 or E-AppAbs.
-* *Preservation.* E-AppAbs: $`\Sigma'=\Sigma`. It uses the *substitution lemma* of Session 18: if $`\Gamma,x{:}S\mid\Sigma\vdash t:T` and $`\Gamma\mid\Sigma\vdash s:S`, then $`\Gamma\mid\Sigma\vdash[x\mapsto s]t:T`. E-App1, E-App2: premise.
+* *Preservation.* E-AppAbs: $`\Sigma'=\Sigma`. It uses the *substitution lemma* of Chapter 18 (Theorem 18.11): if $`\Gamma,x{:}S\mid\Sigma\vdash t:T` and $`\Gamma\mid\Sigma\vdash s:S`, then $`\Gamma\mid\Sigma\vdash[x\mapsto s]t:T`. E-App1, E-App2: premise.
 
-*Row 3 · Products and sums · Session 20.*
+*Row 3 · Products, sums and Empty · Chapter 20.*
 
-* *Canonical forms.* If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:T_1\times T_2`, then $`v=\{v_1,v_2\}` for values $`v_1,v_2`. If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:T_1+T_2`, then $`v=\mathsf{inl}\ v_1\ \mathsf{as}\ T_1+T_2` for a value $`v_1`, or $`v=\mathsf{inr}\ v_2\ \mathsf{as}\ T_1+T_2` for a value $`v_2`.
-* *Progress.* T-Pair: $`\{t_1,t_2\}` is a value or steps by E-Pair1 or E-Pair2. T-Proj1: steps by E-Proj1 or E-PairBeta1. T-Proj2: steps by E-Proj2 or E-PairBeta2. T-Inl, T-Inr: the term is a value or steps by E-Inl, respectively E-Inr. T-Case: steps by E-Case, E-CaseInl or E-CaseInr.
-* *Preservation.* E-PairBeta1, E-PairBeta2: $`\Sigma'=\Sigma`. E-CaseInl, E-CaseInr: $`\Sigma'=\Sigma`, using the substitution lemma. E-Pair1, E-Pair2, E-Proj1, E-Proj2, E-Inl, E-Inr, E-Case: premise.
+* *Canonical forms.* If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:T_1\times T_2`, then $`v=\{v_1,v_2\}` for values $`v_1,v_2`. If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:T_1+T_2`, then $`v=\mathsf{inl}\ v_1\ \mathsf{as}\ T_1+T_2` for a value $`v_1`, or $`v=\mathsf{inr}\ v_2\ \mathsf{as}\ T_1+T_2` for a value $`v_2`. No closed value has type $`\mathsf{Empty}`.
+* *Progress.* T-Pair: $`\{t_1,t_2\}` is a value or steps by E-Pair1 or E-Pair2. T-Proj1: steps by E-Proj1 or E-PairBeta1. T-Proj2: steps by E-Proj2 or E-PairBeta2. T-Inl, T-Inr: the term is a value or steps by E-Inl, respectively E-Inr. T-Case: steps by E-Case, E-CaseInl or E-CaseInr. T-Abort: steps by E-Abort (no value has type $`\mathsf{Empty}`).
+* *Preservation.* E-PairBeta1, E-PairBeta2: $`\Sigma'=\Sigma`. E-CaseInl, E-CaseInr: $`\Sigma'=\Sigma`, using the substitution lemma. E-Pair1, E-Pair2, E-Proj1, E-Proj2, E-Inl, E-Inr, E-Case, E-Abort: premise.
 
-*Row 4 · let · Session 22.* The row concerns let in the typed language, typed by T-Let.
+*Row 3′ · General recursion and iso-recursive types · Chapter 21.*
+
+* *Canonical forms.* If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\mu X.T_1`, then $`v=\mathsf{fold}\,[\mu X.T_1]\ v_1` for a value $`v_1`.
+* *Progress.* T-Fix: steps by E-Fix or E-FixBeta. T-Fold: the term is a value or steps by E-Fld. T-Unfold: steps by E-Unfld or E-UnfldFld.
+* *Preservation.* E-FixBeta: $`\Sigma'=\Sigma`, using the substitution lemma (on the non-value $`\mathsf{fix}\ t_1`). E-UnfldFld: $`\Sigma'=\Sigma`. E-Fix, E-Fld, E-Unfld: premise.
+
+*Row 4 · let · Session 23.* The row concerns let in the typed language, typed by T-Let.
 
 * *Canonical forms.* None: no value is a let term.
 * *Progress.* T-Let: steps by E-Let or E-LetV.
 * *Preservation.* E-LetV: $`\Sigma'=\Sigma`, using the substitution lemma. E-Let: premise.
 
-*Row 5 · References · Session 23.*
+*Row 5 · References · Session 24.*
 
 * *Canonical forms.* If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\mathsf{Ref}\ T_1`, then $`v` is a location $`l` with $`\Sigma(l)=T_1`.
 * *Progress.* T-Loc: the term is a value. T-Ref: steps by E-Ref or E-RefV; a location $`l\notin\mathrm{dom}(\mu)` exists because $`\mathrm{dom}(\mu)` is finite. T-Deref: steps by E-Deref or E-DerefLoc; $`\mu(l)` is defined because $`l\in\mathrm{dom}(\Sigma)=\mathrm{dom}(\mu)`. T-Assign: steps by E-Assign1, E-Assign2 or E-Assign; E-Assign applies because $`l\in\mathrm{dom}(\Sigma)=\mathrm{dom}(\mu)`, as for T-Deref.
 * *Preservation.* E-RefV: $`\Sigma'=(\Sigma,l{:}T_1)`, where $`T_1` is the type of the stored value. It uses *store weakening*: if $`\Gamma\mid\Sigma\vdash t:T` and $`\Sigma\subseteq\Sigma'`, then $`\Gamma\mid\Sigma'\vdash t:T`. E-DerefLoc: $`\Sigma'=\Sigma`, using $`\Gamma\mid\Sigma\vdash\mu`. E-Assign: $`\Sigma'=\Sigma`. It uses *store update*: if $`\Gamma\mid\Sigma\vdash\mu`, $`\Sigma(l)=T` and $`\Gamma\mid\Sigma\vdash v:T`, then $`\Gamma\mid\Sigma\vdash[l\mapsto v]\mu`. E-Ref, E-Deref, E-Assign1, E-Assign2: premise.
 
-Session 23 also restates Rows 1–4 in the store form. Their computation rules take $`\Sigma'=\Sigma` and keep the store, and their congruence rules use store weakening for the other immediate subterms.
+Session 24 also restates Rows 1–4 in the store form. Their computation rules take $`\Sigma'=\Sigma` and keep the store, and their congruence rules use store weakening for the other immediate subterms.
 
-*Row 6 · Universal and existential types · Session 24.* Session 24 states this row without proof.
+*Row 6 · Universal and existential types · Session 25.* Session 25 states this row without proof.
 
 * *Canonical forms.* If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\forall X.T_{12}`, then $`v=\lambda X.t_{12}` for some $`t_{12}`. If $`v` is a value and $`\varnothing\mid\Sigma\vdash v:\{\exists X,T_{12}\}`, then $`v=\{{*}T_{11},v_{12}\}\ \mathsf{as}\ \{\exists X,T_{12}\}` for a type $`T_{11}` and a value $`v_{12}`.
 * *Progress.* T-TAbs: the term is a value. T-TApp: steps by E-TApp or E-TappTabs. T-Pack: the term is a value or steps by E-Pack. T-Unpack: steps by E-Unpack or E-UnpackPack.
@@ -469,8 +503,9 @@ Section numbers refer to Benjamin C. Pierce, _Types and Programming Languages_, 
 * C.1: §5.3 (syntax, free variables, substitution and the call-by-value rules); §5.1 (evaluation strategies, including call by name); §5.2 (the term $`\Omega`); §3.5 (computation and congruence rules, normal forms, multi-step evaluation).
 * C.2: §§3.2 and 3.5 (terms, values and evaluation, stuck terms); §§8.1–8.2 (types and typing rules).
 * C.3: §§9.1–9.2 (function types, typing contexts and the typing rules); §11.2 (Unit); §11.3 (sequencing as a derived form).
-* C.4: §11.6 (pairs); §11.9 (sums with type annotations); §9.4 (the Curry–Howard correspondence, read in Session 20).
+* C.4: §11.6 (pairs); §11.9 (sums with type annotations); §9.4 (the Curry–Howard correspondence, read in Chapter 20, extended with `Empty` / `abort`).
+* C.4′: §11.11 (`fix` and `letrec`); §20.2 (iso-recursive types, `fold` and `unfold`).
 * C.5: §22.1 (type variables and type substitutions); §22.3 (constraint typing); §22.4 (unification); §22.5 (principal types); §22.6 (unannotated abstractions); §11.5 (let); §22.7 (let-polymorphism and generalization).
 * C.6: §§13.1–13.3 (references, locations, stores and evaluation); §13.4 (store typings and well-typed stores); §13.5 (safety); §22.7 (the value restriction).
 * C.7: §23.3 (System F); §23.5 (its basic properties); §24.1 (existential types); §24.2 (data abstraction with existentials).
-* C.8: §8.3 (Row 1); §9.3 (Row 2 and the substitution lemma); §13.5 (Row 5); §23.5 and §24.1 (Row 6). TAPL presents the rules of Rows 3 and 4 in §§11.5, 11.6 and 11.9.
+* C.8: §8.3 (Row 1); §9.3 (Row 2 and the substitution lemma); §13.5 (Row 5); §23.5 and §24.1 (Row 6). TAPL presents the rules of Rows 3, 3′ and 4 in §§11.5, 11.6, 11.9, 11.11 and 20.2.

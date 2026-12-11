@@ -22,12 +22,22 @@ SAMPLE_LEAN_HTML = """<!doctype html>
 """
 
 SAMPLE_INLINE_LEAN_HTML = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Session 26 · CounterClients · Lean sources</title>
+<html lang="en"><head><meta charset="utf-8"><title>Session 27 · CounterClients · Lean sources</title>
 <link rel="stylesheet" href="source.css"></head>
 <body><nav><a href="../index.html">Programming Languages</a> · <a href="index.html">Lean sources</a></nav>
-<main><h1>Session 26 · CounterClients</h1><pre><code>namespace CounterClients
+<main><h1>Session 27 · CounterClients</h1><pre><code>namespace CounterClients
 <span id="simulation">theorem simulation : True := trivial</span>
 end CounterClients
+</code></pre></main></body></html>
+"""
+
+SAMPLE_STLC_LEAN_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PLBook.Lambda.STLC · Lean sources</title>
+<link rel="stylesheet" href="source.css"></head>
+<body><nav><a href="../index.html">Programming Languages</a> · <a href="index.html">Lean sources</a></nav>
+<main><h1>PLBook.Lambda.STLC</h1><pre><code>namespace PLBook.Lambda.STLC
+<span id="safety">theorem safety : True := trivial</span>
+end PLBook.Lambda.STLC
 </code></pre></main></body></html>
 """
 
@@ -78,6 +88,7 @@ def build_fixture_site(root):
     lean_dir.mkdir(parents=True)
     (lean_dir / "Arithmetic.html").write_text(SAMPLE_LEAN_HTML, encoding="utf-8")
     (lean_dir / "CEK.html").write_text(SAMPLE_CEK_LEAN_HTML, encoding="utf-8")
+    (lean_dir / "STLC.html").write_text(SAMPLE_STLC_LEAN_HTML, encoding="utf-8")
     (lean_dir / "CounterClients.html").write_text(SAMPLE_INLINE_LEAN_HTML, encoding="utf-8")
     (lean_dir / "index.html").write_text(SAMPLE_LEAN_INDEX_HTML, encoding="utf-8")
 
@@ -206,16 +217,19 @@ class PlaygroundEnhancementTests(unittest.TestCase):
             self.assertIn(expected_arith_url, arith)
             self.assertIn("Run in Playground ↗", arith)
 
-            # Inline Session 26 module falls back to #project=PLBook&code=... and links Ch26.lean
+            # Inline Session 27 module falls back to #project=PLBook&code=... and links Ch27.lean
             inline_page = (site / "lean/CounterClients.html").read_text(encoding="utf-8")
             self.assertIn("https://lean.example.com/#project=PLBook&amp;code=", inline_page)
-            self.assertIn("/blob/main/verso/PLBook/Ch26.lean", inline_page)
+            self.assertIn("/blob/main/verso/PLBook/Ch27.lean", inline_page)
             self.assertIn("CounterClients", inline_page)
 
-            # Lambda CEK module links verso/PLBook/Lambda/CEK.lean on GitHub and Playground
+            # Lambda CEK and STLC modules link verso/PLBook/Lambda/*.lean on GitHub and Playground
             cek_page = (site / "lean/CEK.html").read_text(encoding="utf-8")
             self.assertIn("/blob/main/verso/PLBook/Lambda/CEK.lean", cek_page)
             self.assertIn("%2Fverso%2FPLBook%2FLambda%2FCEK.lean", cek_page)
+            stlc_page = (site / "lean/STLC.html").read_text(encoding="utf-8")
+            self.assertIn("/blob/main/verso/PLBook/Lambda/STLC.lean", stlc_page)
+            self.assertIn("%2Fverso%2FPLBook%2FLambda%2FSTLC.lean", stlc_page)
 
             en_ch = (site / "chapter-01/index.html").read_text(encoding="utf-8")
             ko_ch = (site / "ko/chapter-01/index.html").read_text(encoding="utf-8")
