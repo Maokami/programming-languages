@@ -121,22 +121,22 @@ All four agree about this program. They differ in what they make easy to state a
   * Core question
   * Main tools
 *
-  * Part 1 · An imperative language and three semantics
+  * Part 1 · IMP and Three Semantics
   * 1–13
   * What does an imperative program mean, and why do three descriptions agree?
   * structural induction, induction on derivations, least fixed points, Hoare logic
 *
-  * Part 2 · Functions and types
+  * Part 2 · Functions and Types
   * 14–29
   * What can a type guarantee before a program runs?
   * substitution, CEK machine, progress and preservation, unification, subtyping, CPS, ownership
 *
-  * Part 3 · Logical relations, domain theory, PCF
+  * Part 3 · Logical Relations and PCF
   * 30–37
   * When can a program tell two implementations apart, and how does the meaning of a recursive program relate to its execution?
   * logical relations, initial algebras, domains, fixed-point induction
 *
-  * Appendix A · IMP compiler and static analysis
+  * Appendix A · IMP Compiler and Static Analysis
   * A.1–A.7
   * Do compilation and optimization preserve a program’s results?
   * machine runs that reproduce source runs, abstract interpretation

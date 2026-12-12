@@ -483,6 +483,8 @@ class DevcontainerAndInfraTests(unittest.TestCase):
         self.assertIn('main:has(.study, h1[id^="part-"])', reader_css)
         self.assertIn("min-width: 10.5rem;", reader_css)
         self.assertIn("overflow-y: hidden;", reader_css)
+        self.assertIn("html[lang=ko] #toc .course-toc summary", reader_css)
+        self.assertIn("html[lang=ko] #toc .course-toc li a", reader_css)
 
     def test_table_p1_concise_noun_labels_and_consistent_cells(self):
         en_book = (ROOT / "verso/PLBook.lean").read_text(encoding="utf-8")
@@ -498,6 +500,13 @@ class DevcontainerAndInfraTests(unittest.TestCase):
         self.assertNotIn(" (3부)", ko_home)
         part1_ko = (ROOT / "verso/PLBook/Translations/Part1Intro.lean").read_text(encoding="utf-8")
         self.assertNotIn("기술한다:", part1_ko)
+
+        # Table P.2 Part titles must match TOC (editions.PARTS) identically in both EN and KO.
+        import editions
+        for idx, (first, _last, ko_label, en_label) in enumerate(editions.PARTS, 1):
+            expected_ko = ko_label if editions.is_appendix(first) else f"{idx}부 · {ko_label}"
+            self.assertIn(f"  * {en_label}\n", en_book)
+            self.assertIn(f"<td><p>{expected_ko}</p></td>", ko_home)
 
     def test_lean_sources_writes_grouped_index_with_bilingual_header(self):
         import lean_sources

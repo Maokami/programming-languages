@@ -698,6 +698,13 @@ main .course-toc li a:focus-visible .toc-status {
   color: #264d44;
 }
 #toc .course-toc { font-size: .91em; }
+html[lang=ko] #toc,
+html[lang=ko] #toc .course-toc summary,
+html[lang=ko] #toc .course-toc li a,
+html[lang=ko] #toc .split-toc {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
 #toc .course-toc details { margin: .25rem 0; }
 #toc .course-toc summary {
   cursor: pointer;
