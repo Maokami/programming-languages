@@ -298,10 +298,17 @@ HISTORICAL_BOOKMARKS = (
         ("ch31-s3-p-theorem-31-5", "Theorem 26.12", "정리 26.12"),
     )),
     (29, (
-        ("ch28-s2-p-theorem-28-1", "Theorem 29.1", "정리 29.1"),
-        ("ch27-s2-p-theorem-27-1", "Theorem 29.1", "정리 29.1"),
-        ("ch26-s2-p-theorem-26-1", "Theorem 29.1", "정리 29.1"),
-        ("ch13-s2-p-theorem-13-1", "Theorem 29.1", "정리 29.1"),
+        ("ch27-s1-p-theorem-25-9", "Theorem 29.2", "정리 29.2"),
+        ("ch27-notes-p-theorem-25-9", "Theorem 29.2", "정리 29.2"),
+        ("ch27-s1-p-theorem-25-10", "Theorem 29.3", "정리 29.3"),
+        ("ch27-notes-p-theorem-25-10", "Theorem 29.3", "정리 29.3"),
+    )),
+    (31, (
+        ("ch29-s2-p-theorem-29-1", "Theorem 31.1", "정리 31.1"),
+        ("ch28-s2-p-theorem-28-1", "Theorem 31.1", "정리 31.1"),
+        ("ch27-s2-p-theorem-27-1", "Theorem 31.1", "정리 31.1"),
+        ("ch26-s2-p-theorem-26-1", "Theorem 31.1", "정리 31.1"),
+        ("ch13-s2-p-theorem-13-1", "Theorem 31.1", "정리 31.1"),
         ("ch13-notes-p-theorem-13-1", "Fold.html#uniqueFold", "Fold.html#uniqueFold"),
     )),
     ("A1", (
@@ -334,7 +341,7 @@ for chapter_unit, checks in HISTORICAL_BOOKMARKS:
             assert page.count(f'id="{anchor}"') == 1, (edition, slug, anchor)
             paragraph = page.split(f'id="{anchor}"', 1)[1].split("</p>", 1)[0]
             assert expected in paragraph, (edition, slug, anchor, expected)
-print("34 chapters and 7 Appendix A chapters checked, including Lean exercises, discussion threads, and preserved historical bookmarks.")
+print("36 chapters and 7 Appendix A chapters checked, including Lean exercises, discussion threads, and preserved historical bookmarks.")
 
 for u in ALL_UNITS:
     slug = unit_slug(u)
@@ -452,7 +459,7 @@ for home_name in ('index.html', 'ko/index.html'):
     for legacy in ('Map position.', '지도 위치.', '앞선 전제.', '다음 장 연결.'):
         assert legacy not in home, (home_name, legacy)
     assert home.count('<div class="table-scroll"><table class="tabular">') == home.count('<table class="tabular">'), home_name
-for n in range(1, 27):
+for n in range(1, 30):
     for edition in ('', 'ko'):
         page = (ROOT / edition / f'chapter-{n:02}/index.html').read_text()
         assert page.count('<aside class="chapter-guide">') == 1, (edition, n, 'chapter-guide')
@@ -484,4 +491,5 @@ assert (ROOT / 'lean/ArithSafety.html').is_file(), 'missing lean/ArithSafety.htm
 assert (ROOT / 'lean/STLC.html').is_file(), 'missing lean/STLC.html'
 assert (ROOT / 'lean/Unify.html').is_file(), 'missing lean/Unify.html'
 assert (ROOT / 'lean/Subtyping.html').is_file(), 'missing lean/Subtyping.html'
+assert (ROOT / 'lean/Safety.html').is_file(), 'missing lean/Safety.html'
 print('Chapter guides, quiet Lean metadata, statement blocks, and table wrappers checked.')

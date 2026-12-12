@@ -12,7 +12,7 @@ number := false
 :::chapterGuide
 *In this appendix.* Appendix A · preservation track on the IMP stack-machine compiler (A.1–A.3), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
 
-*Prerequisites.* [Chapters 1–5](chapter-01/index.html), the fold uniqueness theorem ([Chapter 29, Theorem 29.1](chapter-29/index.html#ch29-s2)), and the [stack machine card](machine-card/index.html).
+*Prerequisites.* [Chapters 1–5](chapter-01/index.html), the fold uniqueness theorem ([Chapter 31, Theorem 31.1](chapter-31/index.html#ch31-s2)), and the [stack machine card](machine-card/index.html).
 
 *Next.* [Appendix A.2](appendix-a2/index.html) compiles Boolean guards and [Appendix A.3](appendix-a3/index.html) compiles commands; for deeper machine-checked compiler passes and optimizations, continue in the companion textbook `lean4-compiler-verification`.
 :::
@@ -80,7 +80,7 @@ L(n)&=(S\mapsto n::S) & V_A(x)&=(S\mapsto\sigma(x)::S)\\
 P(f_1,f_2)&=\mathrm{run}_\sigma([\mathsf{plus}])\circ f_2\circ f_1 & M(f_1,f_2)&=\mathrm{run}_\sigma([\mathsf{opp},\mathsf{plus}])\circ f_2\circ f_1.
 \end{aligned}`
 
-These are operations $`L:\mathbb Z\to A`, $`V_A:V\to A` and $`P,M:A\times A\to A` as in Session 29, §29.1, where $`V` is the set of variable names and $`E` the set of expressions. In $`P(f_1,f_2)` the function $`f_1` of the left operand acts first, then $`f_2`, and then the instruction $`\mathsf{plus}`. Define two functions from expressions to $`A`:
+These are operations $`L:\mathbb Z\to A`, $`V_A:V\to A` and $`P,M:A\times A\to A` as in Session 31, §31.1, where $`V` is the set of variable names and $`E` the set of expressions. In $`P(f_1,f_2)` the function $`f_1` of the left operand acts first, then $`f_2`, and then the instruction $`\mathsf{plus}`. Define two functions from expressions to $`A`:
 
 $$`g(e)=\mathrm{run}_\sigma(\mathrm{cexp}(e)),\qquad h(e)=\bigl(S\mapsto\mathrm{eval}(e,\sigma)::S\bigr).`
 

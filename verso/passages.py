@@ -40,13 +40,16 @@ DISAMBIGUATED_ANCHORS = {
     'ch23-s3-p-proposition-23-4': 'ch23-s3-p-proposition-23-4-letpoly',
     'ch23-notes-p-proposition-23-4': 'ch23-notes-p-proposition-23-4-letpoly',
     'ch23-notes-p-theorem-23-3': 'ch23-notes-p-theorem-23-3-let',
+    'ch29-notes-p-theorem-29-3': 'ch29-notes-p-theorem-29-3-preservation',
+    'ch30-s3-p-theorem-30-6': 'ch30-s3-p-theorem-30-6-fundamental',
+    'ch30-notes-p-theorem-30-6': 'ch30-notes-p-theorem-30-6-fundamental',
 }
 
 # Historical 38-chapter (pre-Phase 3-B) slug ->
 #   (target_slug, old_prefix, new_prefix, old_num, new_num, retired).
-# Chapters 13..34 were reused for new/renumbered chapters; chapters 35..38 were retired.
+# Chapters 13..36 were reused for new/renumbered chapters; chapters 37..38 were retired.
 HISTORICAL_CHAPTER_REDIRECTS = {
-    'chapter-13': ('chapter-29', 'ch13', 'ch29', '13', '29', False),
+    'chapter-13': ('chapter-31', 'ch13', 'ch31', '13', '31', False),
     'chapter-14': ('appendix-a1', 'ch14', 'app-a1', '14', 'a-1', False),
     'chapter-15': ('appendix-a2', 'ch15', 'app-a2', '15', 'a-2', False),
     'chapter-16': ('appendix-a3', 'ch16', 'app-a3', '16', 'a-3', False),
@@ -65,13 +68,13 @@ HISTORICAL_CHAPTER_REDIRECTS = {
     'chapter-29': ('chapter-23', 'ch29', 'ch23', '29', '23', False),
     'chapter-30': ('chapter-25', 'ch30', 'ch25', '30', '25', False),
     'chapter-31': ('chapter-26', 'ch31', 'ch26', '31', '26', False),
-    'chapter-32': ('chapter-27', 'ch32', 'ch27', '32', '27', False),
-    'chapter-33': ('chapter-28', 'ch33', 'ch28', '33', '28', False),
-    'chapter-34': ('chapter-30', 'ch34', 'ch30', '34', '30', False),
-    'chapter-35': ('chapter-31', 'ch35', 'ch31', '35', '31', True),
-    'chapter-36': ('chapter-32', 'ch36', 'ch32', '36', '32', True),
-    'chapter-37': ('chapter-33', 'ch37', 'ch33', '37', '33', True),
-    'chapter-38': ('chapter-34', 'ch38', 'ch34', '38', '34', True),
+    'chapter-32': ('chapter-29', 'ch32', 'ch29', '32', '29', False),
+    'chapter-33': ('chapter-30', 'ch33', 'ch30', '33', '30', False),
+    'chapter-34': ('chapter-32', 'ch34', 'ch32', '34', '32', False),
+    'chapter-35': ('chapter-33', 'ch35', 'ch33', '35', '33', False),
+    'chapter-36': ('chapter-34', 'ch36', 'ch34', '36', '34', False),
+    'chapter-37': ('chapter-35', 'ch37', 'ch35', '37', '35', True),
+    'chapter-38': ('chapter-36', 'ch38', 'ch36', '38', '36', True),
 }
 
 RETIRED_CHAPTER_REDIRECTS = {
@@ -239,9 +242,14 @@ PUBLISHED_ALIASES = {
     'ch26-notes-p-lemma-26-11': ('ch25-notes-p-lemma-25-4', 'ch31-notes-p-lemma-31-4'),
     'ch26-s3-subst-p-theorem-26-12': ('ch25-s3-p-theorem-25-5', 'ch31-s3-p-theorem-31-5'),
     'ch26-notes-p-theorem-26-12': ('ch25-notes-p-theorem-25-5', 'ch31-notes-p-theorem-31-5'),
-    # Relocated Fold chapter (v1.2 Ch. 4 -> old Ch. 13 -> Phase 3-B Ch. 26 -> Phase 4-A Ch. 27 -> Phase 4-B Ch. 28 -> Ch. 29).
-    'ch29-s2-p-theorem-29-1': ('ch28-s2-p-theorem-28-1', 'ch27-s2-p-theorem-27-1', 'ch26-s2-p-theorem-26-1', 'ch13-s2-p-theorem-13-1', 'ch04-s2-p-theorem-4-1'),
-    'ch29-notes-p-theorem-29-1': ('ch28-notes-p-theorem-28-1', 'ch27-notes-p-theorem-27-1', 'ch26-notes-p-theorem-26-1', 'ch13-notes-p-theorem-13-1', 'ch04-notes-p-theorem-4-1'),
+    # Chapter 29 (Part 2 Epilogue: v2.0 unified counter; preserves 34-ch Ch. 27 aliases).
+    'ch29-s2-p-theorem-29-2': ('ch27-s1-p-theorem-25-9',),
+    'ch29-notes-p-theorem-29-2': ('ch27-notes-p-theorem-25-9',),
+    'ch29-s2-p-theorem-29-3': ('ch27-s1-p-theorem-25-10',),
+    'ch29-notes-p-theorem-29-3-preservation': ('ch27-notes-p-theorem-25-10',),
+    # Relocated Fold chapter (v1.2 Ch. 4 -> old Ch. 13 -> Phase 3-B Ch. 26 -> Phase 4-A Ch. 27 -> Phase 4-B Ch. 28 -> Phase 4-C Ch. 29 -> Phase 4-D Ch. 31).
+    'ch31-s2-p-theorem-31-1': ('ch29-s2-p-theorem-29-1', 'ch28-s2-p-theorem-28-1', 'ch27-s2-p-theorem-27-1', 'ch26-s2-p-theorem-26-1', 'ch13-s2-p-theorem-13-1', 'ch04-s2-p-theorem-4-1'),
+    'ch31-notes-p-theorem-31-1': ('ch29-notes-p-theorem-29-1', 'ch28-notes-p-theorem-28-1', 'ch27-notes-p-theorem-27-1', 'ch26-notes-p-theorem-26-1', 'ch13-notes-p-theorem-13-1', 'ch04-notes-p-theorem-4-1'),
     # Preserved Appendix A chapters (old Ch. 14–20 -> App. A.1–A.7).
     'app-a1-s3-p-corollary-a-1-4': ('ch14-s3-p-corollary-14-4',),
     'app-a1-notes-p-corollary-a-1-4': ('ch14-notes-p-corollary-14-4',),
@@ -268,8 +276,17 @@ def anchor_chapter_slug(anchor):
 
 
 @lru_cache(maxsize=1)
+def historical_passages_34ch():
+    """Load exact unshadowed passage IDs from the 34-chapter edition (Ch. 27–34 -> Ch. 29–36)."""
+    path = Path(__file__).resolve().parent / 'historical-passages-34ch.json'
+    if not path.is_file():
+        return {}
+    return json.loads(path.read_text(encoding='utf-8'))
+
+
+@lru_cache(maxsize=1)
 def historical_passages_33ch():
-    """Load exact unshadowed passage IDs from the 33-chapter edition (Ch. 22–33 -> Ch. 22–34)."""
+    """Load exact unshadowed passage IDs from the 33-chapter edition (Ch. 22–33 -> Ch. 22–36)."""
     path = Path(__file__).resolve().parent / 'historical-passages-33ch.json'
     if not path.is_file():
         return {}
@@ -278,7 +295,7 @@ def historical_passages_33ch():
 
 @lru_cache(maxsize=1)
 def historical_passages_32ch():
-    """Load exact unshadowed passage IDs from the 32-chapter edition (Ch. 21–32 -> Ch. 22–34)."""
+    """Load exact unshadowed passage IDs from the 32-chapter edition (Ch. 21–32 -> Ch. 22–36)."""
     path = Path(__file__).resolve().parent / 'historical-passages-32ch.json'
     if not path.is_file():
         return {}
@@ -287,7 +304,7 @@ def historical_passages_32ch():
 
 @lru_cache(maxsize=1)
 def historical_passages_31ch():
-    """Load exact unshadowed passage IDs from the 31-chapter edition (Ch. 16–31 -> Ch. 17–34)."""
+    """Load exact unshadowed passage IDs from the 31-chapter edition (Ch. 16–31 -> Ch. 17–36)."""
     path = Path(__file__).resolve().parent / 'historical-passages-31ch.json'
     if not path.is_file():
         return {}
@@ -307,9 +324,9 @@ def historical_redirect_config(translated_slugs=(), target_sections=None):
             if old_slug and old_slug != target_slug:
                 fragments.setdefault(old_slug, {})[old_anchor] = [target_slug, old_anchor]
 
-    # Exact passage redirects from the immediately preceding 33-chapter edition (Ch. 22–33 -> Ch. 22–34),
-    # followed by the 32-chapter and 31-chapter editions, take precedence over older 38-chapter prefix rules.
-    for mapping in (historical_passages_33ch(), historical_passages_32ch(), historical_passages_31ch()):
+    # Exact passage redirects from the immediately preceding 34-chapter edition (Ch. 27–34 -> Ch. 29–36),
+    # followed by the 33-chapter, 32-chapter and 31-chapter editions, take precedence over older 38-chapter prefix rules.
+    for mapping in (historical_passages_34ch(), historical_passages_33ch(), historical_passages_32ch(), historical_passages_31ch()):
         for old_slug, entry in mapping.items():
             target_slug = entry['target']
             bucket = fragments.setdefault(old_slug, {})

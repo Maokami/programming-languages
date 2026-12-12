@@ -259,9 +259,9 @@ tag := "ch13-s5"
 
 [Appendix A](appendix-a1/index.html) preserves seven chapters (A.1–A.7) on compiling IMP to a stack machine and on static analyses, with every theorem proved there. Here each chapter gets one paragraph and one key theorem; deeper machine-checked compiler passes and optimizations continue in the companion textbook `lean4-compiler-verification`. In this section the language cards are written _card A.n_ (IMP) and _card B.n_ (machine), to keep them apart from the appendix chapters A.1–A.7.
 
-*Folds (prerequisite for A.1; [Chapter 29](chapter-29/index.html)).* A function on expression trees can be specified by choosing one operation for each constructor. Evaluation in a fixed state, node counting and the expression compiler are all of this form. [Chapter 29](chapter-29/index.html#ch29-s2) (placed in Part 3 ahead of function domains) proves that such a choice always determines exactly one function; Appendix A.1 uses this uniqueness directly.
+*Folds (prerequisite for A.1; [Chapter 31](chapter-31/index.html)).* A function on expression trees can be specified by choosing one operation for each constructor. Evaluation in a fixed state, node counting and the expression compiler are all of this form. [Chapter 31](chapter-31/index.html#ch31-s2) (placed in Part 3 ahead of function domains) proves that such a choice always determines exactly one function; Appendix A.1 uses this uniqueness directly.
 
-*Theorem 13.8 (Existence and uniqueness of folds; [Chapter 29, Theorem 29.1](chapter-29/index.html#ch29-s2)).* For every set $`A` and operations $`L:\mathbb Z\to A`, $`V_A:V\to A`, $`P,M:A\times A\to A`, there is exactly one $`h:E\to A` with $`h(n)=L(n)`, $`h(x)=V_A(x)`, $`h(e_1+e_2)=P(h(e_1),h(e_2))` and $`h(e_1-e_2)=M(h(e_1),h(e_2))`.
+*Theorem 13.8 (Existence and uniqueness of folds; [Chapter 31, Theorem 31.1](chapter-31/index.html#ch31-s2)).* For every set $`A` and operations $`L:\mathbb Z\to A`, $`V_A:V\to A`, $`P,M:A\times A\to A`, there is exactly one $`h:E\to A` with $`h(n)=L(n)`, $`h(x)=V_A(x)`, $`h(e_1+e_2)=P(h(e_1),h(e_2))` and $`h(e_1-e_2)=M(h(e_1),h(e_2))`.
 
 :::disclosure
 Lean 4 formalization · uniqueFold
@@ -367,7 +367,7 @@ This answers the question of the motivation. The two programs “agree” in exa
 *
   * Compiler
   * [A.1](appendix-a1/index.html) → [A.2](appendix-a2/index.html) → [A.3](appendix-a3/index.html)
-  * folds ([Chapter 29](chapter-29/index.html), Theorem 13.8); paths of [Chapter 4](chapter-04/index.html)
+  * folds ([Chapter 31](chapter-31/index.html), Theorem 13.8); paths of [Chapter 4](chapter-04/index.html)
 *
   * Constants
   * [A.4](appendix-a4/index.html) → [A.5](appendix-a5/index.html)
@@ -402,16 +402,16 @@ IMP has one global state and no way to name a computation and use it again. Part
   * stuck terms exist; type safety = progress + preservation ([Ch. 17–19](chapter-17/index.html))
 *
   * least fixed point of a loop
-  * function domains, Scott induction and PCF ([Ch. 30–31](chapter-30/index.html))
+  * function domains, Scott induction and PCF ([Ch. 32–33](chapter-32/index.html))
 *
   * observation, program equivalence
-  * representation independence ([Ch. 28](chapter-28/index.html)), contextual equivalence via adequacy ([Ch. 34](chapter-34/index.html))
+  * representation independence ([Ch. 30](chapter-30/index.html)), contextual equivalence via adequacy ([Ch. 36](chapter-36/index.html))
 *
   * Theorem 13.3: denotation agrees with execution
-  * computational adequacy for PCF ([Ch. 32–33](chapter-32/index.html))
+  * computational adequacy for PCF ([Ch. 34–35](chapter-34/index.html))
 :::
 
-The two questions of this chapter, namely what must be checked and what is compared, return in [Chapter 27](chapter-27/index.html) (Chapter 29 in the full v2.0 roadmap), where we ask what type safety does and does not say.
+The two questions of this chapter, namely what must be checked and what is compared, return in [Chapter 29](chapter-29/index.html), where we ask what type safety does and does not say.
 
 # Exercises
 %%%
@@ -483,13 +483,13 @@ tag := "ch13-notes"
 number := false
 %%%
 
-No new results are proved in this chapter. Theorems 13.2–13.5 and 13.8–13.16 are restatements, and each keeps the source and proof status recorded in its home chapter ([Chapters 5, 9, 11, 28](chapter-05/index.html) and [Appendix A](appendix-a1/index.html)). Examples 13.6 and 13.17 are computations by hand. [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf#page=120)
+No new results are proved in this chapter. Theorems 13.2–13.5 and 13.8–13.16 are restatements, and each keeps the source and proof status recorded in its home chapter ([Chapters 5, 9, 11, 31](chapter-05/index.html) and [Appendix A](appendix-a1/index.html)). Examples 13.6 and 13.17 are computations by hand. [Concrete Semantics](https://concrete-semantics.org/concrete-semantics.pdf#page=120)
 
 * *Theorem 13.2.* Restated from [Chapter 5, Theorem 5.8](chapter-05/index.html#ch05-notes). Lean: [`terminatingEquivalence`](lean/Paths.html#terminatingEquivalence).
 * *Theorem 13.3.* Restated from [Chapter 9, Theorem 9.6](chapter-09/index.html#ch09-notes). Lean: [`executionIffDenotation`](lean/Correspondence.html#executionIffDenotation), [`threeSemanticsAgreement`](lean/Correspondence.html#threeSemanticsAgreement).
 * *Corollary 13.4.* Restated from [Chapter 9, Corollary 9.7](chapter-09/index.html#ch09-notes). Lean: [`graphAndDivergence`](lean/Correspondence.html#graphAndDivergence).
 * *Theorem 13.5.* Restated from [Chapter 11, Theorem 11.6](chapter-11/index.html#ch11-notes). Lean: [`hoareSound`](lean/Hoare.html#hoareSound).
-* *Theorem 13.8.* Restated from [Chapter 29, Theorem 29.1](chapter-29/index.html#ch29-notes). Lean: [`uniqueFold`](lean/Fold.html#uniqueFold).
+* *Theorem 13.8.* Restated from [Chapter 31, Theorem 31.1](chapter-31/index.html#ch31-notes). Lean: [`uniqueFold`](lean/Fold.html#uniqueFold).
 * *Theorem 13.9.* Restated from [Appendix A.1, Corollary A.1.4](appendix-a1/index.html#app-a1-notes). Externally checked.
 * *Theorem 13.10.* Restated from [Appendix A.2, Theorem A.2.2](appendix-a2/index.html#app-a2-notes). Externally checked.
 * *Theorem 13.11.* Restated from [Appendix A.3, Theorem A.3.2](appendix-a3/index.html#app-a3-notes). Externally checked.

@@ -1,5 +1,5 @@
 -- English SHA-256: 577aab90dc2837659bf7844ecb889e8c48fbbc8422c9c78d2a394141034748ab
--- Terminology SHA-256: 778b40475841b2d3ee2ba38dabce3ed86796416a3393ef2f3ad6dffb57bcf44a
+-- Terminology SHA-256: f787907ba6f3e63350d4be232ef9f818190a55fbfb68bdbfceb9367fef9b7b39
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
 

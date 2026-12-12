@@ -1,4 +1,4 @@
--- English SHA-256: 2043b7b677de4147ed82dc4f69ab779a488cb98ceab946aff745c9e0f90f2023
+-- English SHA-256: aa50ca93f13730b25a7dc9d2c0a8994ce23dfb97cd3eb198a3d09bb9fb836d2b
 -- Terminology SHA-256: 184970ec67d06fe467370244da88b802ee1fd0d323d94f5f4714035dd9b0a04c
 import PLBook.Disclosure
 
@@ -59,7 +59,7 @@ $$`\frac{\Gamma\vdash t_1:T_1\quad\Gamma,x{:}T_1\vdash t_2:T_2}{\Gamma\vdash\mat
 
 결론이 let인 규칙은 T-Let뿐이다. 따라서 _역전_이 성립한다. $`\Gamma\vdash\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2:T_2`로부터 $`\Gamma\vdash t_1:T_1`이고 $`\Gamma,x{:}T_1\vdash t_2:T_2`인 어떤 $`T_1`을 얻는다. [18장](chapter-18/index.html#ch18-s3)의 약화 보조정리와 치환 보조정리(보조정리 18.9, 정리 18.11)에는 T-Let 경우가 하나 늘어나는데, 이는 T-Abs 경우와 똑같이 처리한다. 람다 추상이 매개변수를 묶듯 let도 $`x`를 $`t_2` 안에서 묶기 때문이다.
 
-*정리 23.3 (안전성 표의 4행).* let을 더한 타입 언어에서 C.8의 안전성 표에 다음 행이 더해진다.
+*정리 23.3 (안전성 표의 5행).* let을 더한 타입 언어에서 C.8의 안전성 표에 다음 행이 더해진다.
 
 * _정준형._ 새 경우가 없다. 어떤 값도 let 항이 아니다.
 * _진행._ 모든 $`t,T`에 대해, $`\vdash t:T`의 유도가 T-Let으로 끝나면 $`t`는 E-Let 또는 E-LetV로 한 걸음 간다.
@@ -83,7 +83,7 @@ $$`Q(E)\coloneqq\forall\Gamma\ \forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\
 5. E-LetV 경우: $`t=\mathsf{let}\ x=v_1\ \mathsf{in}\ t_2`, $`t'=[x\mapsto v_1]t_2`. 역전으로 $`\Gamma\vdash v_1:T_1`과 $`\Gamma,x{:}T_1\vdash t_2:T`를 얻고, 치환 보조정리(정리 18.11)로 $`\Gamma\vdash[x\mapsto v_1]t_2:T`를 얻는다.
 6. 전제가 $`E_1:t_1\to t_1'`인 E-Let 경우. 역전으로 $`\Gamma\vdash t_1:T_1`과 $`\Gamma,x{:}T_1\vdash t_2:T`를 얻는다. 귀납가정 $`Q(E_1)`을 $`\Gamma`와 $`T_1`에서 쓰면 $`\Gamma\vdash t_1':T_1`이고, T-Let으로 $`\Gamma\vdash\mathsf{let}\ x=t_1'\ \mathsf{in}\ t_2:T`를 얻는다. $`\square`
 
-4행은 값을 더하지 않으므로 1–3행의 정준형 보조정리에는 새 경우가 생기지 않는다.
+5행은 값을 더하지 않으므로 1–4행의 정준형 보조정리에는 새 경우가 생기지 않는다.
 
 # 타입 스킴과 두 인스턴스
 %%%

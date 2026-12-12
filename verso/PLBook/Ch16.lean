@@ -15,7 +15,7 @@ file := "chapter-16"
 
 *Limit of Chapters 14–15.* Rule E-AppAbs performs $`[x\mapsto v_2]t_{12}` as one atomic step that copies and renames whole terms, while the congruence rules re-derive the position of the next redex from the root at every step. No real implementation works this way.
 
-*Next.* [Chapters 17–20](chapter-17/index.html) add types to the substitution semantics. Theorem 16.17 shows that the CEK machine computes the same answers, so the safety results proved there carry over to the machine. Later in v2.0, the control chapter (planned Chapter 27 on exceptions and CPS) reuses continuations as first-class data.
+*Next.* [Chapters 17–20](chapter-17/index.html) add types to the substitution semantics. Theorem 16.17 shows that the CEK machine computes the same answers, so the safety results proved there carry over to the machine. Later, [Chapter 27](chapter-27/index.html) (exceptions and CPS) reuses continuations as first-class data.
 :::
 
 *Lean 4* · [CEK.lean](lean/CEK.html) (5 theorems: determinacy, well-formedness preservation, administrative measure, progress, and Example 16.13 trace; unloading and simulation proofs are paper-only)
@@ -465,7 +465,7 @@ tag := "ch16-s8"
 * *Scope.* We treat only closed programs of untyped C.1 under CBV. Adding the constants of [C.2](lambda-card/index.html#lambda-c2) adds frames such as $`\mathsf{if}(t_2,t_3,\rho,\kappa)` and is routine (Exercise 16.6).
 * *Space.* Closures can keep whole environments alive, and real implementations trim them to the free variables (_flat closures_). The machine is tail-recursive: `M-Call` does not push a frame.
 * *Call by name* needs closures for _operands_ as well (_thunks_). The result is the Krivine machine, which is beyond this chapter.
-* *Bridge.* [Chapters 17–20](chapter-17/index.html) prove safety for the substitution semantics. By Theorem 16.17, a well-typed program also never reaches a stuck CEK state; Exercise 16.7 makes this precise. Later in v2.0 (planned Chapter 27 on exceptions and CPS), $`\kappa` becomes first-class: capturing $`\kappa` gives `call/cc`, and discarding frames up to a handler gives exceptions.
+* *Bridge.* [Chapters 17–20](chapter-17/index.html) prove safety for the substitution semantics. By Theorem 16.17, a well-typed program also never reaches a stuck CEK state; Exercise 16.7 makes this precise. In [Chapter 27](chapter-27/index.html) (exceptions and CPS), $`\kappa` becomes first-class: capturing $`\kappa` gives `call/cc`, and discarding frames up to a handler gives exceptions.
 
 # Exercises
 %%%
