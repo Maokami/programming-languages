@@ -79,7 +79,7 @@ $$`R_{\mathsf{B}} = \mathrm{SN}\qquad\qquad R_{T_1\to T_2}=\{\,t \mid \forall u\
 
 A term in $`R_T` is called *reducible at $`T`*.
 
-The definition is well founded because each clause on the right mentions only the strictly smaller types $`T_1` and $`T_2`. Notice that the arrow clause quantifies over the _whole_ set $`R_{T_1}`, including open terms. That quantification is what closes the gap exposed by Example 30.1.
+The definition is well founded because each clause on the right mentions only the strictly smaller types $`T_1` and $`T_2`. Notice two features: first, $`R_T` is an _untyped_ predicate—membership $`t\in R_T` does not require $`\Gamma\vdash t:T` (for instance, the closed normal form $`\lambda z{:}\mathsf{B}.z` lies in $`R_{\mathsf{B}}=\mathrm{SN}` even though its type is $`\mathsf{B}\to\mathsf{B}`); second, the arrow clause quantifies over the _whole_ set $`R_{T_1}`, including open terms. That quantification is what closes the gap exposed by Example 30.1 (Exercise 30.3 contrasts this with a typed, closed-term variant).
 
 *Example 30.8 (The identity is reducible).* We check $`I=\lambda y{:}\mathsf{B}.y\in R_{\mathsf{B}\to\mathsf{B}}`. Take any $`u\in R_{\mathsf{B}}=\mathrm{SN}`. Every one-step reduct of $`I\,u` either contracts the root to $`u` (R-Beta) or reduces inside $`u` to $`I\,u'` with $`u\leadsto u'` (R-App2). By induction on $`\nu(u)`, every such reduct lies in $`\mathrm{SN}`, so $`I\,u\in\mathrm{SN}` by SN-Intro. Lemma 30.11 below generalizes this calculation to every abstraction.
 
@@ -149,7 +149,7 @@ To use $`R_T` inside an induction on typing derivations, we need three structura
    * (b) $`n\,u\leadsto n\,u'` by R-App2 with $`u\leadsto u'`. By CR2 for $`T_1`, $`u'\in R_{T_1}`, and $`\nu(u')<\nu(u)=m`. The inner induction hypothesis $`Q(\nu(u'))` gives $`n\,u'\in R_{T_2}`.
 8. Hence every reduct of $`n\,u` lies in $`R_{T_2}`, so CR3 for $`T_2` gives $`n\,u\in R_{T_2}`. Since $`u\in R_{T_1}` was arbitrary, $`n\in R_{T_1\to T_2}`. $`\square`
 
-Look back at step 4: proving CR1 at an arrow type requires knowing that $`R_{T_1}` is nonempty. Corollary 30.10, derived from CR3, supplies a variable witness even when $`\mathsf B` has no closed terms. That is why CR1–CR3 are proved together.
+Look back at step 4: proving CR1 at an arrow type requires knowing that $`R_{T_1}` is nonempty. Corollary 30.10, derived from CR3, supplies a variable witness uniformly for every type $`T_1`—and later lets us instantiate Lemma 30.13 on open terms via the identity substitution, even when $`\mathsf B` has no closed inhabitants (Exercise 30.3). That is why CR1–CR3 are proved together.
 
 *Backward closure (head expansion).* The fundamental lemma needs one more closure property: if the _contractum_ of a β-redex is reducible, then so is the redex itself. This is the logical-relation counterpart of the head-expansion lemma used for Small-to-Big correspondence in [Chapter 5](chapter-05/index.html).
 
@@ -346,7 +346,7 @@ number := false
 
 *30.2 (★).* Compute $`\nu(t_0)` for $`t_0=(\lambda f{:}\mathsf B\to\mathsf B.\,f\,(f\,y))\,(\lambda z{:}\mathsf B.z)`, and list all maximal $`\leadsto`-reduction paths starting from $`t_0`.
 
-*30.3 (★★).* Show where the proof of CR1 in Lemma 30.9 fails if $`R_{T_1\to T_2}` quantifies only over _closed_ terms $`u`.
+*30.3 (★★).* Compare Definition 30.7 with a _typed, closed-term_ variant defined by $`R_{\mathsf B}^{\mathrm{typed}}=\{t\mid \varnothing\vdash t:\mathsf B\text{ and }t\in\mathrm{SN}\}` and $`R_{T_1\to T_2}^{\mathrm{typed}}=\{t\mid \varnothing\vdash t:T_1\to T_2\text{ and }\forall u\in R_{T_1}^{\mathrm{typed}}.\ t\,u\in R_{T_2}^{\mathrm{typed}}\}` (without an explicit $`t\in\mathrm{SN}` clause at arrow types). Explain (a) why restricting Definition 30.7 itself to closed terms does _not_ make $`R_{\mathsf B}` empty, and (b) where step 4 of CR1 in Lemma 30.9 and the deduction of Theorem 30.14 for open judgments such as $`x{:}\mathsf B\vdash x:\mathsf B` fail under $`R_T^{\mathrm{typed}}`.
 
 *30.4 (★★).* Prove that capture-avoiding substitution respects full β-reduction: (a) if $`s\leadsto s'` then $`[x\mapsto u]s\leadsto[x\mapsto u]s'`; (b) if $`u\leadsto u'` then $`[x\mapsto u]s\leadsto^*[x\mapsto u']s`.
 
@@ -378,7 +378,7 @@ number := false
 
 *Joint proof · 30 minutes.* Prove the arrow case of CR1 and CR3 (Lemma 30.9, steps 4 and 6–8) on the board, pointing out the simultaneous induction and the inner induction on $`\nu(u)`. Then prove Lemma 30.13 (T-App and T-Abs) and derive Theorem 30.14 via the identity substitution. Self-study reading: Lemma 30.11 (weak head expansion) and Exercise 30.4.
 
-*Proof review · 20 minutes.* Work through Exercise 30.5 (why $`u\in\mathrm{SN}` is needed in Lemma 30.11) and Exercise 30.3 (why $`R_{T_1\to T_2}` must include open terms). Close with Table 30.3 and Table 30.4 to bridge into [Chapter 31](chapter-31/index.html).
+*Proof review · 20 minutes.* Work through Exercise 30.5 (why $`u\in\mathrm{SN}` is needed in Lemma 30.11) and Exercise 30.3 (distinguishing untyped reducibility from typed closed-term reducibility, and why open variables are needed). Close with Table 30.3 and Table 30.4 to bridge into [Chapter 31](chapter-31/index.html).
 
 *Facilitator’s hint.* Keep the two inductions visually separate on the board: _recursion on types_ defines $`R_T` and proves CR1–CR3; _induction on typing derivations_ proves the fundamental lemma.
 
@@ -392,7 +392,7 @@ number := false
 
 *30.2.* Write $`I=\lambda z{:}\mathsf B.z`. Because $`I` and $`f\,(f\,y)` are normal, the unique first step is R-Beta at the root: $`t_0\leadsto I\,(I\,y)`. From $`I\,(I\,y)` there are two redexes: (1) outer R-Beta gives $`I\,(I\,y)\leadsto I\,y\leadsto y`; (2) inner R-App2/R-Beta gives $`I\,(I\,y)\leadsto I\,y\leadsto y`. Thus there are two distinct maximal reduction paths (corresponding to outer-first vs. inner-first reduction at step 2), both of length 3, so $`\nu(t_0)=3`.
 
-*30.3.* In pure $`\lambda_\to` with uninhabited $`\mathsf B`, there is no closed term of type $`\mathsf B`. In step 4 of Lemma 30.9 for $`T=\mathsf B\to\mathsf B`, we must exhibit some $`u\in R_{\mathsf B}` to form $`t\,u`; if $`R_{\mathsf B}` contained only closed terms, $`R_{\mathsf B}` would be empty and step 4 would collapse. Open variables supplied by Corollary 30.10 keep every $`R_T` nonempty.
+*30.3.* (a) Definition 30.7 imposes no typing requirement on membership in $`R_{\mathsf B}=\mathrm{SN}`. Even restricted to closed terms, the closed normal form $`\lambda z{:}\mathsf B.z` (whose type is $`\mathsf B\to\mathsf B`, not $`\mathsf B`) still lies in $`\mathrm{SN}`, so untyped closed $`R_{\mathsf B}` is not empty. (b) In pure $`\lambda_\to` with uninhabited $`\mathsf B`, however, no closed term satisfies $`\varnothing\vdash t:\mathsf B`, so the typed closed-term set $`R_{\mathsf B}^{\mathrm{typed}}` is empty. Without an explicit $`t\in\mathrm{SN}` clause at arrow types, step 4 of Lemma 30.9 at $`T=\mathsf B\to\mathsf B` breaks because no witness $`u\in R_{\mathsf B}^{\mathrm{typed}}` exists to form $`t\,u` (every closed term of type $`\mathsf B\to\mathsf B` satisfies the arrow clause vacuously). Moreover, for an open judgment such as $`x{:}\mathsf B\vdash x:\mathsf B`, no closing substitution into $`R_{\mathsf B}^{\mathrm{typed}}` exists at all, so Theorem 30.14 for open terms cannot follow from a closed-term fundamental lemma. Keeping open terms—with variable witnesses supplied uniformly by CR3 and Corollary 30.10—both keeps every $`R_T` nonempty and provides the identity substitution $`\mathrm{id}\models\Gamma` for open terms (whereas adding a base constant of type $`\mathsf B` only inhabits closed $`R_{\mathsf B}^{\mathrm{typed}}` and still does not supply $`\mathrm{id}` for open terms).
 
 *30.4.* (a) Induct on the derivation of $`s\leadsto s'`. For R-Beta, $`[x\mapsto u]((\lambda y{:}T.s_1)\,s_2)=(\lambda y{:}T.[x\mapsto u]s_1)\,([x\mapsto u]s_2)\leadsto [y\mapsto[x\mapsto u]s_2][x\mapsto u]s_1=[x\mapsto u]([y\mapsto s_2]s_1)` after renaming $`y` fresh ($`y\neq x` and $`y\notin\mathrm{FV}(u)`), using the substitution composition lemma of [Chapter 14](chapter-14/index.html). The congruence cases R-App1, R-App2, R-Abs follow immediately from the induction hypothesis. (b) Induct on the structure of $`s` (modulo alpha-equivalence): for $`s=x` one step gives $`u\leadsto u'`; for $`s=y\neq x` zero steps; for $`s=s_1\,s_2` combine the two multi-step sequences via R-App1 and R-App2; for $`s=\lambda y{:}T.s_1` (with $`y` renamed fresh) lift the multi-step sequence via R-Abs.
 

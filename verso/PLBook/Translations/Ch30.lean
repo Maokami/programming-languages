@@ -1,5 +1,5 @@
--- English SHA-256: b0af87ad6405affca76e72499c3fff61f54d4d18e83a211c8e7c0bd8a32f3176
--- Terminology SHA-256: 3431316de5143d48f50c1dbd8939a0aa888cde68e55005a2310f5fb74857d703
+-- English SHA-256: fa8cd857430378c9499e745cb308947bee07a16e3815c5b6fe2e8867b66710b4
+-- Terminology SHA-256: 878add314e99bf26bd7998f66d23b854cdc7908880d830dd7e51c76658f520d7
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -81,7 +81,7 @@ $$`R_{\mathsf{B}} = \mathrm{SN}\qquad\qquad R_{T_1\to T_2}=\{\,t \mid \forall u\
 
 $`R_T`에 속하는 항을 *$`T`에서 환원 가능하다*(reducible)고 한다.
 
-우변의 각 절이 엄격히 더 작은 타입 $`T_1`과 $`T_2`만 언급하므로 이 정의는 정초되어 있다. 화살표 절이 열린 항까지 포함한 집합 $`R_{T_1}` _전체_를 양화한다는 점에 주목하라. 예 30.1이 드러낸 빈틈을 메우는 것이 바로 이 양화이다.
+우변의 각 절이 엄격히 더 작은 타입 $`T_1`과 $`T_2`만 언급하므로 이 정의는 정초되어 있다. 두 가지 특징에 주목하라. 첫째, $`R_T`는 _타입을 요구하지 않는_ 술어이다. 즉 $`t\in R_T`는 $`\Gamma\vdash t:T`를 요구하지 않는다(예를 들어 닫힌 정규형 $`\lambda z{:}\mathsf{B}.z`는 타입이 $`\mathsf{B}\to\mathsf{B}`이지만 $`R_{\mathsf{B}}=\mathrm{SN}`에 속한다). 둘째, 화살표 절은 열린 항까지 포함한 집합 $`R_{T_1}` _전체_를 양화한다. 예 30.1이 드러낸 빈틈을 메우는 것이 바로 이 양화이다(연습문제 30.3에서 이를 타입이 있는 닫힌 항 변형과 비교한다).
 
 *예 30.8 (항등 함수는 환원 가능하다).* $`I=\lambda y{:}\mathsf{B}.y\in R_{\mathsf{B}\to\mathsf{B}}`임을 확인하자. 임의의 $`u\in R_{\mathsf{B}}=\mathrm{SN}`을 잡는다. $`I\,u`의 한 걸음 축약 결과는 뿌리를 축약한 $`u`(R-Beta)이거나, $`u\leadsto u'`인 $`I\,u'`(R-App2)뿐이다. $`u`에 대해 $`\nu(u)`에 대한 귀납법으로 이런 축약 결과가 모두 $`\mathrm{SN}`에 속하므로, SN-Intro에 의해 $`I\,u\in\mathrm{SN}`이다. 아래의 보조정리 30.11은 이 계산을 모든 람다 추상으로 일반화한다.
 
@@ -151,7 +151,7 @@ tag := "ch30-s4"
    * (b) $`u\leadsto u'`이고 R-App2에 의해 $`n\,u\leadsto n\,u'`인 경우. $`T_1`의 CR2에 의해 $`u'\in R_{T_1}`이고 $`\nu(u')<\nu(u)=m`이다. 안쪽 귀납가정 $`Q(\nu(u'))`에서 $`n\,u'\in R_{T_2}`를 얻는다.
 8. 따라서 $`n\,u`의 모든 축약 결과가 $`R_{T_2}`에 속하므로 $`T_2`의 CR3에 의해 $`n\,u\in R_{T_2}`이다. $`u\in R_{T_1}`이 임의였으므로 $`n\in R_{T_1\to T_2}`이다. $`\square`
 
-4단계를 되짚어 보자. 화살표 타입에서 CR1을 증명하려면 $`R_{T_1}`이 공집합이 아님을 알아야 한다. CR3에서 나온 따름정리 30.10은 $`\mathsf B`에 닫힌 항이 없더라도 변수 증인을 공급한다. CR1–CR3를 함께 증명하는 이유가 바로 여기에 있다.
+4단계를 되짚어 보자. 화살표 타입에서 CR1을 증명하려면 $`R_{T_1}`이 공집합이 아님을 알아야 한다. CR3에서 나온 따름정리 30.10은 모든 타입 $`T_1`에 대해 일률적으로 변수 증인을 공급하며, 뒤에서 $`\mathsf B`에 닫힌 거주 원소가 없을 때에도 항등 치환으로 열린 항에 보조정리 30.13을 적용할 수 있게 해 준다(연습문제 30.3). CR1–CR3를 함께 증명하는 이유가 바로 여기에 있다.
 
 *역방향 닫힘 (머리 확장).* 기본 보조정리에는 닫힘 성질이 하나 더 필요하다. β-레덱스의 _축약 결과_가 환원 가능하면 레덱스 자신도 환원 가능하다는 것이다. 이는 [5장](chapter-05/index.html)에서 작은걸음에서 큰걸음으로 가는 대응을 증명할 때 쓴 머리 확장 보조정리의 논리 관계 판이다.
 
@@ -348,7 +348,7 @@ number := false
 
 *30.2 (★).* $`t_0=(\lambda f{:}\mathsf B\to\mathsf B.\,f\,(f\,y))\,(\lambda z{:}\mathsf B.z)`에 대해 $`\nu(t_0)`을 계산하고, $`t_0`에서 출발하는 극대 $`\leadsto`-축약 경로를 모두 나열하라.
 
-*30.3 (★★).* $`R_{T_1\to T_2}`가 _닫힌_ 항 $`u`만 양화한다면 보조정리 30.9의 CR1 증명이 어디서 실패하는지 보여라.
+*30.3 (★★).* 정의 30.7을 _타입이 있는 닫힌 항_ 변형 $`R_{\mathsf B}^{\mathrm{typed}}=\{t\mid \varnothing\vdash t:\mathsf B\text{ and }t\in\mathrm{SN}\}`, $`R_{T_1\to T_2}^{\mathrm{typed}}=\{t\mid \varnothing\vdash t:T_1\to T_2\text{ and }\forall u\in R_{T_1}^{\mathrm{typed}}.\ t\,u\in R_{T_2}^{\mathrm{typed}}\}`(화살표 타입에 명시적 $`t\in\mathrm{SN}` 조건이 없는 형태)과 비교하라. (a) 정의 30.7 자체를 닫힌 항으로만 제한해도 $`R_{\mathsf B}`가 공집합이 되지 _않는_ 이유와, (b) $`R_T^{\mathrm{typed}}` 아래에서는 보조정리 30.9의 CR1 4단계와 $`x{:}\mathsf B\vdash x:\mathsf B` 같은 열린 판단에 대한 정리 30.14의 도출이 어디서 실패하는지 설명하라.
 
 *30.4 (★★).* 포획 회피 치환이 전체 β-축약을 보존함을 증명하라. (a) $`s\leadsto s'`이면 $`[x\mapsto u]s\leadsto[x\mapsto u]s'`이다. (b) $`u\leadsto u'`이면 $`[x\mapsto u]s\leadsto^*[x\mapsto u']s`이다.
 
@@ -380,7 +380,7 @@ number := false
 
 *공동 증명 · 30분.* 칠판에서 CR1과 CR3의 화살표 경우(보조정리 30.9의 4단계와 6–8단계)를 증명하며 동시 귀납과 $`\nu(u)`에 대한 안쪽 귀납을 짚는다. 이어서 보조정리 30.13(T-App과 T-Abs)을 증명하고 항등 치환으로 정리 30.14를 이끌어 낸다. 독학 범위: 보조정리 30.11(약한 머리 확장)과 연습문제 30.4.
 
-*증명 검토 · 20분.* 연습문제 30.5(보조정리 30.11에서 $`u\in\mathrm{SN}`이 왜 필요한지)와 연습문제 30.3($`R_{T_1\to T_2}`에 열린 항이 왜 포함되어야 하는지)를 함께 푼다. 표 30.3과 표 30.4로 마무리하며 [31장](chapter-31/index.html)으로 다리를 놓는다.
+*증명 검토 · 20분.* 연습문제 30.5(보조정리 30.11에서 $`u\in\mathrm{SN}`이 왜 필요한지)와 연습문제 30.3(비타입 환원 가능성과 타입이 있는 닫힌 항 환원 가능성의 구별, 그리고 열린 변수가 왜 필요한지)을 함께 푼다. 표 30.3과 표 30.4로 마무리하며 [31장](chapter-31/index.html)으로 다리를 놓는다.
 
 *진행자 힌트.* 두 귀납을 칠판에서 시각적으로 분리해 두어라. _타입에 대한 재귀_가 $`R_T`를 정의하고 CR1–CR3를 증명하며, _타입 유도에 대한 귀납법_이 기본 보조정리를 증명한다.
 
@@ -394,7 +394,7 @@ number := false
 
 *30.2.* $`I=\lambda z{:}\mathsf B.z`라 쓰자. $`I`와 $`f\,(f\,y)`가 모두 정규형이므로 첫 걸음은 뿌리의 R-Beta뿐이며 $`t_0\leadsto I\,(I\,y)`이다. $`I\,(I\,y)`에는 레덱스가 둘 있다. (1) 바깥 R-Beta는 $`I\,(I\,y)\leadsto I\,y\leadsto y`를 준다. (2) 안쪽 R-App2/R-Beta는 $`I\,(I\,y)\leadsto I\,y\leadsto y`를 준다. 따라서 (2단계에서 바깥 먼저 대 안쪽 먼저에 대응하는) 서로 다른 극대 축약 경로가 두 개이고, 둘 다 길이가 3이므로 $`\nu(t_0)=3`이다.
 
-*30.3.* 거주하는 원소가 없는 $`\mathsf B`를 쓰는 순수 $`\lambda_\to`에는 타입 $`\mathsf B`의 닫힌 항이 없다. 보조정리 30.9의 4단계에서 $`T=\mathsf B\to\mathsf B`일 때 $`t\,u`를 만들 $`u\in R_{\mathsf B}`를 하나 제시해야 하는데, $`R_{\mathsf B}`가 닫힌 항만 담는다면 $`R_{\mathsf B}`가 비어 있어 4단계가 무너진다. 따름정리 30.10이 공급하는 열린 변수가 모든 $`R_T`를 비어 있지 않게 유지한다.
+*30.3.* (a) 정의 30.7은 $`R_{\mathsf B}=\mathrm{SN}`의 원소에 어떤 타입 판단도 요구하지 않는다. 닫힌 항으로만 제한하더라도 닫힌 정규형 $`\lambda z{:}\mathsf B.z`(타입은 $`\mathsf B`가 아니라 $`\mathsf B\to\mathsf B`)는 여전히 $`\mathrm{SN}`에 속하므로, 비타입 닫힌 $`R_{\mathsf B}`는 공집합이 아니다. (b) 반면 거주 원소가 없는 $`\mathsf B`를 쓰는 순수 $`\lambda_\to`에서는 $`\varnothing\vdash t:\mathsf B`를 만족하는 닫힌 항이 없으므로, 타입이 있는 닫힌 항 집합 $`R_{\mathsf B}^{\mathrm{typed}}`는 공집합이다. 화살표 타입에 명시적 $`t\in\mathrm{SN}` 조건이 없다면 $`T=\mathsf B\to\mathsf B`에서의 보조정리 30.9 4단계는 $`t\,u`를 만들 증인 $`u\in R_{\mathsf B}^{\mathrm{typed}}`가 없어 무너진다(타입 $`\mathsf B\to\mathsf B`의 모든 닫힌 항이 화살표 절을 공허하게 만족하게 된다). 나아가 $`x{:}\mathsf B\vdash x:\mathsf B` 같은 열린 판단에 대해서는 $`R_{\mathsf B}^{\mathrm{typed}}`로 가는 닫는 치환 자체가 존재하지 않으므로, 닫힌 항 기본 보조정리만으로는 열린 항에 대한 정리 30.14를 이끌어 낼 수 없다. CR3와 따름정리 30.10이 일률적으로 공급하는 변수 증인을 포함해 열린 항을 허용하면, 모든 $`R_T`가 비어 있지 않게 유지될 뿐 아니라 열린 항에 필요한 항등 치환 $`\mathrm{id}\models\Gamma`까지 확보된다(기저 상수를 추가해 $`\mathsf B`를 거주 가능하게 만들더라도 닫힌 $`R_{\mathsf B}^{\mathrm{typed}}`만 채울 뿐 열린 항을 위한 $`\mathrm{id}`를 공급하지는 못한다).
 
 *30.4.* (a) $`s\leadsto s'`의 유도에 대해 귀납한다. R-Beta 경우에서는 $`y`를 새 변수($`y\neq x`, $`y\notin\mathrm{FV}(u)`)로 바꾼 뒤 [14장](chapter-14/index.html)의 치환 합성 보조정리를 쓰면 $`[x\mapsto u]((\lambda y{:}T.s_1)\,s_2)=(\lambda y{:}T.[x\mapsto u]s_1)\,([x\mapsto u]s_2)\leadsto [y\mapsto[x\mapsto u]s_2][x\mapsto u]s_1=[x\mapsto u]([y\mapsto s_2]s_1)`이다. 합동 경우인 R-App1, R-App2, R-Abs는 귀납가정에서 바로 따른다. (b) 알파 동치를 법으로 $`s`의 구조에 대해 귀납한다. $`s=x`이면 한 걸음으로 $`u\leadsto u'`, $`s=y\neq x`이면 0걸음, $`s=s_1\,s_2`이면 R-App1과 R-App2로 두 여러 걸음 열을 이어 붙이고, $`s=\lambda y{:}T.s_1`($`y`를 새 변수로 바꿈)이면 R-Abs로 여러 걸음 열을 올린다.
 
