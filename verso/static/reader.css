@@ -472,7 +472,10 @@
   main .math.inline {
     display: inline-block;
     max-width: 100%;
+    padding-inline: .08em .28em;
+    box-sizing: border-box;
     overflow-x: auto;
+    overflow-y: hidden;
     vertical-align: middle;
   }
   .chapter-guide {
@@ -491,13 +494,13 @@
   }
   table.tabular th,
   table.tabular td {
-    min-width: 6.2rem;
+    min-width: 10.5rem;
     padding: .46rem .56rem;
     font-size: .88rem;
   }
   table.tabular thead th:first-child,
   table.tabular tbody td:first-child {
-    min-width: 5.1rem;
+    min-width: 5.2rem;
   }
   .reading-detail > summary {
     padding: .55rem .75rem;
@@ -512,7 +515,7 @@
   header .header-title {
     margin-left: calc(var(--verso-burger-width) + 1.25rem);
   }
-  main:has(.study) .content-wrapper > .prev-next-buttons:first-child { display: none; }
+  main:has(.study, h1[id^="part-"]) .content-wrapper > .prev-next-buttons:first-child { display: none; }
 }
 
 @media screen and (max-width: 480px) {
@@ -740,6 +743,7 @@ main .course-toc li a:focus-visible .toc-status {
   border-radius: 6px;
   background: #f8fafb;
   color: #32434f;
+  font: 400 .96rem/1.52 system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif;
   box-sizing: border-box;
   max-width: 100%;
 }
@@ -748,6 +752,7 @@ main .course-toc li a:focus-visible .toc-status {
   font-size: 1.02rem;
   font-weight: 600;
   color: #2b3f4b;
+  scroll-margin-top: 5rem;
 }
 .study-actions {
   display: flex;

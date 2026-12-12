@@ -19,7 +19,10 @@ CODESPACES_URL = "https://codespaces.new/Maokami/programming-languages?quickstar
 DEFAULT_PROJECT = "PLBook"
 
 LEAN_HREF_RE = re.compile(r'href="(lean/([A-Za-z0-9_]+)\.html(?:#([^"]+))?)"')
-DETAIL_RE = re.compile(r'<details class="reading-detail"(?:\s+[^>]*)?>.*?</details>', re.S)
+DETAIL_RE = re.compile(
+    r'<details class="reading-detail"[^>]*\bdata-detail-kind="lean"[^>]*>.*?</details>',
+    re.S,
+)
 INLINE_FULL_PROOF_RE = re.compile(
     r'\s*<a href="lean/[^"]+">(?:View full proof[^<]*|[^<]*전체 증명 보기)</a>\.?(?=\s*</p>)',
     re.S,
@@ -200,7 +203,7 @@ def enhance_lean_source_pages(site, base_url, project, known_imp):
             if relpath:
                 github_url = f"{REPO_BLOB_BASE}/verso/PLBook/{relpath}"
             else:
-                session_match = re.search(r"<h1>Session (\d+)\s*·", html_text)
+                session_match = re.search(r"<h1>(?:Session|Ch\.)\s*(\d+)\s*·", html_text)
                 chapter_file = f"Ch{int(session_match.group(1)):02d}.lean" if session_match else "Ch31.lean"
                 github_url = f"{REPO_BLOB_BASE}/verso/PLBook/{chapter_file}"
             buttons = [
@@ -246,37 +249,52 @@ def enhance_chapter_page(html_text, base_url, project, known_imp, inline_sources
             block = match.group(0)
             if 'class="lean-card-actions"' in block:
                 return block
-            module_hrefs = []
-            seen_modules = set()
+            module_order = []
+            module_hrefs = {}
             for m in LEAN_HREF_RE.finditer(block):
                 full_href, name = m.group(1), m.group(2)
-                if name != "index" and name not in seen_modules:
-                    seen_modules.add(name)
-                    module_hrefs.append((name, full_href))
-            if not module_hrefs:
+                if name == "index":
+                    continue
+                if name not in module_hrefs:
+                    module_order.append(name)
+                    module_hrefs[name] = []
+                if full_href not in module_hrefs[name]:
+                    module_hrefs[name].append(full_href)
+            if not module_order:
                 return block
+
+            # Promote a single trailing inline "View full proof..." link into the 2-button footer.
+            # When a card links multiple distinct declarations (or keeps custom inline links),
+            # preserve those per-declaration links and omit a redundant/biased "View full proof" button.
+            single_promoted = False
+            cleaned = block
+            if len(module_order) == 1 and len(module_hrefs[module_order[0]]) == 1:
+                candidate, removed = INLINE_FULL_PROOF_RE.subn("", block)
+                if removed > 0:
+                    cleaned = candidate
+                    single_promoted = True
+
             links = []
-            for name, full_href in module_hrefs:
+            for name in module_order:
                 pg = playground_link(base_url, project, name, known_imp, inline_sources)
                 if not pg:
                     continue
-                if len(module_hrefs) == 1:
-                    view_label = "전체 증명 보기" if ko else "View full proof"
+                if len(module_order) == 1:
+                    if single_promoted:
+                        view_label = "전체 증명 보기" if ko else "View full proof"
+                        links.append(
+                            f'<a class="lean-action-btn" href="{escape(module_hrefs[name][0], quote=True)}">'
+                            f'{escape(view_label)}</a>'
+                        )
                     pg_label = "Playground에서 실행 ↗" if ko else "Run in Playground ↗"
                 else:
-                    view_label = f"{name}.lean 보기" if ko else f"View {name}.lean"
                     pg_label = f"{name}.lean Playground에서 실행 ↗" if ko else f"Run {name}.lean in Playground ↗"
-                links.append(
-                    f'<a class="lean-action-btn" href="{escape(full_href, quote=True)}">{escape(view_label)}</a>'
-                )
                 links.append(
                     f'<a class="lean-action-btn lean-playground-btn" href="{escape(pg, quote=True)}"'
                     f' target="_blank" rel="noopener noreferrer">{escape(pg_label)}</a>'
                 )
             if not links:
                 return block
-            # Promote trailing inline "View full proof..." link into the 2-button footer to avoid duplicate links.
-            cleaned = INLINE_FULL_PROOF_RE.sub("", block)
             changed = True
             bar = '<div class="lean-card-actions">' + "".join(links) + "</div>"
             return cleaned[:-len("</details>")] + bar + "</details>"

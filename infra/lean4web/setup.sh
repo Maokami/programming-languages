@@ -152,12 +152,13 @@ if [[ "$USE_CADDY" == "true" && -n "$PLAYGROUND_DOMAIN" ]]; then
     apt-get install -y --no-install-recommends caddy
   fi
   mkdir -p /var/log/caddy
-  chown caddy:caddy /var/log/caddy
+  chown -R caddy:caddy /var/log/caddy
   sed \
     -e "s|__PLAYGROUND_DOMAIN__|$PLAYGROUND_DOMAIN|g" \
     -e "s|__LEAN4WEB_PORT__|$LEAN4WEB_PORT|g" \
     "$SCRIPT_DIR/Caddyfile.template" > /etc/caddy/Caddyfile
-  caddy validate --config /etc/caddy/Caddyfile
+  runuser -u caddy -- caddy validate --config /etc/caddy/Caddyfile
+  chown -R caddy:caddy /var/log/caddy
   systemctl enable --now caddy
   systemctl reload caddy
 else

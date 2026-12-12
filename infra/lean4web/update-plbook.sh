@@ -82,16 +82,28 @@ mapfile -t watch_dirs < <(
   printf '%s\n' "${module_files[@]}" | awk -F/ '{print "verso/PLBook/" $1}' | sort -u
 )
 
+MANIFEST_SIG="$(
+  python3 - "${module_files[@]}" <<'PY'
+import hashlib, sys
+mods = sys.argv[1:]
+digest = hashlib.sha256("\n".join(mods).encode("utf-8")).hexdigest()[:16]
+print(f"modules={len(mods)}:{digest}")
+PY
+)"
+
 TARGET_DIR="$PROJECTS_DIR/$PROJECT_NAME"
 STAMP_FILE="$TARGET_DIR/.plbook-source-sha"
 
 if [[ "$FORCE_BUILD" != "true" && -f "$STAMP_FILE" ]]; then
-  BUILT_SHA="$(tr -d '[:space:]' < "$STAMP_FILE")"
-  if [[ "$BUILT_SHA" == "$CURR_SHA" ]] || (
-    git -C "$PL_REPO_DIR" cat-file -e "$BUILT_SHA^{commit}" 2>/dev/null &&
-    git -C "$PL_REPO_DIR" diff --quiet "$BUILT_SHA" "$CURR_SHA" -- verso/lean-toolchain "${watch_dirs[@]}"
+  BUILT_SHA="$(sed -n '1p' "$STAMP_FILE" | tr -d '[:space:]')"
+  BUILT_SIG="$(sed -n '2p' "$STAMP_FILE" | tr -d '[:space:]')"
+  if [[ "$BUILT_SIG" == "$MANIFEST_SIG" ]] && (
+    [[ "$BUILT_SHA" == "$CURR_SHA" ]] || (
+      git -C "$PL_REPO_DIR" cat-file -e "$BUILT_SHA^{commit}" 2>/dev/null &&
+      git -C "$PL_REPO_DIR" diff --quiet "$BUILT_SHA" "$CURR_SHA" -- verso/lean-toolchain "${watch_dirs[@]}"
+    )
   ); then
-    echo "PLBook Lean modules are already up to date ($CURR_SHA); skipping rebuild."
+    echo "PLBook Lean modules are already up to date ($CURR_SHA, $MANIFEST_SIG); skipping rebuild."
     exit 0
   fi
 fi
@@ -99,8 +111,11 @@ fi
 TOOLCHAIN="$(tr -d '[:space:]' < "$TOOLCHAIN_FILE")"
 elan toolchain install "$TOOLCHAIN"
 
+# Keep staging outside PROJECTS_DIR (on the same filesystem) so lean4web's /api/projects
+# never observes an incomplete staging folder while lake build is running.
 mkdir -p "$PROJECTS_DIR"
-STAGING_DIR="$(mktemp -d "$PROJECTS_DIR/.${PROJECT_NAME}.staging.XXXXXX")"
+STAGING_PARENT="$(dirname "$PROJECTS_DIR")"
+STAGING_DIR="$(mktemp -d "$STAGING_PARENT/.${PROJECT_NAME}.staging.XXXXXX")"
 BACKUP_DIR=""
 
 cleanup() {
@@ -137,7 +152,18 @@ EOF
   done
 } > "$STAGING_DIR/PLBook.lean"
 
-# Generate leanweb-config.json listing all formalization modules grouped cleanly by Part/directory.
+cat > "$STAGING_DIR/leanweb-build.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+lake build
+EOF
+chmod +x "$STAGING_DIR/leanweb-build.sh"
+
+echo "Building staged $PROJECT_NAME ($TOOLCHAIN, ${#module_files[@]} modules) at $CURR_SHA..."
+(cd "$STAGING_DIR" && lake build)
+
+# Generate leanweb-config.json only after lake build succeeds, aligned with lean/index.html Part grouping.
 python3 - "$STAGING_DIR/leanweb-config.json" "${module_files[@]}" <<'PY'
 import json
 import sys
@@ -145,20 +171,32 @@ from pathlib import Path
 
 out = Path(sys.argv[1])
 files = sys.argv[2:]
-part_labels = {
+part3_overrides = {"IMP/Fold.lean"}
+group_order = {
+    "Part 1 · IMP": 0,
+    "Part 2 · Lambda": 1,
+    "Part 3 · Logical Relations & Algebras": 2,
+}
+dir_labels = {
     "IMP": "Part 1 · IMP",
     "Lambda": "Part 2 · Lambda",
-    "Category": "Part 3 · Category",
+    "Category": "Part 3 · Logical Relations & Algebras",
 }
-examples = []
+entries = []
 for rel in files:
     parts = Path(rel).with_suffix("").parts
-    group = part_labels.get(parts[0], parts[0])
+    group = "Part 3 · Logical Relations & Algebras" if rel in part3_overrides else dir_labels.get(parts[0], parts[0])
     mod = ".".join(parts)
-    examples.append({
-        "file": f"PLBook/{rel}",
-        "name": f"{group} / {parts[-1]} (PLBook.{mod})",
-    })
+    entries.append((
+        group_order.get(group, 99),
+        rel,
+        {
+            "file": f"PLBook/{rel}",
+            "name": f"{group} / {parts[-1]} (PLBook.{mod})",
+        },
+    ))
+entries.sort(key=lambda item: (item[0], item[1]))
+examples = [item[2] for item in entries]
 
 config = {
     "name": "PLBook (_LeanVers_)",
@@ -170,21 +208,11 @@ config = {
 out.write_text(json.dumps(config, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 PY
 
-cat > "$STAGING_DIR/leanweb-build.sh" <<'EOF'
-#!/usr/bin/env bash
-set -euo pipefail
-cd "$(dirname "$0")"
-lake build
-EOF
-chmod +x "$STAGING_DIR/leanweb-build.sh"
+printf '%s\n%s\n' "$CURR_SHA" "$MANIFEST_SIG" > "$STAGING_DIR/.plbook-source-sha"
 
-echo "Building staged $PROJECT_NAME ($TOOLCHAIN, ${#module_files[@]} modules) at $CURR_SHA..."
-(cd "$STAGING_DIR" && lake build)
-printf '%s\n' "$CURR_SHA" > "$STAGING_DIR/.plbook-source-sha"
-
-# Swap staged build into place only after lake build succeeds.
+# Swap staged build into place atomically only after lake build and config generation succeed.
 if [[ -d "$TARGET_DIR" ]]; then
-  BACKUP_DIR="${TARGET_DIR}.prev.$$"
+  BACKUP_DIR="${STAGING_PARENT}/.${PROJECT_NAME}.prev.$$"
   mv "$TARGET_DIR" "$BACKUP_DIR"
 fi
 mv "$STAGING_DIR" "$TARGET_DIR"
@@ -194,4 +222,4 @@ if [[ -n "$BACKUP_DIR" && -d "$BACKUP_DIR" ]]; then
   BACKUP_DIR=""
 fi
 
-echo "Updated $TARGET_DIR to $CURR_SHA (${#module_files[@]} modules; previous: $PREV_SHA)."
+echo "Updated $TARGET_DIR to $CURR_SHA ($MANIFEST_SIG; previous: $PREV_SHA)."

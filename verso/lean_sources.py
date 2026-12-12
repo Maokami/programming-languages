@@ -13,20 +13,21 @@ DECLARATION = re.compile(
 CONSTRUCTOR = re.compile(r"^  \| (cexec_\w+)\s*:")
 
 # Ordered Part groups and concise bilingual metadata for the 18 formalization modules.
+# Tuple format: (stem, primary_chapter_num, ch_label_en, ch_label_ko, desc_en, desc_ko)
 MODULE_GROUPS = (
     (
         "part-1",
         "Part 1 · IMP",
         "1부 · 명령형 언어와 세 가지 의미론",
         (
-            ("Language", "Ch. 1–2", "IMP syntax, states, and big-step semantics", "IMP 구문·상태·큰걸음 의미론"),
-            ("Arithmetic", "Ch. 1", "Arithmetic evaluation, correspondence, coincidence", "산술식 평가·대응·일치 정리"),
-            ("Determinacy", "Ch. 2–3", "Big-step command properties and determinacy", "명령 큰걸음 성질과 결정성"),
-            ("Paths", "Ch. 4–5", "Small-step transitions, infinite paths, agreement", "작은걸음·무한 경로·큰걸음 일치"),
-            ("Equivalence", "Ch. 6", "Program equivalence, congruence, loop unfolding", "프로그램 동치·합동성·루프 펼침"),
-            ("Denotation", "Ch. 7–8", "State transformers and Kleene least fixed points", "상태 변환기와 최소 고정점"),
-            ("Correspondence", "Ch. 9", "Denotational ↔ operational equivalence", "표시적·운영적 의미론 일치"),
-            ("Hoare", "Ch. 10–12", "Hoare logic soundness, partial and total correctness", "Hoare 논리 건전성과 전체 정확성"),
+            ("Language", 1, "Ch. 1–2", "1–2장", "IMP syntax, states, and big-step semantics", "IMP 구문·상태·큰걸음 의미론"),
+            ("Arithmetic", 1, "Ch. 1", "1장", "Arithmetic evaluation, correspondence, coincidence", "산술식 평가·대응·일치 정리"),
+            ("Determinacy", 2, "Ch. 2–3", "2–3장", "Big-step command properties and determinacy", "명령 큰걸음 성질과 결정성"),
+            ("Paths", 4, "Ch. 4–5", "4–5장", "Small-step transitions, infinite paths, agreement", "작은걸음·무한 경로·큰걸음 일치"),
+            ("Equivalence", 6, "Ch. 6", "6장", "Program equivalence, congruence, loop unfolding", "프로그램 동치·합동성·루프 펼침"),
+            ("Denotation", 7, "Ch. 7–8", "7–8장", "State transformers and Kleene least fixed points", "상태 변환기와 최소 고정점"),
+            ("Correspondence", 9, "Ch. 9", "9장", "Denotational ↔ operational equivalence", "표시적·운영적 의미론 일치"),
+            ("Hoare", 10, "Ch. 10–12", "10–12장", "Hoare logic soundness, partial and total correctness", "Hoare 논리 건전성과 전체 정확성"),
         ),
     ),
     (
@@ -34,12 +35,12 @@ MODULE_GROUPS = (
         "Part 2 · Lambda",
         "2부 · 람다 계산과 타입 안전성",
         (
-            ("CEK", "Ch. 16", "Environments, closures, CEK ↔ CBV equivalence", "환경·클로저·CEK 기계 동치"),
-            ("ArithSafety", "Ch. 17", "Bool & Nat canonical forms, progress, preservation", "불리언·자연수 타입 안전성"),
-            ("STLC", "Ch. 18–20", "STLC substitution, weakening, products/sums, safety", "STLC 치환·약화·곱/합·안전성"),
-            ("Unify", "Ch. 22", "Constraint unification soundness, completeness, termination", "단일화 건전성·완전성·종료성"),
-            ("Subtyping", "Ch. 24", "Subtyping, subsumption, algorithmic subtyping", "서브타이핑·포섭·알고리즘적 판정"),
-            ("Safety", "Ch. 29", "Part 2 type safety synthesis", "2부 타입 안전성 종합"),
+            ("CEK", 16, "Ch. 16", "16장", "Environments, closures, CEK ↔ CBV equivalence", "환경·클로저·CEK 기계 동치"),
+            ("ArithSafety", 17, "Ch. 17", "17장", "Bool & Nat canonical forms, progress, preservation", "불리언·자연수 타입 안전성"),
+            ("STLC", 18, "Ch. 18–20", "18–20장", "STLC substitution, weakening, products/sums, safety", "STLC 치환·약화·곱/합·안전성"),
+            ("Unify", 22, "Ch. 22", "22장", "Constraint unification soundness, completeness, termination", "단일화 건전성·완전성·종료성"),
+            ("Subtyping", 24, "Ch. 24", "24장", "Subtyping, subsumption, algorithmic subtyping", "서브타이핑·포섭·알고리즘적 판정"),
+            ("Safety", 29, "Ch. 29", "29장", "Part 2 type safety synthesis", "2부 타입 안전성 종합"),
         ),
     ),
     (
@@ -47,18 +48,18 @@ MODULE_GROUPS = (
         "Part 3 · Logical Relations & Algebras",
         "3부 · 논리 관계와 초기 대수",
         (
-            ("CounterClients", "Ch. 31", "Untyped counter simulation", "비타입 카운터 시뮬레이션"),
-            ("TypedCounter", "Ch. 31", "Binary logical relation & representation independence", "이항 논리 관계와 표현 독립성"),
-            ("Fold", "Ch. 32", "Expression fold and universal property", "식의 접기와 보편 성질"),
-            ("Algebra", "Ch. 32", "Initial algebras and Lambek’s lemma", "초기 대수와 Lambek 보조정리"),
+            ("CounterClients", 31, "Ch. 31", "31장", "Untyped counter simulation", "비타입 카운터 시뮬레이션"),
+            ("TypedCounter", 31, "Ch. 31", "31장", "Binary logical relation & representation independence", "이항 논리 관계와 표현 독립성"),
+            ("Fold", 32, "Ch. 32", "32장", "Expression fold and universal property", "식의 접기와 보편 성질"),
+            ("Algebra", 32, "Ch. 32", "32장", "Initial algebras and Lambek’s lemma", "초기 대수와 Lambek 보조정리"),
         ),
     ),
 )
 
 MODULE_META = {
-    name: (group_id, ch_label, desc_en, desc_ko)
+    name: (group_id, ch_num, ch_en, ch_ko, desc_en, desc_ko)
     for group_id, _, _, items in MODULE_GROUPS
-    for name, ch_label, desc_en, desc_ko in items
+    for name, ch_num, ch_en, ch_ko, desc_en, desc_ko in items
 }
 
 SOURCE_CSS = """
@@ -174,21 +175,34 @@ h1 {
   word-break: keep-all;
 }
 .lean-module-meta {
-  margin: 0.15rem 0 0.9rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.5rem;
+  margin: 0.25rem 0 0.95rem;
   color: var(--lean-muted);
   font-size: 0.92rem;
   word-break: keep-all;
 }
 .lean-module-meta .lean-ch-pill {
-  display: inline-block;
-  margin-inline-end: 0.5rem;
-  padding: 0.08rem 0.48rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.55rem;
+  border: 1px solid #c9dad4;
   border-radius: 999px;
   background: #eaf2ef;
   color: var(--lean-accent-dark);
   font-weight: 600;
   font-size: 0.82rem;
   font-variant-numeric: tabular-nums;
+  text-decoration: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.lean-module-meta a.lean-ch-pill:hover,
+.lean-module-meta a.lean-ch-pill:focus-visible {
+  background: #dceae5;
+  border-color: var(--lean-accent);
+  color: var(--lean-accent-dark);
 }
 .lean-group {
   margin: 2rem 0 0;
@@ -348,8 +362,13 @@ code span:target {
     font-size: 0.8rem;
   }
   .lean-row-playground {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    margin-top: 0.2rem;
     margin-inline-start: 4.85rem;
-    margin-bottom: 0.2rem;
+    margin-bottom: 0.25rem;
+    padding: 0.36rem 0.78rem;
   }
   pre {
     padding: 0.8rem;
@@ -372,7 +391,7 @@ def document(title, content, *, is_index=False, heading_html=None):
 <title>{page_title}</title><link rel="stylesheet" href="source.css"></head>
 <body><header class="lean-header"><div class="lean-header-inner">
 <nav class="lean-nav" aria-label="Breadcrumb"><a class="lean-brand" href="../index.html">Programming Languages</a><span class="lean-sep" aria-hidden="true">/</span>{trail}</nav>
-<div class="lean-editions"><a class="lean-edition-pill" href="../index.html">English</a><a class="lean-edition-pill" lang="ko" href="../ko/index.html">한국어판</a></div>
+<div class="lean-editions" aria-label="Return to textbook"><a class="lean-edition-pill" href="../index.html">← English book</a><a class="lean-edition-pill" lang="ko" href="../ko/index.html">← 한국어판 목차</a></div>
 </div></header>
 <main><h1>{h1}</h1>{content}</main></body></html>
 """
@@ -401,7 +420,7 @@ def _render_index_body(modules, titles):
     placed = set()
     for group_id, title_en, title_ko, items in MODULE_GROUPS:
         rows = []
-        for name, ch_label, desc_en, desc_ko in items:
+        for name, _ch_num, ch_label, _ch_ko, desc_en, desc_ko in items:
             if name in modules:
                 rows.append(_render_module_row(name, titles[name], ch_label, desc_en, desc_ko))
                 placed.add(name)
@@ -443,7 +462,7 @@ def write_lean_sources(site):
             modules[namespace] = modules[namespace] + "\n" + block
         else:
             modules[namespace] = block
-        titles[namespace] = f"Session 31 · {namespace}"
+        titles[namespace] = f"Ch. 31 · {namespace}"
     (out / "source.css").write_text(SOURCE_CSS, encoding="utf-8")
     shutil.copyfile(imp / "LICENSE.md", out / "LICENSE.txt")
     targets = {"lean/index.html"}
@@ -461,11 +480,14 @@ def write_lean_sources(site):
                 lines.append(escape(line))
         meta_html = ""
         if name in MODULE_META:
-            _, ch_label, desc_en, desc_ko = MODULE_META[name]
+            _, ch_num, ch_en, ch_ko, desc_en, desc_ko = MODULE_META[name]
+            en_ch_href = f"../chapter-{ch_num:02d}/index.html"
+            ko_ch_href = f"../ko/chapter-{ch_num:02d}/index.html"
             meta_html = (
                 f'<p class="lean-module-meta">'
-                f'<span class="lean-ch-pill">{escape(ch_label)}</span>'
-                f'{escape(desc_en)} <span lang="ko">· {escape(desc_ko)}</span></p>'
+                f'<a class="lean-ch-pill" href="{en_ch_href}">← {escape(ch_en)}</a>'
+                f'<a class="lean-ch-pill" lang="ko" href="{ko_ch_href}">← {escape(ch_ko)}</a>'
+                f'<span>{escape(desc_en)} <span lang="ko">· {escape(desc_ko)}</span></span></p>'
             )
         listing = meta_html + "<pre><code>" + "\n".join(lines) + "\n</code></pre>"
         if name == "Language":

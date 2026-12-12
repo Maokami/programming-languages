@@ -141,11 +141,14 @@ https://plbook-lean.duckdns.org/#project=PLBook&url=https%3A%2F%2Fraw.githubuser
 
 ## 7. 운영 및 유지보수
 
-### 수동 즉시 갱신
+### 수동 즉시 갱신 및 기존 VM 스크립트 업그레이드
+이미 설치된 OCI VM에 최신 `update-plbook.sh` 변경 사항(전 모듈 확장 등)을 반영하려면 먼저 저장소를 pull한 뒤 `/opt/lean4web/update-plbook.sh`를 갱신하고 재빌드합니다.
 ```bash
+sudo -u lean4web git -C /opt/lean4web/programming-languages pull --ff-only origin main
+sudo install -o lean4web -g lean4web -m 0755 /opt/lean4web/programming-languages/infra/lean4web/update-plbook.sh /opt/lean4web/update-plbook.sh
 sudo -u lean4web /opt/lean4web/update-plbook.sh --force
 ```
-- `update-plbook.sh`는 임시 스테이징 디렉터리에서 `lake build`가 완전히 성공한 뒤에만 `Projects-PLBook/PLBook`을 교체하므로, 빌드 오류가 발생해도 실행 중인 Playground는 중단되지 않습니다.
+- `update-plbook.sh`는 `Projects-PLBook` 바깥의 임시 스테이징 디렉터리에서 `lake build`가 완전히 성공한 뒤에만 `Projects-PLBook/PLBook`을 원자적으로 교체하므로, 빌드 중 미완성 프로젝트가 `/api/projects`에 노출되지 않으며 오류가 발생해도 실행 중인 Playground는 중단되지 않습니다.
 
 ### `cron` 대안 (`systemd` timer 대신 사용 시)
 `systemd` 타이머(`lean4web-update.timer`)가 기본 활성화됩니다. `cron`을 선호하면 타이머를 비활성화한 뒤 `sudo -u lean4web crontab -e`에 아래를 추가하세요.
