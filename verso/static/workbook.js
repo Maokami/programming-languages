@@ -83,15 +83,21 @@
     return '-- Workbook ' + session + ': find theorem ' + spec.firstTheorem + ' below.\n' + parts.join('\n');
   }
 
-  function workbookEditorUrl(source) {
-    return 'https://live.lean-lang.org/#project=' + LEAN_WEB_PROJECT + '&code=' + encodeURIComponent(source);
+  function workbookEditorUrl(source, options) {
+    const encoded = encodeURIComponent(source);
+    const customBase = (options && options.playgroundUrl || '').trim().replace(/\/+$/, '');
+    if (customBase) {
+      const project = encodeURIComponent((options && options.playgroundProject || 'PLBook').trim() || 'PLBook');
+      return customBase + '/#project=' + project + '&code=' + encoded;
+    }
+    return 'https://live.lean-lang.org/#project=' + LEAN_WEB_PROJECT + '&code=' + encoded;
   }
 
   function initWorkbook(doc, fetchImpl) {
     if (!doc) return;
     const lab = doc.querySelector('.lean-lab');
     if (!lab) return;
-    const { session, revision } = lab.dataset;
+    const { session, revision, playgroundUrl, playgroundProject } = lab.dataset;
     const spec = getSession(session);
     if (!spec || !revision) return;
     const ko = doc.documentElement.lang === 'ko';
@@ -102,9 +108,11 @@
     const theorem = doc.createElement('code');
     theorem.textContent = spec.firstTheorem;
     lab.querySelector('.lab-instruction').replaceChildren(
-      ko ? '' : 'Complete the proof of ',
+      ko ? '' : 'Fill in the proof of ',
       theorem,
-      ko ? '의 증명을 완성해 보세요.' : '.'
+      ko
+        ? '의 빈칸 증명을 직접 완성해 보세요 (본문 정리의 Playground는 완성된 증명을 바로 실행합니다).'
+        : ' (theorem Playground buttons open completed proofs).'
     );
 
     async function loadText(path) {
@@ -118,12 +126,14 @@
       status.textContent = (ko ? '실습 파일을 불러오는 중…' : 'Loading the workbook…');
       try {
         const source = await assembleWorkbookSource(session, loadText);
-        const url = workbookEditorUrl(source);
+        const url = workbookEditorUrl(source, { playgroundUrl, playgroundProject });
+        const officialUrl = workbookEditorUrl(source);
         const fullScreen = doc.createElement('a');
         fullScreen.href = url;
         fullScreen.target = '_blank';
-        fullScreen.rel = 'noopener';
-        fullScreen.textContent = (ko ? '새 탭에서 실습 열기' : 'Open starter in a new tab ↗');
+        fullScreen.rel = 'noopener noreferrer';
+        fullScreen.className = 'lab-new-tab';
+        fullScreen.textContent = (ko ? '새 탭 ↗' : 'New tab ↗');
         button.after(fullScreen);
         const frame = doc.createElement('iframe');
         frame.src = url;
@@ -139,14 +149,30 @@
         toggle.onclick = () => {
           frame.hidden = !frame.hidden;
           toggle.textContent = frame.hidden
-            ? (ko ? '편집기 열기' : 'Show editor')
+            ? (ko ? '편집기 열기' : 'Open editor')
             : (ko ? '편집기 접기' : 'Hide editor');
           toggle.setAttribute('aria-expanded', String(!frame.hidden));
         };
         button.replaceWith(toggle);
-        status.textContent = (ko
-          ? '편집기의 다운로드 기능으로 풀이를 저장할 수 있습니다.'
-          : 'Use the editor’s download option to keep your work.');
+        if (url !== officialUrl) {
+          const fallback = doc.createElement('a');
+          fallback.href = officialUrl;
+          fallback.target = '_blank';
+          fallback.rel = 'noopener noreferrer';
+          fallback.className = 'lab-fallback';
+          fallback.textContent = (ko ? '공식 Lean Playground에서 열기 ↗' : 'open in official Lean Playground ↗');
+          status.replaceChildren(
+            ko
+              ? '편집기의 다운로드 기능으로 풀이를 저장할 수 있습니다. 연결이 지연되면 '
+              : 'Use the editor’s download option to keep your work. If the editor is slow to connect, ',
+            fallback,
+            ko ? '를 이용하세요.' : '.'
+          );
+        } else {
+          status.textContent = (ko
+            ? '편집기의 다운로드 기능으로 풀이를 저장할 수 있습니다.'
+            : 'Use the editor’s download option to keep your work.');
+        }
       } catch {
         status.textContent = (ko
           ? '실습 파일을 불러올 수 없습니다. 다시 시도하거나 실습 원본을 여세요.'

@@ -56,9 +56,8 @@ def practice(number, ko):
     sheet = f'Exercises/Session{number:02}.lean'
     return f"""<div class="lean-lab" data-session="{number:02}" data-revision="{LAB_REVISION}">
 <h3>{'Lean 실습' if ko else 'Lean workbook'}</h3><p class="lab-instruction"></p>
-<div class="lab-actions"><button class="lab-start" type="button" hidden>{'Lean 편집기 열기' if ko else 'Open Lean editor'}</button>
-<a href="{LAB_REPO}/blob/{LAB_REVISION}/{sheet}">{'실습 원본' if ko else 'Workbook source'}</a>
-<a href="https://codespaces.new/Maokami/pl-semantics-labs?quickstart=1">{'프로젝트 열기' if ko else 'Open project workspace'}</a></div>
+<div class="lab-actions"><button class="lab-start" type="button" hidden>{'편집기 열기' if ko else 'Open editor'}</button>
+<a href="{LAB_REPO}/blob/{LAB_REVISION}/{sheet}">{'실습 원본' if ko else 'Workbook source'}</a></div>
 <p role="status" class="lab-status"></p></div>"""
 
 
@@ -85,7 +84,8 @@ def reading_materials(page, number, ko):
             body += (f'<p class="seminar-links"><a href="{REPO}/discussions?{query}">'
                      f'{"답변을 기다리는 질문" if ko else "Unanswered questions"}</a> · '
                      f'<a href="{REPO}/issues?{briefs}">{"모임 안건" if ko else "Meeting briefs"}</a></p>')
-        rendered[label] = (f'<section><details class="chapter-appendix" data-kind="{kind}">'
+        opened = ' open' if kind == 'exercises' else ''
+        rendered[label] = (f'<section><details class="chapter-appendix" data-kind="{kind}"{opened}>'
                            f'<summary>{heading}</summary>{body}</details></section>')
     page = page[:sections[0].start()] + '\n'.join(rendered[label] for label in labels) + page[sections[-1].end():]
     # The chapter sidebar lists the same four rows.

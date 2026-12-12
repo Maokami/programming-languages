@@ -160,9 +160,9 @@ class StudyWorkbookTests(unittest.TestCase):
                             f"{study.LAB_REPO}/blob/{EXPECTED_LAB_REVISION}/Exercises/Session{session}.lean",
                             widget,
                         )
-                        self.assertIn("https://codespaces.new/Maokami/pl-semantics-labs?quickstart=1", widget)
+                        self.assertNotIn("https://codespaces.new/Maokami/pl-semantics-labs?quickstart=1", widget)
                         self.assertIn("Lean 실습" if ko else "Lean workbook", widget)
-                        self.assertIn("Lean 편집기 열기" if ko else "Open Lean editor", widget)
+                        self.assertIn("편집기 열기" if ko else "Open editor", widget)
                         self.assertIn('<script defer src="static/workbook.js"></script>', tools)
                     else:
                         self.assertEqual(widget, "")
@@ -333,7 +333,7 @@ class WorkbookJsTests(unittest.TestCase):
               return el;
             }
 
-            async function runScenario({ session, revision = 'rev123', lang, failFetch }) {
+            async function runScenario({ session, revision = 'rev123', lang, failFetch, playgroundUrl, playgroundProject }) {
               const button = makeEl('button');
               button.hidden = true;
               const status = makeEl('p');
@@ -341,6 +341,8 @@ class WorkbookJsTests(unittest.TestCase):
               const lab = makeEl('div');
               lab.dataset = { session };
               if (revision !== undefined) lab.dataset.revision = revision;
+              if (playgroundUrl !== undefined) lab.dataset.playgroundUrl = playgroundUrl;
+              if (playgroundProject !== undefined) lab.dataset.playgroundProject = playgroundProject;
               lab.querySelector = (sel) => ({
                 '.lab-start': button,
                 '.lab-status': status,
@@ -399,6 +401,7 @@ class WorkbookJsTests(unittest.TestCase):
                 fetched,
                 buttonDisabled: button.disabled,
                 statusText: status.textContent,
+                statusChildren: status.children.map(c => typeof c === 'string' ? c : { text: c.textContent, href: c.href, className: c.className }),
                 fullScreenHref: button.afterNode ? button.afterNode.href : null,
                 fullScreenText: button.afterNode ? button.afterNode.textContent : null,
                 frameTitle: lab.children[0] ? lab.children[0].title : null,
@@ -412,6 +415,7 @@ class WorkbookJsTests(unittest.TestCase):
               const out = {
                 enSuccess: await runScenario({ session: '05', lang: 'en', failFetch: false }),
                 koSuccess: await runScenario({ session: '05', lang: 'ko', failFetch: false }),
+                koCustomPg: await runScenario({ session: '05', lang: 'ko', failFetch: false, playgroundUrl: 'https://plbook-lean.duckdns.org/', playgroundProject: 'PLBook' }),
                 koFail: await runScenario({ session: '05', lang: 'ko', failFetch: true }),
                 missingRevision: await runScenario({ session: '05', revision: '', lang: 'en', failFetch: false }),
                 protoKey: await runScenario({ session: 'constructor', lang: 'en', failFetch: false }),
@@ -423,7 +427,10 @@ class WorkbookJsTests(unittest.TestCase):
         )
         en = data["enSuccess"]
         self.assertFalse(en["beforeClick"]["buttonHidden"])
-        self.assertEqual(en["beforeClick"]["instructionTexts"], ["Complete the proof of ", "stepInContext", "."])
+        self.assertEqual(
+            en["beforeClick"]["instructionTexts"],
+            ["Fill in the proof of ", "stepInContext", " (theorem Playground buttons open completed proofs)."],
+        )
         self.assertEqual(
             en["fetched"],
             [
@@ -433,19 +440,29 @@ class WorkbookJsTests(unittest.TestCase):
             ],
         )
         self.assertTrue(en["fullScreenHref"].startswith("https://live.lean-lang.org/#project=lean-v4.35.0&code="))
+        self.assertEqual(en["fullScreenText"], "New tab ↗")
         self.assertEqual(en["frameTitle"], "Interactive Lean workbook, Session 05")
         self.assertEqual(en["toggleInitial"], {"label": "Hide editor", "expanded": "true"})
-        self.assertEqual(en["toggleAfterHide"], {"frameHidden": True, "label": "Show editor", "expanded": "false"})
+        self.assertEqual(en["toggleAfterHide"], {"frameHidden": True, "label": "Open editor", "expanded": "false"})
         self.assertEqual(en["toggleAfterShow"], {"frameHidden": False, "label": "Hide editor", "expanded": "true"})
 
         ko = data["koSuccess"]
         self.assertFalse(ko["beforeClick"]["buttonHidden"])
-        self.assertEqual(ko["beforeClick"]["instructionTexts"], ["", "stepInContext", "의 증명을 완성해 보세요."])
-        self.assertEqual(ko["fullScreenText"], "새 탭에서 실습 열기")
+        self.assertEqual(
+            ko["beforeClick"]["instructionTexts"],
+            ["", "stepInContext", "의 빈칸 증명을 직접 완성해 보세요 (본문 정리의 Playground는 완성된 증명을 바로 실행합니다)."],
+        )
+        self.assertEqual(ko["fullScreenText"], "새 탭 ↗")
         self.assertEqual(ko["toggleInitial"], {"label": "편집기 접기", "expanded": "true"})
         self.assertEqual(ko["toggleAfterHide"], {"frameHidden": True, "label": "편집기 열기", "expanded": "false"})
         self.assertEqual(ko["toggleAfterShow"], {"frameHidden": False, "label": "편집기 접기", "expanded": "true"})
         self.assertIn("다운로드 기능", ko["statusText"])
+
+        ko_pg = data["koCustomPg"]
+        self.assertTrue(ko_pg["fullScreenHref"].startswith("https://plbook-lean.duckdns.org/#project=PLBook&code="))
+        fallback_links = [c for c in ko_pg["statusChildren"] if isinstance(c, dict) and c.get("className") == "lab-fallback"]
+        self.assertEqual(len(fallback_links), 1)
+        self.assertTrue(fallback_links[0]["href"].startswith("https://live.lean-lang.org/#project=lean-v4.35.0&code="))
 
         ko_fail = data["koFail"]
         self.assertFalse(ko_fail["buttonDisabled"])

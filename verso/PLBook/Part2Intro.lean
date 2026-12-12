@@ -14,7 +14,7 @@ number := false
 
 *From Part 1.* [Part 1](part-1/index.html) gave IMP operational, denotational and axiomatic semantics. Every IMP command runs without static checks; its only failure mode is non-termination.
 
-*Next.* [Chapter 14](chapter-14/index.html) opens with binding and capture-avoiding substitution, [Chapter 15](chapter-15/index.html) compares evaluation strategies and proves confluence, [Chapter 16](chapter-16/index.html) introduces environments, closures and the CEK machine (with [`CEK.lean`](lean/CEK.html)), [Chapters 17–20](chapter-17/index.html) prove STLC type safety (with [`ArithSafety.lean`](lean/ArithSafety.html) and [`STLC.lean`](lean/STLC.html)), [Chapter 21](chapter-21/index.html) adds `fix` and recursive types, [Chapters 22–26](chapter-22/index.html) develop type inference ([`Unify.lean`](lean/Unify.html)), `let`-polymorphism, subtyping ([`Subtyping.lean`](lean/Subtyping.html)), mutable references, and System F, and [Chapters 27–28](chapter-27/index.html) add exceptions/CPS and linear/ownership types. [Chapter 29](chapter-29/index.html) closes Part 2 ([`Safety.lean`](lean/Safety.html)) and hands over to [Part 3](part-3/index.html).
+*Next.* Begin in [Chapter 14](chapter-14/index.html) with binding and substitution, then follow the chapter map below (Table II.4, with six Lean 4 modules from [`CEK.lean`](lean/CEK.html) through [`Safety.lean`](lean/Safety.html)). [Chapter 29](chapter-29/index.html) closes Part 2 and hands over to [Part 3](part-3/index.html).
 :::
 
 # II.1 Why a new language and the three central questions
@@ -35,7 +35,9 @@ tag := "part-2-s2"
 number := false
 %%%
 
-Consider $`t = (\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\ f\,(f\,0))\ (\lambda x{:}\mathsf{Nat}.\ \mathsf{succ}\ x)` using the forms of [Lambda Card C.3](lambda-card/index.html#lambda-c3). Writing $`\Gamma = f{:}\mathsf{Nat}\to\mathsf{Nat}` and $`s = \lambda x{:}\mathsf{Nat}.\ \mathsf{succ}\ x`, we derive $`\Gamma\vdash 0:\mathsf{Nat}` (T-Zero), $`\Gamma\vdash f\,0:\mathsf{Nat}` and $`\Gamma\vdash f\,(f\,0):\mathsf{Nat}` (T-Var, T-App), hence $`\vdash \lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\ f\,(f\,0):(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}` (T-Abs), while $`\vdash s:\mathsf{Nat}\to\mathsf{Nat}` (T-Succ, T-Abs), giving $`\vdash t:\mathsf{Nat}` (T-App). Under call by value, evaluation proceeds as in Table II.1:
+Consider $`t = (\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\ f\,(f\,0))\ (\lambda x{:}\mathsf{Nat}.\ \mathsf{succ}\ x)` using the forms of [Lambda Card C.3](lambda-card/index.html#lambda-c3), and abbreviate $`\Gamma = f{:}\mathsf{Nat}\to\mathsf{Nat}` and $`s = \lambda x{:}\mathsf{Nat}.\ \mathsf{succ}\ x`.
+
+Under $`\Gamma`, we derive $`\Gamma\vdash 0:\mathsf{Nat}` (T-Zero) and $`\Gamma\vdash f\,(f\,0):\mathsf{Nat}` (T-Var, T-App), giving $`\vdash \lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\ f\,(f\,0):(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}` (T-Abs). Together with $`\vdash s:\mathsf{Nat}\to\mathsf{Nat}` (T-Succ, T-Abs), T-App yields $`\vdash t:\mathsf{Nat}`. Under call by value, evaluation proceeds as in Table II.1:
 
 *Table II.1 (Worked CBV trace of $`t`, every intermediate term having type $`\mathsf{Nat}`).*
 
@@ -117,7 +119,7 @@ All grammars, judgments and rule names of Part 2 live on the [Lambda Language Ca
   * $`t` is a value, or $`t\to t'` for some $`t'`
   * $`\vdash t':T`
 *
-  * Role in excluding stuck terms
+  * Safety role
   * the current term is not stuck
   * the next term is again typed, so progress applies again
 *
@@ -213,4 +215,13 @@ tag := "part-2-s5"
 number := false
 %%%
 
-Alongside structural induction ([Chapter 1](chapter-01/index.html)) and induction on derivations ([Chapter 3](chapter-03/index.html)), Part 2 adds four staple tools: (1) induction on term size modulo alpha-equivalence ([Chapter 14](chapter-14/index.html)); (2) induction on typing derivations ([Chapters 17–29](chapter-17/index.html)); (3) inversion and canonical forms; and (4) the typed substitution lemma generalized over arbitrary contexts ([Chapter 18](chapter-18/index.html)), echoed by store-typing extension in [Chapter 25](chapter-25/index.html) and disjoint context splitting in [Chapter 28](chapter-28/index.html). Syntactic type safety leaves three questions open—termination (why pure STLC terminates even though safety allows divergence), program equivalence (when two implementations of an abstract type are indistinguishable), and mathematical meaning for recursive programs. [Part 3](part-3/index.html) answers them in turn: [Chapter 30](chapter-30/index.html) proves strong normalization via unary logical relations, [Chapter 31](chapter-31/index.html) proves representation independence via binary logical relations, [Chapter 32](chapter-32/index.html) studies expression folds and initial algebras, and [Chapters 33–37](chapter-33/index.html) build domain theory and computational adequacy for PCF.
+Alongside structural induction ([Chapter 1](chapter-01/index.html)) and induction on derivations ([Chapter 3](chapter-03/index.html)), Part 2 relies on four staple proof tools:
+
+1. *Induction on term size modulo alpha-equivalence* ([Chapter 14](chapter-14/index.html)).
+2. *Induction on typing derivations* ([Chapters 17–29](chapter-17/index.html)).
+3. *Inversion and canonical forms* for values of each type.
+4. *Generalized substitution and context lemmas* ([Chapter 18](chapter-18/index.html)), echoed by store-typing extension in [Chapter 25](chapter-25/index.html) and disjoint context splitting in [Chapter 28](chapter-28/index.html).
+
+Syntactic type safety leaves three questions open—termination (why pure STLC terminates even though safety allows divergence), program equivalence (when two implementations of an abstract type are indistinguishable), and mathematical meaning for recursive programs. [Part 3](part-3/index.html) answers them in turn: [Chapter 30](chapter-30/index.html) proves strong normalization via unary logical relations, [Chapter 31](chapter-31/index.html) proves representation independence via binary logical relations, [Chapter 32](chapter-32/index.html) studies expression folds and initial algebras, and [Chapters 33–37](chapter-33/index.html) build domain theory and computational adequacy for PCF.
+
+We begin in [Chapter 14](chapter-14/index.html) with variable binding and capture-avoiding substitution.

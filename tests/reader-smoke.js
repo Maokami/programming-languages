@@ -49,8 +49,10 @@ window.addEventListener('load', async () => {
     check(!document.getElementById(expected).closest('details'), 'The worked derivation should be visible on first reading');
     const exercise = document.getElementById('board-exercise');
     const exercises = exercise.closest('details[data-kind="exercises"]');
+    const solutions = document.querySelector('details[data-kind="solutions"]');
     const hint = exercise.querySelector('details');
-    check(exercises && !exercises.open && hint && !hint.open, 'Exercises or hints already expanded');
+    check(exercises && exercises.open && hint && !hint.open && solutions && !solutions.open,
+          'Exercises should start expanded while hints and solutions stay folded');
     const follow = async id => {
       const changed = new Promise(done => window.addEventListener('hashchange', done, {once:true}));
       location.hash = id;

@@ -1,4 +1,4 @@
--- English SHA-256: 601d407b48accb414456ae09da220631cf304ffa61dbdcc2be5019fe5bca1027
+-- English SHA-256: f7986bb774522fcc2f30c6ffbf52f0dcfaf015af534f74d94fa5cca13e055736
 -- Terminology SHA-256: 2ddf272e4ac40c3b85b27e16ef06031e3e6b5a0c056d92faf95801409d82b2e8
 import PLBook.Disclosure
 
@@ -458,7 +458,7 @@ end TypedCounter
 
 `ctr`은 `get`, `tick`, `start`를 최근 바인딩 순으로 인코딩한 $`\Gamma_{\mathrm{ctr}}`이다. `repIndep`은 `.nat`에서 `fundamental`을 인스턴스화하고(여기서 `Rel R .nat`은 `Eq`이다), `natPair_envRel`은 세 문맥 변수에 대한 경우 분석으로 (iii), (ii), (i)를 검증한다.
 
-[TypedCounter에서 전체 증명 보기](lean/TypedCounter.html#repIndep) · [`natPair_envRel`](lean/TypedCounter.html#natPair_envRel)
+[`repIndep`](lean/TypedCounter.html#repIndep) · [`natPair_envRel`](lean/TypedCounter.html#natPair_envRel)
 :::
 
 $`t_{\mathrm h}`에 대해 따름정리 31.9는 양변을 계산하지 않고도 $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N}\rho_{\mathrm N}=\llbracket t_{\mathrm h}\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}`를 준다. 예 31.6에서는 양쪽 모두 $`2`로 계산했다. 증명 안에서 정리 31.8은 $`u`의 두 의미를 $`(X\to X)\to X`에서 관계 짓는다. 즉 함수 $`\varphi\mapsto\varphi(\varphi(0))`과 $`\varphi'\mapsto\varphi'(\varphi'((0,0)))`은 관계된 증가 연산을 관계된 원소로 보낸다(연습문제 31.1).

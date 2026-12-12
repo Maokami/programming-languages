@@ -52,77 +52,77 @@ In Table I.1, ● marks the main subject of a chapter and ○ marks a semantics 
   * Denotational
   * Axiomatic
 *
-  * 1
+  * [1](chapter-01/index.html)
   * Arithmetic expressions
   * ● (§1.3)
   * —
   * ○ ($`\mathrm{eval}`, §1.2)
   * —
 *
-  * 2
+  * [2](chapter-02/index.html)
   * Big-step semantics of commands
   * ●
   * —
   * —
   * —
 *
-  * 3
+  * [3](chapter-03/index.html)
   * Determinacy and semantics map
   * ●
   * —
   * ○ (partial function)
   * —
 *
-  * 4
+  * [4](chapter-04/index.html)
   * Small-step, infinite paths
   * ○ (contrast)
   * ●
   * —
   * —
 *
-  * 5
+  * [5](chapter-05/index.html)
   * Big-step ↔ small-step
   * ●
   * ●
   * —
   * —
 *
-  * 6
+  * [6](chapter-06/index.html)
   * Program equivalence, congruence
   * ●
   * ○ (loop unfolding)
   * ○ (bridge)
   * —
 *
-  * 7–8
+  * [7–8](chapter-07/index.html)
   * State transformers, least fixed point
   * —
   * —
   * ●
   * —
 *
-  * 9
+  * [9](chapter-09/index.html)
   * Denotational ↔ operational
   * ●
   * —
   * ●
   * —
 *
-  * 10–11
+  * [10–11](chapter-10/index.html)
   * Hoare logic, invariants, VCG
   * ○ (validity)
   * —
   * —
   * ●
 *
-  * 12
+  * [12](chapter-12/index.html)
   * Total correctness, $`\mathrm{wp}`
   * ○ (termination)
   * —
   * —
   * ●
 *
-  * 13
+  * [13](chapter-13/index.html)
   * Conclusion of Part 1
   * ○
   * ○
@@ -138,7 +138,9 @@ number := false
 
 [Chapters 1–13](chapter-01/index.html) share the same chapter layout: a single unified numbering counter per chapter, a three-line chapter guide and a concise `Lean 4` module note at the top, and collapsible Lean 4 formalization cards beneath every machine-checked result. This section reads Chapters 1–2 against the Part 1 map.
 
-In *Chapter 1*, expressions are finite trees given by an inductive definition (Definition 1.1), and structural induction proves claims about all of them. A state is a total function $`\sigma:\mathrm{Name}\to\mathbb Z` with update $`\sigma[x\mapsto n]` (Definition 1.2). The chapter then gives two descriptions of an expression’s value: the function $`\mathrm{eval}` (Definition 1.3, §1.2) and the evaluation rules for the judgment $`\sigma\vdash e\Downarrow n` (Definition 1.5, §1.3), compared side by side in Table 1.1. Section 1.4 proves that the rules derive exactly the value $`\mathrm{eval}` computes (Theorem 1.7, Corollary 1.8), and §1.5 shows that the value depends only on the free variables (Definition 1.9, Lemma 1.10, Corollary 1.11). Against the map, $`\mathrm{eval}` is already a small denotational semantics: putting $`[\![e]\!](\sigma)=\mathrm{eval}(e,\sigma)` yields the compositional equation
+In *Chapter 1*, expressions are finite trees given by an inductive definition (Definition 1.1), and structural induction proves claims about all of them. A state is a total function $`\sigma:\mathrm{Name}\to\mathbb Z` with update $`\sigma[x\mapsto n]` (Definition 1.2). The chapter gives two descriptions of an expression’s value: the function $`\mathrm{eval}` (Definition 1.3, §1.2) and the evaluation rules for $`\sigma\vdash e\Downarrow n` (Definition 1.5, §1.3), compared side by side in Table 1.1.
+
+Section 1.4 proves that the rules derive exactly the value $`\mathrm{eval}` computes (Theorem 1.7, Corollary 1.8), and §1.5 shows that the value depends only on the free variables (Definition 1.9, Lemma 1.10, Corollary 1.11). Against the Part 1 map, $`\mathrm{eval}` is already a small denotational semantics: putting $`[\![e]\!](\sigma)=\mathrm{eval}(e,\sigma)` yields the compositional equation
 
 $$`[\![e_1+e_2]\!](\sigma)=[\![e_1]\!](\sigma)+[\![e_2]\!](\sigma),`
 
@@ -196,6 +198,10 @@ In *Chapter 2*, Boolean expressions serve as guards (Definition 2.1) and five co
   * needed for `while`: the premise of the loop rule mentions the same loop again
 :::
 
-Chapter 2 leaves three questions open, and the following chapters answer them in order: (1) Is the execution relation deterministic? [Chapter 3](chapter-03/index.html) proves that it is. (2) A command that never finishes has no derivation—what happens during such a run? [Chapter 4](chapter-04/index.html#ch04-s1) follows it step by step as an infinite path. (3) Can we compute the meaning of a command by recursion on its syntax? For `while`, the natural equation defines the loop’s meaning in terms of itself; [Chapters 7–8](chapter-07/index.html#ch07-s1) solve that equation with a least fixed point.
+Chapter 2 leaves three questions open, and the following chapters answer them in order:
+
+1. *Is the execution relation deterministic?* [Chapter 3](chapter-03/index.html) proves that it is.
+2. *What happens during a run that never finishes?* A diverging command has no big-step derivation; [Chapter 4](chapter-04/index.html#ch04-s1) follows it step by step as an infinite path.
+3. *Can we compute the meaning of a command by recursion on its syntax?* For `while`, the natural equation defines the loop’s meaning in terms of itself; [Chapters 7–8](chapter-07/index.html#ch07-s1) solve that equation with a least fixed point.
 
 We begin in [Chapter 1](chapter-01/index.html) with simple arithmetic expressions, comparing how we compute their values with how we justify those values using rules.

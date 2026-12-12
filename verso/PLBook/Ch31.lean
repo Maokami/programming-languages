@@ -456,7 +456,7 @@ end TypedCounter
 
 `ctr` encodes $`\Gamma_{\mathrm{ctr}}` with `get`, `tick`, `start` in reverse binding order. `repIndep` instantiates `fundamental` at `.nat` (where `Rel R .nat` is `Eq`), and `natPair_envRel` verifies (iii), (ii) and (i) by case analysis on the three context variables.
 
-[View full proof in TypedCounter](lean/TypedCounter.html#repIndep) · [`natPair_envRel`](lean/TypedCounter.html#natPair_envRel)
+[`repIndep`](lean/TypedCounter.html#repIndep) · [`natPair_envRel`](lean/TypedCounter.html#natPair_envRel)
 :::
 
 For $`t_{\mathrm h}`, Corollary 31.9 gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N}\rho_{\mathrm N}=\llbracket t_{\mathrm h}\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` without computing either side; Example 31.6 computed $`2` for both. Inside the proof, Theorem 31.8 relates the two meanings of $`u` at $`(X\to X)\to X`: the functions $`\varphi\mapsto\varphi(\varphi(0))` and $`\varphi'\mapsto\varphi'(\varphi'((0,0)))` map related increments to related elements (Exercise 31.1).
