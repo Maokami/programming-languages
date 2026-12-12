@@ -15,7 +15,7 @@ file := "chapter-19"
 
 *Limit of Chapters 17–18.* [Chapter 17](chapter-17/index.html) proved type safety only without variables or functions; [Chapter 18](chapter-18/index.html) proved weakening and the substitution lemma (Theorem 18.11) on derivations alone, without connecting them to evaluation.
 
-*Next.* [Chapter 20](chapter-20/index.html) adds products, sums, and the Curry–Howard correspondence as Row 3 of the safety table, and [Chapter 21](chapter-21/index.html) adds `fix` and recursive types (keeping safety while losing termination). Planned v2.0 Chapter 30 proves strong normalization without `fix` using unary logical relations.
+*Next.* [Chapter 20](chapter-20/index.html) adds products, sums, and the Curry–Howard correspondence as Row 3 of the safety table, and [Chapter 21](chapter-21/index.html) adds `fix` and recursive types (keeping safety while losing termination). Strong normalization without `fix` requires a separate proof technique using unary logical relations.
 :::
 
 *Lean 4* · [STLC.lean](lean/STLC.html) (3 of 4 results: canonical forms, progress and preservation, and type safety in de Bruijn representation; syntax-directed inversion is handled directly by pattern matching)
@@ -350,7 +350,7 @@ These limits set up the next chapters:
 
 * [Chapter 20](chapter-20/index.html) adds products and sums. Each new type former needs only its own canonical-forms clause and its own cases, as new rows of the safety table. The _types as propositions_ reading of this chapter’s rules then yields the Curry–Howard correspondence.
 * [Chapter 21](chapter-21/index.html) adds a typed `fix`. That makes the `loop` phenomenon expressible inside the language. Safety survives, with one new preservation case, while termination is lost.
-* In the pure language of this chapter, every closed well-typed term _does_ evaluate to a value. Simple induction on typing fails to prove this, because the hypothesis for a function says nothing about its applications. Planned v2.0 Chapter 30 introduces unary logical relations to prove this strong normalization theorem.
+* In the pure language of this chapter, every closed well-typed term _does_ evaluate to a value. Simple induction on typing fails to prove this, because the hypothesis for a function says nothing about its applications; proving strong normalization requires unary logical relations (TAPL §12.1).
 
 # Exercises
 %%%
@@ -448,7 +448,7 @@ Without the assumption $`\Gamma=\varnothing`, the T-Var case would fail, because
 *Further reading.*
 
 * *Closed instances of open terms.* Progress can also be stated for closed instances of open typed terms. Such a statement requires a closed value of each free variable’s type, to substitute for that variable.
-* *Sources.* TAPL §9.3 proves these theorems for functions with Booleans. TAPL §11.2 adds Unit. TAPL §12.1 proves normalization, which planned v2.0 Chapter 30 develops.
+* *Sources.* TAPL §9.3 proves these theorems for functions with Booleans. TAPL §11.2 adds Unit. TAPL §12.1 proves normalization via unary logical relations.
 
 # Sources and Formalization
 %%%

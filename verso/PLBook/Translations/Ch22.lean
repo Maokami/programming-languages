@@ -1,4 +1,4 @@
--- English SHA-256: 0eb4faa4be3705958817ce35e993782110753c3d3ef6c113bf5ec4cfc499ba63
+-- English SHA-256: ac4bac61bd171ad5cd933c48e9ae54d70e0c3040342cd9a115ef98549a5c67fa
 -- Terminology SHA-256: d7b6b401be561a10fc888738cf52956f14998814765b6a616e821c08903d61e2
 import PLBook.Disclosure
 import PLBook.Lambda.Unify
@@ -86,7 +86,7 @@ $`\mathrm{FV}(\cdot)`는 타입, 문맥, 제약 집합에 나오는 타입 변�
 
 _준비 예._ $`s=(\lambda x.\mathsf{succ}\ x)\,0`을 보자. $`x`는 새 변수 $`X`를 받는다. $`\mathsf{succ}\ x`는 $`X=\mathsf{Nat}`을 내놓는다. 적용은 새 변수 $`Y`를 받고, $`\mathrm{check}`라면 했을 비교인 $`X\to\mathsf{Nat}=\mathsf{Nat}\to Y`를 내놓는다. 따라서 $`C_s=\{X=\mathsf{Nat},\ X\to\mathsf{Nat}=\mathsf{Nat}\to Y\}`이고, $`[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`가 이를 푼다.
 
-위의 각 “새”는 정확한 의미에서 새로워야 한다. v1.2 규칙은 CT-App의 새 결과 변수에만 “새”를 붙였고, 형제 전제 사이의 관계에 대해서는 아무 말도 하지 않았다. 다음 예가 보이듯 이것으로는 부족하다.
+위의 각 “새”는 정확한 의미에서 새로워야 한다. 소박한 국소 해석은 CT-App의 새 결과 변수에만 “새”를 붙이고, 형제 전제 사이의 관계에 대해서는 아무 말도 하지 않는다. 다음 예가 보이듯 이것으로는 부족하다.
 
 *예 22.3 (국소 신선성 아래의 거짓 충돌).* 다음 항을 보자.
 
@@ -217,7 +217,7 @@ $$`\mathrm{unify}(C_u)=[X\mapsto Z_2\to Z_2,\ Y\mapsto Z_2,\ Z_1\mapsto Z_2],`
 :::table +header
 *
   * 축
-  * 국소 신선성 (v1.2 해석)
+  * 국소 신선성 (소박한 해석)
   * 공유 공급 / 서로소 조건 (정의 22.4)
 *
   * 형제 전제

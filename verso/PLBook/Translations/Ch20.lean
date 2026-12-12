@@ -1,5 +1,5 @@
--- English SHA-256: 40a5b11cc41a204ea98d2266dab1314441196a670fd1374e136309736e4b9e23
--- Terminology SHA-256: 3d853319a56f28768bb2377b14119c92de6763aff8e34378fb0e6a17b89efcbd
+-- English SHA-256: 940d263b71492f00c25f6e6eff971195362fbd9af00bb84cb3f326678f7e8b37
+-- Terminology SHA-256: 6bcdd07a133fead7b3fc07ad42ac4f180d967c5afad46962f4127c4619d71752
 import PLBook.Disclosure
 import PLBook.Lambda.STLC
 
@@ -528,7 +528,7 @@ tag := "ch20-s5"
 
 *전제는 하나하나 중요하다.* T-Case에서 오른쪽 가지 전제를 빼면, 진행은 살아남지만 보존이 깨진다(연습문제 20.3). 주입의 주석을 빼면 안전성은 유지되지만 타입의 유일성을 잃는다(해답 참조).
 
-*안전성은 종료가 아니다.* 정리 20.10은 타입이 있는 항이 결코 막히지 않는다고 말할 뿐, 계산이 끝난다고 말하지 않는다. 이 언어에서는 실제로 모든 항이 종료하지만, 그것은 별개의 정리(v2.0 30장 예정)이며 논리적 읽기에 꼭 필요한 바로 그 성질이다. 타입 $`\mathsf{Empty}`를 가진 비종료 항이 있다면 그것은 거짓의 “증명”이 될 것이다.
+*안전성은 종료가 아니다.* 정리 20.10은 타입이 있는 항이 결코 막히지 않는다고 말할 뿐, 계산이 끝난다고 말하지 않는다. 이 언어에서는 실제로 모든 항이 종료하지만, 그것은 별개의 정리(단항 논리 관계로 증명하는 강정규화)이며 논리적 읽기에 꼭 필요한 바로 그 성질이다. 타입 $`\mathsf{Empty}`를 가진 비종료 항이 있다면 그것은 거짓의 “증명”이 될 것이다.
 
 *다리.* 곱과 합은 모든 데이터 타입의 구성 요소이다. 다만 유한한 것에 한해서이다. 자연수 목록은 “Unit이거나, 자연수와 목록의 쌍”이다. 곧 $`L=\mathsf{Unit}+\mathsf{Nat}\times L`로, 자기 자신으로 정의되는 타입이다. [21장](chapter-21/index.html)에서는 이런 재귀 타입과 고정점 연산자 `fix`를 더해 곱과 합을 대수적 데이터 타입으로 바꾼다. 안전성은 여기와 같은 증명 골격으로 확장된다. 그러나 논리적 읽기는 확장되지 않는다. $`\mathsf{fix}\ (\lambda x{:}\mathsf{Empty}.\,x)`는 타입 $`\mathsf{Empty}`를 가지므로, 일반 재귀가 있으면 모든 타입에 원소가 생기고 커리–하워드 논리는 모순이 된다. 커리–하워드가 정확히 어디서 무너지는지 확인하는 것이 다음 장의 주요 교훈 가운데 하나이다.
 
@@ -595,7 +595,7 @@ number := false
 
 *20.4.* $`\lambda z{:}T\times S.\{z.2,z.1\}`: $`T\wedge S`를 가정한다. $`\wedge`-제거로 $`S`와 $`T`를 얻는다. $`\wedge`-도입으로 $`S\wedge T`를 얻는다. 가정을 해소한다.
 
-*20.5.* $`\lambda z{:}(T\to\mathsf{Empty})+S.\ \mathsf{case}\ z\ \mathsf{of}\ \mathsf{inl}\ n\Rightarrow\lambda x{:}T.\mathsf{abort}_S\ (n\ x)\mid\mathsf{inr}\ s\Rightarrow\lambda x{:}T.s`와 $`\lambda x{:}T.\lambda k{:}T\to\mathsf{Empty}.\ k\ x`. 이중 부정 제거는 직관주의적으로 증명할 수 없다. 그 타입의 닫힌 항이 있다면, 정규화(v2.0 30장 예정)와 정준형에 의해 아무 자료 없이 임의의 $`T`의 값을 만들어 내야 하기 때문이다.
+*20.5.* $`\lambda z{:}(T\to\mathsf{Empty})+S.\ \mathsf{case}\ z\ \mathsf{of}\ \mathsf{inl}\ n\Rightarrow\lambda x{:}T.\mathsf{abort}_S\ (n\ x)\mid\mathsf{inr}\ s\Rightarrow\lambda x{:}T.s`와 $`\lambda x{:}T.\lambda k{:}T\to\mathsf{Empty}.\ k\ x`. 이중 부정 제거는 직관주의적으로 증명할 수 없다. 그 타입의 닫힌 항이 있다면, 정규화와 정준형에 의해 아무 자료 없이 임의의 $`T`의 값을 만들어 내야 하기 때문이다.
 
 *심화 문제.* 곱의 정준형은 임의의 항에 대한 $`\{t_1,t_2\}`가 된다. T-Pair에 대한 진행은 값을 내놓고, 새 사영 규칙은 역전만 쓴다. 두 성질 모두 성립한다. 조급한 평가: $`\{0,\mathsf{pred}\ 0\}.1\to\{0,0\}.1\to 0`. 게으른 평가: 한 걸음이며 $`\mathsf{pred}\ 0`은 결코 평가되지 않는다. 안전성은 평가 순서가 아니라 각 규칙이 타입 판단과 어떻게 관계하는지를 제약한다([15장](chapter-15/index.html)과 비교하라).
 

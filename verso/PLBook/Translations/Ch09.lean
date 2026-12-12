@@ -1,4 +1,4 @@
--- English SHA-256: 119ea4a8754355d606ab644e168cc69581ac7943a6b0622b6eddaef5e2aa504e
+-- English SHA-256: 3ff830a313b2dc2649240cc5e6e495f7b6c5eae34db69ceb06521205eb0a8ee4
 -- Terminology SHA-256: b6a0286bd84779a9c4b8f32ca7a56ca27c18dfa12fe98dba8a40d58b6698d342
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
@@ -347,7 +347,7 @@ theorem PLBook.IMP.threeSemanticsAgreement
 `executionIffDenotation`의 대칭형과 `PLBook.IMP.Paths`의 `terminatingEquivalence`를 하나로 묶는다. [Correspondence.lean에서 전체 증명 보기](lean/Correspondence.html#threeSemanticsAgreement)
 :::
 
-*10장으로의 다리.* [10장](chapter-10/index.html)에서는 상태가 $`P`를 만족하면 거기서 시작한 종료 실행이 모두 $`Q`를 만족하는 상태에서 끝날 때 삼중항 $`\{P\}\,c\,\{Q\}`가 타당하다고 한다. 정리 9.6에 따라 이 정의는 이렇게도 읽힌다. $`P(\sigma)`인 모든 $`\sigma`에 대해 $`f_c(\sigma)`가 상태이면 그 상태에서 $`Q`가 성립한다. 이 두 번째 형태에서는 $`c`가 $`Q`를 어길 수 없는 상태들의 집합이 $`f_c`로 계산되는 $`Q`의 함수 하나로 정해진다. 최약 사전 조건([10장](chapter-10/index.html#ch10-s6)에서 예고하고 v2.0의 [12장](chapter-12/index.html)에서 전개한다)의 착상이 여기에 있다. 다만 Hoare 논리는 $`f_c`를 계산하지도, 유도를 만들지도 않고 $`c`에 대해 추론한다. 그것이 지도의 세 번째 갈래다.
+*10장으로의 다리.* [10장](chapter-10/index.html)에서는 상태가 $`P`를 만족하면 거기서 시작한 종료 실행이 모두 $`Q`를 만족하는 상태에서 끝날 때 삼중항 $`\{P\}\,c\,\{Q\}`가 타당하다고 한다. 정리 9.6에 따라 이 정의는 이렇게도 읽힌다. $`P(\sigma)`인 모든 $`\sigma`에 대해 $`f_c(\sigma)`가 상태이면 그 상태에서 $`Q`가 성립한다. 이 두 번째 형태에서는 $`c`가 $`Q`를 어길 수 없는 상태들의 집합이 $`f_c`로 계산되는 $`Q`의 함수 하나로 정해진다. 최약 사전 조건([10장](chapter-10/index.html#ch10-s6)에서 예고하고 [12장](chapter-12/index.html)에서 전개한다)의 착상이 여기에 있다. 다만 Hoare 논리는 $`f_c`를 계산하지도, 유도를 만들지도 않고 $`c`에 대해 추론한다. 그것이 지도의 세 번째 갈래다.
 
 # 연습문제
 %%%

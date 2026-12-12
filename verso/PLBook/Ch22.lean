@@ -84,7 +84,7 @@ $`\mathrm{FV}(\cdot)` is the set of type variables occurring in a type, context,
 
 _Warm-up._ For $`s=(\lambda x.\mathsf{succ}\ x)\,0`: $`x` receives fresh $`X`; $`\mathsf{succ}\ x` contributes $`X=\mathsf{Nat}`; the application gets fresh $`Y` and contributes $`X\to\mathsf{Nat}=\mathsf{Nat}\to Y`, the comparison $`\mathrm{check}` would have made. So $`C_s=\{X=\mathsf{Nat},\ X\to\mathsf{Nat}=\mathsf{Nat}\to Y\}`, solved by $`[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`.
 
-Each “fresh” above must be fresh in a precise sense. The v1.2 rules attached “fresh” only to the new result variable of CT-App and said nothing relating sibling premises. That is not enough, as the next example shows.
+Each “fresh” above must be fresh in a precise sense. A naive local reading attaches “fresh” only to the new result variable of CT-App and says nothing relating sibling premises. That is not enough, as the next example shows.
 
 *Example 22.3 (Spurious collision under local freshness).* Let
 
@@ -215,7 +215,7 @@ The two activities of this chapter differ along every axis:
 :::table +header
 *
   * Axis
-  * Local freshness (v1.2 reading)
+  * Local freshness (naive reading)
   * Shared supply / disjointness (Definition 22.4)
 *
   * Sibling premises

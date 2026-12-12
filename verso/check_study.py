@@ -456,12 +456,46 @@ import re as _re
 for home_name in ('index.html', 'ko/index.html'):
     home = (ROOT / home_name).read_text()
     assert '<blockquote>' not in home, (home_name, 'unexpected blockquote in home')
+    assert 'v2.0' not in home, (home_name, 'stale internal v2.0 label in home')
     for legacy in ('Map position.', '지도 위치.', '앞선 전제.', '다음 장 연결.'):
         assert legacy not in home, (home_name, legacy)
     assert home.count('<div class="table-scroll"><table class="tabular">') == home.count('<table class="tabular">'), home_name
+    main_html = home[home.index('<main>'):home.index('</main>')]
+    toc_heading = '<h2>차례</h2>' if home_name.startswith('ko/') else 'Contents</h2>'
+    assert main_html.index('class="lean-env-banner"') < main_html.index(toc_heading), (home_name, 'banner must precede TOC heading')
+    assert main_html.count('<table class="tabular">') == 2, (home_name, 'homepage must keep exactly 2 core tables')
+    assert '<details class="reading-detail"' not in main_html, (home_name, 'homepage should not carry folded migration tables')
+    assert ('href="ko/part-1/index.html"' if home_name.startswith('ko/') else 'href="part-1/index.html"') in main_html, home_name
+    assert ('href="ko/part-2/index.html"' if home_name.startswith('ko/') else 'href="part-2/index.html"') in main_html, home_name
+    if home_name.startswith('ko/'):
+        toc_part = main_html[main_html.index('<div class="course-toc">'):]
+        before_toc = main_html[main_html.index('<h2>차례</h2>'):main_html.index('<div class="course-toc">')]
+        assert 'ko/terms.json' not in before_toc, 'terms.json should move out of TOC intro paragraph'
+        assert 'ko/terms.json' in toc_part, 'terms.json should live in reference materials'
+        assert '</a> · 번역 대기' not in toc_part, 'pending status must use inline chip inside row link'
+        assert 'class="toc-status"' in toc_part, 'missing toc-status pill chips'
+for part_slug, prev_href, next_href in (
+    ('part-1', 'index.html', 'chapter-01/index.html'),
+    ('part-2', 'chapter-13/index.html', 'chapter-14/index.html'),
+):
+    for edition in ('', 'ko'):
+        page_path = ROOT / edition / part_slug / 'index.html'
+        assert page_path.is_file(), page_path
+        page = page_path.read_text()
+        assert 'v2.0' not in page, (edition, part_slug, 'stale v2.0 in part intro')
+        assert page.count('<aside class="chapter-guide">') == 1, (edition, part_slug)
+        assert page.index('<div class="split-toc">') < page.index('<div class="split-toc book">'), (edition, part_slug)
+        assert page.count('<div class="table-scroll"><table class="tabular">') == page.count('<table class="tabular">'), (edition, part_slug)
+        expected_prev = ('ko/' + prev_href) if edition == 'ko' else prev_href
+        expected_next = ('ko/' + next_href) if edition == 'ko' else next_href
+        assert f'rel="prev" href="{expected_prev}"' in page, (edition, part_slug, expected_prev)
+        assert f'rel="next" href="{expected_next}"' in page, (edition, part_slug, expected_next)
+        alt = f'{part_slug}/index.html' if edition == 'ko' else f'ko/{part_slug}/index.html'
+        assert f'href="{alt}"' in page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], (edition, part_slug)
 for n in range(1, 30):
     for edition in ('', 'ko'):
         page = (ROOT / edition / f'chapter-{n:02}/index.html').read_text()
+        assert 'v2.0' not in page, (edition, n, 'stale internal v2.0 label in chapter')
         assert page.count('<aside class="chapter-guide">') == 1, (edition, n, 'chapter-guide')
         assert page.count('class="lean-meta"') == 1, (edition, n, 'lean-meta')
         for legacy in ('Map position.', 'Link to what follows.', '지도 위치.', '앞선 전제.', '다음 장과의 연결.', '<strong>다음 장 연결.</strong>'):

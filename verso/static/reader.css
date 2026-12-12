@@ -1,4 +1,11 @@
 @media screen {
+  html[lang=ko] {
+    --verso-structure-font-family: "Helvetica Neue", "Segoe UI", "Roboto", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", Arial, sans-serif;
+    --verso-text-font-family: Georgia, "Times New Roman", "Noto Serif KR", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", serif;
+  }
+  html[lang=ko] :is(h1, h2, h3, h4, h5, h6, .course-toc .meeting-no, .course-toc .toc-status, .reading-detail > summary, .edition-switch, .korean-search input, .korean-search button) {
+    font-family: "Helvetica Neue", "Segoe UI", "Roboto", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif;
+  }
   main, .content-wrapper, main section {
     min-width: 0;
     max-width: 100%;
@@ -154,32 +161,53 @@
     max-width: 100%;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-    margin: 1.1rem 0;
+    margin: 1.15rem 0;
+  }
+  .reading-detail > .table-scroll {
+    margin: .65rem .85rem .85rem;
   }
   table.tabular {
     border-collapse: collapse;
     width: 100%;
     font-size: .92rem;
-    line-height: 1.48;
+    line-height: 1.5;
   }
   table.tabular th,
   table.tabular td {
-    padding: .5rem .65rem;
-    border-bottom: 1px solid #e4eaed;
+    padding: .56rem .75rem;
+    border-bottom: 1px solid #e7ecee;
     vertical-align: top;
     text-align: start;
   }
   table.tabular thead th {
-    border-top: 1.5px solid #8fa0ab;
-    border-bottom: 1.5px solid #b5c3cb;
-    background: #f7f9fa;
-    font-weight: 650;
+    border-top: 1.5px solid #7f929d;
+    border-bottom: 1.25px solid #aebdc6;
+    background: #f5f7f8;
+    font-weight: 600;
+    color: #1b2f3a;
+  }
+  table.tabular tbody td {
+    color: #1f2933;
+  }
+  table.tabular tbody td:first-child {
+    font-weight: 500;
     color: #1d313d;
+  }
+  table.tabular tbody tr:hover td {
+    background: #fafcfc;
+  }
+  table.tabular tbody tr:last-child td {
+    border-bottom: 1.5px solid #8fa0ab;
   }
   table.tabular th p,
   table.tabular td p {
     margin: 0;
-    line-height: 1.48;
+    line-height: 1.5;
+  }
+  html[lang=ko] table.tabular th p,
+  html[lang=ko] table.tabular td p {
+    line-height: 1.58;
+    word-break: keep-all;
   }
   table.tabular th p + p,
   table.tabular td p + p {
@@ -233,6 +261,9 @@
   .reading-detail > :not(summary) {
     margin-inline: .85rem;
   }
+  .reading-detail > p {
+    margin-block: .65rem;
+  }
   .reading-detail > :last-child {
     margin-bottom: .75rem;
   }
@@ -243,6 +274,9 @@
   /* Prev / Next chapter navigation */
   main .content-wrapper > .prev-next-buttons {
     gap: .65rem;
+    max-width: 100%;
+    width: 100%;
+    box-sizing: border-box;
   }
   main .content-wrapper > .prev-next-buttons:first-child {
     margin-bottom: .65rem;
@@ -353,10 +387,13 @@
   .math-block--example {
     padding-block: .2rem;
   }
+  .reading-detail > .table-scroll {
+    margin: .55rem .65rem .72rem;
+  }
   table.tabular th,
   table.tabular td {
     min-width: 6.2rem;
-    padding: .45rem .55rem;
+    padding: .46rem .56rem;
     font-size: .88rem;
   }
   .reading-detail > summary {
@@ -417,16 +454,179 @@
   main .content-wrapper > .prev-next-buttons:last-of-type > [rel=next] {
     justify-content: flex-end;
   }
+  main .course-toc li a {
+    gap: .45rem;
+    padding: .46rem .35rem;
+    font-size: .94rem;
+  }
+  main .course-toc .meeting-no {
+    flex-basis: 4.4rem;
+    font-size: .82rem;
+  }
+  main .course-toc .meeting-no--appendix {
+    flex-basis: 5.7rem;
+  }
+  html[lang=ko] main .course-toc .meeting-no {
+    flex-basis: 2.65rem;
+  }
+  html[lang=ko] main .course-toc .meeting-no--appendix {
+    flex-basis: 4.25rem;
+  }
+  main .course-toc .toc-status {
+    font-size: .7rem;
+    padding: .1rem .42rem;
+  }
 }
 
 .course-toc ul { list-style: none; margin: 0; padding: 0; }
-.course-toc li a { display: block; overflow-wrap: break-word; white-space: normal; }
-.course-toc .meeting-no { color: #526578; font-size: .86em; white-space: nowrap; }
-.course-toc [aria-current=page] { font-weight: bold; background: #eaf1f5; }
-main .course-toc section { margin: 1.6rem 0; }
-main .course-toc section h3 { margin-bottom: .1rem; }
+.course-toc a,
+.course-toc a:visited {
+  color: #1f2933;
+  text-decoration: none;
+}
+.course-toc a:hover,
+.course-toc a:focus-visible {
+  color: #20554a;
+  background: #f4f7f6;
+  text-decoration: none;
+}
+.course-toc a:focus-visible {
+  outline: 2px solid #20554a;
+  outline-offset: -2px;
+}
+.course-toc .meeting-no {
+  color: #526578;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.course-toc [aria-current=page] {
+  font-weight: 600;
+  background: #eaf2ef;
+  color: #163d35;
+}
+main .toc-note {
+  margin: -.2rem 0 1.25rem;
+  font-size: .92rem;
+  color: #4f606e;
+}
+main .course-toc section {
+  margin: 2rem 0 0;
+}
+main .course-toc section:first-child {
+  margin-top: .75rem;
+}
+main .course-toc section h3 {
+  margin: 0 0 .35rem;
+  padding-bottom: .42rem;
+  border-bottom: 1.5px solid #d5e0dd;
+  color: #1b433b;
+  font-size: 1.04rem;
+  font-weight: 650;
+  letter-spacing: -.01em;
+}
 main .course-toc section p { margin: .1rem 0 .65rem; color: #43576b; }
-#toc .course-toc { font-size: .93em; }
+main .course-toc li {
+  margin: 0;
+  border-bottom: 1px solid #e7ecee;
+}
+main .course-toc li:last-child {
+  border-bottom-color: #dce4e7;
+}
+main .course-toc li a {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .7rem;
+  padding: .48rem .55rem;
+  border-radius: 3px;
+  line-height: 1.46;
+  overflow-wrap: break-word;
+  white-space: normal;
+  transition: background-color .14s ease, color .14s ease;
+}
+main .course-toc li.toc-intro .meeting-no {
+  color: #20554a;
+  font-weight: 600;
+}
+main .course-toc li.toc-intro .toc-entry-title {
+  font-weight: 500;
+}
+main .course-toc li a:hover .meeting-no,
+main .course-toc li a:focus-visible .meeting-no {
+  color: #20554a;
+}
+main .course-toc .meeting-no {
+  flex: 0 0 5.1rem;
+  font-size: .86rem;
+  font-weight: 500;
+}
+main .course-toc .meeting-no--appendix {
+  flex-basis: 6.4rem;
+}
+html[lang=ko] main .course-toc .meeting-no {
+  flex-basis: 3.1rem;
+}
+html[lang=ko] main .course-toc .meeting-no--appendix {
+  flex-basis: 4.8rem;
+}
+main .course-toc .toc-entry-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+main .course-toc .toc-status {
+  flex: none;
+  margin-inline-start: auto;
+  align-self: center;
+  padding: .13rem .52rem;
+  border-radius: 999px;
+  background: #f1f4f6;
+  border: 1px solid #e1e7eb;
+  color: #5b6b77;
+  font: 500 .74rem/1.35 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  white-space: nowrap;
+}
+main .course-toc li a:hover .toc-status,
+main .course-toc li a:focus-visible .toc-status {
+  background: #e6efec;
+  border-color: #c8dad4;
+  color: #264d44;
+}
+#toc .course-toc { font-size: .91em; }
+#toc .course-toc details { margin: .25rem 0; }
+#toc .course-toc summary {
+  cursor: pointer;
+  padding: .24rem .2rem;
+  font-weight: 550;
+  color: #1f3632;
+}
+#toc .course-toc li a {
+  display: flex;
+  align-items: baseline;
+  gap: .4rem;
+  padding: .24rem .35rem;
+  border-radius: 3px;
+  line-height: 1.4;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+#toc .course-toc .meeting-no {
+  flex: none;
+  font-size: .84em;
+}
+#toc .course-toc .toc-entry-title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+#toc .course-toc .toc-lang-badge {
+  flex: none;
+  margin-inline-start: auto;
+  padding: .05rem .3rem;
+  border-radius: 3px;
+  background: #f1f4f6;
+  color: #5b6b77;
+  font-size: .72em;
+  font-weight: 500;
+}
 #toc .split-toc .title .current { text-decoration: none; font-weight: 600; }
 
 .study { margin: 3rem auto 1rem; border-top: 1px solid #89989e; padding: 1rem 0; }
@@ -538,7 +738,11 @@ main .math { position: relative; }
 }
 .chapter-appendix:not([open]) > summary .permalink-widget { display: none; }
 @media print { .edition-switch { display: none; } }
-.course-toc li:target { outline: 2px solid currentColor; }
+.course-toc li:target > a {
+  background: #f1f6f4;
+  outline: 2px solid #20554a;
+  outline-offset: -2px;
+}
 
 header .korean-search { display: flex; align-items: center; gap: .3rem; margin-inline-start: auto; flex: none; }
 .korean-search input {

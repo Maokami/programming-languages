@@ -56,7 +56,7 @@ Chapter 2 built commands on top of expressions and defined $`\sigma\vdash c\Down
 
 *The map.* The semantics of programming languages has three branches. _Operational semantics_ describes how a program runs; it comes in a big-step form, which relates a whole run to its result, and a small-step form, which relates successive configurations. _Denotational semantics_ assigns each program a mathematical object, built compositionally from the objects of its parts. _Axiomatic semantics_ describes a program by the assertions about states that it guarantees. Part 1 studies all three for the single language IMP, so that they can be compared on the same programs. Part 2 then turns to functions, types, control and effects; Part 3 to logical relations, domains and PCF.
 
-*Table 3.B (Map of Part 1, v2.0 chapter numbers).*
+*Table 3.B (Map of Part 1).*
 
 :::table +header
 *
@@ -385,7 +385,7 @@ A big-step judgment records only finished runs. Consequently:
 
 [Chapter 4](chapter-04/index.html#ch04-s1) therefore introduces _configurations_ $`\langle c,\sigma\rangle`, pairs of a residual command and the current state, and a one-step _transition_ relation between them. A run becomes a finite or [infinite path](chapter-04/index.html#ch04-s3) of transitions, and divergence becomes a positive statement: an infinite path exists. That chapter proves that [each configuration has at most one successor](chapter-04/index.html#ch04-progress), the small-step counterpart of Theorem 3.7, and [Chapter 5](chapter-05/index.html#ch05-s1) proves that the two operational semantics agree on terminating runs.
 
-The proof technique of this chapter also returns. Ask three questions of every such proof: which premises does inversion recover from the second tree? Which smaller trees of the first give induction hypotheses? Which states must those hypotheses let us choose? The last question reappears in the compiler chapters (Appendix A in v2.0), where proofs about compiled code quantify over code positions and jump distances inside the induction property.
+The proof technique of this chapter also returns. Ask three questions of every such proof: which premises does inversion recover from the second tree? Which smaller trees of the first give induction hypotheses? Which states must those hypotheses let us choose? The last question reappears in the compiler chapters (Appendix A), where proofs about compiled code quantify over code positions and jump distances inside the induction property.
 
 # Exercises
 %%%
