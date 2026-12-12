@@ -2,127 +2,332 @@ import PLBook.Disclosure
 
 open Verso.Genre Manual
 
-#doc (Manual) "Using Adequacy" =>
+#doc (Manual) "Part 3 Epilogue: Full Abstraction and Modern PL Horizons" =>
 %%%
 tag := "ch37"
 file := "chapter-37"
 %%%
 
-Session 34 built a thirteen-line derivation of $`K\ \overline{1}\Downarrow 0` by hand. A program that adds two numbers by recursion needs a longer one: evaluated at $`\overline{2}` and $`\overline{1}`, it calls itself three times. Adequacy replaces that derivation by a calculation of the meaning. This session computes the meaning of the addition program and concludes what it evaluates to. Then it shows that two different programs have equal meanings and concludes that they evaluate to the same numeral.
+:::chapterGuide
+*In this chapter.* Part 3 (Logical relations, domain theory, PCF), right after [Chapters 35–36](chapter-35/index.html). Those chapters proved computational adequacy for PCF using the formal approximation relation.
 
-# Computing a meaning
+*Goal.* Use adequacy to replace evaluation derivations by meaning calculations, and use parallel or to show where adequacy stops: the full abstraction problem.
+
+*Beyond this book.* This chapter closes the book. It connects all 37 chapters and [Appendix A.1–A.7](appendix-a1/index.html) to modern research and machine verification: effect handlers, dependent types, and Lean 4 verified compilers and ISA specifications.
+:::
+
+*Lean 4* · Paper proof only (5 numbered results: Theorem 37.1, Lemma 37.4, Corollary 37.5, Theorem 37.9, Theorem 37.11; see [Sources and Formalization](chapter-37/index.html#ch37-notes)).
+
+# Motivation: a derivation we would rather not build
 %%%
 tag := "ch37-s1"
 %%%
 
-Two theorems connect evaluation and meaning. Soundness (Session 34, Theorem 34.8) goes from evaluation to meaning: if $`\vdash t:T` and $`t\Downarrow v`, then $`\llbracket t\rrbracket=\llbracket v\rrbracket`. Adequacy goes back, at ground types only. For example, $`\llbracket K\ \overline{1}\rrbracket=0` by Session 34, Proposition 34.6, and adequacy alone gives $`K\ \overline{1}\Downarrow 0`.
+[Chapter 34](chapter-34/index.html#ch34-s2) built a thirteen-line derivation of $`K\ \overline{1}\Downarrow 0` by hand. A program that adds two numbers by recursion needs a longer one. Evaluated at $`\overline{2}` and $`\overline{1}`, it calls itself three times. Each call adds a B-Fix node, two B-App nodes, and a conditional.
 
-*Theorem 35.1 (Computational adequacy), restated.* Let $`t` be a closed term. If $`\vdash t:\mathsf{Nat}` and $`\llbracket t\rrbracket=n` for a natural number $`n`, then $`t\Downarrow\overline{n}`. If $`\vdash t:\mathsf{Bool}` and $`\llbracket t\rrbracket=\mathrm{tt}`, then $`t\Downarrow\mathsf{true}`. If $`\vdash t:\mathsf{Bool}` and $`\llbracket t\rrbracket=\mathrm{ff}`, then $`t\Downarrow\mathsf{false}`.
+A compiler engineer meets the same problem in another form. To justify an optimization such as swapping the arguments of a commutative operation, one wants to argue about _what the code means_, not replay every execution.
 
-Every use of the theorem checks three premises. First, the term is closed: evaluation is defined only for closed terms (Definition 34.3), and a term with a free variable has a meaning only in an environment. Second, the term has a ground type, Nat or Bool: §37.3 shows that at a function type equal meanings do not give equal values. Third, the meaning is a number or a truth value. When the meaning is $`\bot`, adequacy concludes nothing, and Session 36, §36.4 uses soundness to show that the term has no evaluation. We apply the theorem to the following closed terms.
+[Chapters 35–36](chapter-35/index.html) gave the tool for this. Computational adequacy lets us go from a meaning back to an evaluation. This chapter uses it in three ways:
 
-$$`J=\lambda p{:}\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}.\ \lambda x{:}\mathsf{Nat}.\ \lambda y{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ y\ \mathsf{else}\ \mathsf{succ}\ (p\ (\mathsf{pred}\ x)\ y),\qquad A=\mathsf{fix}\ J.`
+1. We compute a meaning and conclude what the program evaluates to (§37.2).
+2. We show that two different programs have equal meanings, and conclude that they produce the same observations (§37.3).
+3. We find exactly where this method stops. At function types, and for the converse question of full abstraction, adequacy is not enough (§37.4–§37.5).
 
-The arrow associates to the right and application to the left, so $`A\ \overline{2}\ \overline{1}` is $`(A\ \overline{2})\ \overline{1}`. Under $`p{:}\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat},\,x{:}\mathsf{Nat},\,y{:}\mathsf{Nat}` the conditional has type Nat. T-Abs three times and T-Fix give $`\vdash A:\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}`, and T-App twice gives $`\vdash A\ \overline{2}\ \overline{1}:\mathsf{Nat}`. We call $`A` the addition term. On numerals it moves one successor at a time from its first argument to the result. Let $`\Phi=\llbracket J\rrbracket` and $`a=\llbracket A\rrbracket`. Write $`\mathit{inc}` for the function on $`\mathbb{N}_\bot` (not the term $`\mathit{inc}` of Session 31) with $`\mathit{inc}(n)=n+1` and $`\mathit{inc}(\bot)=\bot`, so that the succ clause of Definition 34.5 reads $`\llbracket\mathsf{succ}\ t_1\rrbracket\rho=\mathit{inc}(\llbracket t_1\rrbracket\rho)`. For $`g\in\llbracket\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}\rrbracket` and $`d,e\in\mathbb{N}_\bot`, the abstraction clause three times gives $`\Phi(g)(d)(e)=\llbracket\mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ y\ \mathsf{else}\ \mathsf{succ}\ (p\ (\mathsf{pred}\ x)\ y)\rrbracket\rho` with $`\rho=\rho_\varnothing[p\mapsto g][x\mapsto d][y\mapsto e]`. The iszero and conditional clauses give three cases, as for the countdown in Session 34, §34.3. The fix clause gives $`a=\mathrm{lfp}(\Phi)`, and the fixed-point equation gives $`a=\Phi(a)`, so the cases with $`g=a` describe $`a` itself.
+The chapter ends with a map of the whole book (§37.6) and a horizon section (§37.7).
 
-1. $`\Phi(g)(\bot)(e)=\bot`.
-2. $`\Phi(g)(0)(e)=\llbracket y\rrbracket\rho=e`.
-3. $`\Phi(g)(k+1)(e)=\mathit{inc}(\llbracket p\ (\mathsf{pred}\ x)\ y\rrbracket\rho)=\mathit{inc}(g(k)(e))`, because $`\llbracket\mathsf{pred}\ x\rrbracket\rho=k`.
-
-*Evaluating the sum.* We must show $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}`.
-
-1. The term $`A\ \overline{2}\ \overline{1}` is closed, and $`\vdash A\ \overline{2}\ \overline{1}:\mathsf{Nat}` (shown above).
-2. The equation $`a=\Phi(a)` and case 2 with $`e=1` give $`a(0)(1)=\Phi(a)(0)(1)=1`.
-3. The equation $`a=\Phi(a)`, case 3 with $`k=0` and step 2 give $`a(1)(1)=\mathit{inc}(a(0)(1))=\mathit{inc}(1)=2`.
-4. The equation $`a=\Phi(a)`, case 3 with $`k=1` and step 3 give $`a(2)(1)=\mathit{inc}(a(1)(1))=\mathit{inc}(2)=3`.
-5. The application clause twice and $`\llbracket\overline{n}\rrbracket=n` give $`\llbracket A\ \overline{2}\ \overline{1}\rrbracket=a(\llbracket\overline{2}\rrbracket)(\llbracket\overline{1}\rrbracket)=a(2)(1)=3`.
-6. Apply Theorem 35.1 at type Nat with $`t=A\ \overline{2}\ \overline{1}` and $`n=3`. Steps 1 and 5 supply its premises. So $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}`.
-
-No derivation was built. A derivation of $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}` uses B-Fix once for each call of $`A`, three times in all, as the derivation for $`K\ \overline{1}` in Session 34, §34.2 used it twice. Adequacy says that such a derivation exists, not how large it is. Steps 2–4 used only the fixed-point equation, not the fact that $`a` is the least fixed point. Leastness matters when the equation does not fix the value: for $`\Omega=\mathsf{fix}\ (\lambda x{:}\mathsf{Nat}.x)` the equation holds for every element of $`\mathbb{N}_\bot`, and only leastness gives $`\llbracket\Omega\rrbracket=\bot`.
-
-*Lemma 37.1 (Meaning of the addition term).* For all natural numbers $`m,n`, $`a(m)(n)=m+n`. For every $`d\in\mathbb{N}_\bot`, $`a(\bot)(d)=\bot` and $`a(d)(\bot)=\bot`.
-
-*Proof.* Case 1 and $`a=\Phi(a)` give $`a(\bot)(d)=\bot`. The rest is an induction on $`m` with
-
-$$`R(m)\coloneqq a(m)(\bot)=\bot\ \wedge\ \forall n\in\mathbb{N},\ a(m)(n)=m+n.`
-
-Case 2 gives $`a(0)(e)=e` for every $`e\in\mathbb{N}_\bot`, hence $`R(0)`. Assume $`R(m)`. Case 3 gives $`a(m+1)(e)=\mathit{inc}(a(m)(e))`. At $`e=\bot`, $`R(m)` gives $`\mathit{inc}(\bot)=\bot`. At $`e=n`, $`R(m)` gives $`\mathit{inc}(m+n)=(m+1)+n`. So $`R(m+1)` holds. $`\square`
-
-# Equal meanings
+# Soundness, adequacy, and a worked meaning
 %%%
 tag := "ch37-s2"
 %%%
 
-Compare $`A\ \overline{2}\ \overline{1}` with $`A\ \overline{1}\ \overline{2}`. Lemma 37.1 gives both the meaning 3. A derivation for the first uses B-Fix three times, and its innermost call returns $`\overline{1}`. A derivation for the second uses B-Fix twice, and its innermost call returns $`\overline{2}`. The derivations differ, and both terms evaluate to $`\overline{3}`. The general fact uses both directions between evaluation and meaning.
+Two theorems connect evaluation and meaning (Table 37.1).
 
-*Corollary 37.2 (Equal meanings at type Nat).* Let $`t` and $`t'` be closed terms with $`\vdash t:\mathsf{Nat}`, $`\vdash t':\mathsf{Nat}` and $`\llbracket t\rrbracket=\llbracket t'\rrbracket`. Then for every natural number $`n`, $`t\Downarrow\overline{n}` if and only if $`t'\Downarrow\overline{n}`.
+* *Soundness* ([Chapter 34, Theorem 34.11](chapter-34/index.html#ch34-s4)) goes from evaluation to meaning. If $`\vdash t:T` and $`t\Downarrow v`, then $`\llbracket t\rrbracket=\llbracket v\rrbracket`.
+* *Adequacy* goes back the other way, but only at ground types.
 
-*Proof.* Fix $`n` and assume $`t\Downarrow\overline{n}`. We must show $`t'\Downarrow\overline{n}`. (1) Theorem 34.8 gives $`\llbracket t\rrbracket=\llbracket\overline{n}\rrbracket=n`. (2) The premise $`\llbracket t\rrbracket=\llbracket t'\rrbracket` gives $`\llbracket t'\rrbracket=n`. (3) Theorem 35.1 at type Nat, applied to the closed term $`t'`, gives $`t'\Downarrow\overline{n}`. The converse is (1)–(3) with $`t` and $`t'` exchanged. $`\square`
+*Table 37.1 (Soundness, computational adequacy, and full abstraction).*
 
-Since $`t\Downarrow v` requires $`\vdash v:\mathsf{Nat}` (Definition 34.3) and every value of type Nat is a numeral (C.8, Row 1), the corollary also says that $`t` has an evaluation exactly when $`t'` has one. Now let $`u` and $`w` be any closed terms of type Nat. By Lemma 37.1, $`a(d)(e)=a(e)(d)` for all $`d,e\in\mathbb{N}_\bot`: both sides are $`m+n` when $`d=m` and $`e=n` are numbers, and $`\bot` otherwise. The application clause gives $`\llbracket A\ u\ w\rrbracket=a(\llbracket u\rrbracket)(\llbracket w\rrbracket)=a(\llbracket w\rrbracket)(\llbracket u\rrbracket)=\llbracket A\ w\ u\rrbracket`. By Corollary 37.2, for every $`n`, $`A\ u\ w\Downarrow\overline{n}` if and only if $`A\ w\ u\Downarrow\overline{n}`. We did not need to know whether $`u` and $`w` have evaluations. For $`u=\Omega` and $`w=\overline{0}`, Lemma 37.1 gives both terms the meaning $`\bot`, so by Session 36, §36.4 neither has an evaluation. Operationally, $`A\ \Omega\ \overline{0}` fails in its guard, which must evaluate $`\Omega`, and $`A\ \overline{0}\ \Omega` fails in its result, which is $`\Omega`. A proof of the equivalence from the evaluation rules alone would have to compare derivations of different shapes for every $`u` and $`w`.
+:::table +header
+*
+  * Direction
+  * Theorem
+  * Premises
+  * Conclusion
+  * Fails when
+*
+  * Evaluation $`\to` meaning
+  * Soundness (Theorem 34.11)
+  * $`\vdash t:T`, $`t\Downarrow v`
+  * $`\llbracket t\rrbracket=\llbracket v\rrbracket`
+  * never (for well-typed closed terms)
+*
+  * Meaning $`\to` evaluation
+  * Adequacy (Theorems 35.2, 36.7)
+  * closed, ground type, $`\llbracket t\rrbracket\neq\bot`
+  * $`t\Downarrow\overline{n}` / $`\mathsf{true}` / $`\mathsf{false}`
+  * function types; meaning $`\bot`
+*
+  * Contextual equivalence $`\Leftrightarrow` meaning equality
+  * Full abstraction
+  * closed, same type
+  * both directions
+  * PCF (parallel or, §37.5)
+:::
 
-# What adequacy does not give
+*Theorem 37.1 (Computational adequacy, restated from Theorems 35.2 and 36.7).* Let $`t` be a closed term.
+
+* If $`\vdash t:\mathsf{Nat}` and $`\llbracket t\rrbracket=n` for some $`n\in\mathbb{N}`, then $`t\Downarrow\overline{n}`.
+* If $`\vdash t:\mathsf{Bool}` and $`\llbracket t\rrbracket=\mathrm{tt}`, then $`t\Downarrow\mathsf{true}`.
+* If $`\vdash t:\mathsf{Bool}` and $`\llbracket t\rrbracket=\mathrm{ff}`, then $`t\Downarrow\mathsf{false}`.
+
+Every use of the theorem checks three premises.
+
+1. *The term is closed.* Evaluation is defined only for closed terms (Definition 34.4).
+2. *The type is ground*, Nat or Bool. §37.4 shows that at function types, equal meanings do not give equal values.
+3. *The meaning is a number or a truth value*, not $`\bot`. When the meaning is $`\bot`, adequacy concludes nothing. Soundness then shows that the term has no evaluation (Corollary 34.12 and [Chapter 36, Corollary 36.8](chapter-36/index.html#ch36-s5)).
+
+*Definition 37.2 (Addition term).* Define
+
+$$`J=\lambda p{:}\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}.\ \lambda x{:}\mathsf{Nat}.\ \lambda y{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ y\ \mathsf{else}\ \mathsf{succ}\ (p\ (\mathsf{pred}\ x)\ y),\qquad A=\mathsf{fix}\ J.`
+
+Write $`\Phi=\llbracket J\rrbracket` and $`a=\llbracket A\rrbracket=\mathrm{lfp}(\Phi)`. Write $`\mathit{inc}` for the function on $`\mathbb{N}_\bot` with $`\mathit{inc}(n)=n+1` and $`\mathit{inc}(\bot)=\bot`.
+
+The arrow associates to the right and application to the left. Three uses of T-Abs and one of T-Fix give $`\vdash A:\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}`. Two uses of T-App then give $`\vdash A\ \overline{2}\ \overline{1}:\mathsf{Nat}`.
+
+Let $`g\in\llbracket\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}\rrbracket` and $`d,e\in\mathbb{N}_\bot`. The clauses of Definition 34.8 give three cases, with $`\rho=\rho_\varnothing[p\mapsto g][x\mapsto d][y\mapsto e]`:
+
+1. $`\Phi(g)(\bot)(e)=\bot`.
+2. $`\Phi(g)(0)(e)=e`.
+3. $`\Phi(g)(k+1)(e)=\mathit{inc}(g(k)(e))`, because $`\llbracket\mathsf{pred}\ x\rrbracket\rho=k`.
+
+The fixed-point equation $`a=\Phi(a)` lets us read these cases with $`g=a`.
+
+*Example 37.3 (Evaluating the sum by meaning).* We show $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}`.
+
+1. The term $`A\ \overline{2}\ \overline{1}` is closed and has type Nat.
+2. By $`a=\Phi(a)` and case 2, $`a(0)(1)=1`.
+3. By case 3 with $`k=0`, $`a(1)(1)=\mathit{inc}(a(0)(1))=2`.
+4. By case 3 with $`k=1`, $`a(2)(1)=\mathit{inc}(a(1)(1))=3`.
+5. The application clause, used twice, gives $`\llbracket A\ \overline{2}\ \overline{1}\rrbracket=a(2)(1)=3`.
+6. Theorem 37.1 at type Nat, with $`n=3`, gives $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}`.
+
+We built no derivation. Adequacy says that a derivation exists; it does not say how large it is. Steps 2–4 used only the fixed-point equation, not the fact that $`a` is the _least_ fixed point.
+
+Leastness matters when the equation does not determine the value. For $`\Omega=\mathsf{fix}\ (\lambda x{:}\mathsf{Nat}.x)`, every element of $`\mathbb{N}_\bot` satisfies the equation. Only leastness gives $`\llbracket\Omega\rrbracket=\bot`.
+
+*Lemma 37.4 (Meaning of the addition term).* For all $`m,n\in\mathbb{N}`, $`a(m)(n)=m+n`. For every $`d\in\mathbb{N}_\bot`, $`a(\bot)(d)=\bot` and $`a(d)(\bot)=\bot`.
+
+*Proof strategy.* The statement about $`a(\bot)(d)` is immediate from case 1. The remaining claims are proved by ordinary induction on the first argument $`m\in\mathbb{N}`. We do not use Scott induction, because the fixed-point equation already pins down every value at a number.
+
+The induction predicate must carry both the $`\bot` case and the number case for the second argument. The step for $`m+1` uses the hypothesis at the same second argument $`e`, whether $`e` is $`\bot` or a number.
+
+*Proof.*
+
+1. Case 1 and $`a=\Phi(a)` give $`a(\bot)(d)=\bot` for every $`d`.
+2. Define $`R(m)\coloneqq a(m)(\bot)=\bot\ \wedge\ \forall n\in\mathbb{N},\ a(m)(n)=m+n`.
+3. _Base case._ Case 2 gives $`a(0)(e)=e` for every $`e\in\mathbb{N}_\bot`. Taking $`e=\bot` and $`e=n` gives $`R(0)`.
+4. _Step._ Assume the induction hypothesis $`R(m)`. Case 3 gives $`a(m+1)(e)=\mathit{inc}(a(m)(e))`. At $`e=\bot`, $`R(m)` gives $`\mathit{inc}(\bot)=\bot`; at $`e=n`, $`R(m)` gives $`\mathit{inc}(m+n)=(m+1)+n`. Hence $`R(m+1)`.
+5. Steps 1 and 3–4 together cover every $`d`, because $`d\in\mathbb{N}_\bot` is either $`\bot` or a number. $`\square`
+
+# Equal meanings, equal observations
 %%%
 tag := "ch37-s3"
 %%%
 
-Adequacy concludes only at ground types. Consider $`\lambda x{:}\mathsf{Nat}.\ A\ x\ \overline{0}` and $`\lambda x{:}\mathsf{Nat}.\ x`. By the abstraction clause and Lemma 37.1, the first means $`d\mapsto a(d)(0)`, which maps each number $`m` to $`m+0=m` and $`\bot` to $`\bot`. So both terms mean the identity on $`\mathbb{N}_\bot`. Both are values, and a value evaluates only to itself. So the two terms have equal meanings and evaluate to different values. At a function type Theorem 35.1 has no conclusion. Equal meanings give equal results only under ground observation: for every closed $`u` of type Nat, the application clause gives $`\llbracket(\lambda x{:}\mathsf{Nat}.\ A\ x\ \overline{0})\ u\rrbracket=\llbracket(\lambda x{:}\mathsf{Nat}.\ x)\ u\rrbracket`, and Corollary 37.2 applies to the two applications.
+The terms $`A\ \overline{2}\ \overline{1}` and $`A\ \overline{1}\ \overline{2}` have different derivations. The first uses B-Fix three times; the second uses it twice. Yet both mean 3. The general fact uses both directions between evaluation and meaning.
 
-A *closing context* for a term of type $`T` is a program with a hole that, when filled by a term of that type in the specified context, gives a closed, well-typed program. Two closed PCF terms of the same type are *contextually equivalent* if, in every such context of ground result type, the programs they give have the same observations: each numeral or Boolean is obtained from one exactly when it is obtained from the other.
+*Corollary 37.5 (Equal meanings at type Nat).* Let $`t,t'` be closed terms with $`\vdash t:\mathsf{Nat}`, $`\vdash t':\mathsf{Nat}`, and $`\llbracket t\rrbracket=\llbracket t'\rrbracket`. Then for every $`n\in\mathbb{N}`, $`t\Downarrow\overline{n}` if and only if $`t'\Downarrow\overline{n}`.
 
-For example, take the context $`C[\square]=\square\ \overline{0}`, which applies the function in its hole to zero. Filling the hole with the identity gives $`(\lambda x{:}\mathsf{Nat}.x)\ \overline{0}\Downarrow\overline{0}`. Filling it with the successor function gives $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\ \overline{0}\Downarrow\overline{1}`. This one context distinguishes the two functions, so they are not contextually equivalent.
+*Proof strategy.* Go from evaluation to meaning by soundness, cross over by the premise, and return by adequacy. No induction is needed.
 
-By compositionality (Definition 34.5), substituting closed terms with equal denotations into the same context gives equal denotations for the resulting programs. At ground types evaluation soundness and computational adequacy turn this equality into agreement on every observation. Thus denotational equality implies contextual equivalence. *Full abstraction* requires the converse as well: whenever two denotations differ, some program context must distinguish the terms. Adequacy alone supplies no such context. The semantics of PCF in Session 34 fails this converse. The domain $`\llbracket\mathsf{Bool}\to\mathsf{Bool}\to\mathsf{Bool}\rrbracket` contains a _parallel or_: a function that returns $`\mathrm{tt}` when either argument is $`\mathrm{tt}`, even if the other is $`\bot`. No PCF term has this meaning. Plotkin gave two closed terms whose meanings agree at every function that some PCF term means and differ at parallel or, and he proved that no closed program of ground type tells them apart. The proof lies outside this book (Further Reading).
+*Proof.* Fix $`n` and assume $`t\Downarrow\overline{n}`.
+
+1. Theorem 34.11 gives $`\llbracket t\rrbracket=\llbracket\overline{n}\rrbracket=n`.
+2. The premise gives $`\llbracket t'\rrbracket=n`.
+3. Theorem 37.1 at type Nat gives $`t'\Downarrow\overline{n}`.
+4. The converse is steps 1–3 with $`t` and $`t'` exchanged. $`\square`
+
+*Example 37.6 (Commutativity of the addition term).* Let $`u,w` be any closed terms of type Nat.
+
+By Lemma 37.4, $`a(d)(e)=a(e)(d)` for all $`d,e\in\mathbb{N}_\bot`. Both sides are $`m+n` on numbers and $`\bot` otherwise. The application clause therefore gives the equality
+
+$$`\llbracket A\ u\ w\rrbracket=\llbracket A\ w\ u\rrbracket.`
+
+Corollary 37.5 then gives, for every $`n`, $`A\ u\ w\Downarrow\overline{n}` if and only if $`A\ w\ u\Downarrow\overline{n}`.
+
+We never needed to know whether $`u` or $`w` evaluates. Take $`u=\Omega` and $`w=\overline{0}`. Both terms mean $`\bot`, so neither has an evaluation, but they fail for different operational reasons. $`A\ \Omega\ \overline{0}` diverges in the guard. $`A\ \overline{0}\ \Omega` diverges in the result.
+
+An operational proof would have to compare derivations of different shapes for every pair $`u,w`. This is the compiler engineer’s dream from §37.1: argument swapping justified by one equation.
+
+# Where adequacy stops: functions and contexts
+%%%
+tag := "ch37-s4"
+%%%
+
+*Example 37.7 (Equal meanings, different values).* Compare $`\lambda x{:}\mathsf{Nat}.\ A\ x\ \overline{0}` with $`\lambda x{:}\mathsf{Nat}.\ x`. By Lemma 37.4, both mean the identity on $`\mathbb{N}_\bot`. But both terms are values, and a value evaluates only to itself. So equal meanings at a function type do not give equal values. Theorem 37.1 has no conclusion there.
+
+What survives is equality under _ground observation_. That idea is the right notion of equivalence.
+
+*Definition 37.8 (Closing context, contextual equivalence).* A _closing context_ $`C[\square]` for type $`T` is a term with one hole. Whenever the hole is filled with a closed term of type $`T`, the result is a closed term of ground type $`G\in\{\mathsf{Nat},\mathsf{Bool}\}`.
+
+Two closed terms $`t,t'` of type $`T` are *contextually equivalent*, written $`t\cong t'`, when the following holds. For every closing context $`C` and every ground value $`v`, $`C[t]\Downarrow v` if and only if $`C[t']\Downarrow v`.
+
+For example, the context $`C[\square]=\square\ \overline{0}` distinguishes the identity from $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x`. The first gives $`\overline{0}`; the second gives $`\overline{1}`.
+
+*Theorem 37.9 (Denotational equality implies contextual equivalence).* For all closed $`t,t'` of type $`T`, if $`\llbracket t\rrbracket=\llbracket t'\rrbracket`, then $`t\cong t'`.
+
+*Proof strategy.* Compositionality carries the equality of meanings into any context. Corollary 37.5 (and its Bool analogue) then turns equality at ground type into agreement on observations.
+
+*Proof.*
+
+1. Let $`C` be a closing context of ground type $`G`.
+2. By compositionality of Definition 34.8 (proved by structural induction on $`C`, matching Lemma 34.10 when a hole is filled by a closed term), $`\llbracket C[t]\rrbracket=\llbracket C[t']\rrbracket`: for every term with a hole, the meaning of the filled term depends on the filler only through its meaning.
+3. If $`G=\mathsf{Nat}`, Corollary 37.5 gives $`C[t]\Downarrow\overline{n}\iff C[t']\Downarrow\overline{n}` for every $`n`.
+4. If $`G=\mathsf{Bool}`, the same three steps work with Theorem 34.11 and the Bool clauses of Theorem 37.1.
+5. Every ground value is a numeral or a Boolean (canonical forms), so every observation agrees. $`\square`
+
+# The full abstraction problem and parallel or
+%%%
+tag := "ch37-s5"
+%%%
+
+*Full abstraction* asks for the converse of Theorem 37.9: whenever $`t\cong t'`, $`\llbracket t\rrbracket=\llbracket t'\rrbracket`. Equivalently, whenever two meanings differ, some context must tell the terms apart. Adequacy supplies no such context.
+
+*Definition 37.10 (Parallel or).* Let $`\mathrm{por}\in\llbracket\mathsf{Bool}\to\mathsf{Bool}\to\mathsf{Bool}\rrbracket` be defined by
+
+$$`\mathrm{por}(\mathrm{tt})(e)=\mathrm{tt},\quad \mathrm{por}(d)(\mathrm{tt})=\mathrm{tt},\quad \mathrm{por}(\mathrm{ff})(\mathrm{ff})=\mathrm{ff},\quad\text{and } \bot \text{ otherwise}.`
+
+This function is monotone and continuous, so it lives in the domain. Intuitively, it runs both arguments “in parallel” and answers $`\mathrm{tt}` as soon as either one does.
+
+*Theorem 37.11 (Plotkin 1977: PCF’s model is not fully abstract).*
+
+1. No closed PCF term denotes $`\mathrm{por}`.
+2. There are closed terms $`T_0,T_1:(\mathsf{Bool}\to\mathsf{Bool}\to\mathsf{Bool})\to\mathsf{Nat}` with $`T_0\cong T_1` and $`\llbracket T_0\rrbracket\neq\llbracket T_1\rrbracket`.
+
+*Proof strategy.* Part 1: PCF evaluation is _sequential_. To use the meaning of $`f\ b_1\ b_2`, evaluation must commit to one argument first. On the input $`(\bot,\mathrm{tt})`, $`\mathrm{por}` needs the second argument; on $`(\mathrm{tt},\bot)`, it needs the first. Plotkin makes this precise with a sequentiality lemma proved by an activity-of-redex argument.
+
+Part 2: Let each $`T_i\ f` test $`f` on $`(\mathrm{tt},\bot)`, $`(\bot,\mathrm{tt})`, and $`(\mathrm{ff},\mathrm{ff})`, then return $`i` if all three tests pass and diverge otherwise. Their meanings agree on every _definable_ $`f` (all of these diverge), which gives $`T_0\cong T_1` by part 1 and a definability argument. Their meanings differ at $`\mathrm{por}`.
+
+*Proof.* Both parts require the sequentiality lemma. This is the one place where the book deliberately does not reproduce the argument; it is the subject of Plotkin’s original paper. We record the result as a cited theorem (Paper proof only, external). The _concept_, by contrast, is fully stated here. $`\square`
+
+*Scope, counterexamples, and repairs.*
+
+* Theorem 37.9 holds for PCF. Its converse fails, and *parallel or* is the witness.
+* Plotkin also showed that adding a parallel conditional to PCF makes the same model fully abstract. In that repair, the language grows to fit the model.
+* The alternative repair shrinks the model to fit the language. Game semantics (Abramsky–Jagadeesan–Malacaria; Hyland–Ong, 1990s) gives fully abstract models of sequential PCF. Milner showed there is a unique fully abstract order-extensional model, but its effective presentation is problematic: Loader proved that observational equivalence of finitary PCF is undecidable.
+
+These are pointers to further study. The core lesson stays in this chapter: _meaning equality is sound for observation, but need not be complete._
+
+# The whole book in one map
+%%%
+tag := "ch37-s6"
+%%%
+
+The same soundness/adequacy pattern recurs throughout the book (Table 37.2).
+
+*Table 37.2 (The whole book in one map: Chapters 1–37 and Appendix A.1–A.7).*
+
+:::table +header
+*
+  * Part
+  * Object language
+  * Central question
+  * Representative theorem
+  * Technique
+*
+  * 1 (Ch. 1–13)
+  * IMP
+  * How does a program run, what does it mean, what does it satisfy?
+  * Big $`\Leftrightarrow` small step (Ch. 5), operational $`\Leftrightarrow` denotational (Ch. 9), Hoare soundness (Ch. 11)
+  * structural / rule induction, fixed-point induction
+*
+  * Appendix A.1–A.7
+  * IMP $`\to` stack machine
+  * Does compilation/analysis preserve meaning?
+  * compile correctness, analysis soundness
+  * simulation, abstract interpretation
+*
+  * 2 (Ch. 14–29)
+  * CBV $`\lambda`-calculus and extensions
+  * Do well-typed programs go wrong?
+  * progress + preservation (Ch. 17–19), HM inference (Ch. 22–23)
+  * induction on typing, canonical forms, substitution lemmas
+*
+  * 3 (Ch. 30–37)
+  * STLC, PCF
+  * Do meanings match execution? When are programs equivalent?
+  * strong normalization (Ch. 30), representation independence (Ch. 31), adequacy (Ch. 36)
+  * logical relations, Scott induction, initial algebras
+:::
+
+Read across the rows, the book repeats one move: define a simpler mathematical object, prove that it agrees with execution in one direction (soundness), then prove the converse direction where it holds (adequacy / completeness). Each time, a counterexample marks the boundary. We met non-termination in [Chapter 4](chapter-04/index.html), function values in §37.4, and parallel or in §37.5.
+
+# Horizons: modern PL and formal verification
+%%%
+tag := "ch37-s7"
+%%%
+
+* *Algebraic effects and handlers.* [Chapter 27](chapter-27/index.html)’s exceptions and CPS are special cases of a general idea. Effects are operations, and handlers interpret them, much like a fold ([Chapter 32](chapter-32/index.html)) over a free algebra. Languages such as OCaml 5 and Koka build on this. Its semantics combines the initial algebra methods of Chapter 32 with the logical relations of [Chapters 30–31](chapter-30/index.html).
+* *Dependent types.* [Chapter 20](chapter-20/index.html)’s Curry–Howard correspondence, extended with types indexed by terms, gives the logic in which this book’s Lean proofs are written. Strong normalization ([Chapter 30](chapter-30/index.html)) is why such type checking terminates and why the logic is consistent.
+* *Ownership and resources.* [Chapter 28](chapter-28/index.html)’s linear and affine judgments underlie Rust. Logical relations over separation logic (for example, the RustBelt line of work) extend [Chapter 31](chapter-31/index.html)’s binary relations to real systems code.
+* *Verified compilers and ISA specifications.* [Appendix A.1–A.7](appendix-a1/index.html) proved that IMP compilation preserves terminating behavior. Industrial-scale versions (CompCert, CakeML) prove the same shape of theorem for realistic languages. Formal ISA specifications (such as the Sail models of RISC-V and Arm) supply the bottom semantics against which a compiler’s target is judged. The companion `lean4-compiler-verification` text continues this path in Lean 4.
+* *Machine-checked metatheory.* Part 1 of this book is completely formalized in Lean 4. Extending that discipline to Parts 2–3 is ongoing; see each chapter’s Sources and Formalization section.
+
+The reader who started with `eval` in [Chapter 1](chapter-01/index.html) now has the full toolkit. Operational rules say how programs run. Denotations say what they mean. Logics say what they satisfy. And theorems connect the three, with explicit boundaries.
 
 # Exercises
 %%%
-tag := "ch37-s4"
+tag := "ch37-s8"
 number := false
 %%%
 
-*37.1.* Let $`L=\lambda x{:}\mathsf{Nat}.\ A\ x\ x`. Compute $`\llbracket L\ \overline{3}\rrbracket` with Lemma 37.1 and state what Theorem 35.1 gives. List the three premises you checked.
+*37.1.* Let $`L=\lambda x{:}\mathsf{Nat}.\ A\ x\ x`. Compute $`\llbracket L\ \overline{3}\rrbracket` with Lemma 37.4 and state what Theorem 37.1 gives. List the three premises you checked.
 
 *37.2.* Compute $`\llbracket A\ \overline{0}\ (\mathsf{pred}\ \overline{0})\rrbracket`. Which theorem shows that the term has no evaluation, soundness or adequacy? In an attempted derivation, find the judgment that no rule concludes.
 
-*Further problem.* Without Theorem 35.1, prove that $`u\Downarrow\overline{n}` implies $`A\ u\ \overline{0}\Downarrow\overline{n}` for every closed term $`u` and natural number $`n`. Use induction on $`n` as in Session 34, Exercise 34.2. Then prove the same fact with Lemma 37.1 and Corollary 37.2, and compare what each proof gives.
+*37.3.* Check that $`\mathrm{por}` (Definition 37.10) is monotone. Write the PCF term for sequential or, $`\lambda b_1\,b_2.\ \mathsf{if}\ b_1\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ b_2`. Find an input on which its meaning differs from $`\mathrm{por}`.
+
+*37.4 (Further problem).* Without Theorem 37.1, prove that $`u\Downarrow\overline{n}` implies $`A\ u\ \overline{0}\Downarrow\overline{n}`, by induction on $`n`. Then prove the same fact with Lemma 37.4 and Corollary 37.5. Compare what each proof gives.
 
 ::::proofExercise
-Compute $`\llbracket A\ \overline{2}\ \overline{1}\rrbracket=3` and conclude $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}` (§37.1, six steps). Then prove Corollary 37.2 and apply it to $`A\ u\ w` and $`A\ w\ u` (§37.2).
+Compute $`\llbracket A\ \overline{2}\ \overline{1}\rrbracket=3` and conclude $`A\ \overline{2}\ \overline{1}\Downarrow\overline{3}` (Example 37.3). Then prove Corollary 37.5 and apply it to $`A\ u\ w` and $`A\ w\ u` (Example 37.6).
 
 :::disclosure
 Proof outline
 
-Meanings are computed with the clauses of Definition 34.5 and the fixed-point equation. No evaluation derivation is built. Lemma 37.1 is an induction on the first argument of $`A`. Corollary 37.2 goes from evaluation to meaning by Theorem 34.8 and back by Theorem 35.1.
+Meanings come from the clauses of Definition 34.8 and the fixed-point equation. Lemma 37.4 is an induction on the first argument of $`A`. Corollary 37.5 goes from evaluation to meaning by Theorem 34.11, and back by Theorem 37.1.
 :::
 ::::
 
 # Reading for the Seminar
 %%%
-tag := "ch37-s5"
+tag := "ch37-s9"
 number := false
 %%%
 
-*Definitions · 10 minutes.* State soundness and adequacy side by side with all their premises. Write the three cases of $`\Phi` and the fixed-point equation for $`a`.
+*Definitions · 10 minutes.* Show Table 37.1 side by side. Write the three cases of $`\Phi`.
 
-*Joint proof · 30 minutes.* One person carries out the six steps of the addition example in §37.1. A second proves Lemma 37.1 and writes $`R(m)` on the board. A third proves Corollary 37.2 and applies it to $`A\ u\ w` and $`A\ w\ u`, including $`u=\Omega` and $`w=\overline{0}`.
+*Joint proof · 30 minutes.* One presenter does Example 37.3. A second proves Lemma 37.4 with $`R(m)` on the board. A third proves Corollary 37.5 and Theorem 37.9, steps 1–3.
 
-*Proof review · 20 minutes.* Compare $`\lambda x{:}\mathsf{Nat}.\ A\ x\ \overline{0}` with $`\lambda x{:}\mathsf{Nat}.\ x` and say which conclusion adequacy does not give. Do Exercise 37.2. Read the paragraph on full abstraction.
+*Review · 20 minutes.* Discuss Example 37.7 and parallel or (Definition 37.10, Exercise 37.3). Spend five minutes walking through the map in §37.6.
 
-*Facilitator’s hint.* Every conclusion about evaluation passes through one of two theorems. Soundness goes from an evaluation to a meaning, and adequacy from a meaning to an evaluation. Name the theorem at each step.
+*Facilitator’s hint.* Every conclusion about evaluation passes through either soundness or adequacy. At each step, name the theorem used.
 
 # Solutions and Further Reading
 %%%
-tag := "ch37-s6"
+tag := "ch37-s10"
 number := false
 %%%
 
-*37.1.* The application and abstraction clauses give $`\llbracket L\ \overline{3}\rrbracket=\llbracket A\ x\ x\rrbracket(\rho_\varnothing[x\mapsto 3])=a(3)(3)=6`. The term $`L\ \overline{3}` is closed. T-App twice and T-Abs give $`\vdash L:\mathsf{Nat}\to\mathsf{Nat}`, and T-App gives $`\vdash L\ \overline{3}:\mathsf{Nat}`. The meaning 6 is a number. Theorem 35.1 gives $`L\ \overline{3}\Downarrow\overline{6}`.
+*37.1.* $`\llbracket L\ \overline{3}\rrbracket=a(3)(3)=6`. The three premises hold: the term is closed, its type is Nat, and the meaning 6 is a number. Hence $`L\ \overline{3}\Downarrow\overline{6}`.
 
-*37.2.* The pred clause gives $`\llbracket\mathsf{pred}\ \overline{0}\rrbracket=\bot`, so $`\llbracket A\ \overline{0}\ (\mathsf{pred}\ \overline{0})\rrbracket=a(0)(\bot)=\bot` by Lemma 37.1. Soundness shows that the term has no evaluation: an evaluation would end in a numeral $`\overline{n}`, and Theorem 34.8 would give the meaning $`n\neq\bot`. Adequacy is not used. In an attempted derivation the guard gives $`\mathsf{iszero}\ \overline{0}\Downarrow\mathsf{true}`, and B-IfTrue needs an evaluation of the branch $`y` with $`\mathsf{pred}\ \overline{0}` substituted. No rule concludes $`\mathsf{pred}\ \overline{0}\Downarrow v`: B-PredSucc needs $`\overline{0}\Downarrow\mathsf{succ}\ nv_1`, and $`\overline{0}` evaluates only to itself.
+*37.2.* $`\llbracket\mathsf{pred}\ \overline{0}\rrbracket=\bot`, so the meaning is $`a(0)(\bot)=\bot`. Soundness, not adequacy, shows there is no evaluation: an evaluation would end in some $`\overline{n}`, and soundness would then force the meaning $`n\neq\bot`. In an attempted derivation, no rule concludes $`\mathsf{pred}\ \overline{0}\Downarrow v`.
 
-*Further problem.* Induct on $`n` with $`Q(n)\coloneqq\forall u,\ (u\Downarrow\overline{n})\Rightarrow A\ u\ \overline{0}\Downarrow\overline{n}`. Unfold $`A` with B-Fix and B-App as in lines 1–4 of Session 34, §34.2, and apply B-App twice. It remains to derive $`\mathsf{if}\ \mathsf{iszero}\ u\ \mathsf{then}\ \overline{0}\ \mathsf{else}\ \mathsf{succ}\ (A\ (\mathsf{pred}\ u)\ \overline{0})\Downarrow\overline{n}`. For $`n=0`, B-IszeroZero and B-IfTrue with $`\overline{0}\Downarrow\overline{0}` give it. For $`n+1`, B-IszeroSucc gives the guard $`\mathsf{false}` and B-PredSucc gives $`\mathsf{pred}\ u\Downarrow\overline{n}`. $`Q(n)` gives $`A\ (\mathsf{pred}\ u)\ \overline{0}\Downarrow\overline{n}`, and B-Succ and B-IfFalse give the result $`\overline{n+1}`. With Lemma 37.1, $`\llbracket A\ u\ \overline{0}\rrbracket=a(\llbracket u\rrbracket)(0)=\llbracket u\rrbracket`, and Corollary 37.2 gives both directions at once, with no strengthened induction. The operational proof gives one direction and builds the derivation.
+*37.3.* Monotonicity: each defined case is preserved when a $`\bot` argument is raised. The two meanings differ at $`(\bot,\mathrm{tt})`: sequential or gives $`\bot`, while $`\mathrm{por}` gives $`\mathrm{tt}`.
 
-*Further reading.* G. D. Plotkin, “LCF considered as a programming language”, _Theoretical Computer Science_ 5 (1977), defines PCF, proves adequacy, and shows with parallel or that the semantics is not fully abstract. The same paper shows that adding a parallel conditional to the language makes the semantics fully abstract. The Cambridge notes treat the question in their chapter on full abstraction. Pierce, _Types and Programming Languages_, §12.1, proves that every well-typed term of the simply typed lambda calculus evaluates to a value. Its proof defines, by recursion on types, a set of terms for each type, and the arrow clause quantifies over the arguments in the set at the argument type, as Definition 35.2 does for related pairs. PCF has no such theorem, because $`\Omega` has no evaluation.
+*37.4.* Use $`Q(n)\coloneqq\forall u,\ u\Downarrow\overline{n}\Rightarrow A\ u\ \overline{0}\Downarrow\overline{n}`, with B-Fix, B-IszeroSucc, B-PredSucc, and B-Succ in the step. Semantically, $`\llbracket A\ u\ \overline{0}\rrbracket=\llbracket u\rrbracket`, and Corollary 37.5 gives both directions at once.
+
+*Further reading.* G. D. Plotkin, “LCF considered as a programming language”, _Theoretical Computer Science_ 5 (1977). The Cambridge notes, chapter on full abstraction. Pierce, _Types and Programming Languages_, §12.1.
 
 # Sources and Formalization
 %%%
@@ -130,8 +335,12 @@ tag := "ch37-notes"
 number := false
 %%%
 
-Theorem 35.1 is Theorem 31 of the Cambridge _Denotational Semantics_ lecture notes for 2025–26 (version of 5 December 2024). The addition term $`A` is this book’s. [Cambridge notes](https://www.cl.cam.ac.uk/teaching/2526/DenotSem/DenSem-Notes.pdf)
+Theorem 37.1 is Theorem 31 of the Cambridge _Denotational Semantics_ notes, 2025–26. The addition term is this book’s own. [Cambridge notes](https://www.cl.cam.ac.uk/teaching/2526/DenotSem/DenSem-Notes.pdf)
 
-* *Theorem 35.1.* Restated from Session 35; see [its notes](chapter-35/index.html#ch35-notes).
-* *Lemma 37.1.* Formulated in this book. Paper proof only ([§37.1](chapter-37/index.html#ch37-s1)).
-* *Corollary 37.2.* Formulated in this book. Paper proof only ([§37.2](chapter-37/index.html#ch37-s2)).
+* *Theorem 37.1 (Computational adequacy).* Restated from Theorems 35.2 and 36.7; see [Chapter 36 notes](chapter-36/index.html#ch36-notes). Paper proof only ([§37.2](chapter-37/index.html#ch37-s2)).
+* *Lemma 37.4 (Meaning of the addition term).* Formulated in this book. Paper proof only ([§37.2](chapter-37/index.html#ch37-s2)).
+* *Corollary 37.5 (Equal meanings at type Nat).* Formulated in this book from Theorem 34.11 and Theorem 37.1. Paper proof only ([§37.3](chapter-37/index.html#ch37-s3)).
+* *Theorem 37.9 (Denotational equality implies contextual equivalence).* Source: Cambridge notes, chapter 6. Paper proof only ([§37.4](chapter-37/index.html#ch37-s4)).
+* *Theorem 37.11 (PCF’s model is not fully abstract).* Source: Plotkin (1977). Paper proof only (external, no proof in this book; see [§37.5](chapter-37/index.html#ch37-s5)).
+
+No Lean module covers this chapter yet; all five numbered results are proved on paper.

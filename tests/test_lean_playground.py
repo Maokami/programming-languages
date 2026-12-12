@@ -259,7 +259,7 @@ class PlaygroundEnhancementTests(unittest.TestCase):
             self.assertIn('class="lean-env-links"', en_ch)
             self.assertIn("Open in GitHub Codespaces", en_ch)
             self.assertIn("GitHub Codespaces에서 열기", ko_ch)
-            # Existing chapter 1-3 lean-lab workbook must remain intact.
+            # Existing chapter 1-6 lean-lab workbook must remain intact.
             self.assertIn('class="lean-lab" data-session="01"', en_ch)
 
             en_home = (site / "index.html").read_text(encoding="utf-8")
@@ -466,7 +466,8 @@ class DevcontainerAndInfraTests(unittest.TestCase):
         self.assertIn("playgroundUrl", wb)
         self.assertIn("playgroundProject", wb)
         self.assertIn("/#project=", wb)
-        self.assertIn("https://live.lean-lang.org/#project=lean-v4.35.0&code=", wb)
+        self.assertIn("https://live.lean-lang.org/#project=", wb)
+        self.assertIn("LEAN_WEB_PROJECT", wb)
         self.assertIn("새 탭 ↗", wb)
         self.assertIn("New tab ↗", wb)
         self.assertIn("lab-fallback", wb)

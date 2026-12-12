@@ -13,7 +13,8 @@ from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parent
 THREADS = json.loads((ROOT / "static/study-threads.json").read_text())
-LAB_REVISION = "75e26a2974b0b802b4fd2b439cc790b4e14a26e0"
+LAB_REVISION = "d435b67527d49b5f9afb01ea7a48eca454ed5b4b"
+LAB_MAX_SESSION = 6
 LAB_REPO = "https://github.com/Maokami/pl-semantics-labs"
 REPO = "https://github.com/Maokami/programming-languages"
 
@@ -45,8 +46,12 @@ def unit_discussion_tag(unit):
     return unit_label_en(unit) if is_appendix(unit) else f'Session {unit:02}'
 
 
+def has_lab_workbook(unit):
+    return not is_appendix(unit) and 1 <= unit <= LAB_MAX_SESSION
+
+
 def practice(number, ko):
-    if is_appendix(number) or number > 3:
+    if not has_lab_workbook(number):
         return ''
     sheet = f'Exercises/Session{number:02}.lean'
     return f"""<div class="lean-lab" data-session="{number:02}" data-revision="{LAB_REVISION}">
@@ -114,7 +119,7 @@ def chapter_tools(number, title, revision, reviews, ko, thread_title, intake):
     corrections = url('issues', q=f'is:issue label:"textbook feedback" "[{tag}]"')
     proposals = url('pulls', q=f'is:pr label:"reader proposal" "{tag}"')
     source = f'/{revision}/verso/PLBook/{"Translations/" if ko else ""}{unit_module(number)}.lean'
-    workbook_script = '<script defer src="static/workbook.js"></script>' if (not is_appendix(number) and number <= 3) else ''
+    workbook_script = '<script defer src="static/workbook.js"></script>' if has_lab_workbook(number) else ''
     intake_attrs = f' data-intake-endpoint="{unit_intake[0]}" data-intake-sitekey="{unit_intake[1]}"' if unit_intake else ''
 
     def compose(mode, text, href):

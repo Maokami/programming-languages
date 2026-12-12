@@ -71,7 +71,7 @@ for u in ALL_UNITS:
     composer = f"static/composer.js?rev={revision}"
     assert chapter.scripts.count(composer) == chapter.scripts.count(f"static/study.js?rev={revision}") == 1
     assert chapter.scripts.index("static/study-math.js") < chapter.scripts.index(composer)
-    is_lab_chapter = (not is_appendix(u)) and u <= 3
+    is_lab_chapter = (not is_appendix(u)) and u <= 6
     assert ("static/workbook.js" in chapter.scripts) == is_lab_chapter
     for section_name in ("Exercises", "Reading for the Seminar", "Solutions and Further Reading", "Sources and Formalization"):
         assert section_name in page, (u, section_name)
@@ -325,6 +325,42 @@ HISTORICAL_BOOKMARKS = (
         ("ch13-s2-p-theorem-13-1", "Theorem 32.4", "정리 32.4"),
         ("ch13-notes-p-theorem-13-1", "Fold.html#uniqueFold", "Fold.html#uniqueFold"),
     )),
+    (33, (
+        ("ch33-s1-p-proposition-33-4", "Theorem 33.5", "정리 33.5"),
+        ("ch33-notes-p-proposition-33-4", "Theorem 33.5", "정리 33.5"),
+        ("ch33-s2-p-proposition-33-5", "Theorem 33.6", "정리 33.6"),
+        ("ch33-s3-p-theorem-33-8", "Theorem 33.10", "정리 33.10"),
+        ("ch33-notes-p-theorem-33-8", "Theorem 33.10", "정리 33.10"),
+        ("ch33-s3-p-proposition-33-9", "Lemma 33.11", "보조정리 33.11"),
+    )),
+    (34, (
+        ("ch34-s1-p-definition-34-3", "Definition 34.4", "정의 34.4"),
+        ("ch34-s3-p-definition-34-5", "Definition 34.8", "정의 34.8"),
+        ("ch34-s3-p-proposition-34-6", "Lemma 34.9", "보조정리 34.9"),
+        ("ch34-s4-p-lemma-34-7", "Lemma 34.10", "보조정리 34.10"),
+        ("ch34-s4-p-theorem-34-8", "Theorem 34.11", "정리 34.11"),
+        ("ch34-notes-p-theorem-34-8", "Theorem 34.11", "정리 34.11"),
+    )),
+    (35, (
+        ("ch35-s1-p-theorem-34-8", "Theorem 34.11", "정리 34.11"),
+        ("ch35-s1-p-theorem-35-1", "Theorem 35.2", "정리 35.2"),
+        ("ch35-notes-p-theorem-35-1", "Theorem 35.2", "정리 35.2"),
+        ("ch35-s2-p-definition-35-2", "Definition 35.6", "정의 35.6"),
+        ("ch35-s3-p-lemma-35-3", "Lemma 35.8", "보조정리 35.8"),
+        ("ch35-s3-p-lemma-35-4", "Lemma 35.9", "보조정리 35.9"),
+    )),
+    (36, (
+        ("ch36-s1-p-definition-36-1", "Definition 36.2", "정의 36.2"),
+        ("ch36-s1-p-theorem-36-2", "Theorem 36.6", "정리 36.6"),
+        ("ch36-notes-p-theorem-36-2", "Theorem 36.6", "정리 36.6"),
+    )),
+    (37, (
+        ("ch37-s1-p-theorem-35-1", "Theorem 37.1", "정리 37.1"),
+        ("ch37-s1-p-lemma-37-1", "Lemma 37.4", "보조정리 37.4"),
+        ("ch37-notes-p-lemma-37-1", "Lemma 37.4", "보조정리 37.4"),
+        ("ch37-s2-p-corollary-37-2", "Corollary 37.5", "따름정리 37.5"),
+        ("ch37-notes-p-corollary-37-2", "Corollary 37.5", "따름정리 37.5"),
+    )),
     ("A1", (
         ("ch14-s3-p-corollary-14-4", "Corollary A.1.4", "따름정리 A.1.4"),
         ("ch14-notes-p-corollary-14-4", "Corollary A.1.4", "따름정리 A.1.4"),
@@ -508,7 +544,7 @@ for part_slug, prev_href, next_href in (
         assert f'rel="next" href="{expected_next}"' in page, (edition, part_slug, expected_next)
         alt = f'{part_slug}/index.html' if edition == 'ko' else f'ko/{part_slug}/index.html'
         assert f'href="{alt}"' in page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], (edition, part_slug)
-for n in range(1, 33):
+for n in range(1, 38):
     for edition in ('', 'ko'):
         page = (ROOT / edition / f'chapter-{n:02}/index.html').read_text()
         assert 'v2.0' not in page, (edition, n, 'stale internal v2.0 label in chapter')

@@ -1,4 +1,4 @@
--- English SHA-256: fa8cd857430378c9499e745cb308947bee07a16e3815c5b6fe2e8867b66710b4
+-- English SHA-256: ded3a86e474abb7c659f1724ca2caa5473074a6d46fdbbe04c77c0dc7eb76baf
 -- Terminology SHA-256: 878add314e99bf26bd7998f66d23b854cdc7908880d830dd7e51c76658f520d7
 import PLBook.Disclosure
 
@@ -175,7 +175,7 @@ tag := "ch30-s4"
 tag := "ch30-s5"
 %%%
 
-[36장, 정의 36.1](chapter-36/index.html#ch36-s1)의 계산적 적절성 증명에서와 마찬가지로, 타입 유도에 대한 귀납법은 자유 변수가 있는 람다 추상의 본체를 통과해야 한다. 그래서 열린 항에 대해 적절한 모든 치환 아래에서 성립하는 명제를 증명한다.
+[36장, 정의 36.2](chapter-36/index.html#ch36-s1)의 계산적 적절성 증명에서와 마찬가지로, 타입 유도에 대한 귀납법은 자유 변수가 있는 람다 추상의 본체를 통과해야 한다. 그래서 열린 항에 대해 적절한 모든 치환 아래에서 성립하는 명제를 증명한다.
 
 *정의 30.12 (환원 가능한 치환).* $`\Gamma=x_1{:}T_1,\ldots,x_k{:}T_k`라 하자. 각 $`i`에 대해 $`u_i\in R_{T_i}`인 (반드시 닫혀 있을 필요는 없는) 항의 목록 $`\gamma=u_1,\ldots,u_k`를 $`\Gamma`에 대한 *환원 가능한 치환*(reducible substitution)이라 하고 $`\gamma\models\Gamma`로 쓴다. $`\gamma`에 의한 동시 포획 회피 치환 $`[\vec x\mapsto\vec u]t`를 $`\gamma(t)`로, $`\Gamma,x{:}T_1`로의 확장을 $`\gamma,x{\mapsto}u`로 쓴다.
 
