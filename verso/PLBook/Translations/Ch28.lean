@@ -1,4 +1,4 @@
--- English SHA-256: 56dcc36b77dae67fed648c37f7bc0434734daf0622a2d4bdad598a04f5ad5545
+-- English SHA-256: b2fe7e2af78dac0b0d21a03d50e6b2618f80823b51c02ce49b66da66c429231a
 -- Terminology SHA-256: 8b79e154d52051cdb49ec28886d090fa8976591f896af2987e05a7cb18af2c80
 import PLBook.Disclosure
 
@@ -295,9 +295,9 @@ $$`S(D)\coloneqq\forall\Gamma_1,\Gamma_2,s.\ D:\Delta;\Gamma_1,x{:}U\vdash t:T\ 
 tag := "ch28-s7"
 %%%
 
-*정의 28.16 (아핀 계산).* 아핀 계산은 L-Var, L-Unit, L-True, L-False를 잎에서 임의의 선형 문맥 $`\Gamma`를 허용하는 형태(예컨대 $`\Delta;\Gamma,x{:}T\vdash x:T`와 $`\Delta;\Gamma\vdash\mathsf{unit}:\mathsf{Unit}`)로 바꾼 체계이며, 같은 말로 선형 문맥에 S-Weak를 더한 체계이다. 분할 $`\uplus`는 그대로 두므로 축약은 여전히 없다.
+*정의 28.16 (아핀 계산).* 아핀 계산은 다섯 잎 규칙(L-Var, L-UVar, L-Unit, L-True, L-False) 모두와 L-Bang의 결론을 임의의 쓰지 않은 선형 문맥 $`\Gamma`를 허용하는 형태—예컨대 $`\Delta;\Gamma,x{:}T\vdash x:T`, $`\Delta;\Gamma\vdash x:T`($`x{:}T\in\Delta`일 때), $`\Delta;\Gamma\vdash\mathsf{unit}:\mathsf{Unit}`, 그리고 $`\Delta;\varnothing\vdash t:T`로부터 $`\Delta;\Gamma\vdash\ !t:\ !T`($`!t`가 여전히 아핀 자원을 포획하지 못하도록 L-Bang의 전제는 빈 선형 문맥으로 유지한다)—로 바꾼 체계이다. 같은 말로 선형 문맥에 구조 약화 규칙 S-Weak를 더한 체계이다. 분할 $`\uplus`는 그대로 두므로 축약은 여전히 없다.
 
-*따름정리 28.17 (아핀 치환과 안전성).* 보조정리 28.11과 정리 28.15(a)–(b)는 아핀 계산에서도 성립하며, 보조정리 28.14(b)와 정리 28.15(c)의 “정확히 한 번”은 “많아야 한 번”으로 약해진다. _증명 개요:_ 아핀 계산에서는 선형 약화가 허용 가능하다(유도에 대한 귀납법으로 잎의 문맥을 키우면 된다). 그러면 보조정리 28.11의 2단계에서 잎의 경우들이 이제 가능해지지만 $`x\notin\mathrm{FV}(t)`이므로 $`[x\mapsto s]t=t`이고, $`\Gamma_2`에 의한 선형 약화가 각 잎을 닫는다. $`\square`
+*따름정리 28.17 (아핀 치환과 안전성).* 보조정리 28.11–28.12와 정리 28.15(a)–(b)는 아핀 계산에서도 성립하며, 보조정리 28.14(b)와 정리 28.15(c)의 “정확히 한 번”은 “많아야 한 번”으로 약해진다. _증명 개요:_ 유도에 대한 귀납법으로 선형 약화($`\Delta;\Gamma\vdash t:T`이고 $`\Gamma\uplus\Gamma'`가 정의되면 $`\Delta;\Gamma\uplus\Gamma'\vdash t:T`)가 허용 가능하다. 다섯 아핀 잎 규칙과 아핀 L-Bang의 결론이 $`\Gamma'`를 흡수하고, 나머지 규칙은 $`\Gamma'`를 한 전제(또는 L-If의 두 가지 모두)로 넘긴다. 보조정리 28.11에서 1단계($`x`에 대한 L-Var)는 이제 비어 있지 않은 $`\Gamma_1`을 허용하므로 $`s`에 $`\Gamma_1`에 의한 선형 약화를 쓰고, 2단계(나머지 잎 규칙)와 9단계(전제가 여전히 빈 선형 문맥인 L-Bang)에서는 $`x\notin\mathrm{FV}(t)`이므로 $`[x\mapsto s]t=t`이고 $`x{:}U`를 $`\Gamma_2`로 바꾸면 각 경우가 닫힌다. 보조정리 28.12는 L-UVar에서 선형 약화를 쓰고, 정리 28.15(b)는 가드나 $`!t_1`이 버린 아핀 문맥을 유지하기 위해 E-IfTrue, E-IfFalse, E-LetBang에서 선형 약화를 쓴다. $`\square`
 
 아핀 타입은 “버릴 수는 있지만 복사할 수는 없는” 값을 모형화한다. 값을 다른 곳으로 옮길 수 있고, 버려지면 소멸자 같은 암묵적 동작이 그것을 처리한다.
 
@@ -409,7 +409,7 @@ number := false
 
 *28.4.* (★★) 어느 선형 문맥이 어느 전제로 가는지 밝히면서 보조정리 28.11 증명의 7단계(L-LetPair)를 완성하라.
 
-*28.5.* (★★) 아핀 계산(정의 28.16)에서 선형 약화가 허용 가능하고 보조정리 28.11이 성립함을 증명하며, 선형 약화가 쓰이는 곳을 정확히 짚어라. _힌트:_ 선형 계산에서 불가능하던 잎 경우들을 확인하라.
+*28.5.* (★★) 아핀 계산(정의 28.16)에서 선형 약화가 허용 가능하고 보조정리 28.11이 성립함을 증명하며, 선형 약화가 쓰이는 곳을 정확히 짚어라. _힌트:_ 바뀐 여섯 규칙(L-UVar와 L-Bang 포함)을 모두 확인하고, $`\Gamma_1`이 비어 있지 않을 때의 $`x`에 대한 L-Var 경우도 확인하라.
 
 *28.6.* (★★) 선형 $`\mathsf{Handle}` API $`\mathsf{open}:\mathsf{Unit}\multimap\mathsf{Handle}`, $`\mathsf{write}:\mathsf{Handle}\multimap\mathsf{Bool}\multimap\mathsf{Handle}`, $`\mathsf{close}:\mathsf{Handle}\multimap\mathsf{Unit}`을 설계하라. 두 번 쓰고 닫는 프로그램에 타입을 붙이고, 닫은 뒤에 쓰는 프로그램에는 타입을 붙일 수 없음을 보여라.
 
@@ -455,7 +455,7 @@ number := false
 
 *28.4.* $`\Gamma_1,x{:}U=\Gamma_a\uplus\Gamma_b`이고 $`D_1:\Delta;\Gamma_a\vdash t_1:T_1\otimes T_2`, $`D_2:\Delta;\Gamma_b,y_1{:}T_1,y_2{:}T_2\vdash t_2:T`($`y_1,y_2`는 새 변수)라 하자. $`\Gamma_a=\Gamma_a',x{:}U`이면 보조정리 28.14(a)로 $`x\notin\mathrm{FV}(t_2)`이고, $`S(D_1)`으로 $`\Delta;\Gamma_a'\uplus\Gamma_2\vdash[x\mapsto s]t_1:T_1\otimes T_2`를 얻어 $`D_2`와 L-LetPair로 $`(\Gamma_a'\uplus\Gamma_2)\uplus\Gamma_b=\Gamma_1\uplus\Gamma_2` 위의 목표를 얻는다. $`\Gamma_b=\Gamma_b',x{:}U`이면 $`x\notin\mathrm{FV}(t_1)`이고, $`\Gamma_1` 자리에 $`\Gamma_b',y_1{:}T_1,y_2{:}T_2`를 넣어($`y_1,y_2\notin\mathrm{dom}(\Gamma_2)`이므로 타당하다) $`S(D_2)`를 적용하면 $`\Delta;(\Gamma_b'\uplus\Gamma_2),y_1{:}T_1,y_2{:}T_2\vdash[x\mapsto s]t_2:T`를 얻고 $`D_1`과 L-LetPair로 $`\Gamma_a\uplus(\Gamma_b'\uplus\Gamma_2)=\Gamma_1\uplus\Gamma_2` 위의 목표를 얻는다.
 
-*28.5.* 먼저 선형 약화를 증명한다: $`\Delta;\Gamma\vdash t:T`이고 $`\Gamma\uplus\Gamma'`가 정의되며 $`\Delta`와 서로소이면 $`\Delta;\Gamma\uplus\Gamma'\vdash t:T`이다(유도에 대한 귀납법으로 아핀 잎 규칙이 $`\Gamma'`를 흡수하고 분할 규칙은 $`\Gamma'`를 한 전제로 보내며 L-If는 두 가지에 모두 $`\Gamma'`를 넘긴다). 그러면 보조정리 28.11의 2단계에서 $`D`가 아핀 잎 규칙($`z\neq x`인 L-Var, L-UVar, L-Unit, L-True, L-False)으로 끝날 때 $`x\notin\mathrm{FV}(t)`이므로 $`[x\mapsto s]t=t`이고, 잎 문맥에서 $`x{:}U`를 $`\Gamma_2`로 바꾸면 곧바로 $`\Delta;\Gamma_1\uplus\Gamma_2\vdash t:T`를 얻는다(같은 말로 $`\Gamma_1` 위에서 다시 유도하고 $`\Gamma_2`로 선형 약화한다).
+*28.5.* 먼저 선형 약화를 증명한다: $`\Delta;\Gamma\vdash t:T`이고 $`\Gamma\uplus\Gamma'`가 정의되며 $`\Delta`와 서로소이면 $`\Delta;\Gamma\uplus\Gamma'\vdash t:T`이다. 유도에 대한 귀납법으로 다섯 아핀 잎 규칙(L-Var, L-UVar, L-Unit, L-True, L-False)과 아핀 L-Bang의 결론이 $`\Gamma'`를 바로 흡수하며(L-Bang의 전제는 $`\Delta;\varnothing\vdash t_1:T_1`로 유지된다), L-Abs는 바인더를 $`\Gamma'`와 겹치지 않게 이름을 바꾼 뒤 귀납가정을 쓰고, 분할 규칙은 $`\Gamma'`를 한 전제로 보내며, L-If는 $`\Gamma'`를 가드(또는 두 가지 모두)로 넘긴다. 이어서 보조정리 28.11에서는 1단계($`x`에 대한 L-Var)에서 이제 $`\Gamma_1`이 비어 있지 않을 수 있으므로 $`\Delta;\Gamma_2\vdash s:U`에 $`\Gamma_1`에 의한 선형 약화를 적용해 $`\Delta;\Gamma_1\uplus\Gamma_2\vdash s:U`를 얻는다. 2단계($`z\neq x`인 L-Var, L-UVar, L-Unit, L-True, L-False)와 9단계(빈 선형 문맥 전제와 보조정리 28.14(a)로 $`x\notin\mathrm{FV}(t_1)`인 L-Bang)에서는 $`[x\mapsto s]t=t`이고, 결론 문맥에서 $`x{:}U`를 $`\Gamma_2`로 바꾸면 곧바로 $`\Delta;\Gamma_1\uplus\Gamma_2\vdash t:T`를 얻는다(같은 말로 $`\Gamma_1` 위에서 다시 유도하고 $`\Gamma_2`로 선형 약화한다). 보존을 위해 아핀 L-Bang이 필요한 까닭에 주목하라: $`\varnothing;x{:}\mathsf{Unit}` 아래에서 $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ !\mathsf{unit}\ \mathsf{else}\ !\mathsf{unit}`은 $`!\mathsf{unit}`으로 한 걸음 가며, 이것이 $`\varnothing;x{:}\mathsf{Unit}` 아래에서 타입을 유지하는 것은 바로 아핀 L-Bang이 결론에 쓰이지 않은 아핀 바인딩을 허용하기 때문이다.
 
 *28.6.* 각 쓰기마다 핸들을 이어 넘기면 $`\lambda u{:}\mathsf{Unit}.\,\mathsf{close}\ (\mathsf{write}\ (\mathsf{write}\ (\mathsf{open}\ u)\ \mathsf{true})\ \mathsf{false}):\mathsf{Unit}\multimap\mathsf{Unit}`이 된다(또는 `let` 꼴의 β-레덱스로 중간 핸들 $`h_0,h_1,h_2`에 이름을 붙인다). 닫은 뒤에 쓰는 항 $`(\lambda u{:}\mathsf{Unit}.\,\mathsf{write}\ h\ \mathsf{true})\ (\mathsf{close}\ h)`는 L-App의 두 전제 모두에 $`h`를 요구하므로 문맥 분할에 의해 거부된다.
 

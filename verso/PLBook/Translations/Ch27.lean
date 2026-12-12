@@ -1,5 +1,5 @@
--- English SHA-256: 939773d0a654488565cfed12db180052335ac0b00e436849234fff6547e2febb
--- Terminology SHA-256: 612b70a21fd2a3b807b8a74aa5322cce786644a6b719ef2edbaead84d7be54d8
+-- English SHA-256: ae34cb38861f13285ad51c4a6f63afd4fb37dfd86962e61cea188c4dc24e3231
+-- Terminology SHA-256: 8008afa85c7a9506f7cd1e68b9bae41983750f942fb0584e26cf4d668c671856
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -387,7 +387,7 @@ number := false
 
 *27.5.* (★★) $`\mathcal C[\mathsf{succ}\ t]`를 정의하고, 정리 27.18의 해당 경우를 증명하라. _힌트:_ $`\lambda k.\,\mathcal C[t]\,(\lambda n{:}\mathsf{Nat}.\,k\,(\mathsf{succ}\ n))`.
 
-*27.6.* (★★★) _이중 연속(double-barrelled)_ CPS를 설계하라. 각 항은 $`k`와 처리기 연속 $`h:T_{\mathsf{exn}}\to\mathsf{Ans}`를 받으며, $`\overline{T_1\to T_2}=\overline{T_1}\to(\overline{T_2}\to\mathsf{Ans})\to(T_{\mathsf{exn}}\to\mathsf{Ans})\to\mathsf{Ans}`이다. raise와 try의 절을 제시하고 타입 보존을 증명하라. _힌트:_ raise는 $`h`를 호출한다. try는 이전 $`k`와 함께 변환된 처리기를 호출하는 새 $`h`를 설치한다.
+*27.6.* (★★★) 기저 예외 타입 $`T_{\mathsf{exn}}`(예컨대 $`\mathsf{Nat}`이나 $`\mathsf{Bool}`—그러면 $`\overline{T_{\mathsf{exn}}}=T_{\mathsf{exn}}`이 되어 아래 화살표 절이 재귀 타입 없이 잘 정의된다)에 대해 _이중 연속(double-barrelled)_ CPS를 설계하라. 타입 $`T`의 각 항은 정상 연속 $`k:\overline{T}\to\mathsf{Ans}`와 처리기 연속 $`h:T_{\mathsf{exn}}\to\mathsf{Ans}`를 받으며, $`\overline{T_1\to T_2}=\overline{T_1}\to(\overline{T_2}\to\mathsf{Ans})\to(T_{\mathsf{exn}}\to\mathsf{Ans})\to\mathsf{Ans}`이다. raise와 try의 절을 제시하고 타입 보존을 증명하라. _힌트:_ raise는 $`h`를 호출한다. try는 이전 $`k`와 $`h`로 변환된 처리기를 호출하는 새 $`h`를 설치한다.
 
 *27.7.* (★★) [15장](chapter-15/index.html#ch15-s3)의 결정성 정리를 확장하여, 정의 27.3의 한 걸음 관계가 결정적임을 증명하라. _힌트:_ 까다로운 경우는 값이나 raise가 raise와 나란히 있는 경우이다. 예컨대 E-AppRaise1과 E-App1을 비교하라.
 
@@ -433,7 +433,7 @@ number := false
 
 *27.5.* 새 변수 $`k,n`으로 $`\mathcal C[\mathsf{succ}\ t]=\lambda k{:}\mathsf{Nat}\to\mathsf{Ans}.\,\mathcal C[t]\,(\lambda n{:}\mathsf{Nat}.\,k\,(\mathsf{succ}\ n))`이라 정의한다. $`\overline{\Gamma},k{:}\mathsf{Nat}\to\mathsf{Ans},n{:}\mathsf{Nat}` 아래에서 T-Succ로 $`\mathsf{succ}\ n:\mathsf{Nat}`, T-App으로 $`k\,(\mathsf{succ}\ n):\mathsf{Ans}`, T-Abs로 $`\lambda n.\,k\,(\mathsf{succ}\ n):\mathsf{Nat}\to\mathsf{Ans}`를 얻는다. 귀납가정 $`\overline{\Gamma}\vdash\mathcal C[t]:(\mathsf{Nat}\to\mathsf{Ans})\to\mathsf{Ans}`를 $`k`로 약화해 T-App을 적용하고 $`k`를 추상화하면 $`\overline{\Gamma}\vdash\mathcal C[\mathsf{succ}\ t]:(\mathsf{Nat}\to\mathsf{Ans})\to\mathsf{Ans}`를 얻는다.
 
-*27.6.* $`\mathcal C[t]:(\overline{T}\to\mathsf{Ans})\to(T_{\mathsf{exn}}\to\mathsf{Ans})\to\mathsf{Ans}`로 두고, $`\mathcal C[\mathsf{raise}\ t_1]=\lambda k.\lambda h.\,\mathcal C[t_1]\,h\,h`($`t_1`의 값에 대한 정상 연속과 $`t_1` 자체가 예외를 던질 때의 처리기 모두에 $`h`를 넘긴다)와 $`\mathcal C[\mathsf{try}\ t_1\ \mathsf{with}\ t_2]=\lambda k.\lambda h.\,\mathcal C[t_1]\,k\,(\lambda e{:}\overline{T_{\mathsf{exn}}}.\,\mathcal C[t_2]\,(\lambda f.\,f\,e\,k\,h)\,h)`로 정의한다. $`\Delta=\overline{\Gamma},k{:}\overline{T}\to\mathsf{Ans},h{:}\overline{T_{\mathsf{exn}}}\to\mathsf{Ans}` 아래에서 귀납가정을 약화하고 T-App과 T-Abs를 적용하면 두 절 모두 타입이 맞는다.
+*27.6.* 기저 예외 타입 $`T_{\mathsf{exn}}`을 고정한다(그러면 $`\overline{T_{\mathsf{exn}}}=T_{\mathsf{exn}}`이다. 고차 $`T_{\mathsf{exn}}`을 허용하면 $`\overline{T_{\mathsf{exn}}}`이 $`\overline{T_1\to T_2}` 안에 재귀적으로 나타나 [21장](chapter-21/index.html#ch21-s6)의 재귀 타입이 필요해진다). $`\mathcal C[t]:(\overline{T}\to\mathsf{Ans})\to(T_{\mathsf{exn}}\to\mathsf{Ans})\to\mathsf{Ans}`로 두고, $`\mathcal C[\mathsf{raise}\ t_1]=\lambda k{:}\overline{T}\to\mathsf{Ans}.\,\lambda h{:}T_{\mathsf{exn}}\to\mathsf{Ans}.\,\mathcal C[t_1]\,h\,h`($`t_1`의 $`\overline{T_{\mathsf{exn}}}=T_{\mathsf{exn}}` 타입 페이로드에 대한 정상 연속과 $`t_1` 자체가 예외를 던질 때의 처리기 모두에 $`h`를 넘긴다)와 $`\mathcal C[\mathsf{try}\ t_1\ \mathsf{with}\ t_2]=\lambda k{:}\overline{T}\to\mathsf{Ans}.\,\lambda h{:}T_{\mathsf{exn}}\to\mathsf{Ans}.\,\mathcal C[t_1]\,k\,(\lambda e{:}T_{\mathsf{exn}}.\,\mathcal C[t_2]\,(\lambda f{:}\overline{T_{\mathsf{exn}}\to T}.\,f\,e\,k\,h)\,h)`로 정의한다. $`\Delta=\overline{\Gamma},k{:}\overline{T}\to\mathsf{Ans},h{:}T_{\mathsf{exn}}\to\mathsf{Ans}` 아래에서 귀납가정을 약화하고(raise의 $`\mathcal C[t_1]`은 타입 $`(T_{\mathsf{exn}}\to\mathsf{Ans})\to(T_{\mathsf{exn}}\to\mathsf{Ans})\to\mathsf{Ans}`를 가지며, try에서 $`f\,e\,k\,h:\mathsf{Ans}`는 $`\overline{T_{\mathsf{exn}}\to T}=T_{\mathsf{exn}}\to(\overline{T}\to\mathsf{Ans})\to(T_{\mathsf{exn}}\to\mathsf{Ans})\to\mathsf{Ans}`를 쓴다) T-App과 T-Abs를 적용하면 두 절 모두 타입이 맞는다.
 
 *27.7.* $`t\to t'`의 유도에 대한 귀납법으로 $`\forall t''.\ t\to t''\Rightarrow t'=t''`를 증명한다. 값과 잡히지 않은 예외 $`\mathsf{raise}\ v`는 정규형이어서 어느 것도 나아갈 수 없으므로, E-AppRaise1은 E-App1($`\mathsf{raise}\ v_{11}`이 나아갈 수 없음)이나 E-App2·E-AppAbs($`\mathsf{raise}\ v_{11}`이 값이 아님)와 겹칠 수 없다. 마찬가지로 E-AppRaise2도 E-App1($`v_1`이 나아갈 수 없음), E-App2($`\mathsf{raise}\ v_{21}`이 나아갈 수 없음), E-AppAbs($`\mathsf{raise}\ v_{21}`이 값이 아님)와 겹치지 않는다. E-TryV, E-TryRaise, E-Try도 같은 이유로 서로 배타적이다.
 
