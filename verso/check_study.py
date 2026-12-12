@@ -71,7 +71,7 @@ for u in ALL_UNITS:
     composer = f"static/composer.js?rev={revision}"
     assert chapter.scripts.count(composer) == chapter.scripts.count(f"static/study.js?rev={revision}") == 1
     assert chapter.scripts.index("static/study-math.js") < chapter.scripts.index(composer)
-    is_lab_chapter = (not is_appendix(u)) and u <= 3
+    is_lab_chapter = (not is_appendix(u)) and u <= 6
     assert ("static/workbook.js" in chapter.scripts) == is_lab_chapter
     for section_name in ("Exercises", "Reading for the Seminar", "Solutions and Further Reading", "Sources and Formalization"):
         assert section_name in page, (u, section_name)

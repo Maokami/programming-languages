@@ -25,7 +25,7 @@ python3 -m http.server 8042 --bind 127.0.0.1 --directory site/html-multi
 ## Reading with the seminar
 
 Open **Exercises** to try the chapter’s proof or calculation. Expand a hint when you need it.
-Sessions 1–3 also include a **Lean workbook**. The editor loads the matching learner sheet and
+Sessions 1–6 also include a **Lean workbook**. The editor loads the matching learner sheet and
 its IMP definitions from one pinned workbook revision into Lean 4.35.0. Use
 the editor's download option to keep a proof. Choose **Open project workspace** for
 multi-file development, repository tests and later labs with additional dependencies.
