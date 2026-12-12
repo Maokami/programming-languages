@@ -1,5 +1,5 @@
--- English SHA-256: b2fe7e2af78dac0b0d21a03d50e6b2618f80823b51c02ce49b66da66c429231a
--- Terminology SHA-256: 8b79e154d52051cdb49ec28886d090fa8976591f896af2987e05a7cb18af2c80
+-- English SHA-256: a3b9145f991d907c46227ddb050947a954159a63aa7efc4fd09760290aec7ad0
+-- Terminology SHA-256: ff384a15f25df0501b17fd10655de9fbace403bf7cfd3a2c22716b34dc2c677e
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -118,7 +118,7 @@ $$`v ::= \mathsf{unit}\mid\mathsf{true}\mid\mathsf{false}\mid \lambda x{:}T.t\mi
 
 $`T_1\multimap T_2`(“롤리팝”)는 *선형 함수*의 타입이다. 선형 함수는 인자를 정확히 한 번 쓴다. $`T_1\otimes T_2`는 *텐서* 쌍이다. 두 성분은 패턴 $`\mathsf{let}\ \{x,y\}=t_1\ \mathsf{in}\ t_2`로 함께 소비되며, 이 패턴은 $`t_2` 안에서 $`x`와 $`y`를 묶는다. 사영 $`t.1`, $`t.2`는 두지 않는다. 사영을 하면 다른 성분이 버려지기 때문이다. $`!T`(“물론 $`T`”)는 *무제한* 값의 타입이고, $`\mathsf{let}\ !x=t_1\ \mathsf{in}\ t_2`는 $`t_2` 안에서 $`x`를 무제한 변수로 묶는다. 자유 변수 $`\mathrm{FV}`, 알파 동치, 포획 회피 치환은 [C.1](lambda-card/index.html#lambda-c1)/[C.3](lambda-card/index.html#lambda-c3)을 확장하며 두 `let` 형태는 바인더이다.
 
-_$`!` 표기에 관한 주의._ 선형 양상 $`!T`와 승격 형태 $`!t`는 [C.6](lambda-card/index.html#lambda-c6)의 참조 역참조 연산자 $`{!}t`와 무관하다. 참조와 선형 양상을 함께 다루는 곳(§28.9)에서는 역참조에 C.6의 띄어쓰기 $`{!}r`을 유지하고 양상은 $`!(\mathsf{ref}\ h)`, $`\mathsf{let}\ !r=\cdots`처럼 적는다.
+_$`!` 표기에 관한 주의._ 선형 양상 $`!T`와 승격 형태 $`!t`는 [C.6](lambda-card/index.html#lambda-c6)의 참조 역참조 연산자 $`{!}t`와 무관하다. 참조와 선형 양상을 함께 다루는 곳(§28.9와 연습문제 28.7)에서는 역참조에 C.6의 띄어쓰기 $`{!}r`을 유지하고 양상은 $`!T`, $`!t`, $`\mathsf{let}\ !x=\cdots`처럼 적는다.
 
 *정의 28.5 (이중 문맥과 문맥 분할).* 판단은 $`\Delta;\Gamma\vdash t:T` 꼴이며 다음을 만족한다.
 
@@ -368,7 +368,7 @@ tag := "ch28-s9"
 %%%
 
 * *선형 약화가 없다(18장과 대조).* [18장, 보조정리 18.9](chapter-18/index.html#ch18-s2)는 여기서 $`\Delta`에 대해서만 성립하며(보조정리 28.13), $`\Gamma`에 대해서는 예 28.8이 반례이다.
-* *참조는 순진한 선형성을 깨뜨린다.* [C.6](lambda-card/index.html#lambda-c6)의 $`\mathsf{ref}`를 무제한 $`\mathsf{Ref}\ T`와 함께 더하면, 선형 값을 셀에 저장해 두 번 읽을 수 있다: $`\mathsf{let}\ !r=\ !(\mathsf{ref}\ h)\ \mathsf{in}\ \{{!}r,{!}r\}`(여기서 $`!`는 선형 양상이고 $`{!}r`은 C.6 역참조이다). 선형 참조를 쓰려면 선형 타입의 $`\mathsf{Ref}` 자체가 선형이어야 한다(연습문제 28.7).
+* *참조는 순진한 선형성을 깨뜨린다.* 정의 28.6에 [C.6](lambda-card/index.html#lambda-c6)의 참조를 순진하게 더한다고 하자: 할당은 $`\Delta;\Gamma\vdash t:T`로부터 $`\Delta;\Gamma\vdash\mathsf{ref}\ t:\mathsf{Ref}\ T`를 주고, 참조 바인딩은 무제한 문맥 $`\Delta`에 들어가며($`\Delta;\Gamma_1\vdash t_1:\mathsf{Ref}\ T`와 $`\Delta,r{:}\mathsf{Ref}\ T;\Gamma_2\vdash t_2:U`로부터 $`\Delta;\Gamma_1\uplus\Gamma_2\vdash\mathsf{let}\ r=t_1\ \mathsf{in}\ t_2:U`), C.6 역참조 $`{!}t`는 셀을 소비하지 않고 읽는다($`\Delta;\Gamma\vdash t:\mathsf{Ref}\ T`로부터 $`\Delta;\Gamma\vdash{!}t:T`). 이 규칙들 아래에서 $`\varnothing;h{:}\mathsf{Handle}\vdash\mathsf{let}\ r=\mathsf{ref}\ h\ \mathsf{in}\ \{{!}r,{!}r\}:\mathsf{Handle}\otimes\mathsf{Handle}`는(L-Var, L-UVar, 그리고 $`\varnothing\uplus\varnothing` 위의 L-Pair로) 타입이 잘 붙지만, 평가하면 선형 핸들 $`h`를 저장소에 남긴 채 복사본 두 개를 만들어 낸다. 건전한 참조는 무제한 별칭을 무제한 내용물(예컨대 $`!U`)을 담는 셀로 제한하고, 선형 내용물에 대한 비소비적 읽기를 금지해야 한다(연습문제 28.7).
 * *재귀.* [21장](chapter-21/index.html)의 $`\mathsf{fix}`는 함수 인자가 $`!` 안에 있어야 한다. 선형 $`\mathsf{fix}`라면 선형 값을 임의로 여러 번 펼치게 된다.
 * *정리 28.15(c)가 말하지 않는 것.* 우리의 평가는 치환으로 이루어지며 명시적인 `free`나 `close` 연산이 없다. 그러므로 “핸들이 정확히 한 번 닫힌다”는 변수 사용에 관한 진술이지, 실행 시간의 연산 기록에 관한 진술이 아니다. 그런 더 강한 정리를 얻으려면 자원을 계측하는 운영적 의미론(예컨대 소비되면 셀이 사라지는 저장소)이 필요하다.
 
@@ -413,7 +413,7 @@ number := false
 
 *28.6.* (★★) 선형 $`\mathsf{Handle}` API $`\mathsf{open}:\mathsf{Unit}\multimap\mathsf{Handle}`, $`\mathsf{write}:\mathsf{Handle}\multimap\mathsf{Bool}\multimap\mathsf{Handle}`, $`\mathsf{close}:\mathsf{Handle}\multimap\mathsf{Unit}`을 설계하라. 두 번 쓰고 닫는 프로그램에 타입을 붙이고, 닫은 뒤에 쓰는 프로그램에는 타입을 붙일 수 없음을 보여라.
 
-*28.7.* (★★★) 선형 참조를 더하고 §28.9의 반례가 배제됨을 보여라. _힌트:_ $`\mathsf{ref}\ t`가 $`t`의 선형 문맥을 이어받게 하고(그러면 L-Bang이 선형 $`h`를 포착한 항을 감쌀 수 없다), 선형 셀의 역참조는 내용을 소비하거나 맞바꾸게 하라.
+*28.7.* (★★★) §28.9의 순진한 참조 규칙들이 $`\varnothing;h{:}\mathsf{Handle}\vdash\mathsf{let}\ r=\mathsf{ref}\ h\ \mathsf{in}\ \{{!}r,{!}r\}:\mathsf{Handle}\otimes\mathsf{Handle}`를 받아들임을 완전한 타입 유도로 보여라. 그런 다음 선형 계산을 위한 건전한 참조 규칙을 설계하고, 선형 내용물에 대한 별칭과 비소비적 읽기가 모두 배제됨을 보여라. _힌트:_ 저장된 타입이 무제한(예컨대 $`\mathsf{Ref}\ (!U)`)일 때에만 무제한 별칭과 C.6 역참조를 허용하거나, $`\mathsf{Ref}\ T`를 선형으로 유지하고 선형 내용물에 대한 $`{!}r`을 소비하는 `free`나 선형 `swap`으로 교체하라.
 
 *28.8.* (★★★) L-If가 가지들 사이에서 $`\Gamma_2`를 분할하지 않고 공유하는 이유는 무엇인가? 분할할 때 타입을 붙일 수 없게 되는 프로그램 하나와, 두 가지가 서로 다른 문맥을 쓸 때 자원을 누수하거나 복제하는 프로그램 하나를 제시하라.
 
@@ -459,7 +459,7 @@ number := false
 
 *28.6.* 각 쓰기마다 핸들을 이어 넘기면 $`\lambda u{:}\mathsf{Unit}.\,\mathsf{close}\ (\mathsf{write}\ (\mathsf{write}\ (\mathsf{open}\ u)\ \mathsf{true})\ \mathsf{false}):\mathsf{Unit}\multimap\mathsf{Unit}`이 된다(또는 `let` 꼴의 β-레덱스로 중간 핸들 $`h_0,h_1,h_2`에 이름을 붙인다). 닫은 뒤에 쓰는 항 $`(\lambda u{:}\mathsf{Unit}.\,\mathsf{write}\ h\ \mathsf{true})\ (\mathsf{close}\ h)`는 L-App의 두 전제 모두에 $`h`를 요구하므로 문맥 분할에 의해 거부된다.
 
-*28.7.* `ref`에 선형 규칙을 준다: $`\Delta;\Gamma\vdash t:T`로부터 $`\Delta;\Gamma\vdash\mathsf{ref}\ t:\mathsf{Ref}\ T`를 결론짓는다. 그러면 `ref h`가 $`\Gamma=\{h{:}\mathsf{Handle}\}`을 요구하므로 L-Bang(빈 선형 문맥 $`\varnothing`을 요구)을 `ref h`에 적용할 수 없어 $`!(\mathsf{ref}\ h)`가 곧바로 거부된다. 선형 값을 담은 셀을 읽을 때는 보통 역참조 `{!}r`이 저장된 선형 값을 저장소에 남긴 채 복사해 버리므로, 건전한 선형 참조는 `{!}r` 대신 소비하는 `free`나 선형 `swap` 연산 $`\mathsf{Ref}\ T\otimes T\multimap\mathsf{Ref}\ T\otimes T`를 쓴다.
+*28.7.* §28.9의 순진한 규칙들 아래에서 $`\{h{:}\mathsf{Handle}\}=\{h{:}\mathsf{Handle}\}\uplus\varnothing`으로 분할한다. 순진한 `let`의 왼쪽 전제에서는 L-Var가 $`\varnothing;h{:}\mathsf{Handle}\vdash h:\mathsf{Handle}`을, 순진한 할당이 $`\varnothing;h{:}\mathsf{Handle}\vdash\mathsf{ref}\ h:\mathsf{Ref}\ \mathsf{Handle}`을 준다. $`r{:}\mathsf{Ref}\ \mathsf{Handle};\varnothing` 아래의 오른쪽 전제에서는 L-UVar가 $`r:\mathsf{Ref}\ \mathsf{Handle}`을, 순진한 역참조가 $`{!}r:\mathsf{Handle}`을 주며, $`\varnothing\uplus\varnothing` 위의 L-Pair로 $`r{:}\mathsf{Ref}\ \mathsf{Handle};\varnothing\vdash\{{!}r,{!}r\}:\mathsf{Handle}\otimes\mathsf{Handle}`을 얻는다. 순진한 `let`으로 두 전제를 합치면 $`\varnothing;h{:}\mathsf{Handle}\vdash\mathsf{let}\ r=\mathsf{ref}\ h\ \mathsf{in}\ \{{!}r,{!}r\}:\mathsf{Handle}\otimes\mathsf{Handle}`이 유도된다. 자원 안전성을 복구하는 상보적 설계는 두 가지이다. (a) _무제한 내용물에만 무제한 참조 허용:_ 저장된 타입이 무제한($`!U` 꼴)일 때에만 $`\Delta;\Gamma\vdash t:\ !U`로부터 할당 $`\Delta;\Gamma\vdash\mathsf{ref}\ t:\mathsf{Ref}\ (!U)`, $`\Delta`로의 무제한 바인딩, 그리고 비소비적 역참조 $`{!}t`를 허용한다. $`\mathsf{Handle}`은 $`!U` 꼴이 아니므로 $`\mathsf{ref}\ h`는 $`\Delta`에 들어갈 수도, $`{!}r`로 읽힐 수도 없다. (b) _임의의 선형 내용물 $`T`에 대한 선형 참조:_ $`\mathsf{Ref}\ T`를 선형으로 유지해($`r{:}\mathsf{Ref}\ T`가 $`\Delta`가 아닌 $`\Gamma`에 머물므로 L-Pair가 두 성분 모두에 $`r`을 쓸 수 없다), 저장된 선형 값을 복사하거나 슬그머니 버리는 비소비적 $`{!}r`과 덮어쓰기 $`r\mathrel{:=}t` 대신 소유권을 이동하는 연산—소비하는 $`\mathsf{free}:\mathsf{Ref}\ T\multimap T`와 선형 $`\mathsf{swap}:\mathsf{Ref}\ T\otimes T\multimap\mathsf{Ref}\ T\otimes T`—을 둔다. 어느 설계에서도 위 반례는 타입이 붙지 않으며, 저장소를 통해 선형 핸들을 복제할 수 없다.
 
 *28.8.* L-If가 $`\Gamma_2`를 `then` 가지와 `else` 가지에 $`\Gamma_2'\uplus\Gamma_2''`로 분할하면, $`\lambda h{:}\mathsf{Handle}.\,\mathsf{if}\ b\ \mathsf{then}\ \mathsf{close}\ h\ \mathsf{else}\ \mathsf{close}\ h`는 $`h`가 $`\Gamma_2'`와 $`\Gamma_2''` 양쪽에 모두 들어갈 수 없어 타입을 붙이지 못한다. 반대로 두 가지가 서로 무관한 선형 문맥 $`\Gamma_2`와 $`\Gamma_3`을 쓰도록 허용하면 $`\lambda h{:}\mathsf{Handle}.\,\mathsf{if}\ b\ \mathsf{then}\ \mathsf{close}\ h\ \mathsf{else}\ \mathsf{unit}`에 타입이 붙어 $`b=\mathsf{false}`일 때 $`h`가 슬그머니 누수된다.
 
