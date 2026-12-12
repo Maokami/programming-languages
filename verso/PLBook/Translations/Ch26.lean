@@ -1,4 +1,4 @@
--- English SHA-256: 15dd6e33cbf815fb6461d7a61a8a092624061587c2a0aace5c4e56d4ca37c93f
+-- English SHA-256: 6dba5d1f5e993bf6a5030ffb805e665cd3171d280fdbf8b4abd1875baaa81521
 -- Terminology SHA-256: 991084f9eabe37195b54e447486b78aa6854307faada930b6134412fcfa21e61
 import PLBook.Disclosure
 
@@ -15,10 +15,10 @@ file := "chapter-26"
 
 *23–25장의 한계.* `let` 다형성은 추론 도중 `let`으로 묶인 이름만 일반화할 수 있고, 일반 람다 추상은 여전히 매개변수 타입 하나만 고정하며 추상 인터페이스 뒤에 표현 타입을 숨길 수 없다.
 
-*다음 장.* [27장](chapter-27/index.html)이 비국소 제어(예외, CPS)를 더하고, [28장](chapter-28/index.html)이 선형·소유권 타입을 위해 구조 규칙을 제한하며, [29장](chapter-29/index.html)이 2부를 마무리한다. 이어서 [30장](chapter-30/index.html)이 논리 관계로 같은 존재 타입을 가진 두 패키지를 어떤 클라이언트도 구분할 수 없음을 증명한다.
+*다음 장.* [27장](chapter-27/index.html)이 비국소 제어(예외, CPS)를 더하고, [28장](chapter-28/index.html)이 선형·소유권 타입을 위해 구조 규칙을 제한하며, [29장](chapter-29/index.html)이 2부를 마무리한다. 이어서 [31장](chapter-31/index.html)이 논리 관계로 같은 존재 타입을 가진 두 패키지를 어떤 클라이언트도 구분할 수 없음을 증명한다.
 :::
 
-*Lean 4* · 종이 증명만 (보조정리·정리 4개: 정리 26.9, 보조정리 26.10, 보조정리 26.11, 정리 26.12; 이 장 위에 세운 표현 독립성 결과는 [30장](chapter-30/index.html)에서 검사됨; [출처와 형식화](chapter-26/index.html#ch26-notes) 참조).
+*Lean 4* · 종이 증명만 (보조정리·정리 4개: 정리 26.9, 보조정리 26.10, 보조정리 26.11, 정리 26.12; 이 장 위에 세운 표현 독립성 결과는 [31장](chapter-31/index.html)에서 검사됨; [출처와 형식화](chapter-26/index.html#ch26-notes) 참조).
 
 # 동기: 매개변수 타입 하나로는 부족하다
 %%%
@@ -320,7 +320,7 @@ tag := "ch26-s4"
 * *안전성은 추상화가 아니다(정리 26.12).* 안전성은 타입이 있는 클라이언트가 막히지 않는다는 것만 말한다. 표현이 다른 두 패키지를 클라이언트가 구분할 수 없다는 것까지는 말하지 않는다. 그 더 강한 주장에는 두 실행 사이의 관계가 필요하다.
 * *추론은 없다.* 23장과 달리 모든 타입 인자가 명시적이다. System F의 완전한 타입 추론은 결정 불가능하다(Wells 1999; 더 읽을거리 참조).
 
-이 한계들은 세 방향으로 이어진다. [27장](chapter-27/index.html)은 예외와 연속을 더해 CPS의 다형적 답 타입($`\forall R.(T\to R)\to R`)에 같은 정형성 규율을 적용하고, [28장](chapter-28/index.html)은 타입 언어는 그대로 둔 채 변수를 _몇 번_ 쓸 수 있는지를 제한해 숨겨진 표현을 소유된 자원으로 바꾸며, [30장](chapter-30/index.html)은 타입에 대한 귀납으로 이항 논리 관계를 정의하고 관계된 두 카운터 구현의 클라이언트가 같은 결과를 관찰함을 증명함으로써 추상화 질문에 답한다.
+이 한계들은 세 방향으로 이어진다. [27장](chapter-27/index.html)은 예외와 연속을 더해 CPS의 다형적 답 타입($`\forall R.(T\to R)\to R`)에 같은 정형성 규율을 적용하고, [28장](chapter-28/index.html)은 타입 언어는 그대로 둔 채 변수를 _몇 번_ 쓸 수 있는지를 제한해 숨겨진 표현을 소유된 자원으로 바꾸며, [31장](chapter-31/index.html)은 타입에 대한 귀납으로 이항 논리 관계를 정의하고 관계된 두 카운터 구현의 클라이언트가 같은 결과를 관찰함을 증명함으로써 추상화 질문에 답한다.
 
 # 연습문제
 %%%
@@ -409,7 +409,7 @@ number := false
 
 Benjamin C. Pierce, _Types and Programming Languages_ (TAPL). 전칭 타입은 System F(§23.3)를 따르며, 진행과 보존은 §23.5에 있다. 존재 타입은 §24.1을 따른다. §24.2는 레코드로 카운터를 추상 데이터 타입으로 만들지만, 이 책은 쌍을 쓴다. $`\mathit{twice}`는 §23.4에 double로 나온다. TAPL은 탈출 조건을 $`X`의 유효 범위에서 얻지만, 이 책은 이를 T-Unpack의 전제로 적고 T-TApp과 T-Pack에 명시적 정형성 전제를 더한다(C.7과 일치). [출처 절](lambda-card/index.html#lambda-sources) · [TAPL 목차](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-이 장을 다루는 Lean 모듈은 없다. 이 장 위에 세운 클라이언트 동치 결과는 [30장](chapter-30/index.html)에서 검사된다.
+이 장을 다루는 Lean 모듈은 없다. 이 장 위에 세운 클라이언트 동치 결과는 [31장](chapter-31/index.html)에서 검사된다.
 
 * *예 26.5.* 자체 진술. 종이 증명만([§26.1](chapter-26/index.html#ch26-s1)).
 * *예 26.8.* 자체 진술. 종이 증명만([§26.2](chapter-26/index.html#ch26-s2)).

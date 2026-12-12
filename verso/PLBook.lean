@@ -1,6 +1,7 @@
 import PLBook.Disclosure
 import PLBook.Part1Intro
 import PLBook.Part2Intro
+import PLBook.Part3Intro
 import PLBook.Ch01
 import PLBook.Ch02
 import PLBook.Ch03
@@ -37,6 +38,7 @@ import PLBook.Ch33
 import PLBook.Ch34
 import PLBook.Ch35
 import PLBook.Ch36
+import PLBook.Ch37
 import PLBook.AppA1
 import PLBook.AppA2
 import PLBook.AppA3
@@ -108,7 +110,7 @@ All four agree about this program. They differ in what they make easy to state a
   * Does not by itself say what a program computes; loops need invariants supplied by the prover; completeness holds only relative to the assertion language
 :::
 
-*P.2 The map of the book.* The book progresses from imperative semantics ([Part 1](part-1/index.html), Ch. 1–13) to functions, types, polymorphism, subtyping, mutable state, control, and linear/ownership types ([Part 2](part-2/index.html), Ch. 14–29), and then to logical relations, initial algebras, domain theory and PCF (Part 3, Ch. 30–36, drawing on the fixed points of Ch. 7–8). [Appendix A](appendix-a1/index.html) (A.1–A.7) builds a stack-machine compiler and static analyses on top of Part 1.
+*P.2 The map of the book.* The book progresses from imperative semantics ([Part 1](part-1/index.html), Ch. 1–13) to functions, types, polymorphism, subtyping, mutable state, control, and linear/ownership types ([Part 2](part-2/index.html), Ch. 14–29), and then to logical relations, initial algebras, domain theory and PCF ([Part 3](part-3/index.html), Ch. 30–37, drawing on the fixed points of Ch. 7–8). [Appendix A](appendix-a1/index.html) (A.1–A.7) builds a stack-machine compiler and static analyses on top of Part 1.
 
 *Table P.2 (Parts and their questions).*
 
@@ -130,7 +132,7 @@ All four agree about this program. They differ in what they make easy to state a
   * substitution, CEK machine, progress and preservation, unification, subtyping, CPS, ownership
 *
   * Part 3 · Logical relations, domain theory, PCF
-  * 30–36
+  * 30–37
   * When can a program tell two implementations apart, and how does the meaning of a recursive program relate to its execution?
   * logical relations, initial algebras, domains, fixed-point induction
 *
@@ -140,7 +142,7 @@ All four agree about this program. They differ in what they make easy to state a
   * machine runs that reproduce source runs, abstract interpretation
 :::
 
-*P.3 How to read this book.* Each chapter fits a one-hour seminar or a self-study session: read Chapters 1–36 in order, or take a types-first path from Chapters 1–3 directly to [Part 2](part-2/index.html) (returning to Chapters 4–13 before Part 3), and read [Appendix A](appendix-a1/index.html) after Chapter 13 for compiler and analysis proofs. Throughout [Chapters 1–29](chapter-01/index.html), each chapter opens with a short chapter guide (_In this chapter / Prerequisites / Next_) and a concise `Lean 4` module note, places collapsible Lean 4 formalization cards directly beneath machine-checked results, and ends with exercises and _Sources and Formalization_.
+*P.3 How to read this book.* Each chapter fits a one-hour seminar or a self-study session: read Chapters 1–37 in order, or take a types-first path from Chapters 1–3 directly to [Part 2](part-2/index.html) (returning to Chapters 4–13 before [Part 3](part-3/index.html)), and read [Appendix A](appendix-a1/index.html) after Chapter 13 for compiler and analysis proofs. Throughout [Chapters 1–32](chapter-01/index.html), each chapter opens with a short chapter guide (_In this chapter / Prerequisites / Next_) and a concise `Lean 4` module note, places collapsible Lean 4 formalization cards directly beneath machine-checked results, and ends with exercises and _Sources and Formalization_.
 
 Three reference cards collect the rules: the [IMP card](imp-card/index.html) for Part 1, the [stack machine card](machine-card/index.html) for Appendix A, and the [lambda calculus card](lambda-card/index.html) for Parts 2–3. The [glossary](glossary/index.html) gives the Korean equivalent of each technical term, and _Sources and Formalization_ tells you, result by result, whether a proof is checked in Lean or given on paper only. Begin with the [Part 1 Introduction](part-1/index.html) or go straight to [Chapter 1](chapter-01/index.html).
 
@@ -206,6 +208,8 @@ Three reference cards collect the rules: the [IMP card](imp-card/index.html) for
 
 {include 1 PLBook.Ch29}
 
+{include 1 PLBook.Part3Intro}
+
 {include 1 PLBook.Ch30}
 
 {include 1 PLBook.Ch31}
@@ -219,6 +223,8 @@ Three reference cards collect the rules: the [IMP card](imp-card/index.html) for
 {include 1 PLBook.Ch35}
 
 {include 1 PLBook.Ch36}
+
+{include 1 PLBook.Ch37}
 
 {include 1 PLBook.AppA1}
 

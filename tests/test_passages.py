@@ -484,48 +484,79 @@ class PassageAnchorPreservationTests(unittest.TestCase):
         )
         ch31 = passages.address_passages(
             '<html><body><main><section>'
-            '<h1 id="ch31">Expression Folds</h1>'
-            '<h2 id="ch31-s2">Uniqueness</h2>'
-            '<p><strong>Theorem 31.1 (Fold).</strong> Unique.</p>'
+            '<h1 id="ch31">Binary Logical Relations</h1>'
+            '<h2 id="ch31-s1">Counters</h2>'
+            '<p><strong>Lemma 31.3 (Simulation).</strong> Agree.</p>'
+            '<h2 id="ch31-s3">Fundamental</h2>'
+            '<p><strong>Theorem 31.8 (Fundamental).</strong> Holds.</p>'
+            '<h2 id="ch31-s4">Rep Indep</h2>'
+            '<p><strong>Corollary 31.9 (Representation independence).</strong> Equal.</p>'
             '<h2 id="ch31-notes">Sources</h2>'
-            '<p><strong>Theorem 31.1.</strong> uniqueFold.</p>'
+            '<p><strong>Lemma 31.3.</strong> simulation.</p>'
+            '<p><strong>Theorem 31.8.</strong> fundamental.</p>'
+            '<p><strong>Corollary 31.9.</strong> repIndep.</p>'
             '</section></main></body></html>'
         )
         self.assertIn(
-            '<span id="ch29-s2-p-theorem-29-1" data-current-passage="ch31-s2-p-theorem-31-1"></span>',
+            '<span id="ch30-s1-p-proposition-30-2" data-current-passage="ch31-s1-p-lemma-31-3"></span>',
             ch31,
         )
         self.assertIn(
-            '<span id="ch28-s2-p-theorem-28-1" data-current-passage="ch31-s2-p-theorem-31-1"></span>',
+            '<span id="ch30-s3-p-theorem-30-6-fundamental" data-current-passage="ch31-s3-p-theorem-31-8"></span>',
             ch31,
         )
         self.assertIn(
-            '<span id="ch27-s2-p-theorem-27-1" data-current-passage="ch31-s2-p-theorem-31-1"></span>',
+            '<span id="ch30-s4-p-corollary-30-7" data-current-passage="ch31-s4-p-corollary-31-9"></span>',
             ch31,
         )
-        self.assertIn(
-            '<span id="ch26-s2-p-theorem-26-1" data-current-passage="ch31-s2-p-theorem-31-1"></span>',
-            ch31,
+        ch32 = passages.address_passages(
+            '<html><body><main><section>'
+            '<h1 id="ch32">Expression Folds</h1>'
+            '<h2 id="ch32-s2">Uniqueness</h2>'
+            '<p><strong>Theorem 32.4 (Fold).</strong> Unique.</p>'
+            '<h2 id="ch32-notes">Sources</h2>'
+            '<p><strong>Theorem 32.4.</strong> uniqueFold.</p>'
+            '</section></main></body></html>'
         )
         self.assertIn(
-            '<span id="ch13-s2-p-theorem-13-1" data-current-passage="ch31-s2-p-theorem-31-1"></span>',
-            ch31,
+            '<span id="ch31-s2-p-theorem-31-1" data-current-passage="ch32-s2-p-theorem-32-4"></span>',
+            ch32,
         )
         self.assertIn(
-            '<span id="ch13-notes-p-theorem-13-1" data-current-passage="ch31-notes-p-theorem-31-1"></span>',
-            ch31,
+            '<span id="ch29-s2-p-theorem-29-1" data-current-passage="ch32-s2-p-theorem-32-4"></span>',
+            ch32,
         )
         self.assertIn(
-            '<span id="ch04-s2-p-theorem-4-1" data-current-passage="ch31-s2-p-theorem-31-1"></span>',
-            ch31,
+            '<span id="ch28-s2-p-theorem-28-1" data-current-passage="ch32-s2-p-theorem-32-4"></span>',
+            ch32,
         )
         self.assertIn(
-            '<span id="ch04-notes-p-theorem-4-1" data-current-passage="ch31-notes-p-theorem-31-1"></span>',
-            ch31,
+            '<span id="ch27-s2-p-theorem-27-1" data-current-passage="ch32-s2-p-theorem-32-4"></span>',
+            ch32,
+        )
+        self.assertIn(
+            '<span id="ch26-s2-p-theorem-26-1" data-current-passage="ch32-s2-p-theorem-32-4"></span>',
+            ch32,
+        )
+        self.assertIn(
+            '<span id="ch13-s2-p-theorem-13-1" data-current-passage="ch32-s2-p-theorem-32-4"></span>',
+            ch32,
+        )
+        self.assertIn(
+            '<span id="ch13-notes-p-theorem-13-1" data-current-passage="ch32-notes-p-theorem-32-4"></span>',
+            ch32,
+        )
+        self.assertIn(
+            '<span id="ch04-s2-p-theorem-4-1" data-current-passage="ch32-s2-p-theorem-32-4"></span>',
+            ch32,
+        )
+        self.assertIn(
+            '<span id="ch04-notes-p-theorem-4-1" data-current-passage="ch32-notes-p-theorem-32-4"></span>',
+            ch32,
         )
 
     def test_historical_url_redirect_resolution(self):
-        translated = [f'chapter-{i:02}' for i in range(1, 30)] + ['chapter-31']
+        translated = [f'chapter-{i:02}' for i in range(1, 33)]
         target_sections = {
             'chapter-13': ['ch13', 'ch13-s1', 'ch13-s2', 'ch13-s3', 'ch13-s4', 'ch13-s5', 'ch13-s6', 'ch13-notes'],
             'chapter-14': ['ch14', 'ch14-s1', 'ch14-s2', 'ch14-s3', 'ch14-s4', 'ch14-notes'],
@@ -537,13 +568,14 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             'chapter-25': ['ch25', 'ch25-s1', 'ch25-s2', 'ch25-s3', 'ch25-s4', 'ch25-notes'],
             'chapter-26': ['ch26', 'ch26-s1', 'ch26-s2', 'ch26-s3', 'ch26-notes'],
             'chapter-29': ['ch29', 'ch29-s1', 'ch29-s2', 'ch29-s3', 'ch29-s4', 'ch29-s5', 'ch29-s6', 'ch29-notes'],
-            'chapter-30': ['ch30', 'ch30-s1', 'ch30-s2', 'ch30-s3', 'ch30-notes'],
-            'chapter-31': ['ch31', 'ch31-s1', 'ch31-s2', 'ch31-s3', 'ch31-s4', 'ch31-s5', 'ch31-s6', 'ch31-notes'],
-            'chapter-32': ['ch32', 'ch32-s1', 'ch32-s2', 'ch32-s3', 'ch32-notes'],
-            'chapter-33': ['ch33', 'ch33-s1', 'ch33-s2', 'ch33-s3', 'ch33-s4', 'ch33-notes'],
-            'chapter-34': ['ch34', 'ch34-s1', 'ch34-s2', 'ch34-s3', 'ch34-notes'],
+            'chapter-30': ['ch30', 'ch30-s1', 'ch30-s2', 'ch30-s3', 'ch30-s4', 'ch30-s5', 'ch30-s6', 'ch30-s7', 'ch30-notes'],
+            'chapter-31': ['ch31', 'ch31-s1', 'ch31-s2', 'ch31-s3', 'ch31-s4', 'ch31-s5', 'ch31-s6', 'ch31-s7', 'ch31-notes'],
+            'chapter-32': ['ch32', 'ch32-s0', 'ch32-s1', 'ch32-s2', 'ch32-s3', 'ch32-s4', 'ch32-s5', 'ch32-s6', 'ch32-s7', 'ch32-s8', 'ch32-notes'],
+            'chapter-33': ['ch33', 'ch33-s1', 'ch33-s2', 'ch33-s3', 'ch33-notes'],
+            'chapter-34': ['ch34', 'ch34-s1', 'ch34-s2', 'ch34-s3', 'ch34-s4', 'ch34-notes'],
             'chapter-35': ['ch35', 'ch35-s1', 'ch35-s2', 'ch35-s3', 'ch35-notes'],
             'chapter-36': ['ch36', 'ch36-s1', 'ch36-s2', 'ch36-s3', 'ch36-notes'],
+            'chapter-37': ['ch37', 'ch37-s1', 'ch37-s2', 'ch37-s3', 'ch37-notes'],
             'appendix-a1': ['app-a1', 'app-a1-s1', 'app-a1-s2', 'app-a1-s3', 'app-a1-notes'],
             'appendix-a3': ['app-a3', 'app-a3-s1', 'app-a3-s2', 'app-a3-notes'],
             'appendix-a7': ['app-a7', 'app-a7-s1', 'app-a7-s2', 'app-a7-notes'],
@@ -560,34 +592,38 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             'ko/chapter-13/#ch21-notes-p-theorem-10-2',
         )
 
-        # Old Fold (v1.2 Ch. 4, old Ch. 13, 31-ch Ch. 26, 32-ch Ch. 27, 33-ch Ch. 28, 34-ch Ch. 29) -> Ch. 31 (preserving /ko/)
+        # Old Fold (v1.2 Ch. 4, old Ch. 13, 31-ch Ch. 26, 32-ch Ch. 27, 33-ch Ch. 28, 34-ch Ch. 29, 36-ch Ch. 31) -> Ch. 32 (preserving /ko/)
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-13', '#ch13-s2-p-theorem-13-1'),
-            'chapter-31/#ch13-s2-p-theorem-13-1',
+            'chapter-32/#ch13-s2-p-theorem-13-1',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-13', '#ch13-s2-p-theorem-13-1', is_korean=True),
-            'ko/chapter-31/#ch13-s2-p-theorem-13-1',
+            'ko/chapter-32/#ch13-s2-p-theorem-13-1',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-04', '#ch04-s2-p-theorem-4-1', is_korean=True),
-            'ko/chapter-31/#ch04-s2-p-theorem-4-1',
+            'ko/chapter-32/#ch04-s2-p-theorem-4-1',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-26', '#ch26-s2-p-theorem-26-1', is_korean=True),
-            'ko/chapter-31/#ch26-s2-p-theorem-26-1',
+            'ko/chapter-32/#ch26-s2-p-theorem-26-1',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-27', '#ch27-s2-p-theorem-27-1', is_korean=True),
-            'ko/chapter-31/#ch27-s2-p-theorem-27-1',
+            'ko/chapter-32/#ch27-s2-p-theorem-27-1',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-28', '#ch28-s2-p-theorem-28-1', is_korean=True),
-            'ko/chapter-31/#ch28-s2-p-theorem-28-1',
+            'ko/chapter-32/#ch28-s2-p-theorem-28-1',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-29', '#ch29-s2-p-theorem-29-1', is_korean=True),
-            'ko/chapter-31/#ch29-s2-p-theorem-29-1',
+            'ko/chapter-32/#ch29-s2-p-theorem-29-1',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-31', '#ch31-s2-p-theorem-31-1', is_korean=True),
+            'ko/chapter-32/#ch31-s2-p-theorem-31-1',
         )
         # Non-existent section in Fold (s9 belongs only to new Ch. 13) must NOT falsely redirect.
         self.assertIsNone(
@@ -633,21 +669,21 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             passages.resolve_historical_redirect(config, 'chapter-31', '#ch31-s2-p-proposition-31-2'),
             'chapter-26/#ch31-s2-p-proposition-31-2',
         )
-        # chapter-33..36 are now live, so bare URLs stay; old 38-ch fragments redirect to Ch. 30..34,
-        # while retired Ch. 37-38 redirect even bare to Ch. 35-36.
+        # chapter-33..37 are now live, so bare URLs stay; old 38-ch fragments redirect to Ch. 31..36,
+        # while retired Ch. 38 redirects even bare to Ch. 37.
         self.assertIsNone(
             passages.resolve_historical_redirect(config, 'chapter-33', ''),
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-33', '#ch33-s2-p-theorem-33-2', is_korean=True),
-            'chapter-30/#ch30-s2-p-theorem-30-2',
+            'ko/chapter-31/#ch31-s2-p-theorem-31-2',
         )
         self.assertIsNone(
             passages.resolve_historical_redirect(config, 'chapter-34', ''),
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-34', '#ch34-s3-p-theorem-34-8'),
-            'chapter-32/#ch32-s3-p-theorem-32-8',
+            'chapter-33/#ch33-s3-p-theorem-33-8',
         )
         self.assertIsNone(
             passages.resolve_historical_redirect(config, 'chapter-35', ''),
@@ -655,34 +691,51 @@ class PassageAnchorPreservationTests(unittest.TestCase):
         self.assertIsNone(
             passages.resolve_historical_redirect(config, 'chapter-36', ''),
         )
-        self.assertEqual(
+        self.assertIsNone(
             passages.resolve_historical_redirect(config, 'chapter-37', ''),
-            'chapter-35/',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-38', ''),
+            'chapter-37/',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-38', '#ch38-s1'),
-            'chapter-36/#ch36-s1',
+            'chapter-37/#ch37-s1',
         )
 
-        # 34-chapter edition (Ch. 27–34 -> Ch. 29–36) passages take precedence over older rules.
+        # 36-chapter edition (Ch. 30–36 -> Ch. 31–37) passages take highest precedence.
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-30', '#ch30-s3-p-theorem-30-6-fundamental', is_korean=True),
+            'ko/chapter-31/#ch30-s3-p-theorem-30-6-fundamental',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-31', '#ch31-s2-p-theorem-31-1', is_korean=True),
+            'ko/chapter-32/#ch31-s2-p-theorem-31-1',
+        )
+        self.assertEqual(
+            passages.resolve_historical_redirect(config, 'chapter-36', '#ch36-s1-p-lemma-36-1'),
+            'chapter-37/#ch37-s1-p-lemma-37-1',
+        )
+
+        # 34-chapter edition (Ch. 27–34 -> Ch. 29–37) passages remain intact ahead of older rules.
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-27', '#ch27-s1-p-theorem-25-9', is_korean=True),
             'ko/chapter-29/#ch27-s1-p-theorem-25-9',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-28', '#ch28-s3-p-theorem-28-6'),
-            'chapter-30/#ch30-s3-p-theorem-30-6-fundamental',
+            'chapter-31/#ch30-s3-p-theorem-30-6-fundamental',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-29', '#ch29-s1-p-5ef65ca0d64c', is_korean=True),
-            'ko/chapter-31/#ch31-s1-p-5ef65ca0d64c',
+            'ko/chapter-32/#ch32-s1',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-34', '#ch34-s1-p-lemma-34-1'),
-            'chapter-36/#ch36-s1-p-lemma-36-1',
+            'chapter-37/#ch37-s1-p-lemma-37-1',
         )
 
-        # 33-chapter edition (Ch. 22–33 -> Ch. 22–36) passages remain intact ahead of older rules.
+        # 33-chapter edition (Ch. 22–33 -> Ch. 22–37) passages remain intact ahead of older rules.
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-24', '#ch24-s2-p-lemma-24-1', is_korean=True),
             'ko/chapter-25/#ch24-s2-p-lemma-24-1',
@@ -693,18 +746,18 @@ class PassageAnchorPreservationTests(unittest.TestCase):
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-27', '#ch27-s3-p-theorem-27-6'),
-            'chapter-30/#ch30-s3-p-theorem-30-6-fundamental',
+            'chapter-31/#ch30-s3-p-theorem-30-6-fundamental',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-28', '#ch28-s1-p-5ef65ca0d64c', is_korean=True),
-            'ko/chapter-31/#ch31-s1-p-5ef65ca0d64c',
+            'ko/chapter-32/#ch32-s1',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-33', '#ch33-s1-p-lemma-33-1'),
-            'chapter-36/#ch36-s1-p-lemma-36-1',
+            'chapter-37/#ch37-s1-p-lemma-37-1',
         )
 
-        # 32-chapter edition (Ch. 21–32 -> Ch. 22–36) passages remain intact ahead of older rules.
+        # 32-chapter edition (Ch. 21–32 -> Ch. 22–37) passages remain intact ahead of older rules.
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-21', '#ch21-s3-p-theorem-21-3'),
             'chapter-22/#ch22-s3-p-theorem-22-3',
@@ -715,14 +768,14 @@ class PassageAnchorPreservationTests(unittest.TestCase):
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-27', '#ch27-s1-p-5ef65ca0d64c', is_korean=True),
-            'ko/chapter-31/#ch31-s1-p-5ef65ca0d64c',
+            'ko/chapter-32/#ch32-s1',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-32', '#ch32-s1-p-lemma-32-1'),
-            'chapter-36/#ch36-s1-p-lemma-36-1',
+            'chapter-37/#ch37-s1-p-lemma-37-1',
         )
 
-        # 31-chapter edition passages for shifted Ch. 16–31 -> Ch. 17–36 remain intact.
+        # 31-chapter edition passages for shifted Ch. 16–31 -> Ch. 17–37 remain intact.
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-16', '#ch16-s3-p-theorem-16-3'),
             'chapter-17/#ch17-s3-p-theorem-17-3',
@@ -757,19 +810,19 @@ class PassageAnchorPreservationTests(unittest.TestCase):
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-25', '#ch25-s3-p-theorem-25-6'),
-            'chapter-30/#ch30-s3-p-theorem-30-6-fundamental',
+            'chapter-31/#ch30-s3-p-theorem-30-6-fundamental',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-26', '#ch26-s1-p-5ef65ca0d64c', is_korean=True),
-            'ko/chapter-31/#ch31-s1-p-5ef65ca0d64c',
+            'ko/chapter-32/#ch32-s1',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-28', '#ch28-s4-p-theorem-28-8'),
-            'chapter-33/#ch33-s4-p-theorem-33-8',
+            'chapter-34/#ch34-s4-p-theorem-34-8',
         )
         self.assertEqual(
             passages.resolve_historical_redirect(config, 'chapter-31', '#ch31-s1-p-lemma-31-1'),
-            'chapter-36/#ch36-s1-p-lemma-36-1',
+            'chapter-37/#ch37-s1-p-lemma-37-1',
         )
         # 38-chapter Appendix A aliases remain intact alongside 31-ch/32-ch redirects,
         # while retained 32-ch Ch. 18 aliases present on chapter-18 stay on chapter-18 (no false Appendix A.5 redirect).

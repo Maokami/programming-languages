@@ -1,172 +1,542 @@
--- English SHA-256: cb3b343dd3ce84b8a2b2d6f85907e0c1519b39de64081cc46d3a828a2ac9b2f6
--- Terminology SHA-256: 8f82a11211f4c26d5cb5c781286cf16a5fc1fea042c8f26eff36c5462fe9d6e8
+-- English SHA-256: 601d407b48accb414456ae09da220631cf304ffa61dbdcc2be5019fe5bca1027
+-- Terminology SHA-256: 2ddf272e4ac40c3b85b27e16ef06031e3e6b5a0c056d92faf95801409d82b2e8
 import PLBook.Disclosure
-import PLBook.IMP.Fold
 
 open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "식의 접기와 그 유일성" =>
+#doc (Manual) "이항 논리 관계와 표현 독립성" =>
 %%%
 tag := "ch31"
 file := "chapter-31"
 %%%
 
-$`\sigma(x)=3`인 상태에서 식 $`x+4`는 7로 평가된다. 이 식의 트리에는 변수, 리터럴, 덧셈에 해당하는 노드가 세 개 있다. 두 계산 모두 잎에서 위로 올라가며 이루어지고, 같은 노드에서 서로 다른 연산을 쓴다.
+:::chapterGuide
+*이 장에서.* 3부(논리 관계, 영역 이론, PCF)의 둘째 장으로, [30장](chapter-30/index.html)의 단항 논리 관계와 강정규화 바로 뒤에 이어지며 [26장](chapter-26/index.html)의 존재 타입 패키지 위에서 전개한다.
 
-명령에서 벗어나 [1장 §1.2](chapter-01/index.html#ch01-s2)의 식 평가기로 돌아간다. 1장은 그 네 등식이 유일한 함수를 정한다고 말했고, 일반적인 논증은 이 장으로 미루어 두었다. 같은 생성자에 새 연산을 고르면, 같은 등식을 만족하는 두 번째 함수가 있을 수 없음을 어떻게 보장할 수 있는가?
+*이 장의 목표.* 추상 타입의 두 표현 사이의 관계를 모든 타입으로 끌어올리고, 이 이항 논리 관계의 기본 정리를 증명한 뒤, 카운터 클라이언트에 대한 표현 독립성을 이끌어 낸다.
 
-이 장에서는 각 생성자에 연산을 고르고, 그 연산들이 식 트리 위의 함수를 정확히 하나 정함을 증명한다. 이어서 이 결과로 평가를 접기로 설명하고, 결과 집합이 서로 다른 접기들이 어떻게 관련되는지 묻는다. 부록 A.1은 이 유일성을 이용해 식 컴파일러가 정확함을 증명한다.
+*이어지는 내용.* [32장](chapter-32/index.html)에서는 초기 대수 위 접기의 유일성을 다루고, [33–36장](chapter-33/index.html)에서는 집합을 영역으로 바꾸어 이런 관계가 재귀를 다루고 의미와 평가를 잇게 한다.
+:::
 
-# 집합 위의 네 연산
+*Lean 4* · [CounterClients](lean/CounterClients.html), [TypedCounter](lean/TypedCounter.html) (번호 붙은 결과 3개 모두 검사됨: 보조정리 31.3, 정리 31.8, 따름정리 31.9; [출처와 형식화](chapter-31/index.html#ch31-notes) 참조).
+
+[26장](chapter-26/index.html#ch26-s2)에서는 카운터의 표현을 타입 $`\mathit{Counter}` 뒤에 숨겼다. 같은 타입의 두 번째 패키지는 카운트 $`n`을 수의 쌍으로 표현할 수 있다. 클라이언트는 어느 패키지를 열었는지 모른 채 패키지를 연다. [26장, 예 26.8](chapter-26/index.html#ch26-s2)의 클라이언트는 두 패키지 모두에서 $`\mathsf{succ}\ 0`으로 평가된다. 그렇다면 _모든_ 클라이언트가 두 패키지에서 같은 결과를 낼까?
+
+타입만으로는 답할 수 없다. 읽기 연산이 언제나 $`0`을 돌려주는 패키지도 타입 $`\mathit{Counter}`를 가지며, 같은 클라이언트는 이 패키지에서 $`0`을 낸다. 따라서 답은 두 패키지의 타입만이 아니라 동작에 달려 있다. 이 장은 두 표현 사이의 관계를 하나 고르고 연산마다 그 관계를 한 번씩 확인하는 방식으로 이 질문에 답한다. 도구는 *이항 논리 관계*(binary logical relation)로, [30장](chapter-30/index.html)의 단항 술어에 대응하는 두 인자짜리 형제다.
+
+# 두 카운터와 하나의 관계
 %%%
 tag := "ch31-s1"
 %%%
 
-$`\sigma(x)=3`인 상태 $`\sigma`를 고정하자. $`x+4`를 평가하려면 변수는 조회로, 리터럴은 그 정수로, 뿌리는 정수 덧셈으로 해석한다. 결과는 7이다. $`x-4`의 뿌리에서는 대신 뺄셈을 써서 −1을 얻는다. 이 해석은 $`\mathbb Z`에서 값을 취한다.
+*동기: 한 타입의 두 패키지.* [26장, §26.2](chapter-26/index.html#ch26-s2)는 인터페이스와 첫 번째 패키지를 다음과 같이 정의했다.
 
-이항 노드를 포함해 모든 노드를 세려면, 각 잎의 노드 수를 1로 주고 두 이항 노드 어디에서든 자식의 노드 수 $`i,j`를 $`1+i+j`로 결합한다. 그러면 같은 두 트리의 노드 수가 모두 3이 된다. 여기서 결과 집합은 자연수이다.
+$$`T_{\mathrm c}=X\times((X\to X)\times(X\to\mathsf{Nat})),\qquad\mathit{Counter}=\{\exists X,T_{\mathrm c}\},\qquad\mathit{counter}=\{{*}\mathsf{Nat},v_0\}\ \mathsf{as}\ \mathit{Counter},`
 
-$`E`를 1장 정의 1.1의 식들의 집합, $`V`를 변수 이름(문자열)의 집합이라 하자. 집합 $`A`와 다음 네 연산을 고른다.
+여기서 $`v_0=\{0,\{\mathit{inc},\mathit{read}\}\}`, $`\mathit{inc}=\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x`, $`\mathit{read}=\lambda x{:}\mathsf{Nat}.x`이다. 두 번째 패키지는 카운트를 쌍의 첫 성분에 담는다. 두 번째 성분도 증가 횟수를 세지만, 이를 읽는 연산은 없다.
 
-$$`L:\mathbb Z\to A,\qquad V_A:V\to A,\qquad P,M:A\times A\to A.`
+$$`\mathit{inc}'=\lambda y{:}\mathsf{Nat}\times\mathsf{Nat}.\{\mathsf{succ}\ y.1,\ \mathsf{succ}\ y.2\},\qquad\mathit{read}'=\lambda y{:}\mathsf{Nat}\times\mathsf{Nat}.y.1,`
 
-고정된 상태에서의 평가에는 $`A=\mathbb Z`를 취한다. 리터럴 연산은 $`L(n)=n`, 변수 연산은 $`V_A(x)=\sigma(x)`이다. 이항 연산은 $`P(a,b)=a+b`와 $`M(a,b)=a-b`이다. 노드 수 세기에는 $`A=\mathbb N`을 취하고 $`L(n)=V_A(x)=1`로 고르며 $`P(i,j)=M(i,j)=1+i+j`로 둔다.
+$$`v_0'=\{\{0,0\},\{\mathit{inc}',\mathit{read}'\}\},\qquad\mathit{counter}'=\{{*}\mathsf{Nat}\times\mathsf{Nat},v_0'\}\ \mathsf{as}\ \mathit{Counter}.`
 
-*생성자 등식*은 뿌리가 특정한 생성자 하나인 트리에서 함수의 결과를 지정한다. $`h:E\to A`에 대해 네 등식은 다음과 같다.
+[C.2–C.4](lambda-card/index.html#lambda-c2)의 타입 규칙으로 $`v_0'`은 타입 $`[X\mapsto\mathsf{Nat}\times\mathsf{Nat}]T_{\mathrm c}`를 얻고, T-Pack([C.7](lambda-card/index.html#lambda-c7))으로 $`\vdash\mathit{counter}':\mathit{Counter}`를 얻는다. 클라이언트 $`\mathsf{let}\ \{X,c\}=\mathit{counter}'\ \mathsf{in}\ c.2.2\ (c.2.1\ c.1)`은 $`\{\mathsf{succ}\ 0,\mathsf{succ}\ 0\}.1`에 이르고 이어 값 $`\mathsf{succ}\ 0`에 이른다. 26장 클라이언트가 $`\mathit{counter}`에서 하는 것과 정확히 같다.
+
+*직관: “같은 카운트를 나타낸다”.* Nat을 집합 $`\mathbb N`으로, 쌍을 순서쌍으로 읽자. _자연수 카운터_는 시작값 $`0\in\mathbb N`, 증가 $`n\mapsto n+1`, 읽기 $`n\mapsto n`을 가진다. _쌍 카운터_는 시작값 $`(0,0)\in\mathbb N\times\mathbb N`, 증가 $`(a,b)\mapsto(a+1,b+1)`, 읽기 $`(a,b)\mapsto a`를 가진다. 수 $`n`과 쌍 $`(a,b)`는 $`n=a`일 때 같은 카운트를 나타낸다. 이를 다음과 같이 쓴다.
+
+$$`n\approx(a,b)\iff n=a\qquad(n,a,b\in\mathbb N).`
+
+따라서 $`3\approx(3,3)`이고 $`3\approx(3,0)`이기도 하다. 이 관계는 어떤 연산도 읽지 않는 두 번째 성분을 무시한다. $`0\approx(0,0)`이므로 시작값끼리 관계된다. 두 증가 연산은 관계된 원소를 관계된 원소로 보내고, 두 읽기 연산은 관계된 원소에서 같은 수를 낸다. [§31.4](chapter-31/index.html#ch31-s4)에서 이 사실들을 자세히 확인한다.
+
+구현마다 열을 하나씩 두고, 관계된 원소를 같은 행에 적는 그림을 머릿속에 두자.
+
+*표 31.1 (자연수 카운터와 쌍 카운터의 나란한 추적).*
+
+:::table +header
+*
+  * 자연수 카운터
+  * 쌍 카운터
+  * $`\approx`로 관계되는가?
+*
+  * $`0`
+  * $`(0,0)`
+  * 그렇다
+*
+  * $`1` (한 번 증가한 뒤)
+  * $`(1,1)`
+  * 그렇다
+*
+  * 읽기 결과 $`1`
+  * 읽기 결과 $`1`
+  * 같은 수
+:::
+
+*클라이언트 트리: 항이 없는 첫 번째 클라이언트 언어.* 증가와 읽기만 하는 클라이언트는 항 없이 기술할 수 있다.
+
+*정의 31.1 (클라이언트 트리와 관찰값).* *클라이언트 트리*(client tree)는 각 노드에서 클라이언트가 현재 카운트를 돌려주는지, 카운터를 증가시키고 계속하는지, 카운트가 0인지 검사하는지를 기록한다.
+
+$$`k ::= \mathsf{done}\mid\mathsf{adv}\ k\mid\mathsf{test}\ k\ k`
+
+$`A`를 함수 $`f:A\to A`(증가)와 $`g:A\to\mathbb N`(읽기)를 갖춘 집합이라 하자. 원소 $`d\in A`에서 시작한 트리 $`k`의 *관찰값*(counter observation) $`\mathrm{obs}(k,d)\in\mathbb N`은 $`k`에 대한 구조적 재귀로 정의한다.
 
 $$`\begin{aligned}
-h(n)&=L(n) & h(x)&=V_A(x)\\
-h(e_1+e_2)&=P(h(e_1),h(e_2)) & h(e_1-e_2)&=M(h(e_1),h(e_2)).
+\mathrm{obs}(\mathsf{done},d)&=g(d),\\
+\mathrm{obs}(\mathsf{adv}\ k_1,d)&=\mathrm{obs}(k_1,f(d)),\\
+\mathrm{obs}(\mathsf{test}\ k_1\ k_2,d)&=\mathrm{obs}(k_1,d)\text{ if }g(d)=0,\text{ and }\mathrm{obs}(k_2,d)\text{ otherwise.}
 \end{aligned}`
 
-이 등식들은 모든 정수 $`n`, 이름 $`x`, 식의 쌍 $`e_1,e_2`에 대해 성립한다. 정의 1.3에서처럼 왼쪽의 $`n`과 $`x`는 트리 $`\operatorname{lit}(n)`과 $`\operatorname{var}(x)`를 뜻한다. 오른쪽에서 $`L`은 정수를, $`V_A`는 이름을 받는다. 이항 노드에서는 골라 둔 연산이 왼쪽 자식과 오른쪽 자식의 결과를 그 순서대로 받는다. 네 등식을 모두 만족하는 함수를 그 연산들에 대한 *접기*라 한다.
+$`f':A'\to A'`와 $`g':A'\to\mathbb N`를 갖춘 두 번째 집합 $`A'`에 대해서는, $`f'`와 $`g'`로 만든 관찰값을 $`\mathrm{obs}'`로 쓴다. 관찰값은 클라이언트가 볼 수 있는 수이며, [6장](chapter-06/index.html#ch06-s1)에서 프로그램 동치에 쓴 관찰과 같은 뜻이다.
 
-트리 $`\operatorname{add}(\operatorname{lit}(1),\operatorname{lit}(2))`와 $`\operatorname{lit}(3)`은 모든 상태에서 3으로 평가되지만 노드 수는 각각 3과 1이다. 두 트리를 같다고 본다면 노드 수 세기도 두 트리에 같은 결과를 주어야 할 것이다. 구문 트리를 구별해 두면 결합법칙, 교환법칙, 항등원 같은 법칙을 요구하지 않고도 네 연산을 고를 수 있다. 예를 들어 정수 뺄셈은 결합적이지도 교환적이지도 않다.
+*예 31.2 (검사하는 클라이언트).* $`k=\mathsf{test}\ (\mathsf{adv}\ \mathsf{done})\ \mathsf{done}`과 $`0`에서 시작하는 자연수 카운터를 보자. 읽은 값 $`g(0)`이 $`0`이므로
 
-접기는 평가에서 같은 값을 갖는 트리들을 구별할 수 있다. 결과를 두 글자 `N`과 `X`로 이루어진 유한 단어로 잡자. 모든 리터럴은 한 글자 단어 `N`으로, 모든 변수는 `X`로 보내고, 이항 노드는 두 자식 단어를 주어진 순서대로 이어 붙인 것으로 보낸다. 그러면 트리 $`\operatorname{add}(\operatorname{var}(x),\operatorname{lit}(7))`과 $`\operatorname{add}(\operatorname{lit}(7),\operatorname{var}(x))`는 각각 `XN`과 `NX`를 준다. 정수 덧셈은 모든 상태에서 두 트리에 같은 값을 준다.
+$$`\mathrm{obs}(k,0)=\mathrm{obs}(\mathsf{adv}\ \mathsf{done},0)=\mathrm{obs}(\mathsf{done},1)=1.`
 
-트리의 단어에서 길이를 취하면 잎의 개수가 된다. 각 잎이 한 글자씩 기여하고, 이항 노드에서는 이어 붙이기가 두 길이를 더하기 때문이다. 예를 들어 단어 `XN`의 길이는 2이지만 그 트리의 노드는 세 개이다. 따라서 잎 개수 세기 등식은 두 이항 노드 모두에서 보통의 덧셈을 쓴다. 노드 수 세기 연산에 덧붙은 1은 이항 노드 자신을 센 것이다.
+$`(0,0)`에서 시작하는 쌍 카운터에서도 읽은 값이 $`0`이고, $`\mathrm{obs}'(k,(0,0))=\mathrm{obs}'(\mathsf{adv}\ \mathsf{done},(0,0))=\mathrm{obs}'(\mathsf{done},(1,1))=1`이다.
 
-# 존재와 유일성
+*보조정리 31.3 (관계된 원소에서 클라이언트 트리의 일치).* $`A,f,g`와 $`A',f',g'`를 정의 31.1과 같이 두고, $`R\subseteq A\times A'`라 하자. 다음을 가정한다.
+
+* (a) 모든 $`d\in A`와 $`d'\in A'`에 대해, $`d\mathrel{R}d'`이면 $`f(d)\mathrel{R}f'(d')`이다.
+* (b) 모든 $`d\in A`와 $`d'\in A'`에 대해, $`d\mathrel{R}d'`이면 $`g(d)=g'(d')`이다.
+
+그러면 모든 클라이언트 트리 $`k`와 $`d\mathrel{R}d'`인 모든 $`d\in A`, $`d'\in A'`에 대해 $`\mathrm{obs}(k,d)=\mathrm{obs}'(k,d')`이다.
+
+*증명 전략.* $`k`의 구조에 대해 귀납한다. 귀납 성질은 시작값만이 아니라 관계된 _모든_ 쌍에 대해 양화해야 한다. $`\mathsf{adv}\ k_1` 경우에 부분 트리는 새 쌍 $`(f(d),f'(d'))`에서 실행되기 때문이다. 쌍을 미리 고정해 두면 귀납가정이 엉뚱한 원소에 대한 진술이 된다.
+
+*증명.* 다음 귀납 성질로 $`k`에 대한 구조적 귀납법을 쓴다.
+
+$$`Q(k)\coloneqq\forall d\in A,\ \forall d'\in A',\ d\mathrel{R}d'\Rightarrow\mathrm{obs}(k,d)=\mathrm{obs}'(k,d').`
+
+1. *$`\mathsf{done}` 경우.* $`d\mathrel{R}d'`를 고정한다. 양변은 $`g(d)`와 $`g'(d')`이고, (b)에 의해 같다.
+2. *$`\mathsf{adv}\ k_1` 경우*, 귀납가정 $`Q(k_1)`. $`d\mathrel{R}d'`를 고정한다. (a)에 의해 $`f(d)\mathrel{R}f'(d')`이다. 이 새 쌍에 $`Q(k_1)`을 적용하면 $`\mathrm{obs}(k_1,f(d))=\mathrm{obs}'(k_1,f'(d'))`를 얻고, 정의 31.1에 의해 이것이 곧 주장이다.
+3. *$`\mathsf{test}\ k_1\ k_2` 경우*, 귀납가정 $`Q(k_1)`과 $`Q(k_2)`. $`d\mathrel{R}d'`를 고정한다. (b)에 의해 $`g(d)=g'(d')`이므로, $`g(d)=0`일 때, 그리고 오직 그 때에만 $`g'(d')=0`이고, 양변은 같은 부분 트리 $`k_i`를 고른다. $`(d,d')`에 $`Q(k_i)`를 적용하면 주장을 얻는다. $`\square`
+
+두 카운터에 대해서는 $`R`로 $`\approx`를 잡고 $`0\approx(0,0)`에서 시작한다.
+
+:::disclosure
+Lean 4 형식화 · CounterClients.simulation
+
+```lean
+namespace CounterClients
+inductive Client where
+  | read
+  | next (rest : Client)
+  | branchZero (yes no : Client)
+
+def observe {S : Type} (step : S → S) (readout : S → Nat) :
+    Client → S → Nat
+  | .read, s => readout s
+  | .next k, s => observe step readout k (step s)
+  | .branchZero yes no, s =>
+    if readout s = 0 then observe step readout yes s
+    else observe step readout no s
+
+theorem simulation {S T : Type} (ss : S → S) (ts : T → T)
+    (sr : S → Nat) (tr : T → Nat) (R : S → T → Prop)
+    (stepEq : ∀ s t, R s t → R (ss s) (ts t))
+    (readEq : ∀ s t, R s t → sr s = tr t)
+    (k : Client) (s : S) (t : T) (h : R s t) :
+    observe ss sr k s = observe ts tr k t := by
+  induction k generalizing s t with
+  | read => exact readEq s t h
+  | next k ih => exact ih _ _ (stepEq s t h)
+  | branchZero yes no ihYes ihNo =>
+    simp only [observe, readEq s t h]
+    split
+    · exact ihYes _ _ h
+    · exact ihNo _ _ h
+end CounterClients
+```
+
+생성자 `read`, `next`, `branchZero`는 각각 $`\mathsf{done}`, $`\mathsf{adv}`, $`\mathsf{test}`에 대응한다. 집합은 Lean 타입으로, 관계는 두 인자 술어로 표현한다. 전략: `induction k generalizing s t`가 바로 $`Q(k)`를 관계된 모든 쌍에 대해 양화하는 단계에 맞는다.
+
+[CounterClients에서 전체 증명 보기](lean/CounterClients.html#simulation)
+:::
+
+# 타입과 항의 의미
 %%%
 tag := "ch31-s2"
 %%%
 
-유일성 증명이 어떻게 작동하는지 보기 위해 $`(x+1)+2`의 트리를 생각하자. 그 뿌리에서의 덧셈 등식은 $`x+1`과 $`2`에서의 결과를 쓴다. 두 후보 접기의 뿌리에서의 결과를 비교하려면 이 두 직접 자식에서 비교하면 된다. 안쪽 덧셈에서는 같은 단계가 $`x`와 $`1`에서의 일치를 쓰며, 이는 잎 등식이 곧바로 준다. 구조적 귀납법은 모든 이항 노드에서 두 자식에서의 등식을 제공한다.
+*동기: 연산을 주고받는 클라이언트.* 클라이언트 트리는 연산을 함수에 넘길 수 없다. 다음 항은 그렇게 한다. 변수 $`\mathit{start}`, $`\mathit{tick}`, $`\mathit{get}`은 각각 시작값, 증가, 읽기를 나타낸다. 이 항은 인자를 두 번 적용하는 함수에 증가 연산을 넘긴다.
 
-*정리 31.1 (접기의 존재와 유일성).* §31.1과 같이 모든 집합 $`A`와 $`L,V_A,P,M`의 선택에 대해, 네 생성자 등식을 모두 만족하는 함수 $`h:E\to A`가 정확히 하나 존재한다.
+$$`t_{\mathrm h}=\mathit{get}\ (u\ \mathit{tick}),\qquad u=\lambda h{:}X\to X.\,h\ (h\ \mathit{start}).`
 
-*존재.* 1장 §1.2처럼 구조적 재귀로 $`h`를 정의한다. 리터럴에서는 $`L(n)`을, 변수에서는 $`V_A(x)`를 돌려주고, 덧셈에서는 두 자식 결과에 $`P`를 적용하며, 뺄셈에서는 그 결과들에 $`M`을 적용한다. 두 이항 경우 모두 왼쪽 자식의 결과가 첫째 인수이고 오른쪽 자식의 결과가 둘째 인수이다. 재귀 호출마다 트리 높이가 작아지므로 모든 유한 트리에 결과가 정의된다. 네 정의 절은 정확히 네 등식을 준다.
+함수 $`u`는 숨겨진 타입 위의 연산을 받는다. 보조정리 31.3은 이에 대해 아무것도 말하지 않는다. 이런 클라이언트의 결과를 비교하기 위해 각 타입에는 집합을, 타입이 있는 각 항에는 그 집합의 원소를 대응시킨다.
 
-*유일성.* 같은 등식을 만족하는 다른 함수 $`g:E\to A`를 고정한다. 성질 $`Q(e)\coloneqq g(e)=h(e)`로 구조적 귀납법(1장 §1.1)을 쓴다. 리터럴에서는 양변이 모두 $`L(n)`이다. 변수에서는 양변이 모두 $`V_A(x)`이다.
+*정의 31.4 (클라이언트 조각).* *클라이언트 조각*(client fragment)의 타입과 항은 다음과 같다.
 
-1. $`e=e_1+e_2`에서 귀납가정은 $`Q(e_1):g(e_1)=h(e_1)`과 $`Q(e_2):g(e_2)=h(e_2)`이다.
-2. $`g`의 생성자 등식에서 $`g(e_1+e_2)=P(g(e_1),g(e_2))`를 얻는다.
-3. $`P`의 왼쪽 인수에는 첫 번째 가정을, 오른쪽 인수에는 두 번째 가정을 대입한다. 결과는 $`P(h(e_1),h(e_2))`이다.
-4. $`h`의 정의 등식이 이 결과를 $`h(e_1+e_2)`와 같다고 한다. 이로써 $`Q(e_1+e_2)`가 증명된다.
+$$`T ::= X\mid\mathsf{Nat}\mid T\to T\qquad\qquad t ::= x\mid\lambda x{:}T.t\mid t\ t`
 
-$`e=e_1-e_2`에서는 같은 자식 가정으로부터 $`g(e_1-e_2)=M(g(e_1),g(e_2))=M(h(e_1),h(e_2))=h(e_1-e_2)`를 얻는다. 모든 입력에서의 등식은 함수의 등식을 준다. $`\square`
+여기서 $`X`는 고정된 타입 변수 하나다. 타입 판단 $`\Gamma\vdash t:T`는 [C.3](lambda-card/index.html#lambda-c3)의 T-Var, T-Abs, T-App으로 유도하며, 문맥은 항 변수만 묶는다. 타입 $`X`는 기저 타입처럼 행동하며, 패키지 열기([C.7](lambda-card/index.html#lambda-c7))의 본체 안에서 추상 타입을 나타낸다. *카운터 문맥*(counter context)은 다음과 같다.
 
-# 접기로서의 평가
+$$`\Gamma_{\mathrm{ctr}}=\mathit{start}{:}X,\ \mathit{tick}{:}X\to X,\ \mathit{get}{:}X\to\mathsf{Nat}.`
+
+*클라이언트 본문*(client body)은 조각의 어떤 타입 $`T`에 대해 $`\Gamma_{\mathrm{ctr}}\vdash t:T`인 항 $`t`다.
+
+[26장](chapter-26/index.html#ch26-s2)의 클라이언트 $`\mathsf{let}\ \{X,c\}=p\ \mathsf{in}\ t_2`는 $`c.1`, $`c.2.1`, $`c.2.2`를 통해 패키지를 쓴다. $`t_2`가 $`c`를 이 세 꼴로만 쓰고 나머지는 조각 안에 있으면, 이들을 $`\mathit{start}`, $`\mathit{tick}`, $`\mathit{get}`으로 바꾸어 클라이언트 본문을 얻는다. 26장 본체 $`c.2.2\ (c.2.1\ c.1)`은 $`\mathit{get}\ (\mathit{tick}\ \mathit{start})`가 된다.
+
+예를 들어 $`\Gamma_{\mathrm{ctr}}\vdash t_{\mathrm h}:\mathsf{Nat}`이다. T-Var와 T-App을 두 번 쓰면 $`\Gamma_{\mathrm{ctr}},h{:}X\to X\vdash h\ (h\ \mathit{start}):X`를 얻는다. T-Abs로 $`\Gamma_{\mathrm{ctr}}\vdash u:(X\to X)\to X`를 얻는다. $`\mathit{tick}:X\to X`와 T-App으로 $`u\ \mathit{tick}:X`를, $`\mathit{get}:X\to\mathsf{Nat}`과 T-App으로 Nat을 얻는다.
+
+*정의 31.5 (타입과 항의 의미).* $`X`의 의미가 될 집합 $`A`를 정하자. 타입의 *의미*(meaning)는 집합이다.
+
+$$`\llbracket X\rrbracket_A=A,\qquad\llbracket\mathsf{Nat}\rrbracket_A=\mathbb N,\qquad\llbracket T_1\to T_2\rrbracket_A=\text{the set of all functions from }\llbracket T_1\rrbracket_A\text{ to }\llbracket T_2\rrbracket_A.`
+
+문맥 $`\Gamma`에 대한 $`A`에서의 *환경*(environment)은 $`\mathrm{dom}(\Gamma)` 위의 함수 $`\rho`로, $`\Gamma`의 각 바인딩 $`x{:}T`에 대해 $`\rho(x)\in\llbracket T\rrbracket_A`를 만족한다. 환경 $`\rho[x\mapsto d]`는 $`x`를 $`d`로 보내고 다른 모든 변수에서는 $`\rho`와 같다. $`\Gamma\vdash t:T`의 유도와 $`A`에서의 $`\Gamma`에 대한 환경 $`\rho`가 주어지면, *의미* $`\llbracket t\rrbracket_A\rho\in\llbracket T\rrbracket_A`를 유도에 대한 재귀로 정의한다.
+
+$$`\begin{aligned}
+\llbracket x\rrbracket_A\rho&=\rho(x)&&\textsf{T-Var}\\
+\llbracket\lambda x{:}T_1.t_2\rrbracket_A\rho&=\text{the function }d\mapsto\llbracket t_2\rrbracket_A(\rho[x\mapsto d])\text{ on }\llbracket T_1\rrbracket_A&&\textsf{T-Abs}\\
+\llbracket t_1\ t_2\rrbracket_A\rho&=(\llbracket t_1\rrbracket_A\rho)(\llbracket t_2\rrbracket_A\rho)&&\textsf{T-App}
+\end{aligned}`
+
+각 절은 올바른 집합의 원소를 준다. T-Var에서는 바인딩 $`x{:}T`로부터 $`\rho(x)\in\llbracket T\rrbracket_A`이다. T-Abs에서는 $`x\notin\mathrm{dom}(\Gamma)`([C.3](lambda-card/index.html#lambda-c3))이므로 각 $`d\in\llbracket T_1\rrbracket_A`에 대해 $`\rho[x\mapsto d]`가 $`\Gamma,x{:}T_1`에 대한 환경이고, 따라서 본체는 $`\llbracket T_2\rrbracket_A` 안에 의미를 가진다. T-App에서는 연산자가 $`\llbracket T_{11}\rrbracket_A`에서 $`\llbracket T_{12}\rrbracket_A`로 가는 함수를, 피연산자가 $`\llbracket T_{11}\rrbracket_A`의 원소를 뜻한다. 모든 함수를 허용하고 조각에 재귀가 없으므로, 타입이 있는 모든 항은 의미를 가진다. 의미는 항을 평가하지 않는다. 항을 집합 원소의 기술로 읽을 뿐이며, [9장](chapter-09/index.html#ch09)에서 말한 표시적 의미론의 작은 사례다.
+
+*예 31.6 (두 카운터에서 $`t_{\mathrm h}`의 의미).* 두 카운터는 $`\Gamma_{\mathrm{ctr}}`에 대한 두 환경을 준다. 하나는 $`\mathbb N`에서, 하나는 $`\mathbb N\times\mathbb N`에서의 환경이다.
+
+$$`\rho_{\mathrm N}:\quad\mathit{start}\mapsto 0,\quad\mathit{tick}\mapsto(n\mapsto n+1),\quad\mathit{get}\mapsto(n\mapsto n),`
+
+$$`\rho_{\mathrm P}:\quad\mathit{start}\mapsto(0,0),\quad\mathit{tick}\mapsto((a,b)\mapsto(a+1,b+1)),\quad\mathit{get}\mapsto((a,b)\mapsto a).`
+
+$`\rho_{\mathrm N}[h\mapsto\varphi]`에서 본체 $`h\ (h\ \mathit{start})`는 $`\varphi(\varphi(0))`을 뜻한다. 따라서 $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}`은 함수 $`\varphi\mapsto\varphi(\varphi(0))`이다. 이를 $`n\mapsto n+1`에 적용하면 $`2`를 얻고, 읽기로 $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N}\rho_{\mathrm N}=2`를 얻는다. 마찬가지로 $`\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}`는 $`\varphi'\mapsto\varphi'(\varphi'((0,0)))`이다. 증가 연산에 적용하면 $`(2,2)`를, 읽기로 $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}=2`를 얻는다.
+
+$`u`의 두 의미는 _서로 다른_ 집합 위의 함수이므로 같을 수 없다. 그런데도 $`t_{\mathrm h}`는 같은 수를 낸다. 다음 절에서는 $`u`의 두 의미 사이의 대응에 이름을 붙인다.
+
+# 논리 관계와 기본 정리
 %%%
 tag := "ch31-s3"
 %%%
 
-상태를 고정하면 변수를 정수 하나로 해석할 수 있다. 같은 해석이 $`x`에 2와 5를 주는 상태들에서도 작동하게 하려면, 결과가 각 상태에서 어떤 값을 돌려줄지 알려 주어야 한다. 상태에서 정수로 가는 함수는 이 의존성을 유지한다.
+두 집합 $`A,A'`와 관계 $`R\subseteq A\times A'`를 고정하자. 진행 중인 예에서는 $`A=\mathbb N`, $`A'=\mathbb N\times\mathbb N`이고 $`R`은 $`\approx`이다.
 
-$`A=\Sigma\to\mathbb Z`를 택한다. 여기서 $`\Sigma`는 1장 정의 1.2의 상태들의 집합이다. 리터럴은 값이 $`n`인 상수 함수를 주고, 변수는 조회 함수 $`\sigma\mapsto\sigma(x)`를 준다. 두 함수 $`q,r`에 대해 점별 합은 $`\sigma`를 $`q(\sigma)+r(\sigma)`로 보내고 점별 차는 $`\sigma`를 $`q(\sigma)-r(\sigma)`로 보낸다. 따라서 $`x+4`의 접기는 함수 $`\sigma\mapsto\sigma(x)+4`를 준다.
+*정의 31.7 (이항 논리 관계).* 조각의 각 타입 $`T`에 대해 관계 $`R_T\subseteq\llbracket T\rrbracket_A\times\llbracket T\rrbracket_{A'}`를 $`T`에 대한 재귀로 정의한다.
 
-정의 1.3에 의해 [1장 더 읽을거리](chapter-01/index.html#ch01-s9)의 표시 $`\llbracket e\rrbracket=\bigl(\sigma\mapsto\mathrm{eval}(e,\sigma)\bigr)`는 이 연산들에 대한 네 생성자 등식을 만족한다. 정리 31.1은 $`e\mapsto\llbracket e\rrbracket`가 이 접기와 같다고 한다. 두 자식의 의미만 알면 점별 합이나 차로 부모의 의미를 계산하는 데 필요한 것이 모두 갖추어진다. 1장 §1.2는 이 성질을 합성성이라 불렀다.
+$$`R_X=R,\qquad R_{\mathsf{Nat}}=\{(n,n)\mid n\in\mathbb N\},`
 
-§31.1의 고정된 상태에서의 평가 연산을 갖춘 정수는 식 언어의 *대수*를 이룬다. 일반적으로 이런 대수는 집합 하나와 §31.1의 네 연산으로 이루어진다.
+$$`\varphi\mathrel{R_{T_1\to T_2}}\varphi'\iff\text{for all }d\in\llbracket T_1\rrbracket_A\text{ and }d'\in\llbracket T_1\rrbracket_{A'},\ d\mathrel{R_{T_1}}d'\Rightarrow\varphi(d)\mathrel{R_{T_2}}\varphi'(d').`
 
-식 트리도 대수를 이룬다. 그 연산은 생성자 자체이다. 예를 들어 덧셈 연산은 주어진 두 트리를 자식으로 하는 덧셈 노드를 만든다.
+족 $`(R_T)_T`를 $`R`로부터 만든 *논리 관계*(logical relation)라 한다. $`A`에서의 $`\Gamma`에 대한 환경 $`\rho`와 $`A'`에서의 $`\Gamma`에 대한 환경 $`\rho'`가 $`\Gamma`의 모든 바인딩 $`x{:}T`에 대해 $`\rho(x)\mathrel{R_T}\rho'(x)`를 만족하면 두 환경을 *관계된 환경*(related environments)이라 하고, $`\rho\mathrel{R_\Gamma}\rho'`로 쓴다.
 
-두 대수 사이의 사상이 네 연산을 보존하면 *준동형*이다. 예를 들어 고정된 상태에서의 평가 사상을 덧셈 생성자로 만든 트리에 적용하면, 그 자식들에 같은 사상을 적용한 결과의 합이 된다. 트리 대수에서 출발하는 사상의 경우, 네 연산을 모두 보존하는 것은 바로 네 생성자 등식이 요구하는 것이다.
+$`X`에서 논리 관계는 고른 관계 자체다. Nat에서는 같음이다. 클라이언트가 관찰하는 것이 수이기 때문이다. 화살표 타입에서는 관계된 인자가 관계된 결과를 낸다고 말한다. 화살표 절은 더 작은 타입의 $`R_{T_1}`과 $`R_{T_2}`만 쓰므로, $`T`에 대한 재귀는 정초되어 있다—[30장](chapter-30/index.html#ch30-s3)의 단항 술어와 정확히 같은 사정이다.
 
-정리 31.1은 트리 대수에서 식 언어의 각 대수로 가는 준동형이 정확히 하나 있다고 말한다. 이 성질을 갖는 대수를 *초기 대수*라 한다.
+$`R`로 $`\approx`를 잡고 $`R_T`를 $`\approx_T`로 쓰자. 화살표 절을 풀면, $`\rho_{\mathrm N}(\mathit{tick})\approx_{X\to X}\rho_{\mathrm P}(\mathit{tick})`는 두 증가 연산이 관계된 원소를 관계된 원소로 보낸다는 뜻이고, $`\rho_{\mathrm N}(\mathit{get})\approx_{X\to\mathsf{Nat}}\rho_{\mathrm P}(\mathit{get})`는 두 읽기 연산이 관계된 원소에서 같은 수를 낸다는 뜻이다. 이는 보조정리 31.3의 가정 (a)와 (b)이다. 따라서 $`\rho_{\mathrm N}\approx_{\Gamma_{\mathrm{ctr}}}\rho_{\mathrm P}`는 시작값이 관계되고 (a)와 (b)가 성립한다는 뜻이다.
 
-범주론의 용어로는 초기 대수에서 주어진 대수로 가는 유일한 사상을 *카타모피즘*이라 한다. 이 장에서는 이 사상을 *접기*라 부른다. 일반적인 서술은 [S1 강의](static/slides/s1/index.html#/15)에 있다.
+*단항 논리 관계와 이항 논리 관계.* 정의 31.7의 관계는 [30장](chapter-30/index.html#ch30-s3)의 환원 가능성 술어와 같은 두 층 모양을 가진다. 표 31.2는 하나의 항이 두 해석으로 바뀔 때 무엇이 달라지는지 정리한다.
 
-다시 상태 $`\sigma`를 고정하자. 트리에서 정수로 가는 한 길은 함수로 접은 뒤 그 함수를 $`\sigma`에서 평가하는 것이다. 다른 길은 $`\sigma`에서의 조회를 써서 정수로 곧바로 접는 것이다. $`x-4`와 $`\sigma(x)=3`에서 두 길은 모두 $`-1`을 준다. 사상 $`q\mapsto q(\sigma)`가 어떤 성질을 가지면 모든 트리에서 두 길을 관련지을 수 있겠는가? 연습문제 31.2는 연산을 보존하는 사상에 대한 일반적인 결과를 증명하라고 한다.
+*표 31.2 (단항 논리 관계와 이항 논리 관계).*
 
-# 연습문제
+:::table +header
+*
+  * 비교 축
+  * 단항 논리 관계 ([30장](chapter-30/index.html))
+  * 이항 논리 관계 (이 장)
+*
+  * 항수
+  * 타입 $`T`의 항 _하나_에 대한 술어
+  * 타입 $`T`의 의미 _둘_ 사이의 관계
+*
+  * 관계 맺는 대상
+  * 전체 β-축약 $`\leadsto` 아래의 열린 항 또는 닫힌 항
+  * 두 집합 해석에서의 의미 $`\llbracket t\rrbracket_A\rho`와 $`\llbracket t\rrbracket_{A'}\rho'`
+*
+  * 기저 절
+  * $`R_{\mathsf B}=\mathrm{SN}` (모든 축약 경로가 유한)
+  * $`X`: 고른 관계 $`R`; Nat: 같음
+*
+  * 화살표 절
+  * $`t\in R_{T_1\to T_2}\iff\forall u\in R_{T_1}.\ t\,u\in R_{T_2}` (CR1을 통해 $`t\in\mathrm{SN}` 함의)
+  * 관계된 인자가 관계된 결과를 낸다
+*
+  * 환경 / 치환
+  * 환원 가능한 치환 $`\gamma\models\Gamma` ($`R_{T_i}`의 항들)
+  * 관계된 환경 $`\rho\mathrel{R_\Gamma}\rho'`
+*
+  * 기본 결과
+  * 타입이 있는 모든 항이 $`\gamma\models\Gamma` 아래에서 $`R_T`에 속한다 ([보조정리 30.13](chapter-30/index.html#ch30-s5))
+  * 타입이 있는 모든 항은 자기 자신과 관계된다 (정리 31.8)
+*
+  * 목표 성질
+  * STLC의 강정규화 ([정리 30.14](chapter-30/index.html#ch30-s5))
+  * 표현 독립성 (따름정리 31.9)
+*
+  * 단순 귀납이 실패하는 이유
+  * $`f\in\mathrm{SN}`은 $`f`를 호출하는 일에 대해 아무것도 말하지 않는다
+  * 서로 다른 집합 $`A`, $`A'` 사이에서 같음은 의미가 없다
+:::
+
+두 증명 모두 가정을 만족하는 인자에서 함수를 시험하며, 둘 다 귀납 성질을 환경이나 치환에 대해 양화하도록 강화해야 한다.
+
+*정리 31.8 (기본 정리).* 모든 집합 $`A,A'`, 모든 관계 $`R\subseteq A\times A'`, 클라이언트 조각에서의 $`\Gamma\vdash t:T`의 모든 유도, 그리고 $`A`에서의 $`\Gamma`에 대한 모든 환경 $`\rho`와 $`A'`에서의 $`\Gamma`에 대한 모든 환경 $`\rho'`에 대해, $`\rho\mathrel{R_\Gamma}\rho'`이면 $`\llbracket t\rrbracket_A\rho\mathrel{R_T}\llbracket t\rrbracket_{A'}\rho'`이다.
+
+*증명 전략.* $`A`, $`A'`, $`R`을 고정하고 ($`t`나 $`T`가 아니라) 유도에 대한 귀납법을 쓴다. 정의 31.5의 의미가 유도에 대한 재귀로 정의되었으므로 그 절들이 경우와 맞아떨어진다. 성질은 관계된 모든 환경에 대해 양화해야 한다. 추상 경우에서는 원래 환경이 아니라 _확장된_ 두 환경 $`\rho[x\mapsto d]`와 $`\rho'[x\mapsto d']`에 귀납가정을 적용하기 때문이다. 이는 보조정리 31.3($`\mathsf{adv}` 경우), [30장, 보조정리 30.13](chapter-30/index.html#ch30-s5), 그리고 [3장, 정리 3.7](chapter-03/index.html#ch03-s2)의 일반화와 같은 구조다.
+
+*증명.* 모든 유도 $`D`에 대해 유도에 대한 귀납법으로 $`P(D)`를 증명한다. 여기서
+
+$$`P(D)\coloneqq\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t\rrbracket_A\rho\mathrel{R_T}\llbracket t\rrbracket_{A'}\rho',`
+
+를 증명한다. 여기서 $`\Gamma,t,T`는 $`D`의 결론 $`\Gamma\vdash t:T`에서 읽고, $`\rho,\rho'`는 각각 $`A`와 $`A'`에서의 $`\Gamma`에 대한 환경을 범위로 한다.
+
+*T-Var 경우.* 이때 $`t=x`이고 $`x{:}T`가 $`\Gamma`에 있다.
+
+1. $`\rho\mathrel{R_\Gamma}\rho'`를 고정한다.
+2. 정의 31.5에 의해 두 의미는 $`\rho(x)`와 $`\rho'(x)`이다.
+3. 정의 31.7의 관계된 환경에 의해 $`\rho(x)\mathrel{R_T}\rho'(x)`이다.
+
+*T-App 경우.* 이때 $`t=t_1\ t_2`, $`T=T_{12}`이고, 전제는 $`D_1:\Gamma\vdash t_1:T_{11}\to T_{12}`와 $`D_2:\Gamma\vdash t_2:T_{11}`이며, 귀납가정은 다음과 같다.
+
+$$`\begin{aligned}
+P(D_1)&:\quad\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t_1\rrbracket_A\rho\mathrel{R_{T_{11}\to T_{12}}}\llbracket t_1\rrbracket_{A'}\rho',\\
+P(D_2)&:\quad\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t_2\rrbracket_A\rho\mathrel{R_{T_{11}}}\llbracket t_2\rrbracket_{A'}\rho'.
+\end{aligned}`
+
+1. $`\rho\mathrel{R_\Gamma}\rho'`를 고정한다.
+2. $`P(D_1)`은 $`t_1`의 두 의미를 $`T_{11}\to T_{12}`에서 관계 짓고, $`P(D_2)`는 $`t_2`의 두 의미를 $`T_{11}`에서 관계 짓는다.
+3. 2단계의 쌍에 정의 31.7의 화살표 절을 적용하면 $`(\llbracket t_1\rrbracket_A\rho)(\llbracket t_2\rrbracket_A\rho)\mathrel{R_{T_{12}}}(\llbracket t_1\rrbracket_{A'}\rho')(\llbracket t_2\rrbracket_{A'}\rho')`를 얻는다.
+4. 정의 31.5에 의해 이들은 $`t_1\ t_2`의 두 의미다.
+
+*T-Abs 경우.* 이때 $`t=\lambda x{:}T_1.t_2`, $`T=T_1\to T_2`이고, 전제는 $`D_2:\Gamma,x{:}T_1\vdash t_2:T_2`이며, 귀납가정은 다음과 같다.
+
+$$`P(D_2):\quad\forall\eta,\eta',\ \eta\mathrel{R_{\Gamma,x:T_1}}\eta'\Rightarrow\llbracket t_2\rrbracket_A\eta\mathrel{R_{T_2}}\llbracket t_2\rrbracket_{A'}\eta'.`
+
+1. $`\rho\mathrel{R_\Gamma}\rho'`를 고정한다. 화살표 절에 의해 보여야 할 것은 다음이다: $`d\mathrel{R_{T_1}}d'`인 모든 $`d\in\llbracket T_1\rrbracket_A`와 $`d'\in\llbracket T_1\rrbracket_{A'}`에 대해 $`\llbracket t_2\rrbracket_A(\rho[x\mapsto d])\mathrel{R_{T_2}}\llbracket t_2\rrbracket_{A'}(\rho'[x\mapsto d'])`. 이런 $`d`와 $`d'`를 고정한다.
+2. 확장된 두 환경은 $`\Gamma,x{:}T_1`에서 관계된다. $`x`에서는 $`T_1`에서 관계된 $`d`와 $`d'`를 준다. $`\Gamma`의 각 바인딩 $`y{:}S`에서는 $`y\neq x`이므로 $`\rho(y)`와 $`\rho'(y)`를 주고, $`\rho\mathrel{R_\Gamma}\rho'`이므로 이들은 $`S`에서 관계된다.
+3. $`\eta=\rho[x\mapsto d]`, $`\eta'=\rho'[x\mapsto d']`로 $`P(D_2)`를 적용하면 1단계의 주장을 얻는다. $`\square`
+
+:::disclosure
+Lean 4 형식화 · TypedCounter.fundamental
+
+```lean
+namespace TypedCounter
+
+inductive Ty where
+  | rep | nat | arr (a b : Ty)
+
+def Val (S : Type) : Ty → Type
+  | .rep => S
+  | .nat => Nat
+  | .arr a b => Val S a → Val S b
+
+def Rel {S T : Type} (R : S → T → Prop) :
+    (a : Ty) → Val S a → Val T a → Prop
+  | .rep => R
+  | .nat => Eq
+  | .arr a b => fun f g =>
+      ∀ x y, Rel R a x y → Rel R b (f x) (g y)
+
+inductive Var : List Ty → Ty → Type where
+  | here : Var (a :: Γ) a
+  | there : Var Γ a → Var (b :: Γ) a
+
+inductive Term : List Ty → Ty → Type where
+  | var : Var Γ a → Term Γ a
+  | lam : Term (a :: Γ) b → Term Γ (.arr a b)
+  | app : Term Γ (.arr a b) → Term Γ a → Term Γ b
+
+abbrev Env (S : Type) (Γ : List Ty) :=
+  ∀ {a}, Var Γ a → Val S a
+
+def extend (ρ : Env S Γ) (x : Val S a) : Env S (a :: Γ)
+  | _, .here => x
+  | _, .there i => ρ i
+
+def denote {S : Type} : Term Γ a → Env S Γ → Val S a
+  | .var i, ρ => ρ i
+  | .lam body, ρ => fun x => denote body (extend ρ x)
+  | .app f u, ρ => denote f ρ (denote u ρ)
+
+def EnvRel (R : S → T → Prop) (ρ : Env S Γ) (η : Env T Γ) :=
+  ∀ {a} (i : Var Γ a), Rel R a (ρ i) (η i)
+
+theorem fundamental (R : S → T → Prop) (e : Term Γ a)
+    (ρ : Env S Γ) (η : Env T Γ) (h : EnvRel R ρ η) :
+    Rel R a (denote e ρ) (denote e η) := by
+  induction e with
+  | var i => exact h i
+  | app f u ihf ihu => exact ihf ρ η h _ _ (ihu ρ η h)
+  | lam body ih =>
+    intro x y hxy
+    apply ih (extend ρ x) (extend η y)
+    intro t i
+    cases i with
+    | here => exact hxy
+    | there j => exact h j
+
+end TypedCounter
+```
+
+타입 유도는 문맥과 타입을 지표로 갖는 `Term`으로 직접 표현한다. 변수는 가장 최근 바인딩부터 센 위치로 나타내므로 이름은 아무 역할도 하지 않는다. `Val`, `Rel`, `extend`, `denote`, `EnvRel`은 정의 31.5와 31.7을 따른다. 전략: 내재적으로 타입이 붙은 항에 대한 귀납이다. `lam` 경우에서는 `extend ρ x`와 `extend η y`에 귀납가정을 적용하며, 이는 추상 경우의 3단계에 그대로 대응한다.
+
+[TypedCounter에서 전체 증명 보기](lean/TypedCounter.html#fundamental)
+:::
+
+# 표현 독립성
 %%%
 tag := "ch31-s4"
-number := false
 %%%
 
-*31.1.* 트리에 나타나는 변수 이름의 집합을 돌려주는 접기의 연산들을 제시하라.
+추상 타입의 두 구현에서 모든 클라이언트가 같은 관찰 결과를 내면, 두 구현은 *표현 독립성*(representation independence)을 만족한다. 여기서 카운터의 구현은 $`\Gamma_{\mathrm{ctr}}`에 대한 환경이고, 타입 Nat인 클라이언트 본문의 관찰 결과는 그 의미, 곧 하나의 수다.
 
-*31.2.* $`A,B`가 각각 §31.1과 같은 네 연산을 가지고, $`\varphi:A\to B`가 준동형이어서 네 연산을 모두 보존한다고 하자. 예컨대 $`\varphi(P_A(a,b))=P_B(\varphi(a),\varphi(b))`이고 나머지 세 연산도 마찬가지이다. $`A`로의 접기에 $`\varphi`를 합성하면 $`B`로의 접기가 됨을 증명하라.
+*따름정리 31.9 (표현 독립성).* $`\rho`와 $`\rho'`를 각각 집합 $`A`와 $`A'`에서의 $`\Gamma_{\mathrm{ctr}}`에 대한 환경이라 하고, $`R\subseteq A\times A'`라 하자. 다음을 가정한다.
 
-*31.3.* 식의 집합을 순환 대상 $`q=\operatorname{add}(q,q)`로 확장한다면, 그 확장된 집합 위에서 노드 수 세기 등식이 해를 가질 수 없음을 보여라.
+* (i) $`\rho(\mathit{start})\mathrel{R}\rho'(\mathit{start})`;
+* (ii) $`d\mathrel{R}d'`인 모든 $`d\in A`와 $`d'\in A'`에 대해 $`\rho(\mathit{tick})(d)\mathrel{R}\rho'(\mathit{tick})(d')`;
+* (iii) $`d\mathrel{R}d'`인 모든 $`d\in A`와 $`d'\in A'`에 대해 $`\rho(\mathit{get})(d)=\rho'(\mathit{get})(d')`.
 
-*추가 문제.* 동시 접기. $`A`와 $`B`를 §31.1과 같은 네 연산을 가진 임의의 두 집합이라 하자. 한 번 접어서 각 트리에서 원래의 두 접기를 모두 낳도록 $`A\times B` 위의 연산들을 제시하라. 그 결과를 유일성으로 증명하라. 곱의 덧셈이 둘째 성분에서 왼쪽과 오른쪽 자식을 맞바꾼다면 같은 논증이 왜 실패하는가?
+그러면 $`\Gamma_{\mathrm{ctr}}\vdash t:\mathsf{Nat}`인 모든 클라이언트 본문 $`t`에 대해 $`\llbracket t\rrbracket_A\rho=\llbracket t\rrbracket_{A'}\rho'`이다. 또한 $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}`, $`\approx`에 대해 (i)–(iii)이 성립한다.
 
-::::proofExercise
-$`g,h:E\to A`가 같은 네 생성자 등식을 만족한다고 하자. 덧셈 노드 $`e_1+e_2`에서 두 귀납가정을 써서 $`g(e_1+e_2)=h(e_1+e_2)`임을 보여라.
+*증명 전략.* 정의 31.7로 $`\rho\mathrel{R_{\Gamma_{\mathrm{ctr}}}}\rho'`를 풀면 글자 그대로 (i)–(iii)이다. 그다음 관계가 같음인 타입 Nat에서 정리 31.8을 적용한다. 남은 일은 두 구체적 카운터에 대해 (i)–(iii)을 확인하는 것이고, 자명하지 않은 것은 증가 연산 하나뿐이다.
+
+*증명.*
+
+1. 정의 31.7에 의해 $`\rho\mathrel{R_{\Gamma_{\mathrm{ctr}}}}\rho'`는 $`\rho(\mathit{start})\mathrel{R_X}\rho'(\mathit{start})`, $`\rho(\mathit{tick})\mathrel{R_{X\to X}}\rho'(\mathit{tick})`, $`\rho(\mathit{get})\mathrel{R_{X\to\mathsf{Nat}}}\rho'(\mathit{get})`를 요구한다.
+2. $`R_X=R`이고 $`R_{\mathsf{Nat}}`이 같음이므로, 화살표 절에 의해 이 세 요구는 (i), (ii), (iii)이 된다. 따라서 $`\rho\mathrel{R_{\Gamma_{\mathrm{ctr}}}}\rho'`이다.
+3. $`\Gamma=\Gamma_{\mathrm{ctr}}`, $`T=\mathsf{Nat}`으로 정리 31.8을 쓰면 $`\llbracket t\rrbracket_A\rho\mathrel{R_{\mathsf{Nat}}}\llbracket t\rrbracket_{A'}\rho'`를 얻고, 이것이 주장한 등식이다.
+
+남은 것은 $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}`, $`\approx`에 대해 (i)–(iii)을 확인하는 일이다.
+
+*증가 연산 (ii).* $`\rho_{\mathrm N}(\mathit{tick})\approx_{X\to X}\rho_{\mathrm P}(\mathit{tick})`를 보인다.
+
+4. 여기서 $`A=\mathbb N`, $`A'=\mathbb N\times\mathbb N`이다. $`n\approx(a,b)`인 $`n\in\mathbb N`과 $`(a,b)\in\mathbb N\times\mathbb N`을 고정한다. $`\approx`의 정의에 의해 $`n=a`이다.
+5. $`\rho_{\mathrm N}`과 $`\rho_{\mathrm P}`의 정의에 의해 $`\rho_{\mathrm N}(\mathit{tick})(n)=n+1`이고 $`\rho_{\mathrm P}(\mathit{tick})(a,b)=(a+1,b+1)`이다.
+6. $`\approx`의 정의에 의해, $`n+1\approx(a+1,b+1)`은 $`n+1=a+1`과 동치이다.
+7. 4단계의 $`n=a`로부터 $`n+1=a+1`이다. 따라서 $`n+1\approx(a+1,b+1)`이다.
+8. 수 $`n,a,b`는 임의였으므로 (ii)가 성립한다.
+
+*시작값 (i).* $`0=0`이므로 $`0\approx(0,0)`이다.
+
+*읽기 연산 (iii).* $`n\approx(a,b)`를 고정하면 $`n=a`이다. 그러면 $`\rho_{\mathrm N}(\mathit{get})(n)=n`이고 $`\rho_{\mathrm P}(\mathit{get})(a,b)=a`이며, 둘은 같다. $`\square`
 
 :::disclosure
-힌트
+Lean 4 형식화 · TypedCounter.repIndep 및 natPair\_envRel
 
-$`g`의 덧셈 등식에서 시작하라. $`P`의 두 인수는 무엇인가?
+```lean
+namespace TypedCounter
+
+def ctr : List Ty := [.arr .rep .nat, .arr .rep .rep, .rep]
+
+theorem repIndep (R : S → T → Prop) (e : Term ctr .nat)
+    (ρ : Env S ctr) (η : Env T ctr) (h : EnvRel R ρ η) :
+    denote e ρ = denote e η :=
+  fundamental R e ρ η h
+
+def mkCounterEnv {S : Type} (start : S)
+    (tick : S → S) (get : S → Nat) : Env S ctr
+  | _, .here => get
+  | _, .there .here => tick
+  | _, .there (.there .here) => start
+
+def natCounterEnv : Env Nat ctr :=
+  mkCounterEnv 0 (fun n => n + 1) (fun n => n)
+
+def pairCounterEnv : Env (Nat × Nat) ctr :=
+  mkCounterEnv (0, 0) (fun p => (p.1 + 1, p.2 + 1))
+    (fun p => p.1)
+
+theorem natPair_envRel :
+    EnvRel (fun (n : Nat) (p : Nat × Nat) => n = p.1)
+      natCounterEnv pairCounterEnv := by
+  intro a i
+  cases i with
+  | here =>
+    intro n p h
+    exact h
+  | there j =>
+    cases j with
+    | here =>
+      intro n p h
+      exact congrArg (· + 1) h
+    | there k =>
+      cases k with
+      | here => rfl
+      | there m => cases m
+
+theorem natPair_repIndep (e : Term ctr .nat) :
+    denote e natCounterEnv = denote e pairCounterEnv :=
+  repIndep _ e natCounterEnv pairCounterEnv natPair_envRel
+
+end TypedCounter
+```
+
+`ctr`은 `get`, `tick`, `start`를 최근 바인딩 순으로 인코딩한 $`\Gamma_{\mathrm{ctr}}`이다. `repIndep`은 `.nat`에서 `fundamental`을 인스턴스화하고(여기서 `Rel R .nat`은 `Eq`이다), `natPair_envRel`은 세 문맥 변수에 대한 경우 분석으로 (iii), (ii), (i)를 검증한다.
+
+[TypedCounter에서 전체 증명 보기](lean/TypedCounter.html#repIndep) · [`natPair_envRel`](lean/TypedCounter.html#natPair_envRel)
 :::
 
-:::disclosure
-전제
+$`t_{\mathrm h}`에 대해 따름정리 31.9는 양변을 계산하지 않고도 $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N}\rho_{\mathrm N}=\llbracket t_{\mathrm h}\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}`를 준다. 예 31.6에서는 양쪽 모두 $`2`로 계산했다. 증명 안에서 정리 31.8은 $`u`의 두 의미를 $`(X\to X)\to X`에서 관계 짓는다. 즉 함수 $`\varphi\mapsto\varphi(\varphi(0))`과 $`\varphi'\mapsto\varphi'(\varphi'((0,0)))`은 관계된 증가 연산을 관계된 원소로 보낸다(연습문제 31.1).
 
-$`P`의 첫째 인수에는 $`g(e_1)=h(e_1)`을, 둘째 인수에는 $`g(e_2)=h(e_2)`를 쓴다.
-:::
+*범위, 반례, 다음 장으로의 다리.* 따름정리 31.9에서 클라이언트에 대한 양화사의 범위는 정의 31.4의 타입이 있는 조각이다. 그 안에서 클라이언트는 주어진 연산으로 숨겨진 타입을 다룰 수 있고, 연산을 고계 함수에 넘길 수도 있다. 숨겨진 타입 $`X`에서 두 표현은 관계되기만 하면 되고, 관찰 가능한 타입 Nat에서 관계는 같음이다.
 
-:::disclosure
-결론
+*예 31.10 (따름정리 31.9의 네 가지 한계).*
 
-$`h`의 덧셈 등식은 $`P(h(e_1),h(e_2))=h(e_1+e_2)`를 준다.
-:::
+1. *결과 타입이 중요하다.* 클라이언트 본문 $`\mathit{start}`는 타입 $`X`를 가진다. 정리 31.8은 $`0\approx(0,0)`만 주며, 두 의미—수와 쌍—는 다르다. [26장](chapter-26/index.html#ch26)의 탈출 조건은 결과 타입에 $`X`가 나타나는 클라이언트를 모두 거부한다. $`X`가 없는 타입 $`T`에서는 관계 $`R_T`가 같음이므로(연습문제 31.3), 탈출 조건을 만족하는 타입의 모든 클라이언트 본문은 관계된 환경에서 같은 의미를 가진다.
+2. *평가가 아니라 의미다.* 따름정리는 의미를 비교한다. 모든 클라이언트가 $`\mathit{counter}`와 $`\mathit{counter}'`에서 같은 값으로 _평가_된다고 결론 내리려면, 평가가 의미를 계산한다는 사실도 필요하다. [35–36장](chapter-35/index.html)은 PCF에 대해 이런 정리, 곧 계산적 적절성을 증명한다. 26장 클라이언트에서는 둘이 일치한다. 이 클라이언트는 두 패키지에서 모두 $`\mathsf{succ}\ 0`으로 평가되고, 그 본문 $`\mathit{get}\ (\mathit{tick}\ \mathit{start})`는 두 환경에서 모두 $`1`을 뜻한다.
+3. *조각이 작다.* 수와 쌍은 각각 정리 31.8의 증명에 경우를 더한다(연습문제 31.3과 31.4). 재귀에는 [33–34장](chapter-33/index.html)의 영역이 필요하다. $`\mathsf{fix}`([21장](chapter-21/index.html#ch21))가 있으면 항이 발산할 수 있고, “모든 함수의 집합”으로는 더 이상 모든 항에 의미를 줄 수 없다. 타입 추상화에는 양화된 타입의 관계적 해석이 필요하다(더 읽을거리 참조).
+4. *관계를 찾아야 한다.* 정리 31.8은 모든 $`R`에 대해 성립하지만, 따름정리에는 (i)–(iii)을 만족하는 $`R`이 필요하다. 타입 Nat인 어떤 클라이언트 본문이 $`\rho`와 $`\rho'`에서 다른 의미를 가지면, 그런 관계는 존재하지 않는다. $`\rho_{\mathrm Z}`를 $`\mathit{get}`이 항상 $`0`인 것만 빼고 $`\rho_{\mathrm P}`와 같게 두면, $`\mathit{get}\ (\mathit{tick}\ \mathit{start})`는 $`1` 대 $`0`을 뜻한다(연습문제 31.2).
 
-:::disclosure
-증명 개요
+*32장으로 가는 다리.* 관계 $`R_T`는 타입에 대한 재귀로 정의했고, 보조정리 31.3은 관찰값이 접기인 클라이언트 트리에 대한 구조적 귀납법으로 증명했다. [32장](chapter-32/index.html#ch32)은 이 두 번째 패턴을 정밀하게 만든다. 클라이언트 트리, 식, 그리고 그 관찰값은 초기 대수의 사례이며, “초기 대수에서 나가는 대수 준동형은 유일하다”는 사실이 $`\mathrm{obs}` 같은 구조적 재귀가 잘 정의되는 이유를 설명한다. 그다음 [33–36장](chapter-33/index.html)은 논리 관계로 돌아와, 이번에는 영역 원소와 닫힌 PCF 항 사이의 관계로 계산적 적절성—위 한계 2에서 빠진 고리—을 증명한다.
 
-등식들을 이어서 $`g(e_1+e_2)=P(g(e_1),g(e_2))=P(h(e_1),h(e_2))=h(e_1+e_2)`를 얻는다. 이것이 유일성을 위한 구조적 귀납법의 덧셈 단계이다.
-:::
-::::
-
-# 세미나 읽기
+# 연습문제
 %%%
 tag := "ch31-s5"
 number := false
 %%%
 
-*정의 · 10분.* 1장의 x + 4 식 트리로 시작한다. 고정된 상태에서 각 잎에 그 값을 배정하고, 이어서 각 잎에 노드 수 1을 배정한다. 같은 트리를 두 해석에서 평가한다. 각 해석에서 네 연산의 타입을 적는다.
+*31.1.* $`u=\lambda h{:}X\to X.\,h\ (h\ \mathit{start})`라 하자. (a) 정의 31.7로부터 직접 $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}\approx_{(X\to X)\to X}\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}`를 보여라. (b) 클라이언트 본문 $`\mathit{tick}\ \mathit{start}`에 대해 정리 31.8은 무엇을 주는가? 그것은 등식인가?
 
-*공동 증명 · 30분.* 네 연산을 가진 임의의 집합으로의 접기를 구성하여 존재를 증명한다. 둘째 함수에 대해서도 같은 네 등식을 쓴다. 그것을 이용해 두 함수가 모든 트리에서 일치함을 증명한다.
+*31.2.* $`\rho_{\mathrm Z}`가 $`\rho_{\mathrm Z}(\mathit{get})`이 상수 함수 $`(a,b)\mapsto 0`인 것만 빼고 $`\rho_{\mathrm P}`와 같다고 하자. (a) $`\rho_{\mathrm N}`과 $`\rho_{\mathrm Z}`에서 의미가 다른 타입 Nat의 클라이언트 본문을 찾아라. (b) $`\rho_{\mathrm N}`과 $`\rho_{\mathrm Z}`에 대해 따름정리 31.9의 (i)–(iii)을 만족하는 관계 $`R\subseteq\mathbb N\times(\mathbb N\times\mathbb N)`가 존재하지 않음을 결론지어라. (c) $`R`이 $`\approx`일 때, 어떤 조건이 어느 쌍에서 실패하는가?
 
-*증명 검토 · 20분.* 덧셈 노드에서 경쟁하는 임의의 함수를 접기와 비교한다. 두 자식에서의 등식을 써서 뿌리의 등식을 정당화한다. 연습문제 31.2는 이 계산을 확장한다.
+*31.3.* (a) $`T`에 대한 귀납으로 다음을 보여라: $`X`가 $`T`에 나타나지 않으면 $`\llbracket T\rrbracket_A=\llbracket T\rrbracket_{A'}`이고 $`R_T`는 이 집합 위의 같음이다. (b) [C.2](lambda-card/index.html#lambda-c2)의 상수 $`0`과 꼴 $`\mathsf{succ}\ t`를 규칙 T-Zero, T-Succ 및 의미 $`\llbracket 0\rrbracket_A\rho=0`, $`\llbracket\mathsf{succ}\ t_1\rrbracket_A\rho=\llbracket t_1\rrbracket_A\rho+1`과 함께 조각에 더하라. 정리 31.8의 새 두 경우를 증명하라.
 
-*진행자 힌트.* 유일성에서는 결과 집합을 임의로 둔다. 경쟁하는 함수를 고정하고, 자식의 귀납가정을 쓰기 전에 그 함수 자신의 생성자 등식을 먼저 적용한다.
+*31.4.* [C.4](lambda-card/index.html#lambda-c4)의 곱 타입 $`T\times T`, 쌍, 사영을 $`\llbracket T_1\times T_2\rrbracket_A=\llbracket T_1\rrbracket_A\times\llbracket T_2\rrbracket_A`와 함께 조각에 더하라. $`R_{T_1\times T_2}`의 절을 제시하고 T-Pair와 T-Proj1 경우를 증명하라. 그다음 §31.1의 두 패키지가 문맥 $`c{:}T_{\mathrm c}`에 대해 관계된 환경을 줌을 보여라.
 
-# 해답과 더 읽을거리
+*31.5 (단항 대 이항).* $`A'=A`로 두고 $`R`을 $`A` 위의 같음 관계라 하자. (a) $`T`에 대한 구조적 귀납법으로 $`R_T`가 $`\llbracket T\rrbracket_A` 위의 같음 관계임을 보여라(모든 $`\varphi,\varphi'\in\llbracket T\rrbracket_A`에 대해 $`\varphi\mathrel{R_T}\varphi'`일 필요충분조건은 $`\varphi=\varphi'`이다). (b) [30장](chapter-30/index.html)의 단항 술어와 비교하라: $`\llbracket T\rrbracket_A` 위의 단항 술어 $`S_T`가 주어졌을 때, $`S_T`에 속함을 부호화하는 $`\llbracket T\rrbracket_A\times\llbracket T\rrbracket_A` 위의 이항 관계는 무엇인가?
+
+*심화 문제.* 타입 $`\mathit{Counter}`의 세 번째 패키지는 표현 Nat, 시작값 $`\mathsf{succ}\ 0`, 증가 $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x`, 읽기 $`\lambda x{:}\mathsf{Nat}.\mathsf{pred}\ x`를 가진다. 집합으로는 시작값 $`1`, 증가 $`m\mapsto m+1`, 읽기는 $`m\geq 1`일 때 $`m\mapsto m-1`이고 $`0\mapsto 0`이다. 자연수 카운터와 이 카운터 사이에서 (i)–(iii)을 만족하는 관계를 찾고, 클라이언트 트리와 클라이언트 본문에 대해 결론을 내려라. $`\mathbb N` 위의 같음은 이런 관계인가?
+
+::::proofExercise
+카운터 (§31.4). 두 구현을 환경 $`\rho_{\mathrm N}`(표현 $`\mathbb N`)과 $`\rho_{\mathrm P}`(표현 $`\mathbb N\times\mathbb N`)로, 관계를 $`n\approx(a,b)\iff n=a`로 적어라. 두 증가 연산이 $`X\to X`에서 관계됨을 번호 매긴 다섯 단계로 증명하라. 시작값과 읽기 연산은 각각 한 줄이면 된다.
+
+:::disclosure
+증명 개요
+
+각 타입에 집합을, 타입이 있는 각 항에 그 집합의 원소를 대응시킨다(정의 31.5). $`R`을 모든 타입으로 끌어올린다: $`X`에서는 $`R` 자체, Nat에서는 같음, 화살표 타입에서는 관계된 인자가 관계된 결과를 낸다(정의 31.7). 정리 31.8은 유도에 대한 귀납법으로 증명한다. 추상 경우에서 확장된 두 환경에 귀납가정을 적용하므로, 귀납 성질은 관계된 환경에 대해 양화한다. 따름정리 31.9에서 세 조건은 두 환경이 관계된다는 말과 정확히 같고, Nat에서의 관계는 같음이다.
+:::
+::::
+
+# 세미나 읽기
 %%%
 tag := "ch31-s6"
 number := false
 %%%
 
-*31.1.* $`V`의 부분집합을 결과로 쓴다. 리터럴은 공집합을, 변수는 그 단일 원소 집합을 주고, 두 이항 연산은 모두 두 자식 집합의 합집합을 취한다.
+*정의 · 10분.* 두 카운터를 $`\rho_{\mathrm N}`과 $`\rho_{\mathrm P}`로, 관계를 $`\approx`로 적는다. $`X`, Nat, $`X\to X`에 대해 $`\llbracket T\rrbracket_A`를 적는다. 두 환경에서 $`t_{\mathrm h}`의 의미를 계산한다(예 31.6). [30장](chapter-30/index.html)을 떠올리도록 표 31.2를 보조 칠판에 붙여 둔다.
 
-*31.2.* $`h`를 $`A`로의 접기라 하자. 덧셈에서 $`\varphi(h(e_1+e_2))=\varphi(P_A(h(e_1),h(e_2)))=P_B(\varphi(h(e_1)),\varphi(h(e_2)))`이다. 합성 함수의 나머지 세 등식은 $`\varphi`에 대한 해당 가정을 적용하면 따른다. 유일성이 이 합성 함수를 $`B`로의 접기와 같다고 한다.
+*공동 증명 · 30분.* 정의 31.7을 적고 $`X\to X`와 $`X\to\mathsf{Nat}`에서 푼다. 따름정리 31.9의 증가 경우(4–8단계), 시작값과 읽기를 각각 한 줄로, 그리고 $`t_{\mathrm h}`에 대한 정리 31.8의 적용을 증명한다. 시간이 남으면 정리 31.8의 추상 경우를, 확장된 두 환경을 칠판에 그대로 둔 채 진행한다. 이 두 경우가 칠판 핵심이며, 변수·적용 경우와 보조정리 31.3은 독학 읽기로 지정한다.
 
-*31.3.* 그 상 $`k`는 $`k = 1 + 2k`를 만족하는 자연수일 텐데, 우변이 더 크므로 불가능하다. 정리는 유한 트리의 자식들의 높이가 엄격히 작다는 사실을 썼다.
+*증명 검토 · 20분.* 연습문제 31.2를 푼다: 쌍 카운터의 읽기를 상수 0 함수로 바꾸고 실패하는 조건을 찾는다. 보조정리 31.3의 $`\mathsf{adv}\ k_1` 경우와 비교하며, 정리 31.8의 귀납 성질이 왜 환경에 대해 양화하는지 설명한다. 더 읽을거리의 System F 언급은 선택 사항이다.
 
-*추가 문제.* $`A`와 $`B`의 연산을 $`L_A,V_A,P_A,M_A`와 $`L_B,V_B,P_B,M_B`라 쓴다. 리터럴은 $`(L_A(n),L_B(n))`으로, 변수는 $`(V_A(x),V_B(x))`로 해석한다. 두 쌍 $`(a,b)`와 $`(a',b')`에 대해 덧셈을 $`(P_A(a,a'),P_B(b,b'))`로 정의한다. 뺄셈도 $`M_A`와 $`M_B`로 같은 순서에 따라 성분별로 정의한다.
+*진행자 힌트.* 구현마다 열을 하나씩 두고 관계된 원소를 같은 행에 적는다. 화살표 타입에서 관계를 확인하려면, 관계된 인자 한 행을 잡고 관계된 결과 한 행을 만들어 낸다.
 
-이제 어느 성분으로의 사영이든 네 연산을 모두 보존한다. 리터럴이나 변수의 사영은 그 성분에서의 해석이고, 결합된 쌍의 사영은 사영들을 같은 순서로 결합한 것이다. 각 사영을 곱으로의 접기와 합성한다. 각 합성은 해당 성분의 네 등식을 만족하므로, 유일성에 의해 그 성분의 접기이다. 데카르트 곱에서의 등식은 성분별이므로, 모든 식에 대해 주장한 결과가 증명된다.
+# 해답과 더 읽을거리
+%%%
+tag := "ch31-s7"
+number := false
+%%%
 
-둘째 성분에서만 두 인수를 맞바꾸면, 둘째 사영이 $`P_B(b',b)=P_B(b,b')`라는 등식으로 덧셈을 보존해야 한다. 생성자 등식은 그런 법칙을 부과하지 않는다. $`B`를 문자열 집합으로 잡고, 리터럴은 십진 표기로 해석하며, 두 이항 연산에는 이어 붙이기를 쓰자. 변수는 빈 단어를 줄 수 있다. 리터럴 1과 2의 합에서 보통의 접기는 `"12"`를 돌려주지만 맞바꾼 성분은 `"21"`을 돌려준다.
+*31.1.* (a) $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}`은 $`\varphi\mapsto\varphi(\varphi(0))`이고 $`\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}`는 $`\varphi'\mapsto\varphi'(\varphi'((0,0)))`이다. $`\varphi\approx_{X\to X}\varphi'`를 고정한다. $`0\approx(0,0)`이므로 화살표 절에서 $`\varphi(0)\approx\varphi'((0,0))`을 얻고, 다시 적용하면 $`\varphi(\varphi(0))\approx\varphi'(\varphi'((0,0)))`을 얻는다. 이것이 $`(X\to X)\to X`에서의 화살표 절이다. (b) $`\Gamma_{\mathrm{ctr}}\vdash\mathit{tick}\ \mathit{start}:X`이므로 정리 31.8은 $`1\approx(1,1)`을 준다. 두 의미는 수와 쌍이며 같지 않다. 이 값의 타입에 $`X`가 나타나므로 클라이언트는 이를 돌려줄 수 없다.
 
-*더 읽을거리.* 주최자의 특별 강의 [S1 (초기 대수)](static/slides/s1/index.html#/15)는 정리 31.1의 범주론적 정식화를 제공한다. 합성적 해석과의 비교는 [Reynolds, §§1.1–1.2](https://www.cs.cmu.edu/~jcr/tpl-toc.html)를 보라.
+*31.2.* (a) $`\mathit{get}\ (\mathit{tick}\ \mathit{start})`는 $`\rho_{\mathrm N}`에서 $`1`을, $`\rho_{\mathrm Z}`에서 $`0`을 뜻한다. (b) 어떤 $`R`이 (i)–(iii)을 만족한다면 따름정리 31.9로부터 $`1=0`을 얻는다. (c) $`\rho_{\mathrm Z}`는 $`\mathit{start}`와 $`\mathit{tick}`에서 $`\rho_{\mathrm P}`와 같으므로 (i)과 (ii)는 §31.4에서처럼 성립한다. (iii)은 $`1\approx(1,1)`에서 실패한다: 왼쪽 읽기는 $`1`, 오른쪽 읽기는 $`0`이다. 쌍 $`0\approx(0,b)`에서는 성립한다.
 
-*컴파일러 미리보기.* $`\sigma(x)=3`인 상태에서 $`x+4`의 트리를 생각하자. 결과가 정수이면 변수 잎은 $`3`, 리터럴 잎은 $`4`, 뿌리는 $`7`을 준다. [기계 카드 B.6](machine-card/index.html#machine-b6)의 컴파일러는 스택 기계 명령어의 리스트로 접는다. 같은 잎들은 $`[\mathsf{load}(x)]`와 $`[\mathsf{push}(4)]`를 준다. 뿌리에서는 두 리스트를 순서대로 이어 붙이고 $`\mathsf{plus}`를 덧붙인다. [기계 카드 B.1](machine-card/index.html#machine-b1)의 기계 명령어를 쓰면, 이 코드는 먼저 상태에서 $`3`을 복사하고 $`4`를 푸시한 뒤, 맨 위 두 정수를 그 합으로 바꾼다. 두 접기는 결과 타입이 다르다. 둘을 비교하기 위해 [부록 A.1](appendix-a1/index.html#app-a1-s1)은 코드를 스택에 대한 연산으로 해석하고, 그것이 임의의 초기 스택 위에 식의 값을 푸시함을 증명한다.
+*31.3.* (a) $`X`가 $`T`에 나타나지 않으면 $`T`는 Nat이거나, 어느 쪽에도 $`X`가 없는 $`T=T_1\to T_2`이다. Nat이면 두 집합이 모두 $`\mathbb N`이고 $`R_{\mathsf{Nat}}`은 같음이다. 화살표이면 귀납가정에서 $`\llbracket T_i\rrbracket_A=\llbracket T_i\rrbracket_{A'}`이고 $`R_{T_i}`가 같음이다($`i=1,2`). 따라서 두 함수 집합이 일치하고, $`\varphi\mathrel{R_{T_1\to T_2}}\varphi'`는 모든 $`d`에 대해 $`\varphi(d)=\varphi'(d)`라는 뜻이다. 같은 집합 위의 두 함수는 모든 점에서 일치할 때, 그리고 오직 그 때에만 같다. (b) T-Zero: 두 의미가 모두 $`0`이고 Nat에서 관계된다. T-Succ: 전제의 타입이 Nat이므로 관계된 $`\rho,\rho'`에 대해 귀납가정에서 $`\llbracket t_1\rrbracket_A\rho=\llbracket t_1\rrbracket_{A'}\rho'`를 얻는다. 1을 더하면 같은 수가 된다.
+
+*31.4.* $`(d_1,d_2)\mathrel{R_{T_1\times T_2}}(d_1',d_2')`를 $`d_1\mathrel{R_{T_1}}d_1'`이고 $`d_2\mathrel{R_{T_2}}d_2'`일 때, 그리고 오직 그 때에만 성립하도록 정의한다. 쌍 $`\{t_1,t_2\}`는 $`(\llbracket t_1\rrbracket_A\rho,\llbracket t_2\rrbracket_A\rho)`를 뜻하고, $`t_1.1`은 $`\llbracket t_1\rrbracket_A\rho`의 첫 성분을 뜻한다. T-Pair: 두 귀납가정이 성분들을 관계 짓는다. T-Proj1: 귀납가정이 쌍들을 관계 짓고, 곱 절이 그 첫 성분들을 관계 짓는다. $`c{:}T_{\mathrm c}`에 대해 두 환경은 $`c`를 $`(0,(n\mapsto n+1,\ n\mapsto n))`과 $`((0,0),((a,b)\mapsto(a+1,b+1),\ (a,b)\mapsto a))`로 보낸다. 곱 절과 화살표 절에 의해 이들은 (i)–(iii)이 성립할 때, 그리고 오직 그 때에만 $`T_{\mathrm c}`에서 관계되며, 이는 §31.4에서 확인했다.
+
+*31.5.* (a) $`A'=A`이고 $`R`이 $`A` 위의 같음이면 연습문제 31.3(a)가 $`X`를 포함한 모든 타입으로 확장된다. $`X`와 $`\mathsf{Nat}`에서 $`R_T`는 같음이고, $`T_1\to T_2`에서는 귀납가정으로 $`R_{T_1}`과 $`R_{T_2}`가 같음이므로 $`\varphi\mathrel{R_{T_1\to T_2}}\varphi'`는 $`\forall d.\ \varphi(d)=\varphi'(d)`, 곧 함수 외연성에 의해 $`\varphi=\varphi'`이다. (b) 단항 술어 $`S_T`는 대각선으로 제한한 이항 관계 $`\{(d,d)\mid S_T(d)\}`에 대응한다. 이렇게 이항 관계는 단항 관계를 표현할 수 있지만, 그 역은 성립하지 않는다.
+
+*심화 문제.* $`m=n+1`일 때 $`n`과 $`m`을 관계 짓는다. (i) $`0`은 $`1`과 관계된다. (ii) $`m=n+1`이면 $`m+1=(n+1)+1`이다. (iii) $`m=n+1`이면 $`m\geq 1`이고 오른쪽 읽기는 $`m-1=n`, 곧 왼쪽 읽기를 준다. 보조정리 31.3과 따름정리 31.9가 적용된다. $`0\neq 1`이므로 같음은 (i)을 만족하지 않는다. 두 표현 집합이 모두 $`\mathbb N`이므로, 어떤 원소들이 같은 카운트를 나타내는지 기록하는 것은 집합이 아니라 관계다.
+
+*더 읽을거리 · System F.* 정리 31.8은 단 하나의 타입 변수 $`X`에 관계 $`R`을 주고 Nat은 고정한다. Reynolds의 추상화 정리는 이를 System F([26장](chapter-26/index.html#ch26))로 확장한다. $`\forall`나 $`\exists`로 묶인 각 타입 변수는 임의의 관계로 해석하고, 화살표 절은 정의 31.7 그대로 둔다. 전칭 타입의 두 값은 모든 두 타입과 그 사이의 모든 관계에 대해 인스턴스들이 관계될 때 관계된다. 존재 타입의 두 패키지는 표현들 사이의 어떤 관계가 성분들을 관계 지을 때 관계된다—따름정리 31.9를 논리 관계 안에 녹여 넣은 것이다. System F 전체에서는 타입의 의미가 더 이상 단순한 집합일 수 없으며, 보통 평가를 통해 닫힌 항 위의 관계로 정의한다. 예: 재귀가 없는 System F에서 $`\forall X.X\to X` 타입의 닫힌 항 $`p`를 보자. 임의의 타입과 그 값 $`a`, 그리고 $`a`를 오직 $`a`와만 관계 짓는 관계를 고정한다. $`p`의 두 인스턴스는 $`X\to X`에서 관계되므로 둘 다 $`a`에 적용하면 관계된 결과, 즉 둘 다 $`a`를 얻는다. $`p`는 항등 함수처럼 행동한다. Pfenning의 강의 노트가 이 흐름으로 표현 독립성과 매개변수성을 전개한다. [Pfenning, Representation Independence, §1.](https://www.cs.cmu.edu/~fp/courses/15814-f25/lectures/16-independence.pdf) [Pfenning, Parametricity.](https://www.cs.cmu.edu/~fp/courses/15814-f19/lectures/16-parametricity.pdf)
+
+*더 읽을거리 · 정규화에서 관계로.* [30장](chapter-30/index.html)은 전체 β-축약 위에서 Tait와 Girard의 환원 가능성 후보를 사용했으며, 화살표 절 $`t\in R_{T_1\to T_2}\iff\forall u\in R_{T_1}.\ t\,u\in R_{T_2}`가 이미 CR1을 통해 $`t\in\mathrm{SN}`을 강제한다(Pierce, _Types and Programming Languages_, §12.1은 닫힌 항 값 호출 변형을 다룬다). 정의 31.7은 “좋은 인자가 좋은 결과를 낸다”는 같은 화살표 절 패턴을 유지한 채 항수를 두 배로 늘려 두 해석을 비교한다.
 
 # 출처와 형식화
 %%%
@@ -174,6 +544,10 @@ tag := "ch31-notes"
 number := false
 %%%
 
-유일성 논증은 이 장 뒤에 이어지는 초기 대수에 대한 주최자의 특별 강의 S1의 것이다. 여기서는 네 생성자 등식이 Leroy의 IMP의 문자열 이름과 식 트리에 대한 결과를 준다. [출처와 증명 참고문헌](imp-card/index.html#imp-sources)
+진술과 증명은 정의 31.5의 집합 의미 위에서 이 책이 정식화한 것이다. 추상 타입의 두 표현 사이의 관계를 고르는 Frank Pfenning의 표현 독립성 강의 노트 §3을 따른다. TAPL §24.2는 레코드로 추상 데이터 타입 카운터를 구성하지만, [26장](chapter-26/index.html)과 이 장은 쌍으로 적는다. §31.1, §31.3, §31.4의 인라인 Lean 코드가 번호 붙은 세 결과를 모두 검사한다. [Pfenning, Representation Independence, §3.](https://www.cs.cmu.edu/~fp/courses/15814-f25/lectures/16-independence.pdf) [Pfenning, Parametricity.](https://www.cs.cmu.edu/~fp/courses/15814-f19/lectures/16-parametricity.pdf)
 
-* *정리 31.1.* 이 책에서 정식화했다. Lean으로 검사됨 ([`uniqueFold`](lean/Fold.html#uniqueFold) · [IMP 카드 참고문헌](imp-card/index.html#imp-sources)).
+* *보조정리 31.3 (관계된 원소에서 클라이언트 트리의 일치).* 이 책에서 정식화했다. Lean: [`CounterClients.simulation`](lean/CounterClients.html#simulation) ([§31.1](chapter-31/index.html#ch31-s1)).
+* *정리 31.8 (기본 정리).* 이 책에서 정식화했다. Lean: [`TypedCounter.fundamental`](lean/TypedCounter.html#fundamental) ([§31.3](chapter-31/index.html#ch31-s3)).
+* *따름정리 31.9 (표현 독립성).* 이 책에서 정식화했다. Lean: [`TypedCounter.repIndep`](lean/TypedCounter.html#repIndep), [`TypedCounter.natPair_envRel`](lean/TypedCounter.html#natPair_envRel), [`TypedCounter.natPair_repIndep`](lean/TypedCounter.html#natPair_repIndep) ([§31.4](chapter-31/index.html#ch31-s4)).
+
+Lean 모듈: [CounterClients](lean/CounterClients.html), [TypedCounter](lean/TypedCounter.html).

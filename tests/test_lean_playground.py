@@ -22,12 +22,22 @@ SAMPLE_LEAN_HTML = """<!doctype html>
 """
 
 SAMPLE_INLINE_LEAN_HTML = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Session 30 · CounterClients · Lean sources</title>
+<html lang="en"><head><meta charset="utf-8"><title>Session 31 · CounterClients · Lean sources</title>
 <link rel="stylesheet" href="source.css"></head>
 <body><nav><a href="../index.html">Programming Languages</a> · <a href="index.html">Lean sources</a></nav>
-<main><h1>Session 30 · CounterClients</h1><pre><code>namespace CounterClients
+<main><h1>Session 31 · CounterClients</h1><pre><code>namespace CounterClients
 <span id="simulation">theorem simulation : True := trivial</span>
 end CounterClients
+</code></pre></main></body></html>
+"""
+
+SAMPLE_ALGEBRA_LEAN_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PLBook.Category.Algebra · Lean sources</title>
+<link rel="stylesheet" href="source.css"></head>
+<body><nav><a href="../index.html">Programming Languages</a> · <a href="index.html">Lean sources</a></nav>
+<main><h1>PLBook.Category.Algebra</h1><pre><code>namespace PLBook.Category
+<span id="lambek">theorem lambek : True := trivial</span>
+end PLBook.Category
 </code></pre></main></body></html>
 """
 
@@ -122,6 +132,7 @@ def build_fixture_site(root):
     (lean_dir / "Unify.html").write_text(SAMPLE_UNIFY_LEAN_HTML, encoding="utf-8")
     (lean_dir / "Subtyping.html").write_text(SAMPLE_SUBTYPING_LEAN_HTML, encoding="utf-8")
     (lean_dir / "Safety.html").write_text(SAMPLE_SAFETY_LEAN_HTML, encoding="utf-8")
+    (lean_dir / "Algebra.html").write_text(SAMPLE_ALGEBRA_LEAN_HTML, encoding="utf-8")
     (lean_dir / "CounterClients.html").write_text(SAMPLE_INLINE_LEAN_HTML, encoding="utf-8")
     (lean_dir / "index.html").write_text(SAMPLE_LEAN_INDEX_HTML, encoding="utf-8")
 
@@ -250,11 +261,16 @@ class PlaygroundEnhancementTests(unittest.TestCase):
             self.assertIn(expected_arith_url, arith)
             self.assertIn("Run in Playground ↗", arith)
 
-            # Inline Session 30 module falls back to #project=PLBook&code=... and links Ch30.lean
+            # Inline Session 31 module falls back to #project=PLBook&code=... and links Ch31.lean
             inline_page = (site / "lean/CounterClients.html").read_text(encoding="utf-8")
             self.assertIn("https://lean.example.com/#project=PLBook&amp;code=", inline_page)
-            self.assertIn("/blob/main/verso/PLBook/Ch30.lean", inline_page)
+            self.assertIn("/blob/main/verso/PLBook/Ch31.lean", inline_page)
             self.assertIn("CounterClients", inline_page)
+
+            # Category Algebra module links verso/PLBook/Category/Algebra.lean on GitHub and Playground
+            algebra_page = (site / "lean/Algebra.html").read_text(encoding="utf-8")
+            self.assertIn("/blob/main/verso/PLBook/Category/Algebra.lean", algebra_page)
+            self.assertIn("%2Fverso%2FPLBook%2FCategory%2FAlgebra.lean", algebra_page)
 
             # Lambda CEK, STLC, Unify, Subtyping, and Safety modules link verso/PLBook/Lambda/*.lean on GitHub and Playground
             cek_page = (site / "lean/CEK.html").read_text(encoding="utf-8")

@@ -9,6 +9,7 @@ from urllib.parse import quote, urlsplit
 ROOT = Path(__file__).resolve().parent
 IMP_DIR = ROOT / "PLBook" / "IMP"
 LAMBDA_DIR = ROOT / "PLBook" / "Lambda"
+CATEGORY_DIR = ROOT / "PLBook" / "Category"
 CONFIG_FILE = ROOT / "lean-playground.json"
 
 REPO = "https://github.com/Maokami/programming-languages"
@@ -77,7 +78,7 @@ def imp_modules():
 def lean_module_paths():
     """Return a mapping from Lean module stem to its path relative to verso/PLBook."""
     paths = {}
-    for subdir in (IMP_DIR, LAMBDA_DIR):
+    for subdir in (IMP_DIR, LAMBDA_DIR, CATEGORY_DIR):
         if subdir.is_dir():
             for p in sorted(subdir.glob("*.lean")):
                 paths[p.stem] = f"{subdir.name}/{p.name}"
@@ -175,7 +176,7 @@ def enhance_lean_source_pages(site, base_url, project, known_imp):
                 github_url = f"{REPO_BLOB_BASE}/verso/PLBook/{relpath}"
             else:
                 session_match = re.search(r"<h1>Session (\d+)\s*·", html_text)
-                chapter_file = f"Ch{int(session_match.group(1)):02d}.lean" if session_match else "Ch30.lean"
+                chapter_file = f"Ch{int(session_match.group(1)):02d}.lean" if session_match else "Ch31.lean"
                 github_url = f"{REPO_BLOB_BASE}/verso/PLBook/{chapter_file}"
             buttons = [
                 (

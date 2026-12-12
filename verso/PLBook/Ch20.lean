@@ -526,7 +526,7 @@ tag := "ch20-s5"
 
 *Each premise matters.* Dropping the right-branch premise of T-Case breaks preservation (Exercise 20.3), even though progress survives. Dropping the annotation on injections keeps safety but loses uniqueness of types (Solutions).
 
-*Safety is not termination.* Theorem 20.10 says a well-typed term never gets stuck; it does not say the term finishes. In this language every term does terminate, but that is a separate theorem (strong normalization, proved via unary logical relations), and it is exactly what the logical reading needs: a non-terminating term of type $`\mathsf{Empty}` would be a “proof” of falsity.
+*Safety is not termination.* Theorem 20.10 says a well-typed term never gets stuck; it does not say the term finishes. In this language every term does terminate, but that is a separate theorem ([Chapter 30](chapter-30/index.html)), and it is exactly what the logical reading needs: a non-terminating term of type $`\mathsf{Empty}` would be a “proof” of falsity.
 
 *Bridge.* Products and sums are the building blocks of every data type—but only of the finite ones. A list of naturals is “Unit, or a natural paired with a list”: $`L=\mathsf{Unit}+\mathsf{Nat}\times L`, a type defined in terms of itself. [Chapter 21](chapter-21/index.html) adds such recursive types and the fixed-point operator `fix`, turning products and sums into algebraic data types. Safety extends with the same proof skeleton as here. The logical reading does not: $`\mathsf{fix}\ (\lambda x{:}\mathsf{Empty}.\,x)` has type $`\mathsf{Empty}`, so with general recursion every type is inhabited and the Curry–Howard logic becomes inconsistent. Seeing precisely where Curry–Howard breaks is one of the main lessons of the next chapter.
 
@@ -593,7 +593,7 @@ Premise (ii) is unused.
 
 *20.4.* $`\lambda z{:}T\times S.\{z.2,z.1\}`: assume $`T\wedge S`; by $`\wedge`-elim get $`S` and $`T`; by $`\wedge`-intro $`S\wedge T`; discharge.
 
-*20.5.* $`\lambda z{:}(T\to\mathsf{Empty})+S.\ \mathsf{case}\ z\ \mathsf{of}\ \mathsf{inl}\ n\Rightarrow\lambda x{:}T.\mathsf{abort}_S\ (n\ x)\mid\mathsf{inr}\ s\Rightarrow\lambda x{:}T.s` and $`\lambda x{:}T.\lambda k{:}T\to\mathsf{Empty}.\ k\ x`. Double-negation elimination is not intuitionistically provable: a closed term of that type would, by normalization and canonical forms, have to produce a value of arbitrary $`T` from no data.
+*20.5.* $`\lambda z{:}(T\to\mathsf{Empty})+S.\ \mathsf{case}\ z\ \mathsf{of}\ \mathsf{inl}\ n\Rightarrow\lambda x{:}T.\mathsf{abort}_S\ (n\ x)\mid\mathsf{inr}\ s\Rightarrow\lambda x{:}T.s` and $`\lambda x{:}T.\lambda k{:}T\to\mathsf{Empty}.\ k\ x`. Double-negation elimination is not intuitionistically provable: a closed term of that type would, by normalization ([Chapter 30](chapter-30/index.html)) and canonical forms, have to produce a value of arbitrary $`T` from no data.
 
 *Further problem.* Product canonical form becomes $`\{t_1,t_2\}` for arbitrary terms; progress for T-Pair gives a value; the new projection rules use only inversion. Both properties hold. Eager: $`\{0,\mathsf{pred}\ 0\}.1\to\{0,0\}.1\to 0`; lazy: one step, $`\mathsf{pred}\ 0` never evaluated. Safety constrains how each rule relates to typing, not evaluation order (compare [Chapter 15](chapter-15/index.html)).
 

@@ -1,5 +1,5 @@
--- English SHA-256: b5df65ed55d2831a73841c3bbf9d8a3d41b961b695986652b04208cd34e1b169
--- Terminology SHA-256: 93feeea43db85e20557b7894baf68695288b2aa7ea92b52ab84286ccc640e66f
+-- English SHA-256: 3ffebdf1f6689f0fc63a3167937c3cd470725d4c8533c14ef27d99baae19a5f9
+-- Terminology SHA-256: 2888690bae0f23d12ec36a47ef285e9f684fdafe8a1c7ea89a929135a8f274ad
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -16,7 +16,7 @@ number := false
 
 *1부에서 이어서.* [1부](part-1/index.html)에서는 IMP에 운영적·표시적·공리적 의미론을 부여했다. 모든 IMP 명령은 정적 검사 없이 실행되며, 실패 방식은 비종료뿐이다.
 
-*이어지는 내용.* [14장](chapter-14/index.html)은 바인딩과 포획 회피 치환으로 시작하고, [15장](chapter-15/index.html)은 평가 전략과 합류성을 증명하며, [16장](chapter-16/index.html)은 환경·클로저·CEK 기계([`CEK.lean`](lean/CEK.html) 포함)를 도입한다. [17–20장](chapter-17/index.html)은 STLC 타입 안전성([`ArithSafety.lean`](lean/ArithSafety.html), [`STLC.lean`](lean/STLC.html) 포함)을 증명하고, [21장](chapter-21/index.html)은 `fix`와 재귀 타입을 더하며, [22–26장](chapter-22/index.html)은 타입 추론([`Unify.lean`](lean/Unify.html)), `let` 다형성, 서브타이핑([`Subtyping.lean`](lean/Subtyping.html)), 가변 참조, System F를 전개하고, [27–28장](chapter-27/index.html)은 예외/CPS와 선형·소유권 타입을 더한다. [29장](chapter-29/index.html)이 2부를 마무리하고([`Safety.lean`](lean/Safety.html)) 3부로 이어 준다.
+*이어지는 내용.* [14장](chapter-14/index.html)은 바인딩과 포획 회피 치환으로 시작하고, [15장](chapter-15/index.html)은 평가 전략과 합류성을 증명하며, [16장](chapter-16/index.html)은 환경·클로저·CEK 기계([`CEK.lean`](lean/CEK.html) 포함)를 도입한다. [17–20장](chapter-17/index.html)은 STLC 타입 안전성([`ArithSafety.lean`](lean/ArithSafety.html), [`STLC.lean`](lean/STLC.html) 포함)을 증명하고, [21장](chapter-21/index.html)은 `fix`와 재귀 타입을 더하며, [22–26장](chapter-22/index.html)은 타입 추론([`Unify.lean`](lean/Unify.html)), `let` 다형성, 서브타이핑([`Subtyping.lean`](lean/Subtyping.html)), 가변 참조, System F를 전개하고, [27–28장](chapter-27/index.html)은 예외/CPS와 선형·소유권 타입을 더한다. [29장](chapter-29/index.html)이 2부를 마무리하고([`Safety.lean`](lean/Safety.html)) [3부](part-3/index.html)로 이어 준다.
 :::
 
 # II.1 왜 새 언어인가, 그리고 세 중심 질문
@@ -215,4 +215,4 @@ tag := "part-2-s5"
 number := false
 %%%
 
-2부는 구조적 귀납법([1장](chapter-01/index.html))과 유도에 대한 귀납법([3장](chapter-03/index.html))에 네 가지 핵심 기법을 더한다. (1) 알파 동치를 법으로 한 항 크기에 대한 귀납([14장](chapter-14/index.html)), (2) 타입 유도에 대한 귀납([17–29장](chapter-17/index.html)), (3) 역전과 정준형, (4) 임의의 문맥에 대해 일반화된 타입 보존 항 치환 보조정리([18장](chapter-18/index.html))이며, [25장](chapter-25/index.html)의 저장소 타입 확장과 [28장](chapter-28/index.html)의 서로소 문맥 분할이 같은 패턴을 되풀이한다. 구문적 타입 안전성은 종료(안전성은 발산을 허용하지만 순수 STLC가 왜 종료하는가), 프로그램 동치(추상 타입의 두 구현이 언제 구별 불가능한가), 재귀 프로그램의 수학적 의미라는 세 물음을 남겨 둔다. 3부는 이에 차례로 답한다. [30장](chapter-30/index.html)은 이항 논리 관계로 표현 독립성을 증명하고(강정규화를 위한 단항 논리 관계를 가리키며), [31장](chapter-31/index.html)은 식의 접기와 초기 대수를 다루며, [32–36장](chapter-32/index.html)은 PCF를 위한 영역 이론과 계산적 적절성을 세운다.
+2부는 구조적 귀납법([1장](chapter-01/index.html))과 유도에 대한 귀납법([3장](chapter-03/index.html))에 네 가지 핵심 기법을 더한다. (1) 알파 동치를 법으로 한 항 크기에 대한 귀납([14장](chapter-14/index.html)), (2) 타입 유도에 대한 귀납([17–29장](chapter-17/index.html)), (3) 역전과 정준형, (4) 임의의 문맥에 대해 일반화된 타입 보존 항 치환 보조정리([18장](chapter-18/index.html))이며, [25장](chapter-25/index.html)의 저장소 타입 확장과 [28장](chapter-28/index.html)의 서로소 문맥 분할이 같은 패턴을 되풀이한다. 구문적 타입 안전성은 종료(안전성은 발산을 허용하지만 순수 STLC가 왜 종료하는가), 프로그램 동치(추상 타입의 두 구현이 언제 구별 불가능한가), 재귀 프로그램의 수학적 의미라는 세 물음을 남겨 둔다. [3부](part-3/index.html)는 이에 차례로 답한다. [30장](chapter-30/index.html)은 단항 논리 관계로 강정규화를 증명하고, [31장](chapter-31/index.html)은 이항 논리 관계로 표현 독립성을 증명하며, [32장](chapter-32/index.html)은 식의 접기와 초기 대수를 다루고, [33–37장](chapter-33/index.html)은 PCF를 위한 영역 이론과 계산적 적절성을 세운다.

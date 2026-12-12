@@ -25,9 +25,9 @@ Look up a term in the part where you encountered it. Each row gives the English 
 * *Externally checked* (외부에서 검사됨). The statement matches a checked declaration in the cited development. The linked card gives the repository, revision and declaration.
 * *Paper proof only* (종이 증명만). The note points to the section of this book that gives the proof and identifies any sketch. When the book omits the proof, the note names the source and says “no proof in this book.”
 
-*Numbering.* Appendix A (A.1–A.7) and a few legacy Part 3 sessions number definitions and results with separate counters, so that for example Definition A.1.1 and Lemma A.1.1 both exist. Chapters 1–29 and every other session number all their items with one unified counter.
+*Numbering.* Appendix A (A.1–A.7) and a few legacy Part 3 sessions number definitions and results with separate counters, so that for example Definition A.1.1 and Lemma A.1.1 both exist. Chapters 1–32 and every other session number all their items with one unified counter.
 
-*Order conventions.* In [§7.4](chapter-07/index.html#ch07-s4) and [§32.1](chapter-32/index.html#ch32-s1), moving upward in the information order can make an undefined result defined. In [§A.4.1](appendix-a4/index.html#app-a4-s1), moving upward in the precision order can replace a known integer by the unknown abstract value. For type substitutions in [C.5](lambda-card/index.html#lambda-c5), the more general substitution is on the left: the right substitution factors through it.
+*Order conventions.* In [§7.4](chapter-07/index.html#ch07-s4) and [§33.1](chapter-33/index.html#ch33-s1), moving upward in the information order can make an undefined result defined. In [§A.4.1](appendix-a4/index.html#app-a4-s1), moving upward in the precision order can replace a known integer by the unknown abstract value. For type substitutions in [C.5](lambda-card/index.html#lambda-c5), the more general substitution is on the left: the right substitution factors through it.
 
 # Part 1 · IMP
 %%%
@@ -593,7 +593,7 @@ number := false
   * Chapter 12 · [§12.8](chapter-12/index.html#ch12-s8)
 :::
 
-*Expression folds, compiler, and static analysis (Sessions 31–A7).*
+*Expression folds, compiler, and static analysis (Chapter 32, Appendices A.1–A.7).*
 
 :::table +header
 *
@@ -605,22 +605,22 @@ number := false
   * algebra / homomorphism (for expressions)
   * 대수 / 준동형
   * A set with one operation for each expression constructor / a map that preserves all four operations.
-  * Session 31 · [§31.3](chapter-31/index.html#ch31-s3)
+  * Chapter 32 · [§32.4](chapter-32/index.html#ch32-s3)
 *
   * initial algebra / catamorphism
   * 초기 대수 / 카타모피즘
   * An algebra with exactly one operation-preserving map to each algebra of the same signature / that unique map. For the expression trees, the map is the fold.
-  * Session 31 · [§31.3](chapter-31/index.html#ch31-s3)
+  * Chapter 32 · [§32.4](chapter-32/index.html#ch32-s3)
 *
   * constructor equation
   * 생성자 등식
   * An equation giving the result at one constructor in terms of its fields and the results at its children.
-  * Session 31 · [§31.1](chapter-31/index.html#ch31-s1)
+  * Chapter 32 · [§32.2](chapter-32/index.html#ch32-s1)
 *
   * fold
   * 접기
   * A function on expressions computed by replacing each constructor with its specified operation.
-  * Session 31 · [§31.1](chapter-31/index.html#ch31-s1)
+  * Chapter 32 · [§32.2](chapter-32/index.html#ch32-s1)
 *
   * branch-free code
   * 분기 없는 코드
@@ -878,7 +878,7 @@ number := false
 *
   * environment
   * 환경
-  * An association of variable names with values. In the CEK machine, an evaluator uses the saved bindings when calling a closure. In [§30.2](chapter-30/index.html#ch30-s2), a semantic environment assigns each variable an element of the meaning of its type.
+  * An association of variable names with values. In the CEK machine, an evaluator uses the saved bindings when calling a closure. In [§31.2](chapter-31/index.html#ch31-s2), a semantic environment assigns each variable an element of the meaning of its type.
   * Chapter 16 · [§16.3](chapter-16/index.html#ch16-s3)
 *
   * closure (of a function)
@@ -1535,168 +1535,213 @@ number := false
   * Meaning
   * First use
 *
+  * full beta-reduction
+  * 완전 베타 축약
+  * One-step reduction `t →_β t'` that may contract any redex anywhere in a term, including inside an abstraction body.
+  * Chapter 15 · [§15.5](chapter-15/index.html#ch15-s5); Chapter 30 · [§30.2](chapter-30/index.html#ch30-s2)
+*
+  * neutral term
+  * 중립 항
+  * A term that is not a lambda abstraction (in pure STLC, a variable or an application), so placing it in the operator position of an application creates no new top-level redex.
+  * Chapter 30 · [§30.2](chapter-30/index.html#ch30-s2)
+*
+  * reducibility candidate
+  * 환원 가능성 후보
+  * A set of terms satisfying Girard’s three closure conditions CR1 (strong normalization), CR2 (preservation under reduction), and CR3 (weak head expansion for neutral terms).
+  * Chapter 30 · [§30.3](chapter-30/index.html#ch30-s3)
+*
+  * weak head expansion
+  * 약한 머리 확장
+  * For a neutral term `t`, if every one-step reduct `t'` of `t` lies in `Red_T`, then `t` itself lies in `Red_T` (condition CR3).
+  * Chapter 30 · [§30.4](chapter-30/index.html#ch30-s4)
+*
+  * reducible substitution
+  * 환원 가능한 치환
+  * A closing substitution `γ` mapping each variable `x : S ∈ Γ` to a term `γ(x) ∈ Red_S`.
+  * Chapter 30 · [§30.5](chapter-30/index.html#ch30-s5)
+*
   * client body / counter context
   * 클라이언트 본문 / 카운터 문맥
   * A term typed in `Γ_ctr = start:X, tick:X→X, get:X→Nat`.
-  * Session 30 · [§30.2](chapter-30/index.html#ch30-s2)
+  * Chapter 31 · [§31.2](chapter-31/index.html#ch31-s2)
 *
   * client fragment
   * 클라이언트 조각
   * Types `X | Nat | T→T`, terms variable/abstraction/application.
-  * Session 30 · [§30.2](chapter-30/index.html#ch30-s2)
+  * Chapter 31 · [§31.2](chapter-31/index.html#ch31-s2)
 *
   * client tree
   * 클라이언트 트리
   * A first-order client built from done, adv and test.
-  * Session 30 · [§30.1](chapter-30/index.html#ch30-s1)
+  * Chapter 31 · [§31.1](chapter-31/index.html#ch31-s1)
 *
   * counter observation
   * 관찰값
   * `obs(k,d)`, the number a client tree returns from an element.
-  * Session 30 · [§30.1](chapter-30/index.html#ch30-s1)
+  * Chapter 31 · [§31.1](chapter-31/index.html#ch31-s1)
 *
   * fundamental theorem (of a logical relation)
   * 기본 정리
-  * Every well-typed term is related to itself in related environments. Session 35, Theorem 35.2 is the fundamental theorem for the formal approximation relation (the Cambridge notes call it the fundamental property).
-  * Session 30 · [§30.3](chapter-30/index.html#ch30-s3)
+  * Every well-typed term is related to itself in related environments (Chapter 31), or satisfies `Red_T` under every reducible substitution (Chapter 30). Chapter 36, Theorem 36.2 is the fundamental theorem for the formal approximation relation (the Cambridge notes call it the fundamental property).
+  * Chapter 30 · [§30.5](chapter-30/index.html#ch30-s5); Chapter 31 · [§31.3](chapter-31/index.html#ch31-s3)
 *
   * logical relation
   * 논리 관계
-  * The relations `R_T` defined by recursion on types: R at X, equality at Nat, related arguments to related results at arrows.
-  * Session 30 · [§30.3](chapter-30/index.html#ch30-s3)
+  * A type-indexed family of predicates (unary, Chapter 30) or binary relations `R_T` (Chapter 31) defined by recursion on types so that functions map related arguments to related results.
+  * Chapter 30 · [§30.3](chapter-30/index.html#ch30-s3); Chapter 31 · [§31.3](chapter-31/index.html#ch31-s3)
 *
   * meaning (of a type, of a term)
   * 의미
-  * `⟦T⟧_A`, the set of a type; `⟦t⟧_A ρ`, the element a typed term describes in an environment. From Session 33, ⟦T⟧ is a domain and ⟦t⟧ρ an element of it (Definitions 33.4–33.5).
-  * Session 30 · [§30.2](chapter-30/index.html#ch30-s2)
+  * `⟦T⟧_A`, the set of a type; `⟦t⟧_A ρ`, the element a typed term describes in an environment. From Chapter 34, ⟦T⟧ is a domain and ⟦t⟧ρ an element of it (Definitions 34.4–34.5).
+  * Chapter 31 · [§31.2](chapter-31/index.html#ch31-s2)
 *
   * related environments
   * 관계된 환경
   * `ρ(x) R_T ρ'(x)` for every binding `x:T` of the context.
-  * Session 30 · [§30.3](chapter-30/index.html#ch30-s3)
+  * Chapter 31 · [§31.3](chapter-31/index.html#ch31-s3)
 *
   * representation independence
   * 표현 독립성
   * Every client gives the same observable result with either of two implementations of an abstract type.
-  * Session 30 · [§30.4](chapter-30/index.html#ch30-s4)
+  * Chapter 31 · [§31.4](chapter-31/index.html#ch31-s4)
+*
+  * endofunctor
+  * 자기함자
+  * A functor `F` from a category (here types and functions) to itself, mapping types `A ↦ F A` and functions `h : A → B ↦ F h : F A → F B` while preserving identities and composition.
+  * Chapter 32 · [§32.5](chapter-32/index.html#ch32-s4)
+*
+  * F-algebra
+  * F-대수
+  * A carrier `A` equipped with a structure map `α : F A → A` packaging the operations of signature `F`.
+  * Chapter 32 · [§32.5](chapter-32/index.html#ch32-s4)
+*
+  * fold fusion
+  * 접기 융합
+  * If `h` is a homomorphism from algebra `O` to `O'`, then `h ∘ fold_O = fold_{O'}`, collapsing a post-processing pass into a single fold.
+  * Chapter 32 · [§32.4](chapter-32/index.html#ch32-s3)
+*
+  * Lambek’s lemma
+  * Lambek 보조정리
+  * The structure map `in : F μF → μF` of an initial `F`-algebra is an isomorphism, with inverse `fold (F in)`.
+  * Chapter 32 · [§32.5](chapter-32/index.html#ch32-s4)
 *
   * admissible property
   * 허용 성질
   * A chain-closed property that holds at ⊥.
-  * Session 32 · [§32.3](chapter-32/index.html#ch32-s3)
+  * Chapter 33 · [§33.3](chapter-33/index.html#ch33-s3)
 *
   * chain-closed property
   * 사슬 닫힌 성질
   * A property that holds at the least upper bound of every increasing sequence at whose elements it holds.
-  * Session 32 · [§32.3](chapter-32/index.html#ch32-s3)
+  * Chapter 33 · [§33.3](chapter-33/index.html#ch33-s3)
 *
   * continuous function
   * 연속 함수
   * A monotone function that preserves least upper bounds of increasing sequences.
-  * Session 32 · [§32.1](chapter-32/index.html#ch32-s1)
+  * Chapter 33 · [§33.1](chapter-33/index.html#ch33-s1)
 *
   * domain
   * 영역
   * A partial order with a least element in which every increasing sequence has a least upper bound.
-  * Session 32 · [§32.1](chapter-32/index.html#ch32-s1)
+  * Chapter 33 · [§33.1](chapter-33/index.html#ch33-s1)
 *
   * flat domain
   * 평탄 영역
   * A set with ⊥ added below every element and no other strict comparisons. Σ\_⊥ (Chapter 7) and ℕ\_⊥ are instances.
-  * Session 32 · [§32.1](chapter-32/index.html#ch32-s1)
+  * Chapter 33 · [§33.1](chapter-33/index.html#ch33-s1)
 *
   * function domain
   * 함수 영역
   * The continuous functions between two domains, ordered pointwise.
-  * Session 32 · [§32.2](chapter-32/index.html#ch32-s2)
+  * Chapter 33 · [§33.2](chapter-33/index.html#ch33-s2)
 *
   * monotone function
   * 단조 함수
   * A function with d ⊑ d′ ⇒ f(d) ⊑ f(d′).
-  * Session 32 · [§32.1](chapter-32/index.html#ch32-s1)
+  * Chapter 33 · [§33.1](chapter-33/index.html#ch33-s1)
 *
   * Scott induction (fixed-point induction)
   * Scott 귀납 (고정점 귀납)
   * An admissible property preserved by a continuous f holds at lfp(f).
-  * Session 32 · [§32.3](chapter-32/index.html#ch32-s3)
+  * Chapter 33 · [§33.3](chapter-33/index.html#ch33-s3)
 *
   * strict function
   * 엄격 함수
   * A function sending ⊥ to ⊥. The word comes from Chapter 7’s strict extension.
-  * Session 32 · [§32.1](chapter-32/index.html#ch32-s1)
+  * Chapter 33 · [§33.1](chapter-33/index.html#ch33-s1)
 *
   * numeral
   * 수 항
   * The numeric value n̄: `succ` applied n times to `0`.
-  * Session 33 · [§33.1](chapter-33/index.html#ch33-s1)
+  * Chapter 34 · [§34.1](chapter-34/index.html#ch34-s1)
 *
   * PCF
   * PCF
   * The typed language of Booleans, natural numbers and functions with call-by-name evaluation and the recursion operator `fix`.
-  * Session 33 · [§33.1](chapter-33/index.html#ch33-s1)
+  * Chapter 34 · [§34.1](chapter-34/index.html#ch34-s1)
 *
   * recursion operator
   * 재귀 연산자
-  * The term former `fix` (call-by-value small-step in [§21.3](chapter-21/index.html#ch21-s3); call-by-name big-step and least fixed point in [§33.1](chapter-33/index.html#ch33-s1)).
+  * The term former `fix` (call-by-value small-step in [§21.3](chapter-21/index.html#ch21-s3); call-by-name big-step and least fixed point in [§34.1](chapter-34/index.html#ch34-s1)).
   * Chapter 21 · [§21.3](chapter-21/index.html#ch21-s3)
 *
   * soundness of evaluation
   * 평가의 건전성
-  * If `t ⇓ v` then `⟦t⟧ = ⟦v⟧` (Theorem 33.8).
-  * Session 33 · [§33.4](chapter-33/index.html#ch33-s4)
+  * If `t ⇓ v` then `⟦t⟧ = ⟦v⟧` (Theorem 34.8).
+  * Chapter 34 · [§34.4](chapter-34/index.html#ch34-s4)
 *
   * unfolding equation
   * 펼침 등식
   * The meaning of a recursive term equals the meaning of its unfolding.
-  * Session 33 · [§33.4](chapter-33/index.html#ch33-s4)
+  * Chapter 34 · [§34.4](chapter-34/index.html#ch34-s4)
 *
   * closure under evaluation
   * 평가에 대한 닫힘
   * If every value of `t` is a value of `t'`, every element that formally approximates `t` also formally approximates `t'`.
-  * Session 34 · [§34.3](chapter-34/index.html#ch34-s3)
+  * Chapter 35 · [§35.3](chapter-35/index.html#ch35-s3)
 *
   * computational adequacy
   * 계산적 적절성
   * If a closed term of ground type means a number or truth value, it evaluates to the corresponding value.
-  * Session 34 · [§34.1](chapter-34/index.html#ch34-s1)
+  * Chapter 35 · [§35.1](chapter-35/index.html#ch35-s1)
 *
   * formal approximation relation
   * 형식 근사 관계
   * Read `d ◁_T t` as “`d` formally approximates `t`.” It is a relation between elements of ⟦T⟧ and closed terms of type `T`, defined by recursion on `T`.
-  * Session 34 · [§34.2](chapter-34/index.html#ch34-s2)
+  * Chapter 35 · [§35.2](chapter-35/index.html#ch35-s2)
 *
   * ground type
   * 기저 타입
   * The type Nat or Bool.
-  * Session 34 · [§34.1](chapter-34/index.html#ch34-s1)
+  * Chapter 35 · [§35.1](chapter-35/index.html#ch35-s1)
 *
   * related pair
   * 관계된 쌍
   * A pair `(d, u)` with `d ◁_T u`.
-  * Session 34 · [§34.2](chapter-34/index.html#ch34-s2)
+  * Chapter 35 · [§35.2](chapter-35/index.html#ch35-s2)
 *
   * closing substitution
   * 닫는 치환
   * One closed term of the declared type for each variable of a context.
-  * Session 35 · [§35.1](chapter-35/index.html#ch35-s1)
+  * Chapter 30 · [§30.5](chapter-30/index.html#ch30-s5); Chapter 36 · [§36.1](chapter-36/index.html#ch36-s1)
 *
   * related environment and substitution
   * 관계된 환경과 치환
   * `ρ(x_i) ◁_{T_i} u_i` for every variable `x_i` of the context.
-  * Session 35 · [§35.1](chapter-35/index.html#ch35-s1)
+  * Chapter 36 · [§36.1](chapter-36/index.html#ch36-s1)
 *
   * contextual equivalence
   * 문맥 동치
   * Two closed terms of the same PCF type give the same ground observations in every well-typed closing context of ground result type.
-  * Session 36 · [§36.3](chapter-36/index.html#ch36-s3)
+  * Chapter 37 · [§37.3](chapter-37/index.html#ch37-s3)
 *
   * full abstraction
   * 완전 추상화
-  * Equality of denotations holds exactly when terms are contextually equivalent for the chosen observations. The PCF model of Session 33 validates the direction from equality of denotations to contextual equivalence.
-  * Session 36 · [§36.3](chapter-36/index.html#ch36-s3)
+  * Equality of denotations holds exactly when terms are contextually equivalent for the chosen observations. The PCF model of Chapter 34 validates the direction from equality of denotations to contextual equivalence.
+  * Chapter 37 · [§37.3](chapter-37/index.html#ch37-s3)
 *
   * parallel or
   * 병렬 논리합
   * A Boolean function that returns true when either argument is true, even if the other is undefined.
-  * Session 36 · [§36.3](chapter-36/index.html#ch36-s3)
+  * Chapter 37 · [§37.3](chapter-37/index.html#ch37-s3)
 :::

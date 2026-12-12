@@ -73,13 +73,13 @@ def localized_page(en, ko, number, available):
     page = shell.replace('⟪chapter⟫', translated)
     page = korean_shell(page, './../', '../../')
     page = page.replace(f'/verso/PLBook/{module}.lean', f'/verso/PLBook/Translations/{module}.lean')
-    page = re.sub(r'href="find/\?domain=Verso.Genre.Manual.section&amp;name=((?:ch\d+|app-a\d+|part-[12])[-\w]*)"',
+    page = re.sub(r'href="find/\?domain=Verso.Genre.Manual.section&amp;name=((?:ch\d+|app-a\d+|part-[123])[-\w]*)"',
                   lambda m: f'href="{slug}/#{m[1]}"', page)
     page = re.sub(r'href="chapter-(\d\d)/', lambda m: f'href="ko/chapter-{m[1]}/'
                   if int(m[1]) in available else m[0], page)
     page = re.sub(r'href="appendix-(a[1-7])/', lambda m: f'href="ko/appendix-{m[1]}/'
                   if m[1].upper() in available else m[0], page)
-    return re.sub(r'href="(part-[12])/', lambda m: f'href="ko/{m[1]}/', page)
+    return re.sub(r'href="(part-[123])/', lambda m: f'href="ko/{m[1]}/', page)
 
 
 def localized_part_intro(en, ko, slug, module, available):
@@ -113,13 +113,13 @@ def localized_part_intro(en, ko, slug, module, available):
         shell = shell.replace('>' + a + '<', '>' + b + '<')
     page = shell.replace('⟪intro⟫', translated)
     page = korean_shell(page, './../', '../../')
-    page = re.sub(r'href="find/\?domain=Verso.Genre.Manual.section&amp;name=((?:ch\d+|app-a\d+|part-[12])[-\w]*)"',
+    page = re.sub(r'href="find/\?domain=Verso.Genre.Manual.section&amp;name=((?:ch\d+|app-a\d+|part-[123])[-\w]*)"',
                   lambda m: f'href="{slug}/#{m[1]}"', page)
     page = re.sub(r'href="chapter-(\d\d)/', lambda m: f'href="ko/chapter-{m[1]}/'
                   if int(m[1]) in available else m[0], page)
     page = re.sub(r'href="appendix-(a[1-7])/', lambda m: f'href="ko/appendix-{m[1]}/'
                   if m[1].upper() in available else m[0], page)
-    return re.sub(r'href="(part-[12])/', lambda m: f'href="ko/{m[1]}/', page)
+    return re.sub(r'href="(part-[123])/', lambda m: f'href="ko/{m[1]}/', page)
 
 
 def edition_link(page, target, label, lang):

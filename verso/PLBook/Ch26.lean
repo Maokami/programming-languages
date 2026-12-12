@@ -13,10 +13,10 @@ file := "chapter-26"
 
 *Limit of Chapters 23–25.* `let`-polymorphism only generalizes `let`-bound names during inference, while ordinary abstractions still fix one parameter type and cannot hide a representation type behind an abstract interface.
 
-*Next.* [Chapter 27](chapter-27/index.html) adds non-local control (exceptions and CPS), [Chapter 28](chapter-28/index.html) restricts structural rules for linear and ownership types, [Chapter 29](chapter-29/index.html) closes Part 2, and [Chapter 30](chapter-30/index.html) proves by logical relations that no client can distinguish two packages of the same existential type.
+*Next.* [Chapter 27](chapter-27/index.html) adds non-local control (exceptions and CPS), [Chapter 28](chapter-28/index.html) restricts structural rules for linear and ownership types, [Chapter 29](chapter-29/index.html) closes Part 2, and [Chapter 31](chapter-31/index.html) proves by logical relations that no client can distinguish two packages of the same existential type.
 :::
 
-*Lean 4* · Paper proof only (4 lemmas and theorems: Theorem 26.9, Lemma 26.10, Lemma 26.11, Theorem 26.12; the representation-independence results that build on this chapter are checked in [Chapter 30](chapter-30/index.html); see [Sources and Formalization](chapter-26/index.html#ch26-notes)).
+*Lean 4* · Paper proof only (4 lemmas and theorems: Theorem 26.9, Lemma 26.10, Lemma 26.11, Theorem 26.12; the representation-independence results that build on this chapter are checked in [Chapter 31](chapter-31/index.html); see [Sources and Formalization](chapter-26/index.html#ch26-notes)).
 
 # Motivation: one parameter type is not enough
 %%%
@@ -318,7 +318,7 @@ The results of this chapter say less than they may seem to.
 * *Safety is not abstraction (Theorem 26.12).* Safety says well-typed clients do not get stuck. It does not say that two packages with different representations are indistinguishable to clients. That stronger claim needs a relation between two runs.
 * *No inference.* Unlike Chapter 23, all type arguments are explicit; full type inference for System F is undecidable (Wells 1999; see Further Reading).
 
-These limits lead in three directions. [Chapter 27](chapter-27/index.html) adds exceptions and continuations, where polymorphic answer types ($`\forall R.(T\to R)\to R`) appear in CPS and follow the same well-formedness discipline; [Chapter 28](chapter-28/index.html) keeps the type language while restricting _how often_ a variable may be used, turning hidden representations into owned resources; and [Chapter 30](chapter-30/index.html) answers the abstraction question by defining a binary logical relation by induction on types and proving that clients of two related counter implementations observe the same results.
+These limits lead in three directions. [Chapter 27](chapter-27/index.html) adds exceptions and continuations, where polymorphic answer types ($`\forall R.(T\to R)\to R`) appear in CPS and follow the same well-formedness discipline; [Chapter 28](chapter-28/index.html) keeps the type language while restricting _how often_ a variable may be used, turning hidden representations into owned resources; and [Chapter 31](chapter-31/index.html) answers the abstraction question by defining a binary logical relation by induction on types and proving that clients of two related counter implementations observe the same results.
 
 # Exercises
 %%%
@@ -407,7 +407,7 @@ number := false
 
 Benjamin C. Pierce, _Types and Programming Languages_ (TAPL). Universal types follow System F (§23.3), with progress and preservation in §23.5. Existential types follow §24.1; §24.2 builds a counter as an abstract data type with records, while this book uses pairs. $`\mathit{twice}` appears in §23.4 as double. TAPL obtains the escape condition from the scope of $`X`; this book writes it as a premise of T-Unpack and adds explicit wf premises to T-TApp and T-Pack (consistent with C.7). [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-No Lean module covers this chapter. The client-equivalence results that build on it are checked in [Chapter 30](chapter-30/index.html).
+No Lean module covers this chapter. The client-equivalence results that build on it are checked in [Chapter 31](chapter-31/index.html).
 
 * *Example 26.5.* Formulated in this book. Paper proof only ([§26.1](chapter-26/index.html#ch26-s1)).
 * *Example 26.8.* Formulated in this book. Paper proof only ([§26.2](chapter-26/index.html#ch26-s2)).
