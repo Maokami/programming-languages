@@ -298,9 +298,9 @@ def enhance_home_page(html_text, base_url, project):
     ko = '<html lang="ko">' in html_text
     aria = "Lean 4 실습 환경" if ko else "Lean 4 practice environment"
     summary = (
-        "<strong>Lean 4 실습 환경:</strong> 검증된 IMP 증명 소스를 살펴보거나 브라우저에서 바로 Lean 4 작업 공간을 열 수 있습니다."
+        "<strong>Lean 4 실습 환경:</strong> 검증된 Lean 4 증명 소스를 살펴보거나 브라우저에서 바로 Lean 4 작업 공간을 열 수 있습니다."
         if ko
-        else "<strong>Lean 4 environment:</strong> Browse the checked IMP proofs or open the full Lean 4 workspace directly in your browser."
+        else "<strong>Lean 4 environment:</strong> Browse the checked Lean 4 proofs or open the full Lean 4 workspace directly in your browser."
     )
     buttons = [
         f'<a class="lean-action-btn" href="lean/index.html">{"Lean 소스 보기" if ko else "Browse Lean sources"}</a>',
@@ -321,7 +321,14 @@ def enhance_home_page(html_text, base_url, project):
         f'<div class="lean-env-actions">{"".join(buttons)}</div>'
         "</aside>"
     )
-    html_text = html_text[:toc_idx] + banner + html_text[toc_idx:]
+    heading_match = re.search(
+        r'(?:<section>\s*)?(?:<section id="book-search"[^>]*></section>\s*'
+        r'(?:<script[^>]*></script>\s*)?)?<h2>\s*(?:Contents|차례)\s*</h2>',
+        html_text[main_idx:toc_idx],
+        re.S,
+    )
+    insert_idx = main_idx + heading_match.start() if heading_match else toc_idx
+    html_text = html_text[:insert_idx] + banner + html_text[insert_idx:]
     return inject_head_tag(html_text, '<link rel="stylesheet" href="static/lean-playground.css">')
 
 

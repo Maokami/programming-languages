@@ -39,37 +39,40 @@ if (location.protocol === 'file:') {
 
 // Keep the original sections, IDs and permalink links available to the table of contents.
 (() => {
-  if (!document.querySelector('main .study')) return;
-  const alternate = document.querySelector('a.edition-link');
-  function updateAlternate() {
-    if (!alternate || alternate.pathname.endsWith('/ko/index.html')) return;
-    const url = new URL(alternate.href);
-    const question = new URL(location.href).searchParams.get('question');
-    if (question) url.searchParams.set('question', question);
-    const passage = document.getElementById(location.hash.slice(1));
-    url.hash = passage?.dataset.currentPassage || location.hash;
-    alternate.href = url.href;
-  }
-  updateAlternate();
-  window.addEventListener('hashchange', updateAlternate);
   const disclosures = [...document.querySelectorAll('.chapter-appendix, main .reading-detail')];
-  const seminar = document.querySelector('[data-kind="seminar"]');
-  for (const label of seminar?.querySelectorAll(':scope > p > strong:first-child') || []) {
-    if (/·\s*\d+\s*(?:minutes?|분)\./i.test(label.textContent)) label.classList.add('agenda-label');
-    else if (/^(?:Facilitator[’']s hint|진행자 힌트)/i.test(label.textContent)) label.parentElement.classList.add('facilitator-hint');
+  const hasStudy = Boolean(document.querySelector('main .study'));
+  if (!hasStudy && !disclosures.length) return;
+  if (hasStudy) {
+    const alternate = document.querySelector('a.edition-link');
+    function updateAlternate() {
+      if (!alternate || alternate.pathname.endsWith('/ko/index.html')) return;
+      const url = new URL(alternate.href);
+      const question = new URL(location.href).searchParams.get('question');
+      if (question) url.searchParams.set('question', question);
+      const passage = document.getElementById(location.hash.slice(1));
+      url.hash = passage?.dataset.currentPassage || location.hash;
+      alternate.href = url.href;
+    }
+    updateAlternate();
+    window.addEventListener('hashchange', updateAlternate);
+    const seminar = document.querySelector('[data-kind="seminar"]');
+    for (const label of seminar?.querySelectorAll(':scope > p > strong:first-child') || []) {
+      if (/·\s*\d+\s*(?:minutes?|분)\./i.test(label.textContent)) label.classList.add('agenda-label');
+      else if (/^(?:Facilitator[’']s hint|진행자 힌트)/i.test(label.textContent)) label.parentElement.classList.add('facilitator-hint');
+    }
   }
   function reveal(hash) {
     let id;
     try { id = decodeURIComponent(hash.slice(1)); } catch { return; }
     let target = document.getElementById(id);
-    if (!target && globalThis.plHistoricalRedirects?.check()) return;
-    if (target?.dataset.currentPassage) {
+    if (hasStudy && !target && globalThis.plHistoricalRedirects?.check()) return;
+    if (hasStudy && target?.dataset.currentPassage) {
       const current = new URL(location.href);
       current.hash = target.dataset.currentPassage;
       location.replace(current.href);
       return;
     }
-    if (!target && id.includes('-p-')) {
+    if (hasStudy && !target && id.includes('-p-')) {
       const section = document.getElementById(id.split('-p-')[0]);
       if (section) {
         target = section;

@@ -15,6 +15,7 @@ KOREAN = BOOK / 'Translations'
 CHAPTER_RANGE = range(1, 37)
 APPENDIX_UNITS = tuple(f'A{i}' for i in range(1, 8))
 ALL_UNITS = (*CHAPTER_RANGE, *APPENDIX_UNITS)
+PART_INTROS = ('Part1Intro', 'Part2Intro')
 ROW = re.compile(r'^\*\n  \* (.+)\n  \* (.+)\n  \* (.+)\n  \* (.+)$', re.M)
 PROTECTED = re.compile(r'```[^\n]*\n.*?\n```|\$\$?`[^`]+`|`[^`]+`|\]\([^ )]+\)', re.S)
 HEADER = re.compile(r'-- English SHA-256: ([0-9a-f]{64})\n-- Terminology SHA-256: ([0-9a-f]{64})\n')
@@ -178,6 +179,16 @@ def verify(n):
     check_pair(en.read_text(), HEADER.sub('', ko.read_text(), count=1))
 
 
+def verify_part_intro(module):
+    en, ko = BOOK / f'{module}.lean', KOREAN / f'{module}.lean'
+    if not ko.exists():
+        raise ValueError(f'{module}: missing Korean translation')
+    header = HEADER.match(ko.read_text())
+    if not header or header.groups() != stamps(en.read_text()):
+        raise ValueError(f'{module}: out of date English or terminology fingerprint')
+    check_pair(en.read_text(), HEADER.sub('', ko.read_text(), count=1))
+
+
 def home_stamp():
     source = (ROOT / 'PLBook.lean').read_text()
     start = source.index('#doc (Manual)')
@@ -210,6 +221,8 @@ def main():
     else:
         if home_stamp() not in (KOREAN / 'home.html').read_text().splitlines():
             raise ValueError('Review the Korean home against PLBook.lean, then update its --home-stamp')
+        for module in PART_INTROS:
+            verify_part_intro(module)
         changed = set()
         if os.environ.get('TRANSLATION_BASE'):
             paths = subprocess.check_output(['git', 'diff', '--name-only', '--diff-filter=AMR',

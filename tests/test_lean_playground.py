@@ -289,6 +289,34 @@ class PlaygroundEnhancementTests(unittest.TestCase):
             self.assertIn("https://lean.example.com/#project=PLBook", en_home)
             self.assertIn("https://lean.example.com/#project=PLBook", ko_home)
 
+    def test_home_banner_placed_before_contents_heading(self):
+        en_html = (
+            '<!doctype html><html lang="en"><head><base href="./"><title>Book</title></head>'
+            '<body><nav id="toc"><div class="course-toc">sidebar</div></nav>'
+            '<main><section><div class="titlepage"><h1>Book</h1><p>Preface</p></div>'
+            '<section><h2>\n  Contents</h2><div class="course-toc"><section><h3>Part 1</h3></section></div></section>'
+            '</section></main></body></html>'
+        )
+        ko_html = (
+            '<!doctype html><html lang="ko"><head><base href="../"><title>Book</title></head>'
+            '<body><nav id="toc"><div class="course-toc">sidebar</div></nav>'
+            '<main><section><div class="titlepage"><h1>책</h1><p>서문</p></div>'
+            '<section><section id="book-search" hidden></section>'
+            '<script defer src="static/korean-search.js"></script><h2>차례</h2>'
+            '<p class="toc-note">안내</p><div class="course-toc"><section><h3>1부</h3></section></div></section>'
+            '</section></main></body></html>'
+        )
+        en_out = lean_playground.enhance_home_page(en_html, None, "PLBook")
+        ko_out = lean_playground.enhance_home_page(ko_html, None, "PLBook")
+        self.assertLess(en_out.index('class="lean-env-banner"'), en_out.index("Contents</h2>"))
+        self.assertGreater(en_out.index('class="lean-env-banner"'), en_out.index("</p></div>"))
+        self.assertLess(ko_out.index('class="lean-env-banner"'), ko_out.index('id="book-search"'))
+        self.assertLess(ko_out.index('class="lean-env-banner"'), ko_out.index("<h2>차례</h2>"))
+        self.assertIn("checked Lean 4 proofs", en_out)
+        self.assertIn("검증된 Lean 4 증명 소스", ko_out)
+        self.assertNotIn("checked IMP proofs", en_out)
+        self.assertNotIn("검증된 IMP 증명 소스", ko_out)
+
     def test_target_highlight_css_and_js_present(self):
         css = (ROOT / "verso/static/lean-playground.css").read_text(encoding="utf-8")
         js = (ROOT / "verso/static/lean-playground.js").read_text(encoding="utf-8")

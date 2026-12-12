@@ -338,7 +338,7 @@ theorem PLBook.Lambda.Arith.safety
 
 On the running path, Theorem 17.8 is used twice to carry the type Nat forward, and Theorem 17.7 is applied once, at the end. Progress alone does not suffice: it speaks about a typed term, and only preservation makes the next term typed again.
 
-*What the theorem does not say.* Theorem 17.9 does _not_ say that evaluation of $`t` reaches a value. It speaks about every term $`t'` that evaluation _has_ reached and says that $`t'` is not stuck. That our path ended at $`\mathsf{succ}\ 0` after two steps is a fact about this particular term, which we established by running it. It is not a consequence of the theorem. In this small language every well-typed term does terminate, but that is a separate claim with a separate proof (it reappears for functions as strong normalization in planned v2.0 Chapter 30), and it fails outright once [Chapter 21](chapter-21/index.html) adds $`\mathsf{fix}`.
+*What the theorem does not say.* Theorem 17.9 does _not_ say that evaluation of $`t` reaches a value. It speaks about every term $`t'` that evaluation _has_ reached and says that $`t'` is not stuck. That our path ended at $`\mathsf{succ}\ 0` after two steps is a fact about this particular term, which we established by running it. It is not a consequence of the theorem. In this small language every well-typed term does terminate, but that is a separate claim with a separate proof (for functions, this property is known as strong normalization), and it fails outright once [Chapter 21](chapter-21/index.html) adds $`\mathsf{fix}`.
 
 :::table +header
 *

@@ -345,7 +345,7 @@ theorem PLBook.IMP.threeSemanticsAgreement
 Pairs the symmetric form of `executionIffDenotation` with `terminatingEquivalence` from `PLBook.IMP.Paths`. [View full proof in Correspondence.lean](lean/Correspondence.html#threeSemanticsAgreement)
 :::
 
-*Bridge to Chapter 10.* [Chapter 10](chapter-10/index.html) calls a triple $`\{P\}\,c\,\{Q\}` valid when every terminating execution from a state satisfying $`P` ends in a state satisfying $`Q`. By Theorem 9.6 this reads equally: for every $`\sigma` with $`P(\sigma)`, if $`f_c(\sigma)` is a state then $`Q` holds at it. In the second form the set of states from which $`c` cannot violate $`Q` is a single function of $`Q` computed from $`f_c`; this is the idea behind weakest preconditions (previewed in [Chapter 10](chapter-10/index.html#ch10-s6) and developed in [Chapter 12](chapter-12/index.html) in v2.0). Hoare logic, however, will reason about $`c` without computing $`f_c` or building derivations—it is the third branch of the map.
+*Bridge to Chapter 10.* [Chapter 10](chapter-10/index.html) calls a triple $`\{P\}\,c\,\{Q\}` valid when every terminating execution from a state satisfying $`P` ends in a state satisfying $`Q`. By Theorem 9.6 this reads equally: for every $`\sigma` with $`P(\sigma)`, if $`f_c(\sigma)` is a state then $`Q` holds at it. In the second form the set of states from which $`c` cannot violate $`Q` is a single function of $`Q` computed from $`f_c`; this is the idea behind weakest preconditions (previewed in [Chapter 10](chapter-10/index.html#ch10-s6) and developed in [Chapter 12](chapter-12/index.html)). Hoare logic, however, will reason about $`c` without computing $`f_c` or building derivations—it is the third branch of the map.
 
 # Exercises
 %%%
