@@ -18,10 +18,19 @@ REPO_RAW_BASE = "https://raw.githubusercontent.com/Maokami/programming-languages
 CODESPACES_URL = "https://codespaces.new/Maokami/programming-languages?quickstart=1"
 DEFAULT_PROJECT = "PLBook"
 
-LEAN_HREF_RE = re.compile(r'href="lean/([A-Za-z0-9_]+)\.html(?:#([^"]+))?"')
-DETAIL_RE = re.compile(r'<details class="reading-detail">.*?</details>', re.S)
+LEAN_HREF_RE = re.compile(r'href="(lean/([A-Za-z0-9_]+)\.html(?:#([^"]+))?)"')
+DETAIL_RE = re.compile(r'<details class="reading-detail"(?:\s+[^>]*)?>.*?</details>', re.S)
+INLINE_FULL_PROOF_RE = re.compile(
+    r'\s*<a href="lean/[^"]+">(?:View full proof[^<]*|[^<]*전체 증명 보기)</a>\.?(?=\s*</p>)',
+    re.S,
+)
+LEAN_LAB_OPEN_RE = re.compile(r'(<div class="lean-lab"(?:\s+[^>]*)?)(>)')
+LEAN_ROW_RE = re.compile(
+    r'(<li class="lean-module-row" data-lean-module="([A-Za-z0-9_]+)">)(.*?)(</li>)',
+    re.S,
+)
 SOURCES_APPENDIX_RE = re.compile(
-    r'(<details class="chapter-appendix" data-kind="sources">)(.*?)(</details>)', re.S
+    r'(<details class="chapter-appendix" data-kind="sources"(?:\s+[^>]*)?>)(.*?)(</details>)', re.S
 )
 
 
@@ -150,7 +159,7 @@ def enhance_lean_source_pages(site, base_url, project, known_imp):
         if page.stem == "index":
             buttons = [
                 (
-                    f'<a class="lean-action-btn" href="{escape(REPO + "/tree/main/verso/PLBook/IMP", quote=True)}"'
+                    f'<a class="lean-action-btn" href="{escape(REPO + "/tree/main/verso/PLBook", quote=True)}"'
                     ' target="_blank" rel="noopener noreferrer">Browse on GitHub ↗</a>'
                 ),
                 (
@@ -169,6 +178,22 @@ def enhance_lean_source_pages(site, base_url, project, known_imp):
                 + "".join(buttons)
                 + "</div>"
             )
+            if base_url:
+                def add_row_chip(match):
+                    start, mod_name, body, end = match.groups()
+                    if 'class="lean-row-playground"' in body:
+                        return match.group(0)
+                    mod_pg = playground_link(base_url, project, mod_name, known_imp, inline_sources)
+                    if not mod_pg:
+                        return match.group(0)
+                    chip = (
+                        f'<a class="lean-row-playground" href="{escape(mod_pg, quote=True)}"'
+                        f' target="_blank" rel="noopener noreferrer"'
+                        f' aria-label="Run {escape(mod_name, quote=True)} in Playground">Playground ↗</a>'
+                    )
+                    return start + body + chip + end
+
+                html_text = LEAN_ROW_RE.sub(add_row_chip, html_text)
         else:
             html_text = inject_head_tag(html_text, js_tag)
             relpath = _resolve_module_relpath(page.stem, known_imp)
@@ -208,7 +233,7 @@ def enhance_lean_source_pages(site, base_url, project, known_imp):
 
 
 def enhance_chapter_page(html_text, base_url, project, known_imp, inline_sources):
-    """Add Playground buttons to Lean disclosure cards and Codespaces links to Sources appendix."""
+    """Add Playground buttons to Lean disclosure cards, workbook config, and Codespaces links to Sources."""
     if "<main>" not in html_text:
         return html_text
 
@@ -221,37 +246,58 @@ def enhance_chapter_page(html_text, base_url, project, known_imp, inline_sources
             block = match.group(0)
             if 'class="lean-card-actions"' in block:
                 return block
-            modules = []
+            module_hrefs = []
+            seen_modules = set()
             for m in LEAN_HREF_RE.finditer(block):
-                name = m.group(1)
-                if name != "index" and name not in modules:
-                    modules.append(name)
-            if not modules:
+                full_href, name = m.group(1), m.group(2)
+                if name != "index" and name not in seen_modules:
+                    seen_modules.add(name)
+                    module_hrefs.append((name, full_href))
+            if not module_hrefs:
                 return block
             links = []
-            for name in modules:
+            for name, full_href in module_hrefs:
                 pg = playground_link(base_url, project, name, known_imp, inline_sources)
                 if not pg:
                     continue
-                if len(modules) == 1:
-                    label = "Playground에서 실행 ↗" if ko else "Run in Playground ↗"
+                if len(module_hrefs) == 1:
+                    view_label = "전체 증명 보기" if ko else "View full proof"
+                    pg_label = "Playground에서 실행 ↗" if ko else "Run in Playground ↗"
                 else:
-                    label = f"{name}.lean Playground에서 실행 ↗" if ko else f"Run {name}.lean in Playground ↗"
+                    view_label = f"{name}.lean 보기" if ko else f"View {name}.lean"
+                    pg_label = f"{name}.lean Playground에서 실행 ↗" if ko else f"Run {name}.lean in Playground ↗"
+                links.append(
+                    f'<a class="lean-action-btn" href="{escape(full_href, quote=True)}">{escape(view_label)}</a>'
+                )
                 links.append(
                     f'<a class="lean-action-btn lean-playground-btn" href="{escape(pg, quote=True)}"'
-                    f' target="_blank" rel="noopener noreferrer">{escape(label)}</a>'
+                    f' target="_blank" rel="noopener noreferrer">{escape(pg_label)}</a>'
                 )
             if not links:
                 return block
+            # Promote trailing inline "View full proof..." link into the 2-button footer to avoid duplicate links.
+            cleaned = INLINE_FULL_PROOF_RE.sub("", block)
             changed = True
             bar = '<div class="lean-card-actions">' + "".join(links) + "</div>"
-            return block[:-len("</details>")] + bar + "</details>"
+            return cleaned[:-len("</details>")] + bar + "</details>"
 
         html_text = DETAIL_RE.sub(add_card_actions, html_text)
 
+        if 'class="lean-lab"' in html_text and 'data-playground-url=' not in html_text:
+            html_text, count = LEAN_LAB_OPEN_RE.subn(
+                lambda m: (
+                    f'{m.group(1)} data-playground-url="{escape(base_url, quote=True)}"'
+                    f' data-playground-project="{escape(project, quote=True)}"{m.group(2)}'
+                ),
+                html_text,
+                count=1,
+            )
+            if count:
+                changed = True
+
     chapter_modules = []
     for m in LEAN_HREF_RE.finditer(html_text):
-        name = m.group(1)
+        name = m.group(2)
         if name != "index" and name not in chapter_modules:
             chapter_modules.append(name)
 
@@ -260,7 +306,6 @@ def enhance_chapter_page(html_text, base_url, project, known_imp, inline_sources
             nonlocal changed
             start, body, end = match.groups()
             parts = [
-                f'<a href="lean/index.html">{"Lean 소스 보기" if ko else "Browse Lean sources"}</a>',
                 (
                     f'<a href="{escape(CODESPACES_URL, quote=True)}" target="_blank"'
                     f' rel="noopener noreferrer">{"GitHub Codespaces에서 열기 ↗" if ko else "Open in GitHub Codespaces ↗"}</a>'
@@ -273,7 +318,7 @@ def enhance_chapter_page(html_text, base_url, project, known_imp, inline_sources
                     f'<a href="{escape(pg, quote=True)}" target="_blank"'
                     f' rel="noopener noreferrer">{"Playground에서 실행 ↗" if ko else "Run in Playground ↗"}</a>'
                 )
-            prefix = "Lean 4 코드 실행: " if ko else "Run the Lean 4 code: "
+            prefix = "Lean 4 실행 환경: " if ko else "Lean 4 workspace: "
             changed = True
             return start + body + f'<p class="lean-env-links">{prefix}' + " · ".join(parts) + "</p>" + end
 

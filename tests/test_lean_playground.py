@@ -92,10 +92,17 @@ end PLBook.CEK
 """
 
 SAMPLE_LEAN_INDEX_HTML = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Lean sources · Lean sources</title>
+<html lang="en"><head><meta charset="utf-8"><title>Lean 4 sources · Programming Languages</title>
 <link rel="stylesheet" href="source.css"></head>
-<body><nav><a href="../index.html">Programming Languages</a> · <a href="index.html">Lean sources</a></nav>
-<main><h1>Lean sources</h1><ul><li><a href="Arithmetic.html">PLBook.IMP.Arithmetic</a></li></ul></main></body></html>
+<body><header class="lean-header"><div class="lean-header-inner">
+<nav class="lean-nav"><a class="lean-brand" href="../index.html">Programming Languages</a></nav>
+<div class="lean-editions"><a href="../index.html">English</a><a href="../ko/index.html">한국어판</a></div>
+</div></header>
+<main><h1>Lean 4 sources</h1><section class="lean-group" id="group-part-1"><h2>Part 1 · IMP</h2>
+<ul class="lean-module-list">
+<li class="lean-module-row" data-lean-module="Arithmetic"><a class="lean-module-link" href="Arithmetic.html">PLBook.IMP.Arithmetic</a></li>
+<li class="lean-module-row" data-lean-module="CounterClients"><a class="lean-module-link" href="CounterClients.html">Session 31 · CounterClients</a></li>
+</ul></section></main></body></html>
 """
 
 SAMPLE_HOME_HTML = """<!doctype html>
@@ -110,10 +117,10 @@ SAMPLE_CHAPTER_HTML = """<!doctype html>
 <body><main><section>
 <h1 id="ch01">Arithmetic</h1>
 <details class="reading-detail"><summary>Optional proof</summary><p>Math only.</p></details>
-<details class="reading-detail"><summary>Lean 4 formalization</summary>
-<p>Proof summary. <a href="lean/Arithmetic.html#correspondence">View full proof in Arithmetic.lean</a></p>
+<details class="reading-detail" data-detail-kind="lean"><summary>{lean_summary}</summary>
+<p id="ch01-s5-p-12" data-passage>Proof summary. <a href="lean/Arithmetic.html#correspondence">{proof_link}</a></p>
 </details>
-<section><details class="chapter-appendix" data-kind="exercises"><summary><h2>Exercises</h2></summary>
+<section><details class="chapter-appendix" data-kind="exercises" open><summary><h2>Exercises</h2></summary>
 <div class="lean-lab" data-session="01" data-revision="abc"><button class="lab-start" type="button" hidden>Open</button></div>
 </details></section>
 <section><details class="chapter-appendix" data-kind="sources"><summary><h2>Sources</h2></summary>
@@ -142,11 +149,23 @@ def build_fixture_site(root):
 
     (root / "chapter-01").mkdir()
     (root / "chapter-01/index.html").write_text(
-        SAMPLE_CHAPTER_HTML.format(lang="en", base="./../"), encoding="utf-8"
+        SAMPLE_CHAPTER_HTML.format(
+            lang="en",
+            base="./../",
+            lean_summary="Lean 4 formalization · correspondence",
+            proof_link="View full proof in Arithmetic.lean",
+        ),
+        encoding="utf-8",
     )
     (root / "ko/chapter-01").mkdir(parents=True)
     (root / "ko/chapter-01/index.html").write_text(
-        SAMPLE_CHAPTER_HTML.format(lang="ko", base="../../"), encoding="utf-8"
+        SAMPLE_CHAPTER_HTML.format(
+            lang="ko",
+            base="../../",
+            lean_summary="Lean 4 형식화 · correspondence",
+            proof_link="Arithmetic.lean에서 전체 증명 보기",
+        ),
+        encoding="utf-8",
     )
 
 
@@ -217,7 +236,9 @@ class PlaygroundEnhancementTests(unittest.TestCase):
 
             lean_idx = (site / "lean/index.html").read_text(encoding="utf-8")
             self.assertIn(lean_playground.CODESPACES_URL, lean_idx)
+            self.assertIn("/tree/main/verso/PLBook", lean_idx)
             self.assertNotIn("lean-playground-btn", lean_idx)
+            self.assertNotIn("lean-row-playground", lean_idx)
 
             en_ch = (site / "chapter-01/index.html").read_text(encoding="utf-8")
             ko_ch = (site / "ko/chapter-01/index.html").read_text(encoding="utf-8")
@@ -225,6 +246,8 @@ class PlaygroundEnhancementTests(unittest.TestCase):
             self.assertNotIn("lean-card-actions", ko_ch)
             self.assertNotIn("Run in Playground", en_ch)
             self.assertNotIn("Playground에서 실행", ko_ch)
+            self.assertNotIn("data-playground-url", en_ch)
+            self.assertNotIn("data-playground-url", ko_ch)
             self.assertIn('class="lean-env-links"', en_ch)
             self.assertIn("Open in GitHub Codespaces", en_ch)
             self.assertIn("GitHub Codespaces에서 열기", ko_ch)
@@ -291,13 +314,28 @@ class PlaygroundEnhancementTests(unittest.TestCase):
 
             en_ch = (site / "chapter-01/index.html").read_text(encoding="utf-8")
             ko_ch = (site / "ko/chapter-01/index.html").read_text(encoding="utf-8")
-            # Only the Lean disclosure card gets .lean-card-actions, not the math-only disclosure.
+            # Only the Lean disclosure card (including data-detail-kind="lean") gets .lean-card-actions.
             self.assertEqual(en_ch.count('class="lean-card-actions"'), 1)
             self.assertEqual(ko_ch.count('class="lean-card-actions"'), 1)
             self.assertIn(expected_arith_url, en_ch)
+            self.assertIn("View full proof", en_ch)
             self.assertIn("Run in Playground ↗", en_ch)
+            self.assertNotIn("View full proof in Arithmetic.lean", en_ch)
             self.assertIn(expected_arith_url, ko_ch)
+            self.assertIn("전체 증명 보기", ko_ch)
             self.assertIn("Playground에서 실행 ↗", ko_ch)
+            self.assertNotIn("Arithmetic.lean에서 전체 증명 보기", ko_ch)
+            # Workbook widget gets OCI Playground URL & project attributes.
+            self.assertIn('data-playground-url="https://lean.example.com"', en_ch)
+            self.assertIn('data-playground-project="PLBook"', en_ch)
+            self.assertIn('data-playground-url="https://lean.example.com"', ko_ch)
+            self.assertIn('data-playground-project="PLBook"', ko_ch)
+
+            # lean/index.html gets row-level Playground chips for every module row.
+            lean_idx = (site / "lean/index.html").read_text(encoding="utf-8")
+            self.assertEqual(lean_idx.count('class="lean-row-playground"'), 2)
+            self.assertIn(expected_arith_url, lean_idx)
+            self.assertIn("https://lean.example.com/#project=PLBook&amp;code=", lean_idx)
 
             en_home = (site / "index.html").read_text(encoding="utf-8")
             ko_home = (site / "ko/index.html").read_text(encoding="utf-8")
@@ -382,7 +420,14 @@ class DevcontainerAndInfraTests(unittest.TestCase):
         self.assertIn("DUCKDNS_SUBDOMAIN", setup_text)
         self.assertIn("INSTALL_DIR='$INSTALL_DIR' PL_REPO_BRANCH='$PL_REPO_BRANCH'", setup_text)
         self.assertIn("s|__PL_REPO_BRANCH__|$PL_REPO_BRANCH|g", setup_text)
+        self.assertIn("mkdir -p /var/log/caddy", setup_text)
+        self.assertIn("chown caddy:caddy /var/log/caddy", setup_text)
         self.assertNotIn("NO_BWRAP=true", setup_text)
+
+        update_text = (infra / "update-plbook.sh").read_text(encoding="utf-8")
+        self.assertIn('excluded_dirs = {"Translations", "Ko"}', update_text)
+        self.assertIn("Lambda", update_text)
+        self.assertIn("Category", update_text)
 
         update_service = (infra / "lean4web-update.service").read_text(encoding="utf-8")
         self.assertIn("Environment=PL_REPO_BRANCH=__PL_REPO_BRANCH__", update_service)
@@ -392,6 +437,43 @@ class DevcontainerAndInfraTests(unittest.TestCase):
         self.assertIn("PAYG", readme_text)
         self.assertIn("picluster", readme_text)
         self.assertIn("--symlink usr/lib64 /lib64", readme_text)
+
+    def test_workbook_js_prefers_custom_playground_with_fallback(self):
+        wb = (ROOT / "verso/static/workbook.js").read_text(encoding="utf-8")
+        self.assertIn("playgroundUrl", wb)
+        self.assertIn("playgroundProject", wb)
+        self.assertIn("/#project=", wb)
+        self.assertIn("https://live.lean-lang.org/#project=lean-v4.35.0&code=", wb)
+        self.assertIn("새 탭 ↗", wb)
+        self.assertIn("New tab ↗", wb)
+
+    def test_table_p1_concise_noun_labels_and_consistent_cells(self):
+        en_book = (ROOT / "verso/PLBook.lean").read_text(encoding="utf-8")
+        for label in ("Defined object", "Main results", "Strengths", "Limits"):
+            self.assertIn(f"  * {label}\n", en_book)
+        ko_home = (ROOT / "verso/PLBook/Translations/home.html").read_text(encoding="utf-8")
+        for label in ("정의 대상", "주요 정리", "장점", "한계"):
+            self.assertIn(f"<td><p>{label}</p></td>", ko_home)
+        self.assertNotIn("무엇을 정의하는가", ko_home)
+        self.assertNotIn("무엇을 증명하는가", ko_home)
+
+    def test_lean_sources_writes_grouped_index_with_bilingual_header(self):
+        import lean_sources
+        with TemporaryDirectory() as d:
+            site = Path(d)
+            lean_sources.write_lean_sources(site)
+            idx = (site / "lean/index.html").read_text(encoding="utf-8")
+            self.assertIn('class="lean-header"', idx)
+            self.assertIn('href="../index.html"', idx)
+            self.assertIn('href="../ko/index.html"', idx)
+            for gid in ("group-part-1", "group-part-2", "group-part-3"):
+                self.assertIn(f'id="{gid}"', idx)
+            self.assertEqual(idx.count('class="lean-module-row"'), 18)
+            with patch.dict(os.environ, {"LEAN_PLAYGROUND_URL": "https://plbook-lean.duckdns.org"}, clear=False):
+                lean_playground.enhance_lean_playground(site)
+            idx_pg = (site / "lean/index.html").read_text(encoding="utf-8")
+            self.assertEqual(idx_pg.count('class="lean-row-playground"'), 18)
+            self.assertIn("https://plbook-lean.duckdns.org/#project=PLBook", idx_pg)
 
 
 if __name__ == "__main__":

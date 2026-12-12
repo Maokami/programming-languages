@@ -85,13 +85,13 @@ All four agree about this program. They differ in what they make easy to state a
   * Denotational
   * Axiomatic
 *
-  * What is defined
+  * Defined object
   * An inductively defined relation $`\sigma\vdash c\Downarrow\sigma'` between a command, an initial state and a final state (Ch. 2)
   * A transition relation $`\langle c,\sigma\rangle\to\langle c',\sigma'\rangle` between configurations; a run is a finite or infinite path (Ch. 4)
   * A state transformer $`[\![c]\!]:\Sigma\to\Sigma_\bot` defined by structural recursion, with loops as least fixed points (Ch. 7–8)
   * Hoare triples $`\{P\}\,c\,\{Q\}` and a proof system that derives them (Ch. 10–12)
 *
-  * What is proved
+  * Main results
   * Properties of all terminating runs, by induction on derivations: determinacy (Ch. 3), program equivalences (Ch. 6)
   * Progress, properties of single steps, existence of infinite paths, agreement with big-step (Ch. 4–5)
   * Equations between meanings, agreement with operational semantics (Ch. 9)

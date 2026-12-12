@@ -2,7 +2,7 @@
 (() => {
   const lab = document.querySelector('.lean-lab');
   if (!lab) return;
-  const {session, revision} = lab.dataset;
+  const {session, revision, playgroundUrl, playgroundProject} = lab.dataset;
   const ko = document.documentElement.lang === 'ko';
   const firstTheorem = {'01': 'plusFour', '02': 'sequenceRun', '03': 'assignmentResult'}[session];
   const base = 'https://raw.githubusercontent.com/Maokami/pl-semantics-labs/' + revision + '/';
@@ -12,6 +12,17 @@
   const theorem = document.createElement('code');
   theorem.textContent = firstTheorem;
   lab.querySelector('.lab-instruction').replaceChildren(ko ? '' : 'Complete the proof of ', theorem, ko ? '의 증명을 완성해 보세요.' : '.');
+
+  function buildPlaygroundUrl(source) {
+    const encoded = encodeURIComponent(source);
+    const customBase = (playgroundUrl || '').trim().replace(/\/+$/, '');
+    if (customBase) {
+      const project = encodeURIComponent((playgroundProject || 'PLBook').trim() || 'PLBook');
+      return customBase + '/#project=' + project + '&code=' + encoded;
+    }
+    return 'https://live.lean-lang.org/#project=lean-v4.35.0&code=' + encoded;
+  }
+
   async function loadFile(path, expectedImport) {
     const response = await fetch(base + path);
     if (!response.ok) throw new Error(path);
@@ -21,6 +32,7 @@
     if (!text.startsWith(firstLine)) throw new Error('Unexpected workbook import');
     return text.slice(firstLine.length);
   }
+
   button.addEventListener('click', async () => {
     button.disabled = true;
     status.textContent = (ko ? '실습 파일을 불러오는 중…' : 'Loading the workbook…');
@@ -29,12 +41,13 @@
       if (session === '01') files.push(loadFile('Labs/Evaluation.lean', 'PLBook.IMP.Language'));
       files.push(loadFile('Exercises/Session' + session + '.lean', session === '01' ? 'Labs.Evaluation' : 'PLBook.IMP.Language'));
       const source = '-- Workbook ' + session + ': find theorem ' + firstTheorem + ' below.\n' + (await Promise.all(files)).join('\n');
-      const url = 'https://live.lean-lang.org/#project=lean-v4.35.0&code=' + encodeURIComponent(source);
+      const url = buildPlaygroundUrl(source);
       const fullScreen = document.createElement('a');
       fullScreen.href = url;
       fullScreen.target = '_blank';
-      fullScreen.rel = 'noopener';
-      fullScreen.textContent = (ko ? '새 탭에서 실습 열기' : 'Open starter in a new tab ↗');
+      fullScreen.rel = 'noopener noreferrer';
+      fullScreen.className = 'lab-new-tab';
+      fullScreen.textContent = (ko ? '새 탭 ↗' : 'New tab ↗');
       button.after(fullScreen);
       const frame = document.createElement('iframe');
       frame.src = url;
@@ -49,7 +62,7 @@
       toggle.setAttribute('aria-expanded', 'true');
       toggle.onclick = () => {
         frame.hidden = !frame.hidden;
-        toggle.textContent = frame.hidden ? (ko ? '편집기 열기' : 'Show editor') : (ko ? '편집기 접기' : 'Hide editor');
+        toggle.textContent = frame.hidden ? (ko ? '편집기 열기' : 'Open editor') : (ko ? '편집기 접기' : 'Hide editor');
         toggle.setAttribute('aria-expanded', String(!frame.hidden));
       };
       button.replaceWith(toggle);

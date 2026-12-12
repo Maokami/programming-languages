@@ -92,6 +92,10 @@ for u in ALL_UNITS:
     assert ('class="lean-lab"' in page) == is_lab_chapter
     assert [page.index(f'data-kind="{kind}"') for kind in ('exercises', 'solutions', 'seminar', 'sources')] == sorted(
         page.index(f'data-kind="{kind}"') for kind in ('exercises', 'solutions', 'seminar', 'sources')), u
+    assert '<details class="chapter-appendix" data-kind="exercises" open>' in page, (u, 'exercises must default open')
+    for folded in ('solutions', 'seminar', 'sources'):
+        assert f'<details class="chapter-appendix" data-kind="{folded}">' in page, (u, folded)
+    assert 'Open project workspace' not in page and '프로젝트 열기' not in page, (u, 'redundant lab link')
     assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="{tag}"'), u
     if is_lab_chapter:
         assert exercise < page.index('class="lean-lab"') < page.index('data-kind="solutions"'), u

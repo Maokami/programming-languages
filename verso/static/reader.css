@@ -189,8 +189,14 @@
   table.tabular tbody td {
     color: #1f2933;
   }
+  table.tabular thead th:first-child,
   table.tabular tbody td:first-child {
-    font-weight: 500;
+    min-width: 5.8rem;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+  table.tabular tbody td:first-child {
+    font-weight: 550;
     color: #1d313d;
   }
   table.tabular tbody tr:hover td {
@@ -203,37 +209,78 @@
   table.tabular td p {
     margin: 0;
     line-height: 1.5;
+    overflow-wrap: break-word;
   }
   html[lang=ko] table.tabular th p,
   html[lang=ko] table.tabular td p {
     line-height: 1.58;
     word-break: keep-all;
+    overflow-wrap: break-word;
   }
   table.tabular th p + p,
   table.tabular td p + p {
     margin-top: .35rem;
   }
 
-  /* Collapsible disclosures and Lean 4 formalization cards */
+  /* Part introduction layout rhythm */
+  main:has(h1[id^="part-"]) section > section {
+    margin-top: 2rem;
+    padding-top: 1.15rem;
+    border-top: 1px solid #e7ecee;
+  }
+  main:has(h1[id^="part-"]) section > section:first-of-type {
+    margin-top: 1.45rem;
+    padding-top: 0;
+    border-top: 0;
+  }
+  main:has(h1[id^="part-"]) section > section > h2 {
+    margin-top: 0;
+    margin-bottom: .75rem;
+    color: #1b363d;
+  }
+  main:has(h1[id^="part-"]) section ol {
+    padding-inline-start: 1.35rem;
+    margin: .8rem 0 1.1rem;
+  }
+  main:has(h1[id^="part-"]) section ol li {
+    margin-block: .48rem;
+    padding-inline-start: .2rem;
+  }
+  main:has(h1[id^="part-"]) .content-wrapper > .prev-next-buttons:last-of-type [rel=next] {
+    border-color: #20554a;
+    background: #f2f7f5;
+    color: #153c34;
+  }
+  main:has(h1[id^="part-"]) .content-wrapper > .prev-next-buttons:last-of-type [rel=next]:hover {
+    background: #e5f0ec;
+  }
+
+  /* Collapsible disclosures — Tier 1: in-body notes & Lean 4 formalization cards */
   .reading-detail {
     margin: .85rem 0;
-    border: 1px solid #dde4e2;
+    border: 1px solid #dce3e7;
+    border-inline-start: 2px solid #9aaab5;
     border-radius: 4px;
-    background: #fafcfb;
+    background: #fafbfc;
     transition: border-color .15s ease;
     box-sizing: border-box;
     max-width: 100%;
   }
   .reading-detail:hover {
-    border-color: #c5d2ce;
+    border-color: #c2cfd6;
   }
   .reading-detail[data-detail-kind="lean"] {
-    border-inline-start: 2px solid #6c8f87;
+    border-color: #d6e2df;
+    border-inline-start: 2.5px solid #20554a;
+    background: #f7faf9;
+  }
+  .reading-detail[data-detail-kind="lean"]:hover {
+    border-color: #b7ccc6;
   }
   .reading-detail > summary {
     cursor: pointer;
     font: 550 .9rem/1.45 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-    color: #24403b;
+    color: #2a3d49;
     padding: .52rem .85rem;
     list-style: none;
     display: flex;
@@ -241,15 +288,22 @@
     gap: .5rem;
     transition: background-color .15s ease;
   }
+  .reading-detail[data-detail-kind="lean"] > summary {
+    color: #1c443c;
+  }
   .reading-detail > summary::-webkit-details-marker { display: none; }
   .reading-detail > summary::before {
     content: "▸";
-    color: #54756e;
+    color: #6a7d8a;
     font-size: .85em;
     flex: none;
   }
+  .reading-detail[data-detail-kind="lean"] > summary::before {
+    color: #20554a;
+  }
   .reading-detail[open] > summary::before { content: "▾"; }
-  .reading-detail > summary:hover { background: #f2f6f5; }
+  .reading-detail > summary:hover { background: #f2f5f7; }
+  .reading-detail[data-detail-kind="lean"] > summary:hover { background: #eef4f2; }
   .reading-detail > summary:focus-visible {
     outline: 2px solid #528278;
     outline-offset: -2px;
@@ -269,6 +323,51 @@
   }
   .reading-detail .hl.lean.block {
     margin-block: .7rem;
+  }
+
+  /* Tier 2: lightweight inline hint & step disclosures inside Exercises */
+  .chapter-appendix[data-kind="exercises"] .reading-detail,
+  #board-exercise .reading-detail {
+    margin: .38rem 0;
+    border: 0;
+    border-inline-start: 2px solid #c9d6d2;
+    border-radius: 0;
+    background: transparent;
+  }
+  .chapter-appendix[data-kind="exercises"] .reading-detail:hover,
+  #board-exercise .reading-detail:hover {
+    border-inline-start-color: #6d968c;
+  }
+  .chapter-appendix[data-kind="exercises"] .reading-detail[open],
+  #board-exercise .reading-detail[open] {
+    background: #f8faf9;
+    border-radius: 0 4px 4px 0;
+    padding-bottom: .1rem;
+  }
+  .chapter-appendix[data-kind="exercises"] .reading-detail > summary,
+  #board-exercise .reading-detail > summary {
+    padding: .34rem .7rem;
+    font-size: .875rem;
+    font-weight: 500;
+    color: #35534d;
+  }
+  .chapter-appendix[data-kind="exercises"] .reading-detail > summary:hover,
+  #board-exercise .reading-detail > summary:hover {
+    background: #f1f6f4;
+  }
+  .chapter-appendix[data-kind="exercises"] .reading-detail[open] > summary,
+  #board-exercise .reading-detail[open] > summary {
+    border-bottom: 0;
+    padding-bottom: .2rem;
+  }
+  .chapter-appendix[data-kind="exercises"] .reading-detail > :not(summary),
+  #board-exercise .reading-detail > :not(summary) {
+    margin-inline: .75rem;
+  }
+  .chapter-appendix[data-kind="exercises"] .reading-detail > p,
+  #board-exercise .reading-detail > p {
+    margin-block: .35rem .55rem;
+    font-size: .94rem;
   }
 
   /* Prev / Next chapter navigation */
@@ -395,6 +494,10 @@
     min-width: 6.2rem;
     padding: .46rem .56rem;
     font-size: .88rem;
+  }
+  table.tabular thead th:first-child,
+  table.tabular tbody td:first-child {
+    min-width: 5.1rem;
   }
   .reading-detail > summary {
     padding: .55rem .75rem;
@@ -629,9 +732,50 @@ main .course-toc li a:focus-visible .toc-status {
 }
 #toc .split-toc .title .current { text-decoration: none; font-weight: 600; }
 
-.study { margin: 3rem auto 1rem; border-top: 1px solid #89989e; padding: 1rem 0; }
-.study details { margin: .7rem 0; }
-.study summary { cursor: pointer; }
+/* Tier 4: calm community & feedback footer separated from chapter study */
+.study {
+  margin: 2.75rem auto 1.25rem;
+  padding: 1.1rem 1.25rem 1rem;
+  border: 1px solid #dfe6e9;
+  border-radius: 6px;
+  background: #f8fafb;
+  color: #32434f;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.study > h2 {
+  margin: 0 0 .7rem;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: #2b3f4b;
+}
+.study-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem .8rem;
+  margin-bottom: .8rem;
+  font-size: .9rem;
+}
+.study details {
+  margin: 0;
+  border-top: 1px solid #e6ecef;
+  padding: .42rem 0;
+}
+.study summary {
+  cursor: pointer;
+  font-size: .88rem;
+  font-weight: 500;
+  color: #425563;
+  padding: .18rem 0;
+}
+.study summary:hover { color: #20554a; }
+.study .reader-guide {
+  display: inline-block;
+  margin-top: .55rem;
+  font-size: .84rem;
+  color: #546674;
+}
 .study-selection:not([hidden]) {
   display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; justify-content: center;
   position: fixed; z-index: 100; bottom: max(.7rem, env(safe-area-inset-bottom)); left: 50%;
@@ -642,22 +786,71 @@ main .course-toc li a:focus-visible .toc-status {
 .study-selection a { color: LinkText; }
 @media print { .study, .study-selection { display: none !important; } }
 
-#board-exercise { margin-block: 1.2rem; padding-block-start: .6rem; border-top: 1px solid #bdc9c7; }
-.chapter-appendix { margin: 0; border-top: 1px solid #d4dedb; }
-.chapter-appendix > summary { cursor: pointer; display: flex; align-items: baseline; gap: .75rem; padding: .85rem 0; list-style: none; }
+/* Tier 3: chapter endmatter (open Exercises + collapsed reference drawers) */
+#board-exercise {
+  margin-block: 1.15rem;
+  padding: .8rem 0 .2rem;
+  border-top: 1px dashed #cfd9d6;
+}
+.chapter-appendix {
+  margin: 0;
+  border-top: 1px solid #dde6e3;
+}
+.chapter-appendix[data-kind="exercises"] {
+  margin-top: 2.35rem;
+  border-top: 1.5px solid #c3d2cd;
+}
+.chapter-appendix[data-kind="solutions"] {
+  margin-top: .65rem;
+}
+.chapter-appendix > summary {
+  cursor: pointer;
+  display: flex;
+  align-items: baseline;
+  gap: .65rem;
+  padding: .82rem .25rem;
+  list-style: none;
+  border-radius: 3px;
+  transition: background-color .14s ease;
+}
+.chapter-appendix > summary:hover {
+  background: #f5f8f7;
+}
 .chapter-appendix > summary::-webkit-details-marker { display: none; }
-.chapter-appendix > summary::before { content: "▸"; color: #476963; }
+.chapter-appendix > summary::before { content: "▸"; color: #476963; font-size: .9em; flex: none; }
 .chapter-appendix[open] > summary::before { content: "▾"; }
-.chapter-appendix > summary h2 { font-size: 1.12rem; line-height: 1.45; margin: 0; scroll-margin-block-start: 5rem; }
+.chapter-appendix > summary h2 { font-size: 1.12rem; line-height: 1.45; margin: 0; scroll-margin-block-start: 5rem; color: #1b363d; }
+.chapter-appendix[data-kind="exercises"] > summary h2 { font-size: 1.24rem; color: #172e35; }
 .chapter-appendix > summary:focus-visible { outline: 2px solid #528278; outline-offset: 2px; }
 .chapter-appendix[open] { padding-bottom: 1rem; }
-.lean-lab { padding: .85rem 1rem; margin: .75rem 0 1.2rem; border-inline-start: 2px solid #669084; background: #f4f7f6; color: #203f47; }
-.lean-lab h3 { font-size: 1.1rem; margin: 0; }
-.lean-lab p { margin: .35rem 0 .7rem; }
+.chapter-appendix[data-kind="exercises"][open] { padding-bottom: 1.25rem; }
+.lean-lab {
+  padding: .9rem 1.05rem;
+  margin: 1rem 0 1.2rem;
+  border: 1px solid #d7e3df;
+  border-inline-start: 2.5px solid #20554a;
+  border-radius: 0 5px 5px 0;
+  background: #f5f9f8;
+  color: #203f47;
+}
+.lean-lab h3 { font-size: 1.04rem; margin: 0; color: #19423a; }
+.lean-lab p { margin: .38rem 0 .72rem; font-size: .93rem; }
 .lean-lab .lab-status:empty { display: none; }
-.lab-actions { display: flex; align-items: center; gap: .6rem 1rem; flex-wrap: wrap; font-size: .92rem; }
-.lab-actions a { color: #234f49; }
-.lab-start { font: inherit; padding: .45rem .85rem; border: 0; border-radius: .35rem; background: #23584c; color: white; cursor: pointer; }
+.lab-actions { display: flex; align-items: center; gap: .55rem .9rem; flex-wrap: wrap; font-size: .9rem; }
+.lab-actions a { color: #1f4f46; text-underline-offset: .18em; }
+.lab-start {
+  font: 550 .88rem/1.35 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  padding: .44rem .88rem;
+  border: 0;
+  border-radius: 4px;
+  background: #20554a;
+  color: #ffffff;
+  cursor: pointer;
+  transition: background-color .14s ease;
+}
+.lab-start:hover,
+.lab-start:focus-visible { background: #163e36; }
+.lab-start:disabled { opacity: .65; cursor: wait; }
 .lean-lab iframe[hidden] { display: none; }
 .lean-lab iframe { display: block; width: 100%; height: clamp(28rem, 75vh, 50rem); margin-top: .8rem; border: 1px solid #a3b8b1; box-sizing: border-box; }
 @media print { .chapter-appendix > summary::before, .lean-lab, .seminar-links { display: none; } }

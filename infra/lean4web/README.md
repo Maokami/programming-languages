@@ -1,6 +1,6 @@
 # PLBook `lean4web` 배포 키트 (OCI Always Free · DuckDNS + Caddy · ARM64)
 
-이 디렉터리는 교과서(`Maokami/programming-languages`)의 `PLBook.IMP.*` Lean 4 모듈을 자체 호스팅 `lean4web` Playground로 실행하기 위한 재현 가능한 배포 키트입니다.
+이 디렉터리는 교과서(`Maokami/programming-languages`)의 `PLBook.IMP.*`, `PLBook.Lambda.*`, `PLBook.Category.*` 등 모든 형식화 Lean 4 모듈을 자체 호스팅 `lean4web` Playground로 실행하기 위한 재현 가능한 배포 키트입니다.
 
 > **기본 배포 구성**
 > - **호스팅:** Oracle Cloud Always Free `VM.Standard.A1.Flex` (Ubuntu 24.04 ARM64, PAYG 전환 + Always Free 한도 내 월 0원 운영)
@@ -15,7 +15,7 @@
 | 파일 | 역할 |
 | --- | --- |
 | `setup.sh` | Node.js 24, `bubblewrap`(Ubuntu 24.04 AppArmor 프로필 포함), `elan`, `lean4web`, `PLBook` `.olean`, `systemd` 서비스/타이머, Caddy(DuckDNS 도메인 자동 HTTPS) 일괄 설치 |
-| `update-plbook.sh` | `main` 브랜치의 `verso/PLBook/IMP/*.lean` 및 `verso/lean-toolchain` 변경을 감지해 스테이징 빌드 후 안전하게 교체 |
+| `update-plbook.sh` | `main` 브랜치의 `verso/PLBook/{IMP,Lambda,Category,...}/*.lean` 및 `verso/lean-toolchain` 변경을 감지해 전 모듈을 스테이징 빌드 후 안전하게 교체 |
 | `lean4web.service` | 비루트 실행 + `MemoryMax=8G`, `CPUQuota=300%`, `TasksMax=256`, `ProtectSystem=strict` 적용 `systemd` 유닛 |
 | `lean4web-update.service` / `.timer` | 매일 `PLBook` `.olean`을 자동 동기화·재빌드하는 `systemd` 타이머 |
 | `Caddyfile.template` | DuckDNS 도메인 대상 자동 HTTPS(Let's Encrypt), WebSocket(WSS) 프록시, 기본 보안 헤더 및 요청 크기 제한(`2MB`) |
