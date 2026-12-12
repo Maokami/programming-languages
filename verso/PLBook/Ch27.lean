@@ -1,357 +1,125 @@
 import PLBook.Disclosure
 
 open Verso.Genre Manual
-open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "Representation Independence" =>
+#doc (Manual) "What Type Safety Says" =>
 %%%
 tag := "ch27"
 file := "chapter-27"
 %%%
 
-Session 25 hid the representation of a counter behind the type $`\mathit{Counter}`. A second package of the same type can represent the count $`n` by a pair of numbers. A client unpacks either package without knowing which one it unpacked. The client of [Session 25, Proposition 25.2](chapter-25/index.html#ch25-s2) evaluates to $`\mathsf{succ}\ 0` with both packages. Does every client give the same result with both? Typing alone cannot answer. A package whose read operation always returns $`0` also has type $`\mathit{Counter}`, and the same client gives $`0` with it. This session answers the question by relating the two representations and checking the relation once for each operation.
+Let $`u=\mathsf{case}\ (\mathsf{inr}\ (\mathsf{ref}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat})\ \mathsf{of}\ \mathsf{inl}\ y\Rightarrow\{y,\mathsf{ref}\ y\}\mid\mathsf{inr}\ x\Rightarrow\{{!}x,x\}`. It has type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. From the empty store it allocates a cell, selects the right branch, reads the cell and ends at a pair. Type safety says that no such run gets stuck. The rows of the safety table behind that claim were proved in Chapters 17, 19, 20, 23 and 25, each for its own language and each with premises hidden in its notation. Session 17 wrote $`\vdash t:T` for a language without variables. Sessions 19 and 20 used the same notation for the empty context. Throughout Part 2, $`\vdash t:T` abbreviates $`\varnothing\mid\varnothing\vdash t:T` (Lambda card, Judgments). From Session 25 the store typing may be nonempty, and progress also needs a well-typed store. This session writes every premise back, runs $`u` through progress and preservation for two steps, and states what type safety does not say.
 
-# Two counters and a relation
+# The safety table with its premises
 %%%
 tag := "ch27-s1"
 %%%
 
-[Session 25, §25.2](chapter-25/index.html#ch25-s2) defined the interface and the first package:
+[Chapter 17, Theorems 17.7–17.8](chapter-17/index.html#ch17-s3) prove progress and preservation for the language of C.2. [Chapter 19, Theorem 19.8](chapter-19/index.html#ch19-s3) proves them for C.2–C.3, [Chapter 20, Theorem 20.10](chapter-20/index.html#ch20-s3-thm) for C.2–C.4, and [Chapter 25, Theorems 25.9–25.10](chapter-25/index.html#ch25-s3) for the typed language of Chapter 25, which adds let ([Chapter 23, Theorem 23.3](chapter-23/index.html#ch23-s1)) and references. A later pair is not a corollary of an earlier one. Its canonical-forms lemma must exclude the new values, its substitution lemma has new cases, and from Session 25 its congruence cases use store weakening. For the terms of an earlier session, with $`\Sigma=\varnothing` and the empty store, the statements of Session 25 read as the earlier ones (C.8). We first restate the theorems for the typed language of Session 25. After them, each premise is listed with the place where it was hidden, the entries that use it, and what fails without it.
 
-$$`T_{\mathrm c}=X\times((X\to X)\times(X\to\mathsf{Nat})),\qquad\mathit{Counter}=\{\exists X,T_{\mathrm c}\},\qquad\mathit{counter}=\{{*}\mathsf{Nat},v_0\}\ \mathsf{as}\ \mathit{Counter},`
+*Theorem 25.9 (Progress), restated.* For every term $`t`, type $`T` and store typing $`\Sigma`: if $`\varnothing\mid\Sigma\vdash t:T`, then $`t` is a value or, for every store $`\mu` with $`\varnothing\mid\Sigma\vdash\mu`, there are $`t'` and $`\mu'` with $`t\mid\mu\to t'\mid\mu'`.
 
-where $`v_0=\{0,\{\mathit{inc},\mathit{read}\}\}`, $`\mathit{inc}=\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` and $`\mathit{read}=\lambda x{:}\mathsf{Nat}.x`. The second package keeps the count in the first component of a pair. The second component also counts the increments, and no operation reads it.
+*Theorem 25.10 (Preservation), restated.* For every $`\Gamma`, $`\Sigma`, $`\mu`, $`t`, $`t'`, $`\mu'` and $`T`: if $`\Gamma\mid\Sigma\vdash t:T`, $`\Gamma\mid\Sigma\vdash\mu` and $`t\mid\mu\to t'\mid\mu'`, then there is a store typing $`\Sigma'` with $`\Sigma\subseteq\Sigma'`, $`\Gamma\mid\Sigma'\vdash t':T` and $`\Gamma\mid\Sigma'\vdash\mu'`.
 
-$$`\mathit{inc}'=\lambda y{:}\mathsf{Nat}\times\mathsf{Nat}.\{\mathsf{succ}\ y.1,\ \mathsf{succ}\ y.2\},\qquad\mathit{read}'=\lambda y{:}\mathsf{Nat}\times\mathsf{Nat}.y.1,`
+*Safety (C.8) with the invariant of Chapter 25, §25.3.* For every $`\Sigma`, $`\mu`, $`t`, $`t'`, $`\mu'` and $`T`: if $`\varnothing\mid\Sigma\vdash t:T`, $`\varnothing\mid\Sigma\vdash\mu` and $`t\mid\mu\to^*t'\mid\mu'`, then there is a store typing $`\Sigma'` with $`\varnothing\mid\Sigma'\vdash t':T` and $`\varnothing\mid\Sigma'\vdash\mu'`, and $`t'` is a value or $`t'\mid\mu'\to t''\mid\mu''` for some $`t''` and $`\mu''`. C.8 states only the last conclusion. The store typing $`\Sigma'` is the invariant $`R(\pi)` that Chapter 25, Corollary 25.11 proves along the path. A program starts with $`\Sigma=\varnothing` and $`\mu=\varnothing`, which meet both premises.
 
-$$`v_0'=\{\{0,0\},\{\mathit{inc}',\mathit{read}'\}\},\qquad\mathit{counter}'=\{{*}\mathsf{Nat}\times\mathsf{Nat},v_0'\}\ \mathsf{as}\ \mathit{Counter}.`
+* *The empty context.* The language of Session 17 had no variables, and Sessions 19 and 20 wrote $`\vdash t:T` for $`\varnothing\vdash t:T`. A term typed in the empty context is closed ([Chapter 18, Lemma 18.4](chapter-18/index.html#ch18-s1)). Only the T-Var case of progress needs the premise to reach its conclusion. The other cases pass it on to premises with the same context, and use it to apply canonical forms, which are stated for the empty context. Without it, progress fails for the right branch of $`u`: $`x{:}\mathsf{Ref}\ \mathsf{Nat}\mid\varnothing\vdash\{{!}x,x\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, and $`\{{!}x,x\}` is neither a value nor able to step. In the language of Session 25, preservation holds in every context. Session 26 adds type variables, and its store typing still requires closed cell types. For that language, [C.8](lambda-card/index.html#lambda-c8) takes $`\Gamma=\varnothing` in the preservation statement above. This is the case used at each step of the safety proof.
+* *A well-typed store.* Before Session 25 there was no store: read $`\Sigma=\varnothing` and $`\mu=\varnothing`. Progress uses $`\mathrm{dom}(\mu)=\mathrm{dom}(\Sigma)` for T-Deref and T-Assign. Preservation uses the premise for E-RefV, E-DerefLoc and E-Assign. Without it, the term reached after the first step of $`u`, started in the empty store, gets stuck (§27.2).
+* *A growing store typing.* Preservation gives some $`\Sigma'` with $`\Sigma\subseteq\Sigma'`. Only E-RefV makes it larger. Safety therefore quantifies the store typing inside its induction on paths ([Chapter 25, Corollary 25.11](chapter-25/index.html#ch25-s3)). If $`\Sigma'=\Sigma` were required, preservation would fail at the first step of $`u`: the term reached contains a location, and the empty store typing gives it no type.
+* *The language of the session.* A row that adds forms of value adds exclusion cases to every earlier canonical-forms statement ([Chapter 19, Lemma 19.7(c)](chapter-19/index.html#ch19-s2); [Chapter 20, Lemma 20.8(c)](chapter-20/index.html#ch20-s3); [Chapter 25, Lemma 25.8(b)](chapter-25/index.html#ch25-s3)). A row that adds typing rules adds cases to the substitution lemma ([Chapter 20, Lemma 20.9](chapter-20/index.html#ch20-s3-subst); [Session 23, §23.1](chapter-23/index.html#ch23-s1); [Session 25, §25.3](chapter-25/index.html#ch25-s3)). From Session 25 the substitution lemma carries a store typing.
 
-The typing rules of C.2–C.4 give $`v_0'` the type $`[X\mapsto\mathsf{Nat}\times\mathsf{Nat}]T_{\mathrm c}`, so T-Pack gives $`\vdash\mathit{counter}':\mathit{Counter}`. The client $`\mathsf{let}\ \{X,c\}=\mathit{counter}'\ \mathsf{in}\ c.2.2\ (c.2.1\ c.1)` reaches $`\{\mathsf{succ}\ 0,\mathsf{succ}\ 0\}.1` and then the value $`\mathsf{succ}\ 0`, as the client of Proposition 25.2 does with $`\mathit{counter}`.
+Collected, the table of [C.8](lambda-card/index.html#lambda-c8) reads as follows. Each row names what its entries use besides inversion and the induction hypothesis. From Session 25, every computation rule of Rows 1–4 keeps the store and takes $`\Sigma'=\Sigma`. Every congruence rule takes $`\Sigma'` from its premise and retypes the other immediate subterms by store weakening ([Chapter 25, Lemma 25.6](chapter-25/index.html#ch25-s2)).
 
-Read Nat as the set $`\mathbb N` and pairs as ordered pairs. The *natural counter* has the start value $`0\in\mathbb N`, the increment $`n\mapsto n+1` and the read operation $`n\mapsto n`. The *pair counter* has the start value $`(0,0)\in\mathbb N\times\mathbb N`, the increment $`(a,b)\mapsto(a+1,b+1)` and the read operation $`(a,b)\mapsto a`. A number $`n` and a pair $`(a,b)` represent the same count when $`n=a`. Write
+* *Row 1 · Booleans and natural numbers · Session 17.* Canonical forms for Bool and Nat. Progress uses them for the guard of a conditional and the argument of succ, pred and iszero. Preservation uses no lemma.
+* *Row 2 · Functions and Unit · Session 19.* Canonical forms for $`T_1\to T_2` and Unit. Progress: the empty context excludes T-Var, and T-App uses canonical forms. Preservation: E-AppAbs uses the substitution lemma.
+* *Row 3 · Products and sums · Session 20.* Canonical forms for $`T_1\times T_2` and $`T_1+T_2`. Progress: T-Proj1, T-Proj2 and T-Case use them. Preservation: E-CaseInl and E-CaseInr use the substitution lemma.
+* *Row 4 · let · Session 23.* No canonical form. Preservation: E-LetV uses the substitution lemma.
+* *Row 5 · References · Session 25.* Canonical form for $`\mathsf{Ref}\ T_1`: a location $`l` with $`\Sigma(l)=T_1`. Progress: T-Ref needs a fresh location, and T-Deref and T-Assign need the well-typed store. Preservation: E-RefV enlarges $`\Sigma` and uses store weakening, E-DerefLoc uses the well-typed store, and E-Assign uses store update ([Chapter 25, Lemma 25.7](chapter-25/index.html#ch25-s2)).
+* *Row 6 · Universal and existential types · Chapter 26.* Stated without proof, with the type substitution lemma ([Chapter 26, Lemma 26.11 and Theorem 26.12](chapter-26/index.html#ch26-s3)). Its preservation entry also uses the substitution lemma for a language with the forms of C.7, and no session proves the new cases. Safety for the typed language of Session 26 rests on these statements.
 
-$$`n\approx(a,b)\iff n=a\qquad(n,a,b\in\mathbb N).`
-
-So $`3\approx(3,3)` and also $`3\approx(3,0)`: the relation ignores the second component, which no operation reads. The start values are related, since $`0\approx(0,0)`. The two increments map related elements to related elements, and the two read operations give equal numbers on related elements. §27.4 checks these facts in detail.
-
-A client that only increments and reads can be described without terms.
-
-*Definition 27.1 (Client trees).* First restrict attention to clients that can only return the current count, tick the counter and continue, or choose what to do next by testing whether the count is zero. A *client tree* $`k` records one such choice at each node:
-
-$$`k ::= \mathsf{done}\mid\mathsf{adv}\ k\mid\mathsf{test}\ k\ k`
-
-Let $`A` be a set with functions $`f:A\to A` (the increment) and $`g:A\to\mathbb N` (the read operation). The *counter observation* $`\mathrm{obs}(k,d)\in\mathbb N` of a tree $`k` from an element $`d\in A` (an observation in the sense of [Chapter 6, §6.1](chapter-06/index.html#ch06-s1)) is defined by structural recursion on $`k`:
-
-$$`\begin{aligned}
-\mathrm{obs}(\mathsf{done},d)&=g(d),\\
-\mathrm{obs}(\mathsf{adv}\ k_1,d)&=\mathrm{obs}(k_1,f(d)),\\
-\mathrm{obs}(\mathsf{test}\ k_1\ k_2,d)&=\mathrm{obs}(k_1,d)\text{ if }g(d)=0,\text{ and }\mathrm{obs}(k_2,d)\text{ otherwise.}
-\end{aligned}`
-
-For a second set $`A'` with $`f':A'\to A'` and $`g':A'\to\mathbb N`, write $`\mathrm{obs}'` for the observation built from $`f'` and $`g'`.
-
-For example, take $`k=\mathsf{test}\ (\mathsf{adv}\ \mathsf{done})\ \mathsf{done}` and the natural counter from $`0`. The reading $`g(0)` is $`0`, so $`\mathrm{obs}(k,0)=\mathrm{obs}(\mathsf{adv}\ \mathsf{done},0)=\mathrm{obs}(\mathsf{done},1)=1`. For the pair counter from $`(0,0)`, the reading is $`0` as well, and $`\mathrm{obs}'(k,(0,0))=\mathrm{obs}'(\mathsf{done},(1,1))=1`.
-
-*Proposition 27.2 (Client trees agree on related elements).* Let $`A,f,g` and $`A',f',g'` be as in Definition 27.1, and let $`R\subseteq A\times A'`. Suppose that for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`, both $`f(d)\mathrel{R}f'(d')` and $`g(d)=g'(d')`. Then $`\mathrm{obs}(k,d)=\mathrm{obs}'(k,d')` for every client tree $`k` and all $`d\mathrel{R}d'`.
-
-*Proof.* By structural induction on $`k`, with the induction property
-
-$$`Q(k)\coloneqq\forall d\in A,\ \forall d'\in A',\ d\mathrel{R}d'\Rightarrow\mathrm{obs}(k,d)=\mathrm{obs}'(k,d').`
-
-For $`\mathsf{done}`, fix $`d\mathrel{R}d'`. The second assumption gives $`g(d)=g'(d')`, which is the claim. For $`\mathsf{adv}\ k_1`, fix $`d\mathrel{R}d'`. The first assumption gives $`f(d)\mathrel{R}f'(d')`, and $`Q(k_1)` applied to this new pair gives $`\mathrm{obs}(k_1,f(d))=\mathrm{obs}'(k_1,f'(d'))`, which is the claim. For $`\mathsf{test}\ k_1\ k_2`, fix $`d\mathrel{R}d'`. Since $`g(d)=g'(d')`, both sides choose the same subtree $`k_i`, and $`Q(k_i)` applied to $`(d,d')` gives the claim. $`\square`
-
-The case $`\mathsf{adv}\ k_1` uses the induction hypothesis at a new pair of elements. So $`Q(k)` must quantify over all related pairs, not only over the start values. For the two counters, take $`R` to be $`\approx` and start from $`0\approx(0,0)`.
-
-The Lean code below checks Proposition 27.2. Reading it is optional. Its three tree forms are, in order, $`\mathsf{done}`, $`\mathsf{adv}` and $`\mathsf{test}`. A set is a Lean type, and a relation is a predicate on two arguments.
-
-```lean
-namespace CounterClients
-inductive Client where
-  | read
-  | next (rest : Client)
-  | branchZero (yes no : Client)
-
-def observe {S : Type} (step : S → S) (readout : S → Nat) :
-    Client → S → Nat
-  | .read, s => readout s
-  | .next k, s => observe step readout k (step s)
-  | .branchZero yes no, s =>
-    if readout s = 0 then observe step readout yes s
-    else observe step readout no s
-
-theorem simulation {S T : Type} (ss : S → S) (ts : T → T)
-    (sr : S → Nat) (tr : T → Nat) (R : S → T → Prop)
-    (stepEq : ∀ s t, R s t → R (ss s) (ts t))
-    (readEq : ∀ s t, R s t → sr s = tr t)
-    (k : Client) (s : S) (t : T) (h : R s t) :
-    observe ss sr k s = observe ts tr k t := by
-  induction k generalizing s t with
-  | read => exact readEq s t h
-  | next k ih => exact ih _ _ (stepEq s t h)
-  | branchZero yes no ihYes ihNo =>
-    simp only [observe, readEq s t h]
-    split
-    · exact ihYes _ _ h
-    · exact ihNo _ _ h
-end CounterClients
-```
-
-# Meaning of types and terms
+# One program, two steps
 %%%
 tag := "ch27-s2"
 %%%
 
-A client tree cannot hand an operation to a function. The following term does. Its variables $`\mathit{start}`, $`\mathit{tick}` and $`\mathit{get}` stand for the start value, the increment and the read operation. It passes the increment to a function that applies its argument twice:
+The typing derivation $`D_0` of $`\varnothing\mid\varnothing\vdash u:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` ends with T-Case. Its premises are (i) $`\varnothing\mid\varnothing\vdash\mathsf{inr}\ (\mathsf{ref}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}:\mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}`, by T-Inr above T-Ref above T-Zero; (ii) $`y{:}\mathsf{Nat}\mid\varnothing\vdash\{y,\mathsf{ref}\ y\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, by T-Pair from T-Var and T-Ref; and (iii) $`x{:}\mathsf{Ref}\ \mathsf{Nat}\mid\varnothing\vdash\{{!}x,x\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, by T-Pair from T-Deref and T-Var. Let $`l` be a location, $`\mu_1=(\varnothing,l\mapsto 0)`, $`\Sigma_1=(\varnothing,l{:}\mathsf{Nat})`, and let $`u'` be $`u` with $`\mathsf{ref}\ 0` replaced by $`l`. The two-step example uses Row 3 in the language of Session 25, with every premise written out. Fix a store typing $`\Sigma`.
 
-$$`t_{\mathrm h}=\mathit{get}\ (u\ \mathit{tick}),\qquad u=\lambda h{:}X\to X.\,h\ (h\ \mathit{start}).`
+* *Canonical forms.* For every value $`v`: if $`\varnothing\mid\Sigma\vdash v:T_1\times T_2`, then $`v=\{v_1,v_2\}` for values $`v_1,v_2`. If $`\varnothing\mid\Sigma\vdash v:T_1+T_2`, then $`v` is $`\mathsf{inl}\ v_1\ \mathsf{as}\ T_1+T_2` or $`\mathsf{inr}\ v_2\ \mathsf{as}\ T_1+T_2` for a value $`v_1` or $`v_2`. The proof excludes every other form of value, locations by Chapter 25, Lemma 25.8(b).
+* *Progress.* Let $`D` derive $`\varnothing\mid\Sigma\vdash t:T` and end with T-Pair, T-Proj1, T-Proj2, T-Inl, T-Inr or T-Case, and let $`\varnothing\mid\Sigma\vdash\mu`. If progress holds for the premises of $`D` whose context is empty, then $`t` is a value or $`t\mid\mu` steps by a rule of C.4.
+* *Preservation.* Let $`\Gamma\mid\Sigma\vdash t:T`, $`\Gamma\mid\Sigma\vdash\mu` and $`t\mid\mu\to t'\mid\mu'` by a rule of C.4. E-PairBeta1 and E-PairBeta2 keep the store and take $`\Sigma'=\Sigma`. So do E-CaseInl and E-CaseInr, which use the substitution lemma with $`\Sigma`. A congruence rule takes $`\Sigma'` and $`\mu'` from the induction hypothesis for its premise and retypes the other immediate subterms under $`\Sigma'` by store weakening.
 
-To compare the results of such clients, each type gets a set and each term an element of that set.
+*The first two steps.* We must show that $`u\mid\varnothing` takes two steps, and that after each step the term has type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` under a store typing that extends the previous one, with a store that is well typed under it. Start with $`\Sigma_0=\varnothing` and $`\mu_0=\varnothing`. This store is well typed, since both domains are empty.
 
-*Definition 27.3 (Client fragment).* The types and terms of the *client fragment* are
+1. *Progress at $`u`* (Row 3, T-Case). The context of $`D_0` is empty and $`\varnothing\mid\Sigma_0\vdash\mu_0`. The first part of $`u` is not a value, because $`\mathsf{ref}\ 0` is not. Apply progress to (i), whose context is empty. T-Inr passes to its premise $`\varnothing\mid\Sigma_0\vdash\mathsf{ref}\ 0:\mathsf{Ref}\ \mathsf{Nat}`. By Row 5, T-Ref, $`0` is a value and $`l\notin\mathrm{dom}(\mu_0)`, so E-RefV gives $`\mathsf{ref}\ 0\mid\mu_0\to l\mid\mu_1`. E-Inr and E-Case lift this step to $`u\mid\mu_0\to u'\mid\mu_1`.
+2. *Preservation of step 1, its innermost rule* (Row 5, E-RefV). Since $`l\notin\mathrm{dom}(\mu_0)=\mathrm{dom}(\Sigma_0)`, the store typing $`\Sigma_1=(\Sigma_0,l{:}\mathsf{Nat})` is defined and $`\Sigma_0\subseteq\Sigma_1`. T-Loc gives $`\varnothing\mid\Sigma_1\vdash l:\mathsf{Ref}\ \mathsf{Nat}`. Store weakening types the stored $`0` under $`\Sigma_1`, so $`\varnothing\mid\Sigma_1\vdash\mu_1`.
+3. *Preservation of step 1, its congruence rules* (Row 3, E-Inr and E-Case). Both take $`\Sigma_1` from step 2. T-Inr types $`\mathsf{inr}\ l\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}` under $`\Sigma_1`. Store weakening retypes (ii) and (iii) under $`\Sigma_1`. T-Case gives $`\varnothing\mid\Sigma_1\vdash u':\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`.
+4. *Progress at $`u'`* (Row 3, T-Case). Now $`\Sigma=\Sigma_1`, and $`\varnothing\mid\Sigma_1\vdash\mu_1` by step 2. The first part of $`u'` is a value of type $`\mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}`, so the canonical forms of Row 3 make it an injection of a value. E-CaseInr gives $`u'\mid\mu_1\to[x\mapsto l]\{{!}x,x\}\mid\mu_1`, and $`[x\mapsto l]\{{!}x,x\}=\{{!}l,l\}`.
+5. *Preservation of step 2* (Row 3, E-CaseInr). Chapter 20, Lemma 20.6(d) and then 20.6(c), read with $`\Sigma_1` and applied to the typing of step 3, give $`\varnothing\mid\Sigma_1\vdash l:\mathsf{Ref}\ \mathsf{Nat}` and $`x{:}\mathsf{Ref}\ \mathsf{Nat}\mid\Sigma_1\vdash\{{!}x,x\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. The substitution lemma with $`\Sigma_1` gives $`\varnothing\mid\Sigma_1\vdash\{{!}l,l\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. The store is unchanged, so $`\Sigma_1` is the new store typing.
+6. *Premises used.* The empty context, in steps 1 and 4: progress was applied to (i) and never to (ii) or (iii), whose contexts are not empty. The well-typed store, in step 2, where $`\mathrm{dom}(\mu_0)=\mathrm{dom}(\Sigma_0)` makes $`\Sigma_1` defined. The growth $`\Sigma_0\subseteq\Sigma_1` and store weakening, in steps 2–3. The canonical forms of Row 3 under $`\Sigma_1\neq\varnothing`, in step 4. The substitution lemma with a store typing, in step 5.
 
-$$`T ::= X\mid\mathsf{Nat}\mid T\to T\qquad\qquad t ::= x\mid\lambda x{:}T.t\mid t\ t`
+The run ends with $`\{{!}l,l\}\mid\mu_1\to\{0,l\}\mid\mu_1`, by E-Pair1 above E-DerefLoc (Exercise 27.1). There progress needs a cell at $`l`, and the well-typed store gives $`l\in\mathrm{dom}(\Sigma_1)=\mathrm{dom}(\mu_1)`. Start $`u'` instead in the empty store. Still $`\varnothing\mid\Sigma_1\vdash u':\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, but the empty store is not well typed under $`\Sigma_1`. E-CaseInr gives $`\{{!}l,l\}\mid\varnothing`, which is not a value and has no step: E-Pair1 needs a step of $`{!}l`, which E-DerefLoc gives only with a cell at $`l`, and E-Pair2 needs $`{!}l` to be a value.
 
-Here $`X` is one fixed type variable. The typing judgment $`\Gamma\vdash t:T` is derived by T-Var, T-Abs and T-App of [C.3](lambda-card/index.html#lambda-c3), with contexts that bind term variables only. The type $`X` behaves like a base type. It stands for the abstract type in the body of an unpacking ([C.7](lambda-card/index.html#lambda-c7)). The *counter context* is
-
-$$`\Gamma_{\mathrm{ctr}}=\mathit{start}{:}X,\ \mathit{tick}{:}X\to X,\ \mathit{get}{:}X\to\mathsf{Nat}.`
-
-A *client body* is a term $`t` with $`\Gamma_{\mathrm{ctr}}\vdash t:T` for some type $`T` of the fragment.
-
-A client $`\mathsf{let}\ \{X,c\}=p\ \mathsf{in}\ t_2` of Session 25 uses the package through $`c.1`, $`c.2.1` and $`c.2.2`. Suppose $`t_2` uses $`c` only in these three forms and lies otherwise in the fragment. Replacing the three forms by $`\mathit{start}`, $`\mathit{tick}` and $`\mathit{get}` gives a client body. The body $`c.2.2\ (c.2.1\ c.1)` of Proposition 25.2 becomes $`\mathit{get}\ (\mathit{tick}\ \mathit{start})`.
-
-For example, $`\Gamma_{\mathrm{ctr}}\vdash t_{\mathrm h}:\mathsf{Nat}`. T-Var and T-App twice give $`\Gamma_{\mathrm{ctr}},h{:}X\to X\vdash h\ (h\ \mathit{start}):X`. T-Abs gives $`\Gamma_{\mathrm{ctr}}\vdash u:(X\to X)\to X`. T-App with $`\mathit{tick}:X\to X` gives $`u\ \mathit{tick}:X`, and T-App with $`\mathit{get}:X\to\mathsf{Nat}` gives the type Nat.
-
-*Definition 27.4 (Meaning).* Let $`A` be a set, the meaning of $`X`. The *meaning* of a type is a set:
-
-$$`\llbracket X\rrbracket_A=A,\qquad\llbracket\mathsf{Nat}\rrbracket_A=\mathbb N,\qquad\llbracket T_1\to T_2\rrbracket_A=\text{the set of all functions from }\llbracket T_1\rrbracket_A\text{ to }\llbracket T_2\rrbracket_A.`
-
-An *environment* for a context $`\Gamma` at $`A` is a function $`\rho` on $`\mathrm{dom}(\Gamma)` with $`\rho(x)\in\llbracket T\rrbracket_A` for each binding $`x{:}T` of $`\Gamma`. The environment $`\rho[x\mapsto d]` maps $`x` to $`d` and agrees with $`\rho` at every other variable. For a derivation of $`\Gamma\vdash t:T` and an environment $`\rho` for $`\Gamma` at $`A`, the *meaning* $`\llbracket t\rrbracket_A\rho\in\llbracket T\rrbracket_A` is defined by recursion on the derivation, with one clause for each rule:
-
-$$`\begin{aligned}
-\llbracket x\rrbracket_A\rho&=\rho(x)&&\textsf{T-Var}\\
-\llbracket\lambda x{:}T_1.t_2\rrbracket_A\rho&=\text{the function }d\mapsto\llbracket t_2\rrbracket_A(\rho[x\mapsto d])\text{ on }\llbracket T_1\rrbracket_A&&\textsf{T-Abs}\\
-\llbracket t_1\ t_2\rrbracket_A\rho&=(\llbracket t_1\rrbracket_A\rho)(\llbracket t_2\rrbracket_A\rho)&&\textsf{T-App}
-\end{aligned}`
-
-Each clause gives an element of the right set. At T-Var, the binding $`x{:}T` of $`\Gamma` gives $`\rho(x)\in\llbracket T\rrbracket_A`. At T-Abs, $`\rho[x\mapsto d]` is an environment for $`\Gamma,x{:}T_1` for each $`d\in\llbracket T_1\rrbracket_A`, since $`x\notin\mathrm{dom}(\Gamma)` (C.3). So the body has a meaning in $`\llbracket T_2\rrbracket_A`. At T-App, the operator means a function from $`\llbracket T_{11}\rrbracket_A` to $`\llbracket T_{12}\rrbracket_A`, and the operand means an element of $`\llbracket T_{11}\rrbracket_A`. Every function counts, and the fragment has no recursion, so every typed term has a meaning. The meaning does not evaluate the term. It reads the term as a description of an element of a set.
-
-The two counters of §27.1 give two environments for $`\Gamma_{\mathrm{ctr}}`, one at $`\mathbb N` and one at $`\mathbb N\times\mathbb N`:
-
-$$`\rho_{\mathrm N}:\quad\mathit{start}\mapsto 0,\quad\mathit{tick}\mapsto(n\mapsto n+1),\quad\mathit{get}\mapsto(n\mapsto n),`
-
-$$`\rho_{\mathrm P}:\quad\mathit{start}\mapsto(0,0),\quad\mathit{tick}\mapsto((a,b)\mapsto(a+1,b+1)),\quad\mathit{get}\mapsto((a,b)\mapsto a).`
-
-Compute the meaning of $`t_{\mathrm h}` in both. In the environment $`\rho_{\mathrm N}[h\mapsto\varphi]`, the body $`h\ (h\ \mathit{start})` means $`\varphi(\varphi(0))`. So $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}` is the function $`\varphi\mapsto\varphi(\varphi(0))` on the functions from $`\mathbb N` to $`\mathbb N`. Applied to $`n\mapsto n+1` it gives $`2`, and the read operation gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N}\rho_{\mathrm N}=2`. In the same way, $`\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` is the function $`\varphi'\mapsto\varphi'(\varphi'((0,0)))` on the functions from $`\mathbb N\times\mathbb N` to itself. Applied to the increment it gives $`(2,2)`, and the read operation gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}=2`. The two meanings of $`u` are functions on different sets, so they are not equal. Yet $`t_{\mathrm h}` gives the same number. §27.3 says how the two meanings of $`u` correspond.
-
-# The logical relation and the fundamental theorem
+# What type safety does not say
 %%%
 tag := "ch27-s3"
 %%%
 
-Fix two sets $`A,A'` and a relation $`R\subseteq A\times A'`. In the example, $`A=\mathbb N`, $`A'=\mathbb N\times\mathbb N` and $`R` is $`\approx`.
+As for IMP in [A.6](imp-card/index.html#imp-a6), call a pair $`t\mid\mu` a configuration. Call it typed under $`\Sigma` at $`T` when $`\varnothing\mid\Sigma\vdash t:T` and $`\varnothing\mid\Sigma\vdash\mu`. Safety speaks about every finite path from a typed program. Each configuration on the path is typed at $`T` under some store typing, and the last one is a value or takes a step. If the path ends at a value $`v`, then $`\varnothing\mid\Sigma'\vdash v:T`, and the canonical forms of $`T` give the shape of $`v`. The run of $`u` ends at $`\{0,l\}`: a pair, as Row 3 requires, of a numeric value and a location with $`\Sigma_1(l)=\mathsf{Nat}`, as Rows 1 and 5 require. Safety says nothing more.
 
-*Definition 27.5 (Logical relation).* For each type $`T` of the fragment, a relation $`R_T\subseteq\llbracket T\rrbracket_A\times\llbracket T\rrbracket_{A'}` is defined by recursion on $`T`:
-
-$$`R_X=R,\qquad R_{\mathsf{Nat}}=\{(n,n)\mid n\in\mathbb N\},`
-
-$$`\varphi\mathrel{R_{T_1\to T_2}}\varphi'\iff\text{for all }d\in\llbracket T_1\rrbracket_A\text{ and }d'\in\llbracket T_1\rrbracket_{A'},\ d\mathrel{R_{T_1}}d'\Rightarrow\varphi(d)\mathrel{R_{T_2}}\varphi'(d').`
-
-The family of relations $`R_T` is the *logical relation* built from $`R`. Environments $`\rho` for $`\Gamma` at $`A` and $`\rho'` for $`\Gamma` at $`A'` are *related*, written $`\rho\mathrel{R_\Gamma}\rho'`, if $`\rho(x)\mathrel{R_T}\rho'(x)` for every binding $`x{:}T` of $`\Gamma`.
-
-At $`X` the logical relation is the chosen relation. At Nat it is equality, because a number is what a client observes. At an arrow type it says that related arguments give related results. The arrow clause uses only $`R_{T_1}` and $`R_{T_2}` at the smaller types, so the recursion is well founded.
-
-Take $`R` to be $`\approx` and write $`\approx_T` for $`R_T`. Unfold the arrow clause. Then $`\rho_{\mathrm N}(\mathit{tick})\approx_{X\to X}\rho_{\mathrm P}(\mathit{tick})` says that the two increments map related elements to related elements, and $`\rho_{\mathrm N}(\mathit{get})\approx_{X\to\mathsf{Nat}}\rho_{\mathrm P}(\mathit{get})` says that the two read operations give equal numbers on related elements. These are the two assumptions of Proposition 27.2. So $`\rho_{\mathrm N}\approx_{\Gamma_{\mathrm{ctr}}}\rho_{\mathrm P}` says that the start values are related and that both assumptions hold.
-
-*Theorem 27.6 (Fundamental theorem).* For all sets $`A,A'`, every relation $`R\subseteq A\times A'`, every derivation of $`\Gamma\vdash t:T` in the client fragment, and all environments $`\rho` for $`\Gamma` at $`A` and $`\rho'` for $`\Gamma` at $`A'`: if $`\rho\mathrel{R_\Gamma}\rho'`, then $`\llbracket t\rrbracket_A\rho\mathrel{R_T}\llbracket t\rrbracket_{A'}\rho'`.
-
-The theorem is called the *fundamental theorem* of the logical relation: every well-typed term is related to itself. Fix $`A`, $`A'` and $`R`. We prove $`P(D)` for every derivation $`D` by induction on $`D`, with the induction property
-
-$$`P(D)\coloneqq\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t\rrbracket_A\rho\mathrel{R_T}\llbracket t\rrbracket_{A'}\rho'.`
-
-Read $`\Gamma,t,T` from the conclusion $`\Gamma\vdash t:T` of $`D`. The variables $`\rho` and $`\rho'` range over the environments for $`\Gamma` at $`A` and at $`A'`.
-
-*Variable.* Suppose $`D` ends with T-Var. Then $`t=x` with $`x{:}T` in $`\Gamma`. Fix $`\rho\mathrel{R_\Gamma}\rho'`. The two meanings are $`\rho(x)` and $`\rho'(x)`, and $`\rho(x)\mathrel{R_T}\rho'(x)` because the environments are related.
-
-*Application.* Suppose $`D` ends with T-App. Then $`t=t_1\ t_2` and $`T=T_{12}`, and the premises are $`D_1:\Gamma\vdash t_1:T_{11}\to T_{12}` and $`D_2:\Gamma\vdash t_2:T_{11}`. Their induction hypotheses are
-
-$$`\begin{aligned}
-P(D_1)&:\quad\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t_1\rrbracket_A\rho\mathrel{R_{T_{11}\to T_{12}}}\llbracket t_1\rrbracket_{A'}\rho',\\
-P(D_2)&:\quad\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t_2\rrbracket_A\rho\mathrel{R_{T_{11}}}\llbracket t_2\rrbracket_{A'}\rho'.
-\end{aligned}`
-
-Fix $`\rho\mathrel{R_\Gamma}\rho'`. $`P(D_1)` relates the two meanings of $`t_1` at $`T_{11}\to T_{12}`, and $`P(D_2)` relates the two meanings of $`t_2` at $`T_{11}`. The arrow clause, applied to the second pair, gives $`(\llbracket t_1\rrbracket_A\rho)(\llbracket t_2\rrbracket_A\rho)\mathrel{R_{T_{12}}}(\llbracket t_1\rrbracket_{A'}\rho')(\llbracket t_2\rrbracket_{A'}\rho')`. By Definition 27.4 these are the two meanings of $`t_1\ t_2`.
-
-*Abstraction.* Suppose $`D` ends with T-Abs. Then $`t=\lambda x{:}T_1.t_2` and $`T=T_1\to T_2`, and the premise is $`D_2:\Gamma,x{:}T_1\vdash t_2:T_2`. Its induction hypothesis is
-
-$$`P(D_2):\quad\forall\eta,\eta',\ \eta\mathrel{R_{\Gamma,x:T_1}}\eta'\Rightarrow\llbracket t_2\rrbracket_A\eta\mathrel{R_{T_2}}\llbracket t_2\rrbracket_{A'}\eta'.`
-
-1. Fix $`\rho\mathrel{R_\Gamma}\rho'`. By the arrow clause we must show: for all $`d\in\llbracket T_1\rrbracket_A` and $`d'\in\llbracket T_1\rrbracket_{A'}` with $`d\mathrel{R_{T_1}}d'`, we have $`\llbracket t_2\rrbracket_A(\rho[x\mapsto d])\mathrel{R_{T_2}}\llbracket t_2\rrbracket_{A'}(\rho'[x\mapsto d'])`. Fix such $`d` and $`d'`.
-2. The extended environments are related at $`\Gamma,x{:}T_1`. At $`x` they give $`d` and $`d'`, which are related at $`T_1`. At each binding $`y{:}S` of $`\Gamma` they give $`\rho(y)` and $`\rho'(y)`, because $`y\neq x`, and these are related at $`S` because $`\rho\mathrel{R_\Gamma}\rho'`.
-3. $`P(D_2)` with $`\eta=\rho[x\mapsto d]` and $`\eta'=\rho'[x\mapsto d']` gives the claim of step 1. $`\square`
-
-The abstraction case applies the induction hypothesis to the extended environments, not to $`\rho` and $`\rho'`. This is why $`P(D)` quantifies over environments. In the same way, $`Q(k)` in Proposition 27.2 quantified over related elements, and [Session 3, Theorem 3.7](chapter-03/index.html#ch03-s2) quantified the final state inside its induction property.
-
-The Lean code below checks Theorem 27.6. Reading it is optional. It represents a typing derivation directly, as a term indexed by its context and its type. A variable is represented by its position in the context, counted from the most recent binding, so variable names play no role. The types are the abstract type, Nat and arrows. A set is a Lean type, and the meaning of an arrow type is the Lean function type. The meaning of types, environments and their extension, the meaning of terms, the logical relation and related environments follow Definitions 27.4 and 27.5. The last declaration is Theorem 27.6, and its three cases are the three cases above.
-
-```lean
-namespace TypedCounter
-
-inductive Ty where
-  | rep | nat | arr (a b : Ty)
-
-def Val (S : Type) : Ty → Type
-  | .rep => S
-  | .nat => Nat
-  | .arr a b => Val S a → Val S b
-
-def Rel {S T : Type} (R : S → T → Prop) :
-    (a : Ty) → Val S a → Val T a → Prop
-  | .rep => R
-  | .nat => Eq
-  | .arr a b => fun f g =>
-      ∀ x y, Rel R a x y → Rel R b (f x) (g y)
-
-inductive Var : List Ty → Ty → Type where
-  | here : Var (a :: Γ) a
-  | there : Var Γ a → Var (b :: Γ) a
-
-inductive Term : List Ty → Ty → Type where
-  | var : Var Γ a → Term Γ a
-  | lam : Term (a :: Γ) b → Term Γ (.arr a b)
-  | app : Term Γ (.arr a b) → Term Γ a → Term Γ b
-
-abbrev Env (S : Type) (Γ : List Ty) :=
-  ∀ {a}, Var Γ a → Val S a
-
-def extend (ρ : Env S Γ) (x : Val S a) : Env S (a :: Γ)
-  | _, .here => x
-  | _, .there i => ρ i
-
-def denote {S : Type} : Term Γ a → Env S Γ → Val S a
-  | .var i, ρ => ρ i
-  | .lam body, ρ => fun x => denote body (extend ρ x)
-  | .app f u, ρ => denote f ρ (denote u ρ)
-
-def EnvRel (R : S → T → Prop) (ρ : Env S Γ) (η : Env T Γ) :=
-  ∀ {a} (i : Var Γ a), Rel R a (ρ i) (η i)
-
-theorem fundamental (R : S → T → Prop) (e : Term Γ a)
-    (ρ : Env S Γ) (η : Env T Γ) (h : EnvRel R ρ η) :
-    Rel R a (denote e ρ) (denote e η) := by
-  induction e with
-  | var i => exact h i
-  | app f u ihf ihu => exact ihf ρ η h _ _ (ihu ρ η h)
-  | lam body ih =>
-    intro x y hxy
-    apply ih (extend ρ x) (extend η y)
-    intro t i
-    cases i with
-    | here => exact hxy
-    | there j => exact h j
-
-end TypedCounter
-```
-
-# Representation independence
-%%%
-tag := "ch27-s4"
-%%%
-
-Two implementations of an abstract type are *representation independent* when every client gives the same observable result with either of them. Here an implementation of the counter is an environment for $`\Gamma_{\mathrm{ctr}}`, and the observable result of a client body of type Nat is its meaning, a number.
-
-*Corollary 27.7 (Representation independence).* Let $`\rho` and $`\rho'` be environments for $`\Gamma_{\mathrm{ctr}}` at sets $`A` and $`A'`, and let $`R\subseteq A\times A'`. Suppose
-
-* (i) $`\rho(\mathit{start})\mathrel{R}\rho'(\mathit{start})`;
-* (ii) for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`: $`\rho(\mathit{tick})(d)\mathrel{R}\rho'(\mathit{tick})(d')`;
-* (iii) for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`: $`\rho(\mathit{get})(d)=\rho'(\mathit{get})(d')`.
-
-Then $`\llbracket t\rrbracket_A\rho=\llbracket t\rrbracket_{A'}\rho'` for every client body $`t` with $`\Gamma_{\mathrm{ctr}}\vdash t:\mathsf{Nat}`. The conditions hold for $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}` and $`\approx`.
-
-*Proof.* By Definition 27.5, $`\rho\mathrel{R_{\Gamma_{\mathrm{ctr}}}}\rho'` requires $`\rho(\mathit{start})\mathrel{R_X}\rho'(\mathit{start})`, $`\rho(\mathit{tick})\mathrel{R_{X\to X}}\rho'(\mathit{tick})` and $`\rho(\mathit{get})\mathrel{R_{X\to\mathsf{Nat}}}\rho'(\mathit{get})`. Since $`R_X=R` and $`R_{\mathsf{Nat}}` is equality, the arrow clause turns these three requirements into (i), (ii) and (iii). So $`\rho\mathrel{R_{\Gamma_{\mathrm{ctr}}}}\rho'`. Theorem 27.6 with $`\Gamma=\Gamma_{\mathrm{ctr}}` and $`T=\mathsf{Nat}` gives $`\llbracket t\rrbracket_A\rho\mathrel{R_{\mathsf{Nat}}}\llbracket t\rrbracket_{A'}\rho'`, which is the claimed equality. It remains to check (i)–(iii) for the two counters.
-
-The quantifier over clients in Corollary 27.7 ranges over the typed fragment of Definition 27.3. In that fragment a client can manipulate the hidden type through the supplied operations. At the hidden type $`X` the two representations need only be related; at the observable type $`\mathsf{Nat}` the relation is equality. Extending this result to clients using references or type abstraction would require cases for those constructs in the fundamental theorem.
-
-*The increment.* We must show (ii) for $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}` and $`\approx`, that is, $`\rho_{\mathrm N}(\mathit{tick})\approx_{X\to X}\rho_{\mathrm P}(\mathit{tick})`.
-
-1. Here $`A=\mathbb N` and $`A'=\mathbb N\times\mathbb N`. Fix $`n\in\mathbb N` and $`(a,b)\in\mathbb N\times\mathbb N` with $`n\approx(a,b)`. By the definition of $`\approx`, $`n=a`.
-2. By the definitions of $`\rho_{\mathrm N}` and $`\rho_{\mathrm P}`, $`\rho_{\mathrm N}(\mathit{tick})(n)=n+1` and $`\rho_{\mathrm P}(\mathit{tick})(a,b)=(a+1,b+1)`.
-3. By the definition of $`\approx`, $`n+1\approx(a+1,b+1)` holds if and only if $`n+1=a+1`.
-4. From $`n=a` in step 1, $`n+1=a+1`. So $`n+1\approx(a+1,b+1)`.
-5. The numbers $`n,a,b` were arbitrary, so (ii) holds.
-
-*Start value.* (i) is $`0\approx(0,0)`, which holds because $`0=0`. *Read operation.* For (iii), fix $`n\approx(a,b)`, so $`n=a`. Then $`\rho_{\mathrm N}(\mathit{get})(n)=n` and $`\rho_{\mathrm P}(\mathit{get})(a,b)=a`, and these are equal. $`\square`
-
-For the client body $`t_{\mathrm h}` of §27.2, Corollary 27.7 gives $`\llbracket t_{\mathrm h}\rrbracket_{\mathbb N}\rho_{\mathrm N}=\llbracket t_{\mathrm h}\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` without computing either side. §27.2 computed $`2` for both. Inside the proof, Theorem 27.6 relates the two meanings of $`u` at $`(X\to X)\to X`: the functions $`\varphi\mapsto\varphi(\varphi(0))` and $`\varphi'\mapsto\varphi'(\varphi'((0,0)))` map related increments to related elements (Exercise 27.1).
-
-*What the corollary does not say.* First, the result type matters. The client body $`\mathit{start}` has type $`X`. Theorem 27.6 gives only $`0\approx(0,0)`, and the two meanings, a number and a pair, differ. The escape condition of Session 25 rejects every client whose result type mentions $`X`. For a type $`T` without $`X`, the relation $`R_T` is equality (Exercise 27.3). So every client body whose type satisfies the escape condition has equal meanings in related environments.
-
-Second, the corollary compares meanings, not evaluations. Suppose we want to conclude that every client evaluates to the same value with $`\mathit{counter}` and with $`\mathit{counter}'`. We also need that the evaluation of a client computes its meaning. Sessions 31–32 prove a theorem of this kind, adequacy, for PCF. For the client of Proposition 25.2 the two agree: it evaluates to $`\mathsf{succ}\ 0` with both packages, and its body $`\mathit{get}\ (\mathit{tick}\ \mathit{start})` means $`1` in both environments.
-
-Third, the fragment is small. Numbers and pairs each add cases to the proof of Theorem 27.6 (Exercises 27.3 and 27.4). Recursion needs the domains of Sessions 29–30. Type abstraction is discussed under Further Reading.
-
-Fourth, the relation must be found. Theorem 27.6 holds for every $`R`, but the corollary needs an $`R` that satisfies (i)–(iii). If some client body of type Nat has different meanings in $`\rho` and $`\rho'`, then no such relation exists (Exercise 27.2).
+* *Termination.* For every finite prefix of a run, safety rules out a stuck endpoint. An infinite run can satisfy this requirement at every prefix. The program of the Further problem has type Unit and never stops. Without references, every closed well-typed term of the typed language of Session 23 reaches a value. That is a separate theorem, normalization, with a different proof (TAPL §12.1 proves it for a smaller language), and this book does not prove it.
+* *Which value.* E-RefV may choose any fresh location, so $`u` may also end at $`\{0,l'\}` with $`l'\neq l`. The two results differ by a renaming of locations ([Session 25, Further problem](chapter-25/index.html#ch25-s6)). Safety does not say that the result is unique.
+* *Untyped terms.* Safety assumes a typing. Without one a term may get stuck, as $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` does ([Chapter 17, §17.1](chapter-17/index.html#ch17-s1)), or may run well: $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}` has no type, yet it steps to $`0` ([Chapter 17, Exercise 17.3](chapter-17/index.html#ch17-exercises)).
+* *The inference form.* Theorems 25.9–25.10 concern the typed language, where T-Let generalizes nothing. Without the value restriction the inference form is not safe ([Chapter 25, Theorem 25.12](chapter-25/index.html#ch25-s4)). With it, this book does not prove the inference form safe.
 
 # Exercises
 %%%
-tag := "ch27-s5"
+tag := "ch27-s4"
 number := false
 %%%
 
-*27.1.* Let $`u=\lambda h{:}X\to X.\,h\ (h\ \mathit{start})`. (a) Show directly from Definition 27.5 that $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}\approx_{(X\to X)\to X}\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}`. (b) What does Theorem 27.6 give for the client body $`\mathit{tick}\ \mathit{start}`? Is it an equality?
+*27.1.* Take the third step of $`u`, from $`\{{!}l,l\}\mid\mu_1`. Name the entries of Rows 3 and 5 that progress and preservation use, give the store typing after the step, and check the final value against the canonical forms of its type.
 
-*27.2.* Let $`\rho_{\mathrm Z}` agree with $`\rho_{\mathrm P}` except that $`\rho_{\mathrm Z}(\mathit{get})` is the constant function $`(a,b)\mapsto 0`. (a) Find a client body of type Nat whose meanings in $`\rho_{\mathrm N}` and $`\rho_{\mathrm Z}` differ. (b) Conclude that no relation $`R\subseteq\mathbb N\times(\mathbb N\times\mathbb N)` satisfies (i)–(iii) of Corollary 27.7 for $`\rho_{\mathrm N}` and $`\rho_{\mathrm Z}`. (c) For $`R` equal to $`\approx`, which condition fails, and at which pair?
+*27.2.* Let $`\mu=(\varnothing,l\mapsto\mathsf{true})`. Is $`\mu` well typed under $`\Sigma_1`? Run $`u'\mid\mu` to a value. Does the run get stuck? Does the final value have type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` under some store typing?
 
-*27.3.* (a) Show by induction on $`T`: if $`X` does not occur in $`T`, then $`\llbracket T\rrbracket_A=\llbracket T\rrbracket_{A'}` and $`R_T` is equality on this set. (b) Add the constant $`0` and the form $`\mathsf{succ}\ t` of [C.2](lambda-card/index.html#lambda-c2) to the fragment, with the rules T-Zero and T-Succ and the meanings $`\llbracket 0\rrbracket_A\rho=0` and $`\llbracket\mathsf{succ}\ t_1\rrbracket_A\rho=\llbracket t_1\rrbracket_A\rho+1`. Prove the two new cases of Theorem 27.6.
-
-*27.4.* Add the product type $`T\times T`, pairs and projections of [C.4](lambda-card/index.html#lambda-c4) to the fragment, with $`\llbracket T_1\times T_2\rrbracket_A=\llbracket T_1\rrbracket_A\times\llbracket T_2\rrbracket_A`. Give the clause for $`R_{T_1\times T_2}` and prove the cases T-Pair and T-Proj1. Then show that the two packages of §27.1 give related environments for the context $`c{:}T_{\mathrm c}`.
-
-*Further problem.* A third package of type $`\mathit{Counter}` has the representation type Nat, the start value $`\mathsf{succ}\ 0`, the increment $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` and the read operation $`\lambda x{:}\mathsf{Nat}.\mathsf{pred}\ x`. As sets, its start value is $`1`, its increment is $`m\mapsto m+1`, and its read operation maps $`m` to $`m-1` when $`m\geq 1` and $`0` to $`0`. Find a relation between the natural counter and this counter that satisfies (i)–(iii), and conclude for client trees and for client bodies. Is equality on $`\mathbb N` such a relation?
+*Further problem.* Let $`p=\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ (r\mathrel{:=}(\lambda y{:}\mathsf{Unit}.({!}r)\,y);\ ({!}r)\ \mathsf{unit})`. Show that $`\vdash p:\mathsf{Unit}` and that the path from $`p\mid\varnothing` never ends. Give one store typing under which every configuration after the first step is typed. Why does this not contradict safety?
 
 ::::proofExercise
-The counter (§27.4). Write the two implementations as environments $`\rho_{\mathrm N}` (representation $`\mathbb N`) and $`\rho_{\mathrm P}` (representation $`\mathbb N\times\mathbb N`), and the relation $`n\approx(a,b)\iff n=a`. Prove in five numbered steps that the two increments are related at $`X\to X`. The start value and the read operation take one line each.
+Apply row 3 of the safety table to the first two steps of $`u` in §27.2. For each step, establish progress and preservation and identify the premises you used.
 
 :::disclosure
 Proof outline
 
-Give each type a set and each typed term an element of that set (Definition 27.4). Lift $`R` to every type: $`R` itself at $`X`, equality at Nat, and at an arrow type, related arguments give related results (Definition 27.5). Theorem 27.6 is proved by induction on the typing derivation. Its induction property quantifies over related environments, because the abstraction case applies the induction hypothesis to two extended environments. For Corollary 27.7, the three conditions say exactly that the two environments are related, and the relation at Nat is equality.
+No induction. Each entry of the table is applied in three moves: check its premises, name the rule that steps or the lemma that retypes, and read off the next term, store and store typing.
 :::
 ::::
 
 # Reading for the Seminar
 %%%
+tag := "ch27-s5"
+number := false
+%%%
+
+*Definitions · 10 minutes.* Write Theorems 25.9–25.10 and the safety statement. Underline the premises: a typing, the empty context, a well-typed store, and a store typing $`\Sigma'` with $`\Sigma\subseteq\Sigma'`. For each, name the session whose notation hid it.
+
+*Joint proof · 30 minutes.* The presenter writes Row 3 with every premise and runs $`u` through the six steps of §27.2, with one column for the term, one for the store and one for the store typing. Participants name the row and the entry at each step. Then do Exercise 27.1 together.
+
+*Proof review · 20 minutes.* For each premise of §27.1, give the example that fails without it. Do Exercise 27.2. Close with the Further problem: a typed program that never stops.
+
+*Facilitator’s hint.* Ask three questions at every step: which row, which entry, and which store typing.
+
+# Solutions and Further Reading
+%%%
 tag := "ch27-s6"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Write the two counters as the environments $`\rho_{\mathrm N}` and $`\rho_{\mathrm P}`, and write the relation $`\approx`. Write $`\llbracket T\rrbracket_A` for $`X`, Nat and $`X\to X`. Compute the meaning of $`t_{\mathrm h}` in both environments.
+*27.1.* Progress, Row 3, T-Pair: the first component $`{!}l` is not a value. Row 5, T-Deref: $`l` is a value of type $`\mathsf{Ref}\ \mathsf{Nat}` under $`\Sigma_1`, so it is a location with $`\Sigma_1(l)=\mathsf{Nat}`, and $`l\in\mathrm{dom}(\mu_1)` because $`\mu_1` is well typed. E-DerefLoc gives $`{!}l\mid\mu_1\to 0\mid\mu_1`, and E-Pair1 lifts it to $`\{0,l\}\mid\mu_1`. Preservation: E-DerefLoc takes $`\Sigma'=\Sigma_1`, and $`\mu_1(l)=0` has type $`\Sigma_1(l)=\mathsf{Nat}` because $`\mu_1` is well typed. E-Pair1 takes $`\Sigma_1` from its premise and retypes $`l` by store weakening, here trivially. T-Pair gives $`\varnothing\mid\Sigma_1\vdash\{0,l\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. The value is a pair of values (Row 3) whose first component is a numeric value (Row 1) and whose second is a location with $`\Sigma_1(l)=\mathsf{Nat}` (Row 5).
 
-*Joint proof · 30 minutes.* Write Definition 27.5 and unfold it at $`X\to X` and at $`X\to\mathsf{Nat}`. Then prove the increment case in five steps, the start value and the read operation in one line each, and the application of Theorem 27.6 to $`t_{\mathrm h}`. With the remaining time, go through the abstraction case of Theorem 27.6, keeping both extended environments on the board.
+*27.2.* No: $`\mathsf{true}` does not have type $`\Sigma_1(l)=\mathsf{Nat}`. E-CaseInr gives $`\{{!}l,l\}\mid\mu`, and E-Pair1 above E-DerefLoc gives $`\{\mathsf{true},l\}\mid\mu`, a value. The run does not get stuck. But no store typing gives $`\{\mathsf{true},l\}` the type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, since T-Pair would need $`\mathsf{true}` to have type Nat. The run is not stuck, yet the conclusion $`\varnothing\mid\Sigma'\vdash t':T` of safety fails at its end. Safety needs the well-typed store for its typing conclusion, not only for the absence of stuck configurations.
 
-*Proof review · 20 minutes.* Do Exercise 27.2: replace the read operation of the pair counter by the constant zero function and find the condition that fails. Explain why the induction property of Theorem 27.6 quantifies over environments, and compare the case $`\mathsf{adv}\ k_1` of Proposition 27.2. The System F remark under Further Reading is optional.
+*Further problem.* Let $`\Sigma_p=(\varnothing,l{:}\mathsf{Unit}\to\mathsf{Unit})`. T-Abs and T-Ref give $`\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)` the type $`\mathsf{Ref}\ (\mathsf{Unit}\to\mathsf{Unit})`. With $`r` of that type in the context, T-Assign, T-Deref, T-App and the sequencing of C.3 give the body type Unit, and T-Let gives $`\vdash p:\mathsf{Unit}`. The steps: E-RefV under E-Let allocates $`l`; E-LetV substitutes $`l` for $`r`; E-Assign under E-App2 stores $`\lambda y{:}\mathsf{Unit}.({!}l)\,y` at $`l`; E-AppAbs gives $`({!}l)\ \mathsf{unit}`; E-DerefLoc under E-App1 gives $`(\lambda y{:}\mathsf{Unit}.({!}l)\,y)\ \mathsf{unit}`; E-AppAbs gives $`({!}l)\ \mathsf{unit}` again with the same store. The last two steps repeat forever. Every configuration after the first step is typed under $`\Sigma_p`, and [Session 25, §25.1](chapter-25/index.html#ch25-s1) types the stored abstraction. Safety asks only that each configuration on a finite path be typed and be a value or step, and each one steps.
 
-*Facilitator’s hint.* Keep two columns on the board, one for each implementation, and write related elements on the same row. To check a relation at an arrow type, take one row of related arguments and produce one row of related results.
-
-# Solutions and Further Reading
-%%%
-tag := "ch27-s7"
-number := false
-%%%
-
-*27.1.* (a) $`\llbracket u\rrbracket_{\mathbb N}\rho_{\mathrm N}` is $`\varphi\mapsto\varphi(\varphi(0))` and $`\llbracket u\rrbracket_{\mathbb N\times\mathbb N}\rho_{\mathrm P}` is $`\varphi'\mapsto\varphi'(\varphi'((0,0)))`. Fix $`\varphi\approx_{X\to X}\varphi'`. Since $`0\approx(0,0)`, the arrow clause gives $`\varphi(0)\approx\varphi'((0,0))`. Applying it again gives $`\varphi(\varphi(0))\approx\varphi'(\varphi'((0,0)))`. This is the arrow clause at $`(X\to X)\to X`. (b) $`\Gamma_{\mathrm{ctr}}\vdash\mathit{tick}\ \mathit{start}:X`, so Theorem 27.6 gives $`1\approx(1,1)`. The meanings are a number and a pair, so they are not equal. A client cannot return this value, because its type mentions $`X`.
-
-*27.2.* (a) The body $`\mathit{get}\ (\mathit{tick}\ \mathit{start})` means $`1` in $`\rho_{\mathrm N}` and $`0` in $`\rho_{\mathrm Z}`. (b) If some $`R` satisfied (i)–(iii), Corollary 27.7 would give $`1=0`. (c) Conditions (i) and (ii) hold as in §27.4, because $`\rho_{\mathrm Z}` agrees with $`\rho_{\mathrm P}` at $`\mathit{start}` and $`\mathit{tick}`. Condition (iii) fails at $`1\approx(1,1)`: the left read gives $`1` and the right read gives $`0`. It holds at the pairs $`0\approx(0,b)`.
-
-*27.3.* (a) If $`X` does not occur in $`T`, then $`T` is Nat, or $`T=T_1\to T_2` with $`X` in neither $`T_1` nor $`T_2`. For Nat, both sets are $`\mathbb N` and $`R_{\mathsf{Nat}}` is equality. For an arrow, the induction hypothesis gives $`\llbracket T_i\rrbracket_A=\llbracket T_i\rrbracket_{A'}` with equality as $`R_{T_i}`, for $`i=1,2`. So the two sets of functions coincide, and $`\varphi\mathrel{R_{T_1\to T_2}}\varphi'` says $`\varphi(d)=\varphi'(d)` for every $`d`. Two functions on the same set are equal exactly when they agree at every argument. (b) Case T-Zero: both meanings are $`0`, which are related at Nat. Case T-Succ: the premise has type Nat, so its induction hypothesis gives $`\llbracket t_1\rrbracket_A\rho=\llbracket t_1\rrbracket_{A'}\rho'` for related $`\rho,\rho'`. Adding one to both sides gives equal numbers.
-
-*27.4.* Define $`(d_1,d_2)\mathrel{R_{T_1\times T_2}}(d_1',d_2')` if $`d_1\mathrel{R_{T_1}}d_1'` and $`d_2\mathrel{R_{T_2}}d_2'`. The pair $`\{t_1,t_2\}` means $`(\llbracket t_1\rrbracket_A\rho,\llbracket t_2\rrbracket_A\rho)`, and $`t_1.1` means the first component of $`\llbracket t_1\rrbracket_A\rho`. Case T-Pair: the two induction hypotheses relate the components, so the pairs are related. Case T-Proj1: the induction hypothesis relates the two pairs, and the product clause relates their first components. For the context $`c{:}T_{\mathrm c}`, the environments map $`c` to $`(0,(n\mapsto n+1,\ n\mapsto n))` and to $`((0,0),((a,b)\mapsto(a+1,b+1),\ (a,b)\mapsto a))`. By the product and arrow clauses, these are related at $`T_{\mathrm c}` exactly when (i)–(iii) hold, which §27.4 checked.
-
-*Further problem.* Relate $`n` to $`m` when $`m=n+1`. (i) $`0` is related to $`1`. (ii) If $`m=n+1`, then $`m+1=(n+1)+1`. (iii) If $`m=n+1`, then $`m\geq 1` and the right read gives $`m-1=n`, which is the left read. Proposition 27.2 and Corollary 27.7 apply. Equality is not such a relation: it fails (i), because $`0\neq 1`. Both representation sets are $`\mathbb N`. The relation, not the set, records which elements represent the same count.
-
-*Further reading · System F.* Theorem 27.6 gives the single type variable $`X` the relation $`R` and keeps Nat fixed. Reynolds’s abstraction theorem extends this idea to System F (Session 25). Each type variable, bound by $`\forall` or $`\exists`, is interpreted by an arbitrary relation, and the arrow clause stays as in Definition 27.5. Two values of a universal type are related when, for every two types and every relation between them, their instances at those types are related. Two packages of an existential type are related when some relation between their representations relates their components. The second clause is Corollary 27.7 built into the logical relation. For all of System F the meaning of types can no longer be plain sets, and the relations are usually defined on closed terms through evaluation. As an example of the first clause, let $`p` be a closed term of type $`\forall X.X\to X` in System F without recursion. The abstraction theorem relates $`p` to itself. Fix a type, a value $`a` of that type, and the relation that relates $`a` to $`a` and nothing else. The two instances of $`p` at that type are related at $`X\to X`, and $`a` is related to $`a`. So the results of applying the two instances to $`a` are related, and each result is $`a`. The term $`p` behaves as the identity. Pfenning’s notes develop representation independence and parametricity along these lines. [Pfenning, Representation Independence, §1.](https://www.cs.cmu.edu/~fp/courses/15814-f25/lectures/16-independence.pdf) [Pfenning, Parametricity.](https://www.cs.cmu.edu/~fp/courses/15814-f19/lectures/16-parametricity.pdf)
-
-*Further reading · Normalization.* Why does a proof of termination need a clause about function application? In the pure, simply typed language of [Session 19](chapter-19/index.html#ch19), an abstraction is already a value. Knowing that its evaluation terminates tells us nothing yet about what happens when we call it. Pierce, _Types and Programming Languages_, §12.1, strengthens the induction claim by defining a predicate $`R_T` on closed terms of type $`T`. At a base type it requires evaluation to a value. At $`A\to B` it requires both termination and the following property: for every $`u` satisfying $`R_A`, the application $`t\,u` satisfies $`R_B`. Both predicates on the right concern smaller types.
-
-For example, suppose $`f` satisfies $`R_{A\to A}` and $`u` satisfies $`R_A`. Apply the arrow clause once to obtain $`R_A(f\,u)` and again to obtain $`R_A(f\,(f\,u))`. Mere termination of $`f` and $`u` would not justify either inference. The general proof substitutes closed terms satisfying the corresponding predicates for the free variables of a well-typed term. With the empty substitution it gives termination for closed programs. This is a unary predicate on terms; Definition 27.5 instead relates two interpretations of a term. They use the same idea at an arrow type: test a function on arguments satisfying the hypothesis.
+*Further reading.* Robin Milner stated the slogan “well-typed programs cannot go wrong” in “A Theory of Type Polymorphism in Programming”, _Journal of Computer and System Sciences_ 17(3), 1978. Andrew Wright and Matthias Felleisen, “A Syntactic Approach to Type Soundness”, _Information and Computation_ 115(1), 1994, proved type soundness syntactically, from facts about single reduction steps. Progress and preservation are a form of that method. TAPL §8.3 presents safety as progress plus preservation, §13.5 extends it to references, and §12.1 proves normalization for functions. [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
 # Sources and Formalization
 %%%
@@ -359,8 +127,8 @@ tag := "ch27-notes"
 number := false
 %%%
 
-The statements and proofs are this book’s, over the set meaning of Definition 27.4. They follow Frank Pfenning’s lecture notes on representation independence, whose §3 chooses a relation between two representations of an abstract type. TAPL §24.2 builds a counter as an abstract data type with records. Session 25 and this session write it with pairs. The Lean code in §27.1 and §27.3 checks Proposition 27.2 and Theorem 27.6 over definitions local to those sections. [Pfenning, Representation Independence, §3.](https://www.cs.cmu.edu/~fp/courses/15814-f25/lectures/16-independence.pdf) [Pfenning, Parametricity.](https://www.cs.cmu.edu/~fp/courses/15814-f19/lectures/16-parametricity.pdf)
+No new source. Each restated theorem keeps the source and proof status of its session: TAPL §8.3 for Session 17, §9.3 for Sessions 19 and 20, §13.5 for Session 25. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-* *Proposition 27.2.* Formulated in this book. Checked in Lean ([`simulation`](lean/CounterClients.html#simulation)) in [§27.1](chapter-27/index.html#ch27-s1).
-* *Theorem 27.6.* Formulated in this book. Checked in Lean ([`fundamental`](lean/TypedCounter.html#fundamental)) in [§27.3](chapter-27/index.html#ch27-s3).
-* *Corollary 27.7.* Formulated in this book. Paper proof only ([§27.4](chapter-27/index.html#ch27-s4)).
+* *Theorem 25.9.* Restated from Chapter 25; see [its notes](chapter-25/index.html#ch25-notes).
+* *Theorem 25.10.* Restated from Chapter 25; see [its notes](chapter-25/index.html#ch25-notes).
+* *Safety (C.8).* Restated from Chapter 25 (Corollary 25.11); see [its notes](chapter-25/index.html#ch25-notes). Formulated in this book from [safety table C.8](lambda-card/index.html#lambda-c8). Paper proof only ([§25.3](chapter-25/index.html#ch25-s3)).

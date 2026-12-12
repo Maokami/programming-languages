@@ -267,10 +267,41 @@ HISTORICAL_BOOKMARKS = (
         ("ch20-s3-p-theorem-20-5", "Theorem 20.10", "정리 20.10"),
         ("ch27-s3-p-theorem-27-5", "Theorem 20.10", "정리 20.10"),
     )),
-    (28, (
-        ("ch27-s2-p-theorem-27-1", "Theorem 28.1", "정리 28.1"),
-        ("ch26-s2-p-theorem-26-1", "Theorem 28.1", "정리 28.1"),
-        ("ch13-s2-p-theorem-13-1", "Theorem 28.1", "정리 28.1"),
+    (22, (
+        ("ch22-s1-p-proposition-22-2", "Theorem 22.2", "정리 22.2"),
+        ("ch22-s3-p-lemma-22-4", "Lemma 22.7", "보조정리 22.7"),
+        ("ch22-notes-p-lemma-22-4", "Unify.html#solved_var", "Unify.html#solved_var"),
+        ("ch22-s3-p-theorem-22-3", "Theorem 22.8", "정리 22.8"),
+        ("ch22-notes-p-theorem-22-3", "Unify.html#unify_complete", "Unify.html#unify_complete"),
+        ("ch22-s4-p-proposition-22-5", "Theorem 22.9", "정리 22.9"),
+        ("ch22-s4-p-corollary-22-6", "Corollary 22.10", "따름정리 22.10"),
+    )),
+    (23, (
+        ("ch23-s1-p-proposition-23-1", "Theorem 23.3", "정리 23.3"),
+        ("ch23-s3-p-lemma-23-2", "Lemma 23.8", "보조정리 23.8"),
+        ("ch23-s3-p-theorem-23-3", "Theorem 23.9", "정리 23.9"),
+        ("ch23-notes-p-theorem-23-3", "Theorem 23.9", "정리 23.9"),
+        ("ch23-s3-p-proposition-23-4-letpoly", "Theorem 23.10", "정리 23.10"),
+    )),
+    (25, (
+        ("ch24-s2-p-lemma-24-2", "Lemma 25.6", "보조정리 25.6"),
+        ("ch24-s3-p-theorem-24-5", "Theorem 25.9", "정리 25.9"),
+        ("ch24-s3-p-theorem-24-6", "Theorem 25.10", "정리 25.10"),
+        ("ch24-s5-p-proposition-24-7", "Theorem 25.12", "정리 25.12"),
+        ("ch30-s3-p-theorem-30-6", "Theorem 25.10", "정리 25.10"),
+    )),
+    (26, (
+        ("ch25-s1-p-proposition-25-1", "Example 26.5", "예 26.5"),
+        ("ch25-s3-p-proposition-25-3", "Theorem 26.9", "정리 26.9"),
+        ("ch25-s3-p-lemma-25-4", "Lemma 26.11", "보조정리 26.11"),
+        ("ch25-s3-p-theorem-25-5", "Theorem 26.12", "정리 26.12"),
+        ("ch31-s3-p-theorem-31-5", "Theorem 26.12", "정리 26.12"),
+    )),
+    (29, (
+        ("ch28-s2-p-theorem-28-1", "Theorem 29.1", "정리 29.1"),
+        ("ch27-s2-p-theorem-27-1", "Theorem 29.1", "정리 29.1"),
+        ("ch26-s2-p-theorem-26-1", "Theorem 29.1", "정리 29.1"),
+        ("ch13-s2-p-theorem-13-1", "Theorem 29.1", "정리 29.1"),
         ("ch13-notes-p-theorem-13-1", "Fold.html#uniqueFold", "Fold.html#uniqueFold"),
     )),
     ("A1", (
@@ -303,7 +334,7 @@ for chapter_unit, checks in HISTORICAL_BOOKMARKS:
             assert page.count(f'id="{anchor}"') == 1, (edition, slug, anchor)
             paragraph = page.split(f'id="{anchor}"', 1)[1].split("</p>", 1)[0]
             assert expected in paragraph, (edition, slug, anchor, expected)
-print("33 chapters and 7 Appendix A chapters checked, including Lean exercises, discussion threads, and preserved historical bookmarks.")
+print("34 chapters and 7 Appendix A chapters checked, including Lean exercises, discussion threads, and preserved historical bookmarks.")
 
 for u in ALL_UNITS:
     slug = unit_slug(u)
@@ -421,7 +452,7 @@ for home_name in ('index.html', 'ko/index.html'):
     for legacy in ('Map position.', '지도 위치.', '앞선 전제.', '다음 장 연결.'):
         assert legacy not in home, (home_name, legacy)
     assert home.count('<div class="table-scroll"><table class="tabular">') == home.count('<table class="tabular">'), home_name
-for n in range(1, 22):
+for n in range(1, 27):
     for edition in ('', 'ko'):
         page = (ROOT / edition / f'chapter-{n:02}/index.html').read_text()
         assert page.count('<aside class="chapter-guide">') == 1, (edition, n, 'chapter-guide')
@@ -451,4 +482,6 @@ for app_n in range(1, 8):
 assert (ROOT / 'lean/CEK.html').is_file(), 'missing lean/CEK.html'
 assert (ROOT / 'lean/ArithSafety.html').is_file(), 'missing lean/ArithSafety.html'
 assert (ROOT / 'lean/STLC.html').is_file(), 'missing lean/STLC.html'
+assert (ROOT / 'lean/Unify.html').is_file(), 'missing lean/Unify.html'
+assert (ROOT / 'lean/Subtyping.html').is_file(), 'missing lean/Subtyping.html'
 print('Chapter guides, quiet Lean metadata, statement blocks, and table wrappers checked.')

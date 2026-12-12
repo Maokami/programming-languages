@@ -22,12 +22,32 @@ SAMPLE_LEAN_HTML = """<!doctype html>
 """
 
 SAMPLE_INLINE_LEAN_HTML = """<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><title>Session 27 · CounterClients · Lean sources</title>
+<html lang="en"><head><meta charset="utf-8"><title>Session 28 · CounterClients · Lean sources</title>
 <link rel="stylesheet" href="source.css"></head>
 <body><nav><a href="../index.html">Programming Languages</a> · <a href="index.html">Lean sources</a></nav>
-<main><h1>Session 27 · CounterClients</h1><pre><code>namespace CounterClients
+<main><h1>Session 28 · CounterClients</h1><pre><code>namespace CounterClients
 <span id="simulation">theorem simulation : True := trivial</span>
 end CounterClients
+</code></pre></main></body></html>
+"""
+
+SAMPLE_UNIFY_LEAN_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PLBook.Lambda.Unify · Lean sources</title>
+<link rel="stylesheet" href="source.css"></head>
+<body><nav><a href="../index.html">Programming Languages</a> · <a href="index.html">Lean sources</a></nav>
+<main><h1>PLBook.Lambda.Unify</h1><pre><code>namespace PLBook.Lambda.Unify
+<span id="unify_sound">theorem unify_sound : True := trivial</span>
+end PLBook.Lambda.Unify
+</code></pre></main></body></html>
+"""
+
+SAMPLE_SUBTYPING_LEAN_HTML = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>PLBook.Lambda.Subtyping · Lean sources</title>
+<link rel="stylesheet" href="source.css"></head>
+<body><nav><a href="../index.html">Programming Languages</a> · <a href="index.html">Lean sources</a></nav>
+<main><h1>PLBook.Lambda.Subtyping</h1><pre><code>namespace PLBook.Lambda.Subtyping
+<span id="SubA.trans">theorem SubA.trans : True := trivial</span>
+end PLBook.Lambda.Subtyping
 </code></pre></main></body></html>
 """
 
@@ -89,6 +109,8 @@ def build_fixture_site(root):
     (lean_dir / "Arithmetic.html").write_text(SAMPLE_LEAN_HTML, encoding="utf-8")
     (lean_dir / "CEK.html").write_text(SAMPLE_CEK_LEAN_HTML, encoding="utf-8")
     (lean_dir / "STLC.html").write_text(SAMPLE_STLC_LEAN_HTML, encoding="utf-8")
+    (lean_dir / "Unify.html").write_text(SAMPLE_UNIFY_LEAN_HTML, encoding="utf-8")
+    (lean_dir / "Subtyping.html").write_text(SAMPLE_SUBTYPING_LEAN_HTML, encoding="utf-8")
     (lean_dir / "CounterClients.html").write_text(SAMPLE_INLINE_LEAN_HTML, encoding="utf-8")
     (lean_dir / "index.html").write_text(SAMPLE_LEAN_INDEX_HTML, encoding="utf-8")
 
@@ -217,19 +239,25 @@ class PlaygroundEnhancementTests(unittest.TestCase):
             self.assertIn(expected_arith_url, arith)
             self.assertIn("Run in Playground ↗", arith)
 
-            # Inline Session 27 module falls back to #project=PLBook&code=... and links Ch27.lean
+            # Inline Session 28 module falls back to #project=PLBook&code=... and links Ch28.lean
             inline_page = (site / "lean/CounterClients.html").read_text(encoding="utf-8")
             self.assertIn("https://lean.example.com/#project=PLBook&amp;code=", inline_page)
-            self.assertIn("/blob/main/verso/PLBook/Ch27.lean", inline_page)
+            self.assertIn("/blob/main/verso/PLBook/Ch28.lean", inline_page)
             self.assertIn("CounterClients", inline_page)
 
-            # Lambda CEK and STLC modules link verso/PLBook/Lambda/*.lean on GitHub and Playground
+            # Lambda CEK, STLC, Unify, and Subtyping modules link verso/PLBook/Lambda/*.lean on GitHub and Playground
             cek_page = (site / "lean/CEK.html").read_text(encoding="utf-8")
             self.assertIn("/blob/main/verso/PLBook/Lambda/CEK.lean", cek_page)
             self.assertIn("%2Fverso%2FPLBook%2FLambda%2FCEK.lean", cek_page)
             stlc_page = (site / "lean/STLC.html").read_text(encoding="utf-8")
             self.assertIn("/blob/main/verso/PLBook/Lambda/STLC.lean", stlc_page)
             self.assertIn("%2Fverso%2FPLBook%2FLambda%2FSTLC.lean", stlc_page)
+            unify_page = (site / "lean/Unify.html").read_text(encoding="utf-8")
+            self.assertIn("/blob/main/verso/PLBook/Lambda/Unify.lean", unify_page)
+            self.assertIn("%2Fverso%2FPLBook%2FLambda%2FUnify.lean", unify_page)
+            subtyping_page = (site / "lean/Subtyping.html").read_text(encoding="utf-8")
+            self.assertIn("/blob/main/verso/PLBook/Lambda/Subtyping.lean", subtyping_page)
+            self.assertIn("%2Fverso%2FPLBook%2FLambda%2FSubtyping.lean", subtyping_page)
 
             en_ch = (site / "chapter-01/index.html").read_text(encoding="utf-8")
             ko_ch = (site / "ko/chapter-01/index.html").read_text(encoding="utf-8")

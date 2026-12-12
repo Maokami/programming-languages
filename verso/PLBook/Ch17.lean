@@ -371,7 +371,7 @@ On the running path, Theorem 17.8 is used twice to carry the type Nat forward, a
 * *Progress.* T-True, T-False, T-Zero: value. T-Succ: value or E-Succ. T-If: E-If, E-IfTrue or E-IfFalse. T-Pred: E-Pred, E-PredZero or E-PredSucc. T-IsZero: E-IsZero, E-IszeroZero or E-IszeroSucc.
 * *Preservation.* E-IfTrue, E-IfFalse, E-PredZero, E-PredSucc, E-IszeroZero, E-IszeroSucc: no lemma. E-If, E-Succ, E-Pred, E-IsZero: premise.
 
-“No lemma” means the case uses only inversion (Lemma 17.5) and a typing rule. “Premise” means the case applies the induction hypothesis to the evaluation premise and then rebuilds the typing with _the last typing rule of the original typing derivation_. In the E-If case that rule is T-If: the new guard typing $`\vdash t_1':\mathsf{Bool}` and the two old branch typings are its premises, exactly as in the first step of $`t_{\mathrm{run}}`. From [Chapter 24](chapter-24/index.html) every preservation entry also names a store typing, and C.8 lists Row 1 in that form.
+“No lemma” means the case uses only inversion (Lemma 17.5) and a typing rule. “Premise” means the case applies the induction hypothesis to the evaluation premise and then rebuilds the typing with _the last typing rule of the original typing derivation_. In the E-If case that rule is T-If: the new guard typing $`\vdash t_1':\mathsf{Bool}` and the two old branch typings are its premises, exactly as in the first step of $`t_{\mathrm{run}}`. From [Chapter 25](chapter-25/index.html) every preservation entry also names a store typing, and C.8 lists Row 1 in that form.
 
 # Scope, counterexamples and the bridge to Chapter 18
 %%%

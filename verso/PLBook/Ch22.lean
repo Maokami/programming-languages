@@ -1,23 +1,50 @@
 import PLBook.Disclosure
+import PLBook.Lambda.Unify
 
 open Verso.Genre Manual
+open Verso.Genre.Manual.InlineLean
 
-#doc (Manual) "Typechecking and Inference" =>
+#doc (Manual) "Type Checking, Inference, and Unification" =>
 %%%
 tag := "ch22"
 file := "chapter-22"
 %%%
 
-The annotation in $`\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x` tells a checker the type of $`x` before it looks at the body. Erase it. In $`(\lambda x.\mathsf{succ}\ x)\,0` the type of $`x` is still forced, because $`\mathsf{succ}` requires a number. In $`\lambda f.\lambda x.f\,(f\,x)` nothing requires Bool or Nat. The two uses of $`f` force only that the result type of $`f` be its parameter type. Write these requirements as equations between types. A substitution for the unknown types that makes both sides of every equation identical is a *unifier*. Searching for one is called *unification*. The algorithm either reports that none exists or returns one from which every other solution can be obtained by further substitution.
+:::chapterGuide
+*In this chapter.* Part 2 · checking annotated terms (`check`), generating constraints under a shared fresh-name discipline, and proving that `unify` terminates and returns a principal unifier ([C.5](lambda-card/index.html#lambda-c5)).
+
+*Limit of Chapters 17–21.* Every safety theorem in [Chapters 17–21](chapter-21/index.html) begins by assuming a typing derivation $`\vdash t:T`, without giving an algorithm to decide whether one exists.
+
+*Next.* [Chapter 23](chapter-23/index.html) generalizes inferred types at `let` (Hindley–Milner) and calls Theorem 22.8 at every generalization step.
+:::
+
+*Lean 4* · [Unify.lean](lean/Unify.html) (2 of 5 results: Lemma 22.7 `solved_var` and Theorem 22.8 `unify` termination, `unify_sound`, `unify_complete`; checker and constraint-typing soundness/completeness are paper proofs)
+
+# Motivation: safety assumes a derivation
+%%%
+tag := "ch22-s0"
+%%%
+
+*Goals.* By the end of this chapter you will be able to (1) check an annotated term by comparing types already known; (2) turn those comparisons into equations when annotations are erased; (3) state the freshness conditions that make the generated equations faithful, and exhibit the collision that occurs without them; (4) solve the equations with $`\mathrm{unify}` and prove the answer is the most general one; (5) distinguish _inferring the principal type of $`t`_ from _checking whether $`t` can have a candidate type $`T`_.
+
+Every safety theorem of [Chapters 17–21](chapter-21/index.html) begins the same way: _suppose_ $`\vdash t:T`. Progress and preservation say what a well-typed program cannot do. They do not say how to find out whether a given program is well typed. A compiler is handed a term, not a derivation, so before safety can protect a real program some algorithm must decide whether a derivation exists.
+
+Our running example is
+
+$$`u_{\mathsf N}=\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\,\lambda x{:}\mathsf{Nat}.\,f\,(f\,x).`
+
+The annotations tell a checker the types of $`f` and $`x` before it reads the body; every remaining step compares two types already computed (§22.1). Now erase them: $`u=\lambda f.\lambda x.f\,(f\,x)`. Nothing in $`u` mentions Nat or Bool, yet the two uses of $`f` still say something: the result of the inner call is the argument of the outer call, so the result type of $`f` must equal its parameter type. Inference records such requirements as equations between unknown types (§22.2), solves them (§22.3), and shows that the solution describes every type $`u` can have (§22.4).
+
+Throughout, the language is the Bool/Nat/arrow fragment of [C.2](lambda-card/index.html#lambda-c2), [C.3](lambda-card/index.html#lambda-c3) and [C.5](lambda-card/index.html#lambda-c5). The `fix`, product, sum and recursive-type constructs of [Chapters 20–21](chapter-21/index.html) are left out; Exercise 22.4 adds products, and the Bridge discusses `fix`.
 
 # Checking annotated terms
 %%%
 tag := "ch22-s1"
 %%%
 
-In this section terms are those of [C.2](lambda-card/index.html#lambda-c2) and [C.3](lambda-card/index.html#lambda-c3) without $`\mathsf{unit}`, so every abstraction carries its parameter type. Types are built from Bool, Nat and $`\to`. For each form of term exactly one typing rule has a conclusion of that form.
+Terms here carry their parameter types, and for each term form exactly one typing rule has a conclusion of that form.
 
-Take $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0` in the empty context. T-Abs reads the parameter type Nat from the annotation, and T-Var and T-Succ type the body at Nat, so the operator has type $`\mathsf{Nat}\to\mathsf{Nat}`. T-Zero gives the operand type Nat. T-App requires the operand type to be the domain of the operator type. Both are Nat, so the term has type Nat. Each step looked up the context, read the annotation, or compared two types already computed.
+_Concrete run._ Check $`u_{\mathsf N}` in the empty context. T-Abs twice extends the context to $`\Gamma_{\mathsf N}=f{:}\mathsf{Nat}\to\mathsf{Nat},x{:}\mathsf{Nat}`. In the body, $`f\,x`: the operator has type $`\mathsf{Nat}\to\mathsf{Nat}`, the operand Nat; the domain matches, so $`f\,x:\mathsf{Nat}`. Then $`f\,(f\,x)`: same comparison, result Nat. Hence $`\vdash u_{\mathsf N}:(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}`. Every step looked up the context, read an annotation, or compared two known types.
 
 *Definition 22.1 (The checker).* The function $`\mathrm{check}` takes a context $`\Gamma` and an annotated term $`t`, and returns a type or fails:
 
@@ -25,214 +52,413 @@ $$`\begin{aligned}
 \mathrm{check}(\Gamma,x)&=T&&\text{if }x{:}T\in\Gamma\\
 \mathrm{check}(\Gamma,\lambda x{:}T_1.t_2)&=T_1\to T_2&&\text{if }\mathrm{check}((\Gamma,x{:}T_1),t_2)=T_2\\
 \mathrm{check}(\Gamma,t_1\,t_2)&=T_{12}&&\text{if }\mathrm{check}(\Gamma,t_1)=T_{11}\to T_{12}\text{ and }\mathrm{check}(\Gamma,t_2)=T_{11}\\
-\mathrm{check}(\Gamma,\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3)&=T&&\text{if }\mathrm{check}(\Gamma,t_1)=\mathsf{Bool},\ \mathrm{check}(\Gamma,t_2)=T\text{ and }\mathrm{check}(\Gamma,t_3)=T\\
+\mathrm{check}(\Gamma,\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3)&=T&&\text{if }\mathrm{check}(\Gamma,t_1)=\mathsf{Bool},\ \mathrm{check}(\Gamma,t_2)=T=\mathrm{check}(\Gamma,t_3)\\
 \mathrm{check}(\Gamma,\mathsf{succ}\ t_1)&=\mathsf{Nat}&&\text{if }\mathrm{check}(\Gamma,t_1)=\mathsf{Nat}
 \end{aligned}`
 
-The clauses for $`\mathsf{true}`, $`\mathsf{false}`, $`0`, $`\mathsf{pred}` and $`\mathsf{iszero}` follow T-True, T-False, T-Zero, T-Pred and T-IsZero in the same way. In every other case $`\mathrm{check}` fails. For example, on $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,\mathsf{true}` the application clause compares Nat with Bool and fails. As in C.3, the extension $`\Gamma,x{:}T_1` renames the parameter if $`x\in\mathrm{dom}(\Gamma)`. Each recursive call is on an immediate subterm, so $`\mathrm{check}` terminates.
+Clauses for $`\mathsf{true}`, $`\mathsf{false}`, $`0`, $`\mathsf{pred}`, $`\mathsf{iszero}` follow T-True, T-False, T-Zero, T-Pred, T-IsZero. In every other case $`\mathrm{check}` fails; for instance on $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,\mathsf{true}` the application clause compares Nat with Bool and fails. As in C.3, $`\Gamma,x{:}T_1` renames the parameter if $`x\in\mathrm{dom}(\Gamma)`. Each recursive call is on an immediate subterm, so $`\mathrm{check}` terminates. Note the difference between the two ways a checker can go wrong: _failing_ on a typable term, and _returning a wrong type_. Theorem 22.2 excludes both.
 
-*Proposition 22.2 (Correctness of the checker).* For every context $`\Gamma`, annotated term $`t` and type $`T`: $`\mathrm{check}(\Gamma,t)=T` if and only if $`\Gamma\vdash t:T`.
+*Theorem 22.2 (Correctness of the checker).* For every context $`\Gamma`, annotated term $`t` and type $`T`: $`\mathrm{check}(\Gamma,t)=T` if and only if $`\Gamma\vdash t:T`.
 
-*Proof.* (⇒) By structural induction on $`t`, with $`P(t)\coloneqq\forall\Gamma,\ \forall T,\ \mathrm{check}(\Gamma,t)=T\Rightarrow\Gamma\vdash t:T`. The conditions of each clause are the premises of the one typing rule for that form, and the induction hypotheses turn the recursive results into derivations of them. The abstraction clause calls $`\mathrm{check}` under $`\Gamma,x{:}T_1`, so $`\Gamma` must be quantified inside $`P(t)`. (⇐) By induction on the derivation of $`\Gamma\vdash t:T`. In the T-App case the induction hypotheses give $`\mathrm{check}(\Gamma,t_1)=T_{11}\to T_{12}` and $`\mathrm{check}(\Gamma,t_2)=T_{11}`, so the application clause returns $`T_{12}`. The other cases are similar. $`\square`
+*Proof strategy.* Two directions, two inductions. (⇒) follows the recursion of $`\mathrm{check}`, i.e. the structure of $`t`; because the abstraction clause recurses under an extended context, $`\Gamma` must be universally quantified inside the induction predicate. (⇐) follows the given derivation.
 
-Since $`\mathrm{check}(\Gamma,t)` has at most one result, a term has at most one type under $`\Gamma`. When $`\mathrm{check}` fails, the term has no type under $`\Gamma`.
+*Proof.*
 
-Every test in Definition 22.1 compares types that are already known. The type of a parameter is known because the abstraction carries it. Without the annotation, the checker reaches the body of $`\lambda x.t_2` before anything is known about $`x`. Inference instead gives $`x` a type variable, turns each comparison into an equation, and solves the equations after it has visited the whole term.
+1. (⇒) Let $`P(t)\coloneqq\forall\Gamma\,\forall T,\ \mathrm{check}(\Gamma,t)=T\Rightarrow\Gamma\vdash t:T`. Prove $`\forall t.\,P(t)` by structural induction.
+2. Case $`t=\lambda x{:}T_1.t_2`: $`\mathrm{check}` returned $`T_1\to T_2` with $`\mathrm{check}((\Gamma,x{:}T_1),t_2)=T_2`. The induction hypothesis $`P(t_2)`, instantiated at $`\Gamma,x{:}T_1`, gives $`\Gamma,x{:}T_1\vdash t_2:T_2`; T-Abs concludes.
+3. Case $`t=t_1\,t_2`: induction hypotheses $`P(t_1),P(t_2)` turn $`\mathrm{check}(\Gamma,t_1)=T_{11}\to T_{12}` and $`\mathrm{check}(\Gamma,t_2)=T_{11}` into derivations; T-App gives $`\Gamma\vdash t_1\,t_2:T_{12}`. The remaining cases are identical in shape: each clause's conditions are the premises of the unique rule.
+4. (⇐) By induction on derivations of $`\Gamma\vdash t:T`. Case T-App: induction hypotheses give $`\mathrm{check}(\Gamma,t_1)=T_{11}\to T_{12}` and $`\mathrm{check}(\Gamma,t_2)=T_{11}`, so the application clause returns $`T_{12}`. Other cases are analogous. $`\square`
 
-# Constraints and the unification algorithm
+Since $`\mathrm{check}(\Gamma,t)` has at most one result, an annotated term has at most one type under $`\Gamma`. Every test compares known types; the parameter's type is known because the abstraction carries it. Without annotations, the checker reaches the body of $`\lambda x.t_2` knowing nothing about $`x`. Inference instead gives $`x` a type variable, turns each comparison into an equation, and solves all equations after traversing the term.
+
+# Constraints, fresh names, and the unification algorithm
 %%%
 tag := "ch22-s2"
 %%%
 
-From now on terms are unannotated and types may contain type variables. This session uses the following part of [C.5](lambda-card/index.html#lambda-c5):
+From now on terms are unannotated and types may contain type variables:
 
 $$`T ::= X\mid\mathsf{Bool}\mid\mathsf{Nat}\mid T\to T\qquad t ::= x\mid\lambda x.t\mid t\ t\mid\mathsf{true}\mid\mathsf{false}\mid\mathsf{if}\ t\ \mathsf{then}\ t\ \mathsf{else}\ t\mid 0\mid\mathsf{succ}\ t\mid\mathsf{pred}\ t\mid\mathsf{iszero}\ t`
 
-Unit, pairs and the product case of $`\mathrm{unify}` are left out. Exercise 22.4 adds the product case. Write $`\mathrm{FV}(C)` for the set of type variables occurring in a constraint set $`C`. In a constraint set, $`S=T` is an equation that may or may not hold. Everywhere else an equals sign between two types states that they are identical.
+$`\mathrm{FV}(\cdot)` is the set of type variables occurring in a type, context, or constraint set, extended to tuples by union. In a constraint set, $`S=T` is an equation that may or may not hold; everywhere else $`=` between types means identity.
 
-Constraint typing $`\Gamma\vdash t:S\mid_{\mathcal X}C` visits a term once, as $`\mathrm{check}` does. Where $`\mathrm{check}` compares two types, it adds an equation to $`C`. Where $`\mathrm{check}` reads an annotation, CT-AbsInf uses a fresh type variable. The rules for functions are:
+_Warm-up._ For $`s=(\lambda x.\mathsf{succ}\ x)\,0`: $`x` receives fresh $`X`; $`\mathsf{succ}\ x` contributes $`X=\mathsf{Nat}`; the application gets fresh $`Y` and contributes $`X\to\mathsf{Nat}=\mathsf{Nat}\to Y`, the comparison $`\mathrm{check}` would have made. So $`C_s=\{X=\mathsf{Nat},\ X\to\mathsf{Nat}=\mathsf{Nat}\to Y\}`, solved by $`[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`.
 
-$$`\frac{x{:}T\in\Gamma}{\Gamma\vdash x:T\mid_{\varnothing}\varnothing}\;\textsf{CT-Var}\qquad\frac{\Gamma,x{:}X\vdash t_2:T_2\mid_{\mathcal X}C\quad X\ \text{fresh}}{\Gamma\vdash\lambda x.t_2:X\to T_2\mid_{\mathcal X\cup\{X\}}C}\;\textsf{CT-AbsInf}`
+Each “fresh” above must be fresh in a precise sense. The v1.2 rules attached “fresh” only to the new result variable of CT-App and said nothing relating sibling premises. That is not enough, as the next example shows.
 
-$$`\frac{\Gamma\vdash t_1:T_1\mid_{\mathcal X_1}C_1\quad\Gamma\vdash t_2:T_2\mid_{\mathcal X_2}C_2\quad X\ \text{fresh}}{\Gamma\vdash t_1\,t_2:X\mid_{\mathcal X_1\cup\mathcal X_2\cup\{X\}}C_1\cup C_2\cup\{T_1=T_2\to X\}}\;\textsf{CT-App}`
+*Example 22.3 (Spurious collision under local freshness).* Let
 
-The constant rules give Bool or Nat with no equations. CT-Succ, CT-Pred and CT-IsZero add $`T=\mathsf{Nat}` for the type $`T` of the argument, and CT-If adds $`T_1=\mathsf{Bool}` and $`T_2=T_3`. Let $`s=(\lambda x.\mathsf{succ}\ x)\,0`. Reading the derivation from the root, CT-App chooses the fresh $`Y` and CT-AbsInf the fresh $`X`:
+$$`t_\times=(\lambda a.\lambda b.a)\,((\lambda z.z)\,0)\,((\lambda w.w)\,\mathsf{true}).`
 
-$$`\begin{aligned}
-x{:}X&\vdash x:X\mid_{\varnothing}\varnothing&&\textsf{CT-Var}\\
-x{:}X&\vdash\mathsf{succ}\ x:\mathsf{Nat}\mid_{\varnothing}\{X=\mathsf{Nat}\}&&\textsf{CT-Succ}\\
-&\vdash\lambda x.\mathsf{succ}\ x:X\to\mathsf{Nat}\mid_{\{X\}}\{X=\mathsf{Nat}\}&&\textsf{CT-AbsInf}\\
-&\vdash 0:\mathsf{Nat}\mid_{\varnothing}\varnothing&&\textsf{CT-Zero}\\
-&\vdash s:Y\mid_{\{X,Y\}}C_s&&\textsf{CT-App}
-\end{aligned}`
+It is well typed: $`(\lambda z{:}\mathsf{Nat}.z)\,0:\mathsf{Nat}`, $`(\lambda w{:}\mathsf{Bool}.w)\,\mathsf{true}:\mathsf{Bool}`, and the selector has type $`\mathsf{Nat}\to\mathsf{Bool}\to\mathsf{Nat}`, so $`\vdash t_\times:\mathsf{Nat}`.
 
-Here $`C_s=\{X=\mathsf{Nat},\ X\to\mathsf{Nat}=\mathsf{Nat}\to Y\}`. The second equation records the comparison that $`\mathrm{check}` made at the application. The substitution $`[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]` unifies $`C_s`, and it maps the type $`Y` of $`s` to Nat, the type of the annotated term.
+Now generate constraints for the two arguments _separately_, each premise choosing names that are “fresh” only relative to its own subderivation. Both choose $`X` for the bound variable and $`Z` for the application result:
 
-*Substitutions.* By C.5, $`(\sigma\circ\gamma)T=\sigma(\gamma T)`, so $`\gamma` acts first. Two substitutions are *equal* if they give identical results on every type. A substitution leaves Bool and Nat unchanged and acts on $`S\to T` by acting on $`S` and on $`T`. So, by structural induction on types, two substitutions that agree on every type variable are equal. For example, $`[Y\mapsto\mathsf{Nat}]\circ[X\mapsto\mathsf{Nat}]=[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`. Hence $`[X\mapsto\mathsf{Nat}]\sqsubseteq[X\mapsto\mathsf{Nat},Y\mapsto\mathsf{Nat}]`.
+$$`\vdash(\lambda z.z)\,0:Z\mid\{X\to X=\mathsf{Nat}\to Z\},\qquad\vdash(\lambda w.w)\,\mathsf{true}:Z\mid\{X\to X=\mathsf{Bool}\to Z\}.`
 
-*Running unify.* The function $`\mathrm{unify}` of C.5 selects an equation $`S=T` of $`C`, and $`C'` is the set of the other equations. Any equation may be selected. Fix one rule for this choice, so that $`\mathrm{unify}` is a function. Theorem 22.3 holds for every such rule. On $`C_s`:
+Each set alone is solvable. Their union is not: the arrow case yields $`X=\mathsf{Nat}`, $`X=Z`, $`X=\mathsf{Bool}`, $`X=Z`; after $`[X\mapsto\mathsf{Nat}]` we reach $`\mathsf{Nat}=\mathsf{Bool}`, where $`\mathrm{unify}` fails. Two unknowns that were independent were forced to be one, and a typable term looks untypable. The violated condition is $`\mathcal X_1\cap\mathcal X_2=\varnothing` of Definition 22.4. The same collision arises through CT-If on $`\mathsf{if}\ (\lambda x.x)\,\mathsf{true}\ \mathsf{then}\ (\lambda y.y)\,0\ \mathsf{else}\ 0` when the condition and the then-branch reuse names (Exercise 22.2).
 
-$$`\begin{aligned}
-\mathrm{unify}(C_s)&=\mathrm{unify}(\{\mathsf{Nat}\to\mathsf{Nat}=\mathsf{Nat}\to Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{second case, on }X=\mathsf{Nat}\\
-&=\mathrm{unify}(\{\mathsf{Nat}=\mathsf{Nat},\ \mathsf{Nat}=Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{arrow case}\\
-&=\mathrm{unify}(\{\mathsf{Nat}=Y\})\circ[X\mapsto\mathsf{Nat}]&&\text{first case}\\
-&=[Y\mapsto\mathsf{Nat}]\circ[X\mapsto\mathsf{Nat}]&&\text{third case, and }\mathrm{unify}(\varnothing)=[\,]
-\end{aligned}`
+*Definition 22.4 (Constraint typing with a shared fresh-name supply).* The judgment $`\Gamma\vdash t:S\mid_{\mathcal X}C` says: under $`\Gamma`, $`t` has type $`S` provided the equations $`C` hold, and $`\mathcal X` is the set of type variables _introduced_ by this derivation. In an algorithmic traversal all new variables are drawn from one shared supply that never reissues a name and avoids $`\mathrm{FV}(\Gamma_0)` of the initial context. Read declaratively, the rules carry explicit disjointness side conditions:
 
-*The board term.* Let $`u=\lambda f.\lambda x.f\,(f\,x)`. Reading the derivation from the root, CT-AbsInf gives $`f` the fresh $`X` and $`x` the fresh $`Y`. Let $`\Gamma=f{:}X,x{:}Y`.
+$$`\frac{x{:}T\in\Gamma}{\Gamma\vdash x:T\mid_{\varnothing}\varnothing}\;\textsf{CT-Var}\qquad\frac{\Gamma,x{:}X\vdash t_2:T_2\mid_{\mathcal X}C\quad X\notin\mathcal X\cup\mathrm{FV}(\Gamma)}{\Gamma\vdash\lambda x.t_2:X\to T_2\mid_{\mathcal X\cup\{X\}}C}\;\textsf{CT-AbsInf}`
 
-1. CT-Var gives $`\Gamma\vdash f:X\mid_{\varnothing}\varnothing` and $`\Gamma\vdash x:Y\mid_{\varnothing}\varnothing`.
-2. CT-App with the fresh $`Z_1` gives $`\Gamma\vdash f\,x:Z_1\mid_{\{Z_1\}}\{X=Y\to Z_1\}`.
-3. CT-App with the fresh $`Z_2`, the operator $`f` of step 1 and the operand $`f\,x` of step 2 gives $`\Gamma\vdash f\,(f\,x):Z_2\mid_{\{Z_1,Z_2\}}C_u`, where $`C_u=\{X=Y\to Z_1,\ X=Z_1\to Z_2\}`. Both occurrences of $`f` receive the same $`X` from $`\Gamma`, so both equations constrain $`X`.
-4. CT-AbsInf twice gives $`\vdash u:X\to Y\to Z_2\mid_{\{X,Y,Z_1,Z_2\}}C_u`.
-5. Run $`\mathrm{unify}` on $`C_u`. Select $`X=Y\to Z_1`. The second case applies, since $`X\notin\mathrm{FV}(Y\to Z_1)=\{Y,Z_1\}`. It gives $`\mathrm{unify}(C_u)=\mathrm{unify}(\{Y\to Z_1=Z_1\to Z_2\})\circ[X\mapsto Y\to Z_1]`.
-6. The arrow case gives $`\mathrm{unify}(\{Y=Z_1,\ Z_1=Z_2\})`.
-7. Select $`Y=Z_1`. The second case gives $`\mathrm{unify}(\{Z_1=Z_2\})\circ[Y\mapsto Z_1]`, since $`[Y\mapsto Z_1]` leaves $`Z_1=Z_2` unchanged.
-8. Select $`Z_1=Z_2`. The second case gives $`\mathrm{unify}(\varnothing)\circ[Z_1\mapsto Z_2]=[Z_1\mapsto Z_2]`.
+$$`\frac{\Gamma\vdash t_1:T_1\mid_{\mathcal X_1}C_1\quad\Gamma\vdash t_2:T_2\mid_{\mathcal X_2}C_2\quad (\dagger)}{\Gamma\vdash t_1\,t_2:X\mid_{\mathcal X_1\cup\mathcal X_2\cup\{X\}}C_1\cup C_2\cup\{T_1=T_2\to X\}}\;\textsf{CT-App}`
 
-Hence $`\mathrm{unify}(C_u)=[Z_1\mapsto Z_2]\circ[Y\mapsto Z_1]\circ[X\mapsto Y\to Z_1]`. To write it as one map, apply the factors to each variable, rightmost first. For instance, $`X` becomes $`Y\to Z_1`, then $`Z_1\to Z_1`, then $`Z_2\to Z_2`. So
+where $`(\dagger)` is:
+
+* $`\mathcal X_1\cap\mathcal X_2=\varnothing`;
+* $`\mathcal X_1\cap\mathrm{FV}(\Gamma,T_2,C_2)=\varnothing` and $`\mathcal X_2\cap\mathrm{FV}(\Gamma,T_1,C_1)=\varnothing`;
+* $`X\notin\mathcal X_1\cup\mathcal X_2\cup\mathrm{FV}(\Gamma,T_1,T_2,C_1,C_2)`.
+
+$$`\frac{\Gamma\vdash t_i:T_i\mid_{\mathcal X_i}C_i\ (i=1,2,3)\quad(\ddagger)}{\Gamma\vdash\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3:T_2\mid_{\mathcal X_1\cup\mathcal X_2\cup\mathcal X_3}C_1\cup C_2\cup C_3\cup\{T_1=\mathsf{Bool},T_2=T_3\}}\;\textsf{CT-If}`
+
+where $`(\ddagger)` is: for all $`i\neq j`, $`\mathcal X_i\cap\mathcal X_j=\varnothing` and $`\mathcal X_i\cap\mathrm{FV}(\Gamma,T_j,C_j)=\varnothing`. The constants give Bool or Nat with $`\mathcal X=C=\varnothing`; CT-Succ, CT-Pred, CT-IsZero add $`T=\mathsf{Nat}` for the argument type $`T` and inherit $`\mathcal X`.
+
+A traversal with a shared supply satisfies $`(\dagger)` and $`(\ddagger)` automatically: names issued in one premise are never issued again, and they cannot occur in a sibling's output because that sibling's output mentions only $`\mathrm{FV}(\Gamma)` and its own issued names. The declarative conditions are what the proof of Theorem 22.9(b) uses.
+
+*Definition 22.5 (Substitutions, generality, and unify).*
+
+* (a) A substitution leaves Bool, Nat unchanged and acts on $`S\to T` componentwise; $`(\sigma\circ\gamma)T=\sigma(\gamma T)`, so the right factor acts first. Two substitutions are _equal_ if they agree on every type; by structural induction on types it suffices that they agree on every type variable. A substitution $`\sigma` _unifies_ $`C` if $`\sigma S=\sigma T` for every $`S=T\in C`.
+* (b) $`\sigma\sqsubseteq\sigma'` (_$`\sigma` is more general than $`\sigma'`_) iff $`\sigma'=\gamma\circ\sigma` for some $`\gamma`. A unifier $`\sigma` of $`C` is _principal_ if $`\sigma\sqsubseteq\sigma'` for every unifier $`\sigma'` of $`C`.
+* (c) $`\mathrm{unify}(C)` selects an equation $`S=T` of $`C` (by any fixed rule, so that $`\mathrm{unify}` is a function) and lets $`C'` be the rest:
+
+:::table +header
+*
+  * case
+  * applies when
+  * continues with
+  * returns
+*
+  * empty
+  * $`C=\varnothing`
+  * —
+  * $`[\,]`
+*
+  * first
+  * $`S`, $`T` identical
+  * $`\mathrm{unify}(C')`
+  * that result
+*
+  * second
+  * $`S=X`, $`X\notin\mathrm{FV}(T)`
+  * $`\mathrm{unify}([X\mapsto T]C')`
+  * result $`\circ[X\mapsto T]`
+*
+  * third
+  * $`T=X`, $`X\notin\mathrm{FV}(S)`
+  * $`\mathrm{unify}([X\mapsto S]C')`
+  * result $`\circ[X\mapsto S]`
+*
+  * arrow
+  * $`S=S_1\to S_2`, $`T=T_1\to T_2`
+  * $`\mathrm{unify}(C'\cup\{S_1=T_1,S_2=T_2\})`
+  * that result
+*
+  * fail
+  * none of the above
+  * —
+  * fail
+:::
+
+The test $`X\notin\mathrm{FV}(T)` is the *occurs check*.
+
+*Example 22.6 (Inferring the type of $`u`).* Let $`u=\lambda f.\lambda x.f\,(f\,x)`. The shared supply issues $`X` to $`f`, $`Y` to $`x`, then $`Z_1`, $`Z_2` to the inner and outer applications. Let $`\Gamma=f{:}X,x{:}Y`.
+
+1. CT-Var: $`\Gamma\vdash f:X\mid_{\varnothing}\varnothing` and $`\Gamma\vdash x:Y\mid_{\varnothing}\varnothing`.
+2. CT-App with $`Z_1`: $`\Gamma\vdash f\,x:Z_1\mid_{\{Z_1\}}\{X=Y\to Z_1\}`. Condition $`(\dagger)`: $`Z_1\notin\{X,Y\}`.
+3. CT-App with $`Z_2`, operator $`f` (step 1), operand $`f\,x` (step 2): $`\Gamma\vdash f\,(f\,x):Z_2\mid_{\{Z_1,Z_2\}}C_u` with $`C_u=\{X=Y\to Z_1,\ X=Z_1\to Z_2\}`. Both occurrences of $`f` read the same $`X` from $`\Gamma`; this sharing is intended, and $`(\dagger)` does not forbid it because $`X\in\mathrm{FV}(\Gamma)`, not in any $`\mathcal X_i`.
+4. CT-AbsInf twice: $`\vdash u:X\to Y\to Z_2\mid_{\{X,Y,Z_1,Z_2\}}C_u`.
+5. Select $`X=Y\to Z_1`; *second* ($`X\notin\{Y,Z_1\}`): $`\mathrm{unify}(\{Y\to Z_1=Z_1\to Z_2\})\circ[X\mapsto Y\to Z_1]`.
+6. *arrow*: $`\mathrm{unify}(\{Y=Z_1,\ Z_1=Z_2\})`.
+7. Select $`Y=Z_1`; *second*: $`\mathrm{unify}(\{Z_1=Z_2\})\circ[Y\mapsto Z_1]`.
+8. Select $`Z_1=Z_2`; *second*, then *empty*: $`[Z_1\mapsto Z_2]`.
+
+So $`\mathrm{unify}(C_u)=[Z_1\mapsto Z_2]\circ[Y\mapsto Z_1]\circ[X\mapsto Y\to Z_1]`. Applying rightmost first, $`X\mapsto Y\to Z_1\mapsto Z_1\to Z_1\mapsto Z_2\to Z_2`; hence
 
 $$`\mathrm{unify}(C_u)=[X\mapsto Z_2\to Z_2,\ Y\mapsto Z_2,\ Z_1\mapsto Z_2],`
 
-and it maps the type $`X\to Y\to Z_2` of $`u` to $`(Z_2\to Z_2)\to Z_2\to Z_2`. The composition matters. The three bindings applied at once, $`[X\mapsto Y\to Z_1,Y\mapsto Z_1,Z_1\mapsto Z_2]`, map $`X` to $`Y\to Z_1` but $`Y\to Z_1` to $`Z_1\to Z_2`, so they do not unify $`C_u`.
+and the type of $`u` becomes $`(Z_2\to Z_2)\to Z_2\to Z_2`. Composition matters: the three bindings applied simultaneously map $`X` to $`Y\to Z_1` but $`Y\to Z_1` to $`Z_1\to Z_2`, so they do not unify $`C_u`. Another unifier is $`\sigma'=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Y,Z_1,Z_2\mapsto\mathsf{Nat}]`, and $`\sigma'=[Z_2\mapsto\mathsf{Nat}]\circ\mathrm{unify}(C_u)`, so $`\mathrm{unify}(C_u)\sqsubseteq\sigma'`. Failures: $`\lambda x.x\,x` yields $`\{X=X\to Y\}`, blocked by the occurs check; $`\mathsf{succ}\ \mathsf{true}` yields $`\{\mathsf{Bool}=\mathsf{Nat}\}`, a constructor clash.
 
-Another unifier of $`C_u` is $`\sigma'=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},\ Y\mapsto\mathsf{Nat},\ Z_1\mapsto\mathsf{Nat},\ Z_2\mapsto\mathsf{Nat}]`. It equals $`[Z_2\mapsto\mathsf{Nat}]\circ\mathrm{unify}(C_u)`, since both map $`X` to $`\mathsf{Nat}\to\mathsf{Nat}` and $`Y,Z_1,Z_2` to Nat. So $`\mathrm{unify}(C_u)\sqsubseteq\sigma'`. On the other hand, $`\mathrm{unify}` fails on $`\{X=X\to Y\}`, the constraint set of $`\lambda x.x\,x`: the unknown on the left already occurs inside the type on the right. No finite type can contain itself as a proper part. Testing for this occurrence is the *occurs check*, which rules out the second case; no other case applies. It also fails on $`\{\mathsf{Bool}=\mathsf{Nat}\}`, the constraint set of $`\mathsf{succ}\ \mathsf{true}`.
+The two activities of this chapter differ along every axis:
+
+:::table +header
+*
+  * Axis
+  * Type checking ($`\mathrm{check}`, §22.1)
+  * Type inference (constraints + $`\mathrm{unify}`, §§22.2–22.4)
+*
+  * Input
+  * annotated term, context
+  * unannotated term, context
+*
+  * What a step does
+  * compares two known types
+  * emits an equation between possibly unknown types
+*
+  * Unknowns
+  * none
+  * fresh type variables from a shared supply
+*
+  * Output
+  * the unique type, or failure
+  * a principal type (unique up to renaming), or failure
+*
+  * Key theorem
+  * Theorem 22.2 (sound and complete)
+  * Theorem 22.8 + Corollary 22.10 (principal types)
+*
+  * Proof technique
+  * structural / derivation induction
+  * lexicographic measure; induction on number of calls
+:::
+
+:::table +header
+*
+  * Axis
+  * Local freshness (v1.2 reading)
+  * Shared supply / disjointness (Definition 22.4)
+*
+  * Sibling premises
+  * may reuse names
+  * introduced sets pairwise disjoint and absent from siblings
+*
+  * Example 22.3
+  * spurious $`\mathsf{Nat}=\mathsf{Bool}`
+  * unify succeeds, type Nat
+*
+  * Completeness (Theorem 22.9(b))
+  * fails
+  * holds
+:::
 
 # Correctness of unification
 %%%
 tag := "ch22-s3"
 %%%
 
-The *size* of a type counts its nodes: $`\mathrm{size}(X)=\mathrm{size}(\mathsf{Bool})=\mathrm{size}(\mathsf{Nat})=1` and $`\mathrm{size}(S\to T)=1+\mathrm{size}(S)+\mathrm{size}(T)`. Let $`\mathrm{size}(C)` be the sum of the sizes of both sides of all equations of $`C`. The *degree* of $`C` is the pair $`(|\mathrm{FV}(C)|,\mathrm{size}(C))`. Pairs are compared lexicographically: one pair is smaller than another if its first component is smaller, or if the first components are equal and its second component is smaller. In the run on $`C_u` the degrees are $`(4,8)`, $`(3,6)`, $`(3,4)`, $`(2,2)` and $`(0,0)`, each smaller than the one before.
+Let $`\mathrm{size}(X)=\mathrm{size}(\mathsf{Bool})=\mathrm{size}(\mathsf{Nat})=1`, $`\mathrm{size}(S\to T)=1+\mathrm{size}(S)+\mathrm{size}(T)`, and $`\mathrm{size}(C)` the sum over both sides of all equations. The *degree* of $`C` is $`(|\mathrm{FV}(C)|,\mathrm{size}(C))`, ordered lexicographically. In Example 22.6 the degrees are $`(4,8)`, $`(3,6)`, $`(3,4)`, $`(2,2)`, $`(0,0)`.
 
-*Theorem 22.3 (Unification).* For every constraint set $`C`:
-(a) the computation of $`\mathrm{unify}(C)` terminates, by failing or by returning a substitution;
-(b) if $`\mathrm{unify}(C)` returns $`\sigma`, then $`\sigma` unifies $`C`;
-(c) if $`\sigma'` unifies $`C`, then $`\mathrm{unify}(C)` returns a substitution $`\sigma` with $`\sigma\sqsubseteq\sigma'`.
-Consequently $`\mathrm{unify}(C)` fails exactly when $`C` has no unifier. Otherwise it returns a principal unifier of $`C`.
+*Lemma 22.7 (Solved variable).* For every substitution $`\sigma'`, type variable $`X` and types $`T,U`: if $`\sigma'X=\sigma'T`, then $`\sigma'([X\mapsto T]U)=\sigma'U`.
 
-*Proof of (a).* Each case of $`\mathrm{unify}` stops or calls $`\mathrm{unify}` once on a set of smaller degree. The first case removes an equation $`S=S`: no type variable is added and the size drops. The second case removes $`X`: the set $`[X\mapsto T]C'` contains no $`X`, because $`X\notin\mathrm{FV}(T)`, and no type variable outside $`\mathrm{FV}(C)`, so the first component drops. The third case is the same with $`S` in place of $`T`. The arrow case adds no type variable and removes two arrow nodes. A sequence of degrees that decreases at every call is finite: the first component can drop at most $`|\mathrm{FV}(C)|` times, and between two drops the second component, a natural number, drops at every call. $`\square`
+*Proof.* Structural induction on $`U`, with $`P(U)\coloneqq\sigma'([X\mapsto T]U)=\sigma'U`.
 
-Let $`k(C)` be the number of calls of $`\mathrm{unify}` in the computation of $`\mathrm{unify}(C)`, the first call included. By (a) it is a natural number. If the first call makes a recursive call on a set $`C''`, then $`k(C'')=k(C)-1`. Parts (b) and (c) are proved by induction on $`k(C)`.
+1. $`U=X`: $`\sigma'([X\mapsto T]X)=\sigma'T=\sigma'X`.
+2. $`U` another variable, Bool or Nat: $`[X\mapsto T]U=U`.
+3. $`U=U_1\to U_2`, induction hypotheses $`P(U_1),P(U_2)`: $`\sigma'([X\mapsto T]U)=\sigma'([X\mapsto T]U_1)\to\sigma'([X\mapsto T]U_2)=\sigma'U_1\to\sigma'U_2=\sigma'U`. $`\square`
 
-*Proof of (b).* The induction property is $`B(C)\coloneqq\forall\sigma,\ (\mathrm{unify}(C)=\sigma)\Rightarrow\sigma\text{ unifies }C`. For $`C=\varnothing`, $`[\,]` unifies $`\varnothing`. In the first case $`\sigma=\mathrm{unify}(C')` unifies $`C'` by $`B(C')`, and $`\sigma S=\sigma T` because $`S` and $`T` are identical. In the second case $`\sigma=\sigma_1\circ[X\mapsto T]`, where $`\sigma_1=\mathrm{unify}([X\mapsto T]C')` unifies $`[X\mapsto T]C'` by the induction hypothesis. For each equation $`U_1=U_2` of $`C'`, $`\sigma U_1=\sigma_1([X\mapsto T]U_1)=\sigma_1([X\mapsto T]U_2)=\sigma U_2`. For the selected equation, $`\sigma X=\sigma_1T=\sigma_1([X\mapsto T]T)=\sigma T`, because $`X\notin\mathrm{FV}(T)`. The third case is symmetric. In the arrow case $`\sigma` unifies $`C'\cup\{S_1=T_1,S_2=T_2\}` by the induction hypothesis, so $`\sigma(S_1\to S_2)=\sigma S_1\to\sigma S_2=\sigma T_1\to\sigma T_2=\sigma(T_1\to T_2)`. $`\square`
+:::disclosure
+Lean 4 formalization · `solved_var`
 
-In the run on $`C_u`, the selected equation $`X=Y\to Z_1` holds under $`\sigma'`: both sides become $`\mathsf{Nat}\to\mathsf{Nat}`. So replacing $`X` by $`Y\to Z_1` before applying $`\sigma'` changes nothing. For example, $`\sigma'([X\mapsto Y\to Z_1](X\to Z_2))=\sigma'((Y\to Z_1)\to Z_2)=(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}=\sigma'(X\to Z_2)`.
+```signature
+theorem PLBook.Lambda.Unify.solved_var
+    (σ' : PLBook.Lambda.Unify.Subst) (x : Nat)
+    (T U : PLBook.Lambda.Unify.Ty)
+    (h : σ' x = T.subst σ') :
+    (U.subst (PLBook.Lambda.Unify.Subst.single x T)).subst σ' = U.subst σ'
+```
 
-*Lemma 22.4 (Solved variable).* For every substitution $`\sigma'`, type variable $`X` and types $`T,U`: if $`\sigma'X=\sigma'T`, then $`\sigma'([X\mapsto T]U)=\sigma'U`.
+Proved in `Unify.lean` by structural induction on `U`, splitting on `n = x` in the variable case. [View full proof in Unify.lean](lean/Unify.html#solved_var)
+:::
 
-*Proof.* By structural induction on $`U`. If $`U=X`, then $`\sigma'([X\mapsto T]X)=\sigma'T=\sigma'X`. If $`U` is another type variable, Bool or Nat, then $`[X\mapsto T]U=U`. If $`U=U_1\to U_2`, the induction hypotheses for $`U_1` and $`U_2` give $`\sigma'([X\mapsto T]U)=\sigma'([X\mapsto T]U_1)\to\sigma'([X\mapsto T]U_2)=\sigma'U_1\to\sigma'U_2=\sigma'U`. $`\square`
+*Theorem 22.8 (Unification).* For every constraint set $`C`:
 
-*Proof of (c).* The induction property is
+* (a) $`\mathrm{unify}(C)` terminates, failing or returning a substitution;
+* (b) if $`\mathrm{unify}(C)` returns $`\sigma`, then $`\sigma` unifies $`C`;
+* (c) if $`\sigma'` unifies $`C`, then $`\mathrm{unify}(C)` returns some $`\sigma` with $`\sigma\sqsubseteq\sigma'`.
 
-$$`Q(C)\coloneqq\forall\sigma',\ (\sigma'\text{ unifies }C)\Rightarrow\mathrm{unify}(C)\text{ returns some }\sigma\text{ with }\sigma\sqsubseteq\sigma'.`
+Hence $`\mathrm{unify}(C)` fails iff $`C` has no unifier, and otherwise returns a principal unifier.
 
-The induction hypothesis is $`Q(C'')` for the set $`C''` of the recursive call. Fix $`\sigma'` that unifies $`C`. Before the general variable case, follow it on the first call of the run on $`C_u`, with the unifier $`\sigma'` of §22.2. There $`[X\mapsto Y\to Z_1]C'=\{Y\to Z_1=Z_1\to Z_2\}`, and $`\sigma'` maps both of its sides to $`\mathsf{Nat}\to\mathsf{Nat}`. The recursive call returns $`\sigma_1=[Z_1\mapsto Z_2]\circ[Y\mapsto Z_1]`, and $`\sigma'=\gamma\circ\sigma_1` with $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`. Here $`\gamma` must map $`X`, because $`\sigma_1` leaves $`X` unchanged. At $`X` the composite $`\gamma\circ\sigma_1\circ[X\mapsto Y\to Z_1]` gives $`\gamma(Z_2\to Z_2)=\mathsf{Nat}\to\mathsf{Nat}=\sigma'X`.
+*Proof strategy.* Structural induction on $`C` fails: the arrow case makes the set _larger_. So (a) uses the lexicographic degree. Once termination is known, let $`k(C)\in\mathbb N` be the number of calls in the computation of $`\mathrm{unify}(C)`; a recursive call on $`C''` has $`k(C'')=k(C)-1`, so (b) and (c) go by induction on $`k(C)`. In (c), $`\sigma'` must be universally quantified in the predicate, because the recursive call is on a rewritten set. The key step is the second case, where Lemma 22.7 transfers $`\sigma'` to the rewritten set.
 
-*Variable case.* Suppose $`\mathrm{unify}` selects $`X=T` with $`X\notin\mathrm{FV}(T)`, so the second case applies and $`C=\{X=T\}\cup C'`. We must show that $`\mathrm{unify}(C)` returns some $`\sigma` with $`\sigma\sqsubseteq\sigma'`.
+*Proof of (a).*
 
-1. $`\sigma'` unifies the selected equation, so $`\sigma'X=\sigma'T`.
-2. Let $`U_1=U_2` be an equation of $`C'`. By Lemma 22.4 with step 1, and since $`\sigma'` unifies $`C'`, $`\sigma'([X\mapsto T]U_1)=\sigma'U_1=\sigma'U_2=\sigma'([X\mapsto T]U_2)`. So $`\sigma'` unifies $`[X\mapsto T]C'`.
-3. The computation of $`\mathrm{unify}(C)` calls $`\mathrm{unify}([X\mapsto T]C')`. Apply the induction hypothesis $`Q([X\mapsto T]C')` to $`\sigma'` and step 2. It gives that $`\mathrm{unify}([X\mapsto T]C')` returns some $`\sigma_1`, and that $`\sigma'=\gamma\circ\sigma_1` for some substitution $`\gamma`.
-4. By the second case of $`\mathrm{unify}`, $`\mathrm{unify}(C)` returns $`\sigma=\sigma_1\circ[X\mapsto T]`. It remains to show $`\sigma'=\gamma\circ\sigma`. We compare both sides on each type variable.
-5. For a type variable $`Z\neq X`: $`(\gamma\circ\sigma)Z=\gamma(\sigma_1([X\mapsto T]Z))=\gamma(\sigma_1Z)=\sigma'Z`, by step 3.
-6. For $`X`: $`(\gamma\circ\sigma)X=\gamma(\sigma_1([X\mapsto T]X))=\gamma(\sigma_1T)=\sigma'T=\sigma'X`, by step 3 applied to the type $`T` and then step 1.
-7. By steps 5 and 6 the two substitutions agree on every type variable, so $`\sigma'=\gamma\circ\sigma`. That is, $`\sigma\sqsubseteq\sigma'`.
+1. first: removes $`S=S`; no variable added, size drops.
+2. second: $`[X\mapsto T]C'` contains no $`X` (since $`X\notin\mathrm{FV}(T)`) and no variable outside $`\mathrm{FV}(C)`; first component drops. third: symmetric.
+3. arrow: no variable added; two arrow nodes removed; size drops.
+4. A lexicographically decreasing sequence in $`\mathbb N\times\mathbb N` is finite. $`\square`
 
-*Other cases.* If $`C=\varnothing`, then $`\mathrm{unify}(C)=[\,]` and $`\sigma'=\sigma'\circ[\,]`. In the first case $`\sigma'` unifies $`C'`, and $`Q(C')` gives the result, since $`\mathrm{unify}(C)=\mathrm{unify}(C')`. The third case is the variable case with the two sides exchanged. In the arrow case $`\sigma'S_1\to\sigma'S_2=\sigma'T_1\to\sigma'T_2`. Two arrow types are identical only if their domains are identical and their codomains are identical. So $`\sigma'` unifies $`C'\cup\{S_1=T_1,S_2=T_2\}`, and the induction hypothesis for that set gives the result.
+*Proof of (b).* Let $`B(C)\coloneqq\forall\sigma,\ \mathrm{unify}(C)=\sigma\Rightarrow\sigma\text{ unifies }C`; induction hypothesis: $`B(C'')` for the recursive argument $`C''`.
 
-*Failure cannot occur.* Suppose $`\mathrm{unify}` reaches fail at the selected equation $`S=T`. Since no earlier case applies, one of the following holds. (i) $`S` is a type variable $`X`, $`X\in\mathrm{FV}(T)`, and $`T` is not $`X`. Then $`T` is an arrow containing $`X`, and structural induction on $`T` gives $`\mathrm{size}(\sigma'T)>\mathrm{size}(\sigma'X)`, contradicting $`\sigma'X=\sigma'T`. (ii) $`T` is a type variable that occurs in $`S`, and $`S` is not that variable. This is (i) with the sides exchanged. (iii) Neither side is a type variable, and their outermost constructors, among Bool, Nat and $`\to`, differ. A substitution keeps the outermost constructor of a type that is not a variable, so $`\sigma'S` and $`\sigma'T` differ, a contradiction. This completes the proof of (c). $`\square`
+1. empty: $`[\,]` unifies $`\varnothing`.
+2. first: $`\sigma` unifies $`C'` by induction hypothesis; $`\sigma S=\sigma S`.
+3. second: $`\sigma=\sigma_1\circ[X\mapsto T]` with $`\sigma_1` unifying $`[X\mapsto T]C'` by induction hypothesis. For $`U_1=U_2\in C'`: $`\sigma U_1=\sigma_1([X\mapsto T]U_1)=\sigma_1([X\mapsto T]U_2)=\sigma U_2`. For the selected equation: $`\sigma X=\sigma_1T=\sigma_1([X\mapsto T]T)=\sigma T`, using $`X\notin\mathrm{FV}(T)`. third: symmetric.
+4. arrow: $`\sigma` unifies $`C'\cup\{S_1=T_1,S_2=T_2\}` by induction hypothesis, so $`\sigma(S_1\to S_2)=\sigma S_1\to\sigma S_2=\sigma T_1\to\sigma T_2=\sigma(T_1\to T_2)`. $`\square`
 
-*The consequence.* If $`C` has no unifier, then by (b) $`\mathrm{unify}(C)` cannot return a substitution, so by (a) it fails. If $`C` has a unifier, then by (c) $`\mathrm{unify}(C)` returns some $`\sigma`, which unifies $`C` by (b). Since $`\mathrm{unify}(C)` has only one result, (c) gives $`\sigma\sqsubseteq\sigma''` for every unifier $`\sigma''` of $`C`. So $`\sigma` is a principal unifier. $`\square`
+*Proof of (c).* Let
+
+$$`Q(C)\coloneqq\forall\sigma',\ \sigma'\text{ unifies }C\Rightarrow\exists\sigma,\ \mathrm{unify}(C)=\sigma\wedge\sigma\sqsubseteq\sigma'.`
+
+Induction hypothesis: $`Q(C'')` for the recursive argument. Fix $`\sigma'` unifying $`C`.
+
+_Second case_ ($`C=\{X=T\}\cup C'`, $`X\notin\mathrm{FV}(T)`):
+
+1. $`\sigma'X=\sigma'T`.
+2. For $`U_1=U_2\in C'`, Lemma 22.7 with step 1 gives $`\sigma'([X\mapsto T]U_1)=\sigma'U_1=\sigma'U_2=\sigma'([X\mapsto T]U_2)`. So $`\sigma'` unifies $`[X\mapsto T]C'`.
+3. $`Q([X\mapsto T]C')` applied to $`\sigma'` and step 2: $`\mathrm{unify}([X\mapsto T]C')=\sigma_1` and $`\sigma'=\gamma\circ\sigma_1` for some $`\gamma`.
+4. So $`\mathrm{unify}(C)=\sigma=\sigma_1\circ[X\mapsto T]`; it remains to show $`\sigma'=\gamma\circ\sigma` on every variable.
+5. $`Z\neq X`: $`(\gamma\circ\sigma)Z=\gamma(\sigma_1Z)=\sigma'Z` by step 3.
+6. $`X`: $`(\gamma\circ\sigma)X=\gamma(\sigma_1T)=\sigma'T=\sigma'X` by step 3 then step 1.
+7. Hence $`\sigma'=\gamma\circ\sigma`, i.e. $`\sigma\sqsubseteq\sigma'`.
+
+(On the first call of Example 22.6 with $`\sigma'` as there: $`\sigma_1=[Z_1\mapsto Z_2]\circ[Y\mapsto Z_1]`, $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`; $`\gamma` must bind $`X` because $`\sigma_1` leaves it unchanged.)
+
+_Other cases._ empty: $`\sigma'=\sigma'\circ[\,]`. first: $`\sigma'` unifies $`C'`; apply $`Q(C')`. third: the second case with sides exchanged. arrow: two arrow types are identical iff domains and codomains are, so $`\sigma'` unifies $`C'\cup\{S_1=T_1,S_2=T_2\}`; apply the induction hypothesis.
+
+_Failure cannot occur._ Suppose the selected $`S=T` matches no case. (i) $`S=X`, $`X\in\mathrm{FV}(T)`, $`T\neq X`: then $`T` is an arrow containing $`X`, so $`\mathrm{size}(\sigma'T)>\mathrm{size}(\sigma'X)`, contradicting $`\sigma'X=\sigma'T`. (ii) The symmetric case. (iii) Neither side is a variable and the outermost constructors among Bool, Nat, $`\to` differ; substitution preserves them, so $`\sigma'S\neq\sigma'T`, contradiction. $`\square`
+
+_Consequence._ If $`C` has no unifier, (b) forbids returning, so by (a) $`\mathrm{unify}(C)` fails. If $`C` has a unifier, (c) gives a result $`\sigma`, which unifies $`C` by (b), and since the result is unique, (c) gives $`\sigma\sqsubseteq\sigma''` for every unifier $`\sigma''`. $`\square`
+
+:::disclosure
+Lean 4 formalization · `unify`, `unify_sound`, `unify_complete`
+
+```signature
+def PLBook.Lambda.Unify.unify :
+    List (PLBook.Lambda.Unify.Ty × PLBook.Lambda.Unify.Ty) →
+    Option PLBook.Lambda.Unify.Subst
+```
+
+```signature
+theorem PLBook.Lambda.Unify.unify_sound
+    {C : List (PLBook.Lambda.Unify.Ty × PLBook.Lambda.Unify.Ty)}
+    {σ : PLBook.Lambda.Unify.Subst}
+    (h : PLBook.Lambda.Unify.unify C = some σ) :
+    PLBook.Lambda.Unify.Unifies σ C
+```
+
+```signature
+theorem PLBook.Lambda.Unify.unify_complete
+    {C : List (PLBook.Lambda.Unify.Ty × PLBook.Lambda.Unify.Ty)}
+    {σ' : PLBook.Lambda.Unify.Subst}
+    (h : PLBook.Lambda.Unify.Unifies σ' C) :
+    ∃ σ, PLBook.Lambda.Unify.unify C = some σ ∧
+      PLBook.Lambda.Unify.MoreGeneral σ σ'
+```
+
+In `Unify.lean`, `unify` terminates by well-founded recursion on the lexicographic degree `(numVars C, constraintSize C)` (certifying part (a)); `unify_sound` and `unify_complete` follow by functional induction on `unify` using `solved_var` and the size bound `Ty.size_lt_subst_of_occurs_ne`. [View full proof in Unify.lean](lean/Unify.html#unify_sound)
+:::
 
 # Principal types
 %%%
 tag := "ch22-s4"
 %%%
 
-The type $`(Z_2\to Z_2)\to Z_2\to Z_2` computed for $`u` in §22.2 is a type of $`u`: under $`f{:}Z_2\to Z_2,x{:}Z_2`, T-App twice types $`f\,(f\,x)` at $`Z_2`, and T-Abs twice gives the rest. So is its image $`(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}` under $`[Z_2\mapsto\mathsf{Nat}]`. Every image has the form $`(U\to U)\to U\to U`, so $`(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Bool}\to\mathsf{Nat}` is not one. The following results say that the types of $`u` are exactly these images.
+The type $`(Z_2\to Z_2)\to Z_2\to Z_2` of Example 22.6 is a type of $`u`, as is its image under $`[Z_2\mapsto\mathsf{Nat}]`. Every image has the form $`(U\to U)\to U\to U`, so $`(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Bool}\to\mathsf{Nat}` is not one. The next results say the types of $`u` are exactly these images.
 
-*Proposition 22.5 (Constraint typing).* Let $`\vdash t:S\mid_{\mathcal X}C`.
-(a) If $`\sigma` unifies $`C`, then $`\vdash t:\sigma S`.
-(b) If $`\vdash t:T`, then some unifier $`\sigma'` of $`C` satisfies $`\sigma'S=T`.
+*Theorem 22.9 (Constraint typing is sound and complete).* Let $`\vdash t:S\mid_{\mathcal X}C` (Definition 22.4).
 
-*Proof of (a).* We prove that if $`\Gamma\vdash t:S\mid_{\mathcal X}C` and $`\sigma` unifies $`C`, then $`\sigma\Gamma\vdash t:\sigma S`, by induction on the constraint typing derivation. CT-AbsInf: the induction hypothesis gives $`\sigma\Gamma,x{:}\sigma X\vdash t_2:\sigma T_2`, and the unannotated T-Abs with parameter type $`\sigma X` gives $`\sigma\Gamma\vdash\lambda x.t_2:\sigma(X\to T_2)`. CT-App: $`\sigma` unifies $`C_1`, $`C_2` and $`T_1=T_2\to X`, so the induction hypotheses give $`\sigma\Gamma\vdash t_1:\sigma T_2\to\sigma X` and $`\sigma\Gamma\vdash t_2:\sigma T_2`, and T-App gives $`\sigma\Gamma\vdash t_1\,t_2:\sigma X`. The other rules are similar, using $`\sigma\mathsf{Bool}=\mathsf{Bool}` and $`\sigma\mathsf{Nat}=\mathsf{Nat}`. $`\square`
+* (a) If $`\sigma` unifies $`C`, then $`\vdash t:\sigma S`.
+* (b) If $`\vdash t:T`, then some unifier $`\sigma'` of $`C` satisfies $`\sigma'S=T`.
 
-Part (b) is stated without proof. Its proof gives each fresh type variable the type found at its place in the given derivation of $`\vdash t:T` (Further Reading).
+*Proof strategy.* Both parts must be generalized to arbitrary contexts. (a) is induction on the constraint derivation with predicate “$`\Gamma\vdash t:S\mid_{\mathcal X}C`, $`\sigma` unifies $`C`” $`\Rightarrow\sigma\Gamma\vdash t:\sigma S`. (b) builds the unifier piece by piece: each fresh variable is assigned the type found at its place in the given derivation. Pieces from sibling premises must be _joined_ into one substitution, and the join is well defined and harmless exactly because of $`(\dagger)`/$`(\ddagger)`. Example 22.3 shows that without them (b) is false.
 
-*Corollary 22.6 (Principal types).* Let $`\vdash t:S\mid_{\mathcal X}C`. If $`\mathrm{unify}(C)` fails, then $`t` has no type. If $`\mathrm{unify}(C)` returns $`\sigma`, then $`\vdash t:\sigma S`, and for every type $`T` with $`\vdash t:T` there is a substitution $`\gamma` with $`T=\gamma(\sigma S)`. Moreover $`\sigma S` is a principal type of $`t` (C.5).
+*Proof of (a).*
 
-*Proof.* If $`\vdash t:T`, Proposition 22.5(b) gives a unifier $`\sigma'` of $`C` with $`\sigma'S=T`, so $`\mathrm{unify}(C)` does not fail by Theorem 22.3. If $`\mathrm{unify}(C)` returns $`\sigma`, then $`\sigma` unifies $`C` by Theorem 22.3(b), and $`\vdash t:\sigma S` by Proposition 22.5(a). Given $`\vdash t:T`, take $`\sigma'` as before. Theorem 22.3(c) gives $`\sigma'=\gamma\circ\sigma` for some $`\gamma`, so $`T=\sigma'S=\gamma(\sigma S)`. Finally, every solution $`(\sigma'',T'')` for $`(\varnothing,t,S,C)` has $`\sigma''` unifying $`C`, so $`\sigma\sqsubseteq\sigma''` by Theorem 22.3(c), and $`(\sigma,\sigma S)` is a principal solution. $`\square`
+1. Predicate: $`A(\mathcal D)\coloneqq\forall\sigma,\ \sigma\text{ unifies }C\Rightarrow\sigma\Gamma\vdash t:\sigma S` for a derivation $`\mathcal D` of $`\Gamma\vdash t:S\mid_{\mathcal X}C`.
+2. CT-AbsInf: induction hypothesis gives $`\sigma\Gamma,x{:}\sigma X\vdash t_2:\sigma T_2`; T-Abs with parameter type $`\sigma X` gives $`\sigma\Gamma\vdash\lambda x.t_2:\sigma(X\to T_2)`.
+3. CT-App: $`\sigma` unifies $`C_1`, $`C_2`, and $`T_1=T_2\to X`; induction hypotheses give $`\sigma\Gamma\vdash t_1:\sigma T_2\to\sigma X` and $`\sigma\Gamma\vdash t_2:\sigma T_2`; T-App gives $`\sigma\Gamma\vdash t_1\,t_2:\sigma X`.
+4. Other rules analogous, using $`\sigma\mathsf{Bool}=\mathsf{Bool}`, $`\sigma\mathsf{Nat}=\mathsf{Nat}`. Take $`\Gamma=\varnothing`. $`\square`
 
-*What is proved and what is stated.* Theorem 22.3 is proved completely in §22.3, and Proposition 22.5(a) above. Proposition 22.5(b) is only stated. The corollary uses it for two claims: that $`t` has no type when $`\mathrm{unify}(C)` fails, and that every type of $`t` is some $`\gamma(\sigma S)`. Its other claims rest on proved results only.
+*Proof of (b) (adaptation to unannotated abstractions).* Following TAPL §22.3 (Theorem 22.3.7) and §22.6 for unannotated abstractions, we prove the generalization
 
-For annotated terms Proposition 22.2 gives at most one type. An unannotated term can have many: $`\lambda x.x` has types $`\mathsf{Nat}\to\mathsf{Nat}` and $`\mathsf{Bool}\to\mathsf{Bool}`. The principal type takes the place of the unique type, since every type of the term is obtained from it by a substitution.
+$$`G(\mathcal D)\coloneqq\forall\sigma_0\,\forall T,\ \big(\mathrm{dom}(\sigma_0)\cap\mathcal X=\varnothing\wedge\sigma_0\Gamma\vdash t:T\big)\Rightarrow\exists\sigma,\ \sigma|_{\overline{\mathcal X}}=\sigma_0|_{\overline{\mathcal X}}\wedge\sigma\text{ unifies }C\wedge\sigma S=T`
 
-# Exercises
+by induction on derivations $`\mathcal D`, where $`\sigma|_{\overline{\mathcal X}}` restricts to variables outside $`\mathcal X`.
+
+1. CT-Var: take $`\sigma=\sigma_0`; inversion of T-Var on $`\sigma_0\Gamma\vdash x:T` forces $`T=\sigma_0S`.
+2. CT-AbsInf: inversion of T-Abs gives some parameter type $`U` with $`T=U\to T'` and $`\sigma_0\Gamma,x{:}U\vdash t_2:T'`. Let $`\sigma_0'=\sigma_0[X\mapsto U]`. Since $`X\notin\mathrm{FV}(\Gamma)`, $`\sigma_0'\Gamma=\sigma_0\Gamma`, so $`(\sigma_0'\Gamma,x{:}\sigma_0'X)=(\sigma_0\Gamma,x{:}U)`. Since $`X\notin\mathcal X` and $`\mathrm{dom}(\sigma_0)\cap(\mathcal X\cup\{X\})=\varnothing`, we have $`\mathrm{dom}(\sigma_0')\cap\mathcal X=\varnothing`. The induction hypothesis yields $`\sigma` agreeing with $`\sigma_0'` outside $`\mathcal X` (so $`\sigma X=U` and $`\sigma` agrees with $`\sigma_0` outside $`\mathcal X\cup\{X\}`), unifying $`C`, with $`\sigma T_2=T'`; hence $`\sigma(X\to T_2)=U\to T'`.
+3. CT-App: inversion of T-App gives $`\sigma_0\Gamma\vdash t_1:T_{11}\to T` and $`\sigma_0\Gamma\vdash t_2:T_{11}`. Since $`\mathrm{dom}(\sigma_0)` is disjoint from $`\mathcal X_1\cup\mathcal X_2\cup\{X\}`, the induction hypotheses give $`\sigma_1` (changing $`\sigma_0` only on $`\mathcal X_1`) with $`\sigma_1T_1=T_{11}\to T`, and $`\sigma_2` (changing $`\sigma_0` only on $`\mathcal X_2`) with $`\sigma_2T_2=T_{11}`, each unifying its $`C_i`.
+4. _Join._ Define $`\sigma(Y)=\sigma_1Y` for $`Y\in\mathcal X_1`, $`\sigma_2Y` for $`Y\in\mathcal X_2`, $`T` for $`Y=X`, and $`\sigma_0Y` otherwise. This is a single function because $`\mathcal X_1`, $`\mathcal X_2`, $`\{X\}` are pairwise disjoint ($`(\dagger)`, conditions 1 and 3).
+5. $`\sigma` agrees with $`\sigma_1` on $`\mathrm{FV}(T_1,C_1)`: such variables lie in $`\mathcal X_1` or outside $`\mathcal X_1\cup\mathcal X_2\cup\{X\}` (by $`\mathcal X_2\cap\mathrm{FV}(T_1,C_1)=\varnothing` and $`X\notin\mathrm{FV}(T_1,C_1)`). Symmetrically for $`\sigma_2` on $`\mathrm{FV}(T_2,C_2)`. *This is where $`(\dagger)` is used*; in Example 22.3 step 4 would have to assign the shared $`X` both Nat and Bool.
+6. Hence $`\sigma` unifies $`C_1\cup C_2`, and $`\sigma T_1=T_{11}\to T=\sigma T_2\to\sigma X`, so it unifies $`T_1=T_2\to X`; $`\sigma X=T`. It agrees with $`\sigma_0` outside $`\mathcal X_1\cup\mathcal X_2\cup\{X\}`.
+7. CT-If: the same three-way join, using $`(\ddagger)`. Remaining rules: as CT-Var/CT-App.
+8. Apply $`G` with $`\Gamma=\varnothing`, $`\sigma_0=[\,]`. $`\square`
+
+On $`u`, the derivation with $`f{:}\mathsf{Nat}\to\mathsf{Nat}`, $`x{:}\mathsf{Nat}` dictates $`X\mapsto\mathsf{Nat}\to\mathsf{Nat}`, $`Y,Z_1,Z_2\mapsto\mathsf{Nat}`: exactly $`\sigma'` of Example 22.6.
+
+*Corollary 22.10 (Principal types).* Let $`\vdash t:S\mid_{\mathcal X}C`. If $`\mathrm{unify}(C)` fails, $`t` has no type. If it returns $`\sigma`, then $`\vdash t:\sigma S`, and every $`T` with $`\vdash t:T` satisfies $`T=\gamma(\sigma S)` for some $`\gamma`; i.e. $`\sigma S` is a principal type of $`t`.
+
+*Proof.*
+
+1. If $`\vdash t:T`, Theorem 22.9(b) gives a unifier $`\sigma'` with $`\sigma'S=T`, so by Theorem 22.8 $`\mathrm{unify}(C)` does not fail. Contrapositive: failure means no type.
+2. If $`\mathrm{unify}(C)=\sigma`, $`\sigma` unifies $`C` (22.8(b)), so $`\vdash t:\sigma S` (22.9(a)).
+3. Given $`\vdash t:T`, take $`\sigma'` as in step 1; 22.8(c) gives $`\sigma'=\gamma\circ\sigma`, so $`T=\gamma(\sigma S)`. $`\square`
+
+*Example 22.11 (Inferring versus checking a candidate).* Inference asks _what is the most general type of $`t`?_ and unifies $`C` alone. Checking a closed (ground) candidate $`T` asks _can $`t` have type $`T`?_ and unifies $`C\cup\{S=T\}`. (If $`T` contains free type variables, choose the inference variables $`\mathcal X` disjoint from $`\mathrm{FV}(T)` and treat every variable in $`\mathrm{FV}(T)` as a rigid constant—equivalently, require the unifier $`\sigma` to act as the identity on $`\mathrm{FV}(T)`. Without rigidity, checking $`\lambda x.x`—which generates $`S=A\to A` and $`C=\varnothing`—against $`X\to Y` with distinct $`X,Y` would spuriously unify by identifying $`X` and $`Y`, even though $`\nvdash\lambda x.x:X\to Y`.) For $`u`, $`S=X\to Y\to Z_2`; try the ground candidate $`T=(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Bool}\to\mathsf{Nat}`. Select the new equation first. *arrow* twice: $`X=\mathsf{Bool}\to\mathsf{Nat}`, $`Y=\mathsf{Bool}`, $`Z_2=\mathsf{Nat}`. *second* on these rewrites $`C_u` to $`\{\mathsf{Bool}\to\mathsf{Nat}=\mathsf{Bool}\to Z_1,\ \mathsf{Bool}\to\mathsf{Nat}=Z_1\to\mathsf{Nat}\}`. *arrow* then *third* fix $`Z_1\mapsto\mathsf{Nat}`, leaving $`\mathsf{Bool}\to\mathsf{Nat}=\mathsf{Nat}\to\mathsf{Nat}`; *arrow* yields $`\mathsf{Bool}=\mathsf{Nat}`: *fail*, subcase (iii). The term $`u` is typable; only the added equation made the set unsolvable. “Has no type” and “cannot have _this_ type” are different verdicts.
+
+For annotated terms Theorem 22.2 gives at most one type; an unannotated term can have many ($`\lambda x.x:\mathsf{Nat}\to\mathsf{Nat}` and $`\mathsf{Bool}\to\mathsf{Bool}`). The principal type replaces uniqueness: every type is a substitution instance of it.
+
+# Scope, counterexamples, and the bridge to Chapter 23
 %%%
 tag := "ch22-s5"
-number := false
 %%%
 
-*22.1.* A faulty checker returns $`T_{11}` instead of $`T_{12}` in the application clause of Definition 22.1. Find a closed annotated term on which it returns a type that the term does not have. Would tests that only apply identity functions find the error?
+_What the results do not say._
 
-*22.2.* Generate the constraints of $`\lambda f.\lambda x.f\,x`, run $`\mathrm{unify}`, and give the principal type. Which equation fixes the type of $`f`?
+* *Freshness is a hypothesis.* Theorem 22.9(b) and Corollary 22.10 hold only for derivations satisfying $`(\dagger)`/$`(\ddagger)`. Example 22.3 is a typable term on which locally fresh generation yields an unsolvable set. Soundness, Theorem 22.9(a), survives name collisions: collisions only add constraints.
+* *Principal does not mean unique.* $`\mathrm{unify}(\{X=Y\})=[X\mapsto Y]` but $`\mathrm{unify}(\{Y=X\})=[Y\mapsto X]`; each is more general than the other. Principal types are unique only up to renaming.
+* *The occurs check depends on finite types.* With the equi-recursive types of [Chapter 21](chapter-21/index.html), $`X=X\to Y` has the infinite solution $`((\cdots\to Y)\to Y)\to Y`; dropping the occurs check there is a design choice, not an error. With iso-recursive types the equation still fails, and `fold`/`unfold` must be explicit.
+* *`fix` is harmless here:* a rule CT-Fix adding $`T=X\to X` for $`\mathsf{fix}\ t:X` preserves Theorems 22.8–22.9; the algorithm infers, it does not decide termination.
+* *No polymorphism.* $`\mathsf{let}\ id=\lambda x.x\ \mathsf{in}\ (id\ 0,\ id\ \mathsf{true})` fails here: the single variable for $`id`'s parameter must equal both Nat and Bool. This is a genuine limitation, unlike Example 22.3: the two uses _share_ one binding.
 
-*22.3.* Generate the constraints of $`0\ \mathsf{true}` and of $`\lambda x.x\,x`. For each, explain why $`\mathrm{unify}` reaches fail, and name the subcase of “Failure cannot occur” in §22.3 that excludes a unifier.
+_Bridge._ [Chapter 23](chapter-23/index.html) lets each use of a `let`-bound name receive its own fresh copy of the inferred type. Rule CT-LetGen runs $`\mathrm{unify}` on the right-hand side's constraints (Theorem 22.8), applies the result, and quantifies the variables not free in the context; instantiation draws fresh variables from the same shared supply of Definition 22.4.
 
-*22.4.* Add the types $`S\times T` and the product case of C.5 to $`\mathrm{unify}`. Extend the proofs of Lemma 22.4 and of parts (a), (b) and (c) of Theorem 22.3.
-
-*Further problem.* Find the principal type of $`\lambda x.\lambda f.f\,(f\,x)`. Can the term have type $`\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}`? Locate the equation at which $`\mathrm{unify}` fails, and explain why typing the inner application $`f\,x` alone does not reveal the problem.
-
-::::proofExercise
-Two parts. First, generate the constraints of $`u=\lambda f.\lambda x.f\,(f\,x)` and run $`\mathrm{unify}` on them (§22.2, steps 1–8). Second, the variable case of Theorem 22.3(c) (§22.3, steps 1–7): from $`\sigma'X=\sigma'T`, show that $`\sigma'` unifies $`[X\mapsto T]C'`, apply the induction hypothesis, and compare $`\gamma\circ\sigma_1\circ[X\mapsto T]` with $`\sigma'` on each type variable.
-
-:::disclosure
-Proof outline
-
-(a) Each recursive call lowers the number of type variables, or keeps it and lowers the total size of the types. (b) and (c) by induction on the number of calls $`k(C)`. For (c) the induction property is $`Q(C)\coloneqq\forall\sigma',\ (\sigma'\text{ unifies }C)\Rightarrow\mathrm{unify}(C)\text{ returns some }\sigma\text{ with }\sigma\sqsubseteq\sigma'`. The variable case uses Lemma 22.4. Failure cannot occur, because a substitution keeps outermost constructors and cannot make a type identical to a larger type containing it.
-:::
-::::
-
-# Reading for the Seminar
+# Exercises
 %%%
 tag := "ch22-s6"
 number := false
 %%%
 
-*Definitions · 10 minutes.* Run $`\mathrm{check}` on $`(\lambda x{:}\mathsf{Nat}.\mathsf{succ}\ x)\,0`. Erase the annotation, generate $`C_s` and run $`\mathrm{unify}` on it. Point to the equation of $`C_s` that records the comparison $`\mathrm{check}` made at the application.
+*22.1.* A faulty checker returns $`T_{11}` instead of $`T_{12}` in the application clause of Definition 22.1. Find a closed annotated term on which it returns a type the term does not have (a wrong answer, not a failure). Would tests applying only identity functions detect the error?
 
-*Joint proof · 30 minutes.* One person generates $`C_u` for $`u=\lambda f.\lambda x.f\,(f\,x)` and runs $`\mathrm{unify}` (steps 1–8 of §22.2), writing the result as one map. A second writes $`Q(C)` and steps 1–3 of the variable case. A third does steps 4–7, first on the first call of the run on $`C_u` with $`\sigma'` and $`\gamma=[X\mapsto\mathsf{Nat}\to\mathsf{Nat},Z_2\mapsto\mathsf{Nat}]`, then in general.
+*22.2.* Generate constraints for $`\mathsf{if}\ (\lambda x.x)\,\mathsf{true}\ \mathsf{then}\ (\lambda y.y)\,0\ \mathsf{else}\ 0` twice: with the shared supply, and with the condition and then-branch reusing names. Run $`\mathrm{unify}` on both. Which clause of $`(\ddagger)` does the second violate?
 
-*Proof review · 20 minutes.* Say which claims of Theorem 22.3, Proposition 22.5 and Corollary 22.6 are proved and which are only stated. Do Exercise 22.3 and match each failure with a subcase of the failure argument. Explain what goes wrong if the occurs check is dropped.
+*22.3.* Generate constraints for $`0\ \mathsf{true}` and $`\lambda x.x\,x`. For each, explain why $`\mathrm{unify}` fails and name the failure subcase of Theorem 22.8(c).
 
-*Facilitator’s hint.* In step 6 the substitution $`[X\mapsto T]` acts first and replaces $`X` by $`T`. Step 1 then turns $`\sigma'T` back into $`\sigma'X`.
+*22.4.* Add $`S\times T` and a product case to $`\mathrm{unify}`. Extend Lemma 22.7, Theorem 22.8(a)–(c), and the freshness conditions of Definition 22.4 to a rule CT-Pair.
 
-# Solutions and Further Reading
+*22.5.* (Two stages.) (1) Find the principal type of $`\lambda x.\lambda f.f\,(f\,x)`. (2) Check the ground candidate $`\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}` as in Example 22.11; locate the failing equation and its subcase. Explain briefly why checking the non-ground candidate $`A\to(A\to B)\to B` (with distinct $`A,B`) must treat $`A` and $`B` as rigid.
+
+::::proofExercise
+Two parts. First, generate $`C_u` and run $`\mathrm{unify}` (Example 22.6, steps 1–8). Second, prove the CT-App case of Theorem 22.9(b) (steps 3–6), naming each use of $`(\dagger)`.
+
+:::disclosure
+Proof outline
+
+Build $`\sigma_1`, $`\sigma_2` from the induction hypotheses; define the join on $`\mathcal X_1`, $`\mathcal X_2`, $`\{X\}`, and $`\sigma_0` elsewhere. Disjointness of the three sets makes the join a function; $`\mathcal X_2\cap\mathrm{FV}(T_1,C_1)=\varnothing` and $`X\notin\mathrm{FV}(T_1,C_1)` make it agree with $`\sigma_1` where $`\sigma_1` matters (symmetrically for $`\sigma_2`). Then check $`T_1=T_2\to X`.
+:::
+::::
+
+# Reading for the Seminar
 %%%
 tag := "ch22-s7"
 number := false
 %%%
 
-*22.1.* Take $`(\lambda x{:}\mathsf{Nat}.\mathsf{true})\,0`. The operator has type $`\mathsf{Nat}\to\mathsf{Bool}` and the operand Nat, so the comparison succeeds. The correct checker returns Bool and the faulty one returns Nat. By Proposition 22.2 the term has type Bool, and a term has at most one type, so Nat is wrong. An identity function has a type $`T\to T` whose domain and codomain coincide, so on its applications both checkers return $`T`. A test needs a function whose domain and codomain differ.
+*Definitions · 10 minutes.* Run $`\mathrm{check}` on $`u_{\mathsf N}`. Erase annotations; state Definition 22.4 and present Example 22.3 on the board (both generations).
 
-*22.2.* Give $`f` the type $`X`, $`x` the type $`Y`, and the application the fresh $`Z`. CT-App gives $`C=\{X=Y\to Z\}`, and the term has type $`X\to Y\to Z`. The second case of $`\mathrm{unify}` gives $`[X\mapsto Y\to Z]`, so the principal type is $`(Y\to Z)\to Y\to Z`. The equation $`X=Y\to Z` fixes the type of $`f`.
+*Joint proof · 30 minutes.* One presenter runs Example 22.6 using the case table. A second proves the second case of Theorem 22.8(c) (steps 1–7). A third proves the CT-App join of Theorem 22.9(b), pointing at $`(\dagger)`. Board-required: these two cases; the rest is self-study.
 
-*22.3.* For $`0\ \mathsf{true}`, CT-App with a fresh $`Y` gives $`\{\mathsf{Nat}=\mathsf{Bool}\to Y\}`. Neither side is a type variable and the outermost constructors are Nat and $`\to`, so no case applies. This is subcase (iii). For $`\lambda x.x\,x`, $`x` receives $`X`, and CT-App with a fresh $`Y` gives $`\{X=X\to Y\}`. The occurs check blocks the second case, the third case needs a variable on the right, and the arrow case needs an arrow on the left. This is subcase (i): a unifier $`\sigma'` would need $`\sigma'X=\sigma'(X\to Y)`, whose size is at least $`\mathrm{size}(\sigma'X)+2`.
+*Proof review · 20 minutes.* Do Example 22.11 and Exercise 22.3; classify each failure. Discuss what breaks if the occurs check is dropped, and why Example 22.3 differs from the `let` limitation of §22.5.
 
-*22.4.* Let $`\mathrm{size}(S\times T)=1+\mathrm{size}(S)+\mathrm{size}(T)`. Lemma 22.4 and part (b) gain a case written like the arrow case, with $`\times` for $`\to`. (a) The product case adds no type variable and removes two $`\times` nodes. (c) Two product types are identical only if their components are, so $`\sigma'` unifies the new set and the induction hypothesis applies. In the failure argument, $`\times` is one more outermost constructor that substitutions keep, and the size argument of (i) also covers a variable inside a product.
+*Facilitator's hint.* In step 6 of 22.8(c), $`[X\mapsto T]` acts first; step 1 turns $`\sigma'T` back into $`\sigma'X`.
 
-*Further problem.* Give $`x` the type $`X`, $`f` the type $`Y`, and the two applications the fresh $`Z_1` and $`Z_2`. Then $`C=\{Y=X\to Z_1,\ Y=Z_1\to Z_2\}` and the term has type $`X\to Y\to Z_2`. Selecting from left to right, $`\mathrm{unify}` returns $`[Z_1\mapsto Z_2]\circ[X\mapsto Z_1]\circ[Y\mapsto X\to Z_1]`, and the principal type is $`Z_2\to(Z_2\to Z_2)\to Z_2`. By Corollary 22.6 every type of the term has the form $`U\to(U\to U)\to U`, and the demanded type would need $`U=\mathsf{Bool}` and $`U=\mathsf{Nat}`. To locate the failure, add $`X\to Y\to Z_2=\mathsf{Bool}\to(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}` to $`C`. The arrow case gives $`X=\mathsf{Bool}`, $`Y=\mathsf{Bool}\to\mathsf{Nat}` and $`Z_2=\mathsf{Nat}`, which turn the two equations for $`f` into $`\mathsf{Bool}\to\mathsf{Nat}=\mathsf{Bool}\to Z_1` and $`\mathsf{Bool}\to\mathsf{Nat}=Z_1\to\mathsf{Nat}`. The first gives $`Z_1=\mathsf{Nat}`, and the second then gives $`\mathsf{Bool}=\mathsf{Nat}`, where $`\mathrm{unify}` fails. The inner application $`f\,x` is well typed with $`x{:}\mathsf{Bool}` and $`f{:}\mathsf{Bool}\to\mathsf{Nat}`. The outer one passes a number to $`f`, whose domain is Bool.
+# Solutions and Further Reading
+%%%
+tag := "ch22-s8"
+number := false
+%%%
 
-*Further reading · Comparing types in a checker.* The application clause of Definition 22.1 compares two types node by node. A comparison of outermost constructors alone would accept an operand of type $`(\mathsf{Bool}\to\mathsf{Nat})\to\mathsf{Nat}` where $`(\mathsf{Nat}\to\mathsf{Bool})\to\mathsf{Nat}` is required. With subtyping the rule T-App itself changes (TAPL, chapter 15). TAPL §10.3 implements the checker, and TAPL §9.3 proves that a term has at most one type.
+*22.1.* $`(\lambda x{:}\mathsf{Nat}.\mathsf{true})\,0`: correct checker returns Bool, faulty returns Nat; by Theorem 22.2 and uniqueness Nat is wrong. Identity functions have equal domain and codomain, so they hide the bug.
 
-*Further reading · Completeness of constraint typing.* Proposition 22.5(b) is proved by induction on the derivation of $`\vdash t:T`, building the unifier as it goes. The parameter variable of each abstraction receives the parameter type that T-Abs chose there, and the result variable of each application receives the type of that application. The type variables of different subderivations are distinct, so the substitutions built for them can be joined into one. TAPL §22.3 proves this for annotated abstractions, and TAPL §22.6 explains why CT-AbsInf behaves the same way.
+*22.2.* Shared supply: $`x{:}X`, $`Z_1`; $`y{:}Y`, $`Z_2`; constraints $`X\to X=\mathsf{Bool}\to Z_1`, $`Y\to Y=\mathsf{Nat}\to Z_2`, $`Z_1=\mathsf{Bool}`, $`Z_2=\mathsf{Nat}`; unify succeeds, type Nat. Reused names ($`X`, $`Z`) give $`X\to X=\mathsf{Bool}\to Z`, $`X\to X=\mathsf{Nat}\to Z`, failing at $`\mathsf{Bool}=\mathsf{Nat}`; violated: $`\mathcal X_1\cap\mathcal X_2=\varnothing`.
 
-*Further reading · Choice and renaming.* The rule for choosing an equation can change the result of $`\mathrm{unify}`. For example, $`\mathrm{unify}(\{X=Y\})=[X\mapsto Y]` and $`\mathrm{unify}(\{Y=X\})=[Y\mapsto X]`, although both sets have the same unifiers. Each result is more general than the other: $`[Y\mapsto X]=[Y\mapsto X]\circ[X\mapsto Y]` and $`[X\mapsto Y]=[X\mapsto Y]\circ[Y\mapsto X]`. So principal unifiers are not unique, and neither are principal types: $`(Y\to Y)\to Y\to Y` is as good a principal type of $`u` as $`(Z_2\to Z_2)\to Z_2\to Z_2`.
+*22.3.* $`0\ \mathsf{true}`: $`\{\mathsf{Nat}=\mathsf{Bool}\to Y\}`, subcase (iii). $`\lambda x.x\,x`: $`\{X=X\to Y\}`, subcase (i); a unifier would need $`\mathrm{size}(\sigma'X)\ge\mathrm{size}(\sigma'X)+2`.
 
-*Further reading · The occurs check and infinite types.* Subcase (i) of the failure argument rests on types being finite trees. If types could be infinite trees, $`X=X\to Y` would have a unifier mapping $`X` to the infinite tree $`((\cdots\to Y)\to Y)\to Y`. TAPL, chapters 20 and 21, studies such recursive types.
+*22.4.* Product case like arrow; size counts $`\times` nodes; failure (iii) gains one constructor. CT-Pair carries the same $`(\dagger)` conditions minus the result variable.
 
-*Further reading · Session 23.* The rule CT-LetGen of C.5 calls $`\mathrm{unify}` on the constraints of the right-hand side of a let, applies the result, and quantifies the type variables that are not free in the context. Session 23 relies on Theorem 22.3 at that step.
+*22.5.* (1) $`x{:}X`, $`f{:}Y`, $`C=\{Y=X\to Z_1,Y=Z_1\to Z_2\}`, principal type $`Z_2\to(Z_2\to Z_2)\to Z_2`. (2) Adding the ground candidate gives $`X=\mathsf{Bool}`, $`Y=\mathsf{Bool}\to\mathsf{Nat}`, $`Z_2=\mathsf{Nat}`, then $`Z_1=\mathsf{Nat}`, then $`\mathsf{Bool}=\mathsf{Nat}`: subcase (iii). The inner $`f\,x` alone is fine; the outer call passes a Nat to a Bool-domain $`f`. For $`A\to(A\to B)\to B`, ordinary unification would identify $`A` and $`B` and falsely accept the candidate; keeping $`A,B` rigid forces $`A=B` to fail just like $`\mathsf{Bool}=\mathsf{Nat}`.
+
+*Further reading.* TAPL §10.3 implements the checker; with subtyping ([Chapter 24](chapter-24/index.html)) T-App itself changes. Robinson's original unification and Martelli–Montanari's rule-based presentation give alternative termination proofs. TAPL Chs. 20–21 treat infinite (recursive) types.
 
 # Sources and Formalization
 %%%
@@ -240,10 +466,10 @@ tag := "ch22-notes"
 number := false
 %%%
 
-Pierce, _Types and Programming Languages_ (TAPL): constraint typing in §22.3, unification and its correctness in §22.4, principal types in §22.5, and CT-AbsInf for unannotated abstractions in §22.6. TAPL proves Theorem 22.3 for the same algorithm on the same types, built from type variables, Bool, Nat and $`\to`. TAPL proves the counterparts of Proposition 22.5 and Corollary 22.6 for annotated abstractions. [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+Pierce, _Types and Programming Languages_ (TAPL): constraint typing §22.3, unification §22.4, principal types §22.5, CT-AbsInf §22.6. The explicit disjointness conditions $`(\dagger)`/$`(\ddagger)` and the generalized predicate $`G` are formulated in this book to make the shared-supply convention explicit. [Source sections](lambda-card/index.html#lambda-sources)
 
-* *Proposition 22.2.* Formulated in this book. Paper proof only ([§22.1](chapter-22/index.html#ch22-s1)).
-* *Theorem 22.3.* Source: TAPL §22.4. Paper proof only ([§22.3](chapter-22/index.html#ch22-s3)).
-* *Lemma 22.4.* Formulated in this book. Paper proof only ([§22.3](chapter-22/index.html#ch22-s3)).
-* *Proposition 22.5.* Corresponds to TAPL §22.3. Part (a): Paper proof only ([§22.4](chapter-22/index.html#ch22-s4)). Part (b): Paper proof only (TAPL §22.3 for annotated abstractions; no proof in this book).
-* *Corollary 22.6.* Corresponds to TAPL §22.5. Paper proof only ([§22.4](chapter-22/index.html#ch22-s4)).
+* *Theorem 22.2.* Formulated in this book. Paper proof only ([§22.1](chapter-22/index.html#ch22-s1)).
+* *Lemma 22.7.* Formulated in this book. Checked in Lean ([`solved_var`](lean/Unify.html#solved_var) · [§22.3](chapter-22/index.html#ch22-s3)).
+* *Theorem 22.8.* TAPL §22.4. Checked in Lean ([`unify`](lean/Unify.html#unify), [`unify_sound`](lean/Unify.html#unify_sound), [`unify_complete`](lean/Unify.html#unify_complete) · [§22.3](chapter-22/index.html#ch22-s3)).
+* *Theorem 22.9.* (a) TAPL §22.3; Paper proof only. (b) TAPL §22.3 (Theorem 22.3.7) for annotated abstractions; adaptation to CT-AbsInf in this book, Paper proof only ([§22.4](chapter-22/index.html#ch22-s4)).
+* *Corollary 22.10.* TAPL §22.5. Paper proof only ([§22.4](chapter-22/index.html#ch22-s4)).

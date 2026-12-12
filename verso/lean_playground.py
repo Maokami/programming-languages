@@ -175,7 +175,7 @@ def enhance_lean_source_pages(site, base_url, project, known_imp):
                 github_url = f"{REPO_BLOB_BASE}/verso/PLBook/{relpath}"
             else:
                 session_match = re.search(r"<h1>Session (\d+)\s*·", html_text)
-                chapter_file = f"Ch{int(session_match.group(1)):02d}.lean" if session_match else "Ch27.lean"
+                chapter_file = f"Ch{int(session_match.group(1)):02d}.lean" if session_match else "Ch28.lean"
                 github_url = f"{REPO_BLOB_BASE}/verso/PLBook/{chapter_file}"
             buttons = [
                 (

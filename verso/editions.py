@@ -6,14 +6,14 @@ from functools import lru_cache
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-CHAPTER_RANGE = range(1, 34)
+CHAPTER_RANGE = range(1, 35)
 APPENDIX_UNITS = tuple(f"A{i}" for i in range(1, 8))
 ALL_UNITS = (*CHAPTER_RANGE, *APPENDIX_UNITS)
 
 PARTS = (
     (1, 13, "IMP와 세 가지 의미론", "Part 1 · IMP and Three Semantics"),
-    (14, 26, "함수와 타입", "Part 2 · Functions and Types"),
-    (27, 33, "논리 관계와 PCF", "Part 3 · Logical Relations and PCF"),
+    (14, 27, "함수와 타입", "Part 2 · Functions and Types"),
+    (28, 34, "논리 관계와 PCF", "Part 3 · Logical Relations and PCF"),
     ("A1", "A7", "부록 A · IMP 컴파일러와 정적 분석", "Appendix A · IMP Compiler and Static Analysis"),
 )
 REFERENCES = (
