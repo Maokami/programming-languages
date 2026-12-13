@@ -21,7 +21,8 @@ def qualifies(name, event, dashboard):
         run = event.get('workflow_run', {})
         return (run.get('name') in PRODUCERS and run.get('conclusion') == 'success'
                 and not (run.get('name') == 'Reader feedback checks and decisions'
-                         and (run.get('display_title') or '').startswith('PR activity ('))
+                         and ((run.get('display_title') or '').startswith('PR activity (')
+                              or run.get('display_title') == 'Reader feedback notices (public event)'))
                 and run.get('head_branch') == 'main'
                 and (run.get('head_repository') or {}).get('full_name') == REPO)
     if event.get('sender', {}).get('type') != 'User' or not human({'user': event.get('sender', {})}):

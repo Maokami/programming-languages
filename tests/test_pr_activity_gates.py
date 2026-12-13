@@ -2,7 +2,7 @@
 
 The evaluator covers only the expression subset these gates use: context
 lookups, string literals, ==, !=, !, &&, || (which return an operand, as in
-GitHub), parentheses and format().
+GitHub), parentheses, format(), startsWith() and endsWith().
 """
 import re
 import sys
@@ -27,9 +27,10 @@ def evaluate(expression, context):
     expression = expression.strip()
     if expression.startswith('${{') and expression.endswith('}}'):
         expression = expression[3:-2]
-    tokens = [t for t in TOKEN.findall(expression) if not t.isspace()]
-    if ''.join(tokens) != re.sub(r'\s+', '', expression):
+    pieces = TOKEN.findall(expression)
+    if ''.join(pieces) != expression:
         raise ValueError(f'unsupported expression: {expression}')
+    tokens = [t for t in pieces if not t.isspace()]
     position = 0
 
     def peek():
@@ -59,13 +60,21 @@ def evaluate(expression, context):
             return not primary()
         if token.startswith("'"):
             return token[1:-1].replace("''", "'")
-        if token == 'format':
+        if token == 'cancelled':
+            take('(')
+            take(')')
+            return False  # Test contexts represent active runs.
+        if token in ('format', 'startsWith', 'endsWith'):
             take('(')
             args = [disjunction()]
             while peek() == ',':
                 take(',')
                 args.append(disjunction())
             take(')')
+            if token == 'startsWith':
+                return args[0].lower().startswith(args[1].lower())
+            if token == 'endsWith':
+                return args[0].lower().endswith(args[1].lower())
             return re.sub(r'\{(\d+)\}', lambda m: str(args[1 + int(m[1])]), args[0])
         return lookup(token)
 
@@ -130,10 +139,39 @@ class FollowupConcurrencyTests(unittest.TestCase):
         inputs = {'pull_request': '12', 'pr_head': reconcile.pr_head(pr)}
         self.assertEqual(self.group(github('workflow_dispatch', {'inputs': inputs})), 'pr-#12')
 
-    def test_queue_dispatch_holds_the_group_until_the_run_is_listed(self):
-        script = workflow(reconcile.FOLLOWUP)['jobs']['resume_queue']['steps'][0]['run']
-        self.assertLess(script.index('/dispatches'), script.index('/runs?per_page=1'))
-        self.assertEqual(workflow(reconcile.FOLLOWUP)['concurrency']['cancel-in-progress'], 'false')
+    def test_queue_dispatch_uses_the_verified_pr_number(self):
+        job = workflow(reconcile.FOLLOWUP)['jobs']['resume_queue']
+        self.assertEqual(job['concurrency']['group'], 'reader-feedback-resume-queue-pr-${{ needs.plan.outputs.number }}')
+        self.assertEqual(job['concurrency']['cancel-in-progress'], 'false')
+        step = job['steps'][-1]
+        self.assertEqual(step['env']['PR_NUMBER'], '${{ needs.plan.outputs.number }}')
+        self.assertEqual(step['run'], 'python3 scripts/feedback_actions.py --resume-queue')
+
+    def test_activity_followup_cannot_replace_pending_triage_dispatch(self):
+        group = workflow('maintenance-triage.lock.yml')['concurrency']['group']
+        # Completed run 47999265203 has its run-name in both name and display_title.
+        title = f'PR activity ({REPO}) - [Smoke test] PR activity follow-up chain (do not merge)'
+        followup = {'conclusion': 'success', 'head_repository': {'full_name': REPO},
+                    'path': '.github/workflows/reader-feedback-followup.yml', 'name': title, 'display_title': title}
+        ordinary = dict(followup, name='Reader feedback checks and decisions',
+                        display_title='Reader feedback checks and decisions')
+        normal, ignored = 'maintenance-triage', 'maintenance-triage-ignored-99'
+        for run, expected in (
+            (followup, ignored),
+            (ordinary, normal),
+            (dict(ordinary, conclusion='failure'), ignored),
+            (dict(ordinary, head_repository={'full_name': 'reader/fork'}), ignored),
+        ):
+            with self.subTest(run=run):
+                self.assertEqual(evaluate(group, github('workflow_run', {'workflow_run': run})), expected)
+        for name, event, expected in (
+            ('workflow_dispatch', {}, normal),
+            ('issue_comment', {'sender': {'type': 'Bot'}}, ignored),
+            ('issues', {'sender': {'type': 'Bot'}}, ignored),
+            ('issues', {'sender': {'type': 'User'}}, normal),
+        ):
+            with self.subTest(name=name, event=event):
+                self.assertEqual(evaluate(group, github(name, event)), expected)
 
     def test_other_wakeups_keep_their_groups(self):
         self.assertEqual(self.group(github('workflow_dispatch', {'inputs': {'pull_request': '12'}})), 'pr-12')
@@ -150,7 +188,7 @@ class EvaluatorTests(unittest.TestCase):
         self.assertTrue(evaluate("!(github.event.a == 'q')", context))
         self.assertEqual(evaluate("format('{0}-{1}', github.event.a, 'b')", context), 'x-b')
         with self.assertRaises(ValueError):
-            evaluate("startsWith(github.event.a, 'x')", context)
+            evaluate("unknown(github.event.a)", context)
 
 
 if __name__ == '__main__':
