@@ -93,16 +93,20 @@ class FeedbackEventTests(unittest.TestCase):
                 self.assertEqual(actions.decision_releases_queue(pr), expected)
         self.assertFalse(f.event_qualifies('workflow_run', self.decision()))
 
-    def test_decision_wakeup_requires_same_repo_closed_bot_proposal(self):
+    def test_decision_wakeup_requires_same_repo_closed_trusted_proposal(self):
         pr = self.closed_proposal()
         def empty_api(path, payload=None):
             return {'statuses': []} if path.endswith('/status') else {'workflow_runs': []}
         with patch.object(actions, 'api', side_effect=empty_api) as api:
-            self.assertTrue(actions.decision_releases_queue(dict(pr, merged_at=None)))
+            reader = {'login': 'reader'}
+            for proposal in (pr, dict(pr, user=reader, author_association='MEMBER'),
+                             dict(pr, user=reader, merged_at=pr['closed_at'])):
+                with self.subTest(proposal=proposal):
+                    self.assertTrue(actions.decision_releases_queue(proposal))
             api.reset_mock()
             for change in ({'state': 'open'}, {'closed_at': None}, {'user': {'login': 'reader'}},
-                           {'user': {'login': 'reader'}, 'author_association': 'MEMBER'},
-                           {'user': {'login': 'reader'}, 'merged_at': pr['closed_at']},
+                           {'labels': []},
+                           {'user': reader, 'merged_at': pr['closed_at'], 'head': {'repo': {'full_name': 'other/fork'}}},
                            {'head': {'repo': {'full_name': 'other/fork'}}}, {'base': {'ref': 'other'}}):
                 bad = dict(pr, **change)
                 self.assertFalse(actions.decision_releases_queue(bad))
@@ -195,7 +199,7 @@ class FeedbackEventTests(unittest.TestCase):
     def test_closed_pr_recovery_plan_to_resume_queue_end_to_end(self):
         import json
         import tempfile
-        pr = self.closed_proposal(number=42)
+        pr = self.closed_proposal(number=42, user={'login': 'reader'}, author_association='MEMBER')
         statuses, posts, reads = [], [], []
         def fake_api(path, payload=None):
             reads.append((path, payload is not None))

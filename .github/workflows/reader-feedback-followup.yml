@@ -121,7 +121,7 @@ jobs:
       pull-requests: read
       statuses: write
     steps:
-      # Only a verified closed bot proposal reaches this isolated dispatch job.
+      # Only a closed, trusted proposal from this repository reaches this dispatch job.
       # workflow_dispatch can trigger a workflow using GITHUB_TOKEN; the
       # receiving workflow's intake still checks current content and open PRs.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262

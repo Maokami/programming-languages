@@ -252,14 +252,14 @@ def queue_run_after_close(pr):
 
 
 def decision_releases_queue(pr):
-    """A closed bot proposal of this repository resumes the feedback queue once.
+    """A closed trusted proposal from this repository resumes the feedback queue once.
 
     The decision comes from the pull request's current state, not from an event
     action: several signals for the same PR resume the queue only until a
     dispatch receipt is recorded for that closing or a queue-eligible Continuous
     reader feedback run (workflow_dispatch or schedule) starts after the PR closed.
     """
-    if not (automation_author(pr) and trusted_proposal(pr) and pr.get('state') == 'closed' and pr.get('closed_at')
+    if not (trusted_proposal(pr) and pr.get('state') == 'closed' and pr.get('closed_at')
             and pr.get('base', {}).get('ref') == BASE
             and (pr.get('head', {}).get('repo') or {}).get('full_name') == REPO):
         return False
@@ -269,7 +269,7 @@ def decision_releases_queue(pr):
 
 
 def resume_queue(number, *, sleep=time.sleep, attempts=18):
-    """Dispatch Continuous reader feedback once for a closed bot proposal.
+    """Dispatch Continuous reader feedback once for a closed trusted proposal from this repository.
 
     Runs in a job serialized per PR (reader-feedback-resume-queue-pr-N): rechecks
     before dispatching, writes a pending commit-status marker before POST so an
@@ -279,7 +279,7 @@ def resume_queue(number, *, sleep=time.sleep, attempts=18):
     """
     pr = api(f'repos/{REPO}/pulls/{number}')
     if not decision_releases_queue(pr):
-        print(f'PR #{number}: the queue already resumed after it closed, or it is not a closed bot proposal.')
+        print(f'PR #{number}: no queue resumption needed for this proposal.')
         return False
     record_queue_receipt(pr, state='pending')
     try:
