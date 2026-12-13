@@ -4,7 +4,7 @@ on:
   bots: ["github-actions[bot]", "maokami-pl-textbook[bot]"]
   push:
     branches: [main]
-    paths: ['verso/PLBook/Ch*.lean', 'verso/PLBook/AppA*.lean', 'verso/PLBook/Translations/**', 'verso/PLBook/Glossary.lean', 'verso/term-evidence.json']
+    paths: ['verso/PLBook/Ch*.lean', 'verso/PLBook/Translations/**', 'verso/PLBook/Glossary.lean', 'verso/term-evidence.json']
   schedule:
     - cron: "19 3 * * *"
   workflow_dispatch:

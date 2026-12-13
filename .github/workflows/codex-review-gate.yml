@@ -1,0 +1,220 @@
+name: Publish Codex review status
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review, converted_to_draft]
+  issue_comment:
+    types: [created, edited]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Pull request number
+        required: true
+        type: number
+
+permissions:
+  issues: read
+  pull-requests: read
+  statuses: write
+
+concurrency:
+  group: codex-review-${{ github.event.pull_request.number || github.event.issue.number || inputs.pr_number }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: >-
+      (github.event_name != 'issue_comment' || github.event.issue.pull_request) &&
+      (github.event_name != 'workflow_dispatch' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Read review evidence and publish status
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
+
+          CODEX_APP = 'chatgpt-codex-connector'
+          CODEX = f'{CODEX_APP}[bot]'
+          AUTOMATION = {'github-actions[bot]', 'maokami-pl-textbook[bot]'}
+          MARKER = '<!-- codex-review-state:v1'
+          CONTEXT = 'Codex review'
+          PENDING = ('pending', 'Waiting for Codex review on current HEAD')
+          PAGE_FIELDS = 'pageInfo { hasNextPage endCursor }'
+          COMMENT_FIELDS = 'nodes { author { login __typename } } ' + PAGE_FIELDS
+
+
+          def api(path, payload=None):
+              request = Request(
+                  os.environ['GITHUB_API_URL'] + path,
+                  data=None if payload is None else json.dumps(payload).encode(),
+                  headers={'Accept': 'application/vnd.github+json',
+                           'Authorization': 'Bearer ' + os.environ['GH_TOKEN'],
+                           'Content-Type': 'application/json'},
+              )
+              with urlopen(request, timeout=20) as response:
+                  return json.load(response)
+
+
+          def pages(path):
+              page = 1
+              while True:
+                  rows = api(f'{path}?per_page=100&page={page}')
+                  yield from rows
+                  if len(rows) < 100:
+                      return
+                  page += 1
+
+
+          def graphql(document, **variables):
+              response = api('/graphql', {'query': document, 'variables': variables})
+              if response.get('errors'):
+                  raise RuntimeError('GitHub could not return the complete review thread data')
+              return response['data']
+
+
+          def next_cursor(connection):
+              info = connection['pageInfo']
+              return info['endCursor'] if info['hasNextPage'] else None
+
+
+          def codex_in_thread(thread):
+              comments = thread['comments']
+              while True:
+                  for row in comments['nodes']:
+                      author = row['author'] or {}
+                      if author.get('__typename') == 'Bot' and author.get('login') == CODEX_APP:
+                          return True
+                  cursor = next_cursor(comments)
+                  if cursor is None:
+                      return False
+                  comments = graphql(
+                      'query($thread: ID!, $cursor: String!) { node(id: $thread) { ... on PullRequestReviewThread {'
+                      ' comments(first: 100, after: $cursor) { ' + COMMENT_FIELDS + ' } } } }',
+                      thread=thread['id'], cursor=cursor,
+                  )['node']['comments']
+
+
+          def thread_activity(repo, number):
+              owner, name = repo.split('/')
+              cursor = None
+              activity = False
+              while True:
+                  threads = graphql(
+                      'query($owner: String!, $name: String!, $number: Int!, $cursor: String) {'
+                      ' repository(owner: $owner, name: $name) { pullRequest(number: $number) {'
+                      ' reviewThreads(first: 100, after: $cursor) { ' + PAGE_FIELDS +
+                      ' nodes { id isResolved isOutdated comments(first: 20) { ' + COMMENT_FIELDS + ' } }'
+                      ' } } } }',
+                      owner=owner, name=name, number=number, cursor=cursor,
+                  )['repository']['pullRequest']['reviewThreads']
+                  for thread in threads['nodes']:
+                      if codex_in_thread(thread):
+                          activity = True
+                          if not thread['isResolved'] and not thread['isOutdated']:
+                              return True, True
+                  cursor = next_cursor(threads)
+                  if cursor is None:
+                      return activity, False
+
+
+          def is_codex(row):
+              return (row.get('user') or {}).get('login') == CODEX
+
+
+          def latest_summary(comments):
+              marker_comments = [row for row in comments if MARKER in (row.get('body') or '')]
+              if not marker_comments:
+                  return {}
+              latest = max(marker_comments, key=lambda row: (row['updated_at'], row.get('id', 0)))
+              match = re.search(re.escape(MARKER) + r'\s+(.*?)\s*-->', latest['body'], re.DOTALL)
+              if match:
+                  try:
+                      parsed = json.loads(match[1])
+                  except ValueError:
+                      return {}
+                  if isinstance(parsed, dict) and isinstance(parsed.get('code_review'), dict):
+                      return parsed['code_review']
+              return {}
+
+
+          def decide(pr, comments, reviews, thread_activity_found, unresolved):
+              if pr['draft']:
+                  return 'pending', 'Draft PR: mark ready for Codex review'
+              comments = [row for row in comments if is_codex(row)]
+              if (pr['user']['login'] in AUTOMATION and not comments and not thread_activity_found
+                      and not unresolved and not any(is_codex(row) for row in reviews)):
+                  return 'success', 'No Codex activity on trusted automation PR'
+              review = latest_summary(comments)
+              current = review.get('commit_sha') == pr['head']['sha']
+              findings = review.get('has_unresolved_findings')
+              if unresolved or (current and findings is True):
+                  return 'failure', 'Unresolved Codex review findings'
+              if current and review.get('status') == 'completed' and findings is False:
+                  return 'success', 'Codex review completed on current HEAD'
+              return PENDING
+
+
+          def pull_number(event):
+              pr = event.get('pull_request')
+              issue = event.get('issue')
+              if pr:
+                  return pr['number']
+              if issue and issue.get('pull_request'):
+                  return issue['number']
+              manual = (event.get('inputs') or {}).get('pr_number')
+              if manual is not None and re.fullmatch(r'[1-9][0-9]*', str(manual)):
+                  return int(manual)
+              return None
+
+
+          def publish(repo, number):
+              path = f'/repos/{repo}/pulls/{number}'
+              pr = api(path)
+              if pr['state'] != 'open':
+                  return
+              error = None
+              if pr['draft']:
+                  result = decide(pr, [], [], False, False)
+              else:
+                  try:
+                      comments = list(pages(f'/repos/{repo}/issues/{number}/comments'))
+                      reviews = list(pages(f'{path}/reviews'))
+                      activity, unresolved = thread_activity(repo, number)
+                      result = decide(pr, comments, reviews, activity, unresolved)
+                  except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+                      error = exc
+                      result = 'pending', 'Codex review evidence could not be read'
+              latest = api(path)
+              sha = pr['head']['sha']
+              if (latest['head']['sha'], latest['draft'], latest['state']) != (sha, pr['draft'], 'open'):
+                  print('::notice::The PR changed during the review status lookup.')
+                  return
+              state, description = result
+              try:
+                  api(f'/repos/{repo}/statuses/{sha}',
+                      {'state': state, 'description': description, 'context': CONTEXT})
+              except HTTPError as exc:
+                  head_repo = (pr['head'].get('repo') or {}).get('full_name')
+                  restricted = head_repo != repo or pr['user']['login'] == 'dependabot[bot]'
+                  if exc.code != 403 or not restricted:
+                      raise
+                  print('::notice::Token cannot write this PR status. Run the gate from the default branch.')
+              if error is not None:
+                  raise error
+
+
+          if __name__ == '__main__':
+              with open(os.environ['GITHUB_EVENT_PATH'], encoding='utf-8') as stream:
+                  number = pull_number(json.load(stream))
+              if number is not None:
+                  publish(os.environ['GITHUB_REPOSITORY'], number)
+          PY

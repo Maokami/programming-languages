@@ -92,19 +92,13 @@ def runs_after(repo, run, moment):
 
 
 def superseded(candidate, later, pr, *, by=None):
-    """A push reached the PR before this run finished (or before `by` if given),
-    so its follow-ups could not resolve it: a later run of another head commit
-    (not the merge commit) was created before that deadline.
-    """
-    other_head = [r for r in later if r['head_sha'] not in (candidate['head_sha'], pr.get('merge_commit_sha'))]
-    if not other_head:
-        return False
-    if by is not None:
-        return any(when(r['created_at']) <= by for r in other_head)
-    if candidate.get('status') != 'completed':
-        return True
-    done = when(candidate['updated_at'])
-    return any(when(r['created_at']) <= done for r in other_head)
+    """Check current resolvability, or whether a later head existed at `by`."""
+    if by is None:
+        # Producer completion says nothing about whether its consumer had a
+        # chance to resolve the PR before the head moved.
+        return candidate['head_sha'] not in (pr['head']['sha'], pr.get('merge_commit_sha'))
+    return any(r['head_sha'] not in (candidate['head_sha'], pr.get('merge_commit_sha'))
+               and when(r['created_at']) <= by for r in later)
 
 
 def deferred(index, runs, pr):
@@ -128,7 +122,7 @@ def owner(runs, run, pr):
 
     A failed run, a run superseded by a push, or a run that finished while an earlier
     unsuperseded run was still in progress (and therefore deferred) hands the event to
-    the next run of the same head, once. An earlier unsuperseded run that is still running
+    the next eligible run of the current head. An earlier unsuperseded run that is still running
     keeps the event undecided until it completes or a push supersedes it.
     """
     for index, candidate in enumerate(runs):
@@ -150,8 +144,7 @@ def state_change(repo, run, pr):
     rewrite pr-activity.yml, so the activity is read from GitHub records instead: each
     lifecycle event near the run belongs to one PR activity run of the PR's head (see
     owner()). A label run shortly after an opening is therefore not a state change, a
-    push right after an opening takes over the opening once, and one lifecycle event
-    wakes triage at most once.
+    push right after an opening can carry that opening on the new head.
     """
     start = when(run['created_at'])
     times = [pr['created_at']] + ([pr['closed_at']] if pr.get('closed_at') else [])

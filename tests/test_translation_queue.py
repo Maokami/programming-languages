@@ -77,7 +77,7 @@ class QueueTests(unittest.TestCase):
         if payload is None:
             if path.startswith(f'repos/{intake.REPO}/pulls?state=closed'):
                 return self.closed
-            route = path.removeprefix(f'repos/{intake.REPO}/').removesuffix('?per_page=100')
+            route = path.removeprefix(f'repos/{intake.REPO}/').split('?per_page=100')[0]
             if route in self.data:
                 return self.data[route]
             self.assertEqual(path, f'repos/{intake.REPO}/pulls/75')
@@ -203,9 +203,33 @@ class QueueTests(unittest.TestCase):
                              dict(self.marker(4), issue_url='https://api.github.com/issues/5')])
         self.assertEqual(intake.recent_supersedes([self.pr], datetime.now(timezone.utc)), 3)
 
-    def test_no_close_without_replacement(self):
+    def test_empty_queue_closes_superseded_draft_without_selecting_a_chapter(self):
         self.queue.return_value = []
+        with patch.object(intake, 'chapter_state', return_value='stale'):
+            intake.main()
+        self.assertEqual(self.writes, ['comment', 'close'])
+        self.assertEqual(self.output.read_text(), '')
+        self.assertIn('Superseded #75. All chapters are up to date.', self.summary.read_text())
+
+    def test_empty_queue_closes_current_bot_draft(self):
+        self.queue.return_value = []
+        self.fp.return_value = 'current'
         intake.main()
+        self.assertEqual(self.writes, ['comment', 'close'])
+        self.assertEqual(self.output.read_text(), '')
+
+    def test_empty_queue_preserves_protected_drafts(self):
+        self.queue.return_value = []
+        self.fp.return_value = 'current'
+        for change in ('ready', 'human activity'):
+            with self.subTest(change=change):
+                self.pr['draft'] = change != 'ready'
+                self.data['pulls/75/reviews'] = [{'user': HUMAN}] if change == 'human activity' else []
+                intake.main()
+                self.assertEqual(self.writes, [])
+                self.assertEqual(self.output.read_text(), '')
+
+    def test_no_close_without_replacement_for_pending_queue(self):
         self.queue.return_value = [1]
         self.record_closed_decision()
         intake.main()
@@ -561,6 +585,22 @@ class QueueTests(unittest.TestCase):
         intake.main()
         self.assertEqual(self.output.read_text(), f'chapter=01\nkey={self.key}\n')
         self.assertEqual(self.writes, [])
+
+
+class AddedDraftTests(unittest.TestCase):
+    def test_added_translation_that_conflicts_with_main_is_stale(self):
+        source, korean = intake.chapter_paths(6)
+        files = [{'filename': korean.relative_to(intake.ROOT.parent).as_posix(),
+                  'sha': 'blob', 'status': 'added'}]
+        pr = {'head': {'sha': 'head', 'repo': {'full_name': intake.REPO}}, 'user': APP,
+              'base': {'ref': 'main'}, 'draft': True, 'title': '[Korean translation] chapter 6'}
+        for content in (b'Old translation', korean.read_bytes()):
+            with self.subTest(identical=content == korean.read_bytes()), patch.object(
+                    intake, 'bounded_content', return_value=content):
+                self.assertTrue(source.is_file() and korean.is_file())
+                self.assertEqual(intake.fingerprint(files, pr), 'stale')
+                self.assertEqual(intake.fingerprint(files, dict(pr, draft=False)),
+                                 'current' if content == korean.read_bytes() else 'unknown')
 
 
 class DecisionLaws(unittest.TestCase):
