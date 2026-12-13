@@ -314,7 +314,9 @@ class WorkflowRecoveryTests(unittest.TestCase):
         self.assertEqual(job.get('needs'), 'status')
         self.assertIn("github.actor == 'github-actions[bot]'", job['if'])
         self.assertEqual(job['permissions'], {'actions': 'write'})
-        self.assertIn('always()', job['if'])
+        self.assertIn('!cancelled()', job['if'])
+        self.assertIn("needs.status.outputs.verified == 'true'", job['if'])
+        self.assertIn('!github.event.inputs.pull_request', job['if'])
         self.assertIn("needs.status.result == 'success'", job['if'])
         self.assertIn('workflow_dispatch', workflow('translation-merge.yml')['on'])
         with TemporaryDirectory() as tmp:

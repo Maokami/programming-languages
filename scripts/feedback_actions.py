@@ -5,12 +5,16 @@ import base64
 import re
 import subprocess
 import hashlib
-from urllib.parse import quote
+import sys
+import time
 from collections import defaultdict
 from translation_intake import trusted_translation
 from reader_feedback import automation_author, api, iter_pages, pages, snapshot, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
 
+BASE = 'curriculum-v1.2'
 CONTEXT = 'Textbook verification'
+QUEUE = 'reader-feedback.lock.yml'
+QUEUE_RECEIPT_CONTEXT = 'Reader feedback queue'
 CLOSE_LABEL = 'close after publication'
 CLOSES_MANAGED = '<!-- reader-closes:managed -->'
 CLOSES_START = '<!-- reader-closes:start -->'
@@ -167,19 +171,136 @@ def pr_number():
     return int(value)
 
 
-def decision_releases_queue(pr):
-    """Resume the reader queue once after a same-repository bot proposal closes.
+def queue_receipt_description(closed_at, run_id=None, *, state='success'):
+    if state == 'pending':
+        return f'Resuming after {closed_at}'
+    if state == 'error':
+        return f'Dispatch rejected for {closed_at}'
+    base = f'Resumed after {closed_at}'
+    return f'{base} (run {run_id})' if run_id is not None else base
 
-    The decision comes from the current PR state, not from the event action, so
-    repeated signals for one closed PR resume the queue at most once.
+
+def has_queue_receipt(pr):
+    """Whether an in-flight or completed dispatch receipt exists for this closing."""
+    sha = (pr.get('head') or {}).get('sha')
+    closed_at = pr.get('closed_at')
+    if not sha or not closed_at:
+        return False
+    statuses = api(f'repos/{REPO}/commits/{sha}/status').get('statuses') or []
+    pending_desc = queue_receipt_description(closed_at, state='pending')
+    done_prefix = queue_receipt_description(closed_at, state='success')
+    for s in statuses:
+        if s.get('context') != QUEUE_RECEIPT_CONTEXT:
+            continue
+        state = s.get('state')
+        desc = s.get('description') or ''
+        if state == 'pending' and desc == pending_desc:
+            return True
+        if state == 'success' and (desc == done_prefix or desc.startswith(done_prefix + ' (')):
+            return True
+    return False
+
+
+def record_queue_receipt(pr, details=None, *, state='success'):
+    """Record a durable commit status for a queue dispatch attempt of this closing."""
+    sha = (pr.get('head') or {}).get('sha')
+    if not sha:
+        return
+    details = details if isinstance(details, dict) else {}
+    run_id = details.get('workflow_run_id') if state == 'success' else None
+    target_url = details.get('html_url') if state == 'success' else None
+    if not target_url and os.environ.get('GITHUB_RUN_ID'):
+        target_url = f'https://github.com/{REPO}/actions/runs/{os.environ["GITHUB_RUN_ID"]}'
+    payload = {
+        'state': state,
+        'context': QUEUE_RECEIPT_CONTEXT,
+        'description': queue_receipt_description(pr['closed_at'], run_id, state=state),
+    }
+    if target_url:
+        payload['target_url'] = target_url
+    api(f'repos/{REPO}/statuses/{sha}', payload)
+
+
+def definite_dispatch_rejection(exc):
+    """True only when GitHub explicitly rejected the dispatch POST (HTTP 4xx)."""
+    if not isinstance(exc, subprocess.CalledProcessError):
+        return False
+    text = f'{exc.stderr or ""}\n{exc.output or ""}'
+    return bool(re.search(r'\bHTTP 4\d\d\b', text))
+
+
+def queue_run_after_close(pr):
+    """Whether a queue-eligible Continuous reader feedback run started after the PR closed.
+
+    Unrelated PR issue_comment runs are rejected by reader_feedback intake and do not count;
+    only workflow_dispatch and schedule runs on BASE of REPO inspect the full queue.
     """
-    if not (trusted_proposal(pr) and pr.get('state') == 'closed' and pr.get('closed_at')
-            and pr.get('base', {}).get('ref') == 'curriculum-v1.2'
+    for event in ('workflow_dispatch', 'schedule'):
+        runs = api(
+            f'repos/{REPO}/actions/workflows/{QUEUE}/runs'
+            f'?event={event}&created=%3E%3D{pr["closed_at"]}&per_page=10'
+        ).get('workflow_runs') or []
+        if any(
+            r.get('event') == event
+            and r.get('head_branch') == BASE
+            and (r.get('head_repository') or {}).get('full_name') == REPO
+            and (r.get('status') != 'completed' or r.get('conclusion') == 'success')
+            for r in runs
+        ):
+            return True
+    return False
+
+
+def decision_releases_queue(pr):
+    """A closed bot proposal of this repository resumes the feedback queue once.
+
+    The decision comes from the pull request's current state, not from an event
+    action: several signals for the same PR resume the queue only until a
+    dispatch receipt is recorded for that closing or a queue-eligible Continuous
+    reader feedback run (workflow_dispatch or schedule) starts after the PR closed.
+    """
+    if not (automation_author(pr) and trusted_proposal(pr) and pr.get('state') == 'closed' and pr.get('closed_at')
+            and pr.get('base', {}).get('ref') == BASE
             and (pr.get('head', {}).get('repo') or {}).get('full_name') == REPO):
         return False
-    since = quote('>=' + pr['closed_at'], safe='')
-    runs = api(f'repos/{REPO}/actions/workflows/reader-feedback.lock.yml/runs?created={since}&per_page=1')
-    return runs['total_count'] == 0
+    if has_queue_receipt(pr):
+        return False
+    return not queue_run_after_close(pr)
+
+
+def resume_queue(number, *, sleep=time.sleep, attempts=18):
+    """Dispatch Continuous reader feedback once for a closed bot proposal.
+
+    Runs in a job serialized per PR (reader-feedback-resume-queue-pr-N): rechecks
+    before dispatching, writes a pending commit-status marker before POST so an
+    uncertain failure or post-accept receipt write error never causes a second POST,
+    clears the marker only on a definite HTTP 4xx dispatch rejection, and promotes
+    the marker to success once POST is accepted.
+    """
+    pr = api(f'repos/{REPO}/pulls/{number}')
+    if not decision_releases_queue(pr):
+        print(f'PR #{number}: the queue already resumed after it closed, or it is not a closed bot proposal.')
+        return False
+    record_queue_receipt(pr, state='pending')
+    try:
+        details = api(f'repos/{REPO}/actions/workflows/{QUEUE}/dispatches',
+                      {'ref': BASE, 'return_run_details': True})
+    except Exception as exc:
+        if definite_dispatch_rejection(exc):
+            record_queue_receipt(pr, state='error')
+        raise
+    run_id = details.get('workflow_run_id') if isinstance(details, dict) else None
+    record_queue_receipt(pr, details, state='success')
+    if run_id is not None:
+        print(f'PR #{number}: resumed the reader feedback queue (run {run_id}).')
+        return True
+    for _ in range(attempts):
+        sleep(10)
+        if queue_run_after_close(pr):
+            print(f'PR #{number}: resumed the reader feedback queue.')
+            return True
+    print(f'PR #{number}: dispatch accepted and receipt recorded; run listing is delayed.')
+    return True
 
 
 def reopened_since_check(pr, existing):
@@ -388,6 +509,8 @@ def main():
         translation = trusted_translation(pr)
         if not (trusted_proposal(pr) or translation) or pr['base']['ref'] != 'curriculum-v1.2':
             continue
+        if event_name == 'workflow_dispatch' and inputs.get('pull_request') and pr.get('state') != 'closed':
+            continue
         if is_publish:
             if translation or not pr.get('merged_at') or (event_name == 'workflow_run' and (
                     run.get('head_branch') != 'curriculum-v1.2' or run.get('event') not in ('push', 'workflow_dispatch', 'schedule'))):
@@ -399,7 +522,7 @@ def main():
             continue
         if not translation:
             notify(pr)
-        wake_queue = wake_queue or decision_releases_queue(pr)
+        wake_queue = number is not None and decision_releases_queue(pr)
         if not automation_author(pr) or pr['state'] != 'open' or (pr['head'].get('repo') or {}).get('full_name') != REPO:
             continue
         statuses = api(f'repos/{REPO}/commits/{pr["head"]["sha"]}/status')['statuses']
@@ -416,8 +539,22 @@ def main():
     with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
         out.write('matrix=' + json.dumps({'include': selected}) + '\n')
         out.write('has_prs=' + str(bool(selected)).lower() + '\n')
+        out.write(f"number={number if wake_queue else ''}\n")
         out.write('wake_queue=' + str(wake_queue).lower() + '\n')
 
 
-if __name__ == '__main__':
+def cli(argv=None):
+    args = sys.argv[1:] if argv is None else list(argv)
+    if args == ['--resume-queue']:
+        number = pr_number()
+        if not number:
+            raise ValueError('PR_NUMBER is required for --resume-queue')
+        resume_queue(number)
+        return
+    if args:
+        raise ValueError(f'Unknown arguments: {args}')
     main()
+
+
+if __name__ == '__main__':
+    cli()
