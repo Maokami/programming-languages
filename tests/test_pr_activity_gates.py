@@ -145,16 +145,29 @@ class FollowupConcurrencyTests(unittest.TestCase):
 
     def test_activity_followup_cannot_replace_pending_triage_dispatch(self):
         group = workflow('maintenance-triage.lock.yml')['concurrency']['group']
-        followup = {'workflow_run': {'conclusion': 'success', 'head_repository': {'full_name': REPO},
-                                     'name': 'Reader feedback checks and decisions',
-                                     'display_title': 'PR activity (Maokami/programming-languages) - Example'}}
-        def group_for(name, event):
-            return evaluate(group, github(name, event)) if group.startswith('${{') else group
-
-        self.assertEqual(group_for('workflow_run', followup), 'maintenance-triage-ignored-99')
-        self.assertEqual(group_for('workflow_dispatch', {}), 'maintenance-triage')
-        self.assertEqual(group_for('issue_comment', {'sender': {'type': 'Bot'}}), 'maintenance-triage-ignored-99')
-        self.assertEqual(group_for('issues', {'sender': {'type': 'User'}}), 'maintenance-triage')
+        # Completed run 47999265203 has its run-name in both name and display_title.
+        title = f'PR activity ({REPO}) - [Smoke test] PR activity follow-up chain (do not merge)'
+        followup = {'conclusion': 'success', 'head_repository': {'full_name': REPO},
+                    'path': '.github/workflows/reader-feedback-followup.yml', 'name': title, 'display_title': title}
+        ordinary = dict(followup, name='Reader feedback checks and decisions',
+                        display_title='Reader feedback checks and decisions')
+        normal, ignored = 'maintenance-triage', 'maintenance-triage-ignored-99'
+        for run, expected in (
+            (followup, ignored),
+            (ordinary, normal),
+            (dict(ordinary, conclusion='failure'), ignored),
+            (dict(ordinary, head_repository={'full_name': 'reader/fork'}), ignored),
+        ):
+            with self.subTest(run=run):
+                self.assertEqual(evaluate(group, github('workflow_run', {'workflow_run': run})), expected)
+        for name, event, expected in (
+            ('workflow_dispatch', {}, normal),
+            ('issue_comment', {'sender': {'type': 'Bot'}}, ignored),
+            ('issues', {'sender': {'type': 'Bot'}}, ignored),
+            ('issues', {'sender': {'type': 'User'}}, normal),
+        ):
+            with self.subTest(name=name, event=event):
+                self.assertEqual(evaluate(group, github(name, event)), expected)
 
     def test_other_wakeups_keep_their_groups(self):
         self.assertEqual(self.group(github('workflow_dispatch', {'inputs': {'pull_request': '12'}})), 'pr-12')

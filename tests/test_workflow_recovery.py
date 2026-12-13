@@ -309,6 +309,30 @@ class WorkflowRecoveryTests(unittest.TestCase):
                     self.assertEqual(merge.merge_one(), expected)
                     self.assertEqual(bool(writes), expected)
 
+    def test_record_step_outputs_verified_only_for_a_successful_build(self):
+        job = workflow('reader-feedback-followup.yml')['jobs']['status']
+        self.assertEqual(job['outputs']['verified'], '${{ steps.record.outputs.verified }}')
+        script = next(step['run'] for step in job['steps'] if step.get('id') == 'record')
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            gh = root / 'gh'
+            gh.write_text('#!/bin/sh\nprintf "%s\\n" "$@" > gh-args\n')
+            gh.chmod(0o755)
+            output = root / 'output'
+            result = root / 'result' / 'book-result.txt'
+            result.parent.mkdir()
+            for artifact, state, verified in ((None, 'failure', ''), ('failure', 'failure', ''),
+                                               ('success', 'success', 'verified=true\n')):
+                with self.subTest(artifact=artifact):
+                    if artifact is not None:
+                        result.write_text(artifact)
+                    output.write_text('')
+                    subprocess.run(['bash', '-ec', script], cwd=root, check=True, env=dict(
+                        os.environ, PATH=tmp + os.pathsep + os.environ['PATH'], GITHUB_OUTPUT=str(output),
+                        HEAD_SHA='a' * 40, GITHUB_REPOSITORY=merge.REPO, GITHUB_RUN_ID='42'))
+                    self.assertIn(f'state={state}', (root / 'gh-args').read_text().splitlines())
+                    self.assertEqual(output.read_text(), verified)
+
     def test_bot_verification_wakes_merge_after_status(self):
         job = workflow('reader-feedback-followup.yml')['jobs'].get('wake_merge', {})
         self.assertEqual(job.get('needs'), 'status')

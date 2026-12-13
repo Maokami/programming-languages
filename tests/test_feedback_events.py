@@ -78,9 +78,13 @@ class FeedbackEventTests(unittest.TestCase):
         pr = self.closed_proposal()
         eligible_run = {'event': 'workflow_dispatch', 'status': 'completed', 'conclusion': 'success',
                          'head_branch': 'curriculum-v1.2', 'head_repository': {'full_name': f.REPO}}
-        unrelated_comment = {'event': 'issue_comment', 'status': 'completed', 'conclusion': 'success',
-                              'head_branch': 'curriculum-v1.2', 'head_repository': {'full_name': f.REPO}}
-        for runs, expected in (([], True), ([unrelated_comment], True), ([eligible_run], False)):
+        for runs, expected in (
+            ([], True),
+            ([dict(eligible_run, event='issue_comment')], True),
+            ([dict(eligible_run, head_branch='topic')], True),
+            ([dict(eligible_run, conclusion='failure')], True),
+            ([eligible_run], False),
+        ):
             def fake_api(path, payload=None, _runs=runs):
                 if path.endswith('/status'):
                     return {'statuses': []}
@@ -133,7 +137,7 @@ class FeedbackEventTests(unittest.TestCase):
                     self.assertTrue(actions.resume_queue('42', sleep=lambda _: None, attempts=2))
                     self.assertEqual(len(posts), 2)
 
-    def test_resume_queue_pending_marker_blocks_double_post_on_receipt_error_and_allows_4xx_retry(self):
+    def test_resume_queue_pending_marker_blocks_double_post_on_receipt_error(self):
         import subprocess
         # Post accepted then success-receipt write fails: pending marker prevents a second POST.
         pr = self.closed_proposal()
@@ -160,29 +164,33 @@ class FeedbackEventTests(unittest.TestCase):
             self.assertFalse(actions.resume_queue('42', sleep=lambda _: None, attempts=1))
             self.assertEqual(len(posts), 1)
 
-        # Definite HTTP 4xx rejection clears pending marker to error so a retry can succeed.
-        statuses2, posts2 = [], []
+    def test_resume_queue_retries_only_definite_dispatch_rejections(self):
+        import subprocess
+        pr = self.closed_proposal()
         def reject_once(path, payload=None):
             if path == f'repos/{f.REPO}/pulls/42':
                 return pr
             if path == f'repos/{f.REPO}/commits/{pr["head"]["sha"]}/status':
-                return {'statuses': list(statuses2)}
+                return {'statuses': list(statuses)}
             if path == f'repos/{f.REPO}/statuses/{pr["head"]["sha"]}' and payload is not None:
-                statuses2[:] = [s for s in statuses2 if s.get('context') != payload['context']] + [dict(payload)]
+                statuses[:] = [s for s in statuses if s.get('context') != payload['context']] + [dict(payload)]
                 return payload
             if path.startswith(f'repos/{f.REPO}/actions/workflows/{actions.QUEUE}/runs'):
                 return {'workflow_runs': []}
             if path == f'repos/{f.REPO}/actions/workflows/{actions.QUEUE}/dispatches' and payload is not None:
-                posts2.append(dict(payload))
-                if len(posts2) == 1:
-                    raise subprocess.CalledProcessError(1, 'gh', stderr='HTTP 422 Unprocessable Entity')
+                posts.append(dict(payload))
+                if len(posts) == 1:
+                    raise subprocess.CalledProcessError(1, 'gh', stderr=f'HTTP {code}')
                 return {'workflow_run_id': 99005}
             raise AssertionError(f'unexpected call: {path} {payload}')
-        with patch.object(actions, 'api', side_effect=reject_once), patch.dict(actions.os.environ, {'GITHUB_RUN_ID': '779'}):
-            with self.assertRaises(subprocess.CalledProcessError):
-                actions.resume_queue('42', sleep=lambda _: None, attempts=1)
-            self.assertTrue(actions.resume_queue('42', sleep=lambda _: None, attempts=1))
-            self.assertEqual(len(posts2), 2)
+        for code, receipt, retry in ((422, 'error', True), (503, 'pending', False)):
+            statuses, posts = [], []
+            with self.subTest(code=code), patch.object(actions, 'api', side_effect=reject_once):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    actions.resume_queue('42')
+                self.assertEqual([s['state'] for s in statuses], [receipt])
+                self.assertEqual(actions.resume_queue('42'), retry)
+                self.assertEqual(len(posts), 2 if retry else 1)
 
     def test_closed_pr_recovery_plan_to_resume_queue_end_to_end(self):
         import json

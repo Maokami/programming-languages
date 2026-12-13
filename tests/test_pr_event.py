@@ -70,6 +70,12 @@ class PrEventTests(unittest.TestCase):
         result = outputs(Fake(run(), [pull(created_at='2026-12-08T00:00:40Z')]))
         self.assertEqual(result, {'valid': 'true', 'number': '5', 'same_repo': 'true', 'state_change': 'true'})
 
+    def test_ready_run_may_precede_its_event_timestamp_by_five_seconds(self):
+        for created_at, expected in (('2026-12-08T00:01:05Z', 'true'), ('2026-12-08T00:01:06Z', 'false')):
+            with self.subTest(created_at=created_at):
+                event = {'event': 'ready_for_review', 'created_at': created_at}
+                self.assertEqual(outputs(Fake(run(), [pull()], [event]))['state_change'], expected)
+
     def test_synchronize_is_not_a_state_change(self):
         events = [{'event': 'labeled', 'created_at': '2026-12-08T00:00:50Z'},
                   {'event': 'closed', 'created_at': '2026-12-07T00:00:00Z'}]
