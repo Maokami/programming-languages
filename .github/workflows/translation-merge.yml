@@ -1,4 +1,5 @@
 name: Merge reviewed Korean translation
+run-name: ${{ github.event.workflow_run.path == '.github/workflows/pr-activity.yml' && format('PR activity run {0}', github.event.workflow_run.id) || 'Merge reviewed Korean translation' }}
 on:
   workflow_run:
     workflows: [Korean translation review submitted, Reader feedback checks and decisions, Feedback automation tests, PR activity]

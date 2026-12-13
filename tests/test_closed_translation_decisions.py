@@ -70,15 +70,15 @@ class ClosedDecisionTests(unittest.TestCase):
             raise subprocess.CalledProcessError(1, ['gh', 'api', path])
         if route.startswith('pulls?state=closed'):
             query = parse_qs(urlsplit(route).query)
-            self.assertEqual(query['base'], ['main'])
             size = int(query['per_page'][0])
             page = int(query.get('page', ['1'])[0])
             return self.closed[(page - 1) * size:page * size]
         if route in self.base_contents:
             return {'content': base64.b64encode(self.base_contents[route].encode()).decode()}
         for n, replay in self.replay.items():
-            if route == f'issues/{n}/events?per_page=100':
-                return replay['events']
+            if route.startswith(f'issues/{n}/events?'):
+                page = int(parse_qs(urlsplit(route).query).get('page', ['1'])[0])
+                return replay['events'][(page - 1) * 100:page * 100]
             if route in (f'pulls/{n}/files', f'pulls/{n}/files?per_page=100'):
                 return replay['files']
             filename = 'verso/PLBook/Translations/Ch02.lean'
@@ -150,12 +150,28 @@ class ClosedDecisionTests(unittest.TestCase):
         pr['closed_at'] = earlier
         self.assertEqual(self.selected(), (2, PR75_KEY))
 
+    def test_owner_close_on_event_101(self):
+        events = self.replay['75']['events']
+        events[:0] = [dict(events[0], event='labeled')] * 100
+        self.assertEqual(self.selected()[0], 3)
+        self.assertIn('issues/75/events?per_page=100&page=2', self.calls)
+
+    def test_legacy_base_owner_decision_uses_the_original_fixture(self):
+        pr = self.replay['75']['pr']
+        pr['base'] = deepcopy(REPLAY['75']['pr']['base'])
+        self.assertEqual(pr['base']['ref'], 'curriculum-v1.2')
+        self.assertFalse(intake.trusted_translation(pr))
+        self.assertEqual(self.selected()[0], 3)
+        self.assertTrue(any(route.startswith('issues/75/events?') for route in self.calls))
+        pr['base']['ref'] = 'unrelated'
+        self.assertEqual(self.selected(), (2, PR75_KEY))
+
     def test_retry_label_releases_the_chapter_even_when_the_legacy_key_matches(self):
         pr = self.replay['75']['pr']
         pr['body'] += f'\n<!-- translation: {PR75_KEY} -->'
         pr['labels'] = [{'name': 'translation: retry'}]
         self.assertEqual(self.selected(), (2, PR75_KEY))
-        self.assertNotIn('issues/75/events?per_page=100', self.calls)
+        self.assertFalse(any(route.startswith('issues/75/events?') for route in self.calls))
         pr['labels'].clear()
         self.assertEqual(self.selected()[0], 3)
 

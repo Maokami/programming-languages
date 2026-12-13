@@ -12,15 +12,17 @@ import sys
 
 from reader_feedback import automation_author, REPO, api, pages
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'verso'))
-from translation import ROOT, HEADER, chapter_paths, digest, queue, stamps
+from translation import CHAPTER_RANGE, HEADER, ROOT, chapter_paths, digest, queue, stamps
+from translation import state as chapter_state
 
 MANUSCRIPT = re.compile(r'verso/PLBook/Translations/Ch\d{2}\.lean$')
+CLOSED_TRANSLATION_BASES = ('main', 'curriculum-v1.2')
 
 
-def trusted_translation(pr):
+def trusted_translation(pr, *, bases=('main',)):
     return (automation_author(pr)
             and (pr.get('head', {}).get('repo') or {}).get('full_name') == REPO
-            and pr.get('base', {}).get('ref') == 'main'
+            and pr.get('base', {}).get('ref') in bases
             and pr['title'].startswith('[Korean translation]'))
 
 
@@ -59,6 +61,10 @@ def merge_ancestor(head):
     return comparison['merge_base_commit']['sha']
 
 
+class AddedFileConflict(ValueError):
+    pass
+
+
 def merged_file(path, status, ancestor, head):
     """Read the file that a clean three-way merge would place at this path."""
     endpoint = f'repos/{REPO}/contents/{path}'
@@ -71,6 +77,8 @@ def merged_file(path, status, ancestor, head):
     base = local.read_bytes()
     if base == proposed:
         return proposed
+    if status == 'added':
+        raise AddedFileConflict(path)
     if status != 'modified':
         raise ValueError('Conflicting or unsupported file change')
     original = bounded_content(f'{endpoint}?ref={ancestor}')
@@ -143,7 +151,7 @@ def fingerprint(files, pr=None):
     changes = {f['filename']: f for f in files}
     for file in chapters:
         number = int(Path(file['filename']).stem[2:])
-        source = chapter_paths(number)[0]
+        source, korean = chapter_paths(number)
         english_path = file['filename'].replace('/Translations/', '/')
         english_file = changes.get(english_path)
         if english_file and not pr:
@@ -152,11 +160,16 @@ def fingerprint(files, pr=None):
         if not file.get('sha') or file.get('status') == 'removed' or (not source.exists() and not english_file):
             states.add('unknown')
             continue
+        added_draft = (pr and pr.get('draft') is True and file['status'] == 'added'
+                       and trusted_translation(pr))
         try:
             if pr:
                 head = pr['head']['sha']
                 ancestor = merge_ancestor(head) if changed_terms or english_file or file['status'] == 'modified' else None
                 content = merged_file(file['filename'], file['status'], ancestor, head)
+                if added_draft and korean.is_file() and chapter_state(number) == 'current':
+                    states.add('stale')
+                    continue
             else:
                 content = bounded_content(f'repos/{REPO}/git/blobs/{file["sha"]}')
             header = HEADER.match(content.decode().replace('\r\n', '\n').replace('\r', '\n'))
@@ -167,6 +180,8 @@ def fingerprint(files, pr=None):
                 english = source.read_text()
             expected = merged_stamps(changed_terms, ancestor, head, number, english) if changed_terms else stamps(english)
             states.add('unknown' if not header else 'current' if header.groups() == expected else 'stale')
+        except AddedFileConflict:
+            states.add('stale' if added_draft else 'unknown')
         except (subprocess.SubprocessError, ValueError, KeyError):
             states.add('unknown')
     if 'stale' in states:
@@ -255,17 +270,26 @@ def open_decision(facts, recent):
     return None, candidates
 
 
-def assess_open(opened, read_files):
+def assess_open(opened, read_files, *, cleanup=False):
     facts = []
     for pr in opened:
         files = read_files(pr)
         if not files:
             continue
         try:
-            state = fingerprint(files, pr)
+            covered = False
+            if cleanup:
+                chapters = [int(Path(f['filename']).stem[2:])
+                            for f in files if MANUSCRIPT.fullmatch(f['filename'])]
+                if len(chapters) != 1 or chapters[0] not in CHAPTER_RANGE:
+                    continue
+                covered = chapter_state(chapters[0]) == 'current'
+            state = 'stale' if covered else fingerprint(files, pr)
         except LOOKUP_ERRORS:
             state = 'unknown'
         reason = pr_hold(pr, files, state)
+        if cleanup and reason:
+            continue
         facts.append((pr, state, reason))
         if reason:
             break
@@ -282,7 +306,7 @@ def assess_facts(facts):
     return open_decision(facts, recent)
 
 
-def supersede(pr):
+def supersede(pr, *, replacement=True):
     number = pr['number']
     path = f'repos/{REPO}/issues/{number}/comments'
     marker = f'<!-- translation-superseded: pr={number} -->'
@@ -290,8 +314,10 @@ def supersede(pr):
     if not any((c['user'] or {}).get('login') == 'github-actions[bot]' and
                (c['body'] or '').startswith(marker) for c in comments):
         run = f'https://github.com/{REPO}/actions/runs/{os.environ["GITHUB_RUN_ID"]}'
-        api(path, {'body': f'{marker}\n원문·용어 지문이 달라져 번역 초안 교체를 시도합니다. '
-                           f'[번역 실행]({run})에서 대기열 순서로 다음 장을 선택합니다. 다시 열면 자동 교체를 보류합니다.'})
+        reason = ('원문·용어 지문이 달라져 번역 초안 교체를 시도합니다. '
+                  '대기열 순서로 다음 장을 선택합니다.' if replacement else
+                  '본편 번역이 모두 최신 상태여서 이 초안의 자동 종료를 시도합니다.')
+        api(path, {'body': f'{marker}\n{reason} [번역 실행]({run}). 다시 열면 자동 교체를 보류합니다.'})
     # A review can arrive while intake reads history, selects a chapter or posts its receipt.
     try:
         latest = api(f'repos/{REPO}/pulls/{number}')
@@ -339,6 +365,7 @@ def decide(pending, blocker, opened, selections):
 
 
 CLOSED_PRS_PER_PAGE = 100
+ISSUE_EVENTS_PER_PAGE = 100
 MAX_CLOSED_PR_PAGES = 10
 MAX_DECISION_REQUESTS = 120
 DECISION_LOOKUP_SECONDS = 30
@@ -351,18 +378,23 @@ class DecisionLookupLimit(Exception):
 
 
 def owner_closed(pr, read):
-    events = read(f'repos/{REPO}/issues/{pr["number"]}/events?per_page=100')
-    for event in reversed(events):
-        if event['event'] == 'closed' and event['created_at'] == pr['closed_at']:
-            # Supersession comments can survive an aborted close. The actor
-            # on the current close distinguishes the owner's decision.
-            actor = event.get('actor') or {}
-            return actor.get('type') == 'User' and actor.get('login') == REPO.split('/')[0]
-    return False
+    path = f'repos/{REPO}/issues/{pr["number"]}/events?per_page={ISSUE_EVENTS_PER_PAGE}'
+    page = 1
+    while True:
+        events = read(f'{path}&page={page}')
+        for event in reversed(events):
+            if event['event'] == 'closed' and event['created_at'] == pr['closed_at']:
+                # Supersession comments can survive an aborted close. The actor
+                # on the current close distinguishes the owner's decision.
+                actor = event.get('actor') or {}
+                return actor.get('type') == 'User' and actor.get('login') == REPO.split('/')[0]
+        if len(events) < ISSUE_EVENTS_PER_PAGE:
+            return False
+        page += 1
 
 
 def proposal_decisions(pr, fingerprints_by_path, read):
-    if (pr['merged_at'] or not trusted_translation(pr)
+    if (pr['merged_at'] or not trusted_translation(pr, bases=CLOSED_TRANSLATION_BASES)
             or any(label['name'] == RETRY_LABEL for label in pr.get('labels', []))
             or not owner_closed(pr, read)):
         return
@@ -403,8 +435,9 @@ def proposal_decisions(pr, fingerprints_by_path, read):
 
 
 def closed_translation_decisions(fingerprints_by_path: dict[str, tuple[str, str, str]]) -> set[str]:
-    path = (f'repos/{REPO}/pulls?state=closed&base=main'
-            f'&sort=updated&direction=desc&per_page={CLOSED_PRS_PER_PAGE}')
+    # Search both current and former bases in one recent history and share one lookup budget.
+    path = (f'repos/{REPO}/pulls?state=closed&sort=updated&direction=desc'
+            f'&per_page={CLOSED_PRS_PER_PAGE}')
     decisions: set[str] = set()
     pending_keys = {key for _, _, key in fingerprints_by_path.values()}
     deadline = monotonic() + DECISION_LOOKUP_SECONDS
@@ -468,14 +501,20 @@ def available_chapters(pending):
 
 def selection_plan():
     pending = queue()
-    blocker = None
-    opened: tuple[tuple | None, list] = (None, [])
+    blocker = open_blocker() if pending else None
+    if blocker:
+        return decide(pending, blocker, (None, []), ())
+    prs = pages(f'repos/{REPO}/pulls?state=open&base=main')
     if pending:
-        blocker = open_blocker()
-        if not blocker:
-            prs = pages(f'repos/{REPO}/pulls?state=open&base=main')
-            opened = assess_open(prs, translation_files)
-    return decide(pending, blocker, opened, available_chapters(pending))
+        opened = assess_open(prs, translation_files)
+        return decide(pending, None, opened, available_chapters(pending))
+    drafts = [pr for pr in prs if trusted_translation(pr) and pr.get('draft') is True]
+    blocked, candidates = assess_open(drafts, translation_files, cleanup=True)
+    if blocked:
+        return None, [], blocked_message(*blocked)
+    replaced = ', '.join(f'#{pr["number"]}' for pr in candidates)
+    prefix = f'Superseded {replaced}. ' if replaced else ''
+    return None, candidates, f'{prefix}All chapters are up to date.'
 
 
 def select():
@@ -487,7 +526,7 @@ def select():
 def main():
     result, candidates, message = selection_plan()
     for pr in candidates:
-        reason = supersede(pr)
+        reason = supersede(pr, replacement=result is not None)
         if reason:
             result = None
             message = blocked_message(pr, 'stale', reason)
