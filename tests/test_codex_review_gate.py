@@ -3,6 +3,7 @@
 import unittest
 from pathlib import Path
 from unittest.mock import Mock, patch
+from urllib.error import HTTPError
 
 import yaml
 
@@ -13,13 +14,14 @@ CODEX_ACTOR = {'login': 'chatgpt-codex-connector', '__typename': 'Bot'}
 READER_ACTOR = {'login': 'reader', '__typename': 'User'}
 
 
-def summary(sha=HEAD, status='completed', findings='false', *, login=CODEX, time='1'):
+def summary(sha=HEAD, status='completed', findings='false', *, login=CODEX, time='1', any_findings=None):
+    extra = '' if any_findings is None else f',"has_any_findings":{any_findings}'
     return {
         'author': CODEX_ACTOR if login == CODEX else {'login': login, '__typename': 'User'},
         'updatedAt': time, 'lastEditedAt': None, 'editor': None,
         'body': ('<!-- codex-review-state:v1 {"code_review":{'
                  f'"commit_sha":"{sha}","status":"{status}","has_unresolved_findings":{findings}'
-                 '}} -->'),
+                 + extra + '}} -->'),
     }
 
 
@@ -110,7 +112,9 @@ class CodexGateTests(unittest.TestCase):
                 [thread(authors=(READER_ACTOR,), cursor='reply')])}}}
 
         with patch.dict(self.gate, graphql=query):
-            self.assertEqual(self.gate['thread_activity']('owner/book', 128), (True, True))
+            activity, unresolved = self.gate['thread_activity']('owner/book', 128)
+        self.assertTrue(activity)
+        self.assertEqual([row['id'] for row in unresolved], ['thread-id'])
         self.assertEqual(len(requests), 3)
 
     def test_only_active_codex_threads_count_as_findings(self):
@@ -118,7 +122,7 @@ class CodexGateTests(unittest.TestCase):
                  thread(authors=(dict(CODEX_ACTOR, __typename='User'),))]
         with patch.dict(self.gate, graphql=lambda *a, **kw: {
                 'repository': {'pullRequest': {'reviewThreads': connection(nodes)}}}):
-            self.assertEqual(self.gate['thread_activity']('owner/book', 128), (True, False))
+            self.assertEqual(self.gate['thread_activity']('owner/book', 128), (True, []))
 
     def test_pr_number_from_each_event(self):
         number = self.gate['pull_number']
@@ -163,7 +167,7 @@ class CodexGateTests(unittest.TestCase):
                     return []
 
                 with patch.dict(self.gate, api=api, pages=pages, issue_comments=lambda *args: [summary()],
-                                thread_activity=lambda *args: (False, False)):
+                                thread_activity=lambda *args: (False, [])):
                     if scenario == 'read failed':
                         with self.assertRaises(OSError):
                             self.gate['publish'](repo, 128)
@@ -193,8 +197,6 @@ class CodexGateTests(unittest.TestCase):
             self.gate['graphql']('query')
 
     def test_fork_token_permission_notice_does_not_mask_same_repo_error(self):
-        from urllib.error import HTTPError
-
         repo = 'owner/book'
         for fork in (False, True):
             with self.subTest(fork=fork):
@@ -258,3 +260,109 @@ class CodexGateTests(unittest.TestCase):
                                                 'SCHEDULED_PR': str(number)}, clear=True):
                     self.gate['main']()
         self.assertEqual([call.args for call in publish.call_args_list], [('owner/book', 128), ('owner/book', 152)])
+
+    def test_publish_auto_resolves_only_eligible_prior_codex_threads(self):
+        repo = 'owner/book'
+        head = HEAD
+        prior = 'b' * 40
+        reviewed_at = '2026-12-14T01:05:00Z'
+        clean = summary(time=reviewed_at, any_findings='false')
+        root = {'author': CODEX_ACTOR, 'createdAt': '2026-12-14T01:00:00Z', 'originalCommit': {'oid': prior}}
+        pr = {'state': 'open', 'draft': False, 'head': {'sha': head, 'repo': {'full_name': repo}},
+              'user': {'login': 'reader'}}
+
+        def review_thread(*comments, cursor=None, total=None, **flags):
+            result = thread(authors=(), **flags)
+            result['comments'] = dict(connection(list(comments), cursor),
+                                      totalCount=len(comments) if total is None else total)
+            return result
+
+        eligible = review_thread(root)
+        current = dict(review_thread(dict(root, originalCommit={'oid': head})), id='thread-current')
+        human_reply = review_thread(root, {'author': READER_ACTOR})
+        stale_summary = summary(sha=prior, time=reviewed_at, any_findings='false')
+        def status(value):
+            return f'/repos/{repo}/statuses/{head}', value
+
+        for label, snapshot, comment, threads, fresh, mutation, expected in (
+            ('old Codex thread', pr, clean, [eligible], eligible, True, (['thread-id'], status('success'))),
+            ('bot replies only', pr, clean, [review_thread(root, root)], review_thread(root, root), True,
+             (['thread-id'], status('success'))),
+            ('current head finding', pr, clean, [current], current, True, ([], status('failure'))),
+            ('human reply', pr, clean, [human_reply], human_reply, True, ([], status('failure'))),
+            ('human reply just arrived', pr, clean, [eligible], human_reply, True, ([], status('failure'))),
+            ('thread already resolved', pr, clean, [eligible], review_thread(root, resolved=True), True,
+             ([], status('success'))),
+            ('partial thread', pr, clean, [review_thread(root, cursor='next', total=2)], eligible, True,
+             ([], status('failure'))),
+            ('count mismatch', pr, clean, [review_thread(root, total=2)], eligible, True, ([], status('failure'))),
+            ('human started thread', pr, clean, [review_thread({'author': READER_ACTOR}, root)], eligible, True,
+             ([], status('failure'))),
+            ('missing SHA', pr, clean, [review_thread(dict(root, originalCommit=None))], eligible, True,
+             ([], status('failure'))),
+            ('raises at equal time', pr, clean, [review_thread(dict(root, createdAt=reviewed_at))], eligible, True,
+             ([], status('failure'))),
+            ('old summary', pr, stale_summary, [eligible], eligible, True, ([], status('failure'))),
+            ('incomplete current summary', pr, summary(time=reviewed_at, any_findings='false', status='in_progress'),
+             [eligible], eligible, True, ([], status('failure'))),
+            ('unresolved marker', pr, summary(time=reviewed_at, findings='true', any_findings='false'), [eligible],
+             eligible, True, ([], status('failure'))),
+            ('any findings', pr, summary(time=reviewed_at, any_findings='true'), [eligible], eligible, True,
+             ([], status('failure'))),
+            ('missing any flag', pr, summary(time=reviewed_at), [eligible], eligible, True, ([], status('failure'))),
+            ('user edited summary', pr, dict(clean, editor=READER_ACTOR), [eligible], eligible, True,
+             ([], status('failure'))),
+            ('draft', dict(pr, draft=True), clean, [eligible], eligible, True, ([], status('pending'))),
+            ('outdated', pr, clean, [review_thread(root, outdated=True)], eligible, True, ([], status('success'))),
+            ('resolved', pr, clean, [review_thread(root, resolved=True)], eligible, True, ([], status('success'))),
+            ('403', pr, clean, [eligible], eligible, HTTPError('api', 403, 'Forbidden', {}, None),
+             (['thread-id'], status('failure'))),
+            ('GraphQL error', pr, clean, [eligible], eligible, RuntimeError('GitHub API error'),
+             (['thread-id'], status('failure'))),
+            ('unconfirmed success', pr, clean, [eligible], eligible, False, (['thread-id'], status('failure'))),
+            ('protected thread still active', pr, clean, [eligible, current], eligible, True,
+             (['thread-id'], status('failure'))),
+        ):
+            with self.subTest(label=label):
+                mutations = []
+                receipts = []
+
+                def query(document, *, threads=threads, fresh=fresh, mutation=mutation, mutations=mutations, **variables):
+                    if 'resolveReviewThread' in document:
+                        mutations.append(variables['id'])
+                        if isinstance(mutation, Exception):
+                            raise mutation
+                        return {'resolveReviewThread': {'thread': {'isResolved': mutation}}}
+                    self.assertIn('createdAt originalCommit { oid }', document)
+                    self.assertIn('totalCount pageInfo', document)
+                    if 'reviewThreads' in document:
+                        return {'repository': {'pullRequest': {'reviewThreads': connection(threads)}}}
+                    return {'node': fresh}
+
+                def api(path, payload=None, *, snapshot=snapshot, receipts=receipts):
+                    if payload is not None:
+                        receipts.append((path, payload['state']))
+                        return {}
+                    return snapshot
+
+                with patch.dict(self.gate, api=api, graphql=query, pages=Mock(return_value=[]),
+                                issue_comments=Mock(return_value=[comment])):
+                    self.gate['publish'](repo, 128)
+                self.assertEqual((mutations, receipts[0]), expected)
+
+    def test_revalidates_head_before_mutation(self):
+        reviewed_at = '2026-12-14T01:05:00Z'
+        repo = 'owner/book'
+        pr = {'state': 'open', 'draft': False, 'head': {'sha': HEAD}, 'user': {'login': 'reader'}}
+        updated = dict(pr, head={'sha': 'c' * 40})
+        earlier = thread()
+        earlier['comments']['totalCount'] = 1
+        earlier['comments']['nodes'][0].update(createdAt='2026-12-14T01:00:00Z', originalCommit={'oid': 'b' * 40})
+        api = Mock(side_effect=[pr, updated, updated])
+        gql = Mock(side_effect=[{'repository': {'pullRequest': {'reviewThreads': connection([earlier])}}},
+                                {'node': earlier}])
+        with patch.dict(self.gate, api=api, graphql=gql, pages=Mock(return_value=[]),
+                        issue_comments=Mock(return_value=[summary(time=reviewed_at, any_findings='false')])):
+            self.gate['publish'](repo, 128)
+        self.assertEqual(gql.call_count, 2)
+        self.assertTrue(all(len(call.args) == 1 for call in api.call_args_list))

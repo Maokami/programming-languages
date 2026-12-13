@@ -48,7 +48,7 @@ jobs:
       (github.event_name != 'workflow_dispatch' || github.ref == format('refs/heads/{0}', github.event.repository.default_branch))
     permissions:
       issues: read
-      pull-requests: read
+      pull-requests: write
       statuses: write
     strategy:
       fail-fast: false
@@ -69,6 +69,7 @@ jobs:
           import json
           import os
           import re
+          from datetime import datetime
           from urllib.error import HTTPError
           from urllib.request import Request, urlopen
 
@@ -80,6 +81,9 @@ jobs:
           PENDING = ('pending', 'Waiting for Codex review on current HEAD')
           PAGE_FIELDS = 'pageInfo { hasNextPage endCursor }'
           COMMENT_FIELDS = 'nodes { author { login __typename } } ' + PAGE_FIELDS
+          THREAD_FIELDS = ('id isResolved isOutdated comments(first: 20) { totalCount ' + PAGE_FIELDS +
+                           ' nodes { author { __typename login } createdAt originalCommit { oid } } }')
+          REVIEW_API_ERRORS = (OSError, ValueError, KeyError, TypeError, RuntimeError)
 
 
           def api(path, payload=None):
@@ -157,23 +161,23 @@ jobs:
               owner, name = repo.split('/')
               cursor = None
               activity = False
+              unresolved = []
               while True:
                   threads = graphql(
                       'query($owner: String!, $name: String!, $number: Int!, $cursor: String) {'
                       ' repository(owner: $owner, name: $name) { pullRequest(number: $number) {'
                       ' reviewThreads(first: 100, after: $cursor) { ' + PAGE_FIELDS +
-                      ' nodes { id isResolved isOutdated comments(first: 20) { ' + COMMENT_FIELDS + ' } }'
-                      ' } } } }',
+                      ' nodes { ' + THREAD_FIELDS + ' } } } } }',
                       owner=owner, name=name, number=number, cursor=cursor,
                   )['repository']['pullRequest']['reviewThreads']
                   for thread in threads['nodes']:
                       if codex_in_thread(thread):
                           activity = True
                           if not thread['isResolved'] and not thread['isOutdated']:
-                              return True, True
+                              unresolved.append(thread)
                   cursor = next_cursor(threads)
                   if cursor is None:
-                      return activity, False
+                      return activity, unresolved
 
 
           def is_codex_review(row):
@@ -181,23 +185,73 @@ jobs:
 
 
           def latest_summary(comments):
-              marker_comments = [row for row in comments if MARKER in (row.get('body') or '')]
+              marker_comments = [row for row in comments
+                                 if codex_actor(row['author']) and MARKER in (row.get('body') or '')]
               if not marker_comments:
-                  return {}
+                  return {}, None
               latest = max(reversed(marker_comments),
                            key=lambda row: (row['updatedAt'], row['lastEditedAt'] or ''))
               # A rejected edit must not restore an older successful summary.
               if latest['editor'] is not None and not codex_actor(latest['editor']):
-                  return {}
+                  return {}, None
               match = re.search(re.escape(MARKER) + r'\s+(.*?)\s*-->', latest['body'], re.DOTALL)
               if match:
                   try:
                       parsed = json.loads(match[1])
                   except ValueError:
-                      return {}
+                      return {}, None
                   if isinstance(parsed, dict) and isinstance(parsed.get('code_review'), dict):
-                      return parsed['code_review']
-              return {}
+                      return parsed['code_review'], latest['updatedAt']
+              return {}, None
+
+
+          def eligible_thread(thread, head, reviewed_at):
+              if thread['isResolved'] is not False or thread['isOutdated'] is not False:
+                  return False
+              comments = thread['comments']
+              nodes = comments['nodes']
+              if (not nodes or comments.get('totalCount') != len(nodes)
+                      or comments['pageInfo'].get('hasNextPage') is not False
+                      or not all(codex_actor(node['author']) for node in nodes)):
+                  return False
+              first = nodes[0]
+              original = (first.get('originalCommit') or {}).get('oid')
+              created = first.get('createdAt')
+              if not original or original == head or not created:
+                  return False
+              return datetime.fromisoformat(created.replace('Z', '+00:00')) < datetime.fromisoformat(
+                  reviewed_at.replace('Z', '+00:00'))
+
+
+          def same_open_pr(latest, pr):
+              return (latest['state'] == 'open' and latest['draft'] == pr['draft']
+                      and latest['head']['sha'] == pr['head']['sha'])
+
+
+          def resolve_earlier_thread(path, pr, thread, reviewed_at):
+              head = pr['head']['sha']
+              try:
+                  if not eligible_thread(thread, head, reviewed_at):
+                      return False
+                  # Recheck for replies or an intervening head/draft change before writing.
+                  current = graphql(
+                      'query($id: ID!) { node(id: $id) { ... on PullRequestReviewThread { ' +
+                      THREAD_FIELDS + ' } } }', id=thread['id'],
+                  )['node']
+                  if current['isResolved'] or current['isOutdated']:
+                      return True
+                  if not eligible_thread(current, head, reviewed_at) or not same_open_pr(api(path), pr):
+                      return False
+                  response = graphql(
+                      'mutation($id: ID!) { resolveReviewThread(input: {threadId: $id}) { thread { isResolved } } }',
+                      id=thread['id'],
+                  )
+                  if response['resolveReviewThread']['thread']['isResolved'] is True:
+                      return True
+              except REVIEW_API_ERRORS:
+                  pass
+              print('::warning::Could not confirm resolution of an earlier Codex review thread.')
+              return False
 
 
           def decide(pr, comments, reviews, thread_activity_found, unresolved):
@@ -207,7 +261,7 @@ jobs:
               if (pr['user']['login'] in AUTOMATION and not comments and not thread_activity_found
                       and not unresolved and not any(is_codex_review(row) for row in reviews)):
                   return 'success', 'No Codex activity on trusted automation PR'
-              review = latest_summary(comments)
+              review, _ = latest_summary(comments)
               current = review.get('commit_sha') == pr['head']['sha']
               findings = review.get('has_unresolved_findings')
               if unresolved or (current and findings is True):
@@ -240,11 +294,18 @@ jobs:
                   result = decide(pr, [], [], False, False)
               else:
                   try:
-                      comments = list(issue_comments(repo, number))
                       reviews = list(pages(f'{path}/reviews'))
                       activity, unresolved = thread_activity(repo, number)
-                      result = decide(pr, comments, reviews, activity, unresolved)
-                  except (OSError, ValueError, KeyError, TypeError, RuntimeError) as exc:
+                      comments = list(issue_comments(repo, number))
+                      review, reviewed_at = latest_summary(comments)
+                      if (reviewed_at and review.get('commit_sha') == pr['head']['sha']
+                              and review.get('status') == 'completed'
+                              and review.get('has_any_findings') is False
+                              and review.get('has_unresolved_findings') is False):
+                          unresolved = [thread for thread in unresolved
+                                        if not resolve_earlier_thread(path, pr, thread, reviewed_at)]
+                      result = decide(pr, comments, reviews, activity, bool(unresolved))
+                  except REVIEW_API_ERRORS as exc:
                       error = exc
                       result = 'pending', 'Codex review evidence could not be read'
               sha = pr['head']['sha']
@@ -257,7 +318,7 @@ jobs:
                           raise error
                       return
               latest = api(path)
-              if (latest['head']['sha'], latest['draft'], latest['state']) != (sha, pr['draft'], 'open'):
+              if not same_open_pr(latest, pr):
                   print('::notice::The PR changed during the review status lookup.')
                   return
               state, description = result
