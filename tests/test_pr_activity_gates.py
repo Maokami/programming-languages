@@ -60,6 +60,10 @@ def evaluate(expression, context):
             return not primary()
         if token.startswith("'"):
             return token[1:-1].replace("''", "'")
+        if token == 'cancelled':
+            take('(')
+            take(')')
+            return False  # Test contexts represent active runs.
         if token in ('format', 'startsWith', 'endsWith'):
             take('(')
             args = [disjunction()]

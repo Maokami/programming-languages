@@ -69,6 +69,8 @@ python3 -m http.server 3000 --bind 127.0.0.1 --directory verso/site/html-multi
 
 **Refresh repository status**는 Issue 댓글, Discussion, 포크의 PR activity처럼 누구나 만들 수 있는 사건으로도 깨어납니다. 같은 저장소의 워크플로 완료도 공개 사건에서 시작했을 수 있습니다(공개 댓글이나 포크 PR 상태 변경이 깨운 triage, Issue가 깨운 **Continuous reader feedback**과 그 후속). 실행의 저장소만으로는 연쇄의 출발점을 알 수 없으므로, 보정기는 매시 예약 실행과 수동 실행에서만 번역 병합과 열린 봇 PR 검증 복구(검증 성공을 기록하면 병합을 깨웁니다)를 요청합니다(`merge_wakeup`). 번역 병합의 빠른 경로는 **Merge reviewed Korean translation** 자체의 트리거가 맡습니다. 현황판 갱신과 닫힌 PR 복구는 모든 사건에서 그대로 실행됩니다.
 
+독자가 연 Issue나 댓글(비소유자의 `/revise` 포함)에서 시작한 일반 독자 후속은 **Reader feedback notices (public event)**라는 제목으로 제안 알림만 처리합니다. 열린 번역 PR의 검증을 복구하거나 병합 작업을 깨우지 않습니다. 소유자가 독자의 실행을 다시 실행해도 이 규칙이 적용됩니다. 원래 실행과 재실행의 주체가 모두 소유자이거나 push·예약·수동 dispatch에서 시작한 일반 후속은 기존 검증 경로를 사용합니다.
+
 열린 PR의 재개 신호를 놓치면, 이전 검증이 실패한 PR은 매시 보정으로 다시 검증되지 않습니다(보정기는 실패 상태를 재시도하지 않습니다). 관리자가 **Reader feedback checks and decisions**를 `retry_failed=true`로 수동 실행하면 다시 검증합니다.
 
 현재 기본 브랜치 끝 SHA에서 Pages 봇 요청 또는 검증 보정 배치가 세 번 실패·취소되면 해당 자동 요청을 보류합니다. 검증 한도는 배치 전체에 적용되므로 같은 base에서 새 PR head도 보류될 수 있습니다. 원인을 확인한 관리자는 Pages 또는 후속 검증을 직접 실행할 수 있습니다. Ready 상태인 번역 봇 PR에서 현재 head의 관리자 승인과 최신 교재 검사 성공을 확인하고, 상태 목록의 작성자가 Actions 봇이면 누락된 병합 호출을 다시 요청합니다. 같은 base와 검토 상태에서는 10분 간격으로 최대 세 번입니다. 번역 workflow의 기본 역할 검사는 유지하고, 보정·병합 후속에 필요한 Actions 봇과 전용 App 로그인을 번역 활성화 목록에 둡니다.

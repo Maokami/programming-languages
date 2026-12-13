@@ -477,6 +477,17 @@ def notify_discussion(number, source_url, marker, body):
 
 
 
+def trusted_verification_origin(event_name, run):
+    """Keep verification eligibility in step with reader-feedback-followup.yml's run-name."""
+    if event_name != 'workflow_run' or run.get('path') == '.github/workflows/pr-activity.yml':
+        return True
+    if run.get('event') in ('push', 'schedule', 'workflow_dispatch'):
+        return True
+    owner = REPO.split('/')[0].casefold()
+    return all(((run.get(field) or {}).get('login') or '').casefold() == owner
+               for field in ('actor', 'triggering_actor'))
+
+
 def main():
     with open(os.environ['GITHUB_EVENT_PATH']) as event_file:
         event = json.load(event_file)
@@ -498,6 +509,7 @@ def main():
         if not re.fullmatch('[0-9a-f]{40}', revision) or revision != published_head():
             raise ValueError('Requested revision is not the current successful Pages deployment')
         is_publish = True
+    verify = trusted_verification_origin(event_name, run)
     number = pr_number()
     if number is not None:
         proposals = [api(f'repos/{REPO}/pulls/{number}')]
@@ -523,7 +535,8 @@ def main():
         if not translation:
             notify(pr)
         wake_queue = number is not None and decision_releases_queue(pr)
-        if not automation_author(pr) or pr['state'] != 'open' or (pr['head'].get('repo') or {}).get('full_name') != REPO:
+        if not verify or not automation_author(pr) or pr['state'] != 'open' or (
+                pr['head'].get('repo') or {}).get('full_name') != REPO:
             continue
         statuses = api(f'repos/{REPO}/commits/{pr["head"]["sha"]}/status')['statuses']
         existing = next((s for s in statuses if s['context'] == CONTEXT), None)
