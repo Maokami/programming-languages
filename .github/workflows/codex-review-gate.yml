@@ -86,13 +86,33 @@ jobs:
               return info['endCursor'] if info['hasNextPage'] else None
 
 
+          def codex_actor(actor):
+              return bool(actor and actor.get('__typename') == 'Bot' and actor.get('login') == CODEX_APP)
+
+
+          def issue_comments(repo, number):
+              owner, name = repo.split('/')
+              cursor = None
+              while True:
+                  comments = graphql(
+                      'query($owner: String!, $name: String!, $number: Int!, $cursor: String) {'
+                      ' repository(owner: $owner, name: $name) { pullRequest(number: $number) {'
+                      ' comments(first: 100, after: $cursor) { ' + PAGE_FIELDS +
+                      ' nodes { author { __typename login } editor { __typename login }'
+                      ' updatedAt lastEditedAt body } } } } }',
+                      owner=owner, name=name, number=number, cursor=cursor,
+                  )['repository']['pullRequest']['comments']
+                  yield from comments['nodes']
+                  cursor = next_cursor(comments)
+                  if cursor is None:
+                      return
+
+
           def codex_in_thread(thread):
               comments = thread['comments']
               while True:
-                  for row in comments['nodes']:
-                      author = row['author'] or {}
-                      if author.get('__typename') == 'Bot' and author.get('login') == CODEX_APP:
-                          return True
+                  if any(codex_actor(row['author']) for row in comments['nodes']):
+                      return True
                   cursor = next_cursor(comments)
                   if cursor is None:
                       return False
@@ -126,7 +146,7 @@ jobs:
                       return activity, False
 
 
-          def is_codex(row):
+          def is_codex_review(row):
               return (row.get('user') or {}).get('login') == CODEX
 
 
@@ -134,7 +154,11 @@ jobs:
               marker_comments = [row for row in comments if MARKER in (row.get('body') or '')]
               if not marker_comments:
                   return {}
-              latest = max(marker_comments, key=lambda row: (row['updated_at'], row.get('id', 0)))
+              latest = max(reversed(marker_comments),
+                           key=lambda row: (row['updatedAt'], row['lastEditedAt'] or ''))
+              # A rejected edit must not restore an older successful summary.
+              if latest['editor'] is not None and not codex_actor(latest['editor']):
+                  return {}
               match = re.search(re.escape(MARKER) + r'\s+(.*?)\s*-->', latest['body'], re.DOTALL)
               if match:
                   try:
@@ -149,9 +173,9 @@ jobs:
           def decide(pr, comments, reviews, thread_activity_found, unresolved):
               if pr['draft']:
                   return 'pending', 'Draft PR: mark ready for Codex review'
-              comments = [row for row in comments if is_codex(row)]
+              comments = [row for row in comments if codex_actor(row['author'])]
               if (pr['user']['login'] in AUTOMATION and not comments and not thread_activity_found
-                      and not unresolved and not any(is_codex(row) for row in reviews)):
+                      and not unresolved and not any(is_codex_review(row) for row in reviews)):
                   return 'success', 'No Codex activity on trusted automation PR'
               review = latest_summary(comments)
               current = review.get('commit_sha') == pr['head']['sha']
@@ -186,7 +210,7 @@ jobs:
                   result = decide(pr, [], [], False, False)
               else:
                   try:
-                      comments = list(pages(f'/repos/{repo}/issues/{number}/comments'))
+                      comments = list(issue_comments(repo, number))
                       reviews = list(pages(f'{path}/reviews'))
                       activity, unresolved = thread_activity(repo, number)
                       result = decide(pr, comments, reviews, activity, unresolved)

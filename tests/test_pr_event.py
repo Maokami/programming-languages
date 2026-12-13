@@ -36,19 +36,29 @@ def pull(number=5, **changes):
 
 
 class Fake:
-    def __init__(self, run_value, pulls, events=(), commit_pulls=None, head_pulls=None, producer_runs=None):
+    def __init__(self, run_value, pulls, events=(), commit_pulls=None, head_pulls=None, producer_runs=None,
+                 consumer_runs=(), consumer_jobs=None):
         self.run, self.pulls, self.events = run_value, {p['number']: p for p in pulls}, list(events)
         self.commit_pulls, self.head_pulls = commit_pulls, head_pulls
         # PR activity runs of the head branch; by default only the run under test.
         self.producer_runs = [run_value] if producer_runs is None else producer_runs
+        self.consumer_runs = list(consumer_runs)
+        self.consumer_jobs = consumer_jobs or {}
         self.paths = []
 
-    def __call__(self, path, paginate=False):
+    def __call__(self, path, paginate=False, collection=None):
         self.paths.append(path)
         if path == f'repos/{REPO}/actions/runs/{self.run["id"]}':
             return self.run
         if path.startswith(f'repos/{REPO}/actions/workflows/pr-activity.yml/runs?'):
             return {'workflow_runs': self.producer_runs}
+        if '/actions/workflows/' in path:
+            self._check_collection(paginate, collection, 'workflow_runs')
+            workflow = path.split('/workflows/')[1].split('/runs?')[0]
+            return [r for r in self.consumer_runs if r['workflow'] == workflow]
+        if '/jobs?' in path:
+            self._check_collection(paginate, collection, 'jobs')
+            return self.consumer_jobs[int(path.split('/runs/')[1].split('/')[0])]
         if '/commits/' in path:
             if self.commit_pulls is None:
                 raise subprocess.CalledProcessError(1, 'gh')
@@ -58,6 +68,11 @@ class Fake:
         if '/issues/' in path:
             return self.events
         return self.pulls[int(path.rsplit('/', 1)[1])]
+
+    @staticmethod
+    def _check_collection(paginate, actual, expected):
+        if not paginate or actual != expected:
+            raise AssertionError(f'Expected paginated {expected}, got {actual}')
 
 
 def outputs(fake):
@@ -189,6 +204,36 @@ class PrEventTests(unittest.TestCase):
         with patch.object(pr_event, 'api', Fake(push, [moved], producer_runs=[opening, push])):
             self.assertEqual(pr_event.outputs(REPO, '7')['state_change'], 'true')
 
+    def test_prior_successful_consumer_keeps_opening_after_push(self):
+        opened = '2026-12-08T00:00:40Z'
+        opening = run(id=6, created_at='2026-12-08T00:00:41Z', updated_at='2026-12-08T00:00:45Z')
+        push = run(id=7, head_sha=OTHER, created_at='2026-12-08T00:00:50Z', updated_at='2026-12-08T00:00:55Z')
+        moved = pull(created_at=opened, head={'sha': OTHER, 'repo': {'id': 1, 'full_name': REPO}})
+        with patch.object(pr_event, 'api', Fake(opening, [pull(created_at=opened)])):
+            self.assertEqual(pr_event.outputs(REPO, '6')['state_change'], 'true')
+
+        for workflow, job in (('maintenance-dispatch.yml', 'dispatch'), ('translation-merge.yml', 'merge')):
+            with self.subTest(workflow=workflow), patch.dict('os.environ', {
+                'GITHUB_WORKFLOW_REF': f'{REPO}/.github/workflows/{workflow}@refs/heads/main',
+            }):
+                consumer = {'id': 60, 'workflow': workflow, 'display_title': 'PR activity run 6'}
+                success = {'name': job, 'conclusion': 'success', 'completed_at': '2026-12-08T00:00:49Z'}
+                for label, receipt, jobs, expected in (
+                    ('success before push', consumer, [success], 'false'),
+                    ('no matching run', None, [], 'true'),
+                    ('still in progress', consumer, [dict(success, conclusion=None, completed_at=None)], 'true'),
+                    ('success after push', consumer, [dict(success, completed_at='2026-12-08T00:00:51Z')], 'true'),
+                    ('skipped', consumer, [dict(success, conclusion='skipped')], 'true'),
+                    ('failed', consumer, [dict(success, conclusion='failure')], 'true'),
+                    ('other job', consumer, [dict(success, name='pr_event')], 'true'),
+                    ('other producer', dict(consumer, display_title='PR activity run 66'), [success], 'true'),
+                    ('other workflow', dict(consumer, workflow='reader-feedback-followup.yml'), [success], 'true'),
+                ):
+                    with self.subTest(label=label):
+                        fake = Fake(push, [moved], producer_runs=[opening, push],
+                                    consumer_runs=[receipt] if receipt else [], consumer_jobs={60: jobs})
+                        self.assertEqual(outputs(fake)['state_change'], expected)
+
     def test_an_opening_is_carried_by_one_run_of_the_current_head(self):
         opened = '2026-12-08T00:00:40Z'
         opening = run(id=6, created_at='2026-12-08T00:00:41Z', updated_at='2026-12-08T00:00:45Z')
@@ -244,6 +289,12 @@ class PrEventTests(unittest.TestCase):
             self.assertEqual(pr_event.outputs(REPO, '7')['state_change'], 'true')
         # The opening stays with the opening run: the closing run does not carry it a second time.
         self.assertEqual(pr_event.owner(runs, closing, merged)['id'], 6)
+
+    def test_paginated_rest_collections_flatten_all_pages(self):
+        with patch.object(pr_event.subprocess, 'check_output',
+                          return_value='[{"jobs": [{"id": 1}]}, {"jobs": [{"id": 2}]}]') as read:
+            self.assertEqual(pr_event.api('jobs', paginate=True, collection='jobs'), [{'id': 1}, {'id': 2}])
+            read.assert_called_once_with(['gh', 'api', 'jobs', '--paginate', '--slurp'], text=True)
 
     def test_run_id_must_be_numeric(self):
         with self.assertRaises(ValueError):

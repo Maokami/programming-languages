@@ -210,6 +210,7 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(self.writes, ['comment', 'close'])
         self.assertEqual(self.output.read_text(), '')
         self.assertIn('Superseded #75. All chapters are up to date.', self.summary.read_text())
+        self.assertNotIn('대기열 순서로 다음 장을 선택합니다', self.data['issues/75/comments'][0]['body'])
 
     def test_empty_queue_closes_current_bot_draft(self):
         self.queue.return_value = []

@@ -15,7 +15,8 @@ READER_ACTOR = {'login': 'reader', '__typename': 'User'}
 
 def summary(sha=HEAD, status='completed', findings='false', *, login=CODEX, time='1'):
     return {
-        'user': {'login': login}, 'updated_at': time,
+        'author': CODEX_ACTOR if login == CODEX else {'login': login, '__typename': 'User'},
+        'updatedAt': time, 'lastEditedAt': None, 'editor': None,
         'body': ('<!-- codex-review-state:v1 {"code_review":{'
                  f'"commit_sha":"{sha}","status":"{status}","has_unresolved_findings":{findings}'
                  '}} -->'),
@@ -66,6 +67,32 @@ class CodexGateTests(unittest.TestCase):
             with self.subTest(label=label):
                 pr = {'draft': draft, 'user': {'login': author}, 'head': {'sha': HEAD}}
                 self.assertEqual(decide(pr, comments, reviews, unresolved, unresolved)[0], expected)
+
+    def test_rejects_user_edited_latest_marker_without_restoring_old_success(self):
+        decide = self.gate['decide']
+        pr = {'draft': False, 'user': {'login': 'reader'}, 'head': {'sha': HEAD}}
+        older = summary()
+        for editor, expected in ((READER_ACTOR, 'pending'), (CODEX_ACTOR, 'success'), (None, 'success'),
+                                 (dict(CODEX_ACTOR, __typename='User'), 'pending')):
+            with self.subTest(editor=editor):
+                latest = dict(summary(time='2'), editor=editor, lastEditedAt='2')
+                self.assertEqual(decide(pr, [older, latest], [], False, False)[0], expected)
+
+    def test_issue_comment_pages_include_editor_and_edit_times(self):
+        rows = [summary(), dict(summary(time='2'), editor=READER_ACTOR, lastEditedAt='2')]
+        requests = []
+
+        def query(document, **variables):
+            self.assertIn('author { __typename login } editor { __typename login }', document)
+            self.assertIn('updatedAt lastEditedAt body', document)
+            requests.append(variables)
+            cursor = variables['cursor']
+            nodes = connection([rows[1]]) if cursor else connection([rows[0]], 'next')
+            return {'repository': {'pullRequest': {'comments': nodes}}}
+
+        with patch.dict(self.gate, graphql=query):
+            self.assertEqual(list(self.gate['issue_comments']('owner/book', 128)), rows)
+        self.assertEqual([call['cursor'] for call in requests], [None, 'next'])
 
     def test_thread_and_comment_pagination(self):
         requests = []
@@ -132,9 +159,11 @@ class CodexGateTests(unittest.TestCase):
                 def pages(route, *, scenario=scenario):
                     if scenario == 'read failed':
                         raise OSError('review endpoint unavailable')
-                    return [summary()] if '/comments' in route else []
+                    self.assertTrue(route.endswith('/reviews'))
+                    return []
 
-                with patch.dict(self.gate, api=api, pages=pages, thread_activity=lambda *args: (False, False)):
+                with patch.dict(self.gate, api=api, pages=pages, issue_comments=lambda *args: [summary()],
+                                thread_activity=lambda *args: (False, False)):
                     if scenario == 'read failed':
                         with self.assertRaises(OSError):
                             self.gate['publish'](repo, 128)
