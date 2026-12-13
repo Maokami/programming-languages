@@ -39,9 +39,9 @@ jobs:
     # Every wake-up must come from this repository: a same-repository PR state
     # change, or a run whose head is this repository. Follow-ups qualify only by
     # these run names: a same-repository PR activity, the open-PR verification
-    # recovery, or the default name. A closed-PR recovery (Recover PR #N) may
-    # stem from a fork and never wakes merging. merge_translation.py re-reads
-    # author, review and status.
+    # recovery, or the default name. Match the workflow path because a completed
+    # run can carry its custom title in name. Public notices and closed-PR recovery
+    # are excluded. merge_translation.py re-reads author, review and status.
     if: >-
       !cancelled() &&
       github.ref == 'refs/heads/main' &&
@@ -53,7 +53,7 @@ jobs:
           github.event.workflow_run.conclusion == 'success' &&
           github.event.workflow_run.head_repository.full_name == github.repository &&
           !(github.event.workflow_run.name == 'Feedback automation tests' && github.event.workflow_run.event == 'push') &&
-          (github.event.workflow_run.name != 'Reader feedback checks and decisions' ||
+          (github.event.workflow_run.path != '.github/workflows/reader-feedback-followup.yml' ||
             github.event.workflow_run.display_title == 'Reader feedback checks and decisions' ||
             github.event.workflow_run.display_title == 'Recover missing textbook verification' ||
             startsWith(github.event.workflow_run.display_title, format('PR activity ({0}) - ', github.repository)))))
