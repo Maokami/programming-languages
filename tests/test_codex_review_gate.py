@@ -2,7 +2,7 @@
 
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import yaml
 
@@ -213,3 +213,48 @@ class CodexGateTests(unittest.TestCase):
                     else:
                         with self.assertRaises(HTTPError):
                             self.gate['publish'](repo, 128)
+
+    def test_workflow_schedules_reconciliation_every_thirty_minutes(self):
+        triggers = yaml.load(WORKFLOW.read_text(), Loader=yaml.BaseLoader)['on']
+        self.assertEqual(triggers.get('schedule'), [{'cron': '*/30 * * * *'}])
+
+    def test_scheduled_publication_uses_latest_codex_status_after_thread_resolution(self):
+        repo = 'owner/book'
+        pr = {'state': 'open', 'draft': False, 'head': {'sha': HEAD}, 'user': {'login': 'reader'}}
+        path = f'/repos/{repo}/pulls/128'
+        status_path = f'/repos/{repo}/commits/{HEAD}/statuses'
+        old = {'context': 'Codex review', 'state': 'failure', 'description': 'Unresolved Codex review findings'}
+        clean = dict(old, state='success', description='Codex review completed on current HEAD')
+        for resolved, current, expected in (
+            (False, [old], []),
+            (True, [old, clean], [clean]),
+            (True, [clean, old], []),
+            (True, [], [clean]),
+            (True, [dict(clean, description='Old wording')], [clean]),
+        ):
+            evidence = {'repository': {'pullRequest': {
+                'reviewThreads': connection([thread(resolved=resolved)]),
+            }}}
+            api = Mock(return_value=pr)
+            pages = Mock(side_effect=[[], [dict(old, context='Other check'), *current]])
+            with (
+                self.subTest(resolved=resolved, current=current),
+                patch.dict('os.environ', GITHUB_EVENT_NAME='schedule'),
+                patch.dict(self.gate, issue_comments=Mock(return_value=[summary()]),
+                           graphql=Mock(return_value=evidence), api=api, pages=pages),
+            ):
+                self.gate['publish'](repo, 128)
+                writes = [call.args[1] for call in api.call_args_list if len(call.args) == 2]
+                self.assertEqual(writes, expected)
+                pages.assert_any_call(status_path)
+                api.assert_any_call(path)
+
+    def test_schedule_routes_each_matrix_number_without_an_event_pr(self):
+        publish = Mock()
+        with patch.dict(self.gate, publish=publish):
+            for number in (128, 152):
+                with patch.dict('os.environ', {'GITHUB_EVENT_NAME': 'schedule',
+                                                'GITHUB_REPOSITORY': 'owner/book',
+                                                'SCHEDULED_PR': str(number)}, clear=True):
+                    self.gate['main']()
+        self.assertEqual([call.args for call in publish.call_args_list], [('owner/book', 128), ('owner/book', 152)])
