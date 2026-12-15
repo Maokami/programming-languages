@@ -321,7 +321,7 @@
       }
     }
 
-    function promoteNewTabLink(url) {
+    function promoteNewTabLink(url, options) {
       const label = ko ? '초기 코드 새 탭 ↗' : 'Starter code in new tab ↗';
       const tooltip = ko
         ? '최초 실습 코드를 새 탭에서 엽니다(현재 편집기 수정 내용은 복사되지 않습니다).'
@@ -332,6 +332,7 @@
         newTabControl.title = tooltip;
         return newTabControl;
       }
+      const shouldFocus = Boolean((options && options.preserveFocus) || doc.activeElement === newTabControl);
       const link = doc.createElement('a');
       link.href = url;
       link.target = '_blank';
@@ -345,6 +346,9 @@
         button.after(link);
       }
       newTabControl = link;
+      if (shouldFocus && typeof link.focus === 'function') {
+        link.focus();
+      }
       return link;
     }
 
@@ -425,12 +429,13 @@
             // Ignore read-only opener implementations.
           }
         }
+        const restoreFocus = doc.activeElement === newTabControl;
         newTabControl.disabled = true;
         lab.setAttribute('aria-busy', 'true');
         status.textContent = ko ? '새 탭에서 열 실습 파일을 불러오는 중…' : 'Preparing workbook for a new tab…';
         try {
           const { url, officialUrl, target } = await loadWorkbook();
-          promoteNewTabLink(url);
+          promoteNewTabLink(url, { preserveFocus: restoreFocus });
           if (!editorPanel && !standaloneJump) {
             standaloneJump = buildJumpBar(target);
             lab.append(standaloneJump);
@@ -453,6 +458,9 @@
           lab.removeAttribute('aria-busy');
           if (newTabControl && newTabControl.tagName === 'BUTTON') {
             newTabControl.disabled = false;
+            if (restoreFocus && typeof newTabControl.focus === 'function') {
+              newTabControl.focus();
+            }
           }
           status.textContent = ko
             ? '실습 파일을 불러올 수 없습니다. 다시 시도하거나 실습 원본을 여세요.'
@@ -502,7 +510,7 @@
         const frame = doc.createElement('iframe');
         frame.src = url;
         frame.title = ko
-          ? 'Lean 증명 연습 편집기, 장 ' + session
+          ? 'Lean 증명 연습 편집기, ' + Number(session) + '장'
           : 'Interactive Lean proof workbook, Session ' + session;
 
         let settled = false;

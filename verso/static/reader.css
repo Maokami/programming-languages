@@ -851,6 +851,8 @@ html[lang=ko] #toc .split-toc {
 .lean-lab p { margin: .38rem 0 .7rem; font-size: .93rem; line-height: 1.55; }
 .lean-lab .lab-hint { margin: .55rem 0 0; font-size: .85rem; color: #465d63; }
 .lean-lab .lab-hint[hidden],
+.lean-lab .lab-start[hidden],
+.lean-lab .lab-new-tab-btn[hidden],
 .lean-lab .lab-editor-panel[hidden],
 .lean-lab .lab-frame-loading[hidden],
 .lean-lab .lab-status:empty { display: none; }

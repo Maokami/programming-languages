@@ -529,6 +529,9 @@ class DevcontainerAndInfraTests(unittest.TestCase):
         self.assertIn("picluster", readme_text)
         self.assertIn("--symlink usr/lib64 /lib64", readme_text)
         self.assertIn("install -o lean4web -g lean4web -m 0755", readme_text)
+        self.assertIn("Lean 파일 열기 ↗", readme_text)
+        self.assertIn("Lean 작업 공간 열기 ↗", readme_text)
+        self.assertNotIn("Playground에서 실행 ↗", readme_text)
 
     def test_workbook_js_prefers_custom_playground_with_runtime_fallback(self):
         wb = (ROOT / "verso/static/workbook.js").read_text(encoding="utf-8")
