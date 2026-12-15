@@ -97,8 +97,10 @@ for u in ALL_UNITS:
         assert f'<details class="chapter-appendix" data-kind="{folded}">' in page, (u, folded)
     assert 'Open project workspace' not in page and '프로젝트 열기' not in page, (u, 'redundant lab link')
     assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="{tag}"'), u
+    assert 'Run in Playground ↗' not in page and 'Playground에서 실행 ↗' not in page, (u, 'legacy playground wording')
     if is_lab_chapter:
         assert exercise < page.index('class="lean-lab"') < page.index('data-kind="solutions"'), u
+        assert 'Start proof practice' in page and 'Start in new tab ↗' in page, (u, 'EN lab wording')
     thread = chapter.panels[0]["data-thread"]
     if thread:
         assert any(link.endswith("/discussions/" + thread) for link in chapter.links)
@@ -412,6 +414,10 @@ for u in ALL_UNITS:
     assert '<strong>이번 시간에 다룰 내용.</strong>' not in korean
     assert korean.count('id="board-exercise"') == 1
     assert english.count('class="reading-detail"') == korean.count('class="reading-detail"')
+    assert english.count('data-detail-kind="lean"') == korean.count('data-detail-kind="lean"'), (slug, 'bilingual lean card parity')
+    assert 'Playground에서 실행 ↗' not in korean and 'Run in Playground ↗' not in korean, (slug, 'legacy playground wording')
+    if (not is_appendix(u)) and u <= 6:
+        assert '증명 연습 시작' in korean and '새 탭에서 시작 ↗' in korean, (slug, 'KO lab wording')
     assert en.passages == ko.passages, (slug, 'bilingual passage IDs')
     assert en.panels[0]['data-thread'] == ko.panels[0]['data-thread']
     assert en.panels[0]['data-revision'] == ko.panels[0]['data-revision']

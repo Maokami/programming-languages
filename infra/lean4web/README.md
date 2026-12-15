@@ -112,7 +112,7 @@ https://plbook-lean.duckdns.org/#project=PLBook&url=https%3A%2F%2Fraw.githubuser
 
 ## 5. 교과서 사이트에 Playground 버튼 활성화
 
-서버 검증이 끝나면 두 가지 중 한 가지 방법으로 교과서 사이트의 **`Playground에서 실행 ↗` / `Run in Playground ↗`** 버튼을 켤 수 있습니다.
+서버 검증이 끝나면 두 가지 중 한 가지 방법으로 교과서 사이트의 **`Lean 파일 열기 ↗` / `Open Lean file ↗`** 및 **`Lean 작업 공간 열기 ↗` / `Open Lean workspace ↗`** 버튼을 켤 수 있습니다.
 
 1. **권장 (코드 변경 없음):** GitHub 저장소 **Settings → Secrets and variables → Actions → Variables**에서 `LEAN_PLAYGROUND_URL` 변수에 `https://plbook-lean.duckdns.org`를 등록한 뒤, `Publish textbook` 워크플로우를 실행합니다.
 2. **정적 설정 파일:** `verso/lean-playground.json`의 `"playground_url"`을 `"https://plbook-lean.duckdns.org"`으로 변경해 PR로 반영합니다.

@@ -162,7 +162,9 @@ class StudyWorkbookTests(unittest.TestCase):
                         )
                         self.assertNotIn("https://codespaces.new/Maokami/pl-semantics-labs?quickstart=1", widget)
                         self.assertIn("Lean 실습" if ko else "Lean workbook", widget)
-                        self.assertIn("편집기 열기" if ko else "Open editor", widget)
+                        self.assertIn("증명 연습 시작" if ko else "Start proof practice", widget)
+                        self.assertIn("새 탭에서 시작 ↗" if ko else "Start in new tab ↗", widget)
+                        self.assertIn("실습 원본 ↗" if ko else "Workbook source ↗", widget)
                         self.assertIn('<script defer src="static/workbook.js"></script>', tools)
                     else:
                         self.assertEqual(widget, "")
@@ -288,6 +290,20 @@ class WorkbookJsTests(unittest.TestCase):
             // URL encoding roundtrip.
             const sample = '-- Workbook 04: find theorem threeStepPath below.\\n#check 1';
             results.url = wb.workbookEditorUrl(sample);
+
+            // Target line & sorry line lookup (ignores commented sorry and prefers sorry after target theorem).
+            const targetSample = [
+              '-- header with sorry in comment',
+              'def preHelper : Nat := sorry',
+              '-- another sorry comment',
+              'theorem assignmentResult : True := by',
+              '  -- inline sorry comment',
+              '  sorry',
+              'theorem deterministic : True := by',
+              '  sorry',
+            ].join('\\n');
+            results.target = wb.findExerciseTarget(targetSample, 'assignmentResult');
+            results.missingTarget = wb.findExerciseTarget(targetSample, 'nonExistent');
             console.log(JSON.stringify(results));
             """
         )
@@ -304,6 +320,8 @@ class WorkbookJsTests(unittest.TestCase):
             unquote(data["url"].split("&code=", 1)[1]),
             "-- Workbook 04: find theorem threeStepPath below.\n#check 1",
         )
+        self.assertEqual(data["target"], {"theoremLine": 4, "sorryLine": 6})
+        self.assertEqual(data["missingTarget"], {"theoremLine": None, "sorryLine": 2})
 
     def test_workbook_js_dom_interaction_and_error_recovery(self):
         data = run_node_json(
@@ -311,100 +329,256 @@ class WorkbookJsTests(unittest.TestCase):
             const wb = require('./verso/static/workbook.js');
 
             function makeEl(tag) {
+              const classSet = new Set();
               const el = {
                 tagName: tag.toUpperCase(),
                 hidden: false,
                 disabled: false,
                 textContent: '',
-                className: '',
+                title: '',
+                get className() { return [...classSet].join(' '); },
+                set className(v) {
+                  classSet.clear();
+                  for (const c of String(v || '').split(/\\s+/).filter(Boolean)) classSet.add(c);
+                },
+                classList: {
+                  add(...cls) { for (const c of cls) classSet.add(c); },
+                  remove(...cls) { for (const c of cls) classSet.delete(c); },
+                  contains(c) { return classSet.has(c); },
+                },
                 dataset: {},
                 attrs: {},
                 children: [],
                 listeners: {},
                 afterNode: null,
                 replacedBy: null,
-                setAttribute(k, v) { this.attrs[k] = v; },
-                replaceChildren(...nodes) { this.children = nodes; },
-                append(...nodes) { this.children.push(...nodes); },
+                focused: false,
+                removed: false,
+                parent: null,
+                focus() { this.focused = true; },
+                remove() {
+                  this.removed = true;
+                  if (this.parent) {
+                    const idx = this.parent.children.indexOf(this);
+                    if (idx !== -1) this.parent.children.splice(idx, 1);
+                  }
+                },
+                setAttribute(k, v) { this.attrs[k] = String(v); },
+                removeAttribute(k) { delete this.attrs[k]; },
+                getAttribute(k) { return this.attrs[k] ?? null; },
+                replaceChildren(...nodes) {
+                  this.children = nodes;
+                  for (const n of nodes) if (n && typeof n === 'object') n.parent = this;
+                },
+                append(...nodes) {
+                  for (const n of nodes) {
+                    if (n && typeof n === 'object') n.parent = this;
+                    this.children.push(n);
+                  }
+                },
                 after(node) { this.afterNode = node; },
-                replaceWith(node) { this.replacedBy = node; },
-                addEventListener(ev, fn) { this.listeners[ev] = fn; },
+                replaceWith(node) {
+                  this.replacedBy = node;
+                  if (this.parent) {
+                    const idx = this.parent.children.indexOf(this);
+                    if (idx !== -1) {
+                      if (node && typeof node === 'object') node.parent = this.parent;
+                      this.parent.children[idx] = node;
+                    }
+                  }
+                },
+                addEventListener(ev, fn) {
+                  if (!this.listeners[ev]) this.listeners[ev] = [];
+                  this.listeners[ev].push(fn);
+                },
+                dispatch(ev) {
+                  for (const fn of (this.listeners[ev] || [])) fn();
+                },
+                querySelectorAll(sel) {
+                  const found = [];
+                  const walk = (nodes) => {
+                    for (const n of nodes) {
+                      if (!n || typeof n === 'string') continue;
+                      if ((sel.startsWith('.') && n.classList.contains(sel.slice(1))) || sel.toUpperCase() === n.tagName) {
+                        found.push(n);
+                      }
+                      walk(n.children || []);
+                    }
+                  };
+                  walk(this.children);
+                  return found;
+                },
+                querySelector(sel) {
+                  return this.querySelectorAll(sel)[0] || null;
+                },
               };
               return el;
             }
 
-            async function runScenario({ session, revision = 'rev123', lang, failFetch, playgroundUrl, playgroundProject }) {
+            async function runScenario({
+              session,
+              revision = 'rev123',
+              lang,
+              failFetch,
+              playgroundUrl,
+              playgroundProject,
+              action = 'start',
+              blockPopup = false,
+              triggerFrameEvent = 'load',
+              moveFocusWhilePending = false,
+            }) {
+              const body = makeEl('body');
+              const otherControl = makeEl('button');
+              otherControl.className = 'other-control';
               const button = makeEl('button');
+              button.className = 'lab-start';
               button.hidden = true;
+              const newTabBtn = makeEl('button');
+              newTabBtn.className = 'lab-new-tab-btn';
+              newTabBtn.hidden = true;
+              const actions = makeEl('div');
+              actions.className = 'lab-actions';
+              actions.append(button, newTabBtn);
               const status = makeEl('p');
+              status.className = 'lab-status';
               const instruction = makeEl('p');
+              instruction.className = 'lab-instruction';
+              const hint = makeEl('p');
+              hint.className = 'lab-hint';
+              hint.hidden = true;
               const lab = makeEl('div');
               lab.dataset = { session };
               if (revision !== undefined) lab.dataset.revision = revision;
               if (playgroundUrl !== undefined) lab.dataset.playgroundUrl = playgroundUrl;
               if (playgroundProject !== undefined) lab.dataset.playgroundProject = playgroundProject;
-              lab.querySelector = (sel) => ({
-                '.lab-start': button,
-                '.lab-status': status,
-                '.lab-instruction': instruction,
-              })[sel] || null;
+              lab.append(instruction, actions, hint, status);
               const doc = {
                 documentElement: { lang },
+                body,
+                activeElement: action === 'newtab' || action === 'newtab-then-start' ? newTabBtn : button,
                 querySelector: (sel) => sel === '.lean-lab' ? lab : null,
-                createElement: (tag) => makeEl(tag),
+                createElement: (tag) => {
+                  const el = makeEl(tag);
+                  el.focus = () => { el.focused = true; doc.activeElement = el; };
+                  return el;
+                },
               };
+              for (const ctrl of [button, newTabBtn, otherControl]) {
+                ctrl.focus = () => { ctrl.focused = true; doc.activeElement = ctrl; };
+              }
+              const origSetTimeout = globalThis.setTimeout;
+              const timers = [];
+              if (triggerFrameEvent === 'slow') {
+                globalThis.setTimeout = (fn, ms) => {
+                  const id = timers.push({ fn, ms, cleared: false });
+                  return { id, unref() {} };
+                };
+              }
               const fetched = [];
               const fakeFiles = {
                 'PLBook/IMP/Language.lean': 'namespace PLBook.IMP\\nend PLBook.IMP\\n',
                 'Labs/Paths.lean': 'import PLBook.IMP.Language\\nnamespace PLBook.IMP\\nend PLBook.IMP\\n',
-                'Exercises/Session05.lean': 'import Labs.Paths\\ntheorem stepInContext : True := trivial\\n',
+                'Exercises/Session05.lean': 'import Labs.Paths\\ntheorem stepInContext : True := by\\n  sorry\\n',
               };
               const fakeFetch = async (url) => {
                 fetched.push(url);
+                // Simulate real browser behavior where disabling the active button blurs to document.body,
+                // or the reader moves focus to another control while fetch is in flight.
+                if (moveFocusWhilePending) {
+                  doc.activeElement = otherControl;
+                } else if (doc.activeElement && doc.activeElement.disabled) {
+                  doc.activeElement = body;
+                }
                 if (failFetch) return { ok: false, text: async () => '' };
                 const prefix = 'https://raw.githubusercontent.com/Maokami/pl-semantics-labs/rev123/';
                 const rel = url.startsWith(prefix) ? url.slice(prefix.length) : '';
                 if (!(rel in fakeFiles)) return { ok: false, text: async () => '' };
                 return { ok: true, text: async () => fakeFiles[rel] };
               };
-              wb.initWorkbook(doc, fakeFetch);
+              const openedTabs = [];
+              const fakeOpen = (url, target) => {
+                if (blockPopup) return null;
+                const tab = { opener: 'parent', closed: false, location: { href: url }, target, close() { this.closed = true; } };
+                openedTabs.push(tab);
+                return tab;
+              };
+              wb.initWorkbook(doc, fakeFetch, fakeOpen);
               const beforeClick = {
                 buttonHidden: button.hidden,
+                buttonText: button.textContent,
+                newTabHidden: newTabBtn.hidden,
+                hintHidden: hint.hidden,
+                hintText: hint.textContent,
                 instructionTexts: instruction.children.map(c => typeof c === 'string' ? c : c.textContent),
               };
-              if (button.listeners.click) {
-                await button.listeners.click();
+              if (action === 'start' && button.listeners.click && button.listeners.click[0]) {
+                await button.listeners.click[0]();
+              } else if (action === 'newtab' && newTabBtn.listeners.click && newTabBtn.listeners.click[0]) {
+                await newTabBtn.listeners.click[0]();
+              } else if (action === 'newtab-then-start') {
+                await newTabBtn.listeners.click[0]();
+                await button.listeners.click[0]();
               }
-              const toggle = button.replacedBy;
-              const toggleInitial = toggle ? {
-                label: toggle.textContent,
-                expanded: toggle.attrs['aria-expanded'],
+              const panel = lab.querySelector('.lab-editor-panel');
+              const frame = lab.querySelector('iframe');
+              const frameWrap = lab.querySelector('.lab-frame-wrap');
+              const jump = lab.querySelector('.lab-jump');
+              const jumpCount = lab.querySelectorAll('.lab-jump').length;
+              const loadingBeforeEvent = frameWrap ? frameWrap.classList.contains('is-loading') : false;
+              if (triggerFrameEvent === 'slow') {
+                for (const t of timers) t.fn();
+                globalThis.setTimeout = origSetTimeout;
+              } else if (frame && triggerFrameEvent) {
+                frame.dispatch(triggerFrameEvent);
+              }
+              const loadingAfterEvent = frameWrap ? frameWrap.classList.contains('is-loading') : false;
+              const frameStateAfterEvent = frameWrap ? frameWrap.dataset.state : null;
+              const toggleInitial = panel ? {
+                sameButton: button.replacedBy === null,
+                focused: button.focused,
+                label: button.textContent,
+                expanded: button.attrs['aria-expanded'],
+                controls: button.attrs['aria-controls'],
               } : null;
               let toggleAfterHide = null;
               let toggleAfterShow = null;
-              if (toggle && toggle.onclick) {
-                toggle.onclick();
+              if (panel && button.listeners.click && button.listeners.click[0]) {
+                await button.listeners.click[0]();
                 toggleAfterHide = {
-                  frameHidden: lab.children[0].hidden,
-                  label: toggle.textContent,
-                  expanded: toggle.attrs['aria-expanded'],
+                  panelHidden: panel.hidden,
+                  frameHidden: frame ? frame.hidden : null,
+                  label: button.textContent,
+                  expanded: button.attrs['aria-expanded'],
                 };
-                toggle.onclick();
+                await button.listeners.click[0]();
                 toggleAfterShow = {
-                  frameHidden: lab.children[0].hidden,
-                  label: toggle.textContent,
-                  expanded: toggle.attrs['aria-expanded'],
+                  panelHidden: panel.hidden,
+                  frameHidden: frame ? frame.hidden : null,
+                  label: button.textContent,
+                  expanded: button.attrs['aria-expanded'],
                 };
               }
+              const replacedNewTab = newTabBtn.replacedBy;
               return {
                 beforeClick,
                 fetched,
+                openedTabs,
                 buttonDisabled: button.disabled,
+                newTabBtnDisabled: newTabBtn.disabled,
+                newTabBtnFocused: newTabBtn.focused,
+                activeClass: doc.activeElement ? doc.activeElement.className : null,
+                busyAttr: lab.attrs['aria-busy'] ?? null,
                 statusText: status.textContent,
                 statusChildren: status.children.map(c => typeof c === 'string' ? c : { text: c.textContent, href: c.href, className: c.className }),
-                fullScreenHref: button.afterNode ? button.afterNode.href : null,
-                fullScreenText: button.afterNode ? button.afterNode.textContent : null,
-                frameTitle: lab.children[0] ? lab.children[0].title : null,
+                newTabHref: replacedNewTab ? replacedNewTab.href : null,
+                newTabText: replacedNewTab ? replacedNewTab.textContent : null,
+                newTabLinkFocused: replacedNewTab ? replacedNewTab.focused : false,
+                frameTitle: frame ? frame.title : null,
+                frameStateAfterEvent,
+                jumpCount,
+                jumpText: jump ? jump.children.map(c => typeof c === 'string' ? c : c.textContent).join('') : null,
+                loadingBeforeEvent,
+                loadingAfterEvent,
                 toggleInitial,
                 toggleAfterHide,
                 toggleAfterShow,
@@ -416,6 +590,16 @@ class WorkbookJsTests(unittest.TestCase):
                 enSuccess: await runScenario({ session: '05', lang: 'en', failFetch: false }),
                 koSuccess: await runScenario({ session: '05', lang: 'ko', failFetch: false }),
                 koCustomPg: await runScenario({ session: '05', lang: 'ko', failFetch: false, playgroundUrl: 'https://plbook-lean.duckdns.org/', playgroundProject: 'PLBook' }),
+                koSlow: await runScenario({ session: '05', lang: 'ko', failFetch: false, playgroundUrl: 'https://plbook-lean.duckdns.org/', playgroundProject: 'PLBook', triggerFrameEvent: 'slow' }),
+                koFrameError: await runScenario({ session: '05', lang: 'ko', failFetch: false, playgroundUrl: 'https://plbook-lean.duckdns.org/', playgroundProject: 'PLBook', triggerFrameEvent: 'error' }),
+                koNewTabFirst: await runScenario({ session: '05', lang: 'ko', failFetch: false, playgroundUrl: 'https://plbook-lean.duckdns.org/', playgroundProject: 'PLBook', action: 'newtab' }),
+                koNewTabThenStart: await runScenario({ session: '05', lang: 'ko', failFetch: false, playgroundUrl: 'https://plbook-lean.duckdns.org/', playgroundProject: 'PLBook', action: 'newtab-then-start' }),
+                koNewTabBlocked: await runScenario({ session: '05', lang: 'ko', failFetch: false, playgroundUrl: 'https://plbook-lean.duckdns.org/', playgroundProject: 'PLBook', action: 'newtab', blockPopup: true }),
+                koNewTabFail: await runScenario({ session: '05', lang: 'ko', failFetch: true, action: 'newtab' }),
+                koNewTabMovedOk: await runScenario({ session: '05', lang: 'ko', failFetch: false, playgroundUrl: 'https://plbook-lean.duckdns.org/', playgroundProject: 'PLBook', action: 'newtab', blockPopup: true, moveFocusWhilePending: true }),
+                koNewTabMovedFail: await runScenario({ session: '05', lang: 'ko', failFetch: true, action: 'newtab', moveFocusWhilePending: true }),
+                koStartMovedOk: await runScenario({ session: '05', lang: 'ko', failFetch: false, action: 'start', moveFocusWhilePending: true }),
+                koStartMovedFail: await runScenario({ session: '05', lang: 'ko', failFetch: true, action: 'start', moveFocusWhilePending: true }),
                 koFail: await runScenario({ session: '05', lang: 'ko', failFetch: true }),
                 missingRevision: await runScenario({ session: '05', revision: '', lang: 'en', failFetch: false }),
                 protoKey: await runScenario({ session: 'constructor', lang: 'en', failFetch: false }),
@@ -427,9 +611,13 @@ class WorkbookJsTests(unittest.TestCase):
         )
         en = data["enSuccess"]
         self.assertFalse(en["beforeClick"]["buttonHidden"])
+        self.assertEqual(en["beforeClick"]["buttonText"], "Start proof practice")
+        self.assertFalse(en["beforeClick"]["newTabHidden"])
+        self.assertFalse(en["beforeClick"]["hintHidden"])
+        self.assertIn("does not copy edits", en["beforeClick"]["hintText"])
         self.assertEqual(
             en["beforeClick"]["instructionTexts"],
-            ["Fill in the proof of ", "stepInContext", " (theorem Playground buttons open completed proofs)."],
+            ["Replace ", "sorry", " in ", "stepInContext", " with a proof. Lean checks your edits automatically."],
         )
         self.assertEqual(
             en["fetched"],
@@ -439,30 +627,98 @@ class WorkbookJsTests(unittest.TestCase):
                 "https://raw.githubusercontent.com/Maokami/pl-semantics-labs/rev123/Exercises/Session05.lean",
             ],
         )
-        self.assertTrue(en["fullScreenHref"].startswith("https://live.lean-lang.org/#project=lean-v4.35.0&code="))
-        self.assertEqual(en["fullScreenText"], "New tab ↗")
-        self.assertEqual(en["frameTitle"], "Interactive Lean workbook, Session 05")
-        self.assertEqual(en["toggleInitial"], {"label": "Hide editor", "expanded": "true"})
-        self.assertEqual(en["toggleAfterHide"], {"frameHidden": True, "label": "Open editor", "expanded": "false"})
-        self.assertEqual(en["toggleAfterShow"], {"frameHidden": False, "label": "Hide editor", "expanded": "true"})
+        self.assertTrue(en["newTabHref"].startswith("https://live.lean-lang.org/#project=lean-v4.35.0&code="))
+        self.assertEqual(en["newTabText"], "Starter code in new tab ↗")
+        self.assertEqual(en["frameTitle"], "Interactive Lean proof workbook, Session 05")
+        self.assertIn("stepInContext", en["jumpText"])
+        self.assertIn("line 8", en["jumpText"])
+        self.assertIn("line 9", en["jumpText"])
+        self.assertTrue(en["loadingBeforeEvent"])
+        self.assertFalse(en["loadingAfterEvent"])
+        self.assertEqual(
+            en["toggleInitial"],
+            {"sameButton": True, "focused": True, "label": "Hide editor", "expanded": "true", "controls": "workbook-editor"},
+        )
+        self.assertEqual(en["toggleAfterHide"], {"panelHidden": True, "frameHidden": False, "label": "Show editor", "expanded": "false"})
+        self.assertEqual(en["toggleAfterShow"], {"panelHidden": False, "frameHidden": False, "label": "Hide editor", "expanded": "true"})
 
         ko = data["koSuccess"]
         self.assertFalse(ko["beforeClick"]["buttonHidden"])
+        self.assertEqual(ko["beforeClick"]["buttonText"], "증명 연습 시작")
+        self.assertFalse(ko["beforeClick"]["newTabHidden"])
+        self.assertIn("수정 내용은 옮겨지지 않습니다", ko["beforeClick"]["hintText"])
         self.assertEqual(
             ko["beforeClick"]["instructionTexts"],
-            ["", "stepInContext", "의 빈칸 증명을 직접 완성해 보세요 (본문 정리의 Playground는 완성된 증명을 바로 실행합니다)."],
+            ["stepInContext", "의 ", "sorry", "를 증명으로 채워 보세요. 코드를 바꾸면 Lean이 바로 검사합니다."],
         )
-        self.assertEqual(ko["fullScreenText"], "새 탭 ↗")
-        self.assertEqual(ko["toggleInitial"], {"label": "편집기 접기", "expanded": "true"})
-        self.assertEqual(ko["toggleAfterHide"], {"frameHidden": True, "label": "편집기 열기", "expanded": "false"})
-        self.assertEqual(ko["toggleAfterShow"], {"frameHidden": False, "label": "편집기 접기", "expanded": "true"})
+        self.assertEqual(ko["newTabText"], "초기 코드 새 탭 ↗")
+        self.assertEqual(ko["frameTitle"], "Lean 증명 연습 편집기, 5장")
+        self.assertEqual(
+            ko["toggleInitial"],
+            {"sameButton": True, "focused": True, "label": "편집기 접기", "expanded": "true", "controls": "workbook-editor"},
+        )
+        self.assertEqual(ko["toggleAfterHide"], {"panelHidden": True, "frameHidden": False, "label": "편집기 다시 열기", "expanded": "false"})
+        self.assertEqual(ko["toggleAfterShow"], {"panelHidden": False, "frameHidden": False, "label": "편집기 접기", "expanded": "true"})
         self.assertIn("다운로드 기능", ko["statusText"])
 
         ko_pg = data["koCustomPg"]
-        self.assertTrue(ko_pg["fullScreenHref"].startswith("https://plbook-lean.duckdns.org/#project=PLBook&code="))
+        self.assertTrue(ko_pg["newTabHref"].startswith("https://plbook-lean.duckdns.org/#project=PLBook&code="))
         fallback_links = [c for c in ko_pg["statusChildren"] if isinstance(c, dict) and c.get("className") == "lab-fallback"]
         self.assertEqual(len(fallback_links), 1)
         self.assertTrue(fallback_links[0]["href"].startswith("https://live.lean-lang.org/#project=lean-v4.35.0&code="))
+
+        ko_slow = data["koSlow"]
+        self.assertEqual(ko_slow["frameStateAfterEvent"], "slow")
+        self.assertIsNone(ko_slow["busyAttr"])
+        slow_joined = "".join(c if isinstance(c, str) else c["text"] for c in ko_slow["statusChildren"])
+        self.assertIn("오래 걸리고 있습니다", slow_joined)
+        self.assertIn("공식 Lean Playground에서 열기 ↗", slow_joined)
+
+        ko_err = data["koFrameError"]
+        self.assertFalse(ko_err["loadingAfterEvent"])
+        self.assertEqual(ko_err["frameStateAfterEvent"], "error")
+        err_fallbacks = [c for c in ko_err["statusChildren"] if isinstance(c, dict) and c.get("className") == "lab-fallback"]
+        self.assertEqual(len(err_fallbacks), 1)
+
+        ko_nt = data["koNewTabFirst"]
+        self.assertEqual(len(ko_nt["openedTabs"]), 1)
+        self.assertIsNone(ko_nt["openedTabs"][0]["opener"])
+        self.assertTrue(ko_nt["openedTabs"][0]["location"]["href"].startswith("https://plbook-lean.duckdns.org/#project=PLBook&code="))
+        self.assertIsNone(ko_nt["frameTitle"])  # Did not open inline iframe unnecessarily
+        self.assertEqual(ko_nt["newTabText"], "초기 코드 새 탭 ↗")
+        self.assertTrue(ko_nt["newTabLinkFocused"])  # D2: focus stays on promoted link
+        self.assertEqual(ko_nt["jumpCount"], 1)
+        nt_joined = "".join(c if isinstance(c, str) else c["text"] for c in ko_nt["statusChildren"])
+        self.assertIn("새 탭에서 초기 코드를 열었습니다", nt_joined)
+
+        ko_nt_start = data["koNewTabThenStart"]
+        # Reuses cached fetch (3 files, not 6) and replaces standalone jump bar so only 1 remains.
+        self.assertEqual(len(ko_nt_start["fetched"]), 3)
+        self.assertEqual(ko_nt_start["jumpCount"], 1)
+
+        ko_nt_blk = data["koNewTabBlocked"]
+        self.assertEqual(len(ko_nt_blk["openedTabs"]), 0)
+        self.assertTrue(ko_nt_blk["newTabHref"].startswith("https://plbook-lean.duckdns.org/#project=PLBook&code="))
+        self.assertTrue(ko_nt_blk["newTabLinkFocused"])
+        blk_joined = "".join(c if isinstance(c, str) else c["text"] for c in ko_nt_blk["statusChildren"])
+        self.assertIn("브라우저가 새 탭을 막았습니다", blk_joined)
+        self.assertNotIn("새 탭에서 초기 코드를 열었습니다", blk_joined)
+
+        ko_nt_fail = data["koNewTabFail"]
+        self.assertEqual(len(ko_nt_fail["openedTabs"]), 1)
+        self.assertTrue(ko_nt_fail["openedTabs"][0]["closed"])
+        self.assertFalse(ko_nt_fail["newTabBtnDisabled"])
+        self.assertTrue(ko_nt_fail["newTabBtnFocused"])
+        self.assertIn("불러올 수 없습니다", ko_nt_fail["statusText"])
+
+        # When the reader moves focus to another control while fetch is pending,
+        # neither success nor failure should steal focus back.
+        for moved_key in ("koNewTabMovedOk", "koNewTabMovedFail", "koStartMovedOk", "koStartMovedFail"):
+            with self.subTest(scenario=moved_key):
+                sc = data[moved_key]
+                self.assertEqual(sc["activeClass"], "other-control")
+                self.assertFalse(sc["newTabLinkFocused"])
+                self.assertFalse(sc["newTabBtnFocused"])
 
         ko_fail = data["koFail"]
         self.assertFalse(ko_fail["buttonDisabled"])
@@ -472,8 +728,14 @@ class WorkbookJsTests(unittest.TestCase):
             with self.subTest(scenario=key):
                 sc = data[key]
                 self.assertTrue(sc["beforeClick"]["buttonHidden"])
+                self.assertTrue(sc["beforeClick"]["newTabHidden"])
                 self.assertEqual(sc["beforeClick"]["instructionTexts"], [])
                 self.assertEqual(sc["fetched"], [])
+
+    def test_reader_css_preserves_hidden_for_workbook_buttons(self):
+        css = (ROOT / "verso/static/reader.css").read_text(encoding="utf-8")
+        self.assertIn(".lean-lab .lab-start[hidden]", css)
+        self.assertIn(".lean-lab .lab-new-tab-btn[hidden]", css)
 
 
 class WorkbookLeanElaborationTests(unittest.TestCase):

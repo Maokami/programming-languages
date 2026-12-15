@@ -174,7 +174,7 @@ def enhance_lean_source_pages(site, base_url, project, known_imp):
             if pg:
                 buttons.append(
                     f'<a class="lean-action-btn lean-playground-btn" href="{escape(pg, quote=True)}"'
-                    ' target="_blank" rel="noopener noreferrer">Run in Playground ↗</a>'
+                    ' target="_blank" rel="noopener noreferrer">Open Lean workspace ↗</a>'
                 )
             toolbar = (
                 '<div class="lean-toolbar" role="region" aria-label="Lean environment actions">'
@@ -192,7 +192,7 @@ def enhance_lean_source_pages(site, base_url, project, known_imp):
                     chip = (
                         f'<a class="lean-row-playground" href="{escape(mod_pg, quote=True)}"'
                         f' target="_blank" rel="noopener noreferrer"'
-                        f' aria-label="Run {escape(mod_name, quote=True)} in Playground">Playground ↗</a>'
+                        f' aria-label="Open {escape(mod_name, quote=True)}.lean in Lean Playground">Open file ↗</a>'
                     )
                     return start + body + chip + end
 
@@ -220,7 +220,7 @@ def enhance_lean_source_pages(site, base_url, project, known_imp):
             if pg:
                 buttons.append(
                     f'<a class="lean-action-btn lean-playground-btn" href="{escape(pg, quote=True)}"'
-                    ' target="_blank" rel="noopener noreferrer">Run in Playground ↗</a>'
+                    ' target="_blank" rel="noopener noreferrer">Open Lean file ↗</a>'
                 )
             buttons.append('<span class="lean-target-badge" hidden aria-live="polite"></span>')
             toolbar = (
@@ -286,9 +286,9 @@ def enhance_chapter_page(html_text, base_url, project, known_imp, inline_sources
                             f'<a class="lean-action-btn" href="{escape(module_hrefs[name][0], quote=True)}">'
                             f'{escape(view_label)}</a>'
                         )
-                    pg_label = "Playground에서 실행 ↗" if ko else "Run in Playground ↗"
+                    pg_label = "Lean 파일 열기 ↗" if ko else "Open Lean file ↗"
                 else:
-                    pg_label = f"{name}.lean Playground에서 실행 ↗" if ko else f"Run {name}.lean in Playground ↗"
+                    pg_label = f"{name}.lean 파일 열기 ↗" if ko else f"Open {name}.lean ↗"
                 links.append(
                     f'<a class="lean-action-btn lean-playground-btn" href="{escape(pg, quote=True)}"'
                     f' target="_blank" rel="noopener noreferrer">{escape(pg_label)}</a>'
@@ -323,19 +323,22 @@ def enhance_chapter_page(html_text, base_url, project, known_imp, inline_sources
         def add_sources_links(match):
             nonlocal changed
             start, body, end = match.groups()
-            parts = [
-                (
-                    f'<a href="{escape(CODESPACES_URL, quote=True)}" target="_blank"'
-                    f' rel="noopener noreferrer">{"GitHub Codespaces에서 열기 ↗" if ko else "Open in GitHub Codespaces ↗"}</a>'
-                ),
-            ]
+            parts = []
             primary = chapter_modules[0] if len(chapter_modules) == 1 else None
             pg = playground_link(base_url, project, primary, known_imp, inline_sources)
             if pg:
+                if primary:
+                    pg_label = f"{primary}.lean 파일 열기 ↗" if ko else f"Open {primary}.lean ↗"
+                else:
+                    pg_label = "Lean 작업 공간 열기 ↗" if ko else "Open Lean workspace ↗"
                 parts.append(
                     f'<a href="{escape(pg, quote=True)}" target="_blank"'
-                    f' rel="noopener noreferrer">{"Playground에서 실행 ↗" if ko else "Run in Playground ↗"}</a>'
+                    f' rel="noopener noreferrer">{escape(pg_label)}</a>'
                 )
+            parts.append(
+                f'<a href="{escape(CODESPACES_URL, quote=True)}" target="_blank"'
+                f' rel="noopener noreferrer">{"GitHub Codespaces에서 열기 ↗" if ko else "Open in GitHub Codespaces ↗"}</a>'
+            )
             prefix = "Lean 4 실행 환경: " if ko else "Lean 4 workspace: "
             changed = True
             return start + body + f'<p class="lean-env-links">{prefix}' + " · ".join(parts) + "</p>" + end
@@ -377,7 +380,7 @@ def enhance_home_page(html_text, base_url, project):
     if pg:
         buttons.append(
             f'<a class="lean-action-btn lean-playground-btn" href="{escape(pg, quote=True)}"'
-            f' target="_blank" rel="noopener noreferrer">{"Playground에서 실행 ↗" if ko else "Run in Playground ↗"}</a>'
+            f' target="_blank" rel="noopener noreferrer">{"Lean 작업 공간 열기 ↗" if ko else "Open Lean workspace ↗"}</a>'
         )
     banner = (
         f'<aside class="lean-env-banner" aria-label="{escape(aria, quote=True)}">'
