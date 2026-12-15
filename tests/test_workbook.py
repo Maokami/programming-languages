@@ -425,7 +425,11 @@ class WorkbookJsTests(unittest.TestCase):
               action = 'start',
               blockPopup = false,
               triggerFrameEvent = 'load',
+              moveFocusWhilePending = false,
             }) {
+              const body = makeEl('body');
+              const otherControl = makeEl('button');
+              otherControl.className = 'other-control';
               const button = makeEl('button');
               button.className = 'lab-start';
               button.hidden = true;
@@ -450,10 +454,18 @@ class WorkbookJsTests(unittest.TestCase):
               lab.append(instruction, actions, hint, status);
               const doc = {
                 documentElement: { lang },
+                body,
                 activeElement: action === 'newtab' || action === 'newtab-then-start' ? newTabBtn : button,
                 querySelector: (sel) => sel === '.lean-lab' ? lab : null,
-                createElement: (tag) => makeEl(tag),
+                createElement: (tag) => {
+                  const el = makeEl(tag);
+                  el.focus = () => { el.focused = true; doc.activeElement = el; };
+                  return el;
+                },
               };
+              for (const ctrl of [button, newTabBtn, otherControl]) {
+                ctrl.focus = () => { ctrl.focused = true; doc.activeElement = ctrl; };
+              }
               const origSetTimeout = globalThis.setTimeout;
               const timers = [];
               if (triggerFrameEvent === 'slow') {
@@ -470,6 +482,13 @@ class WorkbookJsTests(unittest.TestCase):
               };
               const fakeFetch = async (url) => {
                 fetched.push(url);
+                // Simulate real browser behavior where disabling the active button blurs to document.body,
+                // or the reader moves focus to another control while fetch is in flight.
+                if (moveFocusWhilePending) {
+                  doc.activeElement = otherControl;
+                } else if (doc.activeElement && doc.activeElement.disabled) {
+                  doc.activeElement = body;
+                }
                 if (failFetch) return { ok: false, text: async () => '' };
                 const prefix = 'https://raw.githubusercontent.com/Maokami/pl-semantics-labs/rev123/';
                 const rel = url.startsWith(prefix) ? url.slice(prefix.length) : '';
@@ -547,6 +566,7 @@ class WorkbookJsTests(unittest.TestCase):
                 buttonDisabled: button.disabled,
                 newTabBtnDisabled: newTabBtn.disabled,
                 newTabBtnFocused: newTabBtn.focused,
+                activeClass: doc.activeElement ? doc.activeElement.className : null,
                 busyAttr: lab.attrs['aria-busy'] ?? null,
                 statusText: status.textContent,
                 statusChildren: status.children.map(c => typeof c === 'string' ? c : { text: c.textContent, href: c.href, className: c.className }),
@@ -576,6 +596,10 @@ class WorkbookJsTests(unittest.TestCase):
                 koNewTabThenStart: await runScenario({ session: '05', lang: 'ko', failFetch: false, playgroundUrl: 'https://plbook-lean.duckdns.org/', playgroundProject: 'PLBook', action: 'newtab-then-start' }),
                 koNewTabBlocked: await runScenario({ session: '05', lang: 'ko', failFetch: false, playgroundUrl: 'https://plbook-lean.duckdns.org/', playgroundProject: 'PLBook', action: 'newtab', blockPopup: true }),
                 koNewTabFail: await runScenario({ session: '05', lang: 'ko', failFetch: true, action: 'newtab' }),
+                koNewTabMovedOk: await runScenario({ session: '05', lang: 'ko', failFetch: false, playgroundUrl: 'https://plbook-lean.duckdns.org/', playgroundProject: 'PLBook', action: 'newtab', blockPopup: true, moveFocusWhilePending: true }),
+                koNewTabMovedFail: await runScenario({ session: '05', lang: 'ko', failFetch: true, action: 'newtab', moveFocusWhilePending: true }),
+                koStartMovedOk: await runScenario({ session: '05', lang: 'ko', failFetch: false, action: 'start', moveFocusWhilePending: true }),
+                koStartMovedFail: await runScenario({ session: '05', lang: 'ko', failFetch: true, action: 'start', moveFocusWhilePending: true }),
                 koFail: await runScenario({ session: '05', lang: 'ko', failFetch: true }),
                 missingRevision: await runScenario({ session: '05', revision: '', lang: 'en', failFetch: false }),
                 protoKey: await runScenario({ session: 'constructor', lang: 'en', failFetch: false }),
@@ -686,6 +710,15 @@ class WorkbookJsTests(unittest.TestCase):
         self.assertFalse(ko_nt_fail["newTabBtnDisabled"])
         self.assertTrue(ko_nt_fail["newTabBtnFocused"])
         self.assertIn("불러올 수 없습니다", ko_nt_fail["statusText"])
+
+        # When the reader moves focus to another control while fetch is pending,
+        # neither success nor failure should steal focus back.
+        for moved_key in ("koNewTabMovedOk", "koNewTabMovedFail", "koStartMovedOk", "koStartMovedFail"):
+            with self.subTest(scenario=moved_key):
+                sc = data[moved_key]
+                self.assertEqual(sc["activeClass"], "other-control")
+                self.assertFalse(sc["newTabLinkFocused"])
+                self.assertFalse(sc["newTabBtnFocused"])
 
         ko_fail = data["koFail"]
         self.assertFalse(ko_fail["buttonDisabled"])

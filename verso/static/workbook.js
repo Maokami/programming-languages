@@ -321,6 +321,12 @@
       }
     }
 
+    function shouldRestoreFocus(wasFocused, control) {
+      if (!wasFocused) return false;
+      const active = doc.activeElement;
+      return !active || active === doc.body || active === control;
+    }
+
     function promoteNewTabLink(url, options) {
       const label = ko ? '초기 코드 새 탭 ↗' : 'Starter code in new tab ↗';
       const tooltip = ko
@@ -429,13 +435,13 @@
             // Ignore read-only opener implementations.
           }
         }
-        const restoreFocus = doc.activeElement === newTabControl;
+        const wasFocused = doc.activeElement === newTabControl;
         newTabControl.disabled = true;
         lab.setAttribute('aria-busy', 'true');
         status.textContent = ko ? '새 탭에서 열 실습 파일을 불러오는 중…' : 'Preparing workbook for a new tab…';
         try {
           const { url, officialUrl, target } = await loadWorkbook();
-          promoteNewTabLink(url, { preserveFocus: restoreFocus });
+          promoteNewTabLink(url, { preserveFocus: shouldRestoreFocus(wasFocused, newTabControl) });
           if (!editorPanel && !standaloneJump) {
             standaloneJump = buildJumpBar(target);
             lab.append(standaloneJump);
@@ -458,7 +464,7 @@
           lab.removeAttribute('aria-busy');
           if (newTabControl && newTabControl.tagName === 'BUTTON') {
             newTabControl.disabled = false;
-            if (restoreFocus && typeof newTabControl.focus === 'function') {
+            if (shouldRestoreFocus(wasFocused, newTabControl) && typeof newTabControl.focus === 'function') {
               newTabControl.focus();
             }
           }
@@ -479,7 +485,7 @@
         return;
       }
 
-      const restoreFocus = doc.activeElement === button;
+      const wasFocused = doc.activeElement === button;
       button.disabled = true;
       lab.setAttribute('aria-busy', 'true');
       status.textContent = ko ? '실습 파일을 불러오는 중…' : 'Loading the workbook…';
@@ -553,7 +559,7 @@
         button.textContent = ko ? '편집기 접기' : 'Hide editor';
         button.setAttribute('aria-controls', editorPanel.id);
         button.setAttribute('aria-expanded', 'true');
-        if (restoreFocus && typeof button.focus === 'function') {
+        if (shouldRestoreFocus(wasFocused, button) && typeof button.focus === 'function') {
           button.focus();
         }
         if (hint) {
@@ -570,7 +576,7 @@
           ? '실습 파일을 불러올 수 없습니다. 다시 시도하거나 실습 원본을 여세요.'
           : 'The browser editor could not load the workbook. Retry or open the workbook source.';
         button.disabled = false;
-        if (restoreFocus && typeof button.focus === 'function') {
+        if (shouldRestoreFocus(wasFocused, button) && typeof button.focus === 'function') {
           button.focus();
         }
       }
