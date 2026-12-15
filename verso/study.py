@@ -56,8 +56,10 @@ def practice(number, ko):
     sheet = f'Exercises/Session{number:02}.lean'
     return f"""<div class="lean-lab" data-session="{number:02}" data-revision="{LAB_REVISION}">
 <h3>{'Lean 실습' if ko else 'Lean workbook'}</h3><p class="lab-instruction"></p>
-<div class="lab-actions"><button class="lab-start" type="button" hidden>{'편집기 열기' if ko else 'Open editor'}</button>
-<a href="{LAB_REPO}/blob/{LAB_REVISION}/{sheet}">{'실습 원본' if ko else 'Workbook source'}</a></div>
+<div class="lab-actions"><button class="lab-start" type="button" hidden>{'증명 연습 시작' if ko else 'Start proof practice'}</button>
+<button class="lab-new-tab-btn" type="button" hidden>{'새 탭에서 시작 ↗' if ko else 'Start in new tab ↗'}</button>
+<a class="lab-source" href="{LAB_REPO}/blob/{LAB_REVISION}/{sheet}" target="_blank" rel="noopener noreferrer">{'실습 원본 ↗' if ko else 'Workbook source ↗'}</a></div>
+<p class="lab-hint" hidden></p>
 <p role="status" class="lab-status"></p></div>"""
 
 
