@@ -24,7 +24,7 @@ LEAN_META_P = re.compile(
 )
 
 LEAN_DISCLOSURE = re.compile(
-    r'<details class="reading-detail">(<summary>\s*Lean 4 (?:formalization|형식화)\b)',
+    r'<details class="reading-detail">(<summary>\s*Lean 4(?:\s+(?:formalization|형식화)\b|\s*·))',
 )
 
 LEGACY_GUIDE_LABEL = re.compile(

@@ -252,8 +252,12 @@ class PlaygroundEnhancementTests(unittest.TestCase):
             ko_ch = (site / "ko/chapter-01/index.html").read_text(encoding="utf-8")
             self.assertNotIn("lean-card-actions", en_ch)
             self.assertNotIn("lean-card-actions", ko_ch)
-            self.assertNotIn("Run in Playground", en_ch)
-            self.assertNotIn("Playground에서 실행", ko_ch)
+            self.assertNotIn("Open Lean file", en_ch)
+            self.assertNotIn("Lean 파일 열기", ko_ch)
+            self.assertNotIn("Open Lean workspace", en_ch)
+            self.assertNotIn("Lean 작업 공간 열기", ko_ch)
+            self.assertNotIn("Open Arithmetic.lean", en_ch)
+            self.assertNotIn("Arithmetic.lean 파일 열기", ko_ch)
             self.assertNotIn("data-playground-url", en_ch)
             self.assertNotIn("data-playground-url", ko_ch)
             self.assertIn('class="lean-env-links"', en_ch)
@@ -290,7 +294,7 @@ class PlaygroundEnhancementTests(unittest.TestCase):
             arith = (site / "lean/Arithmetic.html").read_text(encoding="utf-8")
             self.assertEqual(arith.count('class="lean-toolbar"'), 1)
             self.assertIn(expected_arith_url, arith)
-            self.assertIn("Run in Playground ↗", arith)
+            self.assertIn("Open Lean file ↗", arith)
 
             # Inline Session 31 module falls back to #project=PLBook&code=... and links Ch31.lean
             inline_page = (site / "lean/CounterClients.html").read_text(encoding="utf-8")
@@ -328,16 +332,21 @@ class PlaygroundEnhancementTests(unittest.TestCase):
             # Exercise hint linking CEK.html must NOT receive a Playground card footer.
             hint_block = en_ch.split("<summary>Hint and check</summary>", 1)[1].split("</details>", 1)[0]
             self.assertNotIn("lean-card-actions", hint_block)
-            # Single-declaration card promotes its inline link into a 2-button footer (1 View full proof + 1 Playground).
+            # Single-declaration card promotes its inline link into a 2-button footer (1 View full proof + 1 Open Lean file).
             self.assertEqual(en_ch.count("View full proof"), 1)
             self.assertIn(expected_arith_url, en_ch)
-            self.assertEqual(en_ch.count("Run in Playground ↗"), 3)  # 2 cards + 1 sources
+            self.assertEqual(en_ch.count("Open Lean file ↗"), 2)  # 2 cards
+            # SAMPLE_CHAPTER_HTML references both CEK (in hint) and Arithmetic, so footer opens the workspace.
+            self.assertEqual(en_ch.count("Open Lean workspace ↗"), 1)
+            self.assertNotIn("Run in Playground ↗", en_ch)
             self.assertNotIn("View full proof in Arithmetic.lean", en_ch)
             # Multi-declaration card keeps both inline links and omits a biased/duplicate View full proof button.
             self.assertIn('href="lean/Arithmetic.html#uniqueValue">uniqueValue</a>', en_ch)
             self.assertEqual(ko_ch.count("전체 증명 보기"), 1)
             self.assertIn(expected_arith_url, ko_ch)
-            self.assertEqual(ko_ch.count("Playground에서 실행 ↗"), 3)
+            self.assertEqual(ko_ch.count("Lean 파일 열기 ↗"), 2)  # 2 cards
+            self.assertEqual(ko_ch.count("Lean 작업 공간 열기 ↗"), 1)
+            self.assertNotIn("Playground에서 실행 ↗", ko_ch)
             self.assertNotIn("Arithmetic.lean에서 전체 증명 보기", ko_ch)
             # Workbook widget gets OCI Playground URL & project attributes.
             self.assertIn('data-playground-url="https://lean.example.com"', en_ch)
@@ -345,9 +354,11 @@ class PlaygroundEnhancementTests(unittest.TestCase):
             self.assertIn('data-playground-url="https://lean.example.com"', ko_ch)
             self.assertIn('data-playground-project="PLBook"', ko_ch)
 
-            # lean/index.html gets row-level Playground chips for every module row.
+            # lean/index.html gets workspace toolbar link and row-level file chips.
             lean_idx = (site / "lean/index.html").read_text(encoding="utf-8")
+            self.assertIn("Open Lean workspace ↗", lean_idx)
             self.assertEqual(lean_idx.count('class="lean-row-playground"'), 2)
+            self.assertIn("Open file ↗", lean_idx)
             self.assertIn(expected_arith_url, lean_idx)
             self.assertIn("https://lean.example.com/#project=PLBook&amp;code=", lean_idx)
 
@@ -355,7 +366,65 @@ class PlaygroundEnhancementTests(unittest.TestCase):
             ko_home = (site / "ko/index.html").read_text(encoding="utf-8")
             self.assertEqual(en_home.count('class="lean-env-banner"'), 1)
             self.assertIn("https://lean.example.com/#project=PLBook", en_home)
+            self.assertIn("Open Lean workspace ↗", en_home)
             self.assertIn("https://lean.example.com/#project=PLBook", ko_home)
+            self.assertIn("Lean 작업 공간 열기 ↗", ko_home)
+
+    def test_single_vs_multi_module_footer_labels_and_non_lean_chapter(self):
+        single_en = (
+            '<!doctype html><html lang="en"><head><title>Ch 1</title></head><body><main><section>'
+            '<details class="reading-detail" data-detail-kind="lean"><summary>Lean 4 formalization · correspondence</summary>'
+            '<p>Proof. <a href="lean/Arithmetic.html#correspondence">View full proof in Arithmetic.lean</a></p></details>'
+            '<section><details class="chapter-appendix" data-kind="sources"><summary><h2>Sources</h2></summary>'
+            '<p>Checked in <a href="lean/Arithmetic.html#correspondence">Arithmetic.lean</a>.</p>'
+            '</details></section></section></main></body></html>'
+        )
+        single_ko = single_en.replace('<html lang="en">', '<html lang="ko">').replace(
+            "View full proof in Arithmetic.lean", "Arithmetic.lean에서 전체 증명 보기"
+        )
+        multi_en = (
+            '<!doctype html><html lang="en"><head><title>Ch 3</title></head><body><main><section>'
+            '<details class="reading-detail" data-detail-kind="lean"><summary>Lean 4 formalization · pair</summary>'
+            '<p>See <a href="lean/Arithmetic.html#correspondence">Arithmetic</a> and '
+            '<a href="lean/CEK.html#step_det">CEK</a>.</p></details>'
+            '<section><details class="chapter-appendix" data-kind="sources"><summary><h2>Sources</h2></summary>'
+            '<p>Modules: <a href="lean/Arithmetic.html">Arithmetic</a>, <a href="lean/CEK.html">CEK</a>.</p>'
+            '</details></section></section></main></body></html>'
+        )
+        multi_ko = multi_en.replace('<html lang="en">', '<html lang="ko">')
+        no_lean_en = (
+            '<!doctype html><html lang="en"><head><title>Ch 15</title></head><body><main><section>'
+            '<p>Paper proof only.</p>'
+            '<section><details class="chapter-appendix" data-kind="sources"><summary><h2>Sources</h2></summary>'
+            '<p>No Lean module cited.</p></details></section></section></main></body></html>'
+        )
+        known = lean_playground.lean_module_paths()
+        s_en = lean_playground.enhance_chapter_page(single_en, "https://lean.example.com", "PLBook", known, {})
+        s_ko = lean_playground.enhance_chapter_page(single_ko, "https://lean.example.com", "PLBook", known, {})
+        out_en = lean_playground.enhance_chapter_page(multi_en, "https://lean.example.com", "PLBook", known, {})
+        out_ko = lean_playground.enhance_chapter_page(multi_ko, "https://lean.example.com", "PLBook", known, {})
+        out_none = lean_playground.enhance_chapter_page(no_lean_en, "https://lean.example.com", "PLBook", known, {})
+
+        # Single-module chapter: card says Open Lean file; footer names the exact file.
+        self.assertEqual(s_en.count("Open Lean file ↗"), 1)
+        self.assertEqual(s_en.count("Open Arithmetic.lean ↗"), 1)
+        self.assertNotIn("Open Lean workspace ↗", s_en)
+        self.assertEqual(s_ko.count("Lean 파일 열기 ↗"), 1)
+        self.assertEqual(s_ko.count("Arithmetic.lean 파일 열기 ↗"), 1)
+        self.assertNotIn("Lean 작업 공간 열기 ↗", s_ko)
+
+        # Multi-module card names each file; footer points to workspace with workspace label.
+        self.assertIn("Open Arithmetic.lean ↗", out_en)
+        self.assertIn("Open CEK.lean ↗", out_en)
+        self.assertIn("Open Lean workspace ↗", out_en)
+        self.assertIn('href="https://lean.example.com/#project=PLBook"', out_en)
+        self.assertIn("Arithmetic.lean 파일 열기 ↗", out_ko)
+        self.assertIn("CEK.lean 파일 열기 ↗", out_ko)
+        self.assertIn("Lean 작업 공간 열기 ↗", out_ko)
+        # Non-Lean chapter receives neither card actions nor footer workspace links.
+        self.assertNotIn("lean-card-actions", out_none)
+        self.assertNotIn("lean-env-links", out_none)
+        self.assertNotIn("lean-playground.css", out_none)
 
     def test_home_banner_placed_before_contents_heading(self):
         en_html = (
@@ -468,10 +537,13 @@ class DevcontainerAndInfraTests(unittest.TestCase):
         self.assertIn("/#project=", wb)
         self.assertIn("https://live.lean-lang.org/#project=", wb)
         self.assertIn("LEAN_WEB_PROJECT", wb)
-        self.assertIn("새 탭 ↗", wb)
-        self.assertIn("New tab ↗", wb)
+        self.assertIn("새 탭에서 시작 ↗", wb)
+        self.assertIn("Start in new tab ↗", wb)
+        self.assertIn("초기 코드 새 탭 ↗", wb)
+        self.assertIn("Starter code in new tab ↗", wb)
         self.assertIn("lab-fallback", wb)
         self.assertIn("공식 Lean Playground에서 열기 ↗", wb)
+        self.assertIn("findExerciseTarget", wb)
 
     def test_composer_css_does_not_override_reader_tier4_study_panel(self):
         composer_css = (ROOT / "verso/static/composer.css").read_text(encoding="utf-8")

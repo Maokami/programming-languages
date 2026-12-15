@@ -20,13 +20,19 @@ class PolishHtmlTests(unittest.TestCase):
             '<p id="ch01-p-1" data-passage><strong>Lean 4</strong> · '
             '<a href="lean/Arithmetic.html">Arithmetic.lean</a> (4 theorems)</p>'
             '<details class="reading-detail"><summary>Lean 4 formalization · correspondence</summary><p>Proof.</p></details>'
+            '<details class="reading-detail"><summary>Lean 4 · <code>Subtyping.lean</code></summary><p>Checked.</p></details>'
+            '<details class="reading-detail"><summary>Lean 4 형식화 · <code>Subtyping.lean</code></summary><p>검사됨.</p></details>'
             '<details class="reading-detail"><summary>Why take the least closed set?</summary><p>Note.</p></details>'
+            '<details class="reading-detail"><summary>Hint and check</summary><p>Compare with Lean.</p></details>'
             '</section></main>'
         )
         out = polish.polish_page(html, is_chapter=True)
         self.assertIn('data-passage class="lean-meta"', out)
         self.assertIn('<details class="reading-detail" data-detail-kind="lean"><summary>Lean 4 formalization', out)
+        self.assertIn('<details class="reading-detail" data-detail-kind="lean"><summary>Lean 4 · <code>Subtyping.lean</code>', out)
+        self.assertIn('<details class="reading-detail" data-detail-kind="lean"><summary>Lean 4 형식화 · <code>Subtyping.lean</code>', out)
         self.assertIn('<details class="reading-detail"><summary>Why take the least closed set?</summary>', out)
+        self.assertIn('<details class="reading-detail"><summary>Hint and check</summary>', out)
 
     def test_groups_statements_and_continuations_without_touching_appendix_or_false_positives(self):
         html = (
