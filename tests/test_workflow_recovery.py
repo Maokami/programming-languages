@@ -497,7 +497,9 @@ class WorkflowRecoveryTests(unittest.TestCase):
     def test_delayed_publish_event_cannot_replace_current_notification(self):
         with TemporaryDirectory() as tmp, patch.object(feedback, 'published_head', return_value='deployed'), patch.object(feedback, 'pages') as reads:
             event = Path(tmp, 'event')
-            event.write_text(json.dumps({'workflow_run': {'name': 'Publish textbook', 'head_sha': 'superseded'}}))
+            event.write_text(json.dumps({'workflow_run': {'name': 'Deployment run title',
+                                                              'path': '.github/workflows/pages.yml',
+                                                              'head_sha': 'superseded'}}))
             with patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'workflow_run', 'GITHUB_EVENT_PATH': str(event)}):
                 feedback.main()
                 reads.assert_not_called()

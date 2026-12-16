@@ -15,8 +15,14 @@ from translation_intake import (LOOKUP_ERRORS, assess_facts, available_chapters,
 DASHBOARD = 27
 MARKER = '<!-- maintenance-live-status -->'
 WORKFLOWS = ('reader-feedback.lock.yml', 'korean-translation.lock.yml', 'maintenance-triage.lock.yml')
-PRODUCERS = {'Publish textbook', 'Reader feedback checks and decisions',
-             'Feedback automation tests', 'Continuous reader feedback', 'Continuous Korean translation', 'Continuous issue and PR triage'}
+PRODUCER_PATHS = {
+    '.github/workflows/pages.yml',
+    '.github/workflows/reader-feedback-followup.yml',
+    '.github/workflows/feedback-tests.yml',
+    '.github/workflows/reader-feedback.lock.yml',
+    '.github/workflows/korean-translation.lock.yml',
+    '.github/workflows/maintenance-triage.lock.yml',
+}
 PR_ACTIVITY = '.github/workflows/pr-activity.yml'
 HOLD_LABELS = {
     'human-author': '사람이 연 PR',
@@ -41,7 +47,7 @@ def qualifies(name, event):
         run = event.get('workflow_run', {})
         if run.get('path') == PR_ACTIVITY and run.get('event') == 'pull_request':
             return True  # Fork PRs too: the dashboard only reads the API.
-        return (run.get('name') in PRODUCERS
+        return (run.get('path') in PRODUCER_PATHS
                 and (run.get('head_repository') or {}).get('full_name') == REPO)
     if name in ('issues', 'issue_comment'):
         return event.get('issue', {}).get('number') != DASHBOARD

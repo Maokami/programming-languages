@@ -51,14 +51,30 @@ class PublicOriginWorkflowTests(unittest.TestCase):
             self.assertTrue(evaluate(followup['jobs']['plan']['if'], context))
         return evaluate(followup['run-name'], context)
 
-    def merge_gate(self, title):
+    def merge_gate(self, title, **overrides):
         # A completed run's workflow_run.name carries its run-name, like display_title
         # (DT run 49091911774); only path names the workflow file.
         followup = {'name': title, 'path': FOLLOWUP, 'event': 'workflow_run',
                     'conclusion': 'success', 'head_repository': {'full_name': REPO}, 'display_title': title}
+        followup.update(overrides)
         context = {'github': {'event_name': 'workflow_run', 'ref': f'refs/heads/{feedback.BASE}', 'repository': REPO,
                               'event': {'workflow_run': followup}}, 'needs': {}}
         return evaluate(workflow('translation-merge.yml')['jobs']['merge']['if'], context)
+
+    def test_only_allowed_paths_can_wake_merge(self):
+        self.assertTrue(self.merge_gate('Custom verification title', path='.github/workflows/feedback-tests.yml',
+                                        event='pull_request'))
+        self.assertTrue(self.merge_gate('Custom review title', path='.github/workflows/translation-review.yml'))
+        self.assertFalse(self.merge_gate('Custom verification title', path='.github/workflows/feedback-tests.yml',
+                                         event='push'))
+        self.assertFalse(self.merge_gate(DEFAULT, path='.github/workflows/unrelated.yml'))
+        self.assertFalse(self.merge_gate(DEFAULT, path=None))
+
+    def test_failed_revision_followup_uses_its_path(self):
+        run = producer('issue_comment', 'reader', name='Revision run title',
+                       path='.github/workflows/pr-revision.lock.yml')
+        run.update(conclusion='failure', head_branch='proposal')
+        self.assertEqual(self.title(run), PUBLIC)
 
     def test_recovery_and_pr_activity_titles_keep_their_merge_eligibility(self):
         context = {'github': {'event_name': 'workflow_dispatch', 'actor': 'github-actions[bot]',

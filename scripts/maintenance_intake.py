@@ -11,7 +11,10 @@ from reader_feedback import api, pages, human, REPO
 
 DASHBOARD_TITLE = '[Maintenance] Issue·PR 정리 현황'
 MARKER = re.compile(r'#maintenance-snapshot-([a-f0-9]{64})\b')
-PRODUCERS = {'Reader feedback checks and decisions', 'Publish textbook'}
+PRODUCER_PATHS = {
+    '.github/workflows/reader-feedback-followup.yml',
+    '.github/workflows/pages.yml',
+}
 
 
 def qualifies(name, event, dashboard):
@@ -19,10 +22,10 @@ def qualifies(name, event, dashboard):
         return True
     if name == 'workflow_run':
         run = event.get('workflow_run', {})
-        return (run.get('name') in PRODUCERS and run.get('conclusion') == 'success'
-                and not (run.get('name') == 'Reader feedback checks and decisions'
-                         and ((run.get('display_title') or '').startswith('PR activity (')
-                              or run.get('display_title') == 'Reader feedback notices (public event)'))
+        return (run.get('path') in PRODUCER_PATHS and run.get('conclusion') == 'success'
+                and not (run.get('path') == '.github/workflows/reader-feedback-followup.yml'
+                         and (run.get('display_title') or '').startswith(
+                             ('PR activity (', 'Reader feedback notices (public event)')))
                 and run.get('head_branch') == 'main'
                 and (run.get('head_repository') or {}).get('full_name') == REPO)
     if event.get('sender', {}).get('type') != 'User' or not human({'user': event.get('sender', {})}):

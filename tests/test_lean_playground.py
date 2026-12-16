@@ -472,6 +472,10 @@ class DevcontainerAndInfraTests(unittest.TestCase):
         self.assertIn("leanprover.lean4", data["customizations"]["vscode"]["extensions"])
         self.assertIn(".elan/bin", data["remoteEnv"]["PATH"])
         self.assertIn("setup.sh", data["updateContentCommand"])
+        self.assertEqual(
+            data["features"]["ghcr.io/devcontainers/features/python:1"],
+            {"version": "os-provided", "installTools": False},
+        )
         self.assertGreaterEqual(data["hostRequirements"]["cpus"], 2)
 
         script_text = setup_script.read_text(encoding="utf-8")

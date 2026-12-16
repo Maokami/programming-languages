@@ -50,14 +50,15 @@ jobs:
         (github.event.workflow_run.path == '.github/workflows/pr-activity.yml' &&
           needs.pr_event.outputs.valid == 'true' && needs.pr_event.outputs.same_repo == 'true' &&
           needs.pr_event.outputs.state_change == 'true') ||
-        (github.event.workflow_run.path != '.github/workflows/pr-activity.yml' &&
-          github.event.workflow_run.conclusion == 'success' &&
+        (github.event.workflow_run.conclusion == 'success' &&
           github.event.workflow_run.head_repository.full_name == github.repository &&
-          !(github.event.workflow_run.name == 'Feedback automation tests' && github.event.workflow_run.event == 'push') &&
-          (github.event.workflow_run.path != '.github/workflows/reader-feedback-followup.yml' ||
-            github.event.workflow_run.display_title == 'Reader feedback checks and decisions' ||
-            github.event.workflow_run.display_title == 'Recover missing textbook verification' ||
-            startsWith(github.event.workflow_run.display_title, format('PR activity ({0}) - ', github.repository)))))
+          (github.event.workflow_run.path == '.github/workflows/translation-review.yml' ||
+            (github.event.workflow_run.path == '.github/workflows/feedback-tests.yml' &&
+              github.event.workflow_run.event != 'push') ||
+            (github.event.workflow_run.path == '.github/workflows/reader-feedback-followup.yml' &&
+              (github.event.workflow_run.display_title == 'Reader feedback checks and decisions' ||
+                github.event.workflow_run.display_title == 'Recover missing textbook verification' ||
+                startsWith(github.event.workflow_run.display_title, format('PR activity ({0}) - ', github.repository)))))))
     runs-on: ubuntu-latest
     permissions:
       contents: write
