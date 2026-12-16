@@ -492,13 +492,13 @@ def main():
     with open(os.environ['GITHUB_EVENT_PATH']) as event_file:
         event = json.load(event_file)
     event_name = os.environ['GITHUB_EVENT_NAME']
-    if event.get('workflow_run', {}).get('name') == 'Continuous reader feedback':
+    run = event.get('workflow_run', {})
+    if run.get('path') == '.github/workflows/reader-feedback.lock.yml':
         blocked = blocked_proposals()
         if blocked:
             raise RuntimeError('PR creation did not complete; resolve and close fallback issues: '
                                + ', '.join(i['html_url'] for i in blocked))
-    run = event.get('workflow_run', {})
-    is_publish = run.get('name') == 'Publish textbook'
+    is_publish = run.get('path') == '.github/workflows/pages.yml'
     revision = run.get('head_sha')
     inputs = event.get('inputs') or {}
     if is_publish and revision != published_head():

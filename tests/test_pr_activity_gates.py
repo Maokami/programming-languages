@@ -152,13 +152,17 @@ class FollowupConcurrencyTests(unittest.TestCase):
         # Completed run 47999265203 has its run-name in both name and display_title.
         title = f'PR activity ({REPO}) - [Smoke test] PR activity follow-up chain (do not merge)'
         followup = {'conclusion': 'success', 'head_repository': {'full_name': REPO},
-                    'path': '.github/workflows/reader-feedback-followup.yml', 'name': title, 'display_title': title}
+                    'head_branch': 'main', 'path': '.github/workflows/reader-feedback-followup.yml', 'name': title, 'display_title': title}
         ordinary = dict(followup, name='Reader feedback checks and decisions',
                         display_title='Reader feedback checks and decisions')
         normal, ignored = 'maintenance-triage', 'maintenance-triage-ignored-99'
         for run, expected in (
             (followup, ignored),
             (ordinary, normal),
+            (dict(ordinary, path='.github/workflows/pages.yml'), normal),
+            (dict(ordinary, path='.github/workflows/unrelated.yml'), ignored),
+            (dict(ordinary, path=None), ignored),
+            (dict(ordinary, head_branch='other'), ignored),
             (dict(ordinary, conclusion='failure'), ignored),
             (dict(ordinary, head_repository={'full_name': 'reader/fork'}), ignored),
         ):

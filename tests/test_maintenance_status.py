@@ -18,6 +18,8 @@ class MaintenanceStatusTests(unittest.TestCase):
         run = {'name': 'Refresh repository status', 'head_repository': {'full_name': status.REPO}}
         self.assertFalse(status.qualifies('workflow_run', {'workflow_run': run}))
         run['name'] = 'Publish textbook'
+        self.assertFalse(status.qualifies('workflow_run', {'workflow_run': run}))
+        run.update(name='Pages deployment title', path='.github/workflows/pages.yml')
         self.assertTrue(status.qualifies('workflow_run', {'workflow_run': run}))
         run['head_repository']['full_name'] = 'outsider/fork'
         self.assertFalse(status.qualifies('workflow_run', {'workflow_run': run}))

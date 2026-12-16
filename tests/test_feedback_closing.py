@@ -97,7 +97,7 @@ class ClosingIssuesTests(unittest.TestCase):
     def run_plan(self, *, pr_activity=False):
         # PR activity names one PR through pr_event; other wake-ups list open PRs.
         run = ({'name': 'PR activity', 'path': '.github/workflows/pr-activity.yml', 'event': 'pull_request'}
-               if pr_activity else {'name': 'Continuous reader feedback'})
+               if pr_activity else {'path': '.github/workflows/reader-feedback.lock.yml'})
         self.event.write_text(json.dumps({'workflow_run': run}))
         with patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'workflow_run',
                                      'PR_NUMBER': str(self.pr['number']) if pr_activity else ''}):

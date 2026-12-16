@@ -222,8 +222,10 @@ class ReconcileTests(unittest.TestCase):
                 notify.assert_called_with(pr, published=True, revision=sha)
                 with patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'workflow_run'}):
                     for trigger in ('schedule', 'pull_request'):
-                        event.write_text(json.dumps({'workflow_run': {'name': 'Publish textbook', 'event': trigger,
-                                                    'head_branch': reconcile.BASE, 'head_sha': sha}}))
+                        event.write_text(json.dumps({'workflow_run': {
+                            'name': 'Deployment run title', 'path': '.github/workflows/pages.yml', 'event': trigger,
+                            'head_branch': reconcile.BASE, 'head_sha': sha,
+                        }}))
                         notify.reset_mock()
                         feedback_actions.main()
                         self.assertEqual(notify.called, trigger == 'schedule')

@@ -1,6 +1,15 @@
 {
-  "schema_version": 1,
   "entries": {
+    ".devcontainer/devcontainer.json": {
+      "base_sha256": "3cd8c80e879138ae5def554d01de7f81458ec1b62ea1d8d983728a9ab07a65db",
+      "local_sha256": "ddcb004e8297ba0d9678350c5d6c6d24c0631fc32f3143a52b8d2f3061528e21",
+      "reason": "Preserve the Programming Languages workspace name and the IMP opening file from PL PR #136."
+    },
+    ".devcontainer/setup.sh": {
+      "base_sha256": "b975201cdda1fcc0931b02e488d33274c3374645a9b784b2bfcbc59eedbdc5ec",
+      "local_sha256": "8b6807d77a9e9e980a2576290f1be78841ac0870c0fc80c11e76266d9dff8921",
+      "reason": "Preserve PL PR #136's IMP-only workspace build targets."
+    },
     ".github/ISSUE_TEMPLATE/correction.md": {
       "base_sha256": "d6a28c37a2efb2b2b5f86962276d632e4985160ceac60dc0b4f517c491496571",
       "local_sha256": "864c28f9cf18467c2b44f6e4bf5577e730330c860ba723f4220e48fea0f6c60c",
@@ -10,6 +19,22 @@
       "base_sha256": "b565ac4ac616a46ec769090f1e98055ce70f571c3db44026e7e8ccc713c371f2",
       "local_sha256": "5430400b173675449e38fda4760d9b36757b52c2408631e493b3e24ff7cf09c6",
       "reason": "Owner decision (2026-12): state the contribution terms shared by the textbooks (CC BY 4.0 text, Apache-2.0 code, agreed on submission)."
+    },
+    "verso/lean_playground.py": {
+      "base_sha256": "4227dbd4e4eb3ff328c7b4a022389768d6724059c4a00bc8c570bb6d04c7a2b8",
+      "local_sha256": "023e5076cfe696d94a6cd0c9df8e41551c9d569e85879d4748c877991f92a9db",
+      "reason": "Preserve PL's workbook and Playground integration from PRs #147 and #153."
+    },
+    "verso/polish.py": {
+      "base_sha256": "0e44431ceb2893b58978cb47d9af24c7388e29aa7800eabd6cc09e5f03c665a5",
+      "local_sha256": "ee908c799601c0bdd10e3a4c063d0e9e2e83ce62006117ec9173f4add9a9e722",
+      "reason": "Preserve PL's English and Korean chapter presentation from PRs #135 and #147."
+    },
+    "verso/static/lean-playground.css": {
+      "base_sha256": "284333a869cce126bbb8362febe77874c7f3e546a6c5a1bb42118b7d3c592462",
+      "local_sha256": "62b2f8df1d23bc2c9d7ca301167027bbeb5f4f2a43cbf1f937c13ecf9c66a748",
+      "reason": "Preserve PL's Playground and workbook styles from PRs #147 and #153."
     }
-  }
+  },
+  "schema_version": 1
 }
