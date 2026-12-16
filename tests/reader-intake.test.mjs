@@ -446,35 +446,88 @@ test('PL requests without a book name keep their Durable Object and response', a
   assert.deepEqual(names, ['textbook']);
 });
 
-test('the dependent types book files PL-style notes with second-edition chapters 01 to 09', async () => {
-  const manifest = url => Response.json({revision, anchors: ['ch09-s1']});
-  const verify = token => Response.json(token === 'declined' ? {success: false} : verified);
-  const {post, issues, calls} = setup({book: 'lean4-dependent-types', manifest, verify});
-  const payload = overrides => {
-    const {session: _session, ...rest} = submission({anchor: 'ch09-s1', edition: 'en', ...overrides});
-    return {book: 'lean4-dependent-types', chapter: '09', ...rest, ...overrides};
-  };
-  const response = await post(payload());
-  assert.deepEqual(await response.json(), {status: 'received', number: 1,
-    url: 'https://github.com/Maokami/lean4-dependent-types/issues/1'});
-  const [issue] = issues;
-  assert.equal(issue.title, '[Chapter 09] 표기 정정');
-  assert.ok(issue.body.includes('\n\n' + origin + '/lean4-dependent-types/chapter-09/#ch09-s1\n\nSession: 09\n\nEdition: en'
-    + '\n\nRevision: ' + revision + '\n\nKind: correction\n\n<!-- reader-intake: '));
-  assert.equal((await post(payload({chapter: '01'}))).status, 200);
-  assert.equal(issues.length, 2);
-  // The chapters between pass the chapter check and stop at a declined challenge,
-  // which keeps the test under the per-minute GitHub quota.
-  for (const chapter of ['02', '03', '04', '05', '06', '07', '08']) {
-    const start = calls.length;
-    assert.equal((await post(payload({chapter, token: 'declined'}))).status, 403, chapter);
-    assert.deepEqual(calls.slice(start), ['/turnstile/v0/siteverify'], chapter);
+const dependentTypes = (chapter, edition, overrides) => {
+  const {session: _session, ...rest} = submission({
+    anchor: 'ch' + chapter + '-v2-s1-p-example', edition, ...overrides,
+  });
+  return {book: 'lean4-dependent-types', chapter, ...rest};
+};
+
+test('the dependent types book accepts exactly the two-digit chapters 01 to 11', async () => {
+  const {post, issues, calls} = setup({
+    book: 'lean4-dependent-types', verify: {success: false},
+  });
+  for (let number = 0; number <= 99; number++) {
+    const chapter = String(number).padStart(2, '0');
+    const allowed = number >= 1 && number <= 11;
+    const before = calls.length;
+    const response = await post(dependentTypes(chapter, 'en'));
+    assert.equal(response.status, allowed ? 403 : 400, chapter);
+    assert.deepEqual(calls.slice(before), allowed ? ['/turnstile/v0/siteverify'] : [], chapter);
   }
-  // First-edition chapters 10 to 21 are notice pages without a form in the second edition.
   const before = calls.length;
-  for (const chapter of ['10', '15', '21', '00', '22', '1']) {
-    assert.equal((await post(payload({chapter}))).status, 400, chapter);
+  for (const chapter of ['1', '010', ' 10', '11 ', '11\n', 10, undefined]) {
+    assert.equal((await post(dependentTypes(chapter, 'en'))).status, 400, JSON.stringify(chapter));
   }
   assert.equal(calls.length, before);
-  assert.equal(issues.length, 2);
+  assert.equal(issues.length, 0);
 });
+
+for (const lastPublished of [9, 10, 11]) {
+  test('dependent types publication through chapter ' + lastPublished + ' gates both editions', async () => {
+    const published = new Map();
+    const book = 'lean4-dependent-types';
+    for (const edition of ['en', 'ko']) {
+      for (const chapter of ['09', '10', '11']) {
+        if (Number(chapter) > lastPublished) continue;
+        const path = '/' + book + (edition === 'ko' ? '/ko' : '') + '/chapter-' + chapter + '/';
+        published.set(path + 'reader-location.json', {
+          revision, anchors: ['ch' + chapter + '-v2-s1-p-example'],
+        });
+      }
+    }
+    for (const edition of ['en', 'ko']) {
+      for (const chapter of ['09', '10', '11']) {
+        const {post, issues, calls} = setup({
+          book, manifest: url => {
+            const location = published.get(url.pathname);
+            return location ? Response.json(location) : new Response(null, {status: 404});
+          },
+        });
+        const path = '/' + book + (edition === 'ko' ? '/ko' : '') + '/chapter-' + chapter + '/';
+        const manifestCall = ['/turnstile/v0/siteverify', path + 'reader-location.json'];
+        const payload = dependentTypes(chapter, edition);
+        const invalid = Number(chapter) > lastPublished ? [payload] : [
+          dependentTypes(chapter, edition, {anchor: 'missing-paragraph'}),
+          dependentTypes(chapter, edition, {revision: 'b'.repeat(40)}),
+          dependentTypes(chapter, edition, {
+            anchor: chapter === '09' ? 'ch10-v2-s1-p-example' : 'ch09-v2-s1-p-example',
+          }),
+        ];
+        for (const request of invalid) {
+          const before = calls.length;
+          const issueCount = issues.length;
+          const response = await post(request);
+          assert.equal(response.status, 422, edition + ' ' + chapter);
+          assert.deepEqual(await response.json(), {status: 'not_sent', reason: 'location'});
+          assert.deepEqual(calls.slice(before), manifestCall);
+          assert.equal(issues.length, issueCount);
+        }
+        if (Number(chapter) > lastPublished) continue;
+
+        const before = calls.length;
+        const response = await post(payload);
+        assert.equal(issues.length, 1);
+        const [issue] = issues;
+        const issueURL = 'https://github.com/Maokami/lean4-dependent-types/issues/1';
+        assert.equal(response.status, 200);
+        assert.deepEqual(await response.json(), {status: 'received', number: 1, url: issueURL});
+        assert.deepEqual(calls.slice(before), [...manifestCall, '/repos/Maokami/lean4-dependent-types/issues']);
+        assert.equal(issue.html_url, issueURL);
+        assert.equal(issue.title, '[Chapter ' + chapter + '] 표기 정정');
+        assert.ok(issue.body.includes('\n\n' + origin + path + '#' + payload.anchor + '\n\nSession: ' + chapter
+          + '\n\nEdition: ' + edition + '\n\nRevision: ' + revision + '\n\nKind: correction\n\n<!-- reader-intake: '));
+      }
+    }
+  });
+}
