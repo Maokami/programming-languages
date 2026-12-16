@@ -30,7 +30,9 @@
 
 현재 공유 교재: `Maokami/lean4-compiler-verification`(`/lean4-compiler-verification/`, 장 `chapter` 01–06, 접수 번호만 반환), `Maokami/lean4-dependent-types`(`/lean4-dependent-types/`, 장 `chapter` 01–11, 이 교재와 같은 본문 형식).
 
-의존 타입 교재 10장을 공개하기 전에 이 변경이 병합된 커밋에서 위 배포 명령으로 공유 Worker `pl-reader-intake`를 갱신합니다. 10장과 11장은 각 장의 한영판을 함께 게시합니다. Worker는 요청 언어와 장의 `reader-location.json`에서 리비전과 문단 앵커가 모두 일치하는 경우에 접수합니다. 두 주소가 안내 페이지만 제공하는 동안에는 둘 다 접수할 수 없습니다. 10장 본문을 게시하면 10장부터 접수할 수 있고, 11장 본문을 게시하면 두 장 모두 접수할 수 있습니다.
+의존 타입 교재의 10장 원고 PR을 병합하기 전에, 이 변경이 병합된 PL 커밋에서 위 명령으로 공유 Worker `pl-reader-intake` 배포를 완료하고 Cloudflare **Deployments**에서 새 버전이 운영 트래픽을 받는지 확인합니다. 10장 원고 PR이 `main`에 병합되면 **Publish textbook**이 자동으로 시작됩니다.
+
+10장과 11장은 각 장의 한영판을 함께 게시합니다. Worker는 요청 언어와 장의 `reader-location.json`에서 리비전과 문단 앵커가 모두 일치하는 경우에 접수합니다. 두 주소가 안내 페이지만 제공하는 동안에는 둘 다 접수할 수 없습니다. 10장 본문을 게시하면 10장부터 접수할 수 있고, 11장 본문을 게시하면 두 장 모두 접수할 수 있습니다.
 
 각 장을 게시한 뒤 의존 타입 교재의 `release.json`과 영문 `chapter-NN/reader-location.json`, 한국어 `ko/chapter-NN/reader-location.json`의 리비전을 배포 대상 SHA와 대조합니다. 각 위치 파일의 문단 앵커가 해당 언어의 본문에 있는지 확인합니다. 운영 합성 접수는 승인 후 위 절차에 따라 해당 장의 Issue와 접수 번호를 확인하고 합성 Issue를 닫습니다.
 
