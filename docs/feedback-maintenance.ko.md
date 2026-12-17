@@ -18,7 +18,12 @@
 ## 사람이 직접 고치는 경우
 
 1. `python3 scripts/reader_feedback.py --queue`로 정정의 리비전 키와 원문 URL을 확인합니다. #27 사실 댓글의 미답 질문 표에서 일반 Q&A를 확인해 답글을 남기고, 원고 수정이 필요하면 원래 댓글 영구 링크를 포함한 정정 Issue를 엽니다. 1장의 관리자 승인 원고는 원래 댓글과 대조한 파일에서 직접 검토합니다.
-2. 원고와 함께 `feedback/reviews/<key>.json`을 제출합니다. 기존 1장 기록을 예로 삼아 `key`, `source_url`, `disposition`, `reason_ko`, `sections`, `validation`, `target`을 작성합니다. `target`은 해당 판에 존재하는 `chapter-NN/#문단ID`입니다. 독자가 공유한 이전 문단 ID를 새 문단으로 옮길 때는 `previous_anchors`에 추가합니다. 변경 종류는 `change`, 원고 유지 결정은 `no-change`, 추가 토론은 `needs-discussion`입니다.
+2. 원고와 함께 `feedback/reviews/<key>.json`을 제출합니다. 기존 1장 기록을 예로 삼아 `key`, `source_url`, `contributor`, `disposition`, `reason_ko`, `sections`, `validation`, `target`을 작성합니다. `contributor`는 GitHub에 직접 올린 글이면 `@login`, 사이트 의견 창에 이름을 남긴 글이면 `Credit:`의 정제된 표시 이름, 이름이 없는 접수 봇 글이면 `null`(교재에 ‘익명 독자’ / ‘Anonymous reader’로 표시)로 기록합니다. `target`은 해당 판에 존재하는 `chapter-NN/#문단ID`입니다. 독자가 공유한 이전 문단 ID를 새 문단으로 옮길 때는 `previous_anchors`에 추가합니다. 변경 종류는 `change`, 원고 유지 결정은 `no-change`, 추가 토론은 `needs-discussion`입니다.
+
+## 질문자 표기와 미해결 질문 메모
+
+- **본문 기여 표기 및 독자 기여 장:** `feedback/reviews/*.json` 중 `disposition`이 `change`인 기록은 사이트 빌드(`verso/review_index.py`)가 대상 문단(또는 절) 바로 아래에 짧은 기여 표기(질문자 + 원 글 링크)를 자동으로 붙이고, 책 끝 **독자 기여** 장(`ko/contributions/index.html`, 영문 `contributions/index.html`)에 질문자·장·절·원 글 링크 목록으로 모읍니다. `no-change`·`needs-discussion` 기록은 문단 기여 표기와 독자 기여 장에 넣지 않습니다.
+- **미해결 질문 본문 메모:** 아직 본문이 바뀌지 않은 열린 `textbook feedback` 이슈 중 본문에 문단 앵커 URL(`#chNN...`)이 있고 스팸·무관 라벨(`invalid`, `wontfix`, `duplicate`, `spam`, `off-topic`)이나 `[Synthetic]` 제목이 아닌 항목은 해당 문단 아래에 기본 접힘 메모("검토 중" / "Under review", 질문 요약, 질문자, 원 글 링크)로 표시합니다. 클라이언트에서 GitHub API를 직접 호출하지 않으며, 이슈 열림·수정·닫힘·재개·라벨 변경 시 `.github/workflows/sync-open-notes.yml`이 `scripts/sync_open_notes.py`로 공개 스냅샷 변화 여부를 비교해 바뀐 경우에만 `Publish textbook`(`pages.yml`)을 실행합니다. `pages.yml`은 빌드 시 최신 열린 이슈를 정제·HTML 이스케이프해 정적 HTML과 `open-notes.json`에 반영합니다. 해당 이슈가 닫히거나 `change` 검토 기록이 병합되면 메모는 자동으로 사라지고 문단 아래 기여 표기로 바뀝니다.
 3. PR에는 원문 링크와 실제 검사를 적고, 관리자가 `reader proposal` 라벨을 부여합니다. 같은 저장소의 권한 있는 기여자 PR은 검토 중부터 연결됩니다. 외부 fork의 검토 기록은 병합 뒤 연결됩니다. 독자는 원래 Issue 또는 Discussion에서 결정을 확인하고, 교재에서 개정된 문단을 열 수 있습니다.
 4. 자동 검토가 대기 중이면 [한도와 복구 안내](review-recovery.ko.md)를 확인합니다. 병합된 기록은 다음 검토에서 같은 입력의 중복 제안을 막습니다.
 
