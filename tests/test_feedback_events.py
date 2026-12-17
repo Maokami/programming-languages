@@ -1,7 +1,8 @@
 import json
 import sys
-from pathlib import Path
 import unittest
+from copy import deepcopy
+from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
@@ -11,6 +12,10 @@ import feedback_actions as actions
 
 
 class FeedbackEventTests(unittest.TestCase):
+    # GitHub IssuesEvent records for #156 and #157 projected into Actions event shape.
+    intake_events = json.loads(Path(__file__).with_name('fixtures').joinpath(
+        'reader-intake-issue-events.json').read_text())
+
     def issue(self, action='opened'):
         return {'action': action, 'sender': {'login': 'reader', 'type': 'User'},
                 'issue': {'state': 'open', 'labels': [{'name': 'textbook feedback'}]},
@@ -61,6 +66,55 @@ class FeedbackEventTests(unittest.TestCase):
         e['sender'] = {'login': 'maintainer', 'type': 'User'}
         e['comment']['user'] = {'login': 'github-actions[bot]', 'type': 'Bot'}
         self.assertFalse(f.event_qualifies('issue_comment', e))
+
+    def test_reader_intake_app_opened_and_labeled_events_reach_collection(self):
+        for event in self.intake_events:
+            with self.subTest(number=event['issue']['number'], action=event['action']), \
+                 TemporaryDirectory() as tmp:
+                path = Path(tmp, 'event.json')
+                path.write_text(json.dumps(event))
+                with patch.dict(f.os.environ, {'GITHUB_EVENT_NAME': 'issues', 'GITHUB_EVENT_PATH': str(path),
+                                                'GITHUB_OUTPUT': '', 'SMOKE_TEST': 'false', 'HAS_KEY': 'true',
+                                                'FEEDBACK_DEBOUNCE_SECONDS': '0'}), \
+                     patch.object(f, 'pages', return_value=[]), \
+                     patch.object(f, 'blocked_proposals', return_value=[]), \
+                     patch.object(f, 'collect', return_value=[{'key': 'pending'}]) as collect, \
+                     patch('builtins.print') as output:
+                    f.main()
+                result = json.loads(output.call_args.args[0])
+                self.assertTrue(result['eligible_event'])
+                self.assertTrue(result['run'])
+                collect.assert_called_once_with()
+
+    def test_reader_intake_app_event_scope(self):
+        sample = self.intake_events[-1]
+        for name, field, change in (
+            ('issues', 'sender', {'login': 'maokami-pl-textbook[bot]'}),
+            ('issues', 'sender', {'login': 'github-actions[bot]'}),
+            ('issues', 'sender', {'login': 'codex[bot]'}),
+            ('issues', 'sender', {'id': 999}),
+            ('issues', 'sender', {'type': 'User'}),
+            ('issues', 'sender', {'type': 'Organization'}),
+            ('issues', 'label', {'name': 'reader proposal'}),
+            ('issues', 'issue', {'user': {'type': 'User', 'login': 'reader'}}),
+            ('issues', 'issue', {'performed_via_github_app': {'slug': 'other-app'}}),
+            ('issues', 'issue', {'labels': [{'name': 'reader proposal'}]}),
+            ('issues', 'issue', {'state': 'closed'}),
+            ('issues', 'issue', {'pull_request': {}}),
+            ('issue_comment', 'event', {'action': 'created', 'comment': {'user': sample['sender']}}),
+            ('issues', 'event', {'action': 'reopened'}),
+            ('issues', 'event', {'action': 'edited', 'changes': {'body': {'from': 'old'}}}),
+        ):
+            with self.subTest(name=name, field=field, change=change):
+                event = deepcopy(sample)
+                (event if field == 'event' else event[field]).update(change)
+                self.assertFalse(f.event_qualifies(name, event))
+
+        event = deepcopy(sample)
+        del event['issue']['performed_via_github_app']
+        self.assertTrue(f.event_qualifies('issues', event))
+        event['issue']['performed_via_github_app'] = {'slug': 'maokami-pl-reader-intake'}
+        self.assertTrue(f.event_qualifies('issues', event))
 
     def test_discussion_edits_stay_in_discussions(self):
         e = self.issue('edited')

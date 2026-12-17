@@ -1,0 +1,100 @@
+[
+  {
+    "action": "opened",
+    "issue": {
+      "labels": [
+        {
+          "name": "textbook feedback"
+        }
+      ],
+      "number": 156,
+      "performed_via_github_app": null,
+      "state": "open",
+      "user": {
+        "id": 365092613,
+        "login": "maokami-pl-reader-intake[bot]",
+        "type": "Bot"
+      }
+    },
+    "sender": {
+      "id": 365092613,
+      "login": "maokami-pl-reader-intake[bot]",
+      "type": "Bot"
+    }
+  },
+  {
+    "action": "labeled",
+    "issue": {
+      "labels": [
+        {
+          "name": "textbook feedback"
+        }
+      ],
+      "number": 156,
+      "performed_via_github_app": null,
+      "state": "open",
+      "user": {
+        "id": 365092613,
+        "login": "maokami-pl-reader-intake[bot]",
+        "type": "Bot"
+      }
+    },
+    "label": {
+      "name": "textbook feedback"
+    },
+    "sender": {
+      "id": 365092613,
+      "login": "maokami-pl-reader-intake[bot]",
+      "type": "Bot"
+    }
+  },
+  {
+    "action": "opened",
+    "issue": {
+      "labels": [
+        {
+          "name": "textbook feedback"
+        }
+      ],
+      "number": 157,
+      "performed_via_github_app": null,
+      "state": "open",
+      "user": {
+        "id": 365092613,
+        "login": "maokami-pl-reader-intake[bot]",
+        "type": "Bot"
+      }
+    },
+    "sender": {
+      "id": 365092613,
+      "login": "maokami-pl-reader-intake[bot]",
+      "type": "Bot"
+    }
+  },
+  {
+    "action": "labeled",
+    "issue": {
+      "labels": [
+        {
+          "name": "textbook feedback"
+        }
+      ],
+      "number": 157,
+      "performed_via_github_app": null,
+      "state": "open",
+      "user": {
+        "id": 365092613,
+        "login": "maokami-pl-reader-intake[bot]",
+        "type": "Bot"
+      }
+    },
+    "label": {
+      "name": "textbook feedback"
+    },
+    "sender": {
+      "id": 365092613,
+      "login": "maokami-pl-reader-intake[bot]",
+      "type": "Bot"
+    }
+  }
+]
