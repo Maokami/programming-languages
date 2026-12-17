@@ -33,18 +33,17 @@ AUTOMATION_LOGINS = frozenset({'github-actions[bot]', 'maokami-pl-textbook[bot]'
 READER_INTAKE_APP = 'maokami-pl-reader-intake'
 READER_INTAKE_BOT_ID = 365092613
 MAX_CREDIT_LENGTH = 40
-GITHUB_LOGIN = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$')
+GITHUB_LOGIN = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$', re.ASCII)
 CREDIT_LINK = re.compile(
     r'://|\bwww\.|\b(?:mailto|javascript|data):'
     r'|\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.(?:com|org|net|io|dev|kr|edu|gov|co|me|ai|app|gg|xyz|info|biz|tv|cc|uk|jp|de|fr|cn|page|site|link|ly|to|sh|ac|or|re|go|ne)\b',
-    re.I,
+    re.I | re.ASCII,
 )
-CREDIT_AUTOLINK = re.compile(r'(?:^|[\s(\[{\'".,:;!?/])#\d+\b')
+CREDIT_AUTOLINK = re.compile(r'(?:^|[\s(\[{\'".,:;!?/])#\d+\b', re.ASCII)
 CREDIT_MARKDOWN = re.compile(r'[<>[\]`*_~\\|!#]')
 INTAKE_CREDIT_TAIL = re.compile(
     r'\n\nKind: (?:question|correction)\n\nCredit: ([^\n]+)\n\n<!-- reader-intake: [\w-]{43} -->\s*$'
 )
-STANDALONE_CREDIT = re.compile(r'^Credit:[ \t]+(.+?)[ \t]*$')
 
 
 def sanitize_credit(raw):
@@ -67,18 +66,12 @@ def sanitize_credit(raw):
 
 
 def extract_credit(body):
-    """Extract a sanitized Credit line from a site-intake issue body."""
+    """Extract a sanitized Credit line strictly from the site-intake metadata tail."""
     if not isinstance(body, str) or not body:
         return None
     match = INTAKE_CREDIT_TAIL.search(body)
     if match:
         return sanitize_credit(match[1])
-    for line in body.splitlines():
-        if line.startswith('>'):
-            continue
-        found = STANDALONE_CREDIT.match(line)
-        if found:
-            return sanitize_credit(found[1])
     return None
 
 
@@ -211,6 +204,25 @@ def blocked_proposals():
             and '<!-- gh-aw-workflow-id: reader-feedback -->' in (issue.get('body') or '')]
 
 
+def source_contributor(kind, number, source_url):
+    """Fetch the authoritative GitHub source post and resolve its expected contributor."""
+    if kind == 'issues':
+        item = api(f'repos/{REPO}/issues/{number}')
+        if not isinstance(item, dict) or 'pull_request' in item:
+            raise ValueError(f'Review source issue #{number} is unavailable')
+        return resolve_contributor(item)
+    if '#discussioncomment-' in source_url:
+        posts = discussion_comments(int(number))
+        comment = next((p for p in posts if current_source_url(p.get('url') or '') == source_url), None)
+        if comment is None:
+            raise ValueError(f'Review source discussion comment not found: {source_url}')
+        return resolve_contributor(comment)
+    discussion = api(f'repos/{REPO}/discussions/{number}')
+    if not isinstance(discussion, dict):
+        raise ValueError(f'Review source discussion #{number} is unavailable')
+    return resolve_contributor(discussion)
+
+
 def proposal_records(pr):
     """Read bounded JSON blobs as data; never check out or execute PR content."""
     if not trusted_proposal(pr):
@@ -234,6 +246,10 @@ def proposal_records(pr):
         if not source:
             raise ValueError('Review source must be an issue/discussion in this repository')
         contributor = validate_contributor(record.get('contributor'))
+        if 'contributor' in record:
+            expected = source_contributor(source[1], source[2], source_url)
+            if contributor != expected:
+                raise ValueError('Review record contributor does not match source')
         records.append({'key': match[1], 'kind': {'issues': 'issue', 'discussions': 'discussion'}[source[1]],
                         'number': source[2], 'url': source_url, 'disposition': record.get('disposition'),
                         'target': record.get('target'), 'contributor': contributor})

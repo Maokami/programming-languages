@@ -30,13 +30,13 @@ ISSUE_URL = re.compile(re.escape(REPO) + r'/issues/([1-9][0-9]*)')
 ANCHOR = re.compile(r'(?:ch(0[1-9]|[12][0-9]|3[0-8])|app-(a[1-7]))(?:-[a-z0-9]+)*')
 LABELS = {'change': 'Published correction', 'no-change': 'Reviewed · no change', 'needs-discussion': 'Further discussion'}
 KO_LABELS = {'change': '반영된 정정', 'no-change': '검토 완료 · 원고 유지', 'needs-discussion': '추가 논의'}
-GITHUB_LOGIN = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$')
+GITHUB_LOGIN = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$', re.ASCII)
 CREDIT_LINK = re.compile(
     r'://|\bwww\.|\b(?:mailto|javascript|data):'
     r'|\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.(?:com|org|net|io|dev|kr|edu|gov|co|me|ai|app|gg|xyz|info|biz|tv|cc|uk|jp|de|fr|cn|page|site|link|ly|to|sh|ac|or|re|go|ne)\b',
-    re.I,
+    re.I | re.ASCII,
 )
-CREDIT_AUTOLINK = re.compile(r'(?:^|[\s(\[{\'".,:;!?/])#\d+\b')
+CREDIT_AUTOLINK = re.compile(r'(?:^|[\s(\[{\'".,:;!?/])#\d+\b', re.ASCII)
 CREDIT_FORBIDDEN = re.compile(r'[<>[\]`*_~\\|!#@]')
 HEADING = re.compile(r'<h([123])\b[^>]*\bid="([^"]+)"[^>]*>(.*?)</h\1>', re.S)
 PERMALINK_SPAN = re.compile(r'<span class="permalink-widget.*?</span>', re.S)

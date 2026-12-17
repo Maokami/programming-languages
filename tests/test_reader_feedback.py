@@ -152,10 +152,30 @@ class IntakeTests(unittest.TestCase):
         quoted = dict(self.item(), user=bot, body='> Credit: Fake\n\nReal question')
         self.assertIsNone(f.resolve_contributor(quoted))
 
+        # S3: body text Credit: line must not assign a name when intake tail omits Credit,
+        # and intake tail takes precedence when both appear.
+        body_spoof = dict(
+            self.item(), user=bot,
+            body=f'Credit: Terence Tao\n\nSession: 01\n\nEdition: ko\n\nRevision: {"a" * 40}\n\nKind: question\n\n{marker}',
+        )
+        self.assertIsNone(f.resolve_contributor(body_spoof))
+        tail_wins = dict(
+            self.item(), user=bot,
+            body=f'Credit: Terence Tao\n\nSession: 01\n\nEdition: ko\n\nRevision: {"a" * 40}\n\nKind: question\n\nCredit: 홍길동\n\n{marker}',
+        )
+        self.assertEqual(f.resolve_contributor(tail_wins), '홍길동')
+
+        # GraphQL bot without [bot] suffix must not be credited as @login.
+        gql_bot = {'author': {'login': 'github-actions', '__typename': 'Bot'}, 'body': 'Approved review'}
+        self.assertIsNone(f.resolve_contributor(gql_bot))
+
         # Unsafe Credit line (mention/link/overlong/obfuscated) is ignored -> anonymous.
         for bad in ('@someone', 'https://evil.com', 'evil.org', 'a' * 41, '#12',
                     'evil\u200b.com', 'evil**.io', 'http\u200b://x'):
-            unsafe = dict(self.item(), user=bot, body=f'Q\n\nCredit: {bad}\n\n{marker}')
+            unsafe = dict(
+                self.item(), user=bot,
+                body=f'Q\n\nKind: question\n\nCredit: {bad}\n\n{marker}',
+            )
             self.assertIsNone(f.resolve_contributor(unsafe), bad)
 
     def test_snapshot_key_is_unchanged_by_user_field(self):
@@ -167,22 +187,96 @@ class IntakeTests(unittest.TestCase):
         key = 'a' * 64
         pr = {'number': 25, 'body': '', 'user': {'login': 'github-actions[bot]'}, 'labels': [{'name': f.LABEL}]}
         changed = {'filename': f'feedback/reviews/{key}.json', 'status': 'added', 'sha': 'blob-sha'}
+        marker = '<!-- reader-intake: ' + ('a' * 43) + ' -->'
+        bot = {'login': 'maokami-pl-reader-intake[bot]', 'type': 'Bot', 'id': f.READER_INTAKE_BOT_ID}
+        sources = {
+            f'repos/{f.REPO}/issues/13': {'number': 13, 'user': {'login': 'Maokami', 'type': 'User'}, 'body': 'Fix typo'},
+            f'repos/{f.REPO}/issues/14': {
+                'number': 14, 'user': bot,
+                'body': f'Q\n\nKind: question\n\nCredit: 홍길동 (KAIST)\n\n{marker}',
+            },
+            f'repos/{f.REPO}/issues/15': {
+                'number': 15, 'user': bot,
+                'body': f'Q\n\nKind: question\n\n{marker}',
+            },
+        }
 
         def run(record):
             blob = {'encoding': 'base64', 'size': 300,
                     'content': f.base64.b64encode(f.json.dumps(record).encode()).decode()}
-            with patch.object(f, 'pages', return_value=[changed]), patch.object(f, 'api', return_value=blob):
+
+            def fake_api(path, payload=None):
+                if path == 'repos/' + f.REPO + '/git/blobs/blob-sha':
+                    return blob
+                if path in sources:
+                    return sources[path]
+                raise AssertionError(f'Unexpected api call: {path}')
+
+            with patch.object(f, 'pages', return_value=[changed]), patch.object(f, 'api', side_effect=fake_api):
                 return f.proposal_records(pr)
 
-        base = {'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/13'}
-        for value in (None, '@Maokami', '홍길동 (KAIST)'):
-            rec = dict(base, contributor=value)
-            self.assertEqual(run(rec)[0]['contributor'], value)
-        self.assertIsNone(run(base)[0]['contributor'])
+        # Matching source contributors succeed.
+        self.assertEqual(run({'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/13', 'contributor': '@Maokami'})[0]['contributor'], '@Maokami')
+        self.assertEqual(run({'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/14', 'contributor': '홍길동 (KAIST)'})[0]['contributor'], '홍길동 (KAIST)')
+        self.assertIsNone(run({'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/15', 'contributor': None})[0]['contributor'])
+        # Legacy record without contributor key stays readable without extra source lookup.
+        self.assertIsNone(run({'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/13'})[0]['contributor'])
 
+        # Forged or mismatched contributor against the source issue is rejected (S4).
+        for issue_num, forged in (
+            (13, '@SomeoneElse'),
+            (13, None),
+            (14, 'Terence Tao'),
+            (15, '@Maokami'),
+            (15, 'Terence Tao'),
+        ):
+            with self.assertRaises(ValueError, msg=(issue_num, forged)):
+                run({'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/{issue_num}', 'contributor': forged})
+
+        # Syntactically unsafe contributor values are rejected before/during validation.
+        base = {'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/13'}
         for bad in ('@bad user', '<b>html</b>', 'https://evil.com', 'a' * 41, '', 123):
             with self.assertRaises(ValueError, msg=repr(bad)):
                 run(dict(base, contributor=bad))
+
+        # Discussion comment source verification (S4): bot comment resolves to None, forged @login fails.
+        comment_url = f'https://github.com/{f.REPO}/discussions/1#discussioncomment-99'
+        with patch.object(f, 'discussion_comments', return_value=[
+            {'url': comment_url, 'author': {'login': 'github-actions', '__typename': 'Bot'}, 'body': 'Approved'},
+        ]):
+            self.assertIsNone(run({'key': key, 'source_url': comment_url, 'contributor': None})[0]['contributor'])
+            with self.assertRaises(ValueError):
+                run({'key': key, 'source_url': comment_url, 'contributor': '@Maokami'})
+
+    def test_sanitize_credit_matches_worker_js_including_unicode_case_folding(self):
+        import json as _json
+        import subprocess
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'verso'))
+        import review_index
+
+        samples = [
+            '홍길동', 'Alice Kim', 'Kim (KAIST)', 'Alice & Bob', '<b>Alice</b>',
+            '**bold** `code` ~x~', 'a\nb\tc\u202ed', '***<>***', '   ',
+            '가' * 40, '가' * 41, '@alice', 'https://example.com', 'www.example.com',
+            'evil.io', 'see #12', 'evil\u200b.com', 'evil**.io',
+            # F1: Python re.IGNORECASE non-ASCII fold characters must match JS /i (ASCII only).
+            'x.ſh', 'x.Kr', 'x.İo', 'x.ıo', 'x.sh', 'x.kr', 'x.io',
+        ]
+        script = (
+            "import { sanitizeCredit } from './reader-intake/worker.mjs';"
+            "const samples = JSON.parse(process.argv[1]);"
+            "console.log(JSON.stringify(samples.map(s => { const r = sanitizeCredit(s); return r ? r : null; })));"
+        )
+        raw_out = subprocess.check_output(
+            ['node', '--input-type=module', '-e', script, _json.dumps(samples, ensure_ascii=False)],
+            cwd=str(Path(__file__).resolve().parents[1]), text=True,
+        )
+        js_results = _json.loads(raw_out)
+        for sample, js_value in zip(samples, js_results):
+            py_value = f.sanitize_credit(sample)
+            self.assertEqual(py_value, js_value, f'JS/Python mismatch for {sample!r}: js={js_value!r} py={py_value!r}')
+            if py_value is not None:
+                self.assertEqual(review_index.validate_contributor(py_value), py_value, sample)
 
     def test_sanitize_credit_invariants_and_idempotence(self):
         samples = [
