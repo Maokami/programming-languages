@@ -9,24 +9,26 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "verso"))
 
+import reader_feedback
 import sync_open_notes as notes_sync
 import review_index
 
 
 def sample_issue(number=156, *, approved_at="2026-12-17T01:00:00Z", approved_actor=None,
-                 last_edited_at=None, renamed_at=None, timeline_events=None, **overrides):
+                 last_edited_at=None, renamed_at=None, timeline_events=None,
+                 comments=None, stamp_hash="auto", stamp_at=None, stamp_actor=None, **overrides):
     marker = "<!-- reader-intake: " + ("a" * 43) + " -->"
     labels = overrides.pop("labels", None)
     if labels is None:
         labels = [{"name": "textbook feedback"}]
         if approved_at is not None:
             labels.append({"name": "reader note: public"})
+    actor = approved_actor if approved_actor is not None else {
+        "login": "github-actions", "__typename": "Bot",
+    }
     events = list(timeline_events) if timeline_events is not None else []
     if timeline_events is None:
         if approved_at is not None:
-            actor = approved_actor if approved_actor is not None else {
-                "login": "github-actions", "__typename": "Bot",
-            }
             events.append({
                 "__typename": "LabeledEvent",
                 "createdAt": approved_at,
@@ -39,22 +41,42 @@ def sample_issue(number=156, *, approved_at="2026-12-17T01:00:00Z", approved_act
                 "createdAt": renamed_at,
                 "actor": {"login": "alice", "__typename": "User"},
             })
+    body = overrides.pop("body", (
+        "구체구문과 추상구문 그림을 보강하면 좋겠습니다.\n\n"
+        "> 괄호를 포함해 우리가 적는 문자들이 구체 구문이다.\n\n"
+        "https://maokami.github.io/programming-languages/ko/chapter-01/#ch01-s1-p-definition-1-1\n\n"
+        "Session: 01\n\nEdition: ko\n\nRevision: " + ("a" * 40) + "\n\n"
+        "Kind: question\n\n" + marker
+    ))
+    title = overrides.pop("title", "[Session 01] 건의")
+    if comments is None:
+        issue_comments = []
+        is_bot_actor = (actor.get("type", actor.get("__typename")) == "Bot"
+                        or (actor.get("login") or "").endswith("[bot]"))
+        if approved_at is not None and is_bot_actor and stamp_hash is not None:
+            resolved_hash = reader_feedback.note_content_hash(title, body) if stamp_hash == "auto" else stamp_hash
+            ts = stamp_at or approved_at
+            s_actor = stamp_actor if stamp_actor is not None else {"login": "github-actions", "__typename": "Bot"}
+            issue_comments.append({
+                "databaseId": 9000 + number,
+                "body": f"<!-- reader-note-approval: {resolved_hash} -->\n<!-- reader-note-run: 100 -->\nApproved.",
+                "createdAt": ts,
+                "updatedAt": ts,
+                "author": s_actor,
+            })
+    else:
+        issue_comments = list(comments)
     base = {
         "number": number,
         "state": "open",
-        "title": "[Session 01] 건의",
+        "title": title,
         "html_url": f"https://github.com/Maokami/programming-languages/issues/{number}",
         "user": {"login": "maokami-pl-reader-intake[bot]", "type": "Bot"},
         "labels": labels,
         "last_edited_at": last_edited_at,
         "timeline_events": events,
-        "body": (
-            "구체구문과 추상구문 그림을 보강하면 좋겠습니다.\n\n"
-            "> 괄호를 포함해 우리가 적는 문자들이 구체 구문이다.\n\n"
-            "https://maokami.github.io/programming-languages/ko/chapter-01/#ch01-s1-p-definition-1-1\n\n"
-            "Session: 01\n\nEdition: ko\n\nRevision: " + ("a" * 40) + "\n\n"
-            "Kind: question\n\n" + marker
-        ),
+        "comments": issue_comments,
+        "body": body,
     }
     base.update(overrides)
     return base
@@ -129,8 +151,8 @@ class OpenNotesSyncTests(unittest.TestCase):
                 # Valid: edited BEFORE approval.
                 sample_issue(201, last_edited_at="2026-12-17T00:50:00Z", renamed_at="2026-12-17T00:55:00Z",
                              approved_at="2026-12-17T01:00:00Z"),
-                # Valid: edited then re-approved later.
-                sample_issue(202, last_edited_at="2026-12-17T01:05:00Z", timeline_events=[
+                # Valid: edited then re-approved later (with fresh approval stamp at T=01:10).
+                sample_issue(202, last_edited_at="2026-12-17T01:05:00Z", stamp_at="2026-12-17T01:10:00Z", timeline_events=[
                     {"__typename": "LabeledEvent", "createdAt": "2026-12-17T01:00:00Z",
                      "label": {"name": "reader note: public"},
                      "actor": {"login": "github-actions", "__typename": "Bot"}},
@@ -138,9 +160,21 @@ class OpenNotesSyncTests(unittest.TestCase):
                      "label": {"name": "reader note: public"},
                      "actor": {"login": "github-actions", "__typename": "Bot"}},
                 ]),
-                # Valid: approved by dedicated textbook app or maintainer User.
+                # Valid: approved by dedicated textbook app or maintainer User (maintainer needs no bot stamp).
                 sample_issue(203, approved_actor={"login": "maokami-pl-textbook", "__typename": "Bot"}),
-                sample_issue(204, approved_actor={"login": "Maokami", "__typename": "User"}),
+                sample_issue(204, approved_actor={"login": "Maokami", "__typename": "User"}, comments=[]),
+                # Valid (F5): removed then freshly re-added by trusted bot with updated stamp.
+                sample_issue(205, stamp_at="2026-12-17T01:15:00Z", timeline_events=[
+                    {"__typename": "LabeledEvent", "createdAt": "2026-12-17T01:00:00Z",
+                     "label": {"name": "reader note: public"},
+                     "actor": {"login": "github-actions", "__typename": "Bot"}},
+                    {"__typename": "UnlabeledEvent", "createdAt": "2026-12-17T01:05:00Z",
+                     "label": {"name": "reader note: public"},
+                     "actor": {"login": "Maokami", "__typename": "User"}},
+                    {"__typename": "LabeledEvent", "createdAt": "2026-12-17T01:15:00Z",
+                     "label": {"name": "reader note: public"},
+                     "actor": {"login": "github-actions", "__typename": "Bot"}},
+                ]),
                 # Rejected: unapproved (no label).
                 sample_issue(210, approved_at=None),
                 # Rejected: body edited AFTER approval.
@@ -166,12 +200,30 @@ class OpenNotesSyncTests(unittest.TestCase):
                      "actor": {"login": "github-actions", "__typename": "Bot"}},
                     {"__typename": "RenamedTitleEvent", "createdAt": "bad-date"},
                 ]),
+                # Rejected (M2): bot label without revision-bound approval stamp.
+                sample_issue(221, stamp_hash=None),
+                # Rejected (M2): bot label with mismatched content hash stamp.
+                sample_issue(222, stamp_hash="0" * 64),
+                # Rejected (M2): forged approval stamp authored by a human user.
+                sample_issue(223, stamp_actor={"login": "attacker", "__typename": "User"}),
+                # Rejected (F5): trusted label (T1) -> UnlabeledEvent (T2) -> untrusted re-add (T3).
+                sample_issue(224, timeline_events=[
+                    {"__typename": "LabeledEvent", "createdAt": "2026-12-17T01:00:00Z",
+                     "label": {"name": "reader note: public"},
+                     "actor": {"login": "github-actions", "__typename": "Bot"}},
+                    {"__typename": "UnlabeledEvent", "createdAt": "2026-12-17T01:05:00Z",
+                     "label": {"name": "reader note: public"},
+                     "actor": {"login": "Maokami", "__typename": "User"}},
+                    {"__typename": "LabeledEvent", "createdAt": "2026-12-17T01:10:00Z",
+                     "label": {"name": "reader note: public"},
+                     "actor": {"login": "maokami-pl-reader-intake", "__typename": "Bot"}},
+                ]),
             ]
             result = notes_sync.build_open_notes(issues, reviews_directory=reviews)
-            self.assertEqual([n["number"] for n in result["notes"]], [201, 202, 203, 204])
-            # Stale approvals (edited after approval or untrusted/missing approval event) are flagged for revocation.
+            self.assertEqual([n["number"] for n in result["notes"]], [201, 202, 203, 204, 205])
+            # Stale approvals (edited, unstamped, mismatched, or invalidated by UnlabeledEvent) are flagged for revocation.
             stale = notes_sync.stale_approved_issues(issues)
-            self.assertEqual(stale, [211, 212, 213, 214, 215, 216, 217, 218, 219, 220])
+            self.assertEqual(stale, [211, 212, 213, 214, 215, 216, 217, 218, 219, 220, 221, 222, 223, 224])
 
     def test_event_qualification_covers_approval_labels_edits_and_reader_feedback_run(self):
         bot = {"login": "maokami-pl-reader-intake[bot]", "type": "Bot"}
@@ -377,18 +429,197 @@ class OpenNotesSyncTests(unittest.TestCase):
             self.assertEqual(result, {"schema_version": 1, "notes": []})
             self.assertEqual(fetch_mock.call_count, 3)
 
-            # With --allow-api-failure, persistent failure falls back to empty snapshot instead of failing build.
-            with patch.object(notes_sync, "collect_open_notes", side_effect=err):
-                notes_sync.main(["--output", str(out_path), "--allow-api-failure"])
-            self.assertEqual(json.loads(out_path.read_text(encoding="utf-8")), {"schema_version": 1, "notes": []})
+            # With --allow-api-failure, persistent failure (including malformed JSON ValueError and KeyError)
+            # falls back to empty snapshot instead of failing build (F4).
+            for exc in (err, ValueError("malformed json"), KeyError("repository")):
+                with self.subTest(exc=type(exc).__name__):
+                    with patch.object(notes_sync, "collect_open_notes", side_effect=exc):
+                        notes_sync.main(["--output", str(out_path), "--allow-api-failure"])
+                    self.assertEqual(json.loads(out_path.read_text(encoding="utf-8")), {"schema_version": 1, "notes": []})
+                    with patch.object(notes_sync, "collect_open_notes", side_effect=exc), \
+                            self.assertRaises(type(exc)):
+                        notes_sync.main(["--output", str(out_path)])
 
-            # Without --allow-api-failure, persistent failure still raises loudly.
-            with patch.object(notes_sync, "collect_open_notes", side_effect=err), \
-                    self.assertRaises(subprocess.CalledProcessError):
-                notes_sync.main(["--output", str(out_path)])
+    def test_m2_and_f2_workflow_run_reconcile_binds_revision_hash_run_start_and_scope(self):
+        import subprocess
+        # Scenario: Continuous reader feedback run 999 starts at 10:00:00Z, collects intake at 10:00:10Z.
+        clean_body = (
+            "정의 1.1의 전제가 궁금합니다.\n\n"
+            "https://maokami.github.io/programming-languages/ko/chapter-01/#ch01-s1-p-definition-1-1\n"
+        )
+        spam_body = (
+            "BUY CHEAP CRYPTO NOW\n\n"
+            "https://maokami.github.io/programming-languages/ko/chapter-01/#ch01-s1-p-definition-1-1\n"
+        )
+        h400 = reader_feedback.note_content_hash("[Session 01] 정상 질문", clean_body)
+        h401 = reader_feedback.note_content_hash("[Session 01] 수정 전 질문", clean_body)
+        h402 = reader_feedback.note_content_hash("[Session 01] 되돌린 질문", clean_body)
+
+        # #400: valid — edited BEFORE run start, matches intake hash, labeled by run 999 -> gets stamped & published!
+        i400 = sample_issue(
+            400, title="[Session 01] 정상 질문", body=clean_body,
+            last_edited_at="2026-12-17T09:55:00Z", approved_at="2026-12-17T10:05:00Z", stamp_hash=None,
+        )
+        # #401 (M2 attack): edited AFTER intake snapshot and BEFORE label (10:02 < 10:05) -> hash differs -> REJECTED & revoked!
+        i401 = sample_issue(
+            401, title="[Session 01] 수정 전 질문", body=spam_body,
+            last_edited_at="2026-12-17T10:02:00Z", approved_at="2026-12-17T10:05:00Z", stamp_hash=None,
+        )
+        # #402 (M2 oracle): edited AFTER run_started_at (10:02 >= 10:00) even if content matches H402 -> REJECTED & revoked!
+        i402 = sample_issue(
+            402, title="[Session 01] 되돌린 질문", body=clean_body,
+            last_edited_at="2026-12-17T10:02:00Z", approved_at="2026-12-17T10:05:00Z", stamp_hash=None,
+        )
+        # #403 (M2 hash-only oracle): even with null last_edited_at (e.g. clock skew), hash mismatch -> REJECTED & revoked!
+        i403 = sample_issue(
+            403, title="[Session 01] 해시 불일치 질문", body=spam_body,
+            last_edited_at=None, approved_at="2026-12-17T10:05:00Z", stamp_hash=None,
+        )
+        # #405 (F2 prompt-injection attack): AI labeled an issue NOT in run 999's intake snapshot -> REJECTED & revoked!
+        i405 = sample_issue(
+            405, title="[Session 01] 범위 밖 스팸", body=spam_body,
+            approved_at="2026-12-17T10:05:00Z", stamp_hash=None,
+        )
+        intake_snapshot = {
+            "run_id": "999",
+            "collected_at": "2026-12-17T10:00:10Z",
+            "items": [
+                {"kind": "issue", "number": 400, "note_hash": h400},
+                {"kind": "issue", "number": 401, "note_hash": h401},
+                {"kind": "issue", "number": 402, "note_hash": h402},
+                {"kind": "issue", "number": 403, "note_hash": h401},
+            ],
+        }
+        wf_event = {
+            "workflow_run": {
+                "id": 999,
+                "path": ".github/workflows/reader-feedback.lock.yml",
+                "head_branch": "main",
+                "head_repository": {"full_name": notes_sync.REPO},
+                "conclusion": "success",
+                "run_started_at": "2026-12-17T10:00:00Z",
+            }
+        }
+        stamped = []
+        revoked = []
+
+        def fake_api(path, payload=None):
+            if path.endswith("/comments") and payload is not None:
+                stamped.append((path, payload["body"]))
+                return {
+                    "id": 77001,
+                    "body": payload["body"],
+                    "created_at": "2026-12-17T10:06:00Z",
+                    "updated_at": "2026-12-17T10:06:00Z",
+                }
+            raise AssertionError(f"Unexpected api call: {path}")
+
+        def fake_run(cmd, **kwargs):
+            if cmd[:2] == ["gh", "api"] and "--method" in cmd and "DELETE" in cmd:
+                revoked.append(cmd[2])
+                return subprocess.CompletedProcess(cmd, 0, "", "")
+            raise AssertionError(f"Unexpected subprocess call: {cmd}")
+
+        with TemporaryDirectory() as tmp, \
+                patch.object(notes_sync, "fetch_open_feedback_issues", return_value=[i400, i401, i402, i403, i405]), \
+                patch.object(notes_sync, "api", side_effect=fake_api), \
+                patch.object(notes_sync.subprocess, "run", side_effect=fake_run):
+            result = notes_sync.collect_open_notes(
+                reviews_directory=Path(tmp),
+                revoke_stale=True,
+                workflow_run=wf_event["workflow_run"],
+                intake_snapshot=intake_snapshot,
+            )
+
+        self.assertEqual([n["number"] for n in result["notes"]], [400])
+        self.assertEqual(len(stamped), 1)
+        self.assertEqual(stamped[0][0], f"repos/{notes_sync.REPO}/issues/400/comments")
+        self.assertIn(f"<!-- reader-note-approval: {h400} -->", stamped[0][1])
+        self.assertIn("<!-- reader-note-run: 999 -->", stamped[0][1])
+        # All 4 unsafe issues (#401, #402, #403 hash-only, #405 out of scope) had labels revoked.
+        self.assertEqual(sorted(revoked), [
+            f"repos/{notes_sync.REPO}/issues/401/labels/reader%20note%3A%20public",
+            f"repos/{notes_sync.REPO}/issues/402/labels/reader%20note%3A%20public",
+            f"repos/{notes_sync.REPO}/issues/403/labels/reader%20note%3A%20public",
+            f"repos/{notes_sync.REPO}/issues/405/labels/reader%20note%3A%20public",
+        ])
+
+        # Mismatched run_id in intake snapshot fails closed (stamps nothing and revokes unstamped bot labels).
+        i400_fresh = sample_issue(
+            400, title="[Session 01] 정상 질문", body=clean_body,
+            last_edited_at="2026-12-17T09:55:00Z", approved_at="2026-12-17T10:05:00Z", stamp_hash=None,
+        )
+        stamped.clear()
+        revoked.clear()
+        with TemporaryDirectory() as tmp, \
+                patch.object(notes_sync, "fetch_open_feedback_issues", return_value=[i400_fresh]), \
+                patch.object(notes_sync, "api", side_effect=fake_api), \
+                patch.object(notes_sync.subprocess, "run", side_effect=fake_run):
+            result_bad_run = notes_sync.collect_open_notes(
+                reviews_directory=Path(tmp),
+                revoke_stale=True,
+                workflow_run=wf_event["workflow_run"],
+                intake_snapshot=dict(intake_snapshot, run_id="888"),
+            )
+        self.assertEqual(result_bad_run["notes"], [])
+        self.assertEqual(stamped, [])
+        self.assertEqual(revoked, [f"repos/{notes_sync.REPO}/issues/400/labels/reader%20note%3A%20public"])
+
+        # Re-approval updates existing bot stamp comment in place via PATCH, and CLI loads --intake-snapshot.
+        i400_re = sample_issue(
+            400, title="[Session 01] 정상 질문", body=clean_body,
+            last_edited_at="2026-12-17T09:55:00Z", approved_at="2026-12-17T10:05:00Z",
+            stamp_hash="0" * 64, stamp_at="2026-12-17T09:00:00Z",
+        )
+        patched = []
+
+        def fake_patch_run(cmd, **kwargs):
+            if "--method" in cmd and "PATCH" in cmd:
+                patched.append((cmd[2], json.loads(kwargs["input"])["body"]))
+                return subprocess.CompletedProcess(
+                    cmd, 0,
+                    json.dumps({"id": 9400, "updated_at": "2026-12-17T10:06:00Z"}),
+                    "",
+                )
+            raise AssertionError(f"Unexpected subprocess call: {cmd}")
+
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            event_file = root / "event.json"
+            intake_file = root / "intake.json"
+            out_file = root / "output.txt"
+            snap_out = root / "open-notes.json"
+            event_file.write_text(json.dumps(wf_event), encoding="utf-8")
+            intake_file.write_text(json.dumps(intake_snapshot), encoding="utf-8")
+            with patch.dict(notes_sync.os.environ, {
+                "GITHUB_EVENT_NAME": "workflow_run",
+                "GITHUB_EVENT_PATH": str(event_file),
+                "GITHUB_OUTPUT": str(out_file),
+            }), patch.object(notes_sync, "fetch_open_feedback_issues", return_value=[i400_re]), \
+                    patch.object(notes_sync.subprocess, "run", side_effect=fake_patch_run):
+                notes_sync.main([
+                    "--check-event", "--revoke-stale-labels",
+                    "--intake-snapshot", str(intake_file),
+                    "--output", str(snap_out),
+                ])
+            self.assertEqual(len(patched), 1)
+            self.assertEqual(patched[0][0], f"repos/{notes_sync.REPO}/issues/comments/9400")
+            self.assertIn(f"<!-- reader-note-approval: {h400} -->", patched[0][1])
+            written = json.loads(snap_out.read_text(encoding="utf-8"))
+            self.assertEqual([n["number"] for n in written["notes"]], [400])
 
     def test_graphql_collection_and_stale_label_revocation(self):
         import subprocess
+        body_301 = (
+            "정의가 궁금합니다.\n\n"
+            "https://maokami.github.io/programming-languages/ko/chapter-01/#ch01-s1-p-definition-1-1\n"
+        )
+        body_303 = (
+            "이전 페이지에 라벨 이벤트가 있습니다.\n\n"
+            "https://maokami.github.io/programming-languages/ko/chapter-01/#ch01-s1-p-definition-1-1\n"
+        )
+        hash_301 = reader_feedback.note_content_hash("[Session 01] 승인된 질문", body_301)
+        hash_303 = reader_feedback.note_content_hash("[Session 01] 긴 타임라인 승인 질문", body_303)
         gql_page = {
             "data": {
                 "repository": {
@@ -400,13 +631,22 @@ class OpenNotesSyncTests(unittest.TestCase):
                                 "state": "OPEN",
                                 "title": "[Session 01] 승인된 질문",
                                 "url": "https://github.com/Maokami/programming-languages/issues/301",
-                                "body": (
-                                    "정의가 궁금합니다.\n\n"
-                                    "https://maokami.github.io/programming-languages/ko/chapter-01/#ch01-s1-p-definition-1-1\n"
-                                ),
+                                "body": body_301,
                                 "lastEditedAt": None,
                                 "author": {"login": "alice", "__typename": "User"},
                                 "labels": {"nodes": [{"name": "textbook feedback"}, {"name": "reader note: public"}]},
+                                "comments": {
+                                    "pageInfo": {"hasPreviousPage": False, "startCursor": None},
+                                    "nodes": [
+                                        {
+                                            "databaseId": 9301,
+                                            "body": f"<!-- reader-note-approval: {hash_301} -->\n<!-- reader-note-run: 10 -->",
+                                            "createdAt": "2026-12-17T02:00:05Z",
+                                            "updatedAt": "2026-12-17T02:00:05Z",
+                                            "author": {"login": "github-actions", "__typename": "Bot"},
+                                        }
+                                    ],
+                                },
                                 "timelineItems": {
                                     "pageInfo": {"hasPreviousPage": False, "startCursor": None},
                                     "nodes": [
@@ -431,6 +671,7 @@ class OpenNotesSyncTests(unittest.TestCase):
                                 "lastEditedAt": "2026-12-17T02:05:00Z",
                                 "author": {"login": "bob", "__typename": "User"},
                                 "labels": {"nodes": [{"name": "textbook feedback"}, {"name": "reader note: public"}]},
+                                "comments": {"pageInfo": {"hasPreviousPage": False, "startCursor": None}, "nodes": []},
                                 "timelineItems": {
                                     "pageInfo": {"hasPreviousPage": False, "startCursor": None},
                                     "nodes": [
@@ -448,13 +689,22 @@ class OpenNotesSyncTests(unittest.TestCase):
                                 "state": "OPEN",
                                 "title": "[Session 01] 긴 타임라인 승인 질문",
                                 "url": "https://github.com/Maokami/programming-languages/issues/303",
-                                "body": (
-                                    "이전 페이지에 라벨 이벤트가 있습니다.\n\n"
-                                    "https://maokami.github.io/programming-languages/ko/chapter-01/#ch01-s1-p-definition-1-1\n"
-                                ),
+                                "body": body_303,
                                 "lastEditedAt": None,
                                 "author": {"login": "maokami-pl-reader-intake", "__typename": "Bot"},
                                 "labels": {"nodes": [{"name": "textbook feedback"}, {"name": "reader note: public"}]},
+                                "comments": {
+                                    "pageInfo": {"hasPreviousPage": False, "startCursor": None},
+                                    "nodes": [
+                                        {
+                                            "databaseId": 9303,
+                                            "body": f"<!-- reader-note-approval: {hash_303} -->\n<!-- reader-note-run: 10 -->",
+                                            "createdAt": "2026-12-17T01:00:05Z",
+                                            "updatedAt": "2026-12-17T01:00:05Z",
+                                            "author": {"login": "github-actions", "__typename": "Bot"},
+                                        }
+                                    ],
+                                },
                                 "timelineItems": {
                                     "pageInfo": {"hasPreviousPage": True, "startCursor": "CUR1"},
                                     "nodes": [],
@@ -535,6 +785,8 @@ class OpenNotesSyncTests(unittest.TestCase):
         self.assertIn("transferred", sync_yml)
         self.assertIn("workflow_run:", sync_yml)
         self.assertIn("Continuous reader feedback", sync_yml)
+        self.assertIn("reader-feedback-intake", sync_yml)
+        self.assertIn("--intake-snapshot", sync_yml)
         self.assertIn("--revoke-stale-labels", sync_yml)
         self.assertIn("-f reason=open-notes", sync_yml)
         self.assertIn("reason:", pages_yml)
@@ -544,7 +796,10 @@ class OpenNotesSyncTests(unittest.TestCase):
         self.assertIn("add-labels:", rf_md)
         self.assertIn("remove-labels:", rf_md)
         self.assertIn("reader note: public", rf_md)
+        self.assertIn("INTAKE_SNAPSHOT_PATH", rf_md)
+        self.assertIn("reader-feedback-intake", rf_md)
         self.assertIn("reader note: public", rf_lock)
+        self.assertIn("reader-feedback-intake", rf_lock)
 
 
 if __name__ == "__main__":

@@ -41,7 +41,16 @@ on:
         HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
         SMOKE_TEST: ${{ inputs.smoke_test || false }}
         FEEDBACK_DEBOUNCE_SECONDS: '60'
+        INTAKE_SNAPSHOT_PATH: /tmp/reader-feedback-intake.json
       run: python3 scripts/reader_feedback.py
+    - name: Upload feedback intake snapshot
+      if: steps.intake.outputs.run == 'true' && steps.intake.outputs.smoke != 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: reader-feedback-intake
+        path: /tmp/reader-feedback-intake.json
+        retention-days: 3
+        if-no-files-found: error
 jobs:
   pre-activation:
     outputs:
@@ -154,13 +163,15 @@ When disposition is change, point target at the exact revised passage anchor (or
 For a request that is already addressed or unsupported, record a reason instead of
 inventing a manuscript change. This review record still needs a human decision.
 
-For each reviewed open `textbook feedback` issue (not Discussions or `approved_file` items),
-decide whether it is a genuine, on-topic textbook question or correction safe to show as a
-public inline memo in the book while unresolved. Add the label `reader note: public` via the
-`add-labels` safe output ONLY when the issue is a legitimate textbook-related question or
-correction (never for spam, off-topic, promotional, abusive, or personal-data posts). If a
-spam, off-topic, or abusive issue currently carries `reader note: public`, remove that label
-via `remove-labels`. Never edit any public open-notes data file directly.
+For each reviewed open `textbook feedback` issue in the supplied items above (never any
+other issue, Discussion, or `approved_file` item), decide whether it is a genuine, on-topic
+textbook question or correction safe to show as a public inline memo in the book while
+unresolved. Add the label `reader note: public` via the `add-labels` safe output ONLY for
+supplied issue numbers that are legitimate textbook-related questions or corrections (never
+for spam, off-topic, promotional, abusive, or personal-data posts, and never for issue numbers
+outside the supplied items). If a supplied spam, off-topic, or abusive issue currently carries
+`reader note: public`, remove that label via `remove-labels`. Never edit any public open-notes
+data file directly.
 
 In the PR body (Korean) give the concrete problem, before/after behavior, source
 links, evidence, actual validation and limitations. For EVERY selected item read the raw file docs/feedback-maintenance.ko.md, section
