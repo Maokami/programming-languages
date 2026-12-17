@@ -1,0 +1,33 @@
+name: Sync open reader notes
+on:
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled]
+  workflow_dispatch:
+concurrency:
+  group: sync-open-notes
+  cancel-in-progress: false
+permissions:
+  contents: read
+  issues: read
+  actions: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Check whether public open reader notes changed
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python3 scripts/sync_open_notes.py --check-event
+          --check-published https://maokami.github.io/programming-languages/open-notes.json
+      - name: Trigger Pages rebuild when open notes changed
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main

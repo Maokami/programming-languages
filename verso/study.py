@@ -9,7 +9,7 @@ from html.parser import HTMLParser
 from editions import is_appendix, unit_label_en, unit_module, unit_session, unit_slug, unit_tag
 from lean_playground import validate_playground_url
 from polish import polish_page
-from review_index import chapter_credits, chapter_reviews
+from review_index import chapter_credits, chapter_open_notes, chapter_reviews
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -223,6 +223,7 @@ def finish_chapters(site, names):
             page = reading_materials(page, number, ko)
             page = polish_page(page, is_chapter=True)
             page = chapter_credits(page, number, ko)
+            page = chapter_open_notes(page, number, ko)
             i = page.index('</nav>', page.rindex('<nav class="prev-next-buttons">')) + len('</nav>')
             locations = ReaderLocations()
             locations.feed(page[page.index('<main>'):page.index('</main>')])

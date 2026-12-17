@@ -636,4 +636,6 @@ for rel, lang, base, title, alternate in (
     assert f'href="{alternate}"' in page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], rel
     assert 'class="contributions-table"' in page and '@Maokami' in page, rel
     assert ('익명 독자' if lang == 'ko' else 'Anonymous reader') in page, rel
-print('Inline reader credits and bilingual contributions chapter checked.')
+open_notes = json.loads((ROOT / 'open-notes.json').read_text())
+assert open_notes.get('schema_version') == 1 and isinstance(open_notes.get('notes'), list)
+print('Inline reader credits, open notes snapshot, and bilingual contributions chapter checked.')

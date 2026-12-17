@@ -1173,3 +1173,47 @@ main .license-notice p { margin: 0; line-height: 1.5; }
 }
 .contributions-table a {color:#20554a; text-underline-offset:.16em}
 .contributions-empty {color:#4a5866; font-style:italic}
+
+.reader-notes {margin:-.25rem 0 1.05rem; display:flex; flex-direction:column; gap:.45rem}
+.reader-note {
+  position:relative;
+  border:1px solid #dcc48e;
+  border-radius:.65rem;
+  background:#fdf8ec;
+  color:#3c3018;
+  font:400 .88rem/1.48 system-ui,sans-serif;
+  box-shadow:0 1px 2px #5c451412;
+}
+.reader-note > summary {
+  cursor:pointer;
+  list-style:none;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.45rem;
+  padding:.42rem .75rem;
+}
+.reader-note > summary::-webkit-details-marker {display:none}
+.reader-note > summary::before {content:"▸"; color:#8b641e; font-size:.82rem}
+.reader-note[open] > summary::before {content:"▾"}
+.reader-note > summary:focus-visible {outline:2px solid #9e7322; outline-offset:2px; border-radius:.6rem}
+.reader-note-badge {
+  display:inline-block;
+  padding:.1rem .45rem;
+  border-radius:999px;
+  background:#f1dfa9;
+  color:#5b400b;
+  font-size:.76rem;
+  font-weight:650;
+  white-space:nowrap;
+}
+.reader-note-summary {font-weight:600; color:#3a2c12; overflow-wrap:anywhere}
+.reader-note-author {margin-inline-start:auto; font-size:.82rem; color:#6d5426; white-space:nowrap}
+.reader-note-body {
+  padding:.15rem .85rem .65rem 1.65rem;
+  border-top:1px dashed #e6d4a8;
+}
+.reader-note-excerpt {margin:.45rem 0 .4rem; white-space:pre-wrap; overflow-wrap:anywhere; color:#2f2614}
+.reader-note-meta {font-size:.82rem; color:#654f25}
+.reader-note-meta a {color:#6b4608; font-weight:600; text-underline-offset:.16em}
+@media print {.reader-notes {display:none !important}}

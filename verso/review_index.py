@@ -2,6 +2,7 @@
 from collections import defaultdict
 import html
 import json
+import os
 from pathlib import Path
 import re
 import unicodedata
@@ -18,12 +19,15 @@ from editions import (
 from korean_site import edition_link, korean_shell
 
 DIRECTORY = Path(__file__).resolve().parents[1] / 'feedback/reviews'
+DEFAULT_OPEN_NOTES = Path(__file__).resolve().parents[1] / 'feedback/open-notes.json'
 REPO = 'https://github.com/Maokami/programming-languages'
 TARGET = re.compile(
     r'(?:ko/)?(?:chapter-(0[1-9]|[12][0-9]|3[0-8])/#(ch[0-9]{2}(?:-[a-z0-9]+)*)'
     r'|appendix-(a[1-7])/#(app-a[1-7](?:-[a-z0-9]+)*))'
 )
 SOURCE = re.compile(re.escape(REPO) + r'/(issues|discussions)/([1-9][0-9]*)(?:#discussioncomment-[0-9]+)?')
+ISSUE_URL = re.compile(re.escape(REPO) + r'/issues/([1-9][0-9]*)')
+ANCHOR = re.compile(r'(?:ch(0[1-9]|[12][0-9]|3[0-8])|app-(a[1-7]))(?:-[a-z0-9]+)*')
 LABELS = {'change': 'Published correction', 'no-change': 'Reviewed · no change', 'needs-discussion': 'Further discussion'}
 KO_LABELS = {'change': '반영된 정정', 'no-change': '검토 완료 · 원고 유지', 'needs-discussion': '추가 논의'}
 GITHUB_LOGIN = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$')
@@ -298,3 +302,134 @@ def write_contributions(site, en_names, ko_names, ko_rows, available, *, directo
     ko_dest = site / 'ko/contributions/index.html'
     ko_dest.parent.mkdir(parents=True, exist_ok=True)
     ko_dest.write_text(ko_page, encoding='utf-8')
+
+
+def open_notes_file(notes_path=None):
+    if notes_path is not None:
+        return Path(notes_path)
+    env = os.environ.get('OPEN_NOTES_PATH')
+    return Path(env) if env else DEFAULT_OPEN_NOTES
+
+
+def clean_note_text(value, limit):
+    if not isinstance(value, str):
+        return ''
+    text = re.sub(r'[\r\n\t]+', ' ', value)
+    text = ''.join(ch for ch in text if unicodedata.category(ch) not in ('Cc', 'Cf'))
+    text = re.sub(r'\s+', ' ', text).strip()
+    if len(text) > limit:
+        text = text[: max(1, limit - 1)].rstrip() + '…'
+    return text
+
+
+def load_open_notes(notes_path=None, *, reviews_directory=DIRECTORY):
+    path = open_notes_file(notes_path)
+    if not path.is_file():
+        return []
+    raw = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(raw, dict) or raw.get('schema_version') != 1 or not isinstance(raw.get('notes'), list):
+        raise ValueError(f'Invalid open-notes file: {path}')
+    resolved = {
+        r['source_number']
+        for r in load_records(reviews_directory)
+        if r['disposition'] == 'change' and r['source_kind'] == 'issues'
+    }
+    validated = []
+    seen = set()
+    for item in raw['notes']:
+        if not isinstance(item, dict):
+            continue
+        number = item.get('number')
+        url = item.get('url') or ''
+        chapter = item.get('chapter')
+        anchor = item.get('anchor') or ''
+        valid_unit = (
+            (isinstance(chapter, int) and 1 <= chapter <= 38)
+            or (isinstance(chapter, str) and is_appendix(chapter))
+        )
+        if not isinstance(number, int) or number <= 0 or number in resolved or number in seen or not valid_unit:
+            continue
+        url_match = ISSUE_URL.fullmatch(url)
+        anchor_match = ANCHOR.fullmatch(anchor)
+        anchor_unit = int(anchor_match[1]) if (anchor_match and anchor_match[1]) else (
+            anchor_match[2].upper() if (anchor_match and anchor_match[2]) else None
+        )
+        if not url_match or int(url_match[1]) != number or anchor_unit != chapter:
+            continue
+        try:
+            contributor = validate_contributor(item.get('contributor'))
+        except ValueError:
+            contributor = None
+        title = clean_note_text(item.get('title') or '', 120)
+        excerpt = clean_note_text(item.get('excerpt') or '', 240)
+        if not title and not excerpt:
+            continue
+        validated.append({
+            'number': number,
+            'url': url,
+            'chapter': chapter,
+            'edition': 'ko' if item.get('edition') == 'ko' else 'en',
+            'anchor': anchor,
+            'contributor': contributor,
+            'title': title,
+            'excerpt': excerpt,
+            'status': 'under_review',
+        })
+        seen.add(number)
+    validated.sort(key=lambda n: (unit_sort_key(n['chapter']), n['anchor'], n['number']))
+    return validated
+
+
+def render_open_notes_block(anchor, items, ko=False):
+    badge = '검토 중' if ko else 'Under review'
+    prefix = '독자 질문' if ko else 'Reader question'
+    cards = []
+    for note in items:
+        author = html.escape(contributor_label(note['contributor'], ko))
+        summary_text = html.escape(note['title'] or note['excerpt'])
+        url = html.escape(note['url'], quote=True)
+        link_label = f'원 글 보기 (#{note["number"]})' if ko else f'View original (#{note["number"]})'
+        asked_by = f'질문자: {author}' if ko else f'Asked by: {author}'
+        excerpt_html = (
+            f'<div class="reader-note-excerpt">{html.escape(note["excerpt"])}</div>'
+            if note['excerpt'] else ''
+        )
+        cards.append(
+            f'<details class="reader-note" data-issue="{note["number"]}">'
+            f'<summary>'
+            f'<span class="reader-note-badge">{badge}</span>'
+            f'<span class="reader-note-summary">{prefix} · {summary_text}</span>'
+            f'<span class="reader-note-author">{author}</span>'
+            f'</summary>'
+            f'<div class="reader-note-body">{excerpt_html}'
+            f'<div class="reader-note-meta"><span>{asked_by}</span> · '
+            f'<a href="{url}">{link_label}</a></div></div>'
+            f'</details>'
+        )
+    return (f'<div class="reader-notes" role="note" data-notes-for="{html.escape(anchor, quote=True)}">'
+            f'{"".join(cards)}</div>')
+
+
+def chapter_open_notes(page, number, ko=False, *, notes_path=None, reviews_directory=DIRECTORY):
+    grouped = defaultdict(list)
+    for note in load_open_notes(notes_path, reviews_directory=reviews_directory):
+        if note['chapter'] != number:
+            continue
+        anchor = note['anchor']
+        if f'id="{anchor}"' in page:
+            grouped[anchor].append(note)
+        elif '-p-' in anchor:
+            section = anchor.split('-p-', 1)[0]
+            if f'id="{section}"' in page:
+                grouped[section].append(note)
+    for anchor, items in grouped.items():
+        page = insert_after_target(page, anchor, render_open_notes_block(anchor, items, ko))
+    return page
+
+
+def write_open_notes_snapshot(site, *, notes_path=None, reviews_directory=DIRECTORY):
+    notes = load_open_notes(notes_path, reviews_directory=reviews_directory)
+    payload = {'schema_version': 1, 'notes': notes}
+    (Path(site) / 'open-notes.json').write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + '\n', encoding='utf-8'
+    )
