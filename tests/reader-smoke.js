@@ -12,6 +12,7 @@ window.addEventListener('load', async () => {
   }
   const message = dialog.querySelector('textarea');
   const subject = dialog.querySelector('input[name=subject]');
+  const credit = dialog.querySelector('input[name=credit]');
   const close = () => dialog.querySelector('.cancel').click();
   try {
     const expected = 'ch01-s4-p-example-1-2-equation-1';
@@ -166,6 +167,10 @@ window.addEventListener('load', async () => {
         fill('Clarify the terminology');
         check(dialog.querySelector('.public-consent').getBoundingClientRect().height > 0,
           'Public notice was hidden');
+        check(credit && dialog.querySelector('.credit-notice')?.getBoundingClientRect().height > 0,
+          'Credit field or privacy notice was hidden');
+        credit.value = mode === 'question' ? '홍길동' : '';
+        credit.dispatchEvent(new Event('input'));
         const terms = dialog.querySelector('.contribution-terms');
         check(terms.getBoundingClientRect().height > 0 && terms.textContent.includes('CC BY 4.0') &&
           terms.textContent.includes('Apache-2.0'), 'Contribution terms were hidden');
@@ -178,7 +183,9 @@ window.addEventListener('load', async () => {
         check(requests.length === count + 1 && submit.disabled && !status.querySelector('a'), 'Duplicate or optimistic submit');
         check(requests.at(-1).anchor === expected && requests.at(-1).mode === mode &&
           requests.at(-1).edition === (korean ? 'ko' : 'en') && requests.at(-1).quote &&
-          requests.at(-1).consent && requests.at(-1).title === 'Clarify the terminology', 'Passage, edition or consent lost');
+          requests.at(-1).consent && requests.at(-1).title === 'Clarify the terminology' &&
+          (mode === 'question' ? requests.at(-1).credit === '홍길동' : !('credit' in requests.at(-1))),
+          'Passage, edition, credit or consent lost');
         confirm(Response.json({status: 'received', number: 241,
           url: 'https://github.com/Maokami/programming-languages/issues/241'}));
         await sending;

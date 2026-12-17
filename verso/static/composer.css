@@ -11,6 +11,7 @@
 .reader-composer input,.reader-composer select,.reader-composer textarea {display:block;margin-top:.35rem;width:100%;box-sizing:border-box;font:400 1rem/1.55 system-ui,sans-serif;border:1px solid #849b95;border-radius:.4rem;padding:.55rem;color:#152e35;background:#fff}
 .reader-composer textarea {resize:vertical}.reader-composer blockquote {margin:.8rem 0;padding:.5rem .8rem;border-left:3px solid #528278;background:var(--tint);max-height:5rem;overflow:auto;white-space:pre-wrap}
 .reader-composer .handoff,.reader-composer .long-draft {font-size:.88rem;line-height:1.5}
+.reader-composer .credit-notice {font-size:.84rem;line-height:1.45;color:#48626a;margin:.3rem 0 .2rem}
 .reader-composer [hidden] {display:none}
 .reader-composer .public-consent {font-size:.9rem;font-weight:400}
 .reader-composer .contribution-terms {font-size:.85rem;line-height:1.5;color:#48626a;margin:.75rem 0 0}
