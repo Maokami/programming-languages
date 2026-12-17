@@ -404,7 +404,7 @@ test('another book files into its own repository with its own Issue layout', asy
 
 test('each book accepts only its own chapters and anchors, and unknown books are refused', async () => {
   const {post, issues, calls} = setup({book: 'lean4-compiler-verification', manifest: lean4Manifest});
-  for (const bad of [{chapter: '07'}, {chapter: '00'}, {chapter: undefined, session: '03'},
+  for (const bad of [{chapter: '08'}, {chapter: undefined, session: '03'},
     {anchor: 'ch03 s2'}, {anchor: '<b>'}, {book: 'unknown'}, {book: '__proto__'}, {book: 3}]) {
     assert.equal((await post(lean4(bad))).status, 400, JSON.stringify(bad));
   }
@@ -412,6 +412,60 @@ test('each book accepts only its own chapters and anchors, and unknown books are
   // A PL session number names no chapter of this book.
   assert.equal((await post(lean4({chapter: '38'}))).status, 400);
   assert.equal(issues.length, 0);
+});
+
+test('the compiler verification book accepts exactly the two-digit chapters 00 to 07', async () => {
+  const {post, issues, calls} = setup({
+    book: 'lean4-compiler-verification', verify: {success: false},
+  });
+  for (let number = 0; number <= 99; number++) {
+    const chapter = String(number).padStart(2, '0');
+    const allowed = number >= 0 && number <= 7;
+    const before = calls.length;
+    const response = await post(lean4({chapter, edition: 'en'}));
+    assert.equal(response.status, allowed ? 403 : 400, chapter);
+    assert.deepEqual(calls.slice(before), allowed ? ['/turnstile/v0/siteverify'] : [], chapter);
+  }
+  const before = calls.length;
+  for (const chapter of ['0', '7', '000', ' 00', '07 ', '07\n', 0, 7, undefined]) {
+    assert.equal((await post(lean4({chapter, edition: 'en'}))).status, 400, JSON.stringify(chapter));
+  }
+  assert.equal(calls.length, before);
+  assert.equal(issues.length, 0);
+});
+
+test('the compiler verification book formats boundary chapters 00 and 07 for both editions', async () => {
+  for (const chapter of ['00', '07']) {
+    for (const edition of ['en', 'ko']) {
+      for (const mode of ['correction', 'question']) {
+        const anchor = 'ch' + chapter + '-s1';
+        const path = '/lean4-compiler-verification' + (edition === 'ko' ? '/ko' : '') + '/chapter-' + chapter + '/';
+        const {post, issues, calls} = setup({
+          book: 'lean4-compiler-verification',
+          manifest: url => url.pathname === path + 'reader-location.json'
+            ? Response.json({revision, anchors: [anchor]})
+            : new Response(null, {status: 404}),
+        });
+        const response = await post(lean4({chapter, edition, mode, anchor}));
+        assert.equal(response.status, 200, edition + ' ' + chapter + ' ' + mode);
+        assert.deepEqual(await response.json(), {status: 'received', number: 1});
+        assert.deepEqual(calls, [
+          '/turnstile/v0/siteverify',
+          path + 'reader-location.json',
+          '/repos/Maokami/lean4-compiler-verification/issues',
+        ]);
+        const [issue] = issues;
+        const heading = mode === 'question' ? '## 질문' : '## 수정 제안과 근거';
+        assert.equal(issue.title, '[Chapter ' + chapter + '] 표기 정정');
+        assert.ok(issue.body.startsWith('## 본문 위치\n\n' + origin + path + '#' + anchor
+          + '\n\n> 원문의 식\n\n' + heading));
+        assert.ok(issue.body.includes('\n\nChapter: ' + chapter + '\n\nEdition: ' + edition
+          + '\n\nPassage: ' + anchor + '\n\nBook-Source-Commit: ' + revision
+          + '\n\nKind: ' + mode + '\n\n<!-- reader-intake: '));
+        assert.ok(!issue.body.includes('\n\nSession: '));
+      }
+    }
+  }
 });
 
 test('books keep separate receipts, so the same ID in another book is a new request', async () => {
