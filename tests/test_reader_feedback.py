@@ -99,18 +99,30 @@ class IntakeTests(unittest.TestCase):
 
     def test_review_records_recover_omitted_markers_for_dedup_and_notification(self):
         item = f.snapshot('issue', self.item(), [])
-        pr = {'number': 24, 'body': 'No machine-readable markers',
+        pr = {'number': 24, 'state': 'closed', 'body': 'No machine-readable markers',
               'user': {'login': 'github-actions[bot]'}, 'labels': [{'name': f.LABEL}]}
         changed = {'filename': f'feedback/reviews/{item["key"]}.json', 'status': 'added', 'sha': 'blob-sha'}
         record = {'key': item['key'], 'source_url': f'https://github.com/{f.REPO}/issues/13'}
         blob = {'encoding': 'base64', 'size': 300,
                 'content': f.base64.b64encode(f.json.dumps(record).encode()).decode()}
-        with patch.object(f, 'pages', return_value=[changed]), patch.object(f, 'api', return_value=blob):
+        source_issue = {'number': 13, 'user': {'login': 'Maokami', 'type': 'User'}, 'body': 'Fix'}
+
+        def fake_api(path, payload=None):
+            if path.endswith('/git/blobs/blob-sha'):
+                return blob
+            if path == f'repos/{f.REPO}/issues/13':
+                return source_issue
+            raise AssertionError(f'Unexpected api call: {path}')
+
+        with patch.object(f, 'pages', return_value=[changed]), patch.object(f, 'api', side_effect=fake_api):
             self.assertEqual(f.pending([item], [pr]), [])
             self.assertEqual(actions.sources(pr), [('issue', '13')])
             record['source_url'] = f.LEGACY_URL + 'issues/13'
             blob['content'] = f.base64.b64encode(f.json.dumps(record).encode()).decode()
-            self.assertEqual(f.proposal_records(pr)[0]['url'], f.REPO_URL + 'issues/13')
+            recovered = f.proposal_records(pr)[0]
+            self.assertEqual(recovered['url'], f.REPO_URL + 'issues/13')
+            # F3: closed legacy record omitting contributor resolves it from source issue instead of None.
+            self.assertEqual(recovered['contributor'], '@Maokami')
             record['source_url'] = 'https://github.com/someone/else/issues/13'
             blob['content'] = f.base64.b64encode(f.json.dumps(record).encode()).decode()
             with self.assertRaises(ValueError):
@@ -182,6 +194,30 @@ class IntakeTests(unittest.TestCase):
         base = self.item()
         with_user = dict(base, user={'login': 'alice', 'type': 'User'})
         self.assertEqual(f.snapshot('issue', base, [])['key'], f.snapshot('issue', with_user, [])['key'])
+        self.assertEqual(f.snapshot('issue', base, [])['note_hash'], f.note_content_hash(base['title'], base['body']))
+        # Comment changes alter snapshot key without changing title/body note_hash.
+        comment = {'id': 1, 'body': 'Follow-up', 'user': {'login': 'alice', 'type': 'User'}}
+        self.assertEqual(f.snapshot('issue', base, [])['note_hash'], f.snapshot('issue', base, [comment])['note_hash'])
+        self.assertNotEqual(f.note_content_hash('Title', 'Old'), f.note_content_hash('Title', 'New'))
+
+    def test_intake_snapshot_file_written_for_non_smoke_run(self):
+        from tempfile import TemporaryDirectory
+        item = f.snapshot('issue', self.item(), [])
+        with TemporaryDirectory() as tmp:
+            snap_path = Path(tmp) / 'intake.json'
+            with patch.dict(f.os.environ, {
+                'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_EVENT_PATH': '',
+                'GITHUB_OUTPUT': '', 'GITHUB_RUN_ID': '555', 'SMOKE_TEST': 'false',
+                'HAS_KEY': 'true', 'INTAKE_SNAPSHOT_PATH': str(snap_path),
+            }), patch.object(f, 'pages', return_value=[]), \
+                    patch.object(f, 'blocked_proposals', return_value=[]), \
+                    patch.object(f, 'collect', return_value=[item]), \
+                    patch('builtins.print'):
+                f.main()
+            payload = f.json.loads(snap_path.read_text(encoding='utf-8'))
+            self.assertEqual(payload['run_id'], '555')
+            self.assertTrue(payload['collected_at'].endswith('Z'))
+            self.assertEqual(payload['items'], [item])
 
     def test_proposal_records_validates_contributor_field(self):
         key = 'a' * 64
@@ -219,8 +255,11 @@ class IntakeTests(unittest.TestCase):
         self.assertEqual(run({'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/13', 'contributor': '@Maokami'})[0]['contributor'], '@Maokami')
         self.assertEqual(run({'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/14', 'contributor': '홍길동 (KAIST)'})[0]['contributor'], '홍길동 (KAIST)')
         self.assertIsNone(run({'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/15', 'contributor': None})[0]['contributor'])
-        # Legacy record without contributor key stays readable without extra source lookup.
-        self.assertIsNone(run({'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/13'})[0]['contributor'])
+        # F3: record omitting contributor fills it from the authoritative source post via resolve_contributor
+        # instead of silently anonymizing direct GitHub issues as None.
+        self.assertEqual(run({'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/13'})[0]['contributor'], '@Maokami')
+        self.assertEqual(run({'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/14'})[0]['contributor'], '홍길동 (KAIST)')
+        self.assertIsNone(run({'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/15'})[0]['contributor'])
 
         # Forged or mismatched contributor against the source issue is rejected (S4).
         for issue_num, forged in (

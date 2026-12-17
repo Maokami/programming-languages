@@ -100,6 +100,8 @@ def load_records(directory=DIRECTORY):
             raise ValueError(f'Invalid feedback record {path}')
         if record.get('disposition') not in LABELS:
             raise ValueError(f'Invalid disposition in {path}')
+        if 'contributor' not in record:
+            raise ValueError(f'Review record {path.name} is missing contributor')
         contributor = validate_contributor(record.get('contributor'))
         records.append({
             **record,

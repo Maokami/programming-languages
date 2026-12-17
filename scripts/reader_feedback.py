@@ -4,6 +4,7 @@ Reader text is data, never executable code. Only trusted automation PR records
 suppress a revision; closing a proposal records a decision without deleting input.
 """
 import base64
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -172,6 +173,12 @@ def reader_post(post, kind, number):
     return human(post) or (kind == 'discussion' and number == 1 and approved_post(post))
 
 
+def note_content_hash(title, body):
+    """Deterministic SHA-256 fingerprint of an issue's public title and body."""
+    payload = {'title': title or '', 'body': body or ''}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
+
+
 def snapshot(kind, item, comments):
     # Do not hash updated_at: automation labels, status changes and notifications
     # must not cause the exact same reader text to be reviewed repeatedly.
@@ -181,7 +188,8 @@ def snapshot(kind, item, comments):
     key = hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     return {'key': key, 'kind': kind, 'number': item['number'],
             'url': item['html_url'], 'title': item['title'],
-            'contributor': resolve_contributor(item)}
+            'contributor': resolve_contributor(item),
+            'note_hash': note_content_hash(item['title'], item.get('body') or '')}
 
 
 def trusted_proposal(pr):
@@ -245,11 +253,16 @@ def proposal_records(pr):
                               + r'/(issues|discussions)/([1-9][0-9]*)(?:#discussioncomment-[0-9]+)?', source_url)
         if not source:
             raise ValueError('Review source must be an issue/discussion in this repository')
-        contributor = validate_contributor(record.get('contributor'))
         if 'contributor' in record:
+            contributor = validate_contributor(record.get('contributor'))
             expected = source_contributor(source[1], source[2], source_url)
             if contributor != expected:
                 raise ValueError('Review record contributor does not match source')
+        else:
+            try:
+                contributor = source_contributor(source[1], source[2], source_url)
+            except (subprocess.CalledProcessError, ValueError, RuntimeError):
+                contributor = None
         records.append({'key': match[1], 'kind': {'issues': 'issue', 'discussions': 'discussion'}[source[1]],
                         'number': source[2], 'url': source_url, 'disposition': record.get('disposition'),
                         'target': record.get('target'), 'contributor': contributor})
@@ -331,16 +344,25 @@ def main():
     outstanding = any(trusted_proposal(pr) for pr in proposals)
     blocked = [] if not eligible or smoke or outstanding else blocked_proposals()
     items = []
+    collected_at = None
     if eligible and not smoke and not outstanding and not blocked:
         if event_name not in ('schedule', 'workflow_dispatch'):
             # Workflow-level concurrency serializes intake through publication.
             # One active run + the latest pending run coalesce bursts; never
             # cancel an active agent or safe-output write because of a comment.
             time.sleep(min(120, max(0, int(os.environ.get('FEEDBACK_DEBOUNCE_SECONDS', '0')))))
+        collected_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
         items = collect()[:3]
     run = eligible and (smoke or bool(items))
     if run and os.environ.get('HAS_KEY') == 'false':
         raise RuntimeError('ANTHROPIC_API_KEY is required when feedback is ready')
+    snapshot_path = os.environ.get('INTAKE_SNAPSHOT_PATH')
+    if snapshot_path and run and not smoke:
+        Path(snapshot_path).write_text(json.dumps({
+            'run_id': os.environ.get('GITHUB_RUN_ID', ''),
+            'collected_at': collected_at,
+            'items': items,
+        }, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     values = {'run': str(run).lower(), 'items': json.dumps(items, ensure_ascii=False), 'smoke': str(smoke).lower()}
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as out:

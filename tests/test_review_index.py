@@ -183,6 +183,20 @@ class ReviewIndexCreditTests(unittest.TestCase):
                 with self.assertRaises(ValueError, msg=repr(bad)):
                     review_index.load_records(reviews)
 
+            # F3: omitting the contributor key completely must also fail review record loading.
+            missing_key = {
+                "key": "f" * 64,
+                "source_url": "https://github.com/Maokami/programming-languages/issues/13",
+                "disposition": "change",
+                "target": "chapter-01/#ch01-s1-p-definition-1-1",
+                "reason_ko": "테스트",
+                "sections": ["1.1"],
+                "validation": ["unittest"],
+            }
+            (reviews / ("f" * 64 + ".json")).write_text(json.dumps(missing_key), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "missing contributor"):
+                review_index.load_records(reviews)
+
     def test_open_note_on_previous_anchor_alias_or_non_addressable_id_never_fails(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
