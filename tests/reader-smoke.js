@@ -20,6 +20,8 @@ window.addEventListener('load', async () => {
           'Historical feedback link did not resolve to the derivation');
     check(document.querySelector('[data-review-source="issues/13"] a:last-child').hash === '#' + expected,
           'Published decision lost its passage');
+    check(document.querySelector('.reader-credit[data-credit-for="' + expected + '"] a[href$="/issues/13"]'),
+          'Inline reader credit missing below revised passage');
     const language = document.querySelector('main .edition-switch');
     check(language.previousElementSibling.matches('h1[id]') && !document.querySelector('header .edition-link'), 'Language switch placement');
     check(language.querySelector('[aria-current]').lang === document.documentElement.lang, 'Language switch lost the edition');

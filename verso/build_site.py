@@ -19,6 +19,7 @@ from passages import (
     historical_redirect_config,
 )
 from polish import polish_page
+from review_index import write_contributions
 from study import finish_chapters
 
 ROOT = Path(__file__).resolve().parent
@@ -200,9 +201,12 @@ def build():
                                        '<script src="static/marked.min.js">', text)
             page.write_text(text)
         update_pages(stage)
-        publish(stage, out)
+        published = publish(stage, out)
         chapter_titles = titles()
         finish_chapters(stage, chapter_titles)
+        if published is not None:
+            ko_names, ko_rows, available = published
+            write_contributions(stage, chapter_titles, ko_names, ko_rows, available)
         write_lean_sources(stage)
         write_historical_redirects(stage, chapter_titles)
         enhance_lean_playground(stage)

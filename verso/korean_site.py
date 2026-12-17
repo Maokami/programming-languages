@@ -287,3 +287,4 @@ def publish(site, work):
     (out / 'search-passages.json').write_text(json.dumps(search, ensure_ascii=False))
     (out / 'index.html').write_text(edition_link(index_page, 'index.html', 'English', 'en'))
     home.write_text(edition_link(english, 'ko/index.html', '한국어', 'ko'))
+    return names, rows, available
