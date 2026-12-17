@@ -79,20 +79,39 @@ def extract_excerpt(body):
     return clean_plain_text(' '.join(kept), MAX_EXCERPT_LENGTH)
 
 
-def resolved_issue_numbers(reviews_directory=REVIEWS_DIR):
+REVIEW_TARGET = re.compile(
+    r'(?:ko/)?(?:chapter-(0[1-9]|[12][0-9]|3[0-8])/#(ch[0-9]{2}(?:-[a-z0-9]+)*)'
+    r'|appendix-(a[1-7])/#(app-a[1-7](?:-[a-z0-9]+)*))'
+)
+
+
+def review_index_state(reviews_directory=REVIEWS_DIR):
     resolved = set()
+    aliases = {}
     directory = Path(reviews_directory)
     if not directory.is_dir():
-        return resolved
-    for path in directory.glob('*.json'):
+        return resolved, aliases
+    for path in sorted(directory.glob('*.json')):
         record = json.loads(path.read_text(encoding='utf-8'))
-        if record.get('smoke_test') or record.get('disposition') != 'change':
+        if record.get('smoke_test'):
             continue
-        url = current_source_url(record.get('source_url') or '')
-        match = ISSUE_URL.fullmatch(url)
-        if match:
-            resolved.add(int(match[1]))
-    return resolved
+        if record.get('disposition') == 'change':
+            url = current_source_url(record.get('source_url') or '')
+            match = ISSUE_URL.fullmatch(url)
+            if match:
+                resolved.add(int(match[1]))
+        target = REVIEW_TARGET.fullmatch(record.get('target') or '')
+        if target:
+            unit = int(target[1]) if target[1] is not None else target[3].upper()
+            current_anchor = target[2] if target[1] is not None else target[4]
+            for old in record.get('previous_anchors') or ():
+                if isinstance(old, str):
+                    aliases[(unit, old)] = current_anchor
+    return resolved, aliases
+
+
+def resolved_issue_numbers(reviews_directory=REVIEWS_DIR):
+    return review_index_state(reviews_directory)[0]
 
 
 def issue_labels(issue):
@@ -100,7 +119,7 @@ def issue_labels(issue):
 
 
 def build_open_notes(issues, *, reviews_directory=REVIEWS_DIR):
-    resolved = resolved_issue_numbers(reviews_directory)
+    resolved, aliases = review_index_state(reviews_directory)
     notes = []
     seen = set()
     for issue in issues:
@@ -123,6 +142,7 @@ def build_open_notes(issues, *, reviews_directory=REVIEWS_DIR):
         if located is None:
             continue
         chapter, edition, anchor = located
+        anchor = aliases.get((chapter, anchor), anchor)
         title = clean_plain_text(TITLE_PREFIX.sub('', raw_title), MAX_TITLE_LENGTH)
         if not title:
             title = clean_plain_text(raw_title, MAX_TITLE_LENGTH)

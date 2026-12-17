@@ -45,6 +45,7 @@ class OpenNotesSyncTests(unittest.TestCase):
                 "contributor": "@Maokami",
                 "disposition": "change",
                 "target": "ko/chapter-01/#ch01-s1-p-definition-1-1",
+                "previous_anchors": ["ch01-s1-p-legacyalias1"],
             }), encoding="utf-8")
             # Issue #83 has disposition=no-change (still open -> still allowed if open).
             (reviews / ("2" * 64 + ".json")).write_text(json.dumps({
@@ -66,6 +67,10 @@ class OpenNotesSyncTests(unittest.TestCase):
                 )),
                 sample_issue(158, title="[Session 01] GitHub 직접 질문",
                              user={"login": "alice", "type": "User"}),
+                sample_issue(167, title="[Session 01] 옛 별칭 링크 질문", body=(
+                    "옛 링크로 연 질문입니다.\n\n"
+                    "https://maokami.github.io/programming-languages/ko/chapter-01/#ch01-s1-p-legacyalias1\n"
+                )),
                 sample_issue(61, title="[Session 01] 이미 해결됨"),  # resolved change -> excluded
                 sample_issue(159, labels=[{"name": "textbook feedback"}, {"name": "invalid"}]),  # spam/invalid -> excluded
                 sample_issue(160, labels=[{"name": "textbook feedback"}, {"name": "wontfix"}]),  # excluded
@@ -79,7 +84,8 @@ class OpenNotesSyncTests(unittest.TestCase):
             result = notes_sync.build_open_notes(issues, reviews_directory=reviews)
             self.assertEqual(result["schema_version"], 1)
             by_num = {n["number"]: n for n in result["notes"]}
-            self.assertEqual(sorted(by_num), [156, 157, 158])
+            self.assertEqual(sorted(by_num), [156, 157, 158, 167])
+            self.assertEqual(by_num[167]["anchor"], "ch01-s1-p-definition-1-1")
             self.assertIsNone(by_num[156]["contributor"])
             self.assertEqual(by_num[156]["title"], "건의")
             self.assertIn("구체구문과 추상구문", by_num[156]["excerpt"])

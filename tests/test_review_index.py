@@ -183,6 +183,81 @@ class ReviewIndexCreditTests(unittest.TestCase):
                 with self.assertRaises(ValueError, msg=repr(bad)):
                     review_index.load_records(reviews)
 
+    def test_open_note_on_previous_anchor_alias_or_non_addressable_id_never_fails(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reviews = root / "reviews"
+            reviews.mkdir()
+            notes_path = root / "open-notes.json"
+            write_record(
+                reviews, "9" * 64,
+                contributor="Alice & Bob",
+                source_url="https://github.com/Maokami/programming-languages/issues/13",
+                target="chapter-01/#ch01-s1-p-definition-1-1",
+                previous_anchors=["ch01-s1-p-oldalias1234"],
+            )
+            page, _ = review_index.chapter_reviews(sample_chapter(1, ko=False), 1, ko=False, directory=reviews)
+            # Add a non-addressable div inside s2 and a span-only id for a missing section.
+            page = page.replace(
+                '<p id="ch01-s2-p-abc123456789" data-passage>Second paragraph.</p>',
+                '<p id="ch01-s2-p-abc123456789" data-passage>Second paragraph.</p>'
+                '<div id="ch01-s2-p-nonblock">not a p/pre/h</div>'
+                '<span id="ch01-s99-p-orphan"></span>',
+            )
+            notes_path.write_text(json.dumps({
+                "schema_version": 1,
+                "notes": [
+                    {
+                        "number": 201,
+                        "url": "https://github.com/Maokami/programming-languages/issues/201",
+                        "chapter": 1,
+                        "edition": "ko",
+                        "anchor": "ch01-s1-p-oldalias1234",
+                        "contributor": "Kim & Lee",
+                        "title": "Question on historical alias",
+                        "excerpt": "Should relocate to current paragraph without crashing.",
+                        "status": "under_review",
+                    },
+                    {
+                        "number": 202,
+                        "url": "https://github.com/Maokami/programming-languages/issues/202",
+                        "chapter": 1,
+                        "edition": "en",
+                        "anchor": "ch01-s2-p-nonblock",
+                        "contributor": None,
+                        "title": "Question on non-addressable div",
+                        "excerpt": "Should fall back to section heading ch01-s2.",
+                        "status": "under_review",
+                    },
+                    {
+                        "number": 203,
+                        "url": "https://github.com/Maokami/programming-languages/issues/203",
+                        "chapter": 1,
+                        "edition": "en",
+                        "anchor": "ch01-s99-p-orphan",
+                        "contributor": None,
+                        "title": "Orphan note",
+                        "excerpt": "Neither passage nor section is addressable; skip cleanly.",
+                        "status": "under_review",
+                    },
+                ],
+            }), encoding="utf-8")
+
+            rendered = review_index.chapter_open_notes(
+                page, 1, ko=False, notes_path=notes_path, reviews_directory=reviews
+            )
+            # Alias note relocates to current paragraph anchor without raising ValueError.
+            self.assertIn('data-notes-for="ch01-s1-p-definition-1-1"', rendered)
+            self.assertIn('data-issue="201"', rendered)
+            # Non-addressable div falls back to section heading ch01-s2.
+            self.assertIn('data-notes-for="ch01-s2"', rendered)
+            self.assertIn('data-issue="202"', rendered)
+            # Completely non-addressable orphan is skipped without raising.
+            self.assertNotIn('data-issue="203"', rendered)
+            # Ampersands in contributor names are HTML-escaped in both credit and note blocks.
+            self.assertIn("Alice &amp; Bob", rendered)
+            self.assertIn("Kim &amp; Lee", rendered)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -117,7 +117,27 @@ def load_records(directory=DIRECTORY):
     return records
 
 
-def insert_after_target(page, anchor, snippet):
+def has_addressable_target(page, anchor):
+    escaped = re.escape(anchor)
+    return bool(re.search(rf'<(?:p|pre|h[123])\b[^>]*\bid="{escaped}"[^>]*>', page))
+
+
+def resolve_note_anchor(page, anchor):
+    """Resolve an untrusted open-note anchor to an addressable element, or None to skip."""
+    if has_addressable_target(page, anchor):
+        return anchor
+    escaped = re.escape(anchor)
+    alias = re.search(rf'<span\b[^>]*\bid="{escaped}"[^>]*\bdata-current-passage="([^"]+)"', page)
+    if alias and has_addressable_target(page, alias[1]):
+        return alias[1]
+    if '-p-' in anchor:
+        section = anchor.split('-p-', 1)[0]
+        if has_addressable_target(page, section):
+            return section
+    return None
+
+
+def insert_after_target(page, anchor, snippet, *, required=True):
     escaped = re.escape(anchor)
     pattern = re.compile(
         rf'(<(?P<tag>p|pre|h[123])\b[^>]*\bid="{escaped}"[^>]*>.*?</(?P=tag)>)'
@@ -130,7 +150,9 @@ def insert_after_target(page, anchor, snippet):
         count=1,
     )
     if count != 1:
-        raise ValueError(f'Missing or non-addressable target element: {anchor}')
+        if required:
+            raise ValueError(f'Missing or non-addressable target element: {anchor}')
+        return page
     return updated
 
 
@@ -415,15 +437,11 @@ def chapter_open_notes(page, number, ko=False, *, notes_path=None, reviews_direc
     for note in load_open_notes(notes_path, reviews_directory=reviews_directory):
         if note['chapter'] != number:
             continue
-        anchor = note['anchor']
-        if f'id="{anchor}"' in page:
-            grouped[anchor].append(note)
-        elif '-p-' in anchor:
-            section = anchor.split('-p-', 1)[0]
-            if f'id="{section}"' in page:
-                grouped[section].append(note)
+        target = resolve_note_anchor(page, note['anchor'])
+        if target is not None:
+            grouped[target].append(note)
     for anchor, items in grouped.items():
-        page = insert_after_target(page, anchor, render_open_notes_block(anchor, items, ko))
+        page = insert_after_target(page, anchor, render_open_notes_block(anchor, items, ko), required=False)
     return page
 
 
