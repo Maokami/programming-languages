@@ -10,6 +10,8 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
+import time
 import unicodedata
 from urllib.error import URLError
 from urllib.request import Request, urlopen
@@ -184,7 +186,7 @@ def event_qualifies(event_name, event):
         return changed == FEEDBACK_LABEL or changed in EXCLUDED_LABELS or FEEDBACK_LABEL in labels
     if FEEDBACK_LABEL not in labels:
         return False
-    if action in ('opened', 'closed', 'reopened'):
+    if action in ('opened', 'closed', 'reopened', 'deleted', 'transferred'):
         return True
     if action == 'edited':
         return bool({'title', 'body'} & set((event.get('changes') or {}).keys()))
@@ -202,9 +204,17 @@ def fetch_published(url):
         return None
 
 
-def collect_open_notes(*, reviews_directory=REVIEWS_DIR):
-    issues = pages(f'repos/{REPO}/issues?state=open&labels=textbook%20feedback')
-    return build_open_notes(issues, reviews_directory=reviews_directory)
+def collect_open_notes(*, reviews_directory=REVIEWS_DIR, attempts=3, sleep=time.sleep):
+    last_error = None
+    for attempt in range(1, max(1, attempts) + 1):
+        try:
+            issues = pages(f'repos/{REPO}/issues?state=open&labels=textbook%20feedback')
+            return build_open_notes(issues, reviews_directory=reviews_directory)
+        except (subprocess.CalledProcessError, RuntimeError, OSError) as exc:
+            last_error = exc
+            if attempt < attempts:
+                sleep(2 * attempt)
+    raise last_error
 
 
 def write_github_output(values):
@@ -222,6 +232,8 @@ def main(argv=None):
     parser.add_argument('--check-event', action='store_true',
                         help='Skip API collection when the GitHub event cannot affect open notes')
     parser.add_argument('--check-published', help='Compare against the published open-notes.json URL')
+    parser.add_argument('--allow-api-failure', action='store_true',
+                        help='Fall back to an empty open-notes snapshot on GitHub API failure so builds proceed')
     args = parser.parse_args(argv)
 
     if args.check_event:
@@ -233,7 +245,14 @@ def main(argv=None):
             print(json.dumps({'eligible': False, 'changed': False}))
             return
 
-    snapshot = collect_open_notes()
+    try:
+        snapshot = collect_open_notes()
+    except (subprocess.CalledProcessError, RuntimeError, OSError) as exc:
+        if not args.allow_api_failure:
+            raise
+        print(f'::warning::Open reader notes collection failed ({exc}); continuing build with an empty notes list.')
+        snapshot = {'schema_version': 1, 'notes': []}
+
     if args.output:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(json.dumps(snapshot, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')

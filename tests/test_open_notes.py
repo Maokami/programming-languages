@@ -102,6 +102,8 @@ class OpenNotesSyncTests(unittest.TestCase):
         self.assertTrue(notes_sync.event_qualifies("issues", {"action": "opened", "sender": bot, "issue": base_issue}))
         self.assertTrue(notes_sync.event_qualifies("issues", {"action": "closed", "issue": base_issue}))
         self.assertTrue(notes_sync.event_qualifies("issues", {"action": "reopened", "issue": base_issue}))
+        self.assertTrue(notes_sync.event_qualifies("issues", {"action": "deleted", "issue": base_issue}))
+        self.assertTrue(notes_sync.event_qualifies("issues", {"action": "transferred", "issue": base_issue}))
         self.assertTrue(notes_sync.event_qualifies("issues", {
             "action": "edited", "issue": base_issue, "changes": {"body": {"from": "old"}},
         }))
@@ -249,6 +251,37 @@ class OpenNotesSyncTests(unittest.TestCase):
                     patch.object(notes_sync, "fetch_published", return_value=None):
                 notes_sync.main(["--check-event", "--check-published", "https://example.invalid/open-notes.json"])
             self.assertIn("changed=true", out_file.read_text(encoding="utf-8"))
+
+    def test_api_retries_and_allow_api_failure_degrades_gracefully(self):
+        import subprocess
+        with TemporaryDirectory() as tmp:
+            out_path = Path(tmp) / "open-notes.json"
+            err = subprocess.CalledProcessError(1, ["gh", "api"], stderr="HTTP 502")
+            # Retries transient failures and succeeds on the third attempt.
+            with patch.object(notes_sync, "pages", side_effect=[err, err, []]) as pages_mock:
+                result = notes_sync.collect_open_notes(attempts=3, sleep=lambda _: None)
+            self.assertEqual(result, {"schema_version": 1, "notes": []})
+            self.assertEqual(pages_mock.call_count, 3)
+
+            # With --allow-api-failure, persistent failure falls back to empty snapshot instead of failing build.
+            with patch.object(notes_sync, "collect_open_notes", side_effect=err):
+                notes_sync.main(["--output", str(out_path), "--allow-api-failure"])
+            self.assertEqual(json.loads(out_path.read_text(encoding="utf-8")), {"schema_version": 1, "notes": []})
+
+            # Without --allow-api-failure, persistent failure still raises loudly.
+            with patch.object(notes_sync, "collect_open_notes", side_effect=err), \
+                    self.assertRaises(subprocess.CalledProcessError):
+                notes_sync.main(["--output", str(out_path)])
+
+    def test_workflows_handle_deleted_transferred_and_skip_chain_for_open_notes(self):
+        sync_yml = (ROOT / ".github/workflows/sync-open-notes.yml").read_text(encoding="utf-8")
+        pages_yml = (ROOT / ".github/workflows/pages.yml").read_text(encoding="utf-8")
+        self.assertIn("deleted", sync_yml)
+        self.assertIn("transferred", sync_yml)
+        self.assertIn("-f reason=open-notes", sync_yml)
+        self.assertIn("reason:", pages_yml)
+        self.assertIn("github.event.inputs.reason != 'open-notes'", pages_yml)
+        self.assertIn("--allow-api-failure", pages_yml)
 
 
 if __name__ == "__main__":
