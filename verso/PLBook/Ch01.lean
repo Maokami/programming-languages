@@ -41,7 +41,7 @@ Each of the four alternatives gives a way to build an expression. Such a buildin
 
 $$`\begin{matrix} & \operatorname{add} & \\ \swarrow & & \searrow \\ \operatorname{var}(x) & & \operatorname{lit}(4) \end{matrix}`
 
-The characters we write, including parentheses, are *concrete syntax*. The tree they specify is *abstract syntax*. Extra parentheses around the entire expression change the text while leaving the tree unchanged.
+The characters we write, including parentheses, are *concrete syntax*. The tree they specify is *abstract syntax*. The texts `x+4`, `x + 4` and `(x+4)` are three different concrete syntaxes, yet each specifies the single tree drawn above. Extra parentheses around the entire expression change the text while leaving the tree unchanged.
 
 Every expression has exactly one outermost constructor, and the children of a binary node are uniquely determined and ordered. So in a definition or proof by cases on the root, each expression falls under exactly one case. Write $`V=\mathrm{Name}` for the set of strings, $`\mathbb Z` for the set of integers and $`E` for the set of expression trees.
 

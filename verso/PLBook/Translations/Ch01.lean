@@ -1,4 +1,4 @@
--- English SHA-256: c95d5d26a83d46d9f6256418e4768c5f4b147ac62c2b90fcb66adc0937b1c223
+-- English SHA-256: c404ac0c771d53ffff516e4dd570fd748cb5849e957554102e23fc9f66322751
 -- Terminology SHA-256: 697ebfedec84409f75043851c0c19f2d0102fde36e9f7e7ce1c59f78590b7677
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
@@ -43,7 +43,7 @@ $`::=`는 “다음 중 한 가지 모양이다”라고 읽고, 세로줄은 �
 
 $$`\begin{matrix} & \operatorname{add} & \\ \swarrow & & \searrow \\ \operatorname{var}(x) & & \operatorname{lit}(4) \end{matrix}`
 
-괄호를 포함해 우리가 적는 문자들이 *구체 구문*(concrete syntax)이고, 이 문자들이 지정하는 트리가 *추상 구문*(abstract syntax)이다. 식 전체를 괄호로 한 번 더 감싸면 글자는 달라져도 트리는 그대로다.
+괄호를 포함해 우리가 적는 문자들이 *구체 구문*(concrete syntax)이고, 이 문자들이 지정하는 트리가 *추상 구문*(abstract syntax)이다. `x+4`, `x + 4`, `(x+4)`는 글자가 서로 다른 구체 구문이지만 모두 위에 그린 하나의 트리를 지정한다. 식 전체를 괄호로 한 번 더 감싸면 글자는 달라져도 트리는 그대로다.
 
 모든 식에서는 가장 바깥쪽 생성자가 하나로 정해진다. 이항 노드의 두 자식과 그 순서도 유일하다. 따라서 뿌리의 형태에 따라 정의하거나 증명할 때 각 식은 정확히 한 경우에 속한다. 문자열의 집합을 $`V=\mathrm{Name}`, 정수의 집합을 $`\mathbb Z`, 식 트리의 집합을 $`E`로 쓴다.
 
