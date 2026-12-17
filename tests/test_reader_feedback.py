@@ -128,6 +128,102 @@ class IntakeTests(unittest.TestCase):
             self.assertEqual(f.proposal_records(pr), [])
             api.assert_not_called()
 
+    def test_resolve_contributor_for_human_and_intake_bot(self):
+        human_issue = dict(self.item(), user={'login': 'Maokami', 'type': 'User'},
+                           body='Issue text\n\nCredit: Fake Name')
+        self.assertEqual(f.resolve_contributor(human_issue), '@Maokami')
+        self.assertEqual(f.snapshot('issue', human_issue, [])['contributor'], '@Maokami')
+
+        marker = '<!-- reader-intake: ' + ('a' * 43) + ' -->'
+        bot = {'login': 'maokami-pl-reader-intake[bot]', 'type': 'Bot', 'id': f.READER_INTAKE_BOT_ID}
+        named = dict(self.item(), user=bot, state='open', labels=[{'name': 'textbook feedback'}],
+                     body=f'질문 내용\n\nSession: 01\n\nEdition: ko\n\nRevision: {"a" * 40}\n\nKind: question\n\nCredit: 홍길동 (KAIST)\n\n{marker}')
+        self.assertTrue(f.event_qualifies('issues', {'action': 'opened', 'sender': bot, 'issue': named}))
+        self.assertEqual(f.resolve_contributor(named), '홍길동 (KAIST)')
+        self.assertEqual(f.snapshot('issue', named, [])['contributor'], '홍길동 (KAIST)')
+
+        anon = dict(self.item(), user=bot, state='open', labels=[{'name': 'textbook feedback'}],
+                    body=f'질문 내용\n\nSession: 01\n\nEdition: ko\n\nRevision: {"a" * 40}\n\nKind: question\n\n{marker}')
+        self.assertTrue(f.event_qualifies('issues', {'action': 'opened', 'sender': bot, 'issue': anon}))
+        self.assertIsNone(f.resolve_contributor(anon))
+        self.assertIsNone(f.snapshot('issue', anon, [])['contributor'])
+
+        # Quoted Credit line inside reader quote must not be mistaken for Credit metadata.
+        quoted = dict(self.item(), user=bot, body='> Credit: Fake\n\nReal question')
+        self.assertIsNone(f.resolve_contributor(quoted))
+
+        # Unsafe Credit line (mention/link/overlong/obfuscated) is ignored -> anonymous.
+        for bad in ('@someone', 'https://evil.com', 'evil.org', 'a' * 41, '#12',
+                    'evil\u200b.com', 'evil**.io', 'http\u200b://x'):
+            unsafe = dict(self.item(), user=bot, body=f'Q\n\nCredit: {bad}\n\n{marker}')
+            self.assertIsNone(f.resolve_contributor(unsafe), bad)
+
+    def test_snapshot_key_is_unchanged_by_user_field(self):
+        base = self.item()
+        with_user = dict(base, user={'login': 'alice', 'type': 'User'})
+        self.assertEqual(f.snapshot('issue', base, [])['key'], f.snapshot('issue', with_user, [])['key'])
+
+    def test_proposal_records_validates_contributor_field(self):
+        key = 'a' * 64
+        pr = {'number': 25, 'body': '', 'user': {'login': 'github-actions[bot]'}, 'labels': [{'name': f.LABEL}]}
+        changed = {'filename': f'feedback/reviews/{key}.json', 'status': 'added', 'sha': 'blob-sha'}
+
+        def run(record):
+            blob = {'encoding': 'base64', 'size': 300,
+                    'content': f.base64.b64encode(f.json.dumps(record).encode()).decode()}
+            with patch.object(f, 'pages', return_value=[changed]), patch.object(f, 'api', return_value=blob):
+                return f.proposal_records(pr)
+
+        base = {'key': key, 'source_url': f'https://github.com/{f.REPO}/issues/13'}
+        for value in (None, '@Maokami', '홍길동 (KAIST)'):
+            rec = dict(base, contributor=value)
+            self.assertEqual(run(rec)[0]['contributor'], value)
+        self.assertIsNone(run(base)[0]['contributor'])
+
+        for bad in ('@bad user', '<b>html</b>', 'https://evil.com', 'a' * 41, '', 123):
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                run(dict(base, contributor=bad))
+
+    def test_sanitize_credit_invariants_and_idempotence(self):
+        samples = [
+            '홍길동', 'Alice Kim', 'Kim (KAIST)', '<b>Alice</b>', '**bold** `code` ~x~',
+            'a\nb\tc\u202ed', '***<>***', '   ', '가' * 40, '가' * 41, '@alice',
+            'https://example.com', 'www.example.com', 'evil.io', 'see #12', 'a_b-c. d',
+        ]
+        for raw in samples:
+            cleaned = f.sanitize_credit(raw)
+            if cleaned is not None:
+                self.assertLessEqual(len(cleaned), f.MAX_CREDIT_LENGTH)
+                self.assertEqual(cleaned, f.sanitize_credit(cleaned))
+                self.assertEqual(f.validate_contributor(cleaned), cleaned)
+                self.assertNotIn('@', cleaned)
+                self.assertNotRegex(cleaned, r'[\r\n\t<>[\]`*_~\\|!#]')
+                self.assertIsNone(f.CREDIT_LINK.search(cleaned))
+                self.assertIsNone(f.CREDIT_AUTOLINK.search(cleaned))
+
+
+try:
+    from hypothesis import given, seed, settings, strategies as st
+except ImportError:  # System CI runs stdlib unittest without hypothesis.
+    given = None
+
+if given is not None:
+    class CreditPropertyTests(unittest.TestCase):
+        @seed(20261217)
+        @settings(max_examples=250, deadline=None)
+        @given(st.text(max_size=60))
+        def test_sanitize_credit_output_satisfies_invariants(self, raw):
+            cleaned = f.sanitize_credit(raw)
+            if cleaned is None:
+                return
+            self.assertTrue(1 <= len(cleaned) <= f.MAX_CREDIT_LENGTH)
+            self.assertEqual(f.sanitize_credit(cleaned), cleaned)
+            self.assertEqual(f.validate_contributor(cleaned), cleaned)
+            self.assertNotIn('@', cleaned)
+            self.assertNotRegex(cleaned, r'[\r\n\t<>[\]`*_~\\|!#]')
+            self.assertIsNone(f.CREDIT_LINK.search(cleaned))
+            self.assertIsNone(f.CREDIT_AUTOLINK.search(cleaned))
+
 
 if __name__ == '__main__':
     unittest.main()

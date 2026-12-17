@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import subprocess
 import time
+import unicodedata
 from approved_feedback import SOURCE as APPROVED_SOURCE, approved_post
 
 REPO = os.environ.get('GITHUB_REPOSITORY', 'Maokami/programming-languages')
@@ -31,6 +32,78 @@ LABEL = 'reader proposal'
 AUTOMATION_LOGINS = frozenset({'github-actions[bot]', 'maokami-pl-textbook[bot]'})
 READER_INTAKE_APP = 'maokami-pl-reader-intake'
 READER_INTAKE_BOT_ID = 365092613
+MAX_CREDIT_LENGTH = 40
+GITHUB_LOGIN = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$')
+CREDIT_LINK = re.compile(
+    r'://|\bwww\.|\b(?:mailto|javascript|data):'
+    r'|\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.(?:com|org|net|io|dev|kr|edu|gov|co|me|ai|app|gg|xyz|info|biz|tv|cc|uk|jp|de|fr|cn|page|site|link|ly|to|sh|ac|or|re|go|ne)\b',
+    re.I,
+)
+CREDIT_AUTOLINK = re.compile(r'(?:^|[\s(\[{\'".,:;!?/])#\d+\b')
+CREDIT_MARKDOWN = re.compile(r'[<>[\]`*_~\\|!#]')
+INTAKE_CREDIT_TAIL = re.compile(
+    r'\n\nKind: (?:question|correction)\n\nCredit: ([^\n]+)\n\n<!-- reader-intake: [\w-]{43} -->\s*$'
+)
+STANDALONE_CREDIT = re.compile(r'^Credit:[ \t]+(.+?)[ \t]*$')
+
+
+def sanitize_credit(raw):
+    """Sanitize a reader display name, mirroring reader-intake/worker.mjs."""
+    if not isinstance(raw, str):
+        return None
+    if len(raw.strip()) > MAX_CREDIT_LENGTH:
+        return None
+    if '@' in raw or CREDIT_LINK.search(raw) or CREDIT_AUTOLINK.search(raw):
+        return None
+    text = re.sub(r'[\r\n\t]+', ' ', raw)
+    text = ''.join(ch for ch in text if unicodedata.category(ch) not in ('Cc', 'Cf'))
+    text = CREDIT_MARKDOWN.sub('', text)
+    text = re.sub(r'\s+', ' ', text).strip()
+    if not text or len(text) > MAX_CREDIT_LENGTH:
+        return None
+    if CREDIT_LINK.search(text) or CREDIT_AUTOLINK.search(text):
+        return None
+    return text
+
+
+def extract_credit(body):
+    """Extract a sanitized Credit line from a site-intake issue body."""
+    if not isinstance(body, str) or not body:
+        return None
+    match = INTAKE_CREDIT_TAIL.search(body)
+    if match:
+        return sanitize_credit(match[1])
+    for line in body.splitlines():
+        if line.startswith('>'):
+            continue
+        found = STANDALONE_CREDIT.match(line)
+        if found:
+            return sanitize_credit(found[1])
+    return None
+
+
+def resolve_contributor(item):
+    """Return @login for direct human GitHub posts, display name for web intake, or None (anonymous)."""
+    user = item.get('user') or item.get('author') or {}
+    login = user.get('login') or ''
+    if human(item) and GITHUB_LOGIN.fullmatch(login):
+        return '@' + login
+    return extract_credit(item.get('body') or '')
+
+
+def validate_contributor(value):
+    """Validate the optional contributor field in a review record."""
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value:
+        raise ValueError('Invalid contributor value')
+    if value.startswith('@'):
+        if not GITHUB_LOGIN.fullmatch(value[1:]):
+            raise ValueError('Invalid contributor login')
+        return value
+    if sanitize_credit(value) != value:
+        raise ValueError('Unsafe contributor display name')
+    return value
 
 
 def automation_author(item):
@@ -114,7 +187,8 @@ def snapshot(kind, item, comments):
             'body': item.get('body') or '', 'comments': sorted(posts, key=lambda p: str(p['id']))}
     key = hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     return {'key': key, 'kind': kind, 'number': item['number'],
-            'url': item['html_url'], 'title': item['title']}
+            'url': item['html_url'], 'title': item['title'],
+            'contributor': resolve_contributor(item)}
 
 
 def trusted_proposal(pr):
@@ -159,9 +233,10 @@ def proposal_records(pr):
                               + r'/(issues|discussions)/([1-9][0-9]*)(?:#discussioncomment-[0-9]+)?', source_url)
         if not source:
             raise ValueError('Review source must be an issue/discussion in this repository')
+        contributor = validate_contributor(record.get('contributor'))
         records.append({'key': match[1], 'kind': {'issues': 'issue', 'discussions': 'discussion'}[source[1]],
                         'number': source[2], 'url': source_url, 'disposition': record.get('disposition'),
-                        'target': record.get('target')})
+                        'target': record.get('target'), 'contributor': contributor})
     return records
 
 
@@ -222,6 +297,7 @@ def collect():
                 key = hashlib.sha256(f"{key_url}:{revision}".encode()).hexdigest()
                 candidates.append({'kind': 'discussion', 'number': 1, 'key': key,
                                    'url': comment['url'], 'title': thread['title'],
+                                   'contributor': resolve_contributor(comment),
                                    'approved_file': 'feedback/submissions/chapter01-review.ko.md',
                                    'file_sha256': revision})
     proposals = pages(f'repos/{REPO}/pulls?state=all&sort=created&direction=desc')

@@ -1,6 +1,7 @@
 {
   "key": "6981547c74877731e77923aefd6ff595a3bd622bb201a87b137ce2c7aeee65a4",
   "source_url": "https://github.com/Maokami/programming-languages/issues/61",
+  "contributor": "@Maokami",
   "disposition": "change",
   "reason_ko": "정의 1.3의 네 평가 등식에서 lit, var, add, sub 생성자를 직접 표기하여 식 트리와 정수 연산을 눈으로 구별하도록 했다. 덧셈 생성자 E×E→E와 정수 덧셈 ℤ×ℤ→ℤ의 역할, 평가 등식 전체가 메타언어의 명제라는 점, 이후 쓰는 줄임 표기를 영어·한국어로 함께 설명했다. 등식의 줄 번호에 의존하는 참조를 없앴다. 수학적 정의와 Lean 구현은 유지하면서 원고 표기를 보완했다.",
   "target": "ko/chapter-01/#ch01-s2-p-definition-1-3",

@@ -140,8 +140,9 @@ python3 verso/translation.py --check <NN|AK>. Keep the reader's Korean passage a
 Other English-only chapter changes can use the translation queue.
 Leave archived Ko manuscripts in their historical edition. For each item create
 feedback/reviews/<key>.json with fields
-key, source_url, disposition (change/no-change/needs-discussion), reason_ko,
+key, source_url, contributor (copied from the supplied item's contributor value: "@login" for direct GitHub posts, sanitized display name from web intake, or null for anonymous), disposition (change/no-change/needs-discussion), reason_ko,
 target (chapter-NN/#existing-section-or-passage or appendix-aK/#existing-section-or-passage, prefixed with ko/ for translation corrections), sections (array), validation (array of actually performed checks).
+When disposition is change, point target at the exact revised passage anchor (or the section heading only if the paragraph hash changed without a local build) and preserve any replaced passage ID in previous_anchors. The site build uses this record to render the inline reader credit directly beneath the revised passage and to list the contribution in the end-of-book Reader contributions chapter; do not insert manual credit paragraphs into the Lean manuscripts (which would break bilingual paragraph alignment).
 For a request that is already addressed or unsupported, record a reason instead of
 inventing a manuscript change. This review record still needs a human decision.
 
