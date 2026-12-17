@@ -2,13 +2,16 @@ name: Sync open reader notes
 on:
   issues:
     types: [opened, edited, closed, reopened, labeled, unlabeled, deleted, transferred]
+  workflow_run:
+    workflows: [Continuous reader feedback]
+    types: [completed]
   workflow_dispatch:
 concurrency:
   group: sync-open-notes
   cancel-in-progress: false
 permissions:
   contents: read
-  issues: read
+  issues: write
   actions: write
 jobs:
   sync:
@@ -24,7 +27,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          python3 scripts/sync_open_notes.py --check-event
+          python3 scripts/sync_open_notes.py --check-event --revoke-stale-labels
           --check-published https://maokami.github.io/programming-languages/open-notes.json
       - name: Trigger Pages rebuild when open notes changed
         if: steps.check.outputs.changed == 'true'

@@ -1,11 +1,14 @@
-"""Collect open textbook feedback issues into a sanitized static-site open-notes snapshot.
+"""Collect AI-approved open textbook feedback issues into a sanitized static-site snapshot.
 
-Reader text is untrusted data. Only open `textbook feedback` issues that are not
-pull requests, synthetic probes, spam/excluded labels, or already resolved by a
-merged `change` review record are included. All text is plain-text sanitized here
-and HTML-escaped again when rendered by Verso.
+Reader text is untrusted data. Only open `textbook feedback` issues that carry a
+valid, unedited `reader note: public` approval (applied by the trusted
+Continuous reader feedback review workflow or a maintainer) and are not pull
+requests, synthetic probes, spam/excluded labels, or already resolved by a
+merged `change` review record are included. All text is plain-text sanitized
+here and HTML-escaped again when rendered by Verso.
 """
 import argparse
+from datetime import datetime
 import json
 import os
 from pathlib import Path
@@ -14,17 +17,88 @@ import subprocess
 import time
 import unicodedata
 from urllib.error import URLError
+from urllib.parse import quote
 from urllib.request import Request, urlopen
 
-from reader_feedback import REPO, current_source_url, pages, resolve_contributor
+from reader_feedback import (
+    AUTOMATION_LOGINS,
+    REPO,
+    api,
+    current_source_url,
+    human,
+    resolve_contributor,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
 REVIEWS_DIR = ROOT / 'feedback/reviews'
 DEFAULT_OUTPUT = ROOT / 'feedback/open-notes.json'
 FEEDBACK_LABEL = 'textbook feedback'
+PUBLIC_NOTE_LABEL = 'reader note: public'
+READER_FEEDBACK_WORKFLOW_PATH = '.github/workflows/reader-feedback.lock.yml'
 EXCLUDED_LABELS = frozenset({'invalid', 'wontfix', 'duplicate', 'spam', 'off-topic'})
+TRUSTED_APPROVAL_BOTS = frozenset(
+    {login.lower() for login in AUTOMATION_LOGINS}
+    | {login.removesuffix('[bot]').lower() for login in AUTOMATION_LOGINS}
+)
 MAX_TITLE_LENGTH = 120
 MAX_EXCERPT_LENGTH = 240
+MAX_GRAPHQL_PAGES = 100
+MAX_TIMELINE_PAGES = 20
+
+OPEN_ISSUES_QUERY = '''query($o:String!,$r:String!,$cursor:String){
+  repository(owner:$o,name:$r){
+    issues(first:100,after:$cursor,states:[OPEN],labels:["textbook feedback"]){
+      pageInfo{hasNextPage endCursor}
+      nodes{
+        number
+        state
+        title
+        url
+        body
+        lastEditedAt
+        author{login __typename}
+        labels(first:50){nodes{name}}
+        timelineItems(last:100,itemTypes:[LABELED_EVENT,RENAMED_TITLE_EVENT]){
+          pageInfo{hasPreviousPage startCursor}
+          nodes{
+            __typename
+            ... on LabeledEvent{
+              createdAt
+              label{name}
+              actor{login __typename}
+            }
+            ... on RenamedTitleEvent{
+              createdAt
+              actor{login __typename}
+            }
+          }
+        }
+      }
+    }
+  }
+}'''
+
+PREVIOUS_TIMELINE_QUERY = '''query($o:String!,$r:String!,$n:Int!,$before:String){
+  repository(owner:$o,name:$r){
+    issue(number:$n){
+      timelineItems(last:100,before:$before,itemTypes:[LABELED_EVENT,RENAMED_TITLE_EVENT]){
+        pageInfo{hasPreviousPage startCursor}
+        nodes{
+          __typename
+          ... on LabeledEvent{
+            createdAt
+            label{name}
+            actor{login __typename}
+          }
+          ... on RenamedTitleEvent{
+            createdAt
+            actor{login __typename}
+          }
+        }
+      }
+    }
+  }
+}'''
 
 ISSUE_URL = re.compile(r'^https://github\.com/' + re.escape(REPO) + r'/issues/([1-9][0-9]*)$')
 ANCHOR_URL = re.compile(
@@ -120,6 +194,83 @@ def issue_labels(issue):
     return {(label.get('name') or '').strip().lower() for label in issue.get('labels', [])}
 
 
+def parse_timestamp(raw):
+    if not isinstance(raw, str) or not raw.strip():
+        return None
+    try:
+        parsed = datetime.fromisoformat(raw.strip().replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo is not None else None
+
+
+def trusted_approval_actor(actor):
+    """Trust only repo automation bots (never intake bot) or human maintainers who can label issues."""
+    if not isinstance(actor, dict):
+        return False
+    login = (actor.get('login') or '').strip()
+    if not login:
+        return False
+    kind = actor.get('type', actor.get('__typename'))
+    if kind == 'Bot' or login.lower().endswith('[bot]'):
+        return login.lower() in TRUSTED_APPROVAL_BOTS
+    return human({'author': actor})
+
+
+def approval_timestamps(issue):
+    """Return (latest trusted public-label time, latest title/body edit time, malformed_edit_flag)."""
+    approved_at = None
+    raw_edited = issue.get('last_edited_at')
+    last_edit_at = parse_timestamp(raw_edited)
+    if raw_edited is not None and raw_edited != '' and last_edit_at is None:
+        return None, None, True
+    for event in issue.get('timeline_events') or ():
+        if not isinstance(event, dict):
+            continue
+        typename = event.get('__typename')
+        created = parse_timestamp(event.get('createdAt'))
+        if typename == 'RenamedTitleEvent':
+            if created is None:
+                return None, None, True
+            if last_edit_at is None or created > last_edit_at:
+                last_edit_at = created
+        elif typename == 'LabeledEvent' and created is not None:
+            label_name = ((event.get('label') or {}).get('name') or '').strip().lower()
+            if label_name == PUBLIC_NOTE_LABEL and trusted_approval_actor(event.get('actor')):
+                if approved_at is None or created > approved_at:
+                    approved_at = created
+    return approved_at, last_edit_at, False
+
+
+def approval_valid(issue):
+    """Allow publication only when a trusted public-note label post-dates every title/body edit."""
+    if PUBLIC_NOTE_LABEL not in issue_labels(issue):
+        return False
+    approved_at, last_edit_at, malformed = approval_timestamps(issue)
+    if malformed or approved_at is None:
+        return False
+    if last_edit_at is not None and last_edit_at >= approved_at:
+        return False
+    return True
+
+
+def stale_approved_issues(issues):
+    """Return open textbook feedback issue numbers carrying an invalidated public-note label."""
+    stale = []
+    for issue in issues:
+        if 'pull_request' in issue or issue.get('state') != 'open':
+            continue
+        labels = issue_labels(issue)
+        if FEEDBACK_LABEL not in labels or PUBLIC_NOTE_LABEL not in labels:
+            continue
+        if SYNTHETIC.search(issue.get('title') or ''):
+            continue
+        number = issue.get('number')
+        if isinstance(number, int) and number > 0 and not approval_valid(issue):
+            stale.append(number)
+    return sorted(set(stale))
+
+
 def build_open_notes(issues, *, reviews_directory=REVIEWS_DIR):
     resolved, aliases = review_index_state(reviews_directory)
     notes = []
@@ -128,7 +279,9 @@ def build_open_notes(issues, *, reviews_directory=REVIEWS_DIR):
         if 'pull_request' in issue or issue.get('state') != 'open':
             continue
         labels = issue_labels(issue)
-        if FEEDBACK_LABEL not in labels or (labels & EXCLUDED_LABELS):
+        if FEEDBACK_LABEL not in labels or PUBLIC_NOTE_LABEL not in labels or (labels & EXCLUDED_LABELS):
+            continue
+        if not approval_valid(issue):
             continue
         raw_title = issue.get('title') or ''
         if SYNTHETIC.search(raw_title):
@@ -172,6 +325,14 @@ def event_qualifies(event_name, event):
     """Decide whether an Actions event can change the public open-notes snapshot."""
     if event_name == 'workflow_dispatch':
         return True
+    if event_name == 'workflow_run':
+        run = event.get('workflow_run') or {}
+        return (
+            run.get('path') == READER_FEEDBACK_WORKFLOW_PATH
+            and run.get('head_branch') == 'main'
+            and (run.get('head_repository') or {}).get('full_name') == REPO
+            and run.get('conclusion') == 'success'
+        )
     if event_name != 'issues':
         return False
     issue = event.get('issue') or {}
@@ -183,8 +344,10 @@ def event_qualifies(event_name, event):
     labels = issue_labels(issue)
     if action in ('labeled', 'unlabeled'):
         changed = ((event.get('label') or {}).get('name') or '').strip().lower()
-        return changed == FEEDBACK_LABEL or changed in EXCLUDED_LABELS or FEEDBACK_LABEL in labels
-    if FEEDBACK_LABEL not in labels:
+        if changed == PUBLIC_NOTE_LABEL:
+            return True
+        return PUBLIC_NOTE_LABEL in labels and (changed == FEEDBACK_LABEL or changed in EXCLUDED_LABELS)
+    if FEEDBACK_LABEL not in labels or PUBLIC_NOTE_LABEL not in labels:
         return False
     if action in ('opened', 'closed', 'reopened', 'deleted', 'transferred'):
         return True
@@ -204,17 +367,110 @@ def fetch_published(url):
         return None
 
 
-def collect_open_notes(*, reviews_directory=REVIEWS_DIR, attempts=3, sleep=time.sleep):
+def _has_trusted_public_label_event(events):
+    for event in events:
+        if not isinstance(event, dict) or event.get('__typename') != 'LabeledEvent':
+            continue
+        name = ((event.get('label') or {}).get('name') or '').strip().lower()
+        if name == PUBLIC_NOTE_LABEL and trusted_approval_actor(event.get('actor')):
+            return True
+    return False
+
+
+def _normalize_graphql_issue(owner, repo_name, node):
+    labels = (node.get('labels') or {}).get('nodes') or []
+    label_names = {(label.get('name') or '').strip().lower() for label in labels}
+    timeline = node.get('timelineItems') or {}
+    events = list(timeline.get('nodes') or ())
+    page_info = timeline.get('pageInfo') or {}
+    if PUBLIC_NOTE_LABEL in label_names and not _has_trusted_public_label_event(events):
+        pages_loaded = 0
+        while page_info.get('hasPreviousPage') and page_info.get('startCursor') and pages_loaded < MAX_TIMELINE_PAGES:
+            data = api('graphql', {
+                'query': PREVIOUS_TIMELINE_QUERY,
+                'variables': {
+                    'o': owner,
+                    'r': repo_name,
+                    'n': node['number'],
+                    'before': page_info['startCursor'],
+                },
+            })
+            if data.get('errors'):
+                raise RuntimeError(data['errors'])
+            prev = ((data.get('data') or {}).get('repository') or {}).get('issue') or {}
+            prev_tl = prev.get('timelineItems') or {}
+            prev_nodes = list(prev_tl.get('nodes') or ())
+            events = prev_nodes + events
+            page_info = prev_tl.get('pageInfo') or {}
+            pages_loaded += 1
+            if _has_trusted_public_label_event(prev_nodes):
+                break
+    return {
+        'number': node.get('number'),
+        'state': (node.get('state') or '').lower(),
+        'title': node.get('title') or '',
+        'html_url': node.get('url') or '',
+        'body': node.get('body') or '',
+        'author': node.get('author') or {},
+        'labels': labels,
+        'last_edited_at': node.get('lastEditedAt'),
+        'timeline_events': events,
+    }
+
+
+def fetch_open_feedback_issues():
+    owner, repo_name = REPO.split('/', 1)
+    issues = []
+    cursor = None
+    for _ in range(MAX_GRAPHQL_PAGES):
+        data = api('graphql', {
+            'query': OPEN_ISSUES_QUERY,
+            'variables': {'o': owner, 'r': repo_name, 'cursor': cursor},
+        })
+        if data.get('errors'):
+            raise RuntimeError(data['errors'])
+        connection = ((data.get('data') or {}).get('repository') or {}).get('issues') or {}
+        for node in connection.get('nodes') or ():
+            if isinstance(node, dict):
+                issues.append(_normalize_graphql_issue(owner, repo_name, node))
+        page_info = connection.get('pageInfo') or {}
+        if not page_info.get('hasNextPage'):
+            return issues
+        cursor = page_info.get('endCursor')
+    raise RuntimeError('GraphQL pagination limit exceeded while collecting open reader notes')
+
+
+def revoke_public_note_label(number):
+    encoded = quote(PUBLIC_NOTE_LABEL, safe='')
+    cmd = ['gh', 'api', f'repos/{REPO}/issues/{number}/labels/{encoded}', '--method', 'DELETE']
+    try:
+        subprocess.run(cmd, text=True, capture_output=True, check=True)
+    except subprocess.CalledProcessError as exc:
+        if re.search(r'\bHTTP 404\b', exc.stderr or ''):
+            return
+        raise
+
+
+def collect_open_notes(*, reviews_directory=REVIEWS_DIR, attempts=3, sleep=time.sleep, revoke_stale=False):
     last_error = None
+    issues = None
     for attempt in range(1, max(1, attempts) + 1):
         try:
-            issues = pages(f'repos/{REPO}/issues?state=open&labels=textbook%20feedback')
-            return build_open_notes(issues, reviews_directory=reviews_directory)
+            issues = fetch_open_feedback_issues()
+            break
         except (subprocess.CalledProcessError, RuntimeError, OSError) as exc:
             last_error = exc
             if attempt < attempts:
                 sleep(2 * attempt)
-    raise last_error
+    if issues is None:
+        raise last_error
+    if revoke_stale:
+        for number in stale_approved_issues(issues):
+            try:
+                revoke_public_note_label(number)
+            except (subprocess.CalledProcessError, OSError) as exc:
+                print(f'::warning::Failed to revoke stale "{PUBLIC_NOTE_LABEL}" label on issue #{number}: {exc}')
+    return build_open_notes(issues, reviews_directory=reviews_directory)
 
 
 def write_github_output(values):
@@ -234,6 +490,8 @@ def main(argv=None):
     parser.add_argument('--check-published', help='Compare against the published open-notes.json URL')
     parser.add_argument('--allow-api-failure', action='store_true',
                         help='Fall back to an empty open-notes snapshot on GitHub API failure so builds proceed')
+    parser.add_argument('--revoke-stale-labels', action='store_true',
+                        help='Remove stale reader note: public labels on issues edited after approval')
     args = parser.parse_args(argv)
 
     if args.check_event:
@@ -246,7 +504,7 @@ def main(argv=None):
             return
 
     try:
-        snapshot = collect_open_notes()
+        snapshot = collect_open_notes(revoke_stale=args.revoke_stale_labels)
     except (subprocess.CalledProcessError, RuntimeError, OSError) as exc:
         if not args.allow_api_failure:
             raise

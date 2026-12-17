@@ -106,6 +106,14 @@ safe-outputs:
       - feedback/reviews/*.json
     max-patch-files: 8
     max-patch-size: 256
+  add-labels:
+    allowed: ["reader note: public"]
+    target: "*"
+    max: 3
+  remove-labels:
+    allowed: ["reader note: public"]
+    target: "*"
+    max: 3
   noop:
     report-as-issue: false
 ---
@@ -146,6 +154,14 @@ When disposition is change, point target at the exact revised passage anchor (or
 For a request that is already addressed or unsupported, record a reason instead of
 inventing a manuscript change. This review record still needs a human decision.
 
+For each reviewed open `textbook feedback` issue (not Discussions or `approved_file` items),
+decide whether it is a genuine, on-topic textbook question or correction safe to show as a
+public inline memo in the book while unresolved. Add the label `reader note: public` via the
+`add-labels` safe output ONLY when the issue is a legitimate textbook-related question or
+correction (never for spam, off-topic, promotional, abusive, or personal-data posts). If a
+spam, off-topic, or abusive issue currently carries `reader note: public`, remove that label
+via `remove-labels`. Never edit any public open-notes data file directly.
+
 In the PR body (Korean) give the concrete problem, before/after behavior, source
 links, evidence, actual validation and limitations. For EVERY selected item read the raw file docs/feedback-maintenance.ko.md, section
 “PR 연결 표식”, and copy both example lines into the PR body with the supplied values.
@@ -161,4 +177,4 @@ If true, ignore feedback and create only feedback/reviews/smoke-${{ github.run_i
 with {"smoke_test":true,"run_id":"${{ github.run_id }}"}. Title the PR
 "[Smoke test] feedback pipeline — close without merging", explain that the file
 only verifies the pipeline, and include no reader-source/reader-feedback markers.
-Do not edit any textbook content in this mode.
+Do not edit any textbook content or add/remove any issue labels in this mode.
