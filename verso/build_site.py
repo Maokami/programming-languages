@@ -217,7 +217,7 @@ def build():
             else:
                 # Korean translation waiting pages omit the head tags.
                 html = html.replace("<title>", f"{meta}<title>", 1)
-            if "</main>" in html:
+            if "</main>" in html and "data-workbook-fullscreen" not in html:
                 html = polish_page(html, is_chapter=False)
                 head, tail = html.rsplit("</main>", 1)
                 html = head + license_footer(page, html, stage) + "</main>" + tail

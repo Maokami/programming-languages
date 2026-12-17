@@ -33,6 +33,11 @@ class BuildSiteReleaseTests(unittest.TestCase):
                     '<html><head><base href="./"></head><body><main><p>Book</p></main>'
                     "</body></html>"
                 )
+                (stage / "static").mkdir()
+                (stage / "static" / "workbook.html").write_text(
+                    '<!doctype html><html lang="en"><head><title>Lean workbook</title></head>'
+                    '<body class="workbook-fullscreen"><main data-workbook-fullscreen></main></body></html>'
+                )
 
         def publish_korean(stage, _work):
             chapter = stage / "ko" / "chapter-01"
@@ -121,6 +126,9 @@ class BuildSiteReleaseTests(unittest.TestCase):
                     )
                 self.assertNotIn("license-notice",
                                  (site / "ko/chapter-01/waiting.html").read_text())
+                workbook_shell = (site / "static/workbook.html").read_text()
+                self.assertIn(f'<meta name="book-source-commit" content="{expected}"></head>', workbook_shell)
+                self.assertNotIn("license-notice", workbook_shell)
                 if has_commit:
                     self.assertEqual(warnings.getvalue(), "")
                 else:

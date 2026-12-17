@@ -26,7 +26,8 @@ SEARCH = "-verso-search/{domain-display.css,domain-mappers.d.ts,domain-mappers.j
     "search-init.js,search-page.css,search-page.js}"
 STATIC = "static/{composer.css,composer.js,historical-redirects.js,historical-redirects-data.js," \
     "korean-search.js,lean-playground.css,lean-playground.js,reader.css,reader.js,study.js,textbook-ui.css," \
-    "study-math.js,study-threads.json,workbook.js}"
+    "study-math.js,study-threads.json,workbook.js,workbook-drafts.mjs,workbook-views.css,workbook-views.mjs," \
+    "workbook.html}"
 
 # First match wins. Paths are relative to the site root. "*" stays within one
 # path segment, "**" crosses segments and {a,b} lists alternatives, so a new
@@ -232,7 +233,7 @@ def check(site):
             errors += check_font(path, found["katex-fonts"])
         if path.suffix == ".html":
             html = path.read_text(encoding="utf-8")
-            if "</main>" in html:
+            if "</main>" in html and "data-workbook-fullscreen" not in html:
                 errors += check_footer(site, rel, html)
     for key in sorted(used):
         errors += [f"{key}: missing {name}" for name in COMPANIONS.get(key, ())
