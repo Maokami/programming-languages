@@ -29,10 +29,18 @@ MARKER = re.compile(r'<!-- reader-feedback: ([a-f0-9]{64}) -->')
 SOURCE = re.compile(r'<!-- reader-source: (issue|discussion):(\d+) -->')
 LABEL = 'reader proposal'
 AUTOMATION_LOGINS = frozenset({'github-actions[bot]', 'maokami-pl-textbook[bot]'})
+READER_INTAKE_APP = 'maokami-pl-reader-intake'
+READER_INTAKE_BOT_ID = 365092613
 
 
 def automation_author(item):
     return (item.get('user') or {}).get('login') in AUTOMATION_LOGINS
+
+
+def reader_intake_bot(user):
+    return (user.get('type'), user.get('login'), user.get('id')) == (
+        'Bot', f'{READER_INTAKE_APP}[bot]', READER_INTAKE_BOT_ID,
+    )
 
 
 def event_qualifies(name, event):
@@ -40,11 +48,18 @@ def event_qualifies(name, event):
     if name in ('schedule', 'workflow_dispatch'):
         return True
     sender = event.get('sender', {})
-    if sender.get('type') != 'User' or not human({'user': sender}):
-        return False
     action = event.get('action')
+    issue = event.get('issue', {})
+    if sender.get('type') != 'User' or not human({'user': sender}):
+        if name != 'issues' or action not in ('opened', 'labeled'):
+            return False
+        if not reader_intake_bot(sender) or not reader_intake_bot(issue.get('user') or {}):
+            return False
+        # Installation-token events can have no App metadata on the issue.
+        app = issue.get('performed_via_github_app')
+        if app is not None and app.get('slug') != READER_INTAKE_APP:
+            return False
     if name in ('issues', 'issue_comment'):
-        issue = event.get('issue', {})
         if ('pull_request' in issue or issue.get('state') != 'open'
                 or not any(label.get('name') == 'textbook feedback' for label in issue.get('labels', []))):
             return False

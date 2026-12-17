@@ -72,6 +72,9 @@ tools:
   bash: [":*"]
   github:
     read-only: true
+    # Public reader submissions can have author association NONE.
+    min-integrity: none
+    allowed-repos: ["maokami/programming-languages"]
     toolsets: [repos, issues, discussions, pull_requests]
 safe-outputs:
   threat-detection:
