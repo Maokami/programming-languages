@@ -26,8 +26,8 @@
       "reason": "Preserve PL's workbook and Playground integration from PRs #147 and #153."
     },
     "verso/polish.py": {
-      "base_sha256": "0e44431ceb2893b58978cb47d9af24c7388e29aa7800eabd6cc09e5f03c665a5",
-      "local_sha256": "ee908c799601c0bdd10e3a4c063d0e9e2e83ce62006117ec9173f4add9a9e722",
+      "base_sha256": "980fcdfdbe7270d971061d8c37981e7bc80df8037697c5f2d5e46a0cee105737",
+      "local_sha256": "7fa183cc78698eb6cc026c5db1dfe37f62e9cd45a3c4f2898f354865262e95ee",
       "reason": "Preserve PL's English and Korean chapter presentation from PRs #135 and #147."
     },
     "verso/static/lean-playground.css": {

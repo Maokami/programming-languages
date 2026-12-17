@@ -8,6 +8,9 @@ python3 verso/translation.py
 for asset in composer historical-redirects reader study study-math workbook korean-search lean-playground; do
   node --check "verso/static/$asset.js"
 done
+for module in workbook-drafts workbook-views; do
+  node --check "verso/static/$module.mjs"
+done
 python3 scripts/check_workflow_locks.py
 if [[ "${1:-}" == "--automation-only" ]]; then
   exit 0

@@ -1,4 +1,6 @@
+import json
 import sys
+from tempfile import TemporaryDirectory
 import unittest
 from pathlib import Path
 
@@ -113,6 +115,42 @@ class PolishHtmlTests(unittest.TestCase):
         out = polish.normalize_legacy_chapter_guide(html)
         self.assertIn('<aside class="chapter-guide"><p><strong>Map position.</strong> Part 1.</p><p><strong>Next.</strong> Part 2.</p></aside>', out)
         self.assertNotIn('<blockquote>', out)
+
+    def test_v060_chapter_numbers_and_chapter_zero_helpers(self):
+        self.assertEqual(list(polish.chapter_numbers({"chapter_count": 3})), [1, 2, 3])
+        self.assertEqual(list(polish.chapter_numbers({"chapter_count": 3, "chapter_zero": False})), [1, 2, 3])
+        self.assertEqual(list(polish.chapter_numbers({"chapter_count": 3, "chapter_zero": True})), [0, 1, 2, 3])
+        with TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            # No-op when chapter_zero is disabled (PL default).
+            polish.check_chapter_zero(site, {"chapter_count": 38})
+            (site / "chapter-00").mkdir(parents=True)
+            (site / "ko/chapter-00").mkdir(parents=True)
+            (site / "chapter-00/index.html").write_text("<main><h1>0. Getting Started</h1></main>", encoding="utf-8")
+            (site / "ko/chapter-00/index.html").write_text("<main><h1>0장 시작하기</h1></main>", encoding="utf-8")
+            polish.check_chapter_zero(site, {"chapter_count": 38, "chapter_zero": True})
+
+    def test_v060_apply_moved_anchors_noops_without_file_and_installs_redirects(self):
+        with TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            mapping = site / "moved-anchors.json"
+            polish.apply_moved_anchors(site, mapping)
+            for edition in ("", "ko"):
+                (site / edition / "chapter-01").mkdir(parents=True)
+                (site / edition / "chapter-02").mkdir(parents=True)
+                (site / edition / "chapter-01/index.html").write_text(
+                    "<html><body><main><h1 id=\"ch01\">1</h1></main></body></html>", encoding="utf-8"
+                )
+                (site / edition / "chapter-02/index.html").write_text(
+                    "<html><body><main><p id=\"target\">T</p></main></body></html>", encoding="utf-8"
+                )
+            mapping.write_text(json.dumps({"chapter-01": {"old-anchor": "chapter-02/#target"}}), encoding="utf-8")
+            polish.apply_moved_anchors(site, mapping)
+            polish.apply_moved_anchors(site, mapping)
+            for edition in ("", "ko"):
+                page = (site / edition / "chapter-01/index.html").read_text(encoding="utf-8")
+                self.assertEqual(page.count("data-textbook-moved-anchors"), 1)
+                self.assertIn("../chapter-02/#target", page)
 
 
 if __name__ == "__main__":

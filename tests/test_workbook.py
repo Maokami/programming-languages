@@ -5,7 +5,9 @@ import re
 import shutil
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 import unittest
+from unittest.mock import patch
 from urllib.parse import unquote
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -154,21 +156,31 @@ class StudyWorkbookTests(unittest.TestCase):
                     tools = study.chapter_tools(u, f"Title {u}", rev, "", ko, f"Title {u}", None)
                     if expected_lab:
                         session = f"{u:02}"
+                        edition = "ko" if ko else "en"
+                        prefix = "../../" if ko else "../"
                         self.assertIn(f'class="lean-lab" data-session="{session}"', widget)
                         self.assertIn(f'data-revision="{EXPECTED_LAB_REVISION}"', widget)
+                        self.assertIn(
+                            f'data-workbook-descriptor="{prefix}workbooks/session-{session}-{edition}.json"',
+                            widget,
+                        )
                         self.assertIn(
                             f"{study.LAB_REPO}/blob/{EXPECTED_LAB_REVISION}/Exercises/Session{session}.lean",
                             widget,
                         )
                         self.assertNotIn("https://codespaces.new/Maokami/pl-semantics-labs?quickstart=1", widget)
                         self.assertIn("Lean 실습" if ko else "Lean workbook", widget)
-                        self.assertIn("증명 연습 시작" if ko else "Start proof practice", widget)
-                        self.assertIn("새 탭에서 시작 ↗" if ko else "Start in new tab ↗", widget)
+                        self.assertNotIn('class="lab-start"', widget)
+                        self.assertNotIn('class="lab-new-tab-btn"', widget)
                         self.assertIn("실습 원본 ↗" if ko else "Workbook source ↗", widget)
-                        self.assertIn('<script defer src="static/workbook.js"></script>', tools)
+                        self.assertIn('<link rel="stylesheet" href="static/workbook-views.css">', tools)
+                        self.assertIn('<script type="module" src="static/workbook-views.mjs"></script>', tools)
+                        self.assertNotIn("static/workbook.js", tools)
                     else:
                         self.assertEqual(widget, "")
                         self.assertNotIn("static/workbook.js", tools)
+                        self.assertNotIn("static/workbook-views.mjs", tools)
+                        self.assertNotIn("static/workbook-views.css", tools)
 
     def test_practice_rejects_nonpositive_chapter_numbers(self):
         for bad in (-5, 0):
@@ -176,6 +188,78 @@ class StudyWorkbookTests(unittest.TestCase):
                 self.assertEqual(study.practice(bad, ko), "")
                 tools = study.chapter_tools(bad, "Bad", "a" * 40, "", ko, "Bad", None)
                 self.assertNotIn("static/workbook.js", tools)
+                self.assertNotIn("static/workbook-views.mjs", tools)
+
+    def test_workbook_descriptor_and_write_workbooks(self):
+        with patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("LEAN_PLAYGROUND_URL", None)
+            os.environ.pop("LEAN_PLAYGROUND_PROJECT", None)
+            en_desc = study.workbook_descriptor(1, False)
+            ko_desc = study.workbook_descriptor(6, True)
+        self.assertEqual(
+            en_desc,
+            {
+                "book": "programming-languages",
+                "edition": "en",
+                "chapter": "session-01",
+                "exercise": "workbook",
+                "revision": EXPECTED_LAB_REVISION,
+                "starter": "./session-01.lean",
+                "editor": "https://plbook-lean.duckdns.org/",
+                "project": "PLBook",
+                "fallbackProject": "lean-v4.35.0",
+            },
+        )
+        self.assertEqual(ko_desc["edition"], "ko")
+        self.assertEqual(ko_desc["chapter"], "session-06")
+        self.assertEqual(ko_desc["starter"], "./session-06.lean")
+        with self.assertRaises(ValueError):
+            study.workbook_descriptor(7, False)
+        with self.assertRaises(ValueError):
+            study.workbook_descriptor(0, False)
+        with self.assertRaises(ValueError):
+            study.workbook_descriptor(1, False, editor="http://insecure.example/")
+        with self.assertRaises(ValueError):
+            study.workbook_descriptor(1, False, project="../bad")
+
+        with patch.dict(
+            os.environ,
+            {"LEAN_PLAYGROUND_URL": "https://plbook-lean.duckdns.org", "LEAN_PLAYGROUND_PROJECT": "PLBook"},
+            clear=False,
+        ):
+            normalized = study.workbook_descriptor(2, False)
+        self.assertEqual(normalized["editor"], "https://plbook-lean.duckdns.org/")
+        self.assertEqual(normalized["project"], "PLBook")
+
+        with TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            study.write_workbooks(site)
+            wb_dir = site / "workbooks"
+            for n in range(1, 7):
+                session = f"{n:02}"
+                starter = wb_dir / f"session-{session}.lean"
+                self.assertTrue(starter.is_file(), starter)
+                text = starter.read_text(encoding="utf-8")
+                self.assertTrue(
+                    text.startswith(
+                        f"-- Workbook {session}: find theorem {EXPECTED_SESSIONS[session]['firstTheorem']} below.\n"
+                    ),
+                    session,
+                )
+                self.assertNotRegex(text, r"(?m)^import\s+")
+                for edition in ("en", "ko"):
+                    desc_path = wb_dir / f"session-{session}-{edition}.json"
+                    self.assertTrue(desc_path.is_file(), desc_path)
+                    desc = json.loads(desc_path.read_text(encoding="utf-8"))
+                    self.assertEqual(desc["edition"], edition)
+                    self.assertEqual(desc["chapter"], f"session-{session}")
+                    self.assertEqual(desc["starter"], f"./session-{session}.lean")
+                    self.assertEqual(desc["editor"], "https://plbook-lean.duckdns.org/")
+                    self.assertEqual(desc["project"], "PLBook")
+                    self.assertEqual(desc["fallbackProject"], "lean-v4.35.0")
+
+        with TemporaryDirectory() as empty_src, TemporaryDirectory() as tmp, self.assertRaises(FileNotFoundError):
+            study.write_workbooks(Path(tmp), source_dir=Path(empty_src))
 
     def test_reading_materials_places_lab_in_exercises_for_sessions_1_to_6_only(self):
         for u in (1, 4, 6):
@@ -852,6 +936,26 @@ class WorkbookLeanElaborationTests(unittest.TestCase):
                 self.assertRegex(source, rf"(?m)^theorem {re.escape(expected['firstTheorem'])}\b")
                 self.assertNotRegex(source, r"(?m)^import\s+")
                 self._check_lean_source(lean_cmd, env, source, f"real-session-{session}")
+                committed = (ROOT / "verso/workbooks" / f"session-{session}.lean").read_text(encoding="utf-8")
+                self.assertEqual(committed, source, f"verso/workbooks/session-{session}.lean drifted from pl-semantics-labs")
+
+    def test_committed_workbook_starters_typecheck_with_lean(self):
+        lean_cmd, env = find_lean_command()
+        if not lean_cmd:
+            self.skipTest("Lean toolchain not available in PATH")
+        for session, expected in EXPECTED_SESSIONS.items():
+            starter = ROOT / "verso/workbooks" / f"session-{session}.lean"
+            with self.subTest(session=session):
+                self.assertTrue(starter.is_file(), starter)
+                source = starter.read_text(encoding="utf-8")
+                self.assertTrue(
+                    source.startswith(
+                        f"-- Workbook {session}: find theorem {expected['firstTheorem']} below.\n"
+                    )
+                )
+                self.assertRegex(source, rf"(?m)^theorem {re.escape(expected['firstTheorem'])}\b")
+                self.assertNotRegex(source, r"(?m)^import\s+")
+                self._check_lean_source(lean_cmd, env, source, f"committed-session-{session}")
 
 
 class WorkbookDocsTests(unittest.TestCase):
