@@ -22,7 +22,7 @@ export const BOOKS = {
   },
   'lean4-dependent-types': {
     repository: 'Maokami/lean4-dependent-types', site: '/lean4-dependent-types',
-    unit: 'chapter', units: /^0[1-9]$/, title: 'Chapter',
+    unit: 'chapter', units: /^(0[1-9]|1[01])$/, title: 'Chapter',
     publicIssues: true, format: 'notes', object: 'lean4-dependent-types',
   },
 };
