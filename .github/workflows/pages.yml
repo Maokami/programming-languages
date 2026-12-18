@@ -4,6 +4,11 @@ on:
     branches: [main]
     paths: ['feedback/reviews/**', 'verso/**', '.github/workflows/pages.yml']
   workflow_dispatch:
+    inputs:
+      reason:
+        description: Optional rebuild reason (e.g. open-notes skips post-publish proposal notifications)
+        type: string
+        default: ''
 concurrency:
   group: pages-publish-${{ github.ref }}
   cancel-in-progress: false
@@ -13,6 +18,9 @@ jobs:
   book:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    permissions:
+      contents: read
+      issues: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
@@ -20,6 +28,10 @@ jobs:
           lake-package-directory: verso
           auto-config: 'false'
           build: 'false'
+      - name: Collect open reader notes for static build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 scripts/sync_open_notes.py --output feedback/open-notes.json --allow-api-failure
       - run: python3 verso/build_site.py
         env:
           READER_INTAKE_ENDPOINT: ${{ vars.READER_INTAKE_ENDPOINT }}
@@ -74,7 +86,7 @@ jobs:
 
   chain:
     needs: publish
-    if: success() && github.actor == 'github-actions[bot]'
+    if: success() && github.actor == 'github-actions[bot]' && github.event.inputs.reason != 'open-notes'
     runs-on: ubuntu-latest
     permissions:
       actions: write

@@ -41,7 +41,16 @@ on:
         HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
         SMOKE_TEST: ${{ inputs.smoke_test || false }}
         FEEDBACK_DEBOUNCE_SECONDS: '60'
+        INTAKE_SNAPSHOT_PATH: /tmp/reader-feedback-intake.json
       run: python3 scripts/reader_feedback.py
+    - name: Upload feedback intake snapshot
+      if: steps.intake.outputs.run == 'true' && steps.intake.outputs.smoke != 'true'
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+      with:
+        name: reader-feedback-intake
+        path: /tmp/reader-feedback-intake.json
+        retention-days: 3
+        if-no-files-found: error
 jobs:
   pre-activation:
     outputs:
@@ -106,6 +115,14 @@ safe-outputs:
       - feedback/reviews/*.json
     max-patch-files: 8
     max-patch-size: 256
+  add-labels:
+    allowed: ["reader note: public"]
+    target: "*"
+    max: 3
+  remove-labels:
+    allowed: ["reader note: public"]
+    target: "*"
+    max: 3
   noop:
     report-as-issue: false
 ---
@@ -140,10 +157,21 @@ python3 verso/translation.py --check <NN|AK>. Keep the reader's Korean passage a
 Other English-only chapter changes can use the translation queue.
 Leave archived Ko manuscripts in their historical edition. For each item create
 feedback/reviews/<key>.json with fields
-key, source_url, disposition (change/no-change/needs-discussion), reason_ko,
+key, source_url, contributor (copied from the supplied item's contributor value: "@login" for direct GitHub posts, sanitized display name from web intake, or null for anonymous), disposition (change/no-change/needs-discussion), reason_ko,
 target (chapter-NN/#existing-section-or-passage or appendix-aK/#existing-section-or-passage, prefixed with ko/ for translation corrections), sections (array), validation (array of actually performed checks).
+When disposition is change, point target at the exact revised passage anchor (or the section heading only if the paragraph hash changed without a local build) and preserve any replaced passage ID in previous_anchors. The site build uses this record to render the inline reader credit directly beneath the revised passage and to list the contribution in the end-of-book Reader contributions chapter; do not insert manual credit paragraphs into the Lean manuscripts (which would break bilingual paragraph alignment).
 For a request that is already addressed or unsupported, record a reason instead of
 inventing a manuscript change. This review record still needs a human decision.
+
+For each reviewed open `textbook feedback` issue in the supplied items above (never any
+other issue, Discussion, or `approved_file` item), decide whether it is a genuine, on-topic
+textbook question or correction safe to show as a public inline memo in the book while
+unresolved. Add the label `reader note: public` via the `add-labels` safe output ONLY for
+supplied issue numbers that are legitimate textbook-related questions or corrections (never
+for spam, off-topic, promotional, abusive, or personal-data posts, and never for issue numbers
+outside the supplied items). If a supplied spam, off-topic, or abusive issue currently carries
+`reader note: public`, remove that label via `remove-labels`. Never edit any public open-notes
+data file directly.
 
 In the PR body (Korean) give the concrete problem, before/after behavior, source
 links, evidence, actual validation and limitations. For EVERY selected item read the raw file docs/feedback-maintenance.ko.md, section
@@ -160,4 +188,4 @@ If true, ignore feedback and create only feedback/reviews/smoke-${{ github.run_i
 with {"smoke_test":true,"run_id":"${{ github.run_id }}"}. Title the PR
 "[Smoke test] feedback pipeline — close without merging", explain that the file
 only verifies the pipeline, and include no reader-source/reader-feedback markers.
-Do not edit any textbook content in this mode.
+Do not edit any textbook content or add/remove any issue labels in this mode.

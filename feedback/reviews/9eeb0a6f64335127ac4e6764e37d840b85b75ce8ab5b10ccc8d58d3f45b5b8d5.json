@@ -1,6 +1,7 @@
 {
   "key": "9eeb0a6f64335127ac4e6764e37d840b85b75ce8ab5b10ccc8d58d3f45b5b8d5",
   "source_url": "https://github.com/Maokami/programming-languages/issues/13",
+  "contributor": "@Maokami",
   "disposition": "change",
   "reason_ko": "1장 예제 1.2의 유도 트리는 중첩 \\frac와 빈 분자, \\quad 간격으로 쓰여 전제(premise) 두 개가 서로 붙어 보이고 줄 위의 빈 칸이 불안정하게 렌더링될 수 있다. 수학 내용(규칙·판정·결과 7)은 그대로 두고 \\dfrac, \\vphantom 분자, \\qquad 간격으로 바꿔 전제 사이를 분명히 하고 공리의 줄 높이를 일정하게 했다. 영어 원고와 한국어 원고의 같은 식을 함께 고쳤다. 실제 렌더링은 빌드하지 못해 확인하지 않았으므로 관리자가 미리보기에서 확인해야 한다.",
   "sections": [

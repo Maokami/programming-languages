@@ -1,6 +1,7 @@
 {
   "key": "17606cad273d3f9ff1ebe742a5206cbb280fb722ea8ed4024b12b7da7d24f917",
   "source_url": "https://github.com/Maokami/programming-languages/issues/82",
+  "contributor": "@Maokami",
   "disposition": "change",
   "reason_ko": "한국어판 2장 §2.1의 조건식 문단에서 '약기'라는 한자어 줄임말을 '줄임 표기'와 '줄여 쓴 것이다'로 풀어 썼다. 메타 수준의 true/false를 설명하던 어색한 한 문장을 둘로 나누고, 이 값들이 식이 아니라 책에서 말할 때 쓰는 불리언 값임을 분명히 했다. 줄임 표기가 새 조건식이 아니라 오른쪽 식을 짧게 적은 것이라는 설명도 더했다. 같은 장의 if 예제에 있던 '약기다'도 같은 표현으로 고쳤다. 영어 정본의 수학적 내용, 정의, 정리, Lean 모듈은 바꾸지 않았고 번역 표현만 고쳤다.",
   "target": "ko/chapter-02/#ch02-s1-p-8beb2e1ae65f",

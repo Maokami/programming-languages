@@ -1149,3 +1149,71 @@ header .korean-search { display: flex; align-items: center; gap: .3rem; margin-i
 main .titlepage :is(h1, .authors) { text-align: start; }
 main .license-notice { margin: 2.5rem 0 1rem; padding-top: .75rem; border-top: 1px solid #d5dbe0; font-size: .85rem; color: #4a5866; }
 main .license-notice p { margin: 0; line-height: 1.5; }
+
+.reader-credit {
+  margin:-.35rem 0 1rem;
+  padding:.32rem .7rem;
+  border-inline-start:2px solid #669084;
+  background:#f4f7f6;
+  color:#2b494f;
+  font:400 .86rem/1.45 system-ui,sans-serif;
+  border-radius:0 .35rem .35rem 0;
+}
+.reader-credit .credit-label {font-weight:600; color:#204540}
+.reader-credit .credit-author {font-weight:500}
+.reader-credit a {color:#23584c; text-underline-offset:.16em}
+
+.contributions-wrap {overflow-x:auto; margin:1.25rem 0}
+.contributions-table {width:100%; border-collapse:collapse; font:400 .95rem/1.5 system-ui,sans-serif}
+.contributions-table th, .contributions-table td {
+  text-align:start; padding:.6rem .75rem; border-bottom:1px solid #d5dfe1; vertical-align:top;
+}
+.contributions-table thead th {
+  font-weight:600; color:#203f47; background:#f3f7f6; border-bottom:2px solid #9cb4ae;
+}
+.contributions-table a {color:#20554a; text-underline-offset:.16em}
+.contributions-empty {color:#4a5866; font-style:italic}
+
+.reader-notes {margin:-.25rem 0 1.05rem; display:flex; flex-direction:column; gap:.45rem}
+.reader-note {
+  position:relative;
+  border:1px solid #dcc48e;
+  border-radius:.65rem;
+  background:#fdf8ec;
+  color:#3c3018;
+  font:400 .88rem/1.48 system-ui,sans-serif;
+  box-shadow:0 1px 2px #5c451412;
+}
+.reader-note > summary {
+  cursor:pointer;
+  list-style:none;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:.45rem;
+  padding:.42rem .75rem;
+}
+.reader-note > summary::-webkit-details-marker {display:none}
+.reader-note > summary::before {content:"▸"; color:#8b641e; font-size:.82rem}
+.reader-note[open] > summary::before {content:"▾"}
+.reader-note > summary:focus-visible {outline:2px solid #9e7322; outline-offset:2px; border-radius:.6rem}
+.reader-note-badge {
+  display:inline-block;
+  padding:.1rem .45rem;
+  border-radius:999px;
+  background:#f1dfa9;
+  color:#5b400b;
+  font-size:.76rem;
+  font-weight:650;
+  white-space:nowrap;
+}
+.reader-note-summary {font-weight:600; color:#3a2c12; overflow-wrap:anywhere}
+.reader-note-author {margin-inline-start:auto; font-size:.82rem; color:#6d5426; white-space:nowrap}
+.reader-note-body {
+  padding:.15rem .85rem .65rem 1.65rem;
+  border-top:1px dashed #e6d4a8;
+}
+.reader-note-excerpt {margin:.45rem 0 .4rem; white-space:pre-wrap; overflow-wrap:anywhere; color:#2f2614}
+.reader-note-meta {font-size:.82rem; color:#654f25}
+.reader-note-meta a {color:#6b4608; font-weight:600; text-underline-offset:.16em}
+@media print {.reader-notes {display:none !important}}

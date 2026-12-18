@@ -585,3 +585,73 @@ for (const lastPublished of [9, 10, 11]) {
     }
   });
 }
+
+test('optional credit name is sanitized into a Credit line and omitted when blank', async () => {
+  const {post, issues, object} = setup();
+  object.takeSubmissionQuota = () => true;
+  assert.equal((await post(submission({credit: '  홍길동 (KAIST)  '}))).status, 200);
+  assert.match(issues.at(-1).body, /\n\nKind: correction\n\nCredit: 홍길동 \(KAIST\)\n\n<!-- reader-intake: [\w-]{43} -->$/);
+  // Exact 40-code-point boundary succeeds (including multi-byte Hangul / emoji).
+  const maxName = '가'.repeat(40);
+  assert.equal((await post(submission({credit: maxName}))).status, 200);
+  assert.ok(issues.at(-1).body.includes('\n\nCredit: ' + maxName + '\n\n<!-- reader-intake: '));
+  // Blank, null, or omitted credit produces no Credit line.
+  for (const credit of [undefined, null, '', '   ']) {
+    const payload = submission();
+    if (credit !== undefined) payload.credit = credit;
+    assert.equal((await post(payload)).status, 200);
+    assert.doesNotMatch(issues.at(-1).body, /\n\nCredit:/);
+  }
+  // Control chars, bidi overrides, and Markdown/HTML syntax are neutralized.
+  assert.equal((await post(submission({credit: '<b>**Alice**\u202e\n[Kim]`x`</b>'}))).status, 200);
+  assert.ok(issues.at(-1).body.includes('\n\nCredit: bAlice Kimx/b\n\n<!-- reader-intake: '));
+  // Only-punctuation credit neutralizes to empty and omits the Credit line.
+  assert.equal((await post(submission({credit: '***<>***'}))).status, 200);
+  assert.doesNotMatch(issues.at(-1).body, /\n\nCredit:/);
+});
+
+test('overlong, non-string, link, mention, or autolink credit values are rejected with 400', async () => {
+  const {post, issues, calls} = setup();
+  const invalid = [
+    '가'.repeat(41),
+    'a'.repeat(41),
+    123,
+    ['Alice'],
+    {name: 'Alice'},
+    '@Maokami',
+    'hi @reader',
+    'user@example.com',
+    'https://example.com',
+    'http://evil.org/x',
+    'www.example.com',
+    'visit evil.io now',
+    'foo.kr',
+    'javascript:alert(1)',
+    'mailto:a',
+    'data:text/html,hi',
+    'see #12',
+    '#42',
+    'evil\u200b.com',
+    'http\u200b://evil.org',
+    'evil**.io',
+  ];
+  for (const credit of invalid) {
+    assert.equal((await post(submission({credit}))).status, 400, JSON.stringify(credit));
+  }
+  assert.equal(calls.length, 0);
+  assert.equal(issues.length, 0);
+});
+
+test('credit works across shared books without breaking requests that omit credit', async () => {
+  const cvManifest = () => Response.json({revision, anchors: ['ch00-s1', 'ch03-s2', 'ch07-s1']});
+  const cv = setup({book: 'lean4-compiler-verification', manifest: cvManifest});
+  assert.equal((await cv.post(lean4({chapter: '00', anchor: 'ch00-s1', edition: 'en', credit: 'Minji Kim'}))).status, 200);
+  assert.match(cv.issues[0].body, /\n\nChapter: 00\n\nEdition: en\n\nPassage: ch00-s1\n\nBook-Source-Commit: [a-f0-9]{40}\n\nKind: correction\n\nCredit: Minji Kim\n\n<!-- reader-intake: [\w-]{43} -->$/);
+  // Request without credit keeps the exact existing layout without a Credit line (including chapter 07).
+  assert.equal((await cv.post(lean4({chapter: '07', anchor: 'ch07-s1', edition: 'en'}))).status, 200);
+  assert.doesNotMatch(cv.issues[1].body, /\n\nCredit:/);
+  // Dependent types chapter 11 also supports optional credit cleanly.
+  const dt = setup({book: 'lean4-dependent-types', manifest: () => Response.json({revision, anchors: ['ch11-v2-s1-p-example']})});
+  assert.equal((await dt.post(dependentTypes('11', 'ko', {credit: '홍길동'}))).status, 200);
+  assert.match(dt.issues[0].body, /\n\nKind: correction\n\nCredit: 홍길동\n\n<!-- reader-intake: [\w-]{43} -->$/);
+});

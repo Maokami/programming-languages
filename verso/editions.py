@@ -30,6 +30,7 @@ REFERENCES = (
     ("machine-card", "Stack machine card"),
     ("lambda-card", "Lambda language card"),
     ("glossary", "Glossary"),
+    ("contributions", "Reader contributions"),
 )
 
 
@@ -189,14 +190,18 @@ def course_nav(groups, names, current, sidebar, reference=None, korean_rows=None
             blocks.append(f'<section><h3>{label}</h3>{listing}</section>')
     ref_title = '참조 자료' if korean_rows is not None else 'Reference materials'
     korean_refs = {'imp-card': 'IMP 언어 카드', 'machine-card': '스택 기계 카드',
-                   'lambda-card': '람다 언어 카드', 'glossary': '영한 용어집'}
+                   'lambda-card': '람다 언어 카드', 'glossary': '영한 용어집',
+                   'contributions': '독자 기여'}
     links = []
     for slug, label in REFERENCES:
+        href = f'{slug}/index.html'
         if korean_rows is not None:
             label = korean_refs[slug]
+            if slug == 'contributions':
+                href = 'ko/contributions/index.html'
         active = ' aria-current="page"' if slug == reference else ''
         links.append(
-            f'<li><a{active} href="{slug}/index.html">'
+            f'<li><a{active} href="{href}">'
             f'<span class="toc-entry-title">{label}</span></a></li>'
         )
     if korean_rows is not None:

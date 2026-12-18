@@ -4,6 +4,7 @@ Reader text is data, never executable code. Only trusted automation PR records
 suppress a revision; closing a proposal records a decision without deleting input.
 """
 import base64
+from datetime import datetime, timezone
 import hashlib
 import json
 import os
@@ -11,6 +12,7 @@ from pathlib import Path
 import re
 import subprocess
 import time
+import unicodedata
 from approved_feedback import SOURCE as APPROVED_SOURCE, approved_post
 
 REPO = os.environ.get('GITHUB_REPOSITORY', 'Maokami/programming-languages')
@@ -31,6 +33,71 @@ LABEL = 'reader proposal'
 AUTOMATION_LOGINS = frozenset({'github-actions[bot]', 'maokami-pl-textbook[bot]'})
 READER_INTAKE_APP = 'maokami-pl-reader-intake'
 READER_INTAKE_BOT_ID = 365092613
+MAX_CREDIT_LENGTH = 40
+GITHUB_LOGIN = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$', re.ASCII)
+CREDIT_LINK = re.compile(
+    r'://|\bwww\.|\b(?:mailto|javascript|data):'
+    r'|\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.(?:com|org|net|io|dev|kr|edu|gov|co|me|ai|app|gg|xyz|info|biz|tv|cc|uk|jp|de|fr|cn|page|site|link|ly|to|sh|ac|or|re|go|ne)\b',
+    re.I | re.ASCII,
+)
+CREDIT_AUTOLINK = re.compile(r'(?:^|[\s(\[{\'".,:;!?/])#\d+\b', re.ASCII)
+CREDIT_MARKDOWN = re.compile(r'[<>[\]`*_~\\|!#]')
+INTAKE_CREDIT_TAIL = re.compile(
+    r'\n\nKind: (?:question|correction)\n\nCredit: ([^\n]+)\n\n<!-- reader-intake: [\w-]{43} -->\s*$'
+)
+
+
+def sanitize_credit(raw):
+    """Sanitize a reader display name, mirroring reader-intake/worker.mjs."""
+    if not isinstance(raw, str):
+        return None
+    if len(raw.strip()) > MAX_CREDIT_LENGTH:
+        return None
+    if '@' in raw or CREDIT_LINK.search(raw) or CREDIT_AUTOLINK.search(raw):
+        return None
+    text = re.sub(r'[\r\n\t]+', ' ', raw)
+    text = ''.join(ch for ch in text if unicodedata.category(ch) not in ('Cc', 'Cf'))
+    text = CREDIT_MARKDOWN.sub('', text)
+    text = re.sub(r'\s+', ' ', text).strip()
+    if not text or len(text) > MAX_CREDIT_LENGTH:
+        return None
+    if CREDIT_LINK.search(text) or CREDIT_AUTOLINK.search(text):
+        return None
+    return text
+
+
+def extract_credit(body):
+    """Extract a sanitized Credit line strictly from the site-intake metadata tail."""
+    if not isinstance(body, str) or not body:
+        return None
+    match = INTAKE_CREDIT_TAIL.search(body)
+    if match:
+        return sanitize_credit(match[1])
+    return None
+
+
+def resolve_contributor(item):
+    """Return @login for direct human GitHub posts, display name for web intake, or None (anonymous)."""
+    user = item.get('user') or item.get('author') or {}
+    login = user.get('login') or ''
+    if human(item) and GITHUB_LOGIN.fullmatch(login):
+        return '@' + login
+    return extract_credit(item.get('body') or '')
+
+
+def validate_contributor(value):
+    """Validate the optional contributor field in a review record."""
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value:
+        raise ValueError('Invalid contributor value')
+    if value.startswith('@'):
+        if not GITHUB_LOGIN.fullmatch(value[1:]):
+            raise ValueError('Invalid contributor login')
+        return value
+    if sanitize_credit(value) != value:
+        raise ValueError('Unsafe contributor display name')
+    return value
 
 
 def automation_author(item):
@@ -106,6 +173,12 @@ def reader_post(post, kind, number):
     return human(post) or (kind == 'discussion' and number == 1 and approved_post(post))
 
 
+def note_content_hash(title, body):
+    """Deterministic SHA-256 fingerprint of an issue's public title and body."""
+    payload = {'title': title or '', 'body': body or ''}
+    return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
+
+
 def snapshot(kind, item, comments):
     # Do not hash updated_at: automation labels, status changes and notifications
     # must not cause the exact same reader text to be reviewed repeatedly.
@@ -114,7 +187,9 @@ def snapshot(kind, item, comments):
             'body': item.get('body') or '', 'comments': sorted(posts, key=lambda p: str(p['id']))}
     key = hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     return {'key': key, 'kind': kind, 'number': item['number'],
-            'url': item['html_url'], 'title': item['title']}
+            'url': item['html_url'], 'title': item['title'],
+            'contributor': resolve_contributor(item),
+            'note_hash': note_content_hash(item['title'], item.get('body') or '')}
 
 
 def trusted_proposal(pr):
@@ -135,6 +210,25 @@ def blocked_proposals():
     return [issue for issue in pages(f'repos/{REPO}/issues?state=open&labels=reader%20proposal')
             if 'pull_request' not in issue and trusted_proposal(issue)
             and '<!-- gh-aw-workflow-id: reader-feedback -->' in (issue.get('body') or '')]
+
+
+def source_contributor(kind, number, source_url):
+    """Fetch the authoritative GitHub source post and resolve its expected contributor."""
+    if kind == 'issues':
+        item = api(f'repos/{REPO}/issues/{number}')
+        if not isinstance(item, dict) or 'pull_request' in item:
+            raise ValueError(f'Review source issue #{number} is unavailable')
+        return resolve_contributor(item)
+    if '#discussioncomment-' in source_url:
+        posts = discussion_comments(int(number))
+        comment = next((p for p in posts if current_source_url(p.get('url') or '') == source_url), None)
+        if comment is None:
+            raise ValueError(f'Review source discussion comment not found: {source_url}')
+        return resolve_contributor(comment)
+    discussion = api(f'repos/{REPO}/discussions/{number}')
+    if not isinstance(discussion, dict):
+        raise ValueError(f'Review source discussion #{number} is unavailable')
+    return resolve_contributor(discussion)
 
 
 def proposal_records(pr):
@@ -159,9 +253,19 @@ def proposal_records(pr):
                               + r'/(issues|discussions)/([1-9][0-9]*)(?:#discussioncomment-[0-9]+)?', source_url)
         if not source:
             raise ValueError('Review source must be an issue/discussion in this repository')
+        if 'contributor' in record:
+            contributor = validate_contributor(record.get('contributor'))
+            expected = source_contributor(source[1], source[2], source_url)
+            if contributor != expected:
+                raise ValueError('Review record contributor does not match source')
+        else:
+            try:
+                contributor = source_contributor(source[1], source[2], source_url)
+            except (subprocess.CalledProcessError, ValueError, RuntimeError):
+                contributor = None
         records.append({'key': match[1], 'kind': {'issues': 'issue', 'discussions': 'discussion'}[source[1]],
                         'number': source[2], 'url': source_url, 'disposition': record.get('disposition'),
-                        'target': record.get('target')})
+                        'target': record.get('target'), 'contributor': contributor})
     return records
 
 
@@ -222,6 +326,7 @@ def collect():
                 key = hashlib.sha256(f"{key_url}:{revision}".encode()).hexdigest()
                 candidates.append({'kind': 'discussion', 'number': 1, 'key': key,
                                    'url': comment['url'], 'title': thread['title'],
+                                   'contributor': resolve_contributor(comment),
                                    'approved_file': 'feedback/submissions/chapter01-review.ko.md',
                                    'file_sha256': revision})
     proposals = pages(f'repos/{REPO}/pulls?state=all&sort=created&direction=desc')
@@ -239,16 +344,25 @@ def main():
     outstanding = any(trusted_proposal(pr) for pr in proposals)
     blocked = [] if not eligible or smoke or outstanding else blocked_proposals()
     items = []
+    collected_at = None
     if eligible and not smoke and not outstanding and not blocked:
         if event_name not in ('schedule', 'workflow_dispatch'):
             # Workflow-level concurrency serializes intake through publication.
             # One active run + the latest pending run coalesce bursts; never
             # cancel an active agent or safe-output write because of a comment.
             time.sleep(min(120, max(0, int(os.environ.get('FEEDBACK_DEBOUNCE_SECONDS', '0')))))
+        collected_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
         items = collect()[:3]
     run = eligible and (smoke or bool(items))
     if run and os.environ.get('HAS_KEY') == 'false':
         raise RuntimeError('ANTHROPIC_API_KEY is required when feedback is ready')
+    snapshot_path = os.environ.get('INTAKE_SNAPSHOT_PATH')
+    if snapshot_path and run and not smoke:
+        Path(snapshot_path).write_text(json.dumps({
+            'run_id': os.environ.get('GITHUB_RUN_ID', ''),
+            'collected_at': collected_at,
+            'items': items,
+        }, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     values = {'run': str(run).lower(), 'items': json.dumps(items, ensure_ascii=False), 'smoke': str(smoke).lower()}
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as out:

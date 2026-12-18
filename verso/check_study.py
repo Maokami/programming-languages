@@ -619,3 +619,23 @@ assert (ROOT / 'lean/TypedCounter.html').is_file(), 'missing lean/TypedCounter.h
 assert (ROOT / 'lean/Fold.html').is_file(), 'missing lean/Fold.html'
 assert (ROOT / 'lean/Algebra.html').is_file(), 'missing lean/Algebra.html'
 print('Chapter guides, quiet Lean metadata, statement blocks, and table wrappers checked.')
+
+# Inline reader credits and bilingual Reader contributions chapter.
+for edition in ('', 'ko'):
+    ch1 = (ROOT / edition / 'chapter-01/index.html').read_text()
+    if '<main>' in ch1:
+        assert 'class="reader-credit"' in ch1, (edition, 'missing inline reader credit on chapter 1')
+        assert '@Maokami' in ch1, (edition, 'missing @Maokami credit on chapter 1')
+for rel, lang, base, title, alternate in (
+    ('contributions/index.html', 'en', './../', 'Reader contributions', 'ko/contributions/index.html'),
+    ('ko/contributions/index.html', 'ko', '../../', '독자 기여', 'contributions/index.html'),
+):
+    page = (ROOT / rel).read_text()
+    assert f'<html lang="{lang}">' in page and f'<base href="{base}">' in page, rel
+    assert f'<h1 id="contributions">{title}</h1>' in page, rel
+    assert f'href="{alternate}"' in page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], rel
+    assert 'class="contributions-table"' in page and '@Maokami' in page, rel
+    assert ('익명 독자' if lang == 'ko' else 'Anonymous reader') in page, rel
+open_notes = json.loads((ROOT / 'open-notes.json').read_text())
+assert open_notes.get('schema_version') == 1 and isinstance(open_notes.get('notes'), list)
+print('Inline reader credits, open notes snapshot, and bilingual contributions chapter checked.')

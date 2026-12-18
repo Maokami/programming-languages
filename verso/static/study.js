@@ -26,7 +26,7 @@
     return dest.href;
   }
   function belongsToChapter(item) {
-    const location = /\n\nSession: (\d{2})\n\nEdition: (?:en|ko)\n\nRevision: [a-f0-9]{40}\n\nKind: (?:question|correction)\n\n<!-- reader-intake: [\w-]{43} -->$/.exec(item.body || '');
+    const location = /\n\nSession: (\d{2})\n\nEdition: (?:en|ko)\n\nRevision: [a-f0-9]{40}\n\nKind: (?:question|correction)(?:\n\nCredit: [^\n]+)?\n\n<!-- reader-intake: [\w-]{43} -->$/.exec(item.body || '');
     if (location) return location[1] === session;
     const field = /^Session:\s*(\d{1,2})\s*$/im.exec(item.body || '');
     if (field) return Number(field[1]) === Number(session);

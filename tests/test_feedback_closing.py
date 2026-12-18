@@ -80,7 +80,11 @@ class ClosingIssuesTests(unittest.TestCase):
         if route.startswith('issues/') and route.endswith('/events'):
             return []
         if route.startswith('issues/'):
-            return self.issues[int(route.split('/')[1])]
+            number = int(route.split('/')[1])
+            return self.issues.get(number, {'number': number, 'user': {'login': 'Maokami', 'type': 'User'}, 'body': ''})
+        if route.startswith('discussions/'):
+            number = int(route.split('/')[1])
+            return {'number': number, 'user': {'login': 'Maokami', 'type': 'User'}, 'body': ''}
         if route == f'commits/{self.pr["head"]["sha"]}/status':
             return {'statuses': [{'context': actions.CONTEXT, 'state': 'success'}]}
         self.fail(f'Unexpected API request: {path}')
