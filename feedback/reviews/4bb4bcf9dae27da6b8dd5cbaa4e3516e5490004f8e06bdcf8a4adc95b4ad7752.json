@@ -1,0 +1,14 @@
+{
+  "key": "4bb4bcf9dae27da6b8dd5cbaa4e3516e5490004f8e06bdcf8a4adc95b4ad7752",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/156",
+  "disposition": "change",
+  "reason_ko": "구체 구문과 추상 구문을 그림으로 함께 보이면 더 분명하겠다는 제안을 일부 받아들였다. 1.1절에는 이미 x+4의 추상 구문 트리 그림이 있으므로 새 그림은 추가하지 않고(이론·그림 추가 최소화), 그 트리를 지정하는 서로 다른 글자 `x+4`, `x + 4`, `(x+4)`를 명시해 구체 구문과 트리의 대응을 드러냈다. 영어 정본을 먼저 고치고 한국어 문단을 같은 뜻으로 갱신했다. 수학적 내용은 바뀌지 않는다. 제안한 형태의 새 도식은 유지보수자의 판단이 필요하다.",
+  "target": "ko/chapter-01/#ch01-s1",
+  "sections": ["Session 01 §1.1 구체 구문과 추상 구문 문단 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"],
+  "validation": [
+    "Issue #156 본문과 댓글(없음)을 GitHub 읽기 도구로 확인하고 영어·한국어 문단 대조",
+    "세 표기가 정의 1.1의 BNF와 위 트리 add(var(x), lit(4))를 지정함을 수동 확인",
+    "python3 verso/translation.py --chapter 01로 헤더 갱신 후 python3 verso/translation.py --check 01 통과",
+    "Lean/Verso 빌드와 렌더링은 실행하지 않음"
+  ]
+}
