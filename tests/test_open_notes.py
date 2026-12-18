@@ -310,6 +310,18 @@ class OpenNotesSyncTests(unittest.TestCase):
                         "contributor": None,
                         "title": '<script>alert("xss")</script> 질문',
                         "excerpt": '본문에 <img src=x onerror=alert(1)> 가 있나요?',
+                        "created_at": "2026-12-17T00:34:40Z",
+                        "status": "under_review",
+                    },
+                    {
+                        "number": 159,
+                        "url": "https://github.com/Maokami/programming-languages/issues/159",
+                        "chapter": 1,
+                        "edition": "ko",
+                        "anchor": "ch01-s1-p-definition-1-1",
+                        "contributor": "홍길동 (KAIST)",
+                        "title": "같은 문단의 두 번째 질문",
+                        "excerpt": "연산자 우선순위 예시도 추가할 수 있을까요?",
                         "status": "under_review",
                     },
                     {
@@ -340,9 +352,27 @@ class OpenNotesSyncTests(unittest.TestCase):
                 page, 1, ko=False, notes_path=notes_path, reviews_directory=reviews
             )
 
-            # Default collapsed (<details class="reader-note"...> without open attribute).
-            self.assertIn('<details class="reader-note" data-issue="156">', ko_rendered)
-            self.assertNotIn('<details class="reader-note" data-issue="156" open', ko_rendered)
+            # Side-comment container starts collapsed with accessible button trigger and hidden card.
+            self.assertIn(
+                '<aside class="reader-notes" data-notes-for="ch01-s1-p-definition-1-1" data-note-count="2"',
+                ko_rendered,
+            )
+            self.assertIn('class="reader-note-marker"', ko_rendered)
+            self.assertIn('aria-expanded="false"', ko_rendered)
+            self.assertIn('aria-controls="reader-note-card-ch01-s1-p-definition-1-1"', ko_rendered)
+            self.assertIn(
+                'id="reader-note-card-ch01-s1-p-definition-1-1" role="region"',
+                ko_rendered,
+            )
+            self.assertIn(' hidden>', ko_rendered)
+            self.assertIn('class="reader-note-close"', ko_rendered)
+            # Multiple questions on the same paragraph show count badge and list both items.
+            self.assertIn('<span class="reader-note-count" aria-hidden="true">2</span>', ko_rendered)
+            self.assertIn('data-issue="156"', ko_rendered)
+            self.assertIn('data-issue="159"', ko_rendered)
+            self.assertIn("홍길동 (KAIST)", ko_rendered)
+            # Optional created_at renders a semantic <time> element.
+            self.assertIn('<time class="reader-note-time" datetime="2026-12-17T00:34:40Z">', ko_rendered)
             # Status badge, contributor, and link present in both KO and EN.
             self.assertIn("검토 중", ko_rendered)
             self.assertIn("익명 독자", ko_rendered)
@@ -356,10 +386,11 @@ class OpenNotesSyncTests(unittest.TestCase):
             self.assertIn("&lt;script&gt;", ko_rendered)
             self.assertIn("&lt;img src=x onerror=alert(1)&gt;", ko_rendered)
             # Missing paragraph anchor falls back gracefully to section heading #ch01-s1.
-            self.assertIn('data-notes-for="ch01-s1"', ko_rendered)
+            self.assertIn('data-notes-for="ch01-s1" data-note-count="1"', ko_rendered)
             self.assertIn("@alice", ko_rendered)
 
-            # Once issue #156 is recorded as disposition=change, its open note disappears!
+            # Once issue #156 is recorded as disposition=change, its open note disappears
+            # while #159 on the same paragraph remains with count=1!
             (reviews / ("a" * 64 + ".json")).write_text(json.dumps({
                 "key": "a" * 64,
                 "source_url": "https://github.com/Maokami/programming-languages/issues/156",
@@ -371,7 +402,21 @@ class OpenNotesSyncTests(unittest.TestCase):
                 page, 1, ko=True, notes_path=notes_path, reviews_directory=reviews
             )
             self.assertNotIn('data-issue="156"', after_fix)
+            self.assertIn('data-notes-for="ch01-s1-p-definition-1-1" data-note-count="1"', after_fix)
+            self.assertIn('data-issue="159"', after_fix)
             self.assertIn('data-issue="157"', after_fix)
+
+    def test_side_note_assets_provide_accessibility_escape_and_print_hiding(self):
+        css = (ROOT / "verso/static/reader.css").read_text(encoding="utf-8")
+        js = (ROOT / "verso/static/reader.js").read_text(encoding="utf-8")
+        self.assertIn(".reader-note-marker", css)
+        self.assertIn(".reader-note-card", css)
+        self.assertIn(".reader-notes.is-side", css)
+        self.assertIn("@media print", css)
+        self.assertIn(".reader-notes", css.split("@media print")[-1])
+        self.assertIn("reader-note-marker", js)
+        self.assertIn("aria-expanded", js)
+        self.assertIn("Escape", js)
 
     def test_cli_skips_ineligible_event_and_diffs_published_snapshot(self):
         with TemporaryDirectory() as tmp:
