@@ -23,8 +23,8 @@ SMOKE_OPEN_NOTES = {
     'schema_version': 1,
     'notes': [
         {
-            'number': 156,
-            'url': 'https://github.com/Maokami/programming-languages/issues/156',
+            'number': 990001,
+            'url': 'https://github.com/Maokami/programming-languages/issues/990001',
             'chapter': 1,
             'edition': 'ko',
             'anchor': 'ch01-s1-p-definition-1-1',
@@ -35,8 +35,8 @@ SMOKE_OPEN_NOTES = {
             'status': 'under_review',
         },
         {
-            'number': 159,
-            'url': 'https://github.com/Maokami/programming-languages/issues/159',
+            'number': 990002,
+            'url': 'https://github.com/Maokami/programming-languages/issues/990002',
             'chapter': 1,
             'edition': 'en',
             'anchor': 'ch01-s1-p-definition-1-1',
@@ -63,10 +63,14 @@ class ChapterHandler(SimpleHTTPRequestHandler):
             page = page.replace('</head>', '<link rel="icon" href="data:,"></head>')
             if url.query == 'inline':
                 with TemporaryDirectory() as tmp:
-                    notes_file = Path(tmp) / 'open-notes.json'
+                    tmp_root = Path(tmp)
+                    notes_file = tmp_root / 'open-notes.json'
+                    empty_reviews = tmp_root / 'reviews'
+                    empty_reviews.mkdir()
                     notes_file.write_text(json.dumps(SMOKE_OPEN_NOTES), encoding='utf-8')
                     page = review_index.chapter_open_notes(
-                        page, 1, ko=url.path.startswith('/ko/'), notes_path=notes_file,
+                        page, 1, ko=url.path.startswith('/ko/'),
+                        notes_path=notes_file, reviews_directory=empty_reviews,
                     )
                 page = re.sub(r' data-intake-(?:endpoint|sitekey)="[^"]*"', '', page)
                 page = page.replace('class="study"', 'class="study" data-intake-endpoint="/mock-intake" data-intake-sitekey="mock-sitekey"')

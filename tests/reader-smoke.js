@@ -257,7 +257,8 @@ window.addEventListener('load', async () => {
 
       // S1, S2, S4, S5, F3, M3, M4, M6: side-note layout, narrow fallback, modal Esc, and print hiding.
       const noteBlock = document.querySelector('.reader-notes[data-notes-for="ch01-s1-p-definition-1-1"]');
-      if (noteBlock) {
+      check(Boolean(noteBlock), 'Injected open reader note block missing from ?inline smoke page');
+      {
         const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
         const mainEl = document.querySelector('main');
         const contentWrap = mainEl.querySelector('.content-wrapper') || mainEl;
