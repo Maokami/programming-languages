@@ -73,6 +73,7 @@ def sample_issue(number=156, *, approved_at="2026-12-17T01:00:00Z", approved_act
         "html_url": f"https://github.com/Maokami/programming-languages/issues/{number}",
         "user": {"login": "maokami-pl-reader-intake[bot]", "type": "Bot"},
         "labels": labels,
+        "created_at": "2026-12-17T00:34:40Z",
         "last_edited_at": last_edited_at,
         "timeline_events": events,
         "comments": issue_comments,
@@ -143,6 +144,70 @@ class OpenNotesSyncTests(unittest.TestCase):
             self.assertEqual(by_num[157]["contributor"], "홍길동 (KAIST)")
             self.assertEqual(by_num[157]["edition"], "en")
             self.assertEqual(by_num[158]["contributor"], "@alice")
+            # S3: build_open_notes emits valid issue created_at and drops invalid/fullwidth timestamps (F6).
+            self.assertEqual(by_num[156]["created_at"], "2026-12-17T00:34:40Z")
+
+    def test_created_at_validation_rejects_fullwidth_and_invalid_calendar_dates(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reviews = root / "reviews"
+            reviews.mkdir()
+            notes_path = root / "open-notes.json"
+            bad_dates = [
+                "２０２６-12-17T00:34:40Z",
+                "2026-13-45T00:00:00Z",
+                "2026-02-30T10:00:00Z",
+                "2026-12-17T00:34:40",
+                '2026-12-17T00:34:40Z" onclick="alert(1)',
+            ]
+            # Producer (sync_open_notes) rejects invalid created_at values.
+            for idx, bad in enumerate(bad_dates, start=500):
+                res = notes_sync.build_open_notes([sample_issue(idx, created_at=bad)], reviews_directory=reviews)
+                self.assertEqual(len(res["notes"]), 1)
+                self.assertNotIn("created_at", res["notes"][0], bad)
+
+            # Consumer (review_index.load_open_notes) also strictly validates created_at (F6, M5).
+            payload = {
+                "schema_version": 1,
+                "notes": [
+                    {
+                        "number": 600,
+                        "url": "https://github.com/Maokami/programming-languages/issues/600",
+                        "chapter": 1,
+                        "edition": "ko",
+                        "anchor": "ch01-s1-p-definition-1-1",
+                        "contributor": "@alice",
+                        "title": "Valid date",
+                        "excerpt": "Body",
+                        "created_at": "2026-12-17T00:34:40Z",
+                        "status": "under_review",
+                    },
+                    *[
+                        {
+                            "number": 601 + i,
+                            "url": f"https://github.com/Maokami/programming-languages/issues/{601 + i}",
+                            "chapter": 1,
+                            "edition": "ko",
+                            "anchor": "ch01-s1-p-definition-1-1",
+                            "contributor": "@alice",
+                            "title": f"Bad date {i}",
+                            "excerpt": "Body",
+                            "created_at": bad,
+                            "status": "under_review",
+                        }
+                        for i, bad in enumerate(bad_dates)
+                    ],
+                ],
+            }
+            notes_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            loaded = {n["number"]: n for n in review_index.load_open_notes(notes_path, reviews_directory=reviews)}
+            self.assertEqual(loaded[600]["created_at"], "2026-12-17T00:34:40Z")
+            for i, bad in enumerate(bad_dates):
+                self.assertNotIn("created_at", loaded[601 + i], bad)
+            # S3: without created_at, item subtitle shows issue number without repeating status badge text.
+            html_out = review_index.render_open_notes_block("ch01-s1-p-definition-1-1", [loaded[601]], ko=True)
+            self.assertIn('<span class="reader-note-time">#601</span>', html_out)
+            self.assertNotIn("검토 중 · #601", html_out)
 
     def test_approval_gate_rejects_unapproved_edited_and_untrusted_labels(self):
         with TemporaryDirectory() as tmp:
@@ -677,6 +742,7 @@ class OpenNotesSyncTests(unittest.TestCase):
                                 "title": "[Session 01] 승인된 질문",
                                 "url": "https://github.com/Maokami/programming-languages/issues/301",
                                 "body": body_301,
+                                "createdAt": "2026-12-17T01:45:00Z",
                                 "lastEditedAt": None,
                                 "author": {"login": "alice", "__typename": "User"},
                                 "labels": {"nodes": [{"name": "textbook feedback"}, {"name": "reader note: public"}]},
@@ -804,6 +870,7 @@ class OpenNotesSyncTests(unittest.TestCase):
             snapshot = notes_sync.collect_open_notes(reviews_directory=Path(tmp), revoke_stale=True)
             self.assertEqual([n["number"] for n in snapshot["notes"]], [301, 303])
             self.assertEqual(snapshot["notes"][0]["contributor"], "@alice")
+            self.assertEqual(snapshot["notes"][0]["created_at"], "2026-12-17T01:45:00Z")
             self.assertIsNone(snapshot["notes"][1]["contributor"])
             self.assertEqual(len(revoked), 1)
             self.assertIn("issues/302/labels/reader%20note%3A%20public", revoked[0][2])

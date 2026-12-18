@@ -1,5 +1,6 @@
 """Render accepted feedback records alongside their passages and in the contributions chapter."""
 from collections import defaultdict
+from datetime import datetime
 import html
 import json
 import os
@@ -346,6 +347,25 @@ def clean_note_text(value, limit):
     return text
 
 
+ISO_TIMESTAMP = re.compile(
+    r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})',
+    re.ASCII,
+)
+
+
+def parse_iso_timestamp(raw):
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip()
+    if not ISO_TIMESTAMP.fullmatch(text):
+        return None
+    try:
+        parsed = datetime.fromisoformat(text.replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return text if parsed.tzinfo is not None else None
+
+
 def load_open_notes(notes_path=None, *, reviews_directory=DIRECTORY):
     path = open_notes_file(notes_path)
     if not path.is_file():
@@ -388,14 +408,7 @@ def load_open_notes(notes_path=None, *, reviews_directory=DIRECTORY):
         excerpt = clean_note_text(item.get('excerpt') or '', 240)
         if not title and not excerpt:
             continue
-        created_at = item.get('created_at')
-        if not isinstance(created_at, str) or not re.fullmatch(
-            r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})',
-            created_at.strip(),
-        ):
-            created_at = None
-        else:
-            created_at = created_at.strip()
+        created_at = parse_iso_timestamp(item.get('created_at'))
         entry = {
             'number': number,
             'url': url,
@@ -438,8 +451,7 @@ def format_note_time_html(note, ko=False):
     if raw:
         display = html.escape(raw[:16].replace('T', ' '))
         return f'<time class="reader-note-time" datetime="{html.escape(raw, quote=True)}">{display}</time>'
-    status = '검토 중' if ko else 'Under review'
-    return f'<span class="reader-note-time">{status} · #{note["number"]}</span>'
+    return f'<span class="reader-note-time">#{note["number"]}</span>'
 
 
 def render_open_notes_block(anchor, items, ko=False):
