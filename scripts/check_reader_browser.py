@@ -2,11 +2,13 @@
 import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
 from pathlib import Path
 from queue import Empty, Queue
 import re
 import shutil
 import subprocess
+import sys
 from tempfile import TemporaryDirectory, TemporaryFile
 from threading import Thread
 from urllib.parse import urlsplit
@@ -14,6 +16,38 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'verso/site/html-multi'
 CHAPTER = '/chapter-01/index.html'
+sys.path.insert(0, str(ROOT / 'verso'))
+import review_index
+
+SMOKE_OPEN_NOTES = {
+    'schema_version': 1,
+    'notes': [
+        {
+            'number': 156,
+            'url': 'https://github.com/Maokami/programming-languages/issues/156',
+            'chapter': 1,
+            'edition': 'ko',
+            'anchor': 'ch01-s1-p-definition-1-1',
+            'contributor': None,
+            'title': 'Concrete vs. abstract syntax',
+            'excerpt': 'Could we add a brief comparison between concrete text and AST nodes?',
+            'created_at': '2026-12-17T00:34:40Z',
+            'status': 'under_review',
+        },
+        {
+            'number': 159,
+            'url': 'https://github.com/Maokami/programming-languages/issues/159',
+            'chapter': 1,
+            'edition': 'en',
+            'anchor': 'ch01-s1-p-definition-1-1',
+            'contributor': '@alice',
+            'title': 'Operator precedence note',
+            'excerpt': 'Does Definition 1.1 assume precedence is resolved before parsing?',
+            'created_at': '2026-12-17T03:15:00Z',
+            'status': 'under_review',
+        },
+    ],
+}
 
 
 class ChapterHandler(SimpleHTTPRequestHandler):
@@ -28,6 +62,12 @@ class ChapterHandler(SimpleHTTPRequestHandler):
             page = (SITE / url.path.lstrip('/')).read_text()
             page = page.replace('</head>', '<link rel="icon" href="data:,"></head>')
             if url.query == 'inline':
+                with TemporaryDirectory() as tmp:
+                    notes_file = Path(tmp) / 'open-notes.json'
+                    notes_file.write_text(json.dumps(SMOKE_OPEN_NOTES), encoding='utf-8')
+                    page = review_index.chapter_open_notes(
+                        page, 1, ko=url.path.startswith('/ko/'), notes_path=notes_file,
+                    )
                 page = re.sub(r' data-intake-(?:endpoint|sitekey)="[^"]*"', '', page)
                 page = page.replace('class="study"', 'class="study" data-intake-endpoint="/mock-intake" data-intake-sitekey="mock-sitekey"')
                 page = re.sub(r'<a (data-compose="[^"]+") href="[^"]+">([^<]+)</a>',
