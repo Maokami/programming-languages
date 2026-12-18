@@ -120,7 +120,7 @@ if (location.protocol === 'file:') {
   const container = main?.querySelector('.content-wrapper') || main;
   if (!main || !container) return;
 
-  main.classList.add('has-reader-notes');
+  main.dataset.readerNotesReady = 'true';
 
   const isKo = document.documentElement.lang === 'ko';
   const timeFmt = typeof Intl !== 'undefined'
@@ -142,6 +142,12 @@ if (location.protocol === 'file:') {
     const closeBtn = block.querySelector('.reader-note-close');
     return { block, target, marker, card, closeBtn };
   }).filter(e => e.marker && e.card);
+
+  // Server HTML renders cards open for no-JS readability; collapse them on JS startup.
+  for (const entry of entries) {
+    entry.card.hidden = true;
+    entry.marker.setAttribute('aria-expanded', 'false');
+  }
 
   let active = null;
 
@@ -170,10 +176,11 @@ if (location.protocol === 'file:') {
   }
 
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && active) {
-      event.preventDefault();
-      setOpen(active, false, { restoreFocus: true });
-    }
+    if (event.key !== 'Escape' || event.defaultPrevented || !active) return;
+    if (document.querySelector('dialog[open]')) return;
+    const focusInside = active.block.contains(document.activeElement);
+    setOpen(active, false, { restoreFocus: focusInside });
+    event.preventDefault();
   });
 
   document.addEventListener('click', event => {
@@ -185,7 +192,8 @@ if (location.protocol === 'file:') {
   const wideQuery = window.matchMedia('(min-width: 1120px)');
 
   function layout() {
-    const side = wideQuery.matches && container.getBoundingClientRect().width >= 760;
+    const side = wideQuery.matches && main.getBoundingClientRect().width >= 760;
+    main.classList.toggle('reader-notes-side', side);
     const containerRect = container.getBoundingClientRect();
     let prevBottom = -Infinity;
     for (const entry of entries) {
@@ -226,7 +234,9 @@ if (location.protocol === 'file:') {
   window.addEventListener('resize', scheduleLayout, { passive: true });
   document.addEventListener('toggle', scheduleLayout, true);
   if (typeof ResizeObserver === 'function') {
-    new ResizeObserver(scheduleLayout).observe(container);
+    const observer = new ResizeObserver(scheduleLayout);
+    observer.observe(main);
+    if (container !== main) observer.observe(container);
   }
   document.fonts?.ready?.then(scheduleLayout);
 })();

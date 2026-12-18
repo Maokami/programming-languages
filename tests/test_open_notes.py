@@ -417,19 +417,22 @@ class OpenNotesSyncTests(unittest.TestCase):
                 page, 1, ko=False, notes_path=notes_path, reviews_directory=reviews
             )
 
-            # Side-comment container starts collapsed with accessible button trigger and hidden card.
+            # F2 + S4: wrapper uses <div> (no duplicate <aside> landmarks) and server HTML
+            # renders the card open without `hidden` so readers without JS can read every note
+            # and original link; reader.js collapses cards on startup.
             self.assertIn(
-                '<aside class="reader-notes" data-notes-for="ch01-s1-p-definition-1-1" data-note-count="2"',
+                '<div class="reader-notes" data-notes-for="ch01-s1-p-definition-1-1" data-note-count="2">',
                 ko_rendered,
             )
+            self.assertNotIn('<aside class="reader-notes"', ko_rendered)
             self.assertIn('class="reader-note-marker"', ko_rendered)
-            self.assertIn('aria-expanded="false"', ko_rendered)
+            self.assertIn('aria-expanded="true"', ko_rendered)
             self.assertIn('aria-controls="reader-note-card-ch01-s1-p-definition-1-1"', ko_rendered)
             self.assertIn(
-                'id="reader-note-card-ch01-s1-p-definition-1-1" role="region"',
+                'id="reader-note-card-ch01-s1-p-definition-1-1" role="region" aria-label="독자 질문 목록">',
                 ko_rendered,
             )
-            self.assertIn(' hidden>', ko_rendered)
+            self.assertNotIn(' hidden>', ko_rendered)
             self.assertIn('class="reader-note-close"', ko_rendered)
             # Multiple questions on the same paragraph show count badge and list both items.
             self.assertIn('<span class="reader-note-count" aria-hidden="true">2</span>', ko_rendered)
@@ -476,10 +479,16 @@ class OpenNotesSyncTests(unittest.TestCase):
         js = (ROOT / "verso/static/reader.js").read_text(encoding="utf-8")
         self.assertIn(".reader-note-marker", css)
         self.assertIn(".reader-note-card", css)
+        self.assertIn("main.reader-notes-side .content-wrapper", css)
+        self.assertNotIn("main.has-reader-notes .content-wrapper", css)
         self.assertIn(".reader-notes.is-side", css)
+        self.assertIn("outline-color: var(--textbook-link)", css)
         self.assertIn("@media print", css)
         self.assertIn(".reader-notes", css.split("@media print")[-1])
         self.assertIn("reader-note-marker", js)
+        self.assertIn("reader-notes-side", js)
+        self.assertIn("dialog[open]", js)
+        self.assertIn("defaultPrevented", js)
         self.assertIn("aria-expanded", js)
         self.assertIn("Escape", js)
 

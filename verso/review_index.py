@@ -459,7 +459,6 @@ def render_open_notes_block(anchor, items, ko=False):
     badge = '검토 중' if ko else 'Under review'
     escaped_anchor = html.escape(anchor, quote=True)
     card_id = f'reader-note-card-{escaped_anchor}'
-    aside_label = '독자 질문 메모' if ko else 'Reader question notes'
     count_label = (
         f'독자 질문 {count}건' if ko
         else ('1 reader question' if count == 1 else f'{count} reader questions')
@@ -506,21 +505,20 @@ def render_open_notes_block(anchor, items, ko=False):
             f'</div></li>'
         )
     return (
-        f'<aside class="reader-notes" data-notes-for="{escaped_anchor}" data-note-count="{count}" '
-        f'aria-label="{aside_label}">'
-        f'<button type="button" class="reader-note-marker" aria-expanded="false" '
+        f'<div class="reader-notes" data-notes-for="{escaped_anchor}" data-note-count="{count}">'
+        f'<button type="button" class="reader-note-marker" aria-expanded="true" '
         f'aria-controls="{card_id}" aria-label="{marker_aria}">'
         f'{first_avatar}{count_badge}'
         f'<span class="reader-note-marker-label">{count_label}</span>'
         f'</button>'
-        f'<div class="reader-note-card" id="{card_id}" role="region" aria-label="{region_aria}" hidden>'
+        f'<div class="reader-note-card" id="{card_id}" role="region" aria-label="{region_aria}">'
         f'<div class="reader-note-card-header">'
         f'<span class="reader-note-badge">{badge}</span>'
         f'<span class="reader-note-card-count">{count_label}</span>'
         f'<button type="button" class="reader-note-close" aria-label="{close_aria}">×</button>'
         f'</div>'
         f'<ul class="reader-note-list">{"".join(list_items)}</ul>'
-        f'</div></aside>'
+        f'</div></div>'
     )
 
 

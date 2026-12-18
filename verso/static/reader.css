@@ -1324,6 +1324,9 @@ main .license-notice p { margin: 0; line-height: 1.5; }
   outline: 2px solid #20554a;
   outline-offset: 1px;
 }
+main:not([data-reader-notes-ready]) .reader-note-close {
+  display: none;
+}
 .reader-note-list {
   list-style: none;
   margin: 0;
@@ -1398,9 +1401,9 @@ main .license-notice p { margin: 0; line-height: 1.5; }
   transition: background-color .15s ease;
 }
 
-/* Wide desktop side-comment lane (Claude Artifact style) */
+/* Wide desktop side-comment lane (Claude Artifact style; gated by JS side-layout check) */
 @media screen and (min-width: 1120px) {
-  main.has-reader-notes .content-wrapper {
+  main.reader-notes-side .content-wrapper {
     position: relative;
     max-width: min(100%, 66rem);
     padding-inline-end: 20.5rem;
@@ -1491,6 +1494,10 @@ main .license-notice p { margin: 0; line-height: 1.5; }
   }
   :where(html[data-textbook-dark]) .reader-note-item + .reader-note-item {
     border-top-color: var(--textbook-border);
+  }
+  :where(html[data-textbook-dark]) .reader-note-marker:focus-visible,
+  :where(html[data-textbook-dark]) .reader-note-close:focus-visible {
+    outline-color: var(--textbook-link);
   }
   :where(html[data-textbook-dark]) .reader-note-close { color: var(--textbook-muted); }
   :where(html[data-textbook-dark]) .reader-note-close:hover {
