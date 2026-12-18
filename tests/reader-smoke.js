@@ -266,6 +266,8 @@ window.addEventListener('load', async () => {
         const noteMarker = noteBlock.querySelector('.reader-note-marker');
         const noteCard = noteBlock.querySelector('.reader-note-card');
         const noteClose = noteBlock.querySelector('.reader-note-close');
+        check(document.documentElement.classList.contains('js'),
+          'Inline head script did not mark html.js before first paint');
         check(noteBlock.dataset.noteCount === '2', 'Note group count mismatch');
         check(noteCard.hidden && noteMarker.getAttribute('aria-expanded') === 'false',
           'JS startup did not collapse open reader note card');

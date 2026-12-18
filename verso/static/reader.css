@@ -1275,7 +1275,10 @@ main .license-notice p { margin: 0; line-height: 1.5; }
   box-sizing: border-box;
   max-width: 100%;
 }
-.reader-note-card[hidden] { display: none; }
+.reader-note-card[hidden],
+html.js main:not([data-reader-notes-ready]) .reader-note-card {
+  display: none;
+}
 .reader-note-card-header {
   display: flex;
   align-items: center;
