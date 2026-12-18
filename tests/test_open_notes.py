@@ -73,6 +73,7 @@ def sample_issue(number=156, *, approved_at="2026-12-17T01:00:00Z", approved_act
         "html_url": f"https://github.com/Maokami/programming-languages/issues/{number}",
         "user": {"login": "maokami-pl-reader-intake[bot]", "type": "Bot"},
         "labels": labels,
+        "created_at": "2026-12-17T00:34:40Z",
         "last_edited_at": last_edited_at,
         "timeline_events": events,
         "comments": issue_comments,
@@ -143,6 +144,70 @@ class OpenNotesSyncTests(unittest.TestCase):
             self.assertEqual(by_num[157]["contributor"], "홍길동 (KAIST)")
             self.assertEqual(by_num[157]["edition"], "en")
             self.assertEqual(by_num[158]["contributor"], "@alice")
+            # S3: build_open_notes emits valid issue created_at and drops invalid/fullwidth timestamps (F6).
+            self.assertEqual(by_num[156]["created_at"], "2026-12-17T00:34:40Z")
+
+    def test_created_at_validation_rejects_fullwidth_and_invalid_calendar_dates(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reviews = root / "reviews"
+            reviews.mkdir()
+            notes_path = root / "open-notes.json"
+            bad_dates = [
+                "２０２６-12-17T00:34:40Z",
+                "2026-13-45T00:00:00Z",
+                "2026-02-30T10:00:00Z",
+                "2026-12-17T00:34:40",
+                '2026-12-17T00:34:40Z" onclick="alert(1)',
+            ]
+            # Producer (sync_open_notes) rejects invalid created_at values.
+            for idx, bad in enumerate(bad_dates, start=500):
+                res = notes_sync.build_open_notes([sample_issue(idx, created_at=bad)], reviews_directory=reviews)
+                self.assertEqual(len(res["notes"]), 1)
+                self.assertNotIn("created_at", res["notes"][0], bad)
+
+            # Consumer (review_index.load_open_notes) also strictly validates created_at (F6, M5).
+            payload = {
+                "schema_version": 1,
+                "notes": [
+                    {
+                        "number": 600,
+                        "url": "https://github.com/Maokami/programming-languages/issues/600",
+                        "chapter": 1,
+                        "edition": "ko",
+                        "anchor": "ch01-s1-p-definition-1-1",
+                        "contributor": "@alice",
+                        "title": "Valid date",
+                        "excerpt": "Body",
+                        "created_at": "2026-12-17T00:34:40Z",
+                        "status": "under_review",
+                    },
+                    *[
+                        {
+                            "number": 601 + i,
+                            "url": f"https://github.com/Maokami/programming-languages/issues/{601 + i}",
+                            "chapter": 1,
+                            "edition": "ko",
+                            "anchor": "ch01-s1-p-definition-1-1",
+                            "contributor": "@alice",
+                            "title": f"Bad date {i}",
+                            "excerpt": "Body",
+                            "created_at": bad,
+                            "status": "under_review",
+                        }
+                        for i, bad in enumerate(bad_dates)
+                    ],
+                ],
+            }
+            notes_path.write_text(json.dumps(payload, ensure_ascii=False), encoding="utf-8")
+            loaded = {n["number"]: n for n in review_index.load_open_notes(notes_path, reviews_directory=reviews)}
+            self.assertEqual(loaded[600]["created_at"], "2026-12-17T00:34:40Z")
+            for i, bad in enumerate(bad_dates):
+                self.assertNotIn("created_at", loaded[601 + i], bad)
+            # S3: without created_at, item subtitle shows issue number without repeating status badge text.
+            html_out = review_index.render_open_notes_block("ch01-s1-p-definition-1-1", [loaded[601]], ko=True)
+            self.assertIn('<span class="reader-note-time">#601</span>', html_out)
+            self.assertNotIn("검토 중 · #601", html_out)
 
     def test_approval_gate_rejects_unapproved_edited_and_untrusted_labels(self):
         with TemporaryDirectory() as tmp:
@@ -310,6 +375,18 @@ class OpenNotesSyncTests(unittest.TestCase):
                         "contributor": None,
                         "title": '<script>alert("xss")</script> 질문',
                         "excerpt": '본문에 <img src=x onerror=alert(1)> 가 있나요?',
+                        "created_at": "2026-12-17T00:34:40Z",
+                        "status": "under_review",
+                    },
+                    {
+                        "number": 159,
+                        "url": "https://github.com/Maokami/programming-languages/issues/159",
+                        "chapter": 1,
+                        "edition": "ko",
+                        "anchor": "ch01-s1-p-definition-1-1",
+                        "contributor": "홍길동 (KAIST)",
+                        "title": "같은 문단의 두 번째 질문",
+                        "excerpt": "연산자 우선순위 예시도 추가할 수 있을까요?",
                         "status": "under_review",
                     },
                     {
@@ -340,9 +417,30 @@ class OpenNotesSyncTests(unittest.TestCase):
                 page, 1, ko=False, notes_path=notes_path, reviews_directory=reviews
             )
 
-            # Default collapsed (<details class="reader-note"...> without open attribute).
-            self.assertIn('<details class="reader-note" data-issue="156">', ko_rendered)
-            self.assertNotIn('<details class="reader-note" data-issue="156" open', ko_rendered)
+            # F2 + S4: wrapper uses <div> (no duplicate <aside> landmarks) and server HTML
+            # renders the card open without `hidden` so readers without JS can read every note
+            # and original link; reader.js collapses cards on startup.
+            self.assertIn(
+                '<div class="reader-notes" data-notes-for="ch01-s1-p-definition-1-1" data-note-count="2">',
+                ko_rendered,
+            )
+            self.assertNotIn('<aside class="reader-notes"', ko_rendered)
+            self.assertIn('class="reader-note-marker"', ko_rendered)
+            self.assertIn('aria-expanded="true"', ko_rendered)
+            self.assertIn('aria-controls="reader-note-card-ch01-s1-p-definition-1-1"', ko_rendered)
+            self.assertIn(
+                'id="reader-note-card-ch01-s1-p-definition-1-1" role="region" aria-label="독자 질문 목록">',
+                ko_rendered,
+            )
+            self.assertNotIn(' hidden>', ko_rendered)
+            self.assertIn('class="reader-note-close"', ko_rendered)
+            # Multiple questions on the same paragraph show count badge and list both items.
+            self.assertIn('<span class="reader-note-count" aria-hidden="true">2</span>', ko_rendered)
+            self.assertIn('data-issue="156"', ko_rendered)
+            self.assertIn('data-issue="159"', ko_rendered)
+            self.assertIn("홍길동 (KAIST)", ko_rendered)
+            # Optional created_at renders a semantic <time> element.
+            self.assertIn('<time class="reader-note-time" datetime="2026-12-17T00:34:40Z">', ko_rendered)
             # Status badge, contributor, and link present in both KO and EN.
             self.assertIn("검토 중", ko_rendered)
             self.assertIn("익명 독자", ko_rendered)
@@ -356,10 +454,11 @@ class OpenNotesSyncTests(unittest.TestCase):
             self.assertIn("&lt;script&gt;", ko_rendered)
             self.assertIn("&lt;img src=x onerror=alert(1)&gt;", ko_rendered)
             # Missing paragraph anchor falls back gracefully to section heading #ch01-s1.
-            self.assertIn('data-notes-for="ch01-s1"', ko_rendered)
+            self.assertIn('data-notes-for="ch01-s1" data-note-count="1"', ko_rendered)
             self.assertIn("@alice", ko_rendered)
 
-            # Once issue #156 is recorded as disposition=change, its open note disappears!
+            # Once issue #156 is recorded as disposition=change, its open note disappears
+            # while #159 on the same paragraph remains with count=1!
             (reviews / ("a" * 64 + ".json")).write_text(json.dumps({
                 "key": "a" * 64,
                 "source_url": "https://github.com/Maokami/programming-languages/issues/156",
@@ -371,7 +470,30 @@ class OpenNotesSyncTests(unittest.TestCase):
                 page, 1, ko=True, notes_path=notes_path, reviews_directory=reviews
             )
             self.assertNotIn('data-issue="156"', after_fix)
+            self.assertIn('data-notes-for="ch01-s1-p-definition-1-1" data-note-count="1"', after_fix)
+            self.assertIn('data-issue="159"', after_fix)
             self.assertIn('data-issue="157"', after_fix)
+
+    def test_side_note_assets_provide_accessibility_escape_and_print_hiding(self):
+        css = (ROOT / "verso/static/reader.css").read_text(encoding="utf-8")
+        js = (ROOT / "verso/static/reader.js").read_text(encoding="utf-8")
+        build_py = (ROOT / "verso/build_site.py").read_text(encoding="utf-8")
+        self.assertIn(".reader-note-marker", css)
+        self.assertIn(".reader-note-card", css)
+        self.assertIn("main.reader-notes-side .content-wrapper", css)
+        self.assertNotIn("main.has-reader-notes .content-wrapper", css)
+        self.assertIn(".reader-notes.is-side", css)
+        self.assertIn("html.js main:not([data-reader-notes-ready]) .reader-note-card", css)
+        self.assertIn("document.documentElement.classList.add('js')", build_py)
+        self.assertIn("outline-color: var(--textbook-link)", css)
+        self.assertIn("@media print", css)
+        self.assertIn(".reader-notes", css.split("@media print")[-1])
+        self.assertIn("reader-note-marker", js)
+        self.assertIn("reader-notes-side", js)
+        self.assertIn("dialog[open]", js)
+        self.assertIn("defaultPrevented", js)
+        self.assertIn("aria-expanded", js)
+        self.assertIn("Escape", js)
 
     def test_cli_skips_ineligible_event_and_diffs_published_snapshot(self):
         with TemporaryDirectory() as tmp:
@@ -632,6 +754,7 @@ class OpenNotesSyncTests(unittest.TestCase):
                                 "title": "[Session 01] 승인된 질문",
                                 "url": "https://github.com/Maokami/programming-languages/issues/301",
                                 "body": body_301,
+                                "createdAt": "2026-12-17T01:45:00Z",
                                 "lastEditedAt": None,
                                 "author": {"login": "alice", "__typename": "User"},
                                 "labels": {"nodes": [{"name": "textbook feedback"}, {"name": "reader note: public"}]},
@@ -759,6 +882,7 @@ class OpenNotesSyncTests(unittest.TestCase):
             snapshot = notes_sync.collect_open_notes(reviews_directory=Path(tmp), revoke_stale=True)
             self.assertEqual([n["number"] for n in snapshot["notes"]], [301, 303])
             self.assertEqual(snapshot["notes"][0]["contributor"], "@alice")
+            self.assertEqual(snapshot["notes"][0]["created_at"], "2026-12-17T01:45:00Z")
             self.assertIsNone(snapshot["notes"][1]["contributor"])
             self.assertEqual(len(revoked), 1)
             self.assertIn("issues/302/labels/reader%20note%3A%20public", revoked[0][2])

@@ -51,6 +51,7 @@ LINK_TEXT = {
     "lgpl": ("third-party notices", "License details"),
 }
 READER_SCRIPT = '<script defer="defer" src="static/reader.js"></script>'
+JS_CLASS_SCRIPT = "<script>document.documentElement.classList.add('js');</script>"
 REDIRECT_SCRIPTS = (
     '<script defer="defer" src="static/historical-redirects-data.js"></script>'
     '<script defer="defer" src="static/historical-redirects.js"></script>'
@@ -218,7 +219,8 @@ def build():
         for page in stage.rglob("*.html"):
             html = page.read_text(encoding="utf-8")
             if "</head>" in html:
-                html = html.replace("</head>", f"{meta}</head>", 1)
+                head_tags = meta + (JS_CLASS_SCRIPT if READER_SCRIPT in html and JS_CLASS_SCRIPT not in html else "")
+                html = html.replace("</head>", f"{head_tags}</head>", 1)
             else:
                 # Korean translation waiting pages omit the head tags.
                 html = html.replace("<title>", f"{meta}<title>", 1)

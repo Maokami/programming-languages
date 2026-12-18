@@ -1,5 +1,6 @@
 """Render accepted feedback records alongside their passages and in the contributions chapter."""
 from collections import defaultdict
+from datetime import datetime
 import html
 import json
 import os
@@ -346,6 +347,25 @@ def clean_note_text(value, limit):
     return text
 
 
+ISO_TIMESTAMP = re.compile(
+    r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})',
+    re.ASCII,
+)
+
+
+def parse_iso_timestamp(raw):
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip()
+    if not ISO_TIMESTAMP.fullmatch(text):
+        return None
+    try:
+        parsed = datetime.fromisoformat(text.replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return text if parsed.tzinfo is not None else None
+
+
 def load_open_notes(notes_path=None, *, reviews_directory=DIRECTORY):
     path = open_notes_file(notes_path)
     if not path.is_file():
@@ -388,7 +408,8 @@ def load_open_notes(notes_path=None, *, reviews_directory=DIRECTORY):
         excerpt = clean_note_text(item.get('excerpt') or '', 240)
         if not title and not excerpt:
             continue
-        validated.append({
+        created_at = parse_iso_timestamp(item.get('created_at'))
+        entry = {
             'number': number,
             'url': url,
             'chapter': chapter,
@@ -398,40 +419,107 @@ def load_open_notes(notes_path=None, *, reviews_directory=DIRECTORY):
             'title': title,
             'excerpt': excerpt,
             'status': 'under_review',
-        })
+        }
+        if created_at is not None:
+            entry['created_at'] = created_at
+        validated.append(entry)
         seen.add(number)
     validated.sort(key=lambda n: (unit_sort_key(n['chapter']), n['anchor'], n['number']))
     return validated
 
 
+NOTE_BUBBLE_SVG = (
+    '<svg class="reader-note-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">'
+    '<path fill="currentColor" d="M2.5 2.75A1.75 1.75 0 0 1 4.25 1h7.5a1.75 1.75 0 0 1 1.75 1.75v6.5'
+    'A1.75 1.75 0 0 1 11.75 11H6.3l-2.66 2.66A.5.5 0 0 1 2.8 13.3V11h-.3A1.75 1.75 0 0 1 .75 9.25v-6.5'
+    'A1.75 1.75 0 0 1 2.5 2.75Zm1.75-.5a.5.5 0 0 0-.5.5v6.5a.5.5 0 0 0 .5.5h.55v1.69l1.7-1.69h5.25'
+    'a.5.5 0 0 0 .5-.5v-6.5a.5.5 0 0 0-.5-.5h-7.5Z"/></svg>'
+)
+
+
+def note_avatar_html(contributor, cls='reader-note-item-avatar'):
+    if contributor:
+        trimmed = contributor.lstrip('@').strip()
+        if trimmed:
+            initial = html.escape(trimmed[0].upper())
+            return f'<span class="{cls}" aria-hidden="true">{initial}</span>'
+    return f'<span class="{cls} is-anonymous" aria-hidden="true">{NOTE_BUBBLE_SVG}</span>'
+
+
+def format_note_time_html(note, ko=False):
+    raw = note.get('created_at')
+    if raw:
+        display = html.escape(raw[:16].replace('T', ' '))
+        return f'<time class="reader-note-time" datetime="{html.escape(raw, quote=True)}">{display}</time>'
+    return f'<span class="reader-note-time">#{note["number"]}</span>'
+
+
 def render_open_notes_block(anchor, items, ko=False):
+    count = len(items)
     badge = '검토 중' if ko else 'Under review'
-    prefix = '독자 질문' if ko else 'Reader question'
-    cards = []
+    escaped_anchor = html.escape(anchor, quote=True)
+    card_id = f'reader-note-card-{escaped_anchor}'
+    count_label = (
+        f'독자 질문 {count}건' if ko
+        else ('1 reader question' if count == 1 else f'{count} reader questions')
+    )
+    marker_aria = (
+        f'독자 질문 {count}건 보기 ({badge})' if ko
+        else f'Toggle {count_label} ({badge})'
+    )
+    region_aria = '독자 질문 목록' if ko else 'Reader questions'
+    close_aria = '질문 카드 닫기' if ko else 'Close reader notes'
+    first_avatar = note_avatar_html(items[0]['contributor'] if count == 1 else None, cls='reader-note-avatar')
+    count_badge = (
+        f'<span class="reader-note-count" aria-hidden="true">{count}</span>'
+        if count > 1 else ''
+    )
+    list_items = []
     for note in items:
         author = html.escape(contributor_label(note['contributor'], ko))
-        summary_text = html.escape(note['title'] or note['excerpt'])
+        title_text = html.escape(note['title']) if note['title'] else ''
+        excerpt_text = html.escape(note['excerpt']) if note['excerpt'] else ''
+        summary_html = (
+            f'<div class="reader-note-summary">{title_text}</div>'
+            if title_text else ''
+        )
+        excerpt_html = (
+            f'<div class="reader-note-excerpt">{excerpt_text}</div>'
+            if excerpt_text and excerpt_text != title_text else ''
+        )
         url = html.escape(note['url'], quote=True)
         link_label = f'원 글 보기 (#{note["number"]})' if ko else f'View original (#{note["number"]})'
-        asked_by = f'질문자: {author}' if ko else f'Asked by: {author}'
-        excerpt_html = (
-            f'<div class="reader-note-excerpt">{html.escape(note["excerpt"])}</div>'
-            if note['excerpt'] else ''
-        )
-        cards.append(
-            f'<details class="reader-note" data-issue="{note["number"]}">'
-            f'<summary>'
-            f'<span class="reader-note-badge">{badge}</span>'
-            f'<span class="reader-note-summary">{prefix} · {summary_text}</span>'
+        avatar_html = note_avatar_html(note['contributor'])
+        time_html = format_note_time_html(note, ko)
+        list_items.append(
+            f'<li class="reader-note-item" data-issue="{note["number"]}">'
+            f'<div class="reader-note-item-head">'
+            f'{avatar_html}'
+            f'<div class="reader-note-item-who">'
             f'<span class="reader-note-author">{author}</span>'
-            f'</summary>'
-            f'<div class="reader-note-body">{excerpt_html}'
-            f'<div class="reader-note-meta"><span>{asked_by}</span> · '
-            f'<a href="{url}">{link_label}</a></div></div>'
-            f'</details>'
+            f'{time_html}'
+            f'</div></div>'
+            f'{summary_html}{excerpt_html}'
+            f'<div class="reader-note-meta">'
+            f'<a href="{url}" target="_blank" rel="noopener noreferrer">{link_label} ↗</a>'
+            f'</div></li>'
         )
-    return (f'<div class="reader-notes" role="note" data-notes-for="{html.escape(anchor, quote=True)}">'
-            f'{"".join(cards)}</div>')
+    return (
+        f'<div class="reader-notes" data-notes-for="{escaped_anchor}" data-note-count="{count}">'
+        f'<button type="button" class="reader-note-marker" aria-expanded="true" '
+        f'aria-controls="{card_id}" aria-label="{marker_aria}">'
+        f'{first_avatar}{count_badge}'
+        f'<span class="reader-note-marker-label">{count_label}</span>'
+        f'</button>'
+        f'<div class="reader-note-card" id="{card_id}" role="region" aria-label="{region_aria}">'
+        f'<div class="reader-note-card-header">'
+        f'<span class="reader-note-badge">{badge}</span>'
+        f'<span class="reader-note-card-count">{count_label}</span>'
+        f'<button type="button" class="reader-note-close" aria-label="{close_aria}">×</button>'
+        f'</div>'
+        f'<ul class="reader-note-list">{"".join(list_items)}</ul>'
+        f'</div></div>'
+    )
 
 
 def chapter_open_notes(page, number, ko=False, *, notes_path=None, reviews_directory=DIRECTORY):

@@ -42,6 +42,10 @@ TRUSTED_APPROVAL_BOTS = frozenset(
     | {login.removesuffix('[bot]').lower() for login in AUTOMATION_LOGINS}
 )
 APPROVAL_STAMP_RE = re.compile(r'<!-- reader-note-approval: ([0-9a-f]{64}) -->')
+ISO_TIMESTAMP_RE = re.compile(
+    r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})',
+    re.ASCII,
+)
 API_FAILURE_ERRORS = (subprocess.CalledProcessError, RuntimeError, OSError, ValueError, KeyError)
 MAX_TITLE_LENGTH = 120
 MAX_EXCERPT_LENGTH = 240
@@ -58,6 +62,7 @@ OPEN_ISSUES_QUERY = '''query($o:String!,$r:String!,$cursor:String){
         title
         url
         body
+        createdAt
         lastEditedAt
         author{login __typename}
         labels(first:50){nodes{name}}
@@ -361,6 +366,17 @@ def stale_approved_issues(issues):
     return sorted(set(stale))
 
 
+def normalize_iso_timestamp(raw):
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip()
+    if not ISO_TIMESTAMP_RE.fullmatch(text):
+        return None
+    if parse_timestamp(text) is None:
+        return None
+    return text
+
+
 def build_open_notes(issues, *, reviews_directory=REVIEWS_DIR):
     resolved, aliases = review_index_state(reviews_directory)
     notes = []
@@ -392,7 +408,7 @@ def build_open_notes(issues, *, reviews_directory=REVIEWS_DIR):
         if not title:
             title = clean_plain_text(raw_title, MAX_TITLE_LENGTH)
         excerpt = extract_excerpt(issue.get('body') or '')
-        notes.append({
+        entry = {
             'number': number,
             'url': url,
             'chapter': chapter,
@@ -402,7 +418,11 @@ def build_open_notes(issues, *, reviews_directory=REVIEWS_DIR):
             'title': title,
             'excerpt': excerpt,
             'status': 'under_review',
-        })
+        }
+        created_at = normalize_iso_timestamp(issue.get('created_at'))
+        if created_at is not None:
+            entry['created_at'] = created_at
+        notes.append(entry)
         seen.add(number)
     notes.sort(key=lambda n: (
         (1, int(n['chapter'][1:])) if isinstance(n['chapter'], str) else (0, n['chapter']),
@@ -538,6 +558,7 @@ def _normalize_graphql_issue(owner, repo_name, node):
         'body': node.get('body') or '',
         'author': node.get('author') or {},
         'labels': labels,
+        'created_at': node.get('createdAt'),
         'last_edited_at': node.get('lastEditedAt'),
         'timeline_events': events,
         'comments': comments,

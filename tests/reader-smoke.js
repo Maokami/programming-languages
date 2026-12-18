@@ -254,6 +254,111 @@ window.addEventListener('load', async () => {
         'Resubmission did not bind the restored draft to the current passage and revision');
       close();
       check(opened === 0 && location.href === originalLocation, 'Submitting feedback navigated away');
+
+      // S1, S2, S4, S5, F3, M3, M4, M6: side-note layout, narrow fallback, modal Esc, and print hiding.
+      const noteBlock = document.querySelector('.reader-notes[data-notes-for="ch01-s1-p-definition-1-1"]');
+      check(Boolean(noteBlock), 'Injected open reader note block missing from ?inline smoke page');
+      {
+        const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+        const mainEl = document.querySelector('main');
+        const contentWrap = mainEl.querySelector('.content-wrapper') || mainEl;
+        const noteTarget = document.getElementById('ch01-s1-p-definition-1-1');
+        const noteMarker = noteBlock.querySelector('.reader-note-marker');
+        const noteCard = noteBlock.querySelector('.reader-note-card');
+        const noteClose = noteBlock.querySelector('.reader-note-close');
+        check(document.documentElement.classList.contains('js'),
+          'Inline head script did not mark html.js before first paint');
+        check(noteBlock.dataset.noteCount === '2', 'Note group count mismatch');
+        check(noteCard.hidden && noteMarker.getAttribute('aria-expanded') === 'false',
+          'JS startup did not collapse open reader note card');
+        check(noteBlock.querySelector('time.reader-note-time[datetime="2026-12-17T00:34:40Z"]'),
+          'Formatted timestamp missing from side-note card');
+        // M4: verify @media print hides .reader-notes with display: none !important.
+        let printHiddenRule = false;
+        for (const sheet of document.styleSheets) {
+          let rules;
+          try { rules = sheet.cssRules; } catch { continue; }
+          for (const rule of rules || []) {
+            if (rule.type === CSSRule.MEDIA_RULE && /\bprint\b/.test(rule.conditionText || rule.media?.mediaText || '')) {
+              for (const inner of rule.cssRules || []) {
+                if (inner.selectorText?.includes('.reader-notes') &&
+                    inner.style?.display === 'none' &&
+                    inner.style?.getPropertyPriority('display') === 'important') {
+                  printHiddenRule = true;
+                }
+              }
+            }
+          }
+        }
+        check(printHiddenRule, 'Missing @media print display:none !important rule for .reader-notes');
+        noteTarget.scrollIntoView();
+        await nextFrame();
+        if (innerWidth >= 1120) {
+          check(!noteBlock.hidden && noteBlock.classList.contains('is-side') &&
+            mainEl.classList.contains('reader-notes-side'),
+            'Desktop wide layout did not enable side-note placement');
+          const tr = noteTarget.getBoundingClientRect();
+          const mr = noteMarker.getBoundingClientRect();
+          check(mr.left > tr.right && document.documentElement.scrollWidth <= innerWidth,
+            'Desktop side marker overlapped text or caused horizontal overflow');
+          noteMarker.click();
+          const cr = noteCard.getBoundingClientRect();
+          check(!noteCard.hidden && noteMarker.getAttribute('aria-expanded') === 'true' &&
+            cr.left > tr.right && cr.right <= innerWidth + 1 &&
+            noteTarget.classList.contains('reader-note-target-active'),
+            'Desktop side card placement or state failed');
+          // S1: widened TOC shrinks main below 760px -> switches to inline with default right padding.
+          document.documentElement.style.setProperty('--verso-toc-user-width', '580px');
+          window.dispatchEvent(new Event('resize'));
+          await nextFrame();
+          check(!noteBlock.classList.contains('is-side') && !mainEl.classList.contains('reader-notes-side'),
+            'Narrowed main container kept side-note class');
+          check(parseFloat(getComputedStyle(contentWrap).paddingRight) < 100,
+            'Narrowed main container retained empty side-note right padding');
+        } else {
+          check(!noteBlock.classList.contains('is-side') && !mainEl.classList.contains('reader-notes-side'),
+            'Mobile layout unexpectedly enabled side-note placement');
+          check(parseFloat(getComputedStyle(contentWrap).paddingRight) < 100,
+            'Mobile layout retained side-note right padding');
+          noteMarker.click();
+          const mr = noteMarker.getBoundingClientRect();
+          const cr = noteCard.getBoundingClientRect();
+          check(!noteCard.hidden && cr.top >= mr.bottom - 2 &&
+            document.documentElement.scrollWidth <= innerWidth,
+            'Mobile inline note card overflowed or mispositioned');
+        }
+        // S2: with note card open (in inline mode), opening composer modal and pressing Esc must not be canceled by note handler.
+        chapterQuestion.click();
+        check(dialog.open && !noteCard.hidden, 'Composer modal did not open while inline note card stayed open');
+        const escModal = new KeyboardEvent('keydown', {key: 'Escape', cancelable: true, bubbles: true});
+        document.dispatchEvent(escModal);
+        check(!escModal.defaultPrevented && !noteCard.hidden,
+          'Note Escape handler prevented modal dialog close or closed note behind modal');
+        close();
+        check(!dialog.open, 'Composer modal did not close');
+        // F3: Esc with focus outside note block closes card without yanking focus to marker.
+        document.body.tabIndex = -1;
+        document.body.focus();
+        const escOutside = new KeyboardEvent('keydown', {key: 'Escape', cancelable: true, bubbles: true});
+        document.dispatchEvent(escOutside);
+        check(escOutside.defaultPrevented && noteCard.hidden && document.activeElement !== noteMarker,
+          'Escape outside note card failed to close or unexpectedly stole focus');
+        // M3: Esc with focus inside note card closes card and restores focus to marker.
+        noteMarker.click();
+        noteClose.focus();
+        const escInside = new KeyboardEvent('keydown', {key: 'Escape', cancelable: true, bubbles: true});
+        document.dispatchEvent(escInside);
+        check(escInside.defaultPrevented && noteCard.hidden &&
+          noteMarker.getAttribute('aria-expanded') === 'false' && document.activeElement === noteMarker,
+          'Escape inside note card did not close card and restore focus to marker');
+        if (innerWidth >= 1120) {
+          document.documentElement.style.removeProperty('--verso-toc-user-width');
+          window.dispatchEvent(new Event('resize'));
+          await nextFrame();
+          check(noteBlock.classList.contains('is-side') && mainEl.classList.contains('reader-notes-side'),
+            'Restoring TOC width did not restore side-note layout');
+        }
+      }
     } else for (const action of [1, 2]) {
       pick(equation);
       menu.children[action].click();
