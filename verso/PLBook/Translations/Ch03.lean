@@ -1,5 +1,5 @@
--- English SHA-256: b1476760862e288c482b08eb8c324fc1a5dd5f7ef6cc10f76a908cb81a82d2ca
--- Terminology SHA-256: 761bf850c6271a7cd5cf350fa3b232c5e19cef935012d5fcc021294cc857d502
+-- English SHA-256: 470b9c65fb16c1aae5d9c7c67a5eeee8395e05bb66b6b15e101e7a6d202d5877
+-- Terminology SHA-256: a0a2dd3e1467925a351e628e95a2505d67696ec9212f12e3e822aafb1fda6c73
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
 
@@ -162,7 +162,7 @@ theorem PLBook.IMP.whileInversion
       (PLBook.IMP.beval s b = true ∧ ∃ u, PLBook.IMP.cexec s c u ∧ PLBook.IMP.cexec u (.WHILE b c) t)
 ```
 
-`sequenceExecution`만 이름이 다른 까닭은 2장 보조정리 2.6의 진술이기 때문이다. 그것은 쌍방향 동치(`↔`)로 증명되어 있어, 역방향은 `cexec`의 순차 합성 규칙을 그대로 적용하는 것이고 정방향이 여기서 쓰는 역전이다. 그래서 역전만이 아니라 `c; d`의 실행을 양방향으로 서술한다는 뜻에서 Execution이라 불렀다. 각 역전 보조정리는 귀납적 유도 `cexec`에 대해 `cases run`을 수행해 결론의 명령 꼴과 맞지 않는 생성자를 모두 제거하고 일치하는 전제를 곧바로 드러낸다. [skipInversion](lean/Determinacy.html#skipInversion) · [sequenceExecution](lean/Determinacy.html#sequenceExecution) · [ifInversion](lean/Determinacy.html#ifInversion) · [whileInversion](lean/Determinacy.html#whileInversion)
+`sequenceExecution`은 2장 보조정리 2.6의 양방향 진술(`↔`)이다. 여기서는 정방향을 사용해 중간 상태와 두 실행의 유도를 얻는다. 역방향에서는 `cexec_seq`로 두 유도를 이어 붙인다. 각 역전 방향의 증명은 `cases run`으로 시작한다. 이때 명령 꼴이 맞지 않는 생성자가 제외되고 남은 경우의 전제가 드러난다. [skipInversion](lean/Determinacy.html#skipInversion) · [sequenceExecution](lean/Determinacy.html#sequenceExecution) · [ifInversion](lean/Determinacy.html#ifInversion) · [whileInversion](lean/Determinacy.html#whileInversion)
 :::
 
 *보조정리 3.4 (대입의 결과).* 모든 $`\sigma,x,e,\sigma'`에 대해, $`\sigma\vdash x:=e\Downarrow\sigma'`이면 $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`이다.
