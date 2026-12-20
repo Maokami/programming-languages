@@ -46,7 +46,7 @@ ISO_TIMESTAMP_RE = re.compile(
     r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})',
     re.ASCII,
 )
-API_FAILURE_ERRORS = (subprocess.CalledProcessError, RuntimeError, OSError, ValueError, KeyError)
+API_FAILURE_ERRORS = (subprocess.CalledProcessError, RuntimeError, OSError, ValueError, KeyError, TypeError)
 MAX_TITLE_LENGTH = 120
 MAX_EXCERPT_LENGTH = 240
 MAX_GRAPHQL_PAGES = 100
@@ -578,14 +578,26 @@ def fetch_open_feedback_issues():
             'query': OPEN_ISSUES_QUERY,
             'variables': {'o': owner, 'r': repo_name, 'cursor': cursor},
         })
+        if not isinstance(data, dict):
+            raise RuntimeError('GitHub did not return a GraphQL response object')
         if data.get('errors'):
             raise RuntimeError(data['errors'])
-        connection = ((data.get('data') or {}).get('repository') or {}).get('issues') or {}
-        for node in connection.get('nodes') or ():
+        payload = data.get('data')
+        if not isinstance(payload, dict):
+            raise RuntimeError('GitHub did not return GraphQL issue data')
+        repository = payload.get('repository')
+        if not isinstance(repository, dict):
+            raise RuntimeError('GitHub did not return the repository')
+        connection = repository.get('issues')
+        if not isinstance(connection, dict) or not isinstance(connection.get('nodes'), list):
+            raise RuntimeError('GitHub did not return the issues connection')
+        page_info = connection.get('pageInfo')
+        if not isinstance(page_info, dict) or not isinstance(page_info.get('hasNextPage'), bool):
+            raise RuntimeError('GitHub did not return issue pagination metadata')
+        for node in connection['nodes']:
             if isinstance(node, dict):
                 issues.append(_normalize_graphql_issue(owner, repo_name, node))
-        page_info = connection.get('pageInfo') or {}
-        if not page_info.get('hasNextPage'):
+        if not page_info['hasNextPage']:
             return issues
         cursor = page_info.get('endCursor')
     raise RuntimeError('GraphQL pagination limit exceeded while collecting open reader notes')

@@ -75,16 +75,16 @@ class FeedbackEventTests(unittest.TestCase):
                 path.write_text(json.dumps(event))
                 with patch.dict(f.os.environ, {'GITHUB_EVENT_NAME': 'issues', 'GITHUB_EVENT_PATH': str(path),
                                                 'GITHUB_OUTPUT': '', 'SMOKE_TEST': 'false', 'HAS_KEY': 'true',
-                                                'FEEDBACK_DEBOUNCE_SECONDS': '0'}), \
+                                                'FEEDBACK_DEBOUNCE_SECONDS': '0'}, clear=True), \
                      patch.object(f, 'pages', return_value=[]), \
                      patch.object(f, 'blocked_proposals', return_value=[]), \
-                     patch.object(f, 'collect', return_value=[{'key': 'pending'}]) as collect, \
+                     patch.object(f, 'collect_candidates', return_value=[{'key': 'pending'}]) as collect, \
                      patch('builtins.print') as output:
                     f.main()
                 result = json.loads(output.call_args.args[0])
                 self.assertTrue(result['eligible_event'])
                 self.assertTrue(result['run'])
-                collect.assert_called_once_with()
+                collect.assert_called_once_with(include_text=True)
 
     def test_reader_intake_app_event_scope(self):
         sample = self.intake_events[-1]
@@ -374,9 +374,9 @@ class FeedbackEventTests(unittest.TestCase):
                 self.assertEqual([route for route, _ in writes], ['statuses/h'] if retried else [])
 
     def test_irrelevant_event_exits_before_any_api_or_ai(self):
-        with patch.dict(f.os.environ, {'GITHUB_EVENT_NAME': 'issue_comment', 'GITHUB_EVENT_PATH': 'event.json', 'GITHUB_OUTPUT': ''}), \
+        with patch.dict(f.os.environ, {'GITHUB_EVENT_NAME': 'issue_comment', 'GITHUB_EVENT_PATH': 'event.json', 'GITHUB_OUTPUT': ''}, clear=True), \
              patch.object(f.Path, 'read_text', return_value=json.dumps({'sender': {'type': 'Bot'}})), \
-             patch.object(f, 'pages') as pages, patch.object(f, 'collect') as collect, patch('builtins.print') as output:
+             patch.object(f, 'pages') as pages, patch.object(f, 'collect_candidates') as collect, patch('builtins.print') as output:
             f.main()
             pages.assert_not_called()
             collect.assert_not_called()
@@ -385,14 +385,14 @@ class FeedbackEventTests(unittest.TestCase):
     def test_relevant_event_batches_then_collects_latest_snapshot(self):
         with patch.dict(f.os.environ, {'GITHUB_EVENT_NAME': 'issues', 'GITHUB_EVENT_PATH': 'event.json',
                                      'GITHUB_OUTPUT': '', 'SMOKE_TEST': 'false', 'HAS_KEY': 'true',
-                                     'FEEDBACK_DEBOUNCE_SECONDS': '60'}), \
+                                     'FEEDBACK_DEBOUNCE_SECONDS': '60'}, clear=True), \
              patch.object(f.Path, 'read_text', return_value=json.dumps(self.issue())), \
              patch.object(f, 'pages', return_value=[]), patch.object(f, 'blocked_proposals', return_value=[]), \
-             patch.object(f.time, 'sleep') as sleep, patch.object(f, 'collect', return_value=[{'key': 'latest'}]) as collect, \
+             patch.object(f.time, 'sleep') as sleep, patch.object(f, 'collect_candidates', return_value=[{'key': 'latest'}]) as collect, \
              patch('builtins.print') as output:
             f.main()
             sleep.assert_called_once_with(60)
-            collect.assert_called_once()
+            collect.assert_called_once_with(include_text=True)
             self.assertTrue(json.loads(output.call_args.args[0])['run'])
 
     def test_duplicate_builds_and_automatic_failure_retries_are_avoided(self):

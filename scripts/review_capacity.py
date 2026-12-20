@@ -4,7 +4,7 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from reader_feedback import REPO, api, collect
+from reader_feedback import LOOKUP_ERRORS, REPO, api, collect
 
 GUIDE = f'https://github.com/{REPO}/blob/main/docs/review-recovery.ko.md'
 FAILURE_HOLD_WINDOW = timedelta(hours=24)
@@ -212,16 +212,18 @@ def manual_queue(workflow):
     if workflow == 'reader-feedback':
         try:
             items = collect()
-        except (subprocess.CalledProcessError, RuntimeError, ValueError):
+        except LOOKUP_ERRORS:
             return f'Queue lookup unavailable. [Open corrections on GitHub]({repo}/issues?q=is%3Aopen+label%3A%22textbook+feedback%22).'
         links = [f'- [{item["kind"]} #{item["number"]}]({item["url"]}) · revision `{item["key"][:12]}`' for item in items]
-        return f'Pending feedback ({len(items)})' + ('\n\n' + '\n'.join(links) if links else '')
+        return (f'Pending feedback ({len(items)})'
+                ' · Human classification and reply drafting are available while a proposal is open.'
+                + ('\n\n' + '\n'.join(links) if links else ''))
     if workflow == 'korean-translation':
         return f'[Translation queue and offline commands]({repo}/blob/main/docs/korean-translation.ko.md)'
     if workflow == 'maintenance-triage':
         return f'[Maintainer dashboard]({repo}/issues/27) · [Open proposals]({repo}/pulls)'
     if workflow == 'seminar-brief':
-        return f'[Reader questions]({repo}/discussions/categories/q-a) · [Seminar briefs]({repo}/issues?q=label%3A%22seminar+agenda%22)'
+        return f'[Approved reader notes]({repo}/issues?q=is%3Aopen+label%3A%22reader+note%3A+public%22) · [Seminar briefs]({repo}/issues?q=label%3A%22seminar+agenda%22)'
     return f'[Open corrections]({repo}/issues?q=is%3Aopen+label%3A%22textbook+feedback%22)'
 
 
