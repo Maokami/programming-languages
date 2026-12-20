@@ -118,6 +118,8 @@ $$`\frac{}{\sigma\vdash n\Downarrow n}\qquad\frac{}{\sigma\vdash x\Downarrow\sig
 $$`\frac{\sigma\vdash e_1\Downarrow n_1\quad \sigma\vdash e_2\Downarrow n_2}{\sigma\vdash e_1+e_2\Downarrow n_1+n_2}
 \qquad\frac{\sigma\vdash e_1\Downarrow n_1\quad \sigma\vdash e_2\Downarrow n_2}{\sigma\vdash e_1-e_2\Downarrow n_1-n_2}`
 
+Read $`\sigma\vdash e\Downarrow n` as “in state $`\sigma`, the expression $`e` evaluates to the integer $`n`.” The state $`\sigma` supplies the variables’ values, $`e` is the expression being evaluated, and $`n` is its result. For example, with $`\sigma(x)=3`, the judgment $`\sigma\vdash x+4\Downarrow7` is the pair “expression $`x+4`, result $`7`,” and it holds when a derivation of it exists.
+
 We refer to the four rules as the literal axiom, the variable axiom, the addition rule and the subtraction rule. The letters in a rule are metavariables, just as in the grammar. Replacing each letter by one particular object at all its occurrences gives an instance of the rule. The instance of the variable axiom for our state $`\sigma` and the particular name $`x` is $`\sigma\vdash x\Downarrow \sigma(x)`, that is, $`\sigma\vdash x\Downarrow3`.
 
 *Example 1.6.* Take $`\sigma(x) = 3`. We justify $`\sigma\vdash x+4\Downarrow7` in three steps.
@@ -191,7 +193,7 @@ Fix an expression and a state. Can we always derive at least one result? Could w
 tag := "ch01-s5"
 %%%
 
-For $`x+4` we established two facts: the rules justify the calculator’s answer, $`7`, and they justify no other answer. Imagine leaving out the variable axiom. The calculator would still return $`7`, but we would have no rule for the value of $`x` and could no longer complete the derivation for the sum. With all four rules in place, do the two accounts agree for every expression?
+For $`x+4` we established two facts: the rules justify the calculator’s answer, $`7`, and they justify no other answer. Imagine leaving out the variable axiom $`\sigma\vdash x\Downarrow\sigma(x)`. The calculator would still return $`7`, but the left premise $`\sigma\vdash x\Downarrow3` of the addition rule could no longer be derived, so we could not complete the derivation for the sum. With all four rules in place, do the two accounts agree for every expression?
 
 The previous two sections defined two independent semantics for the same expressions. The next theorem shows that they give the same result for every expression and every state.
 

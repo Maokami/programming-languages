@@ -1,4 +1,4 @@
--- English SHA-256: f63d288b7b74e26d04a463a8e1dc59dac48203024144697dfb4be115cdf55325
+-- English SHA-256: 9f17dc5d0386e6999503c081581f837ac86f51119011d44294a73f3e67245528
 -- Terminology SHA-256: 697ebfedec84409f75043851c0c19f2d0102fde36e9f7e7ce1c59f78590b7677
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
@@ -120,6 +120,8 @@ $$`\frac{}{\sigma\vdash n\Downarrow n}\qquad\frac{}{\sigma\vdash x\Downarrow\sig
 $$`\frac{\sigma\vdash e_1\Downarrow n_1\quad \sigma\vdash e_2\Downarrow n_2}{\sigma\vdash e_1+e_2\Downarrow n_1+n_2}
 \qquad\frac{\sigma\vdash e_1\Downarrow n_1\quad \sigma\vdash e_2\Downarrow n_2}{\sigma\vdash e_1-e_2\Downarrow n_1-n_2}`
 
+$`\sigma\vdash e\Downarrow n`은 “상태 $`\sigma`에서 식 $`e`를 평가하면 정수 $`n`이 된다”라고 읽는다. 상태 $`\sigma`는 변수의 값을 알려 주고, $`e`는 평가할 식이며, $`n`은 그 결과다. 예를 들어 $`\sigma(x)=3`일 때 판단 $`\sigma\vdash x+4\Downarrow7`은 “식 $`x+4`, 결과 $`7`”이라는 짝이며, 이 판단의 유도가 존재할 때 성립한다.
+
 이 네 규칙을 리터럴 공리, 변수 공리, 덧셈 규칙, 뺄셈 규칙이라 부른다. 문법에서와 마찬가지로 규칙 속 글자는 메타변수다. 글자마다 특정 대상을 하나 정해 그 글자가 나타나는 모든 곳에 대입하면 규칙의 한 사례를 얻는다. 상태 $`\sigma`와 특정 이름 $`x`에 변수 공리를 적용한 사례가 $`\sigma\vdash x\Downarrow \sigma(x)`, 즉 $`\sigma\vdash x\Downarrow3`이다.
 
 *예 1.6.* $`\sigma(x) = 3`라고 하자. 세 단계로 $`\sigma\vdash x+4\Downarrow7`을 정당화한다.
@@ -193,7 +195,7 @@ $`8`도 정당화할 수 있을까? 트리를 만드는 과정을 거꾸로 읽�
 tag := "ch01-s5"
 %%%
 
-지금까지 $`x+4`에 대해 두 가지를 보았다. 규칙으로 계산기와 같은 답 $`7`을 얻을 수 있었고, 다른 답을 얻을 수는 없었다. 여기서 변수 공리만 빠뜨렸다고 생각해 보자. 계산기는 여전히 $`7`을 돌려주지만, 이제 $`x`의 값을 뒷받침할 규칙이 없어 덧셈의 유도를 완성할 수 없다. 네 규칙을 모두 갖추었을 때는 어떤 식에서나 두 방식의 결과가 일치할까?
+지금까지 $`x+4`에 대해 두 가지를 보았다. 규칙으로 계산기와 같은 답 $`7`을 얻을 수 있었고, 다른 답을 얻을 수는 없었다. 여기서 변수 공리 $`\sigma\vdash x\Downarrow\sigma(x)`를 빠뜨렸다고 생각해 보자. 계산기는 여전히 $`7`을 돌려주지만, 덧셈 규칙의 왼쪽 전제 $`\sigma\vdash x\Downarrow3`을 더는 유도할 수 없으므로 덧셈의 유도를 완성할 수 없다. 네 규칙을 모두 갖추었을 때는 어떤 식에서나 두 방식의 결과가 일치할까?
 
 앞의 두 절에서는 같은 산술식에 대해 서로 독립적인 두 의미론을 정의했다. 다음 정리는 두 의미론이 모든 식과 상태에 같은 평가 결과를 준다는 것을 보인다.
 

@@ -1,0 +1,16 @@
+{
+  "key": "be32641c8801150d63ca943947b6926c57494b2c4e2dbb518600179d472f6499",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/169",
+  "contributor": null,
+  "disposition": "change",
+  "reason_ko": "‘변수 공리만 빠뜨리면’ 설명이 모호하다는 질문을 받아들였다. 1.4절 문단에서 변수 공리 σ⊢x⇓σ(x)를 식으로 명시하고, 빠지면 덧셈 규칙의 왼쪽 전제 σ⊢x⇓3을 유도할 수 없다고 구체적으로 적었다. 영어 정본을 먼저 고치고 한국어를 같은 뜻으로 갱신했으며 수학 내용은 바뀌지 않는다. 문단 주소가 바뀌므로 대상은 절로 기록했다.",
+  "target": "ko/chapter-01/#ch01-s5",
+  "sections": [
+    "Session 01 §1.4 변수 공리 누락 설명 문단"
+  ],
+  "validation": [
+    "Issue 본문과 댓글을 GitHub 읽기 도구로 확인하고 영어·한국어 원문 대조",
+    "python3 verso/translation.py --chapter 01로 영어 해시 확인 후 한국어 헤더 갱신, python3 verso/translation.py --check 01 통과",
+    "Lean/Verso 빌드와 렌더링은 실행하지 않음"
+  ]
+}
