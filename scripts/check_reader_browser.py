@@ -3,51 +3,67 @@ import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 from queue import Empty, Queue
 import re
+from select import select
 import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory, TemporaryFile
 from threading import Thread
+from time import monotonic
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'verso/site/html-multi'
 CHAPTER = '/chapter-01/index.html'
+SIDE_NOTES_CHAPTER = '/chapter-03/index.html'
+SIDE_NOTES_ANCHOR = 'ch03-inversion-p-31b8013042be'
+TABLE_NOTE_ANCHOR = 'ch03-bridge-p-e300c57fcadb'
 sys.path.insert(0, str(ROOT / 'verso'))
 import review_index
 
-SMOKE_OPEN_NOTES = {
-    'schema_version': 1,
-    'notes': [
-        {
-            'number': 990001,
-            'url': 'https://github.com/Maokami/programming-languages/issues/990001',
-            'chapter': 1,
-            'edition': 'ko',
-            'anchor': 'ch01-s1-p-definition-1-1',
-            'contributor': None,
-            'title': 'Concrete vs. abstract syntax',
-            'excerpt': 'Could we add a brief comparison between concrete text and AST nodes?',
-            'created_at': '2026-12-17T00:34:40Z',
-            'status': 'under_review',
-        },
-        {
-            'number': 990002,
-            'url': 'https://github.com/Maokami/programming-languages/issues/990002',
-            'chapter': 1,
-            'edition': 'en',
-            'anchor': 'ch01-s1-p-definition-1-1',
-            'contributor': '@alice',
-            'title': 'Operator precedence note',
-            'excerpt': 'Does Definition 1.1 assume precedence is resolved before parsing?',
-            'created_at': '2026-12-17T03:15:00Z',
-            'status': 'under_review',
-        },
-    ],
-}
+SMOKE_OPEN_NOTES = [
+    {
+        'number': 990001,
+        'url': 'https://github.com/Maokami/programming-languages/issues/990001',
+        'contributor': None,
+        'title': 'Concrete vs. abstract syntax',
+        'excerpt': 'Could we add a brief comparison between concrete text and AST nodes?',
+        'created_at': '2026-12-17T00:34:40Z',
+        'status': 'under_review',
+    },
+    {
+        'number': 990002,
+        'url': 'https://github.com/Maokami/programming-languages/issues/990002',
+        'contributor': '@alice',
+        'title': 'Operator precedence note',
+        'excerpt': 'Does Definition 1.1 assume precedence is resolved before parsing?',
+        'created_at': '2026-12-17T03:15:00Z',
+        'status': 'under_review',
+    },
+]
+SIDE_NOTES_VARIANTS = ('one-note', 'multiple-notes', 'no-js', 'popover-fallback', 'table-note')
+
+
+def add_note_fixture(page, query, ko):
+    count = 2 if query == 'multiple-notes' else 1
+    edition = 'ko' if ko else 'en'
+    anchor = TABLE_NOTE_ANCHOR if query == 'table-note' else SIDE_NOTES_ANCHOR
+    notes = [dict(note, chapter=3, edition=edition, anchor=anchor)
+             for note in SMOKE_OPEN_NOTES[:count]]
+    with TemporaryDirectory() as tmp:
+        tmp_root = Path(tmp)
+        notes_file = tmp_root / 'open-notes.json'
+        empty_reviews = tmp_root / 'reviews'
+        empty_reviews.mkdir()
+        notes_file.write_text(json.dumps({'schema_version': 1, 'notes': notes}), encoding='utf-8')
+        return review_index.chapter_open_notes(
+            page, 3, ko=ko, notes_path=notes_file, reviews_directory=empty_reviews,
+        )
+
 
 
 class ChapterHandler(SimpleHTTPRequestHandler):
@@ -57,21 +73,14 @@ class ChapterHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlsplit(self.path)
-        if url.path in (CHAPTER, '/ko' + CHAPTER):
+        if url.path in (CHAPTER, '/ko' + CHAPTER, SIDE_NOTES_CHAPTER, '/ko' + SIDE_NOTES_CHAPTER):
             script = (ROOT / 'tests/reader-smoke.js').read_text()
             page = (SITE / url.path.lstrip('/')).read_text()
             page = page.replace('</head>', '<link rel="icon" href="data:,"></head>')
-            if url.query == 'inline':
-                with TemporaryDirectory() as tmp:
-                    tmp_root = Path(tmp)
-                    notes_file = tmp_root / 'open-notes.json'
-                    empty_reviews = tmp_root / 'reviews'
-                    empty_reviews.mkdir()
-                    notes_file.write_text(json.dumps(SMOKE_OPEN_NOTES), encoding='utf-8')
-                    page = review_index.chapter_open_notes(
-                        page, 1, ko=url.path.startswith('/ko/'),
-                        notes_path=notes_file, reviews_directory=empty_reviews,
-                    )
+            side_notes = url.query in SIDE_NOTES_VARIANTS
+            if side_notes:
+                page = add_note_fixture(page, url.query, ko=url.path.startswith('/ko/'))
+            if url.query == 'inline' or (side_notes and url.query != 'no-js'):
                 page = re.sub(r' data-intake-(?:endpoint|sitekey)="[^"]*"', '', page)
                 page = page.replace('class="study"', 'class="study" data-intake-endpoint="/mock-intake" data-intake-sitekey="mock-sitekey"')
                 page = re.sub(r'<a (data-compose="[^"]+") href="[^"]+">([^<]+)</a>',
@@ -86,7 +95,10 @@ class ChapterHandler(SimpleHTTPRequestHandler):
                   reset() { window.readerChallenge.callback('fresh-token'); }
                 };</script>"""
                 page = page.replace('</head>', f'{mock}</head>')
-            page = page.replace('</body>', f'<script>{script}</script></body>')
+            if url.query == 'popover-fallback':
+                page = page.replace('</head>', '<script>delete HTMLElement.prototype.showPopover;</script></head>')
+            if url.query not in ('control', 'no-js'):
+                page = page.replace('</body>', f'<script>{script}</script></body>')
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Security-Policy', "default-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'")
@@ -112,6 +124,51 @@ class ChapterHandler(SimpleHTTPRequestHandler):
         pass
 
 
+class DevToolsPipe:
+    """Send null-delimited CDP messages over Chrome's anonymous pipe."""
+
+    def __init__(self, browser):
+        self.browser = browser
+        self.pending = b''
+        self.command_id = 0
+
+    def request(self, method, params=None, session_id=None):
+        self.command_id += 1
+        request = {'id': self.command_id, 'method': method, 'params': params or {}}
+        if session_id:
+            request['sessionId'] = session_id
+        self.browser.stdin.write(json.dumps(request).encode() + b'\0')
+        self.browser.stdin.flush()
+
+        deadline = monotonic() + 15
+        output = self.browser.stdout.fileno()
+        while True:
+            while b'\0' in self.pending:
+                payload, self.pending = self.pending.split(b'\0', 1)
+                response = json.loads(payload)
+                if response.get('id') == self.command_id:
+                    if 'error' in response:
+                        raise RuntimeError(f'{method}: {response["error"]}')
+                    return response['result']
+            if not select([output], [], [], max(0, deadline - monotonic()))[0]:
+                raise RuntimeError(f'Chrome did not respond to {method}')
+            chunk = os.read(output, 4096)
+            if not chunk:
+                raise RuntimeError(f'Chrome closed the DevTools pipe during {method}')
+            self.pending += chunk
+
+    def open_page(self, url, width, height):
+        target = self.request('Target.createTarget', {'url': 'about:blank'})
+        session_id = self.request('Target.attachToTarget', {**target, 'flatten': True})['sessionId']
+        # Override the viewport before navigation. Headless Chrome can clamp window bounds.
+        self.request('Emulation.setDeviceMetricsOverride', {
+            'width': width, 'height': height, 'deviceScaleFactor': 1, 'mobile': False,
+        }, session_id)
+        navigation = self.request('Page.navigate', {'url': url}, session_id)
+        if navigation.get('errorText'):
+            raise RuntimeError(navigation['errorText'])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serve', action='store_true', help='Open the printed URL in the local cmux browser')
@@ -135,27 +192,44 @@ def main():
                 pages.append(url.replace(CHAPTER, '/ko' + CHAPTER))
             checks = [(page, '1280,900') for page in pages]
             checks += [(page.replace('#', '?inline#'), width) for page in pages for width in ('390,844', '1280,900')]
+            for prefix in ('/ko', ''):
+                if not (SITE / (prefix + SIDE_NOTES_CHAPTER).lstrip('/')).is_file():
+                    raise SystemExit(f'Build both editions before running the reader smoke: {prefix + SIDE_NOTES_CHAPTER}')
+                for width in (390, 768, 1024, 1120, 1280, 1440, 1920):
+                    for variant in ('one-note', 'multiple-notes'):
+                        checks.append((f'http://127.0.0.1:{server.server_port}{prefix}{SIDE_NOTES_CHAPTER}?{variant}',
+                                       f'{width},900'))
+                checks.append((f'http://127.0.0.1:{server.server_port}{prefix}{SIDE_NOTES_CHAPTER}?popover-fallback',
+                               '1440,900'))
+            checks.append((f'http://127.0.0.1:{server.server_port}/ko{SIDE_NOTES_CHAPTER}?table-note', '1440,900'))
             for i, (page, width) in enumerate(checks):
+                viewport = [int(size) for size in width.split(',')]
                 with TemporaryFile() as errors, subprocess.Popen(
-                    [chrome, '--headless', '--disable-gpu', '--disable-dev-shm-usage',
-                     '--window-size=' + width, f'--user-data-dir={profile}/{i}', page],
-                    stdout=subprocess.DEVNULL, stderr=errors,
+                    # Chrome reads CDP on fd 3 and writes it on fd 4. Keep stdout logs off that pipe.
+                    ['sh', '-c', 'exec 3<&0 4>&1 1>&2; exec "$@"', 'chrome-pipe', chrome,
+                     '--headless', '--disable-gpu', '--disable-dev-shm-usage', '--hide-scrollbars',
+                     '--remote-debugging-pipe', f'--user-data-dir={profile}/{i}', 'about:blank'],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
                 ) as browser:
                     try:
-                        result = results.get(timeout=45)
-                    except Empty:
+                        DevToolsPipe(browser).open_page(page, *viewport)
+                        report = json.loads(results.get(timeout=45))
+                    except (Empty, OSError, RuntimeError) as error:
                         errors.seek(0, 2)
                         errors.seek(max(0, errors.tell() - 3000))
-                        raise SystemExit(f'Reader smoke timed out: {width} {page}\n{errors.read().decode(errors="replace")}')
+                        raise SystemExit(f'Reader smoke could not run: {width} {page}: {error}\n'
+                                         f'{errors.read().decode(errors="replace")}')
                     finally:
                         browser.terminate()
                         try:
                             browser.wait(timeout=5)
                         except subprocess.TimeoutExpired:
                             browser.kill()
-                    if result != 'passed':
-                        raise SystemExit(f'Reader smoke failed: {width} {page}: {result}')
-                print('Reader smoke passed:', width, page)
+                    if [report['viewport'], report['viewportHeight']] != viewport:
+                        raise SystemExit(f'Reader smoke viewport mismatch: {width} {page}: {report}')
+                    if report['result'] != 'passed':
+                        raise SystemExit(f'Reader smoke failed: {width} {page}: {report["result"]}')
+                print('Reader smoke passed:', width, page, json.dumps(report), flush=True)
         server.shutdown()
 
 

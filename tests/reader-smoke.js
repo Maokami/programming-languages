@@ -3,6 +3,23 @@ window.addEventListener('load', async () => {
   function check(condition, message) {
     if (!condition) throw new Error(message);
   }
+  function report(result, details = {}) {
+    const body = JSON.stringify({result, viewport: innerWidth, viewportHeight: innerHeight, ...details});
+    void fetch('/__reader-smoke-result', {method: 'POST', body});
+  }
+  if (/^\?(one-note|multiple-notes|popover-fallback|table-note)$/.test(location.search)) {
+    try {
+      if (location.search === '?table-note') {
+        checkTableNote(check);
+        report('passed');
+      } else {
+        report('passed', await checkSideNotes(check));
+      }
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
   const dialog = document.querySelector('.reader-composer');
   const menu = document.querySelector('.study-selection');
   const blocks = document.querySelectorAll('main [data-passage]');
@@ -255,110 +272,6 @@ window.addEventListener('load', async () => {
       close();
       check(opened === 0 && location.href === originalLocation, 'Submitting feedback navigated away');
 
-      // S1, S2, S4, S5, F3, M3, M4, M6: side-note layout, narrow fallback, modal Esc, and print hiding.
-      const noteBlock = document.querySelector('.reader-notes[data-notes-for="ch01-s1-p-definition-1-1"]');
-      check(Boolean(noteBlock), 'Injected open reader note block missing from ?inline smoke page');
-      {
-        const nextFrame = () => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
-        const mainEl = document.querySelector('main');
-        const contentWrap = mainEl.querySelector('.content-wrapper') || mainEl;
-        const noteTarget = document.getElementById('ch01-s1-p-definition-1-1');
-        const noteMarker = noteBlock.querySelector('.reader-note-marker');
-        const noteCard = noteBlock.querySelector('.reader-note-card');
-        const noteClose = noteBlock.querySelector('.reader-note-close');
-        check(document.documentElement.classList.contains('js'),
-          'Inline head script did not mark html.js before first paint');
-        check(noteBlock.dataset.noteCount === '2', 'Note group count mismatch');
-        check(noteCard.hidden && noteMarker.getAttribute('aria-expanded') === 'false',
-          'JS startup did not collapse open reader note card');
-        check(noteBlock.querySelector('time.reader-note-time[datetime="2026-12-17T00:34:40Z"]'),
-          'Formatted timestamp missing from side-note card');
-        // M4: verify @media print hides .reader-notes with display: none !important.
-        let printHiddenRule = false;
-        for (const sheet of document.styleSheets) {
-          let rules;
-          try { rules = sheet.cssRules; } catch { continue; }
-          for (const rule of rules || []) {
-            if (rule.type === CSSRule.MEDIA_RULE && /\bprint\b/.test(rule.conditionText || rule.media?.mediaText || '')) {
-              for (const inner of rule.cssRules || []) {
-                if (inner.selectorText?.includes('.reader-notes') &&
-                    inner.style?.display === 'none' &&
-                    inner.style?.getPropertyPriority('display') === 'important') {
-                  printHiddenRule = true;
-                }
-              }
-            }
-          }
-        }
-        check(printHiddenRule, 'Missing @media print display:none !important rule for .reader-notes');
-        noteTarget.scrollIntoView();
-        await nextFrame();
-        if (innerWidth >= 1120) {
-          check(!noteBlock.hidden && noteBlock.classList.contains('is-side') &&
-            mainEl.classList.contains('reader-notes-side'),
-            'Desktop wide layout did not enable side-note placement');
-          const tr = noteTarget.getBoundingClientRect();
-          const mr = noteMarker.getBoundingClientRect();
-          check(mr.left > tr.right && document.documentElement.scrollWidth <= innerWidth,
-            'Desktop side marker overlapped text or caused horizontal overflow');
-          noteMarker.click();
-          const cr = noteCard.getBoundingClientRect();
-          check(!noteCard.hidden && noteMarker.getAttribute('aria-expanded') === 'true' &&
-            cr.left > tr.right && cr.right <= innerWidth + 1 &&
-            noteTarget.classList.contains('reader-note-target-active'),
-            'Desktop side card placement or state failed');
-          // S1: widened TOC shrinks main below 760px -> switches to inline with default right padding.
-          document.documentElement.style.setProperty('--verso-toc-user-width', '580px');
-          window.dispatchEvent(new Event('resize'));
-          await nextFrame();
-          check(!noteBlock.classList.contains('is-side') && !mainEl.classList.contains('reader-notes-side'),
-            'Narrowed main container kept side-note class');
-          check(parseFloat(getComputedStyle(contentWrap).paddingRight) < 100,
-            'Narrowed main container retained empty side-note right padding');
-        } else {
-          check(!noteBlock.classList.contains('is-side') && !mainEl.classList.contains('reader-notes-side'),
-            'Mobile layout unexpectedly enabled side-note placement');
-          check(parseFloat(getComputedStyle(contentWrap).paddingRight) < 100,
-            'Mobile layout retained side-note right padding');
-          noteMarker.click();
-          const mr = noteMarker.getBoundingClientRect();
-          const cr = noteCard.getBoundingClientRect();
-          check(!noteCard.hidden && cr.top >= mr.bottom - 2 &&
-            document.documentElement.scrollWidth <= innerWidth,
-            'Mobile inline note card overflowed or mispositioned');
-        }
-        // S2: with note card open (in inline mode), opening composer modal and pressing Esc must not be canceled by note handler.
-        chapterQuestion.click();
-        check(dialog.open && !noteCard.hidden, 'Composer modal did not open while inline note card stayed open');
-        const escModal = new KeyboardEvent('keydown', {key: 'Escape', cancelable: true, bubbles: true});
-        document.dispatchEvent(escModal);
-        check(!escModal.defaultPrevented && !noteCard.hidden,
-          'Note Escape handler prevented modal dialog close or closed note behind modal');
-        close();
-        check(!dialog.open, 'Composer modal did not close');
-        // F3: Esc with focus outside note block closes card without yanking focus to marker.
-        document.body.tabIndex = -1;
-        document.body.focus();
-        const escOutside = new KeyboardEvent('keydown', {key: 'Escape', cancelable: true, bubbles: true});
-        document.dispatchEvent(escOutside);
-        check(escOutside.defaultPrevented && noteCard.hidden && document.activeElement !== noteMarker,
-          'Escape outside note card failed to close or unexpectedly stole focus');
-        // M3: Esc with focus inside note card closes card and restores focus to marker.
-        noteMarker.click();
-        noteClose.focus();
-        const escInside = new KeyboardEvent('keydown', {key: 'Escape', cancelable: true, bubbles: true});
-        document.dispatchEvent(escInside);
-        check(escInside.defaultPrevented && noteCard.hidden &&
-          noteMarker.getAttribute('aria-expanded') === 'false' && document.activeElement === noteMarker,
-          'Escape inside note card did not close card and restore focus to marker');
-        if (innerWidth >= 1120) {
-          document.documentElement.style.removeProperty('--verso-toc-user-width');
-          window.dispatchEvent(new Event('resize'));
-          await nextFrame();
-          check(noteBlock.classList.contains('is-side') && mainEl.classList.contains('reader-notes-side'),
-            'Restoring TOC width did not restore side-note layout');
-        }
-      }
     } else for (const action of [1, 2]) {
       pick(equation);
       menu.children[action].click();
@@ -379,6 +292,220 @@ window.addEventListener('load', async () => {
   } catch (error) {
     document.body.dataset.readerTest = error.message;
   } finally {
-    void fetch('/__reader-smoke-result', {method:'POST', body:document.body.dataset.readerTest});
+    report(document.body.dataset.readerTest);
   }
 });
+
+function checkTableNote(check) {
+  const target = document.querySelector('table [data-passage][id="ch03-bridge-p-e300c57fcadb"]');
+  const scrollBox = target?.closest('.table-scroll');
+  const block = target?.nextElementSibling;
+  check(scrollBox && block?.dataset.notesFor === target.id, 'Missing table cell note fixture');
+  const overflow = scrollBox.scrollWidth - scrollBox.clientWidth;
+  check(!block.classList.contains('is-side') && overflow <= 0,
+    `Table note must stay inline without overflow (side: ${block.classList.contains('is-side')}, overflow: ${overflow}px)`);
+}
+
+async function checkSideNotes(check) {
+  const frame = document.createElement('iframe');
+  frame.style.cssText = `position:fixed;visibility:hidden;border:0;inset:0;width:${innerWidth}px;height:${innerHeight}px`;
+  frame.sandbox = 'allow-same-origin';
+  const loadFrame = path => new Promise(resolve => {
+    frame.onload = () => resolve(frame.contentDocument);
+    frame.src = path;
+  });
+  const prefix = location.pathname.startsWith('/ko/') ? '/ko' : '';
+  const control = loadFrame(prefix + '/chapter-01/index.html?control');
+  document.body.append(frame);
+  const controlDocument = await control;
+  const measure = doc => {
+    const wrapper = doc.querySelector('.content-wrapper');
+    const {paddingLeft, paddingRight, maxWidth} = doc.defaultView.getComputedStyle(wrapper);
+    return {
+      width: wrapper.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight),
+      paddingLeft, paddingRight, maxWidth,
+    };
+  };
+  const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  const checkWidth = () => {
+    const plain = measure(controlDocument), notes = measure(document);
+    check(equal(plain, notes), `Content width differs: chapter 1 ${JSON.stringify(plain)}, chapter 3 ${JSON.stringify(notes)}`);
+    return notes.width;
+  };
+  const width = checkWidth();
+  const block = document.querySelector('.reader-notes');
+  check(block, 'Missing Chapter 3 note fixture');
+  const target = document.getElementById(block.dataset.notesFor);
+  const marker = block.querySelector('.reader-note-marker');
+  const card = block.querySelector('.reader-note-card');
+  const close = card.querySelector('.reader-note-close');
+  const back = card.querySelector('.reader-note-return');
+  const count = location.search === '?multiple-notes' ? 2 : 1;
+  const drawer = document.getElementById('toggle-toc');
+  const drawerButton = document.getElementById('toggle-toc-click');
+  const nextFrame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  const escape = () => document.activeElement.dispatchEvent(
+    new KeyboardEvent('keydown', {key: 'Escape', cancelable: true, bubbles: true}));
+  target.scrollIntoView({block: 'center'});
+  await nextFrame();
+
+  check(card.hidden && marker.getAttribute('aria-expanded') === 'false' &&
+    marker.getAttribute('aria-controls') === card.id, 'Closed marker accessibility state');
+  check(card.querySelectorAll('.reader-note-item').length === count &&
+    Number(marker.querySelector('.reader-note-count').textContent) === count, 'Incorrect note count');
+
+  const paragraph = () => {
+    const rect = target.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(target);
+    return {
+      width: rect.width,
+      height: rect.height,
+      lines: [...range.getClientRects()].map(item => [item.left - rect.left, item.top - rect.top, item.width]),
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    };
+  };
+  const closed = paragraph();
+  const checkLayout = () => {
+    checkWidth();
+    const current = paragraph();
+    const summary = ({width, height, lines, overflow}) => JSON.stringify({width, height, fragments: lines.length, overflow});
+    check(closed.overflow === 0 && equal(closed, current),
+      `Note changed paragraph layout: ${summary(closed)} -> ${summary(current)}`);
+  };
+  function openCard() {
+    marker.click();
+    check(!card.hidden && marker.getAttribute('aria-expanded') === 'true' && document.activeElement === close,
+      'Opening did not expose and focus the card');
+    check(card.hasAttribute('popover') === (location.search !== '?popover-fallback'),
+      'Unexpected Popover API mode');
+    const {paddingTop, paddingLeft, paddingRight} = getComputedStyle(card);
+    check(paddingTop === '0px' && paddingLeft === '0px' && paddingRight === '0px',
+      `Overlay retained browser padding: ${paddingTop}, ${paddingLeft}, ${paddingRight}`);
+    checkLayout();
+    const rect = card.getBoundingClientRect();
+    check(rect.top >= 0 && rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight,
+      'Open card overflowed the viewport');
+    if (innerWidth <= 768) {
+      check(rect.bottom === innerHeight && rect.height <= innerHeight * .8 && back.getClientRects().length,
+        'Mobile bottom sheet or passage return missing');
+    } else {
+      check(rect.width === Math.min(360, innerWidth - 32), 'Incorrect desktop overlay width');
+    }
+  }
+
+  openCard();
+  close.click();
+  check(card.hidden && document.activeElement === marker, 'Close button did not restore marker focus');
+  checkLayout();
+
+  const chapterQuestion = document.querySelector('.study [data-compose="question"]');
+  const dialog = document.querySelector('.reader-composer');
+  check(chapterQuestion && dialog, 'Composer fixture missing');
+  const outsideLink = target.querySelector('a[href]');
+  check(outsideLink, 'Missing passage link for external Escape focus');
+  openCard();
+  outsideLink.focus({preventScroll: true});
+  check(document.activeElement === outsideLink && !escape() && card.hidden &&
+    document.activeElement === outsideLink, 'Escape stole focus from the passage link');
+
+  openCard();
+  chapterQuestion.click();
+  check(dialog.open && !card.hidden, 'Composer did not open above the card');
+  dialog.querySelector('.cancel').click();
+  check(!dialog.open && !card.hidden, 'Canceling the composer closed the open reader note');
+  close.click();
+
+  const hasDrawer = Boolean(drawerButton.getClientRects().length);
+  if (hasDrawer) drawerButton.click();
+  marker.click();
+  chapterQuestion.click();
+  check(dialog.open && !card.hidden, 'Composer did not open above the card');
+  check(escape() && !card.hidden && (!hasDrawer || drawer.checked), 'Escape was consumed beneath the composer');
+  dialog.close();
+  check(!escape() && card.hidden && document.activeElement === marker, 'Escape did not close the card and restore focus');
+  if (hasDrawer) {
+    check(drawer.checked, 'Card Escape also dismissed the drawer');
+    check(!escape() && !drawer.checked && document.activeElement === drawerButton, 'Drawer did not close last');
+  }
+  checkLayout();
+  if (innerWidth <= 768) {
+    openCard();
+    back.click();
+    check(card.hidden && document.activeElement === target, 'Passage return did not restore passage focus');
+  }
+
+  openCard();
+  const outside = document.createElement('button');
+  document.body.append(outside);
+  outside.focus({preventScroll: true});
+  outside.click();
+  check(card.hidden && document.activeElement === outside, 'Outside click stole focus');
+  outside.remove();
+  checkLayout();
+
+  if (innerWidth >= 1024) {
+    const root = document.documentElement;
+    const controlRoot = controlDocument.documentElement;
+    const toc = document.getElementById('toc');
+    const tocWidth = toc.getBoundingClientRect().width;
+    for (const element of [root, controlRoot]) element.style.setProperty('--verso-toc-user-width', '580px');
+    await nextFrame();
+    check(toc.getBoundingClientRect().width > tocWidth, 'TOC width did not change');
+    checkWidth();
+    check(!block.classList.contains('is-side'), 'Marker did not fall back when the gutter was too narrow');
+    for (const element of [root, controlRoot]) element.style.removeProperty('--verso-toc-user-width');
+
+    // Supply a genuine gutter without changing the shared content wrapper.
+    target.style.maxWidth = 'calc(100% - 100px)';
+    await nextFrame();
+    const markerRect = marker.getBoundingClientRect();
+    check(block.classList.contains('is-side') && markerRect.width >= 44 && markerRect.height >= 44 &&
+      markerRect.left >= target.getBoundingClientRect().right && markerRect.right <= innerWidth,
+      'Marker did not use the available gutter');
+    const code = document.createElement('pre');
+    code.style.cssText = `position:fixed;left:${markerRect.left}px;top:${markerRect.top}px;width:44px;height:44px;margin:0`;
+    document.querySelector('main').append(code);
+    window.dispatchEvent(new Event('resize'));
+    await nextFrame();
+    check(!block.classList.contains('is-side'), 'Gutter marker overlapped a nearby code block');
+    code.remove();
+    target.style.removeProperty('max-width');
+    await nextFrame();
+  }
+
+  const disclosure = document.createElement('details');
+  disclosure.open = true;
+  target.before(disclosure);
+  disclosure.append(target, block);
+  marker.click();
+  check(!card.hidden, 'Note did not open inside a disclosure');
+  disclosure.open = false;
+  await nextFrame();
+  check(card.hidden && marker.getAttribute('aria-expanded') === 'false',
+    'Closing a disclosure left its open note on screen');
+  disclosure.replaceWith(target, block);
+  target.scrollIntoView({block: 'center'});
+  await nextFrame();
+
+  openCard();
+  // Activate the actual print declarations in this screen-only runner.
+  const printRules = [...document.styleSheets].flatMap(sheet => [...sheet.cssRules])
+    .filter(rule => rule instanceof CSSMediaRule && rule.conditionText === 'print');
+  for (const rule of printRules) rule.media.mediaText = 'all';
+  const targetStyle = getComputedStyle(target);
+  check(!marker.getClientRects().length && !card.getClientRects().length &&
+    targetStyle.backgroundColor === 'rgba(0, 0, 0, 0)' && targetStyle.boxShadow === 'none',
+    'Print styles exposed the marker, card, or highlight');
+  for (const rule of printRules) rule.media.mediaText = 'print';
+
+  const staticDocument = await loadFrame(location.pathname + '?no-js');
+  const staticBlock = staticDocument.querySelector('.reader-notes');
+  const staticCard = staticBlock.querySelector('.reader-note-card');
+  check(!staticDocument.querySelector('main').hasAttribute('data-reader-notes-ready') &&
+    staticCard.getClientRects().length && staticCard.querySelector('.reader-note-meta a').href.includes('/issues/') &&
+    !staticBlock.querySelector('.reader-note-marker').getClientRects().length,
+    'No-JS mode lost the static note or exposed an inactive button');
+  frame.remove();
+  return {chapter1: width, chapter3: width, notes: count};
+}
