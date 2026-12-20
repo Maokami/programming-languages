@@ -2,7 +2,7 @@ name: Publish textbook
 on:
   push:
     branches: [main]
-    paths: ['feedback/reviews/**', 'verso/**', '.github/workflows/pages.yml']
+    paths: ['feedback/reviews/**', 'verso/**', 'scripts/pages_lean.py', '.github/workflows/pages.yml']
   workflow_dispatch:
     inputs:
       reason:
@@ -23,11 +23,23 @@ jobs:
       issues: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
-      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
-          lake-package-directory: verso
-          auto-config: 'false'
-          build: 'false'
+          persist-credentials: false
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: elan-cache
+        with:
+          path: ~/.elan
+          key: pages-elan-v4.5.0-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verso/lean-toolchain') }}
+      - run: python3 scripts/pages_lean.py toolchain
+      - run: echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: lake-cache
+        with:
+          path: verso/.lake
+          key: pages-lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verso/lean-toolchain', 'verso/lake-manifest.json') }}-${{ github.sha }}
+          restore-keys: |
+            pages-lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verso/lean-toolchain', 'verso/lake-manifest.json') }}-
+      - run: python3 scripts/pages_lean.py materialize
       - name: Collect open reader notes for static build
         env:
           GH_TOKEN: ${{ github.token }}
@@ -38,6 +50,26 @@ jobs:
           READER_INTAKE_SITEKEY: ${{ vars.READER_INTAKE_SITEKEY }}
           LEAN_PLAYGROUND_URL: ${{ vars.LEAN_PLAYGROUND_URL }}
       - run: python3 verso/check_study.py
+      # Cache only complete builds from upstream main. Reuse previous build
+      # outputs only within the same locked dependency set and toolchain.
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: >-
+          success() && github.repository == 'Maokami/programming-languages' &&
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+          steps.elan-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/.elan
+          key: ${{ steps.elan-cache.outputs.cache-primary-key }}
+      - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: >-
+          success() && github.repository == 'Maokami/programming-languages' &&
+          github.ref == 'refs/heads/main' &&
+          (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+          steps.lake-cache.outputs.cache-hit != 'true'
+        with:
+          path: verso/.lake
+          key: ${{ steps.lake-cache.outputs.cache-primary-key }}
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa
         with:
           path: verso/site/html-multi
@@ -85,7 +117,7 @@ jobs:
           exit 1
 
   chain:
-    needs: publish
+    needs: verify
     if: success() && github.actor == 'github-actions[bot]' && github.event.inputs.reason != 'open-notes'
     runs-on: ubuntu-latest
     permissions:

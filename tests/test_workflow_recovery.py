@@ -372,7 +372,7 @@ class WorkflowRecoveryTests(unittest.TestCase):
         self.assertEqual(refresh['on']['workflow_dispatch']['inputs']['dry_run']['default'], 'true')
         pages = workflow('pages.yml')
         self.assertEqual(pages['concurrency'], {'group': 'pages-publish-${{ github.ref }}', 'cancel-in-progress': 'false'})
-        self.assertEqual(pages['jobs']['chain']['needs'], 'publish')
+        self.assertEqual(pages['jobs']['chain']['needs'], 'verify')
         self.assertEqual(
             pages['jobs']['chain']['if'],
             "success() && github.actor == 'github-actions[bot]' && github.event.inputs.reason != 'open-notes'",
