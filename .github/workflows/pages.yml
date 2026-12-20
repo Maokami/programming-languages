@@ -2,7 +2,7 @@ name: Publish textbook
 on:
   push:
     branches: [main]
-    paths: ['feedback/reviews/**', 'verso/**', 'scripts/pages_lean.py', '.github/workflows/pages.yml']
+    paths: ['feedback/reviews/**', 'feedback/discussion-notes.json', 'verso/**', 'scripts/pages_lean.py', '.github/workflows/pages.yml']
   workflow_dispatch:
     inputs:
       reason:

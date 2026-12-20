@@ -165,10 +165,15 @@ def chapter_tools(number, title, revision, reviews, ko, thread_title, intake):
         return html.escape(f'{REPO}/{path}?' + urlencode(fields), quote=True)
 
     discussion = f'{REPO}/discussions/{thread}' if thread else url('discussions', discussions_q=tag)
-    ask = url('discussions/new', category='q-a', title=f'[{tag}] ')
-    questions = url('discussions', discussions_q=f'category:"Q&A" "{tag}"')
-    issue_body = f'Chapter: {title}\nRevision: {revision}\n\nCurrent text or section:\n\nSuggested change and reason:\n'
-    issue = url('issues/new', title=f'[{tag}] ', template='correction.md', body=issue_body)
+    chapter_url = f'https://maokami.github.io/programming-languages/{"ko/" if ko else ""}{slug}/#{unit_tag(number)}'
+
+    def issue_url(mode, prompt):
+        body = (f'{prompt}\n\n{chapter_url}\n\nSession: {session}\n\n'
+                f'Chapter: {title}\n\nEdition: {"ko" if ko else "en"}\n\nRevision: {revision}\n\nKind: {mode}\n')
+        return url('issues/new', title=f'[{tag}] ', template=f'{mode}.md', body=body)
+
+    ask = issue_url('question', label('What would you like to ask?', '무엇이 궁금한가요?'))
+    issue = issue_url('correction', label('Current wording and suggested change:', '현재 문구와 제안하는 수정:'))
     corrections = url('issues', q=f'is:issue label:"textbook feedback" "[{tag}]"')
     proposals = url('pulls', q=f'is:pr label:"reader proposal" "{tag}"')
     source = f'/{revision}/verso/PLBook/{"Translations/" if ko else ""}{unit_module(number)}.lean'
@@ -180,24 +185,20 @@ def chapter_tools(number, title, revision, reviews, ko, thread_title, intake):
     intake_attrs = f' data-intake-endpoint="{unit_intake[0]}" data-intake-sitekey="{unit_intake[1]}"' if unit_intake else ''
 
     def compose(mode, text, href):
-        if unit_intake:
-            return f'<button type="button" data-compose="{mode}">{text}</button>'
         return f'<a data-compose="{mode}" href="{href}">{text}</a>'
 
     return f"""<aside class="study" lang="{label('en','ko')}" data-session="{session}" data-slug="{slug}" data-tag="{tag}" data-thread="{thread or ''}" data-revision="{revision}" data-english-title="{html.escape(thread_title, quote=True)}" aria-labelledby="study-together"{intake_attrs}>
 <h2 id="study-together" tabindex="-1">{label('Questions and feedback','질문과 의견')}</h2>
-<div class="study-actions">{compose('question', label('Ask a question','질문하기'), ask)}
+<div class="study-actions">{compose('question', label('Ask a question','질문 남기기'), ask)}
 {compose('correction', label('Suggest a correction','정정 제안'), issue)}
-<button type="button" class="passage-picker">{label('Choose a passage','문단 선택')}</button></div>
-<details class="discussion-panel"><summary>{label('Reader questions and discussion','독자 질문과 토론')}</summary>
-<div class="chapter-questions"><div class="questions-heading"><h3>{label('Questions from readers','독자 질문')}</h3><button type="button" class="refresh-questions" hidden>{label('Refresh','새로고침')}</button></div>
-<div class="question-feed" aria-live="polite"></div><a href="{questions}">{label('All chapter questions','이 장의 질문 전체')}</a></div>
-<div class="comments" id="chapter-discussion" tabindex="-1"><h3>{label('Chapter discussion','장 토론')}</h3>
-<p class="discussion-help"><a href="{discussion}">{label('Reply on GitHub','GitHub에서 댓글 쓰기')}</a></p>
-<div class="giscus"></div></div></details>
+<button type="button" class="passage-picker" hidden>{label('Choose a passage','문단 선택')}</button></div>
+<div id="chapter-discussion" tabindex="-1"><!-- approved-reader-questions -->
+<details class="discussion-panel"><summary>{label('Chapter discussion','장 토론')}</summary>
+<div class="comments"><p class="discussion-help"><a href="{discussion}">{label('Comment on the chapter discussion ↗','장 토론에 댓글 쓰기 ↗')}</a></p>
+<div class="giscus"></div></div></details></div>
 <details class="saved" hidden><summary>{label('Saved passages','저장한 문단')}</summary><div></div></details>
 <details class="feedback-progress"><summary>{label('Feedback and chapter history','의견과 원고 이력')}</summary>
-{reviews}<div class="correction-feed" aria-live="polite"></div>
+{reviews}
 <p><a href="{corrections}">{label('All chapter feedback','이 장의 의견 전체')}</a> · <a href="{proposals}">{label('Chapter review decisions','검토 결과')}</a></p>
 <p><a class="source-revision" href="{REPO}/blob{source}">{label('Manuscript','원고')} {revision[:7]}</a> · <a href="{REPO}/commits{source}">{label('Chapter history','원고 변경 이력')}</a> · <a lang="ko" href="{REPO}/blob/main/docs/feedback-maintenance.ko.md">정정 검토 안내</a></p></details>
 <a class="reader-guide" lang="ko" href="{REPO}/blob/main/docs/reader-guide.ko.md">스터디 이용 안내</a>
@@ -223,12 +224,11 @@ def finish_chapters(site, names):
             page = reading_materials(page, number, ko)
             page = polish_page(page, is_chapter=True)
             page = chapter_credits(page, number, ko)
-            page = chapter_open_notes(page, number, ko)
             i = page.index('</nav>', page.rindex('<nav class="prev-next-buttons">')) + len('</nav>')
             locations = ReaderLocations()
             locations.feed(page[page.index('<main>'):page.index('</main>')])
             path.with_name('reader-location.json').write_text(
                 json.dumps({'revision': revision, 'anchors': locations.anchors}) + '\n', encoding='utf-8')
             panel = chapter_tools(number, title, revision, reviews, ko, thread_title, intake)
-            path.write_text(page[:i] + panel + page[i:])
+            path.write_text(chapter_open_notes(page[:i] + panel + page[i:], number, ko))
     write_workbooks(site)

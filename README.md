@@ -8,7 +8,7 @@
 
 [공개 교재](https://maokami.github.io/programming-languages/) · [스터디원 이용 안내](docs/reader-guide.ko.md)
 
-영어 38장을 기준으로 한국어 번역을 한 장씩 검토해 공개합니다. [한국어판 읽기와 번역 절차](docs/korean-translation.ko.md) [질문하기](https://github.com/Maokami/programming-languages/discussions/categories/q-a) · [정정 제안](https://github.com/Maokami/programming-languages/issues/new?template=correction.md) · [직접 PR로 고치기](docs/feedback-maintenance.ko.md#사람이-직접-고치는-경우)
+영어 38장을 기준으로 한국어 번역을 한 장씩 검토해 공개합니다. [한국어판 읽기와 번역 절차](docs/korean-translation.ko.md) [질문하기](https://github.com/Maokami/programming-languages/issues/new?template=question.md) · [정정 제안](https://github.com/Maokami/programming-languages/issues/new?template=correction.md) · [직접 PR로 고치기](docs/feedback-maintenance.ko.md#사람이-직접-고치는-경우)
 
 Actions나 Claude 사용량에 도달하면 [수동 검토·결제·재개 안내](docs/review-recovery.ko.md)를 이용하세요.
 
@@ -35,7 +35,7 @@ Open **Reading for the Seminar** for the session agenda, outstanding questions
 and meeting briefs. Solutions and source notes have separate disclosures. Direct
 section links open the referenced material, and printing includes the chapter text.
 
-Use **Ask a question** to start a Q&A, or expand **Reader questions and discussion** to read and reply.
+Use **Ask a question** to submit a GitHub Issue. Read approved notes under **Public reader questions** and use **Chapter discussion** for general comments.
 Selecting a passage attaches the quote and section to a question or correction;
 the correction also records the manuscript revision. Comments may be in Korean
 or English. Saved passages are private to the current browser on each host.

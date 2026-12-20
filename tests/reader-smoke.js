@@ -20,6 +20,41 @@ window.addEventListener('load', async () => {
     }
     return;
   }
+  if (location.search === '?unplaced-note') {
+    try {
+      const time = document.querySelector('.chapter-questions #reader-note-issues-990001 time');
+      check(time && !document.querySelector('.reader-notes[data-notes-for]'), 'Missing unplaced-only note fixture');
+      const expected = new Intl.DateTimeFormat('ko-KR', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false,
+      }).format(new Date('2026-12-17T00:34:40Z'));
+      check(time.textContent === expected, 'Unplaced note time was not localized');
+      report('passed', {time: time.textContent});
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
+  const legacy = new URLSearchParams(location.search).get('question');
+  if (legacy) {
+    try {
+      // reader.js also handles load. Let all listeners complete before checking the card.
+      await new Promise(resolve => requestAnimationFrame(resolve));
+      report('passed', await checkLegacyQuestion(check, legacy));
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
+  if (location.hash === '#chapter-discussion') {
+    try {
+      await checkChapterDiscussionLink(check);
+      report('passed');
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
   const dialog = document.querySelector('.reader-composer');
   const menu = document.querySelector('.study-selection');
   const blocks = document.querySelectorAll('main [data-passage]');
@@ -155,9 +190,13 @@ window.addEventListener('load', async () => {
         message.value = 'A proposed change on the selected passage.';
         message.dispatchEvent(new Event('input'));
       }
-      const chapterQuestion = document.querySelector('[data-compose=question]');
-      check(chapterQuestion.tagName === 'BUTTON', 'Chapter action could navigate away');
-      chapterQuestion.click();
+      const chapterQuestion = document.querySelector('a[data-compose=question]');
+      const issue = chapterQuestion && new URL(chapterQuestion.href);
+      check(issue?.pathname.endsWith('/issues/new') && issue.searchParams.get('template') === 'question.md',
+        'Chapter action lost its Question Issue fallback');
+      const navigates = chapterQuestion.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
+      check(!navigates && dialog.open && originalLocation === location.href,
+        'Worker composer did not intercept the Question Issue link');
       fill('Chapter question');
       await enter();
       close();
@@ -281,7 +320,9 @@ window.addEventListener('load', async () => {
       let destination;
       window.open = target => { destination = new URL(target); };
       dialog.querySelector('form').requestSubmit();
-      check(destination.pathname.endsWith(action === 1 ? '/discussions/new' : '/issues/new')
+      check(destination.pathname.endsWith('/issues/new')
+        && destination.searchParams.get('template') === (action === 1 ? 'question.md' : 'correction.md')
+        && destination.searchParams.get('body').includes('Kind: ' + (action === 1 ? 'question' : 'correction'))
         && destination.searchParams.get('title') === '[Session 01] Clarify the terminology'
         && destination.searchParams.get('body').includes(message.value.trim())
         && destination.searchParams.get('body').includes(publicPath + '#' + expected),
@@ -306,6 +347,89 @@ function checkTableNote(check) {
     `Table note must stay inline without overflow (side: ${block.classList.contains('is-side')}, overflow: ${overflow}px)`);
 }
 
+function measureContent(doc) {
+  const wrapper = doc.querySelector('.content-wrapper');
+  const {paddingLeft, paddingRight, maxWidth} = doc.defaultView.getComputedStyle(wrapper);
+  return {
+    width: wrapper.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight),
+    paddingLeft, paddingRight, maxWidth,
+  };
+}
+
+async function checkChapterDiscussionLink(check) {
+  const panel = document.querySelector('.discussion-panel');
+  function checkOpened(entry) {
+    const scripts = panel.querySelectorAll('.giscus script');
+    check(panel.open && scripts.length === 1, entry + ' did not open chapter discussion exactly once');
+    check(scripts[0].src === 'https://giscus.app/client.js' && scripts[0].dataset.category === 'General'
+      && scripts[0].dataset.term === '1', entry + ' loaded the wrong giscus thread');
+  }
+  checkOpened('Initial fragment');
+  async function navigate(hash) {
+    const changed = new Promise(resolve => window.addEventListener('hashchange', resolve, {once: true}));
+    location.hash = hash;
+    await changed;
+  }
+  panel.open = false;
+  await navigate('#study-together');
+  check(!panel.open, 'An unrelated fragment opened chapter discussion');
+  await navigate('#chapter-discussion');
+  checkOpened('Changed fragment');
+
+  panel.open = false;
+  const link = document.createElement('a');
+  link.href = location.href;
+  link.textContent = 'Chapter discussion';
+  document.getElementById('study-together').after(link);
+  link.click();
+  checkOpened('Click on the current fragment');
+  link.remove();
+}
+
+async function checkLegacyQuestion(check, number) {
+  const anchors = {'67': 'ch01-s1-p-14b00bae71aa', '68': 'ch01-s2-p-definition-1-3'};
+  const item = document.getElementById('reader-note-discussions-' + number);
+  const card = item?.closest('.reader-note-card');
+  const block = card?.closest('.reader-notes');
+  const target = document.getElementById(anchors[number]);
+  check(block?.dataset.notesFor === target?.id && Boolean(target?.matches('[data-passage]')), 'Wrong Q&A passage');
+  if (number === '68') {
+    check(document.getElementById('ch01-s2-p-4c593034b40f')?.dataset.currentPassage === target.id,
+      'Original Discussion #68 quotation alias no longer maps to Definition 1.3');
+  }
+  check(!card.hidden && target.classList.contains('reader-note-target-active'), 'Legacy URL did not open the card');
+  check(item.querySelector('.reader-note-badge')?.textContent === '답변 완료'
+    && item.querySelector('.reader-note-answer')?.textContent.includes('@Maokami')
+    && item.querySelector('.reader-note-author')?.textContent === '@DStheG'
+    && item.querySelector('a[href$="#discussioncomment-2009624' + (number === '67' ? '5' : '6') + '"]'),
+    'Accepted answer or source metadata missing');
+  const answer = item.querySelector('.reader-note-answer');
+  check(getComputedStyle(answer).borderTopStyle === 'solid', 'Accepted answer divider is missing');
+  check(!document.querySelector('.discussion-panel').open && !document.querySelector('.giscus script'),
+    'Legacy Q&A opened the General discussion');
+  const width = measureContent(document).width;
+  block.querySelector('.reader-note-close').click();
+  check(card.hidden && width === measureContent(document).width, 'Closing the card changed the width');
+  if (number === '67') {
+    for (const path of ['/chapter-01/index.html?control', '/ko/chapter-03/index.html?control']) {
+      const frame = document.createElement('iframe');
+      frame.style.cssText = `position:fixed;visibility:hidden;border:0;inset:0;width:${innerWidth}px;height:${innerHeight}px`;
+      frame.sandbox = 'allow-same-origin';
+      const ready = new Promise(resolve => { frame.onload = resolve; });
+      frame.src = path;
+      document.body.append(frame);
+      await ready;
+      const other = measureContent(frame.contentDocument).width;
+      check(width === other, `Body width ${width} vs ${other} at ${path}`);
+      frame.remove();
+    }
+  }
+  const indexLink = document.querySelector('[data-reader-note-link][href$="#' + item.id + '"]');
+  indexLink.click();
+  check(!card.hidden && location.hash === '#' + item.id && !location.search, 'Static index did not open the card');
+  return {width, question: number};
+}
+
 async function checkSideNotes(check) {
   const frame = document.createElement('iframe');
   frame.style.cssText = `position:fixed;visibility:hidden;border:0;inset:0;width:${innerWidth}px;height:${innerHeight}px`;
@@ -318,17 +442,9 @@ async function checkSideNotes(check) {
   const control = loadFrame(prefix + '/chapter-01/index.html?control');
   document.body.append(frame);
   const controlDocument = await control;
-  const measure = doc => {
-    const wrapper = doc.querySelector('.content-wrapper');
-    const {paddingLeft, paddingRight, maxWidth} = doc.defaultView.getComputedStyle(wrapper);
-    return {
-      width: wrapper.getBoundingClientRect().width - parseFloat(paddingLeft) - parseFloat(paddingRight),
-      paddingLeft, paddingRight, maxWidth,
-    };
-  };
   const equal = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const checkWidth = () => {
-    const plain = measure(controlDocument), notes = measure(document);
+    const plain = measureContent(controlDocument), notes = measureContent(document);
     check(equal(plain, notes), `Content width differs: chapter 1 ${JSON.stringify(plain)}, chapter 3 ${JSON.stringify(notes)}`);
     return notes.width;
   };

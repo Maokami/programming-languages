@@ -24,7 +24,7 @@
 
 .chapter-questions {padding:.85rem 0 1.25rem;border-bottom:1px solid var(--line);color:var(--ink)}
 .chapter-questions h3 {margin:0;font-size:1.05rem}
-.question-feed {font-size:.95em;margin:.4rem 0}.question-feed ul {padding:0;list-style:none}.question-feed li {display:flex;align-items:baseline;gap:.5rem;justify-content:space-between;margin:.4rem 0}
+.question-feed {font-size:.95em;margin:.4rem 0}.question-feed {padding:0;list-style:none}.question-feed li {margin:.4rem 0}
 .question-feed li a {color:inherit;overflow-wrap:anywhere}.question-feed small {white-space:nowrap}
 .study .comments {border:0;padding:1.25rem 0 .5rem}
 .study .giscus-frame {display:block;width:100%;border:0}
@@ -42,8 +42,6 @@
 .math-preview>div {max-height:10rem;overflow:auto}
 
 .study .discussion-help a, .study .passage-picker, .seminar-links a, .lean-lab a {color:#26594f;text-underline-offset:.18em}
-.study .questions-heading h3,.study .comments h3 {font-size:1.08rem;margin:0}
-.study .refresh-questions {min-height:2rem}
 @media (max-width:42rem) {
   .reader-composer .math-help button {min-height:2.4rem}
 }

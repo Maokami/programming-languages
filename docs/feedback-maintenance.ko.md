@@ -1,6 +1,6 @@
 # 독자 의견에서 교재 개정까지
 
-공개 교재의 댓글은 GitHub Discussions와 같은 글입니다. [사이트 접수](reader-intake.ko.md)를 활성화하면 **Ask a question**과 **Suggest a correction**은 모두 교재에서 작성하고 제출합니다. 교재 접수 봇 명의로 공개 `textbook feedback` Issue가 생성되며 종류, 원문 인용, 장·절 링크와 원고 리비전이 함께 전달됩니다. 활성화 전에는 질문은 Q&A, 정정은 Issue의 GitHub 작성 화면으로 이어집니다.
+공개 교재의 댓글은 GitHub Discussions와 같은 글입니다. [사이트 접수](reader-intake.ko.md)를 활성화하면 **Ask a question**과 **Suggest a correction**은 모두 교재에서 작성하고 제출합니다. 교재 접수 봇 명의로 공개 `textbook feedback` Issue가 생성되며 종류, 원문 인용, 장·절 링크와 원고 리비전이 함께 전달됩니다. 접수 Worker 미설정, 부록, JavaScript 비활성 환경에서도 질문·정정은 종류별 공개 GitHub Issue 양식으로 이어집니다. 장 전체 자유 댓글은 기존 GitHub Discussion에서 이어집니다.
 
 ## 자동 검토
 
@@ -23,6 +23,8 @@
 ## 질문자 표기와 미해결 질문 메모
 
 - **본문 기여 표기 및 독자 기여 장:** `feedback/reviews/*.json` 중 `disposition`이 `change`인 기록은 사이트 빌드(`verso/review_index.py`)가 대상 문단(또는 절) 바로 아래에 짧은 기여 표기(질문자 + 원 글 링크)를 자동으로 붙이고, 책 끝 **독자 기여** 장(`ko/contributions/index.html`, 영문 `contributions/index.html`)에 질문자·장·절·원 글 링크 목록으로 모읍니다. `no-change`·`needs-discussion` 기록은 문단 기여 표기와 독자 기여 장에 넣지 않습니다.
+- **기존 Q&A의 공개 카드**는 관리자가 승인한 평문을 `feedback/discussion-notes.json`에 버전 관리합니다. #67·#68의 질문, 인용, 채택 답변과 원문 링크가 승인된 Issue 메모와 같은 문단 카드에 표시됩니다. 문단을 확인할 수 없는 글은 장 하단 목록에서 읽을 수 있습니다. 원 글을 숨기거나 삭제할 때 매니페스트에서 그 항목도 제거하고 교재를 다시 게시합니다. 채택 답변만 철회할 때는 해당 `verifiedAnswer`를 지웁니다.
+
 - **미해결 질문 본문 메모:** 아직 본문이 바뀌지 않은 열린 `textbook feedback` 이슈는 **AI 검토(`Continuous reader feedback`)가 교재에 관한 정상 질문·정정으로 판정해 `reader note: public` 라벨을 붙이고, 후속 동기화 작업이 그 판정 리비전의 제목·본문 해시를 검증·서명한 뒤**에만 본문 메모로 공개합니다(관리자가 직접 `reader note: public` 라벨을 붙인 경우도 허용하며, 접수 봇 등 비신뢰 봇이 붙인 라벨이나 `UnlabeledEvent`로 제거된 뒤 비신뢰 행위자가 다시 붙인 라벨은 허용하지 않습니다).
   - **리비전·범위 고정:** `Continuous reader feedback`의 신뢰된 `pre-activation` 단계가 수집한 항목 목록과 각 이슈의 제목·본문 해시(`note_hash`)를 불변 artifact(`reader-feedback-intake`)로 남깁니다. 실행 완료 뒤 `sync-open-notes.yml`은 이 실행의 판정 대상에 포함되고, 실행 시작(`run_started_at`/수집 시각) 이후 수정이 없으며, 현재 제목·본문 해시가 수집 당시 해시와 일치하는 이슈에만 신뢰된 봇 승인 서명(`<!-- reader-note-approval: <sha256> -->`)을 남깁니다. 수집 뒤 라벨 부여 전에 본문이 바뀌었거나 이번 실행 판정 대상이 아닌 이슈에 붙은 라벨은 승인하지 않고 즉시 회수합니다.
   - **비공개·회수 조건:** 표식이 없거나 승인 서명이 없는 AI 라벨 이슈, 스팸·무관 라벨(`invalid`, `wontfix`, `duplicate`, `spam`, `off-topic`)이나 `[Synthetic]` 제목, `reader note: public` 부여 시각 이후 제목·본문이 수정(`edited`)된 이슈는 재판정되어 새로 승인되기 전까지 공개 목록에서 제외하고 만료된 `reader note: public` 라벨을 정리합니다.

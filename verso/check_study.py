@@ -16,6 +16,7 @@ from editions import (
 from passages import RETIRED_CHAPTER_REDIRECTS
 from translation import state
 from study import ReaderLocations
+from review_index import REPOSITORY, load_discussion_notes
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
 
@@ -58,15 +59,15 @@ for u in ALL_UNITS:
     assert all(anchor.startswith(tag) for anchor in chapter.passages), u
     assert page.count('class="passage-picker"') == 1
     assert page.count('id="chapter-discussion"') == 1 and '<details class="comments">' not in page
-    assert page.index('class="chapter-questions"') < page.index('id="chapter-discussion"'), u
-    assert page.count('class="giscus"') == page.count('class="question-feed"') == 1
+    assert page.count('class="giscus"') == 1
     assert "docs/reader-guide.ko.md" in page
     if u == 1:
         assert 'ch01-s1-p-definition-1-2' in chapter.passages
     assert len(chapter.panels) == 1 and chapter.panels[0]["data-session"] == session
     assert chapter.panels[0]["data-slug"] == slug
-    assert any("programming-languages/issues/new?" in link for link in chapter.links) == (
-        'data-intake-endpoint' not in chapter.panels[0])
+    for template in ("question.md", "correction.md"):
+        assert any("/issues/new?" in link and f"template={template}" in link for link in chapter.links)
+    assert not any("/discussions/new" in link for link in chapter.links)
     revision = chapter.panels[0]["data-revision"]
     composer = f"static/composer.js?rev={revision}"
     assert chapter.scripts.count(composer) == chapter.scripts.count(f"static/study.js?rev={revision}") == 1
@@ -82,7 +83,6 @@ for u in ALL_UNITS:
     for action in ("question", "correction"):
         assert page.count(f'data-compose="{action}"') == 1
     assert any(link.endswith(f"/blob/{revision}/verso/PLBook/{module}.lean") for link in chapter.links)
-    assert page.count('class="correction-feed"') == 1
     assert 'Chapter review decisions' in page and '<details class="feedback-progress">' in page
     assert 'docs/feedback-maintenance.ko.md' in page
     assert page.count('id="board-exercise"') == 1, u
@@ -639,3 +639,12 @@ for rel, lang, base, title, alternate in (
 open_notes = json.loads((ROOT / 'open-notes.json').read_text())
 assert open_notes.get('schema_version') == 1 and isinstance(open_notes.get('notes'), list)
 print('Inline reader credits, open notes snapshot, and bilingual contributions chapter checked.')
+
+reader_notes = json.loads((ROOT / 'reader-notes.json').read_text())
+assert reader_notes.get('schema_version') == 1 and reader_notes.get('repository') == REPOSITORY
+assert isinstance(reader_notes.get('notes'), list)
+expected_notes = {('issues', note['number']) for note in open_notes['notes']}
+expected_notes.update(('discussions', note['number']) for note in load_discussion_notes())
+actual_notes = [(note['kind'], note['number']) for note in reader_notes['notes']]
+assert len(actual_notes) == len(expected_notes) and set(actual_notes) == expected_notes
+print('Combined reader notes snapshot matches the approved Issue and Discussion sources.')

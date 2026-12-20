@@ -116,10 +116,6 @@ if (location.protocol === 'file:') {
 
 // Reader question markers and their shared desktop overlay and mobile sheet.
 (() => {
-  const noteBlocks = [...document.querySelectorAll('main .reader-notes[data-notes-for]')];
-  if (!noteBlocks.length) return;
-  const main = document.querySelector('main');
-
   const isKo = document.documentElement.lang === 'ko';
   const timeFmt = typeof Intl !== 'undefined'
     ? new Intl.DateTimeFormat(isKo ? 'ko-KR' : 'en-US', {
@@ -127,10 +123,14 @@ if (location.protocol === 'file:') {
         hour: '2-digit', minute: '2-digit', hour12: false,
       })
     : null;
-  for (const el of document.querySelectorAll('main .reader-notes time.reader-note-time[datetime]')) {
+  for (const el of document.querySelectorAll('main time.reader-note-time[datetime]')) {
     const dt = new Date(el.getAttribute('datetime'));
     if (timeFmt && !Number.isNaN(dt.getTime())) el.textContent = timeFmt.format(dt);
   }
+
+  const noteBlocks = [...document.querySelectorAll('main .reader-notes[data-notes-for]')];
+  if (!noteBlocks.length) return;
+  const main = document.querySelector('main');
 
   const hasPopover = typeof HTMLElement.prototype.showPopover === 'function';
   const entries = noteBlocks.map(block => ({
@@ -209,6 +209,42 @@ if (location.protocol === 'file:') {
     });
   }
 
+  function openLinkedNote(id) {
+    const item = document.getElementById(id);
+    const entry = item && entries.find(candidate => candidate.card.contains(item));
+    if (!entry) return false;
+    for (let parent = entry.block.parentElement; parent; parent = parent.parentElement) {
+      if (parent instanceof HTMLDetailsElement) parent.open = true;
+    }
+    entry.target?.scrollIntoView({block: 'center'});
+    layout();
+    openCard(entry);
+    entry.card.scrollTop += item.getBoundingClientRect().top - entry.card.getBoundingClientRect().top
+      - entry.card.querySelector('.reader-note-card-header').offsetHeight;
+    return true;
+  }
+
+  for (const link of document.querySelectorAll('[data-reader-note-link]')) {
+    link.addEventListener('click', event => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      // Remove the legacy query so bookmarks identify the source kind in the fragment.
+      const destination = new URL(location.href);
+      destination.hash = link.hash;
+      destination.searchParams.delete('question');
+      if (!openLinkedNote(destination.hash.slice(1))) return;
+      event.preventDefault();
+      history.pushState(null, '', destination);
+    });
+  }
+
+  function openLocationNote() {
+    const legacy = new URL(location.href).searchParams.get('question');
+    const id = /^#reader-note-(?:issues|discussions)-[1-9][0-9]*$/.test(location.hash)
+      ? location.hash.slice(1)
+      : /^[1-9][0-9]*$/.test(legacy || '') ? 'reader-note-discussions-' + legacy : '';
+    if (id) openLinkedNote(id);
+  }
+
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented || !active || document.querySelector('dialog[open]')) return;
     event.preventDefault();
@@ -216,7 +252,7 @@ if (location.protocol === 'file:') {
   });
 
   document.addEventListener('click', event => {
-    if (!active || active.block.contains(event.target) || event.target.closest?.('dialog') ||
+    if (!active || active.block.contains(event.target) || event.target.closest?.('dialog, [data-reader-note-link]') ||
         document.querySelector('dialog[open]')) return;
     closeCard();
   });
@@ -272,6 +308,9 @@ if (location.protocol === 'file:') {
   }
 
   layout();
+  if (document.readyState === 'complete') openLocationNote();
+  else window.addEventListener('load', openLocationNote, {once: true});
+  window.addEventListener('hashchange', openLocationNote);
   window.addEventListener('resize', scheduleLayout, {passive: true});
   window.addEventListener('scroll', () => {
     if (active && !sheet.matches) positionCard(active);

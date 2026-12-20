@@ -15,7 +15,7 @@
   dialog.setAttribute('aria-labelledby', 'composer-title');
   dialog.innerHTML = `<form>
     <div class="composer-heading"><div><small></small><h2 id="composer-title"></h2></div><button type="button" class="dismiss" aria-label="${t('Close editor', '작성 창 닫기')}">×</button></div>
-    <label>${t('Section', '절')}<select name="section"></select></label>
+    <label>${t('Link to', '연결 위치')}<select name="section"></select></label>
     <blockquote hidden></blockquote>
     <label>${t('Title (one line, up to 120 characters)', '제목 (한 줄, 120자 이내)')}<input name="subject" required></label>
     <label><span class="prompt"></span><textarea name="message" rows="5" required></textarea></label>
@@ -27,12 +27,13 @@
       <p>${t('Choose a formula and edit its letters, or type LaTeX between <code>$</code> signs. Use <code>$$</code> on separate lines for display math.', '수식을 골라 수정하거나 <code>$</code> 사이에 LaTeX를 입력하세요. 여러 줄 수식은 앞뒤 줄에 <code>$$</code>를 씁니다.')}</p>
     </details>
     <div class="math-preview" hidden><small>${t('Math preview', '수식 미리보기')}</small><div></div></div>
+    <p>${t('Submitting creates a public GitHub Issue. Leave out personal information.', '제출하면 공개 GitHub Issue에 등록됩니다. 개인정보는 넣지 마세요.')}</p>
     <p class="handoff" ${intake ? 'hidden' : ''}>${t('Write in English or Korean. Sign in to GitHub to review and post publicly.', 'GitHub에서 내용을 확인한 뒤 공개 글로 게시합니다.')}</p>
     <label class="public-consent" ${intake ? '' : 'hidden'}><input type="checkbox" name="consent"> ${t('Publish this text and its passage link as a public GitHub issue under the textbook bot’s name. Leave out personal information. Only maintainers can edit it after submission.', '작성한 내용과 문단 링크가 교재 봇 이름으로 공개 GitHub 이슈에 게시됩니다. 개인정보는 넣지 마세요. 접수 후에는 관리자만 수정할 수 있습니다.')}</label>
     <div class="intake-challenge" ${intake ? '' : 'hidden'}></div>
     <p class="intake-status" role="status"></p>
-    <p class="long-draft" hidden>${t('Copy this longer draft, then paste it into the GitHub form.', '긴 글은 복사해서 GitHub 입력란에 붙여 넣으세요.')} <button type="button" class="copy">${t('Copy draft', '초안 복사')}</button></p>
-    <p class="contribution-terms">${t("By submitting a contribution (a pull request, a correction issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code.", '기여(PR, 정정 Issue, 사이트 의견 창 제출)를 제출하면 저장소 조건(본문 CC BY 4.0, 코드 Apache-2.0)으로 쓰이는 데 동의한 것으로 봅니다.')}</p>
+    <p class="long-draft" hidden>${t('This draft and its quote are too long for the GitHub link. Copy them and paste into the GitHub form.', '초안과 인용이 GitHub 링크에 담기에는 깁니다. 복사한 뒤 GitHub 입력란에 붙여 넣으세요.')} <button type="button" class="copy">${t('Copy draft', '초안 복사')}</button></p>
+    <p class="contribution-terms">${t("By submitting a contribution (a pull request, a feedback issue, or a message from the site's feedback form), you agree that it may be used under this repository's terms: CC BY 4.0 for textbook content and Apache-2.0 for code.", '기여(PR, 의견 Issue, 사이트 의견 창 제출)를 제출하면 저장소 조건(본문 CC BY 4.0, 코드 Apache-2.0)으로 쓰이는 데 동의한 것으로 봅니다.')}</p>
     <footer><button type="button" class="cancel">${t('Close', '닫기')}</button><button type="submit" class="primary">${t('Review on GitHub ↗', 'GitHub에서 확인')}</button></footer>
   </form>`;
   document.body.append(dialog);
@@ -70,12 +71,21 @@
     ['lambda abstraction', String.raw`\lambda x.\,t`],
   ]) help.querySelector('.math-examples').append(formulaButton(tex, label));
   function showQuote() {
+    passageOption.hidden = !passage;
+    passageOption.disabled = !passage;
+    passageOption.value = passage || '';
+    if (passage) select.value = passage;
     const formulas = studyMath.render(quoteBox, quoted);
     quoteBox.hidden = !quoted;
     choices.hidden = !formulas.length;
     choices.querySelector('div').replaceChildren(...formulas.map(tex => formulaButton(tex, tex)));
   }
-  for (const h of sections) select.add(new Option(nameOf(h), h.id));
+  for (const [index, h] of sections.entries()) {
+    select.add(new Option(index === 0 ? t('This whole chapter', '이 장 전체') : nameOf(h), h.id));
+  }
+  const passageOption = new Option(t('Linked passage', '문단 연결'));
+  passageOption.hidden = true;
+  select.add(passageOption);
   const publicChapter = new URL("https://maokami.github.io/programming-languages/" + edition + chapterSlug + "/");
   let copiedBody;
   let mode, quoted, passage, focusOrigin, draftScope, currentSelection;
@@ -110,8 +120,8 @@
     draft ??= legacyDraft() ?? {};
     select.value = selection?.id || draft.section || sections[0].id;
     if (select.selectedIndex < 0) select.selectedIndex = 0;
-    quoted = (draft.attempt ? draft.quote : selection?.quote || (draft.section === select.value && draft.quote)) || '';
-    passage = draft.attempt ? draft.passage : selection ? selection.passage : draft.section === select.value && draft.passage;
+    quoted = (draft.attempt ? draft.quote : selection?.quote || draft.quote) || '';
+    passage = draft.attempt ? draft.passage : selection ? selection.passage : draft.passage;
     subject.value = draft.subject || '';
     message.value = draft.text || '';
     credit.value = draft.credit || '';
@@ -123,9 +133,9 @@
     showQuote();
     quoteBox.scrollTop = 0;
     const question = mode === 'question';
-    submit.textContent = question ? t('Continue to GitHub Q&A ↗', 'GitHub Q&A에서 확인') : t('Continue to GitHub Issue ↗', 'GitHub 이슈에서 확인');
+    submit.textContent = t('Continue to GitHub Issue ↗', 'GitHub Issue에서 확인 ↗');
     dialog.querySelector('small').textContent = nameOf(sections[0]);
-    dialog.querySelector('h2').textContent = question ? t('Ask a question', '질문하기') : t('Suggest a correction', '정정 제안');
+    dialog.querySelector('h2').textContent = question ? t('Ask a question', '질문 남기기') : t('Suggest a correction', '정정 제안');
     dialog.querySelector('.prompt').textContent = question ? t('What would you like to ask?', '무엇이 궁금한가요?') : t('What would you change?', '어디를 고치면 좋을까요?');
     message.placeholder = question ? t('Which step is unclear?', '어느 단계에서 막혔나요?') : t('Describe the change and why it would help.', '바꾸려는 내용과 이유를 적어 주세요.');
     subject.placeholder = question ? t('What is your question about?', '어떤 내용에 대한 질문인가요?') : t('Briefly name the correction', '예: 정의 1.1에서 ‘산술식’과 ‘식’의 관계 설명');
@@ -138,9 +148,9 @@
     const creditName = credit.value.trim();
     const body = [message.value.trim(), quoted && '> ' + quoted.replaceAll('\n', '\n> '),
       sectionURL.href, 'Session: ' + session, 'Edition: ' + (edition ? 'ko' : 'en'), 'Revision: ' + revision,
-      creditName && 'Credit: ' + creditName].filter(Boolean).join('\n\n');
-    const target = new URL(root + (mode === 'question' ? '/discussions/new' : '/issues/new'));
-    target.searchParams.set(mode === 'question' ? 'category' : 'template', mode === 'question' ? 'q-a' : 'correction.md');
+      'Kind: ' + mode, creditName && 'Credit: ' + creditName].filter(Boolean).join('\n\n');
+    const target = new URL(root + '/issues/new');
+    target.searchParams.set('template', mode + '.md');
     target.searchParams.set('title', '[' + chapterTag + '] ' + subject.value.trim());
     target.searchParams.set('body', body);
     return {target, body};
@@ -273,7 +283,7 @@
         const link = document.createElement('a');
         link.href = reply.url;
         link.textContent = '#' + reply.number;
-        status.replaceChildren(t('Feedback received. Public issue ', '의견을 접수했습니다. 공개 이슈 '), link);
+        status.replaceChildren(t('Received · Public notes appear after review', '접수됨 · 공개 메모는 검토 후 표시'), ' ', link);
       } else if (response.status === 422 && reply.status === 'not_sent' && reply.reason === 'location') {
         const fromOlderRevision = attempt.revision !== revision;
         attempt = undefined;
@@ -281,6 +291,7 @@
         if (fromOlderRevision) {
           quoted = currentSelection?.quote || '';
           passage = currentSelection?.passage || '';
+          if (!passage && select.value === passageOption.value) select.selectedIndex = 0;
           showQuote();
         }
         status.textContent = fromOlderRevision
@@ -318,7 +329,7 @@
   });
   panel.addEventListener('click', event => {
     const el = event.target.closest('[data-compose]');
-    if (!el) return;
+    if (!el || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !dialog.showModal) return;
     event.preventDefault();
     open(el.dataset.compose);
   });

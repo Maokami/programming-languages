@@ -1053,9 +1053,6 @@ html[lang=ko] #toc .split-toc {
 .study .question-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: .75rem 0; padding: .6rem 1rem; border-inline-start: 3px solid #8495a3; }
 .study .giscus-frame { display: block; width: 100%; border: 0; }
 .study .question-feed small { margin-inline-start: .45rem; }
-.questions-heading { display: flex; justify-content: space-between; align-items: baseline; gap: .65rem; flex-wrap: wrap; }
-.questions-heading button { font: inherit; font-size: .85rem; text-decoration: underline; color: inherit; background: none; border: 0; cursor: pointer; }
-.questions-heading button:disabled { opacity: .6; cursor: wait; }
 
 /* Keep KaTeX's positioned accessibility layer inside each scrollable formula. */
 main .math { position: relative; }
@@ -1371,6 +1368,21 @@ main:not([data-reader-notes-ready]) .reader-note-close,
   overflow-wrap: anywhere;
   margin-bottom: .45rem;
 }
+.reader-note-quote,
+.reader-note-answer .reader-note-excerpt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.reader-note-quote {
+  margin: .5rem 0;
+  padding-inline-start: .65rem;
+  border-inline-start: 2px solid currentColor;
+}
+.reader-note-answer {
+  margin-top: .65rem;
+  padding-top: .65rem;
+  border-top: 1px solid var(--line, #eceae2);
+}
 .reader-note-meta {
   font-size: .79rem;
   display: flex;
@@ -1507,8 +1519,9 @@ main:not([data-reader-notes-ready]) .reader-note-close,
   :where(html[data-textbook-dark]) .reader-note-time {
     color: var(--textbook-muted);
   }
-  :where(html[data-textbook-dark]) .reader-note-item + .reader-note-item {
-    border-top-color: var(--textbook-border);
+  :where(html[data-textbook-dark]) .reader-note-item + .reader-note-item,
+  :where(html[data-textbook-dark]) .reader-note-answer {
+    border-top-color: var(--textbook-border, #516471);
   }
   :where(html[data-textbook-dark]) .reader-note-marker:focus-visible,
   :where(html[data-textbook-dark]) .reader-note-close:focus-visible,
