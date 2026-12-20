@@ -1,0 +1,46 @@
+name: Sync open reader notes
+on:
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled, deleted, transferred]
+  workflow_run:
+    workflows: [Continuous reader feedback]
+    types: [completed]
+  workflow_dispatch:
+concurrency:
+  group: sync-open-notes
+  cancel-in-progress: false
+permissions:
+  contents: read
+  issues: write
+  actions: write
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Download reviewed feedback intake snapshot
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        continue-on-error: true
+        with:
+          name: reader-feedback-intake
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          path: /tmp/reader-feedback-intake
+      - name: Check whether public open reader notes changed
+        id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          python3 scripts/sync_open_notes.py --check-event --revoke-stale-labels
+          --intake-snapshot /tmp/reader-feedback-intake/reader-feedback-intake.json
+          --check-published https://maokami.github.io/programming-languages/open-notes.json
+      - name: Trigger Pages rebuild when open notes changed
+        if: steps.check.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --repo "$GITHUB_REPOSITORY" --ref main -f reason=open-notes

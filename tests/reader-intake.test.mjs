@@ -404,7 +404,7 @@ test('another book files into its own repository with its own Issue layout', asy
 
 test('each book accepts only its own chapters and anchors, and unknown books are refused', async () => {
   const {post, issues, calls} = setup({book: 'lean4-compiler-verification', manifest: lean4Manifest});
-  for (const bad of [{chapter: '07'}, {chapter: '00'}, {chapter: undefined, session: '03'},
+  for (const bad of [{chapter: '08'}, {chapter: undefined, session: '03'},
     {anchor: 'ch03 s2'}, {anchor: '<b>'}, {book: 'unknown'}, {book: '__proto__'}, {book: 3}]) {
     assert.equal((await post(lean4(bad))).status, 400, JSON.stringify(bad));
   }
@@ -412,6 +412,60 @@ test('each book accepts only its own chapters and anchors, and unknown books are
   // A PL session number names no chapter of this book.
   assert.equal((await post(lean4({chapter: '38'}))).status, 400);
   assert.equal(issues.length, 0);
+});
+
+test('the compiler verification book accepts exactly the two-digit chapters 00 to 07', async () => {
+  const {post, issues, calls} = setup({
+    book: 'lean4-compiler-verification', verify: {success: false},
+  });
+  for (let number = 0; number <= 99; number++) {
+    const chapter = String(number).padStart(2, '0');
+    const allowed = number >= 0 && number <= 7;
+    const before = calls.length;
+    const response = await post(lean4({chapter, edition: 'en'}));
+    assert.equal(response.status, allowed ? 403 : 400, chapter);
+    assert.deepEqual(calls.slice(before), allowed ? ['/turnstile/v0/siteverify'] : [], chapter);
+  }
+  const before = calls.length;
+  for (const chapter of ['0', '7', '000', ' 00', '07 ', '07\n', 0, 7, undefined]) {
+    assert.equal((await post(lean4({chapter, edition: 'en'}))).status, 400, JSON.stringify(chapter));
+  }
+  assert.equal(calls.length, before);
+  assert.equal(issues.length, 0);
+});
+
+test('the compiler verification book formats boundary chapters 00 and 07 for both editions', async () => {
+  for (const chapter of ['00', '07']) {
+    for (const edition of ['en', 'ko']) {
+      for (const mode of ['correction', 'question']) {
+        const anchor = 'ch' + chapter + '-s1';
+        const path = '/lean4-compiler-verification' + (edition === 'ko' ? '/ko' : '') + '/chapter-' + chapter + '/';
+        const {post, issues, calls} = setup({
+          book: 'lean4-compiler-verification',
+          manifest: url => url.pathname === path + 'reader-location.json'
+            ? Response.json({revision, anchors: [anchor]})
+            : new Response(null, {status: 404}),
+        });
+        const response = await post(lean4({chapter, edition, mode, anchor}));
+        assert.equal(response.status, 200, edition + ' ' + chapter + ' ' + mode);
+        assert.deepEqual(await response.json(), {status: 'received', number: 1});
+        assert.deepEqual(calls, [
+          '/turnstile/v0/siteverify',
+          path + 'reader-location.json',
+          '/repos/Maokami/lean4-compiler-verification/issues',
+        ]);
+        const [issue] = issues;
+        const heading = mode === 'question' ? '## 질문' : '## 수정 제안과 근거';
+        assert.equal(issue.title, '[Chapter ' + chapter + '] 표기 정정');
+        assert.ok(issue.body.startsWith('## 본문 위치\n\n' + origin + path + '#' + anchor
+          + '\n\n> 원문의 식\n\n' + heading));
+        assert.ok(issue.body.includes('\n\nChapter: ' + chapter + '\n\nEdition: ' + edition
+          + '\n\nPassage: ' + anchor + '\n\nBook-Source-Commit: ' + revision
+          + '\n\nKind: ' + mode + '\n\n<!-- reader-intake: '));
+        assert.ok(!issue.body.includes('\n\nSession: '));
+      }
+    }
+  }
 });
 
 test('books keep separate receipts, so the same ID in another book is a new request', async () => {
@@ -531,3 +585,73 @@ for (const lastPublished of [9, 10, 11]) {
     }
   });
 }
+
+test('optional credit name is sanitized into a Credit line and omitted when blank', async () => {
+  const {post, issues, object} = setup();
+  object.takeSubmissionQuota = () => true;
+  assert.equal((await post(submission({credit: '  홍길동 (KAIST)  '}))).status, 200);
+  assert.match(issues.at(-1).body, /\n\nKind: correction\n\nCredit: 홍길동 \(KAIST\)\n\n<!-- reader-intake: [\w-]{43} -->$/);
+  // Exact 40-code-point boundary succeeds (including multi-byte Hangul / emoji).
+  const maxName = '가'.repeat(40);
+  assert.equal((await post(submission({credit: maxName}))).status, 200);
+  assert.ok(issues.at(-1).body.includes('\n\nCredit: ' + maxName + '\n\n<!-- reader-intake: '));
+  // Blank, null, or omitted credit produces no Credit line.
+  for (const credit of [undefined, null, '', '   ']) {
+    const payload = submission();
+    if (credit !== undefined) payload.credit = credit;
+    assert.equal((await post(payload)).status, 200);
+    assert.doesNotMatch(issues.at(-1).body, /\n\nCredit:/);
+  }
+  // Control chars, bidi overrides, and Markdown/HTML syntax are neutralized.
+  assert.equal((await post(submission({credit: '<b>**Alice**\u202e\n[Kim]`x`</b>'}))).status, 200);
+  assert.ok(issues.at(-1).body.includes('\n\nCredit: bAlice Kimx/b\n\n<!-- reader-intake: '));
+  // Only-punctuation credit neutralizes to empty and omits the Credit line.
+  assert.equal((await post(submission({credit: '***<>***'}))).status, 200);
+  assert.doesNotMatch(issues.at(-1).body, /\n\nCredit:/);
+});
+
+test('overlong, non-string, link, mention, or autolink credit values are rejected with 400', async () => {
+  const {post, issues, calls} = setup();
+  const invalid = [
+    '가'.repeat(41),
+    'a'.repeat(41),
+    123,
+    ['Alice'],
+    {name: 'Alice'},
+    '@Maokami',
+    'hi @reader',
+    'user@example.com',
+    'https://example.com',
+    'http://evil.org/x',
+    'www.example.com',
+    'visit evil.io now',
+    'foo.kr',
+    'javascript:alert(1)',
+    'mailto:a',
+    'data:text/html,hi',
+    'see #12',
+    '#42',
+    'evil\u200b.com',
+    'http\u200b://evil.org',
+    'evil**.io',
+  ];
+  for (const credit of invalid) {
+    assert.equal((await post(submission({credit}))).status, 400, JSON.stringify(credit));
+  }
+  assert.equal(calls.length, 0);
+  assert.equal(issues.length, 0);
+});
+
+test('credit works across shared books without breaking requests that omit credit', async () => {
+  const cvManifest = () => Response.json({revision, anchors: ['ch00-s1', 'ch03-s2', 'ch07-s1']});
+  const cv = setup({book: 'lean4-compiler-verification', manifest: cvManifest});
+  assert.equal((await cv.post(lean4({chapter: '00', anchor: 'ch00-s1', edition: 'en', credit: 'Minji Kim'}))).status, 200);
+  assert.match(cv.issues[0].body, /\n\nChapter: 00\n\nEdition: en\n\nPassage: ch00-s1\n\nBook-Source-Commit: [a-f0-9]{40}\n\nKind: correction\n\nCredit: Minji Kim\n\n<!-- reader-intake: [\w-]{43} -->$/);
+  // Request without credit keeps the exact existing layout without a Credit line (including chapter 07).
+  assert.equal((await cv.post(lean4({chapter: '07', anchor: 'ch07-s1', edition: 'en'}))).status, 200);
+  assert.doesNotMatch(cv.issues[1].body, /\n\nCredit:/);
+  // Dependent types chapter 11 also supports optional credit cleanly.
+  const dt = setup({book: 'lean4-dependent-types', manifest: () => Response.json({revision, anchors: ['ch11-v2-s1-p-example']})});
+  assert.equal((await dt.post(dependentTypes('11', 'ko', {credit: '홍길동'}))).status, 200);
+  assert.match(dt.issues[0].body, /\n\nKind: correction\n\nCredit: 홍길동\n\n<!-- reader-intake: [\w-]{43} -->$/);
+});

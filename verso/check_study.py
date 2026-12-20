@@ -72,7 +72,9 @@ for u in ALL_UNITS:
     assert chapter.scripts.count(composer) == chapter.scripts.count(f"static/study.js?rev={revision}") == 1
     assert chapter.scripts.index("static/study-math.js") < chapter.scripts.index(composer)
     is_lab_chapter = (not is_appendix(u)) and u <= 6
-    assert ("static/workbook.js" in chapter.scripts) == is_lab_chapter
+    assert ("static/workbook-views.mjs" in chapter.scripts) == is_lab_chapter
+    assert "static/workbook.js" not in chapter.scripts
+    assert ('href="static/workbook-views.css"' in page) == is_lab_chapter
     for section_name in ("Exercises", "Reading for the Seminar", "Solutions and Further Reading", "Sources and Formalization"):
         assert section_name in page, (u, section_name)
     assert page.count('id="study-together"') == 1
@@ -100,7 +102,8 @@ for u in ALL_UNITS:
     assert 'Run in Playground ↗' not in page and 'Playground에서 실행 ↗' not in page, (u, 'legacy playground wording')
     if is_lab_chapter:
         assert exercise < page.index('class="lean-lab"') < page.index('data-kind="solutions"'), u
-        assert 'Start proof practice' in page and 'Start in new tab ↗' in page, (u, 'EN lab wording')
+        assert f'data-workbook-descriptor="../workbooks/session-{session}-en.json"' in page, (u, 'EN workbook descriptor')
+        assert 'class="lab-start"' not in page and 'class="lab-new-tab-btn"' not in page, (u, 'legacy lab buttons')
     thread = chapter.panels[0]["data-thread"]
     if thread:
         assert any(link.endswith("/discussions/" + thread) for link in chapter.links)
@@ -120,8 +123,31 @@ for u in ALL_UNITS:
         assert tag in data['anchors'] and len(data['anchors']) >= 10, path
         assert set(data['anchors']).issubset(locations.anchors), path
 for asset in ("study.js", "study-math.js", "composer.js", "composer.css", "workbook.js",
+              "workbook-drafts.mjs", "workbook-views.mjs", "workbook-views.css", "workbook.html",
               "historical-redirects.js", "historical-redirects-data.js"):
     assert (ROOT / "static" / asset).is_file(), asset
+
+# Check workbook descriptors and self-contained starter files for Sessions 01-06.
+for session_num in range(1, 7):
+    sess = f"{session_num:02}"
+    starter_path = ROOT / "workbooks" / f"session-{sess}.lean"
+    assert starter_path.is_file(), starter_path
+    starter_text = starter_path.read_text(encoding="utf-8")
+    assert starter_text.startswith(f"-- Workbook {sess}: "), starter_path
+    assert not re.search(r"(?m)^import\s+", starter_text), starter_path
+    for edition in ("en", "ko"):
+        desc_path = ROOT / "workbooks" / f"session-{sess}-{edition}.json"
+        assert desc_path.is_file(), desc_path
+        desc = json.loads(desc_path.read_text(encoding="utf-8"))
+        assert desc["book"] == "programming-languages", desc_path
+        assert desc["edition"] == edition, desc_path
+        assert desc["chapter"] == f"session-{sess}", desc_path
+        assert desc["exercise"] == "workbook", desc_path
+        assert desc["starter"] == f"./session-{sess}.lean", desc_path
+        assert (desc_path.parent / desc["starter"]).resolve() == starter_path.resolve(), desc_path
+        assert desc["editor"].startswith("https://") and desc["editor"].endswith("/"), desc_path
+        assert desc["project"] == "PLBook", desc_path
+        assert desc["fallbackProject"] == "lean-v4.35.0", desc_path
 
 # Reused chapters must load the historical redirect layer before reader.js, and retired chapters must serve redirect stubs.
 for u in ALL_UNITS:
@@ -417,7 +443,11 @@ for u in ALL_UNITS:
     assert english.count('data-detail-kind="lean"') == korean.count('data-detail-kind="lean"'), (slug, 'bilingual lean card parity')
     assert 'Playground에서 실행 ↗' not in korean and 'Run in Playground ↗' not in korean, (slug, 'legacy playground wording')
     if (not is_appendix(u)) and u <= 6:
-        assert '증명 연습 시작' in korean and '새 탭에서 시작 ↗' in korean, (slug, 'KO lab wording')
+        assert f'data-workbook-descriptor="../../workbooks/session-{unit_session(u)}-ko.json"' in korean, (slug, 'KO workbook descriptor')
+        assert 'href="static/workbook-views.css"' in korean, (slug, 'KO workbook CSS')
+        assert 'static/workbook-views.mjs' in ko.scripts, (slug, 'KO workbook module')
+        assert 'static/workbook.js' not in ko.scripts, (slug, 'legacy KO workbook.js')
+        assert 'class="lab-start"' not in korean and 'class="lab-new-tab-btn"' not in korean, (slug, 'legacy KO lab buttons')
     assert en.passages == ko.passages, (slug, 'bilingual passage IDs')
     assert en.panels[0]['data-thread'] == ko.panels[0]['data-thread']
     assert en.panels[0]['data-revision'] == ko.panels[0]['data-revision']
@@ -589,3 +619,23 @@ assert (ROOT / 'lean/TypedCounter.html').is_file(), 'missing lean/TypedCounter.h
 assert (ROOT / 'lean/Fold.html').is_file(), 'missing lean/Fold.html'
 assert (ROOT / 'lean/Algebra.html').is_file(), 'missing lean/Algebra.html'
 print('Chapter guides, quiet Lean metadata, statement blocks, and table wrappers checked.')
+
+# Inline reader credits and bilingual Reader contributions chapter.
+for edition in ('', 'ko'):
+    ch1 = (ROOT / edition / 'chapter-01/index.html').read_text()
+    if '<main>' in ch1:
+        assert 'class="reader-credit"' in ch1, (edition, 'missing inline reader credit on chapter 1')
+        assert '@Maokami' in ch1, (edition, 'missing @Maokami credit on chapter 1')
+for rel, lang, base, title, alternate in (
+    ('contributions/index.html', 'en', './../', 'Reader contributions', 'ko/contributions/index.html'),
+    ('ko/contributions/index.html', 'ko', '../../', '독자 기여', 'contributions/index.html'),
+):
+    page = (ROOT / rel).read_text()
+    assert f'<html lang="{lang}">' in page and f'<base href="{base}">' in page, rel
+    assert f'<h1 id="contributions">{title}</h1>' in page, rel
+    assert f'href="{alternate}"' in page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], rel
+    assert 'class="contributions-table"' in page and '@Maokami' in page, rel
+    assert ('익명 독자' if lang == 'ko' else 'Anonymous reader') in page, rel
+open_notes = json.loads((ROOT / 'open-notes.json').read_text())
+assert open_notes.get('schema_version') == 1 and isinstance(open_notes.get('notes'), list)
+print('Inline reader credits, open notes snapshot, and bilingual contributions chapter checked.')

@@ -478,6 +478,7 @@ Licensed under the SIL Open Font License 1.1; see [ofl] below.
 Files:
   lean/Language.html (rendered from verso/PLBook/IMP/Language.lean)
   lean/LICENSE.txt (full license)
+  workbooks/session-01.lean .. workbooks/session-06.lean (include verso/PLBook/IMP/Language.lean)
 
 https://github.com/leanprover/LeroyCompilerVerificationCourse/tree/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01
 Copyright (c) 2025 Lean FRO, LLC. All rights reserved.

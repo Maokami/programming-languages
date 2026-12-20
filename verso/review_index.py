@@ -1,20 +1,88 @@
-"""Render accepted feedback records alongside their passages in this edition."""
+"""Render accepted feedback records alongside their passages and in the contributions chapter."""
+from collections import defaultdict
+from datetime import datetime
 import html
 import json
+import os
 from pathlib import Path
 import re
+import unicodedata
+
+from editions import (
+    course_nav,
+    is_appendix,
+    unit_label_en,
+    unit_label_ko,
+    unit_slug,
+    unit_tag,
+    units,
+)
+from korean_site import edition_link, korean_shell
 
 DIRECTORY = Path(__file__).resolve().parents[1] / 'feedback/reviews'
+DEFAULT_OPEN_NOTES = Path(__file__).resolve().parents[1] / 'feedback/open-notes.json'
 REPO = 'https://github.com/Maokami/programming-languages'
-TARGET = re.compile(r'(?:ko/)?(?:chapter-(0[1-9]|[12][0-9]|3[0-8])/#(ch[0-9]{2}(?:-[a-z0-9]+)*)|appendix-(a[1-7])/#(app-a[1-7](?:-[a-z0-9]+)*))')
+TARGET = re.compile(
+    r'(?:ko/)?(?:chapter-(0[1-9]|[12][0-9]|3[0-8])/#(ch[0-9]{2}(?:-[a-z0-9]+)*)'
+    r'|appendix-(a[1-7])/#(app-a[1-7](?:-[a-z0-9]+)*))'
+)
 SOURCE = re.compile(re.escape(REPO) + r'/(issues|discussions)/([1-9][0-9]*)(?:#discussioncomment-[0-9]+)?')
+ISSUE_URL = re.compile(re.escape(REPO) + r'/issues/([1-9][0-9]*)')
+ANCHOR = re.compile(r'(?:ch(0[1-9]|[12][0-9]|3[0-8])|app-(a[1-7]))(?:-[a-z0-9]+)*')
 LABELS = {'change': 'Published correction', 'no-change': 'Reviewed · no change', 'needs-discussion': 'Further discussion'}
+KO_LABELS = {'change': '반영된 정정', 'no-change': '검토 완료 · 원고 유지', 'needs-discussion': '추가 논의'}
+GITHUB_LOGIN = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$', re.ASCII)
+CREDIT_LINK = re.compile(
+    r'://|\bwww\.|\b(?:mailto|javascript|data):'
+    r'|\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.(?:com|org|net|io|dev|kr|edu|gov|co|me|ai|app|gg|xyz|info|biz|tv|cc|uk|jp|de|fr|cn|page|site|link|ly|to|sh|ac|or|re|go|ne)\b',
+    re.I | re.ASCII,
+)
+CREDIT_AUTOLINK = re.compile(r'(?:^|[\s(\[{\'".,:;!?/])#\d+\b', re.ASCII)
+CREDIT_FORBIDDEN = re.compile(r'[<>[\]`*_~\\|!#@]')
+HEADING = re.compile(r'<h([123])\b[^>]*\bid="([^"]+)"[^>]*>(.*?)</h\1>', re.S)
+PERMALINK_SPAN = re.compile(r'<span class="permalink-widget.*?</span>', re.S)
 
 
-def chapter_reviews(page, number, ko=False):
-    rows = []
-    for path in sorted(DIRECTORY.glob('*.json')):
-        record = json.loads(path.read_text())
+def unit_sort_key(unit):
+    if is_appendix(unit):
+        return (1, int(unit[1:]))
+    return (0, int(unit))
+
+
+def validate_contributor(value):
+    if value is None:
+        return None
+    if not isinstance(value, str) or not value or len(value) > 40:
+        raise ValueError(f'Invalid contributor value: {value!r}')
+    if value.startswith('@'):
+        if not GITHUB_LOGIN.fullmatch(value[1:]):
+            raise ValueError(f'Invalid contributor login: {value!r}')
+        return value
+    if (any(unicodedata.category(ch) in ('Cc', 'Cf') for ch in value)
+            or CREDIT_FORBIDDEN.search(value)
+            or CREDIT_LINK.search(value)
+            or CREDIT_AUTOLINK.search(value)
+            or value != ' '.join(value.split())):
+        raise ValueError(f'Unsafe contributor display name: {value!r}')
+    return value
+
+
+def contributor_label(contributor, ko=False):
+    if contributor:
+        return contributor
+    return '익명 독자' if ko else 'Anonymous reader'
+
+
+def source_label(kind, number, ko=False):
+    if ko:
+        return f'{"이슈" if kind == "issues" else "토론"} #{number}'
+    return f'{"Issue" if kind == "issues" else "Discussion"} #{number}'
+
+
+def load_records(directory=DIRECTORY):
+    records = []
+    for path in sorted(Path(directory).glob('*.json')):
+        record = json.loads(path.read_text(encoding='utf-8'))
         if record.get('smoke_test'):
             continue
         source = SOURCE.fullmatch(record['source_url'])
@@ -31,10 +99,99 @@ def chapter_reviews(page, number, ko=False):
             prefix = 'app-' + target[3]
         if not anchor.startswith(prefix):
             raise ValueError(f'Invalid feedback record {path}')
-        if record_unit != number:
+        if record.get('disposition') not in LABELS:
+            raise ValueError(f'Invalid disposition in {path}')
+        if 'contributor' not in record:
+            raise ValueError(f'Review record {path.name} is missing contributor')
+        contributor = validate_contributor(record.get('contributor'))
+        records.append({
+            **record,
+            'path': path,
+            'unit': record_unit,
+            'prefix': prefix,
+            'anchor': anchor,
+            'source_kind': source[1],
+            'source_number': int(source[2]),
+            'contributor': contributor,
+        })
+    records.sort(key=lambda r: (
+        unit_sort_key(r['unit']), 0 if r['source_kind'] == 'issues' else 1, r['source_number'], r['key']
+    ))
+    return records
+
+
+def has_addressable_target(page, anchor):
+    escaped = re.escape(anchor)
+    return bool(re.search(rf'<(?:p|pre|h[123])\b[^>]*\bid="{escaped}"[^>]*>', page))
+
+
+def resolve_note_anchor(page, anchor):
+    """Resolve an untrusted open-note anchor to an addressable element, or None to skip."""
+    if has_addressable_target(page, anchor):
+        return anchor
+    escaped = re.escape(anchor)
+    alias = re.search(rf'<span\b[^>]*\bid="{escaped}"[^>]*\bdata-current-passage="([^"]+)"', page)
+    if alias and has_addressable_target(page, alias[1]):
+        return alias[1]
+    if '-p-' in anchor:
+        section = anchor.split('-p-', 1)[0]
+        if has_addressable_target(page, section):
+            return section
+    return None
+
+
+def insert_after_target(page, anchor, snippet, *, required=True):
+    escaped = re.escape(anchor)
+    pattern = re.compile(
+        rf'(<(?P<tag>p|pre|h[123])\b[^>]*\bid="{escaped}"[^>]*>.*?</(?P=tag)>)'
+        rf'((?:\s*<nav class="edition-switch"[^>]*>.*?</nav>)?)',
+        re.S,
+    )
+    updated, count = pattern.subn(
+        lambda m: (m[1] + m[3] + snippet) if m['tag'] == 'h1' else (m[1] + snippet + m[3]),
+        page,
+        count=1,
+    )
+    if count != 1:
+        if required:
+            raise ValueError(f'Missing or non-addressable target element: {anchor}')
+        return page
+    return updated
+
+
+def render_credit_block(anchor, items, ko=False):
+    prefix = '독자 의견으로 보완' if ko else 'Revised from reader feedback'
+    parts = []
+    for record in items:
+        author = html.escape(contributor_label(record['contributor'], ko))
+        url = html.escape(record['source_url'], quote=True)
+        link_text = html.escape(source_label(record['source_kind'], record['source_number'], ko))
+        parts.append(f'<span class="credit-entry"><span class="credit-author">{author}</span> '
+                     f'(<a href="{url}">{link_text}</a>)</span>')
+    joined = ' · '.join(parts)
+    return (f'<div class="reader-credit" role="note" data-credit-for="{html.escape(anchor, quote=True)}">'
+            f'<span class="credit-label">{prefix}</span> · {joined}</div>')
+
+
+def chapter_credits(page, number, ko=False, *, directory=DIRECTORY):
+    credits_by_anchor = defaultdict(list)
+    for record in load_records(directory):
+        if record['unit'] == number and record['disposition'] == 'change':
+            credits_by_anchor[record['anchor']].append(record)
+    for anchor, items in credits_by_anchor.items():
+        page = insert_after_target(page, anchor, render_credit_block(anchor, items, ko))
+    return page
+
+
+def chapter_reviews(page, number, ko=False, *, directory=DIRECTORY, inject_credits=True):
+    rows = []
+    for record in load_records(directory):
+        if record['unit'] != number:
             continue
+        anchor = record['anchor']
+        prefix = record['prefix']
         if f'id="{anchor}"' not in page:
-            raise ValueError(f'{path.name}: missing target {anchor}')
+            raise ValueError(f'{record["path"].name}: missing target {anchor}')
         for old in record.get('previous_anchors', []):
             if not re.fullmatch(rf'{re.escape(prefix)}-[a-z0-9-]+', old) or f'id="{old}"' in page:
                 raise ValueError(f'Invalid or duplicate passage alias {old}')
@@ -43,16 +200,344 @@ def chapter_reviews(page, number, ko=False):
                           rf'\1<span id="{old}" data-current-passage="{anchor}"></span>', page, count=1)
             if f'id="{old}"' not in page:
                 raise ValueError(f'Passage alias requires an addressable paragraph: {anchor}')
-        label = LABELS[record['disposition']]
-        if ko:
-            label = {'change': '반영된 정정', 'no-change': '검토 완료 · 원고 유지', 'needs-discussion': '추가 논의'}[record['disposition']]
+        label = (KO_LABELS if ko else LABELS)[record['disposition']]
         target_url = record['target']
         if ko and not target_url.startswith('ko/'):
             target_url = 'ko/' + target_url
         if record['target'].startswith('ko/'):
             label += ' · 한국어판'
-        rows.append(f'<li data-review-source="{source[1]}/{source[2]}">{label} · '
-                    f'<a href="{html.escape(record["source_url"], quote=True)}">{"의견" if ko else "Feedback"} #{source[2]}</a> · '
-                    f'<a href="{target_url}">{"문단 보기" if ko else "View passage"}</a></li>')
+        author = html.escape(contributor_label(record['contributor'], ko))
+        rows.append(
+            f'<li data-review-source="{record["source_kind"]}/{record["source_number"]}">{label} · {author} · '
+            f'<a href="{html.escape(record["source_url"], quote=True)}">{"의견" if ko else "Feedback"} #{record["source_number"]}</a> · '
+            f'<a href="{target_url}">{"문단 보기" if ko else "View passage"}</a></li>'
+        )
+    if inject_credits:
+        page = chapter_credits(page, number, ko, directory=directory)
     listing = '<ul class="published-reviews">' + ''.join(rows) + '</ul>' if rows else ''
     return page, listing
+
+
+def chapter_headings(page_path):
+    if not page_path.is_file():
+        return {}
+    page = page_path.read_text(encoding='utf-8')
+    headings = {}
+    for _, heading_id, inner in HEADING.findall(page):
+        cleaned = PERMALINK_SPAN.sub('', inner)
+        text = ' '.join(html.unescape(re.sub(r'<[^>]+>', '', cleaned)).split())
+        if text:
+            headings[heading_id] = text
+    return headings
+
+
+def contributions_body(records, site, en_names, ko_names, available, ko=False):
+    heading_cache = {}
+
+    def section_title(unit, anchor):
+        use_ko = ko and unit in available
+        key = (unit, use_ko)
+        if key not in heading_cache:
+            path = site / ('ko' if use_ko else '') / f'{unit_slug(unit)}/index.html'
+            heading_cache[key] = chapter_headings(path)
+        headings = heading_cache[key]
+        section_id = anchor.split('-p-', 1)[0]
+        if section_id in headings and section_id != unit_tag(unit):
+            return headings[section_id]
+        return None
+
+    title = '독자 기여' if ko else 'Reader contributions'
+    intro = (
+        '독자의 질문과 정정 제안으로 본문을 보완한 기록입니다. '
+        'GitHub에 직접 올린 글은 작성자 계정을, 사이트 의견 창에 이름을 남긴 글은 표시 이름을 적으며, '
+        '이름을 비워 둔 제출은 ‘익명 독자’로 표시합니다.'
+        if ko else
+        'This chapter lists revisions made in response to reader questions and corrections. '
+        'Posts filed directly on GitHub are credited to their author handle; feedback submitted through '
+        'the site form uses the reader’s chosen credit name, or “Anonymous reader” when left blank.'
+    )
+    changes = [r for r in records if r['disposition'] == 'change']
+    if not changes:
+        content = f'<p class="contributions-empty">{"아직 반영된 독자 기여가 없습니다." if ko else "No published reader contributions yet."}</p>'
+    else:
+        rows = []
+        for record in changes:
+            unit = record['unit']
+            anchor = record['anchor']
+            author = html.escape(contributor_label(record['contributor'], ko))
+            use_ko = ko and unit in available
+            unit_prefix = unit_label_ko(unit) if ko else unit_label_en(unit)
+            unit_name = (ko_names if use_ko else en_names).get(unit, '')
+            sec = section_title(unit, anchor)
+            location_label = f'{unit_prefix} · {sec}' if sec else f'{unit_prefix} · {unit_name}'
+            href = f'{"ko/" if use_ko else ""}{unit_slug(unit)}/index.html#{anchor}'
+            src_url = html.escape(record['source_url'], quote=True)
+            src_text = html.escape(source_label(record['source_kind'], record['source_number'], ko))
+            rows.append(
+                f'<tr>'
+                f'<td class="contrib-author">{author}</td>'
+                f'<td class="contrib-location"><a href="{href}">{html.escape(location_label)}</a></td>'
+                f'<td class="contrib-source"><a href="{src_url}">{src_text}</a></td>'
+                f'</tr>'
+            )
+        headers = ('질문자', '장·절', '원 글') if ko else ('Contributor', 'Chapter & section', 'Source')
+        content = (
+            '<div class="contributions-wrap"><table class="contributions-table">'
+            f'<thead><tr><th>{headers[0]}</th><th>{headers[1]}</th><th>{headers[2]}</th></tr></thead>'
+            f'<tbody>{"".join(rows)}</tbody></table></div>'
+        )
+    return f'<section><h1 id="contributions">{title}</h1><p>{intro}</p>{content}</section>'
+
+
+def render_contributions_page(shell, body, nav, title, alternate_href, alternate_label, alternate_lang, ko=False):
+    page = re.sub(r'<div class="split-toc">.*?</table>\s*</div>', '', shell, flags=re.S)
+    page = re.sub(r'<nav class="prev-next-buttons">.*?</nav>', '', page, flags=re.S)
+    page = re.sub(r'<div class="course-toc">.*?</div>', lambda _: nav, page, count=1, flags=re.S)
+    page = re.sub(r'<title>.*?</title>', f'<title>{html.escape(title)}</title>', page, count=1, flags=re.S)
+    page = re.sub(r'<main\b[^>]*>.*?</main>', lambda _: f'<main>{body}</main>', page, count=1, flags=re.S)
+    if ko:
+        page = korean_shell(page, './../', '../../')
+    return edition_link(page, alternate_href, alternate_label, alternate_lang)
+
+
+def write_contributions(site, en_names, ko_names, ko_rows, available, *, directory=DIRECTORY):
+    glossary = site / 'glossary/index.html'
+    if not glossary.is_file():
+        return
+    shell = glossary.read_text(encoding='utf-8')
+    records = load_records(directory)
+    groups = list(units())
+
+    en_nav = course_nav(groups, en_names, None, True, reference='contributions')
+    en_body = contributions_body(records, site, en_names, ko_names, available, ko=False)
+    en_page = render_contributions_page(
+        shell, en_body, en_nav, 'Reader contributions — Programming Languages',
+        'ko/contributions/index.html', '한국어', 'ko', ko=False,
+    )
+    en_dest = site / 'contributions/index.html'
+    en_dest.parent.mkdir(parents=True, exist_ok=True)
+    en_dest.write_text(en_page, encoding='utf-8')
+
+    ko_nav = course_nav(groups, ko_names, None, True, reference='contributions', korean_rows=ko_rows)
+    ko_body = contributions_body(records, site, en_names, ko_names, available, ko=True)
+    ko_page = render_contributions_page(
+        shell, ko_body, ko_nav, '독자 기여 — 프로그래밍 언어',
+        'contributions/index.html', 'English', 'en', ko=True,
+    )
+    ko_dest = site / 'ko/contributions/index.html'
+    ko_dest.parent.mkdir(parents=True, exist_ok=True)
+    ko_dest.write_text(ko_page, encoding='utf-8')
+
+
+def open_notes_file(notes_path=None):
+    if notes_path is not None:
+        return Path(notes_path)
+    env = os.environ.get('OPEN_NOTES_PATH')
+    return Path(env) if env else DEFAULT_OPEN_NOTES
+
+
+def clean_note_text(value, limit):
+    if not isinstance(value, str):
+        return ''
+    text = re.sub(r'[\r\n\t]+', ' ', value)
+    text = ''.join(ch for ch in text if unicodedata.category(ch) not in ('Cc', 'Cf'))
+    text = re.sub(r'\s+', ' ', text).strip()
+    if len(text) > limit:
+        text = text[: max(1, limit - 1)].rstrip() + '…'
+    return text
+
+
+ISO_TIMESTAMP = re.compile(
+    r'[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?(?:Z|[+-][0-9]{2}:[0-9]{2})',
+    re.ASCII,
+)
+
+
+def parse_iso_timestamp(raw):
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip()
+    if not ISO_TIMESTAMP.fullmatch(text):
+        return None
+    try:
+        parsed = datetime.fromisoformat(text.replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return text if parsed.tzinfo is not None else None
+
+
+def load_open_notes(notes_path=None, *, reviews_directory=DIRECTORY):
+    path = open_notes_file(notes_path)
+    if not path.is_file():
+        return []
+    raw = json.loads(path.read_text(encoding='utf-8'))
+    if not isinstance(raw, dict) or raw.get('schema_version') != 1 or not isinstance(raw.get('notes'), list):
+        raise ValueError(f'Invalid open-notes file: {path}')
+    resolved = {
+        r['source_number']
+        for r in load_records(reviews_directory)
+        if r['disposition'] == 'change' and r['source_kind'] == 'issues'
+    }
+    validated = []
+    seen = set()
+    for item in raw['notes']:
+        if not isinstance(item, dict):
+            continue
+        number = item.get('number')
+        url = item.get('url') or ''
+        chapter = item.get('chapter')
+        anchor = item.get('anchor') or ''
+        valid_unit = (
+            (isinstance(chapter, int) and 1 <= chapter <= 38)
+            or (isinstance(chapter, str) and is_appendix(chapter))
+        )
+        if not isinstance(number, int) or number <= 0 or number in resolved or number in seen or not valid_unit:
+            continue
+        url_match = ISSUE_URL.fullmatch(url)
+        anchor_match = ANCHOR.fullmatch(anchor)
+        anchor_unit = int(anchor_match[1]) if (anchor_match and anchor_match[1]) else (
+            anchor_match[2].upper() if (anchor_match and anchor_match[2]) else None
+        )
+        if not url_match or int(url_match[1]) != number or anchor_unit != chapter:
+            continue
+        try:
+            contributor = validate_contributor(item.get('contributor'))
+        except ValueError:
+            contributor = None
+        title = clean_note_text(item.get('title') or '', 120)
+        excerpt = clean_note_text(item.get('excerpt') or '', 240)
+        if not title and not excerpt:
+            continue
+        created_at = parse_iso_timestamp(item.get('created_at'))
+        entry = {
+            'number': number,
+            'url': url,
+            'chapter': chapter,
+            'edition': 'ko' if item.get('edition') == 'ko' else 'en',
+            'anchor': anchor,
+            'contributor': contributor,
+            'title': title,
+            'excerpt': excerpt,
+            'status': 'under_review',
+        }
+        if created_at is not None:
+            entry['created_at'] = created_at
+        validated.append(entry)
+        seen.add(number)
+    validated.sort(key=lambda n: (unit_sort_key(n['chapter']), n['anchor'], n['number']))
+    return validated
+
+
+NOTE_BUBBLE_SVG = (
+    '<svg class="reader-note-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">'
+    '<path fill="currentColor" d="M2.5 2.75A1.75 1.75 0 0 1 4.25 1h7.5a1.75 1.75 0 0 1 1.75 1.75v6.5'
+    'A1.75 1.75 0 0 1 11.75 11H6.3l-2.66 2.66A.5.5 0 0 1 2.8 13.3V11h-.3A1.75 1.75 0 0 1 .75 9.25v-6.5'
+    'A1.75 1.75 0 0 1 2.5 2.75Zm1.75-.5a.5.5 0 0 0-.5.5v6.5a.5.5 0 0 0 .5.5h.55v1.69l1.7-1.69h5.25'
+    'a.5.5 0 0 0 .5-.5v-6.5a.5.5 0 0 0-.5-.5h-7.5Z"/></svg>'
+)
+
+
+def note_avatar_html(contributor, cls='reader-note-item-avatar'):
+    if contributor:
+        trimmed = contributor.lstrip('@').strip()
+        if trimmed:
+            initial = html.escape(trimmed[0].upper())
+            return f'<span class="{cls}" aria-hidden="true">{initial}</span>'
+    return f'<span class="{cls} is-anonymous" aria-hidden="true">{NOTE_BUBBLE_SVG}</span>'
+
+
+def format_note_time_html(note, ko=False):
+    raw = note.get('created_at')
+    if raw:
+        display = html.escape(raw[:16].replace('T', ' '))
+        return f'<time class="reader-note-time" datetime="{html.escape(raw, quote=True)}">{display}</time>'
+    return f'<span class="reader-note-time">#{note["number"]}</span>'
+
+
+def render_open_notes_block(anchor, items, ko=False):
+    count = len(items)
+    badge = '검토 중' if ko else 'Under review'
+    escaped_anchor = html.escape(anchor, quote=True)
+    card_id = f'reader-note-card-{escaped_anchor}'
+    count_label = (
+        f'독자 질문 {count}건' if ko
+        else ('1 reader question' if count == 1 else f'{count} reader questions')
+    )
+    marker_aria = (
+        f'독자 질문 {count}건 보기 ({badge})' if ko
+        else f'Toggle {count_label} ({badge})'
+    )
+    region_aria = '독자 질문 목록' if ko else 'Reader questions'
+    close_aria = '질문 카드 닫기' if ko else 'Close reader notes'
+    first_avatar = note_avatar_html(items[0]['contributor'] if count == 1 else None, cls='reader-note-avatar')
+    count_badge = (
+        f'<span class="reader-note-count" aria-hidden="true">{count}</span>'
+        if count > 1 else ''
+    )
+    list_items = []
+    for note in items:
+        author = html.escape(contributor_label(note['contributor'], ko))
+        title_text = html.escape(note['title']) if note['title'] else ''
+        excerpt_text = html.escape(note['excerpt']) if note['excerpt'] else ''
+        summary_html = (
+            f'<div class="reader-note-summary">{title_text}</div>'
+            if title_text else ''
+        )
+        excerpt_html = (
+            f'<div class="reader-note-excerpt">{excerpt_text}</div>'
+            if excerpt_text and excerpt_text != title_text else ''
+        )
+        url = html.escape(note['url'], quote=True)
+        link_label = f'원 글 보기 (#{note["number"]})' if ko else f'View original (#{note["number"]})'
+        avatar_html = note_avatar_html(note['contributor'])
+        time_html = format_note_time_html(note, ko)
+        list_items.append(
+            f'<li class="reader-note-item" data-issue="{note["number"]}">'
+            f'<div class="reader-note-item-head">'
+            f'{avatar_html}'
+            f'<div class="reader-note-item-who">'
+            f'<span class="reader-note-author">{author}</span>'
+            f'{time_html}'
+            f'</div></div>'
+            f'{summary_html}{excerpt_html}'
+            f'<div class="reader-note-meta">'
+            f'<a href="{url}" target="_blank" rel="noopener noreferrer">{link_label} ↗</a>'
+            f'</div></li>'
+        )
+    return (
+        f'<div class="reader-notes" data-notes-for="{escaped_anchor}" data-note-count="{count}">'
+        f'<button type="button" class="reader-note-marker" aria-expanded="true" '
+        f'aria-controls="{card_id}" aria-label="{marker_aria}">'
+        f'{first_avatar}{count_badge}'
+        f'<span class="reader-note-marker-label">{count_label}</span>'
+        f'</button>'
+        f'<div class="reader-note-card" id="{card_id}" role="region" aria-label="{region_aria}">'
+        f'<div class="reader-note-card-header">'
+        f'<span class="reader-note-badge">{badge}</span>'
+        f'<span class="reader-note-card-count">{count_label}</span>'
+        f'<button type="button" class="reader-note-close" aria-label="{close_aria}">×</button>'
+        f'</div>'
+        f'<ul class="reader-note-list">{"".join(list_items)}</ul>'
+        f'</div></div>'
+    )
+
+
+def chapter_open_notes(page, number, ko=False, *, notes_path=None, reviews_directory=DIRECTORY):
+    grouped = defaultdict(list)
+    for note in load_open_notes(notes_path, reviews_directory=reviews_directory):
+        if note['chapter'] != number:
+            continue
+        target = resolve_note_anchor(page, note['anchor'])
+        if target is not None:
+            grouped[target].append(note)
+    for anchor, items in grouped.items():
+        page = insert_after_target(page, anchor, render_open_notes_block(anchor, items, ko), required=False)
+    return page
+
+
+def write_open_notes_snapshot(site, *, notes_path=None, reviews_directory=DIRECTORY):
+    notes = load_open_notes(notes_path, reviews_directory=reviews_directory)
+    payload = {'schema_version': 1, 'notes': notes}
+    (Path(site) / 'open-notes.json').write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + '\n', encoding='utf-8'
+    )

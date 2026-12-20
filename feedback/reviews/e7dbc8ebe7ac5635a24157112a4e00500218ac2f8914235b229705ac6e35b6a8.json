@@ -1,6 +1,7 @@
 {
   "key": "e7dbc8ebe7ac5635a24157112a4e00500218ac2f8914235b229705ac6e35b6a8",
   "source_url": "https://github.com/Maokami/programming-languages/issues/51",
+  "contributor": "@Maokami",
   "disposition": "change",
   "reason_ko": "정의 1.1에서 이 장의 산술식을 ‘식’으로 줄여 부른다고 두 판에 명시했다. 잎을 처음 소개할 때 뜻을 설명하고, 실제 식의 잎과 연산을 센 뒤 귀납 성질을 기호로 적는다.",
   "sections": [

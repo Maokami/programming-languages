@@ -17,7 +17,7 @@ export const BOOKS = {
   },
   'lean4-compiler-verification': {
     repository: 'Maokami/lean4-compiler-verification', site: '/lean4-compiler-verification',
-    unit: 'chapter', units: /^0[1-6]$/, title: 'Chapter', anchors: /^[^\s<>]{1,240}$/,
+    unit: 'chapter', units: /^0[0-7]$/, title: 'Chapter', anchors: /^[^\s<>]{1,240}$/,
     publicIssues: false, format: 'correction-template', object: 'lean4-compiler-verification',
   },
   'lean4-dependent-types': {
@@ -30,8 +30,27 @@ const DEFAULT_BOOK = 'programming-languages';
 const issuesAPI = book => API + '/repos/' + BOOKS[book].repository + '/issues';
 const issueURL = book => 'https://github.com/' + BOOKS[book].repository + '/issues/';
 const MAX_BYTES = 32 * 1024;
+const MAX_CREDIT_LENGTH = 40;
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
+const CREDIT_LINK = /:\/\/|\bwww\.|\b(?:mailto|javascript|data):|\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.(?:com|org|net|io|dev|kr|edu|gov|co|me|ai|app|gg|xyz|info|biz|tv|cc|uk|jp|de|fr|cn|page|site|link|ly|to|sh|ac|or|re|go|ne)\b/i;
+const CREDIT_AUTOLINK = /(?:^|[\s(\[{'".,:;!?/])#\d+\b/;
+
+export function sanitizeCredit(raw) {
+  if (raw === undefined || raw === null) return '';
+  if (typeof raw !== 'string') return null;
+  if ([...raw.trim()].length > MAX_CREDIT_LENGTH) return null;
+  if (raw.includes('@') || CREDIT_LINK.test(raw) || CREDIT_AUTOLINK.test(raw)) return null;
+  const cleaned = raw
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/[\p{Cc}\p{Cf}]/gu, '')
+    .replace(/[<>[\]`*_~\\|!#]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  if ([...cleaned].length > MAX_CREDIT_LENGTH) return null;
+  if (CREDIT_LINK.test(cleaned) || CREDIT_AUTOLINK.test(cleaned)) return null;
+  return cleaned;
+}
 
 function result(status, code, detail = {}) {
   return Response.json({status, ...detail}, {status: code});
@@ -82,9 +101,12 @@ function normalize(input) {
       || typeof text !== 'string' || !text.trim() || text.length > 4000
       || typeof quote !== 'string' || quote.length > 1500
       || typeof token !== 'string' || !token || token.length > 2048) return null;
+  const credit = sanitizeCredit(input.credit);
+  if (credit === null) return null;
   // The PL book keeps its original submission shape so existing receipts still match.
   const located = book === DEFAULT_BOOK ? {session: unit} : {book, unit};
-  return {id, mode, edition, ...located, anchor, revision, title: title.trim(), text: text.trim(), quote};
+  return {id, mode, edition, ...located, anchor, revision, title: title.trim(), text: text.trim(), quote,
+    ...(credit ? {credit} : {})};
 }
 
 async function verifyChallenge(fetcher, secret, token, ip) {
@@ -186,10 +208,11 @@ function chapterURL(submission) {
 function issuePayload(submission, marker) {
   const location = chapterURL(submission);
   location.hash = submission.anchor;
-  const {text, quote, edition, anchor, revision, mode, title} = submission;
+  const {text, quote, edition, anchor, revision, mode, title, credit} = submission;
   const config = BOOKS[bookOf(submission)];
   const unit = unitOf(submission);
   const quoted = quote && '> ' + quote.replaceAll('\n', '\n> ');
+  const creditLine = credit ? 'Credit: ' + credit : '';
   const body = config.format === 'correction-template'
     // Follows that repository's .github/ISSUE_TEMPLATE/correction.md and ends with
     // fixed lines its reader-feedback intake parses.
@@ -197,9 +220,9 @@ function issuePayload(submission, marker) {
       mode === 'question' ? '## 질문' : '## 수정 제안과 근거', text,
       '## 확인한 커밋', revision,
       'Chapter: ' + unit, 'Edition: ' + edition, 'Passage: ' + anchor,
-      'Book-Source-Commit: ' + revision, 'Kind: ' + mode, marker]
+      'Book-Source-Commit: ' + revision, 'Kind: ' + mode, creditLine, marker]
     : [text, quoted, location.href,
-      'Session: ' + unit, 'Edition: ' + edition, 'Revision: ' + revision, 'Kind: ' + mode, marker];
+      'Session: ' + unit, 'Edition: ' + edition, 'Revision: ' + revision, 'Kind: ' + mode, creditLine, marker];
   return {
     title: '[' + config.title + ' ' + unit + '] ' + title,
     body: body.filter(Boolean).join('\n\n'),

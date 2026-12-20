@@ -49,6 +49,15 @@ class StaticTreeTests(unittest.TestCase):
             "source-sans: missing static/slides/lib/reveal.js/dist/theme/fonts/source-sans-pro/LICENSE",
             check_licenses.check(self.site))
 
+    def test_workbook_starters_and_descriptors_have_license_rules(self):
+        (self.site / "workbooks").mkdir()
+        (self.site / "workbooks/session-01.lean").write_text("-- starter\n")
+        (self.site / "workbooks/session-01-en.json").write_text("{}\n")
+        self.assertIn("leroy-imp: missing lean/LICENSE.txt", check_licenses.check(self.site))
+        (self.site / "lean").mkdir()
+        (self.site / "lean/LICENSE.txt").write_text("LGPL-2.1\n")
+        self.assertEqual(check_licenses.check(self.site), [])
+
 
 class FooterTests(unittest.TestCase):
     def check_page(self, name, footer, base=""):

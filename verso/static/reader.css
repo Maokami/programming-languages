@@ -918,6 +918,48 @@ html[lang=ko] #toc .split-toc {
   padding: .34rem .35rem;
   font-size: .87rem;
 }
+.lean-lab .lab-source-link { margin: .45rem 0 0; }
+.lean-lab .lab-source-link a { color: #1f4f46; text-underline-offset: .18em; }
+.lean-lab [data-workbook-descriptor] { margin-top: .55rem; }
+.lean-lab [data-workbook-descriptor] > button {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  font: 550 .88rem/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  padding: .44rem .9rem;
+  border: 1px solid #20554a;
+  border-radius: 4px;
+  background: #20554a;
+  color: #ffffff;
+  cursor: pointer;
+}
+.lean-lab [data-workbook-descriptor] > button:hover,
+.lean-lab [data-workbook-descriptor] > button:focus-visible { background: #163e36; border-color: #163e36; }
+.lean-lab [data-workbook-descriptor] > button:focus-visible { outline: 2px solid #20554a; outline-offset: 2px; }
+.lean-lab [data-workbook-descriptor] > a {
+  display: inline-flex;
+  align-items: center;
+  margin-inline-start: .45rem;
+  color: #1f4f46;
+  font-size: .88rem;
+  text-underline-offset: .18em;
+}
+.lean-lab [data-workbook-descriptor] .workbook-actions { margin: .5rem 0; }
+.lean-lab [data-workbook-descriptor] .workbook-actions button {
+  font: 500 .84rem/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  padding: .32rem .7rem;
+  border: 1px solid #bdd0ca;
+  border-radius: 4px;
+  background: #ffffff;
+  color: #1b433b;
+  cursor: pointer;
+}
+.lean-lab [data-workbook-descriptor] .workbook-actions button:hover,
+.lean-lab [data-workbook-descriptor] .workbook-actions button:focus-visible {
+  background: #e9f2ef;
+  border-color: #20554a;
+}
+.lean-lab [data-workbook-descriptor] p[role="status"]:empty { display: none; }
 .lab-jump {
   display: flex;
   flex-wrap: wrap;
@@ -1107,3 +1149,372 @@ header .korean-search { display: flex; align-items: center; gap: .3rem; margin-i
 main .titlepage :is(h1, .authors) { text-align: start; }
 main .license-notice { margin: 2.5rem 0 1rem; padding-top: .75rem; border-top: 1px solid #d5dbe0; font-size: .85rem; color: #4a5866; }
 main .license-notice p { margin: 0; line-height: 1.5; }
+
+.reader-credit {
+  margin:-.35rem 0 1rem;
+  padding:.32rem .7rem;
+  border-inline-start:2px solid #669084;
+  background:#f4f7f6;
+  color:#2b494f;
+  font:400 .86rem/1.45 system-ui,sans-serif;
+  border-radius:0 .35rem .35rem 0;
+}
+.reader-credit .credit-label {font-weight:600; color:#204540}
+.reader-credit .credit-author {font-weight:500}
+.reader-credit a {color:#23584c; text-underline-offset:.16em}
+
+.contributions-wrap {overflow-x:auto; margin:1.25rem 0}
+.contributions-table {width:100%; border-collapse:collapse; font:400 .95rem/1.5 system-ui,sans-serif}
+.contributions-table th, .contributions-table td {
+  text-align:start; padding:.6rem .75rem; border-bottom:1px solid #d5dfe1; vertical-align:top;
+}
+.contributions-table thead th {
+  font-weight:600; color:#203f47; background:#f3f7f6; border-bottom:2px solid #9cb4ae;
+}
+.contributions-table a {color:#20554a; text-underline-offset:.16em}
+.contributions-empty {color:#4a5866; font-style:italic}
+
+/* Side-margin & responsive inline open reader question notes */
+.reader-notes {
+  margin: -.18rem 0 1.05rem;
+  font: 400 .88rem/1.48 system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif;
+  box-sizing: border-box;
+}
+.reader-notes[hidden] { display: none !important; }
+.reader-note-marker {
+  display: inline-flex;
+  align-items: center;
+  gap: .38rem;
+  padding: .24rem .62rem .24rem .32rem;
+  border: 1px solid #d7c391;
+  border-radius: 999px;
+  background: #fdf9ef;
+  color: #4b3915;
+  font: 550 .8rem/1.25 system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(74, 54, 15, .08);
+  transition: background-color .14s ease, border-color .14s ease, box-shadow .14s ease, transform .14s ease;
+}
+.reader-note-marker:hover {
+  background: #faf1da;
+  border-color: #bfa059;
+  box-shadow: 0 2px 6px rgba(74, 54, 15, .13);
+}
+.reader-note-marker:focus-visible {
+  outline: 2px solid #20554a;
+  outline-offset: 2px;
+}
+.reader-note-marker[aria-expanded="true"] {
+  background: #f5e6bf;
+  border-color: #a98636;
+  color: #35260b;
+}
+.reader-note-marker::after {
+  content: "▾";
+  font-size: .72rem;
+  color: #7d6023;
+  margin-inline-start: .05rem;
+}
+.reader-note-marker[aria-expanded="true"]::after { content: "▴"; }
+.reader-note-avatar,
+.reader-note-item-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  border-radius: 999px;
+  background: #20554a;
+  color: #ffffff;
+  font-weight: 650;
+  line-height: 1;
+}
+.reader-note-avatar {
+  width: 1.45rem;
+  height: 1.45rem;
+  font-size: .74rem;
+}
+.reader-note-avatar.is-anonymous {
+  background: #efe1bc;
+  color: #5d4310;
+}
+.reader-note-item-avatar {
+  width: 1.65rem;
+  height: 1.65rem;
+  font-size: .78rem;
+}
+.reader-note-item-avatar.is-anonymous {
+  background: #efe6d0;
+  color: #5d4310;
+}
+.reader-note-icon { display: block; flex: none; }
+.reader-note-count {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.2rem;
+  height: 1.2rem;
+  padding: 0 .32rem;
+  border-radius: 999px;
+  background: #20554a;
+  color: #ffffff;
+  font-size: .72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.reader-notes.is-side .reader-note-count { display: inline-flex; }
+.reader-note-marker-label { white-space: nowrap; }
+
+.reader-note-card {
+  margin-top: .45rem;
+  border: 1px solid #d9d2c0;
+  border-radius: .65rem;
+  background: #ffffff;
+  color: #262e35;
+  box-shadow: 0 6px 22px rgba(24, 34, 42, .11), 0 1px 3px rgba(24, 34, 42, .07);
+  overflow: hidden;
+  box-sizing: border-box;
+  max-width: 100%;
+}
+.reader-note-card[hidden],
+html.js main:not([data-reader-notes-ready]) .reader-note-card {
+  display: none;
+}
+.reader-note-card-header {
+  display: flex;
+  align-items: center;
+  gap: .38rem;
+  padding: .48rem .68rem;
+  background: #faf6eb;
+  border-bottom: 1px solid #ebe2cc;
+}
+.reader-note-badge {
+  display: inline-block;
+  padding: .1rem .44rem;
+  border-radius: 999px;
+  background: #f1dfa9;
+  color: #5b400b;
+  font-size: .72rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.reader-note-card-count {
+  font-size: .78rem;
+  font-weight: 600;
+  color: #463a22;
+  white-space: nowrap;
+}
+.reader-note-close {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #5d5036;
+  font-size: 1.15rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.reader-note-close:hover {
+  background: #efe5cc;
+  color: #29200e;
+}
+.reader-note-close:focus-visible {
+  outline: 2px solid #20554a;
+  outline-offset: 1px;
+}
+main:not([data-reader-notes-ready]) .reader-note-close {
+  display: none;
+}
+.reader-note-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.reader-note-item {
+  padding: .68rem .8rem;
+  max-inline-size: none !important;
+}
+.reader-note-item + .reader-note-item {
+  border-top: 1px solid #eceae2;
+}
+.reader-note-item-head {
+  display: flex;
+  align-items: center;
+  gap: .52rem;
+  margin-bottom: .42rem;
+}
+.reader-note-item-who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: .05rem;
+}
+.reader-note-author {
+  font-size: .84rem;
+  font-weight: 650;
+  color: #1f2d36;
+  overflow-wrap: anywhere;
+}
+.reader-note-time {
+  font-size: .74rem;
+  color: #64717b;
+  font-variant-numeric: tabular-nums;
+}
+.reader-note-summary {
+  font-size: .88rem;
+  font-weight: 600;
+  color: #1d2830;
+  margin-bottom: .24rem;
+  overflow-wrap: anywhere;
+}
+.reader-note-excerpt {
+  font-size: .84rem;
+  line-height: 1.5;
+  color: #37434d;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: .45rem;
+}
+.reader-note-meta {
+  font-size: .79rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.reader-note-meta a {
+  color: #20554a;
+  font-weight: 600;
+  text-decoration: none;
+  text-underline-offset: .16em;
+}
+.reader-note-meta a:hover,
+.reader-note-meta a:focus-visible {
+  text-decoration: underline;
+  color: #133830;
+}
+.reader-note-target-active {
+  background: rgba(237, 188, 72, .14);
+  border-radius: 4px;
+  box-shadow: -5px 0 0 0 rgba(196, 149, 44, .48);
+  transition: background-color .15s ease;
+}
+
+/* Wide desktop side-comment lane (Claude Artifact style; gated by JS side-layout check) */
+@media screen and (min-width: 1120px) {
+  main.reader-notes-side .content-wrapper {
+    position: relative;
+    max-width: min(100%, 66rem);
+    padding-inline-end: 20.5rem;
+    box-sizing: border-box;
+  }
+  .reader-notes.is-side {
+    position: absolute;
+    top: var(--note-top, 0px);
+    right: 1rem;
+    width: 18.25rem;
+    margin: 0;
+    z-index: 15;
+    pointer-events: none;
+  }
+  .reader-notes.is-side.is-open {
+    z-index: 40;
+  }
+  .reader-notes.is-side .reader-note-marker {
+    pointer-events: auto;
+    padding: .22rem .34rem;
+    gap: .28rem;
+  }
+  .reader-notes.is-side .reader-note-marker::after {
+    display: none;
+  }
+  .reader-notes.is-side .reader-note-marker-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  .reader-notes.is-side .reader-note-card {
+    pointer-events: auto;
+    width: 18.25rem;
+    margin-top: .38rem;
+  }
+  .reader-notes.is-side .reader-note-list {
+    max-height: min(62vh, 28rem);
+    overflow-y: auto;
+  }
+}
+
+@media screen and (prefers-color-scheme: dark) {
+  :where(html[data-textbook-dark]) .reader-note-marker {
+    background: var(--textbook-surface);
+    border-color: var(--textbook-border);
+    color: var(--textbook-ink);
+  }
+  :where(html[data-textbook-dark]) .reader-note-marker:hover,
+  :where(html[data-textbook-dark]) .reader-note-marker[aria-expanded="true"] {
+    background: var(--textbook-raised);
+    border-color: #9be3cb;
+    color: var(--textbook-ink);
+  }
+  :where(html[data-textbook-dark]) .reader-note-marker::after { color: var(--textbook-muted); }
+  :where(html[data-textbook-dark]) .reader-note-avatar.is-anonymous,
+  :where(html[data-textbook-dark]) .reader-note-item-avatar.is-anonymous {
+    background: #3a4a56;
+    color: #e6edf3;
+  }
+  :where(html[data-textbook-dark]) .reader-note-card {
+    background: var(--textbook-surface);
+    border-color: var(--textbook-border);
+    color: var(--textbook-ink);
+    box-shadow: 0 8px 26px rgba(0, 0, 0, .42);
+  }
+  :where(html[data-textbook-dark]) .reader-note-card-header {
+    background: var(--textbook-raised);
+    border-bottom-color: var(--textbook-border);
+  }
+  :where(html[data-textbook-dark]) .reader-note-badge {
+    background: #4f411e;
+    color: #f6df9d;
+  }
+  :where(html[data-textbook-dark]) .reader-note-card-count,
+  :where(html[data-textbook-dark]) .reader-note-author,
+  :where(html[data-textbook-dark]) .reader-note-summary {
+    color: var(--textbook-ink);
+  }
+  :where(html[data-textbook-dark]) .reader-note-excerpt,
+  :where(html[data-textbook-dark]) .reader-note-time {
+    color: var(--textbook-muted);
+  }
+  :where(html[data-textbook-dark]) .reader-note-item + .reader-note-item {
+    border-top-color: var(--textbook-border);
+  }
+  :where(html[data-textbook-dark]) .reader-note-marker:focus-visible,
+  :where(html[data-textbook-dark]) .reader-note-close:focus-visible {
+    outline-color: var(--textbook-link);
+  }
+  :where(html[data-textbook-dark]) .reader-note-close { color: var(--textbook-muted); }
+  :where(html[data-textbook-dark]) .reader-note-close:hover {
+    background: rgba(255, 255, 255, .1);
+    color: var(--textbook-ink);
+  }
+  :where(html[data-textbook-dark]) .reader-note-meta a { color: var(--textbook-link); }
+  :where(html[data-textbook-dark]) .reader-note-target-active {
+    background: rgba(237, 188, 72, .16);
+    box-shadow: -5px 0 0 0 rgba(237, 188, 72, .55);
+  }
+}
+
+@media print {
+  .reader-notes { display: none !important; }
+  .reader-note-target-active { background: none !important; box-shadow: none !important; }
+}

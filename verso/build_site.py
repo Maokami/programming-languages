@@ -19,6 +19,7 @@ from passages import (
     historical_redirect_config,
 )
 from polish import polish_page
+from review_index import write_contributions, write_open_notes_snapshot
 from study import finish_chapters
 
 ROOT = Path(__file__).resolve().parent
@@ -50,6 +51,7 @@ LINK_TEXT = {
     "lgpl": ("third-party notices", "License details"),
 }
 READER_SCRIPT = '<script defer="defer" src="static/reader.js"></script>'
+JS_CLASS_SCRIPT = "<script>document.documentElement.classList.add('js');</script>"
 REDIRECT_SCRIPTS = (
     '<script defer="defer" src="static/historical-redirects-data.js"></script>'
     '<script defer="defer" src="static/historical-redirects.js"></script>'
@@ -200,9 +202,13 @@ def build():
                                        '<script src="static/marked.min.js">', text)
             page.write_text(text)
         update_pages(stage)
-        publish(stage, out)
+        published = publish(stage, out)
         chapter_titles = titles()
         finish_chapters(stage, chapter_titles)
+        if published is not None:
+            ko_names, ko_rows, available = published
+            write_contributions(stage, chapter_titles, ko_names, ko_rows, available)
+        write_open_notes_snapshot(stage)
         write_lean_sources(stage)
         write_historical_redirects(stage, chapter_titles)
         enhance_lean_playground(stage)
@@ -213,11 +219,12 @@ def build():
         for page in stage.rglob("*.html"):
             html = page.read_text(encoding="utf-8")
             if "</head>" in html:
-                html = html.replace("</head>", f"{meta}</head>", 1)
+                head_tags = meta + (JS_CLASS_SCRIPT if READER_SCRIPT in html and JS_CLASS_SCRIPT not in html else "")
+                html = html.replace("</head>", f"{head_tags}</head>", 1)
             else:
                 # Korean translation waiting pages omit the head tags.
                 html = html.replace("<title>", f"{meta}<title>", 1)
-            if "</main>" in html:
+            if "</main>" in html and "data-workbook-fullscreen" not in html:
                 html = polish_page(html, is_chapter=False)
                 head, tail = html.rsplit("</main>", 1)
                 html = head + license_footer(page, html, stage) + "</main>" + tail

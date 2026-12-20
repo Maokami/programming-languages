@@ -111,3 +111,132 @@ if (location.protocol === 'file:') {
   });
   window.addEventListener('afterprint', () => closed.forEach(d => { d.open = false; }));
 })();
+
+// Side-margin open reader question notes (desktop right rail, mobile inline card).
+(() => {
+  const noteBlocks = [...document.querySelectorAll('main .reader-notes[data-notes-for]')];
+  if (!noteBlocks.length) return;
+  const main = document.querySelector('main');
+  const container = main?.querySelector('.content-wrapper') || main;
+  if (!main || !container) return;
+
+  main.dataset.readerNotesReady = 'true';
+
+  const isKo = document.documentElement.lang === 'ko';
+  const timeFmt = typeof Intl !== 'undefined'
+    ? new Intl.DateTimeFormat(isKo ? 'ko-KR' : 'en-US', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false,
+      })
+    : null;
+  for (const el of document.querySelectorAll('main .reader-notes time.reader-note-time[datetime]')) {
+    const dt = new Date(el.getAttribute('datetime'));
+    if (timeFmt && !Number.isNaN(dt.getTime())) el.textContent = timeFmt.format(dt);
+  }
+
+  const entries = noteBlocks.map(block => {
+    const anchor = block.dataset.notesFor;
+    const target = anchor ? document.getElementById(anchor) : null;
+    const marker = block.querySelector('.reader-note-marker');
+    const card = block.querySelector('.reader-note-card');
+    const closeBtn = block.querySelector('.reader-note-close');
+    return { block, target, marker, card, closeBtn };
+  }).filter(e => e.marker && e.card);
+
+  // Server HTML renders cards open for no-JS readability; collapse them on JS startup.
+  for (const entry of entries) {
+    entry.card.hidden = true;
+    entry.marker.setAttribute('aria-expanded', 'false');
+  }
+
+  let active = null;
+
+  function setOpen(entry, open, { restoreFocus = false } = {}) {
+    if (open && active && active !== entry) setOpen(active, false);
+    entry.card.hidden = !open;
+    entry.marker.setAttribute('aria-expanded', String(open));
+    entry.block.classList.toggle('is-open', open);
+    entry.target?.classList.toggle('reader-note-target-active', open);
+    if (open) {
+      active = entry;
+    } else if (active === entry) {
+      active = null;
+      if (restoreFocus) entry.marker.focus();
+    }
+  }
+
+  for (const entry of entries) {
+    entry.marker.addEventListener('click', () => {
+      const willOpen = entry.marker.getAttribute('aria-expanded') !== 'true';
+      setOpen(entry, willOpen);
+    });
+    entry.closeBtn?.addEventListener('click', () => {
+      setOpen(entry, false, { restoreFocus: true });
+    });
+  }
+
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || !active) return;
+    if (document.querySelector('dialog[open]')) return;
+    const focusInside = active.block.contains(document.activeElement);
+    setOpen(active, false, { restoreFocus: focusInside });
+    event.preventDefault();
+  });
+
+  document.addEventListener('click', event => {
+    if (!active || !active.block.classList.contains('is-side')) return;
+    if (active.block.contains(event.target)) return;
+    setOpen(active, false);
+  });
+
+  const wideQuery = window.matchMedia('(min-width: 1120px)');
+
+  function layout() {
+    const side = wideQuery.matches && main.getBoundingClientRect().width >= 760;
+    main.classList.toggle('reader-notes-side', side);
+    const containerRect = container.getBoundingClientRect();
+    let prevBottom = -Infinity;
+    for (const entry of entries) {
+      if (!side) {
+        entry.block.classList.remove('is-side');
+        entry.block.style.removeProperty('--note-top');
+        entry.block.hidden = false;
+        continue;
+      }
+      if (!entry.target || entry.target.getClientRects().length === 0) {
+        if (active === entry) setOpen(entry, false);
+        entry.block.hidden = true;
+        continue;
+      }
+      entry.block.hidden = false;
+      entry.block.classList.add('is-side');
+      const targetTop = Math.max(0, entry.target.getBoundingClientRect().top - containerRect.top);
+      const placedTop = Math.max(targetTop, prevBottom + 6);
+      entry.block.style.setProperty('--note-top', `${Math.round(placedTop)}px`);
+      const markerHeight = entry.marker.getBoundingClientRect().height || 28;
+      prevBottom = placedTop + markerHeight;
+    }
+  }
+
+  let rafId = 0;
+  function scheduleLayout() {
+    if (rafId) cancelAnimationFrame(rafId);
+    rafId = requestAnimationFrame(() => {
+      rafId = 0;
+      layout();
+    });
+  }
+
+  layout();
+  if (typeof wideQuery.addEventListener === 'function') {
+    wideQuery.addEventListener('change', scheduleLayout);
+  }
+  window.addEventListener('resize', scheduleLayout, { passive: true });
+  document.addEventListener('toggle', scheduleLayout, true);
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(scheduleLayout);
+    observer.observe(main);
+    if (container !== main) observer.observe(container);
+  }
+  document.fonts?.ready?.then(scheduleLayout);
+})();

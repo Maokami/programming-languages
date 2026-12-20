@@ -3,11 +3,13 @@ import html
 import json
 import os
 import re
+import shutil
 import subprocess
 from html.parser import HTMLParser
 from editions import is_appendix, unit_label_en, unit_module, unit_session, unit_slug, unit_tag
+from lean_playground import validate_playground_url
 from polish import polish_page
-from review_index import chapter_reviews
+from review_index import chapter_credits, chapter_open_notes, chapter_reviews
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -17,6 +19,12 @@ LAB_REVISION = "d435b67527d49b5f9afb01ea7a48eca454ed5b4b"
 LAB_MAX_SESSION = 6
 LAB_REPO = "https://github.com/Maokami/pl-semantics-labs"
 REPO = "https://github.com/Maokami/programming-languages"
+WORKBOOK_BOOK = "programming-languages"
+WORKBOOK_EXERCISE = "workbook"
+WORKBOOK_EDITOR = "https://plbook-lean.duckdns.org/"
+WORKBOOK_PROJECT = "PLBook"
+WORKBOOK_FALLBACK_PROJECT = "lean-v4.35.0"
+WORKBOOK_SOURCE_DIR = ROOT / "workbooks"
 
 
 def reader_intake_config():
@@ -50,17 +58,60 @@ def has_lab_workbook(unit):
     return not is_appendix(unit) and 1 <= unit <= LAB_MAX_SESSION
 
 
+def workbook_descriptor(number, ko, *, editor=None, project=None):
+    if not has_lab_workbook(number):
+        raise ValueError(f'Workbook descriptor requested for non-lab unit: {number!r}')
+    raw_editor = editor if editor is not None else os.environ.get('LEAN_PLAYGROUND_URL', '')
+    normalized_editor = validate_playground_url(raw_editor) if (raw_editor and raw_editor.strip()) else validate_playground_url(WORKBOOK_EDITOR)
+    raw_project = project if project is not None else os.environ.get('LEAN_PLAYGROUND_PROJECT', '')
+    resolved_project = raw_project.strip() if (raw_project and raw_project.strip()) else WORKBOOK_PROJECT
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', resolved_project):
+        raise ValueError(f'Invalid workbook project name: {resolved_project!r}')
+    session = f'{number:02}'
+    return {
+        'book': WORKBOOK_BOOK,
+        'edition': 'ko' if ko else 'en',
+        'chapter': f'session-{session}',
+        'exercise': WORKBOOK_EXERCISE,
+        'revision': LAB_REVISION,
+        'starter': f'./session-{session}.lean',
+        'editor': normalized_editor + '/',
+        'project': resolved_project,
+        'fallbackProject': WORKBOOK_FALLBACK_PROJECT,
+    }
+
+
+def write_workbooks(site, *, source_dir=None, editor=None, project=None):
+    src = Path(source_dir) if source_dir is not None else WORKBOOK_SOURCE_DIR
+    dest = Path(site) / 'workbooks'
+    dest.mkdir(parents=True, exist_ok=True)
+    for number in range(1, LAB_MAX_SESSION + 1):
+        session = f'{number:02}'
+        starter_name = f'session-{session}.lean'
+        starter_src = src / starter_name
+        if not starter_src.is_file():
+            raise FileNotFoundError(f'Missing workbook starter file: {starter_src}')
+        shutil.copyfile(starter_src, dest / starter_name)
+        for ko in (False, True):
+            edition = 'ko' if ko else 'en'
+            descriptor = workbook_descriptor(number, ko, editor=editor, project=project)
+            (dest / f'session-{session}-{edition}.json').write_text(
+                json.dumps(descriptor, indent=2) + '\n', encoding='utf-8'
+            )
+
+
 def practice(number, ko):
     if not has_lab_workbook(number):
         return ''
-    sheet = f'Exercises/Session{number:02}.lean'
-    return f"""<div class="lean-lab" data-session="{number:02}" data-revision="{LAB_REVISION}">
-<h3>{'Lean 실습' if ko else 'Lean workbook'}</h3><p class="lab-instruction"></p>
-<div class="lab-actions"><button class="lab-start" type="button" hidden>{'증명 연습 시작' if ko else 'Start proof practice'}</button>
-<button class="lab-new-tab-btn" type="button" hidden>{'새 탭에서 시작 ↗' if ko else 'Start in new tab ↗'}</button>
-<a class="lab-source" href="{LAB_REPO}/blob/{LAB_REVISION}/{sheet}" target="_blank" rel="noopener noreferrer">{'실습 원본 ↗' if ko else 'Workbook source ↗'}</a></div>
-<p class="lab-hint" hidden></p>
-<p role="status" class="lab-status"></p></div>"""
+    session = f'{number:02}'
+    edition = 'ko' if ko else 'en'
+    prefix = '../../' if ko else '../'
+    descriptor = f'{prefix}workbooks/session-{session}-{edition}.json'
+    sheet = f'Exercises/Session{session}.lean'
+    return f"""<div class="lean-lab" data-session="{session}" data-revision="{LAB_REVISION}">
+<h3>{'Lean 실습' if ko else 'Lean workbook'}</h3>
+<div data-workbook-descriptor="{descriptor}"></div>
+<p class="lab-source-link"><a class="lab-source" href="{LAB_REPO}/blob/{LAB_REVISION}/{sheet}" target="_blank" rel="noopener noreferrer">{'실습 원본 ↗' if ko else 'Workbook source ↗'}</a></p></div>"""
 
 
 def reading_materials(page, number, ko):
@@ -121,7 +172,11 @@ def chapter_tools(number, title, revision, reviews, ko, thread_title, intake):
     corrections = url('issues', q=f'is:issue label:"textbook feedback" "[{tag}]"')
     proposals = url('pulls', q=f'is:pr label:"reader proposal" "{tag}"')
     source = f'/{revision}/verso/PLBook/{"Translations/" if ko else ""}{unit_module(number)}.lean'
-    workbook_script = '<script defer src="static/workbook.js"></script>' if has_lab_workbook(number) else ''
+    workbook_assets = (
+        '<link rel="stylesheet" href="static/workbook-views.css">'
+        '<script type="module" src="static/workbook-views.mjs"></script>'
+        if has_lab_workbook(number) else ''
+    )
     intake_attrs = f' data-intake-endpoint="{unit_intake[0]}" data-intake-sitekey="{unit_intake[1]}"' if unit_intake else ''
 
     def compose(mode, text, href):
@@ -146,7 +201,7 @@ def chapter_tools(number, title, revision, reviews, ko, thread_title, intake):
 <p><a href="{corrections}">{label('All chapter feedback','이 장의 의견 전체')}</a> · <a href="{proposals}">{label('Chapter review decisions','검토 결과')}</a></p>
 <p><a class="source-revision" href="{REPO}/blob{source}">{label('Manuscript','원고')} {revision[:7]}</a> · <a href="{REPO}/commits{source}">{label('Chapter history','원고 변경 이력')}</a> · <a lang="ko" href="{REPO}/blob/main/docs/feedback-maintenance.ko.md">정정 검토 안내</a></p></details>
 <a class="reader-guide" lang="ko" href="{REPO}/blob/main/docs/reader-guide.ko.md">스터디 이용 안내</a>
-</aside><link rel="stylesheet" href="static/composer.css"><script defer src="static/study-math.js"></script><script defer src="static/composer.js?rev={revision}"></script>{workbook_script}<script defer src="static/study.js?rev={revision}"></script>"""
+</aside><link rel="stylesheet" href="static/composer.css"><script defer src="static/study-math.js"></script><script defer src="static/composer.js?rev={revision}"></script>{workbook_assets}<script defer src="static/study.js?rev={revision}"></script>"""
 
 
 def finish_chapters(site, names):
@@ -164,9 +219,11 @@ def finish_chapters(site, names):
             page = path.read_text()
             if '<main>' not in page:  # A stale translation has a redirect notice.
                 continue
-            page, reviews = chapter_reviews(page, number, ko)
+            page, reviews = chapter_reviews(page, number, ko, inject_credits=False)
             page = reading_materials(page, number, ko)
             page = polish_page(page, is_chapter=True)
+            page = chapter_credits(page, number, ko)
+            page = chapter_open_notes(page, number, ko)
             i = page.index('</nav>', page.rindex('<nav class="prev-next-buttons">')) + len('</nav>')
             locations = ReaderLocations()
             locations.feed(page[page.index('<main>'):page.index('</main>')])
@@ -174,3 +231,4 @@ def finish_chapters(site, names):
                 json.dumps({'revision': revision, 'anchors': locations.anchors}) + '\n', encoding='utf-8')
             panel = chapter_tools(number, title, revision, reviews, ko, thread_title, intake)
             path.write_text(page[:i] + panel + page[i:])
+    write_workbooks(site)
