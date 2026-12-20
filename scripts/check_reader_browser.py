@@ -18,6 +18,7 @@ SITE = ROOT / 'verso/site/html-multi'
 CHAPTER = '/chapter-01/index.html'
 SIDE_NOTES_CHAPTER = '/chapter-03/index.html'
 SIDE_NOTES_ANCHOR = 'ch03-inversion-p-31b8013042be'
+TABLE_NOTE_ANCHOR = 'ch03-bridge-p-e300c57fcadb'
 sys.path.insert(0, str(ROOT / 'verso'))
 import review_index
 
@@ -41,13 +42,14 @@ SMOKE_OPEN_NOTES = [
         'status': 'under_review',
     },
 ]
-SIDE_NOTES_VARIANTS = ('one-note', 'multiple-notes', 'no-js', 'popover-fallback')
+SIDE_NOTES_VARIANTS = ('one-note', 'multiple-notes', 'no-js', 'popover-fallback', 'table-note')
 
 
 def add_note_fixture(page, query, ko):
     count = 2 if query == 'multiple-notes' else 1
     edition = 'ko' if ko else 'en'
-    notes = [dict(note, chapter=3, edition=edition, anchor=SIDE_NOTES_ANCHOR)
+    anchor = TABLE_NOTE_ANCHOR if query == 'table-note' else SIDE_NOTES_ANCHOR
+    notes = [dict(note, chapter=3, edition=edition, anchor=anchor)
              for note in SMOKE_OPEN_NOTES[:count]]
     with TemporaryDirectory() as tmp:
         tmp_root = Path(tmp)
@@ -151,6 +153,7 @@ def main():
                                        f'{width},900'))
                 checks.append((f'http://127.0.0.1:{server.server_port}{prefix}{SIDE_NOTES_CHAPTER}?popover-fallback',
                                '1440,900'))
+            checks.append((f'http://127.0.0.1:{server.server_port}/ko{SIDE_NOTES_CHAPTER}?table-note', '1440,900'))
             for i, (page, width) in enumerate(checks):
                 with TemporaryFile() as errors, subprocess.Popen(
                     [chrome, '--headless', '--disable-gpu', '--disable-dev-shm-usage', '--hide-scrollbars',

@@ -1256,6 +1256,7 @@ main .license-notice p { margin: 0; line-height: 1.5; }
 
 .reader-note-card {
   margin-top: .45rem;
+  padding: 0;
   border: 1px solid #d9d2c0;
   border-radius: .65rem;
   background: #ffffff;
@@ -1453,10 +1454,12 @@ main:not([data-reader-notes-ready]) .reader-note-close,
     display: block;
     min-height: 44px;
     margin: 0 .8rem .4rem;
+    padding-inline: .8rem;
     color: inherit;
     background: transparent;
     border: 1px solid currentColor;
     border-radius: .35rem;
+    cursor: pointer;
   }
 }
 
@@ -1508,7 +1511,8 @@ main:not([data-reader-notes-ready]) .reader-note-close,
     border-top-color: var(--textbook-border);
   }
   :where(html[data-textbook-dark]) .reader-note-marker:focus-visible,
-  :where(html[data-textbook-dark]) .reader-note-close:focus-visible {
+  :where(html[data-textbook-dark]) .reader-note-close:focus-visible,
+  :where(html[data-textbook-dark]) .reader-note-return:focus-visible {
     outline-color: var(--textbook-link);
   }
   :where(html[data-textbook-dark]) .reader-note-close { color: var(--textbook-muted); }

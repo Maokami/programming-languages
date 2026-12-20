@@ -3,10 +3,15 @@ window.addEventListener('load', async () => {
   function check(condition, message) {
     if (!condition) throw new Error(message);
   }
-  if (/^\?(one-note|multiple-notes|popover-fallback)$/.test(location.search)) {
+  if (/^\?(one-note|multiple-notes|popover-fallback|table-note)$/.test(location.search)) {
     let result;
     try {
-      result = 'passed: ' + JSON.stringify(await checkSideNotes(check));
+      if (location.search === '?table-note') {
+        checkTableNote(check);
+        result = 'passed';
+      } else {
+        result = 'passed: ' + JSON.stringify(await checkSideNotes(check));
+      }
     } catch (error) {
       result = error.message;
     }
@@ -289,6 +294,16 @@ window.addEventListener('load', async () => {
   }
 });
 
+function checkTableNote(check) {
+  const target = document.querySelector('table [data-passage][id="ch03-bridge-p-e300c57fcadb"]');
+  const scrollBox = target?.closest('.table-scroll');
+  const block = target?.nextElementSibling;
+  check(scrollBox && block?.dataset.notesFor === target.id, 'Missing table cell note fixture');
+  const overflow = scrollBox.scrollWidth - scrollBox.clientWidth;
+  check(!block.classList.contains('is-side') && overflow <= 0,
+    `Table note must stay inline without overflow (side: ${block.classList.contains('is-side')}, overflow: ${overflow}px)`);
+}
+
 async function checkSideNotes(check) {
   const frame = document.createElement('iframe');
   frame.style.cssText = `position:fixed;visibility:hidden;border:0;inset:0;width:${innerWidth}px;height:${innerHeight}px`;
@@ -362,6 +377,9 @@ async function checkSideNotes(check) {
       'Opening did not expose and focus the card');
     check(card.hasAttribute('popover') === (location.search !== '?popover-fallback'),
       'Unexpected Popover API mode');
+    const {paddingTop, paddingLeft, paddingRight} = getComputedStyle(card);
+    check(paddingTop === '0px' && paddingLeft === '0px' && paddingRight === '0px',
+      `Overlay retained browser padding: ${paddingTop}, ${paddingLeft}, ${paddingRight}`);
     checkLayout();
     const rect = card.getBoundingClientRect();
     check(rect.top >= 0 && rect.left >= 0 && rect.right <= innerWidth && rect.bottom <= innerHeight,
@@ -382,6 +400,20 @@ async function checkSideNotes(check) {
   const chapterQuestion = document.querySelector('.study [data-compose="question"]');
   const dialog = document.querySelector('.reader-composer');
   check(chapterQuestion && dialog, 'Composer fixture missing');
+  const outsideLink = target.querySelector('a[href]');
+  check(outsideLink, 'Missing passage link for external Escape focus');
+  openCard();
+  outsideLink.focus({preventScroll: true});
+  check(document.activeElement === outsideLink && !escape() && card.hidden &&
+    document.activeElement === outsideLink, 'Escape stole focus from the passage link');
+
+  openCard();
+  chapterQuestion.click();
+  check(dialog.open && !card.hidden, 'Composer did not open above the card');
+  dialog.querySelector('.cancel').click();
+  check(!dialog.open && !card.hidden, 'Canceling the composer closed the open reader note');
+  close.click();
+
   const hasDrawer = Boolean(drawerButton.getClientRects().length);
   if (hasDrawer) drawerButton.click();
   marker.click();

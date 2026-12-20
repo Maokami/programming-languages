@@ -188,7 +188,7 @@ if (location.protocol === 'file:') {
     marker.setAttribute('aria-expanded', 'true');
     target?.classList.add('reader-note-target-active');
     positionCard(entry);
-    close.focus({preventScroll: true});
+    close?.focus({preventScroll: true});
   }
 
   for (const entry of entries) {
@@ -196,8 +196,8 @@ if (location.protocol === 'file:') {
       if (active === entry) closeCard(true);
       else openCard(entry);
     });
-    entry.close.addEventListener('click', () => closeCard(true));
-    entry.back.addEventListener('click', () => {
+    entry.close?.addEventListener('click', () => closeCard(true));
+    entry.back?.addEventListener('click', () => {
       closeCard();
       if (!entry.target) {
         entry.marker.focus();
@@ -212,11 +212,12 @@ if (location.protocol === 'file:') {
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented || !active || document.querySelector('dialog[open]')) return;
     event.preventDefault();
-    closeCard(true);
+    closeCard(active.block.contains(document.activeElement));
   });
 
   document.addEventListener('click', event => {
-    if (!active || active.block.contains(event.target) || document.querySelector('dialog[open]')) return;
+    if (!active || active.block.contains(event.target) || event.target.closest?.('dialog') ||
+        document.querySelector('dialog[open]')) return;
     closeCard();
   });
 
@@ -233,7 +234,8 @@ if (location.protocol === 'file:') {
       // A closed details element may still leave layout rectangles for its contents.
       const collapsed = block.closest('details:not([open])');
       if (collapsed && active === entry) closeCard();
-      block.classList.toggle('is-side', desktop.matches && !!target && !collapsed);
+      block.classList.toggle('is-side', desktop.matches && !!target && !collapsed &&
+        !block.closest('table, .table-scroll'));
     }
     for (const {block, target, marker} of entries) {
       if (!block.classList.contains('is-side')) continue;
