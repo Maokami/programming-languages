@@ -45,217 +45,217 @@ number := false
   * abstract syntax / concrete syntax
   * 추상 구문 / 구체 구문
   * The tree of program constructs / the notation used to write a program.
-  * Session 1 · [§1.1](chapter-01/index.html#ch01-s1)
+  * Chapter 1 · [§1.1](chapter-01/index.html#ch01-s1)
 *
   * BNF-style notation
   * BNF식 표기
   * A grammar notation using alternatives; here it describes the forms of abstract syntax trees.
-  * Session 1 · [§1.1](chapter-01/index.html#ch01-s1)
+  * Chapter 1 · [§1.1](chapter-01/index.html#ch01-s1)
 *
   * metavariable
   * 메타변수
   * A letter standing for an arbitrary expression, name, integer or other object in a grammar or rule.
-  * Session 1 · [§1.1](chapter-01/index.html#ch01-s1)
+  * Chapter 1 · [§1.1](chapter-01/index.html#ch01-s1)
 *
   * syntactic category
   * 구문 범주
   * A kind of phrase recognized by a grammar. For example, an if-command takes a Boolean expression as its guard and a command in each branch.
-  * Session 2 · [A.4](imp-card/index.html#imp-a4)
+  * Chapter 2 · [A.4](imp-card/index.html#imp-a4)
 *
   * inductive definition
   * 귀납적 정의
   * A definition by finite applications of constructors or rules, taking the least set closed under them.
-  * Session 1 · [§1.1](chapter-01/index.html#ch01-s1)
+  * Chapter 1 · [§1.1](chapter-01/index.html#ch01-s1)
 *
   * inductively defined relation
   * 귀납적으로 정의된 관계
   * The least relation closed under given rules; its judgments have finite derivation trees.
-  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4)
+  * Chapter 1 · [§1.3](chapter-01/index.html#ch01-s4)
 *
   * completeness (evaluation rules)
   * 완전성 (평가 규칙)
   * Relative to an evaluator, every result it computes can be justified by the evaluation rules.
-  * Session 1 · [§1.4](chapter-01/index.html#ch01-s5)
+  * Chapter 1 · [§1.4](chapter-01/index.html#ch01-s5)
 *
   * object language / metalanguage
   * 대상 언어 / 메타언어
   * The language being described / the language used to state its syntax, rules and mathematical interpretation.
-  * Session 1 · [§1.2](chapter-01/index.html#ch01-s2)
+  * Chapter 1 · [§1.2](chapter-01/index.html#ch01-s2)
 *
   * denotation / denotational semantics
   * 표시 / 표시적 의미론
   * A program’s mathematical meaning / its definition by interpreting constructs in terms of the meanings of their parts. An IMP expression denotes a function from states to integers. For commands see [§7.1](chapter-07/index.html#ch07-s1).
-  * Session 1 · [further reading](chapter-01/index.html#ch01-s9)
+  * Chapter 1 · [further reading](chapter-01/index.html#ch01-s9)
 *
   * compositionality
   * 합성성
   * The meaning of a compound expression is determined by its constructor and the meanings of its immediate parts.
-  * Session 1 · [further reading](chapter-01/index.html#ch01-s9)
+  * Chapter 1 · [further reading](chapter-01/index.html#ch01-s9)
 *
   * operational semantics
   * 운영적 의미론
   * Rules describing the execution of programs. Big-step rules relate a computation to its result. Small-step rules relate successive configurations.
-  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4)
+  * Chapter 1 · [§1.3](chapter-01/index.html#ch01-s4)
 *
   * totality
   * 전체성
   * Every input has a result in the relation. Determinacy additionally says there is at most one.
-  * Session 1 · [§1.4](chapter-01/index.html#ch01-s5)
+  * Chapter 1 · [§1.4](chapter-01/index.html#ch01-s5)
 *
   * arithmetic expression
   * 산술식
   * A literal, a variable, or a sum or difference of two expressions.
-  * Session 1 · [A.1](imp-card/index.html#imp-a1)
+  * Chapter 1 · [A.1](imp-card/index.html#imp-a1)
 *
   * binder
   * 바인더
   * A syntactic construct that binds occurrences of a name within its scope.
-  * Session 1 · [§1.5](chapter-01/index.html#ch01-s3)
+  * Chapter 1 · [§1.5](chapter-01/index.html#ch01-s3)
 *
   * constructor
   * 생성자
   * An operation that builds one expression from its inputs: a literal takes an integer, a variable takes a name, and addition and subtraction each take two expression trees.
-  * Session 1 · [§1.1](chapter-01/index.html#ch01-s1)
+  * Chapter 1 · [§1.1](chapter-01/index.html#ch01-s1)
 *
   * derivation
   * 유도
   * A finite tree recording the rules and premises that establish a judgment.
-  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4)
+  * Chapter 1 · [§1.3](chapter-01/index.html#ch01-s4)
 *
   * evaluation function
   * 평가 함수
   * The function computing the integer value of an arithmetic expression in a state.
-  * Session 1 · [§1.2](chapter-01/index.html#ch01-s2)
+  * Chapter 1 · [§1.2](chapter-01/index.html#ch01-s2)
 *
   * evaluation judgment
   * 평가 판단
   * The assertion that an expression evaluates to a given integer in a given state.
-  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4)
+  * Chapter 1 · [§1.3](chapter-01/index.html#ch01-s4)
 *
   * free variable
   * 자유 변수
   * A variable with an occurrence outside the scope of any binder for that name.
-  * Session 1 · [§1.5](chapter-01/index.html#ch01-s3)
+  * Chapter 1 · [§1.5](chapter-01/index.html#ch01-s3)
 *
   * IMP state
   * 상태
   * A total function from variable names to integers.
-  * Session 1 · [§1.1](chapter-01/index.html#ch01-s1)
+  * Chapter 1 · [§1.1](chapter-01/index.html#ch01-s1)
 *
   * IMP state update
   * 상태 갱신
   * The state obtained by assigning one name its specified value and preserving all other lookups.
-  * Session 1 · [§1.1](chapter-01/index.html#ch01-s1)
+  * Chapter 1 · [§1.1](chapter-01/index.html#ch01-s1)
 *
   * induction hypothesis
   * 귀납가정
   * The claim assumed for an immediate subexpression or subderivation in an induction step.
-  * Session 1 · [§1.1](chapter-01/index.html#ch01-s1)
+  * Chapter 1 · [§1.1](chapter-01/index.html#ch01-s1)
 *
   * induction on derivations
   * 유도에 대한 귀납법
   * A proof by the last rule, assuming the property for each immediate premise derivation.
-  * Session 1 · [§1.4](chapter-01/index.html#ch01-s5)
+  * Chapter 1 · [§1.4](chapter-01/index.html#ch01-s5)
 *
   * induction property
   * 귀납 성질
   * The statement to be proved for each object of the induction.
-  * Session 1 · [§1.1](chapter-01/index.html#ch01-s1)
+  * Chapter 1 · [§1.1](chapter-01/index.html#ch01-s1)
 *
   * inference rule
   * 추론 규칙
   * A rule licensing a conclusion once the premise judgments have been derived and any additional tests have been satisfied.
-  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4)
+  * Chapter 1 · [§1.3](chapter-01/index.html#ch01-s4)
 *
   * inversion
   * 역전
   * Recovering possible last rules and their premises from the conclusion of a derivation.
-  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4)
+  * Chapter 1 · [§1.3](chapter-01/index.html#ch01-s4)
 *
   * judgment
   * 판단
   * An assertion whose derivability is specified by inference rules.
-  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4)
+  * Chapter 1 · [§1.3](chapter-01/index.html#ch01-s4)
 *
   * structural induction
   * 구조적 귀납법
   * A proof by constructors in which the claim may be assumed for the immediate parts.
-  * Session 1 · [§1.1](chapter-01/index.html#ch01-s1)
+  * Chapter 1 · [§1.1](chapter-01/index.html#ch01-s1)
 *
   * structural recursion
   * 구조적 재귀
   * A way to define a function by cases on how its input was built. For these finite trees, the function calls itself on immediate children (the subtrees directly below the root), and the leaf cases require no recursive call.
-  * Session 1 · [§1.2](chapter-01/index.html#ch01-s2)
+  * Chapter 1 · [§1.2](chapter-01/index.html#ch01-s2)
 *
   * variable name
   * 변수 이름
   * A string identifying a variable.
-  * Session 1 · [§1.1](chapter-01/index.html#ch01-s1)
+  * Chapter 1 · [§1.1](chapter-01/index.html#ch01-s1)
 *
   * agreement on a set
   * 집합 위의 일치 (X 위에서 일치한다)
   * $`\sigma(y)=\sigma''(y)` for every $`y\in X`; written $`\sigma|_X=\sigma''|_X`
-  * Session 1 · [§1.5](chapter-01/index.html#ch01-s3)
+  * Chapter 1 · [§1.5](chapter-01/index.html#ch01-s3)
 *
   * big-step semantics
   * 큰걸음 의미론
   * Rules relating a complete computation to its result.
-  * Session 1 · [§1.3](chapter-01/index.html#ch01-s4). Commands in [§2.2](chapter-02/index.html#ch02-s2).
+  * Chapter 1 · [§1.3](chapter-01/index.html#ch01-s4). Commands in [§2.2](chapter-02/index.html#ch02-s2).
 *
   * Boolean expression
   * 조건식
   * An expression whose value in a state is true or false.
-  * Session 2 · [§2.1](chapter-02/index.html#ch02-s1)
+  * Chapter 2 · [§2.1](chapter-02/index.html#ch02-s1)
 *
   * command
   * 명령
   * An IMP program built from skip, assignment, sequencing, a conditional, or a loop.
-  * Session 2 · [§2.1](chapter-02/index.html#ch02-s1)
+  * Chapter 2 · [§2.1](chapter-02/index.html#ch02-s1)
 *
   * derived rule
   * 파생 규칙
   * A rule whose instances follow from the defining rules.
-  * Session 2 · [§2.2](chapter-02/index.html#ch02-s2)
+  * Chapter 2 · [§2.2](chapter-02/index.html#ch02-s2)
 *
   * execution judgment
   * 실행 판단
   * The assertion that a command started in a given state terminates in a specified state.
-  * Session 2 · [§2.2](chapter-02/index.html#ch02-s2)
+  * Chapter 2 · [§2.2](chapter-02/index.html#ch02-s2)
 *
   * execution relation
   * 실행 관계
   * The relation $`\sigma\vdash c\Downarrow\sigma'` of Definition 2.3, as a set of triples. For one command c its pairs form Exec(c) (Chapter 6, Definition 6.2).
-  * Session 2 · [§2.2](chapter-02/index.html#ch02-s2)
+  * Chapter 2 · [§2.2](chapter-02/index.html#ch02-s2)
 *
   * guard
   * 가드
   * The Boolean expression that controls a branch or loop.
-  * Session 2 · [§2.1](chapter-02/index.html#ch02-s1)
+  * Chapter 2 · [§2.1](chapter-02/index.html#ch02-s1)
 *
   * height of a derivation
   * 유도의 높이
   * Zero at a rule without execution premises, and one plus the maximum height of the immediate execution subderivations otherwise.
-  * Session 2 · [§2.4](chapter-02/index.html#ch02-s4)
+  * Chapter 2 · [§2.4](chapter-02/index.html#ch02-s4)
 *
   * sequencing
   * 순차 합성
   * Composition that uses the first command’s final state as the second command’s initial state. For state transformers, extend the second transformer strictly and compose it with the first (§7.2).
-  * Session 2 · [§2.2](chapter-02/index.html#ch02-s2)
+  * Chapter 2 · [§2.2](chapter-02/index.html#ch02-s2)
 *
   * side condition
   * 측면 조건
   * A test that must hold for a rule to apply. In a loop rule the test computes the value of the guard.
-  * Session 2 · [§2.2](chapter-02/index.html#ch02-s2)
+  * Chapter 2 · [§2.2](chapter-02/index.html#ch02-s2)
 *
   * command determinacy
   * 결정성
   * Uniqueness of the final state for a given command and initial state, whenever a terminating execution exists.
-  * Session 3 · [§3.4](chapter-03/index.html#ch03-s2)
+  * Chapter 3 · [§3.4](chapter-03/index.html#ch03-s2)
 *
   * partial function and its graph
   * 부분 함수와 그 그래프
   * A function defined on a subset of its inputs, with one output at each input where it is defined. Its graph is the set of its input–output pairs.
-  * Session 3 · [§3.5](chapter-03/index.html#ch03-s3)
+  * Chapter 3 · [§3.5](chapter-03/index.html#ch03-s3)
 *
   * configuration
   * 구성
@@ -554,8 +554,8 @@ number := false
 *
   * soundness
   * 건전성
-  * Relative to a specified semantics, every derivable judgment agrees with it. In Session 1, every result derived by the evaluation rules equals the evaluator’s result. For Hoare logic, every derivable triple is valid; see [§11.4](chapter-11/index.html#ch11-s4).
-  * Session 1 · [§1.4](chapter-01/index.html#ch01-s5)
+  * Relative to a specified semantics, every derivable judgment agrees with it. In Chapter 1, every result derived by the evaluation rules equals the evaluator’s result. For Hoare logic, every derivable triple is valid; see [§11.4](chapter-11/index.html#ch11-s4).
+  * Chapter 1 · [§1.4](chapter-01/index.html#ch01-s5)
 *
   * verification condition
   * 검증 조건
@@ -894,77 +894,77 @@ number := false
   * abstraction
   * 람다 추상
   * `λx.t`, a function with parameter `x` and body `t`
-  * Session 14 · [C.1](lambda-card/index.html#lambda-c1)
+  * Chapter 14 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * alpha-equivalence
   * 알파 동치
   * Relation between terms obtained by renaming parameters together with the occurrences they bind
-  * Session 14 · [§14.1](chapter-14/index.html#ch14-s1)
+  * Chapter 14 · [§14.1](chapter-14/index.html#ch14-s1)
 *
   * application
   * 적용
   * `t1 t2`, a function term applied to an argument
-  * Session 14 · [C.1](lambda-card/index.html#lambda-c1)
+  * Chapter 14 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * body
   * 본체
   * The term within the scope of the parameter of an abstraction.
-  * Session 14 · [C.1](lambda-card/index.html#lambda-c1)
+  * Chapter 14 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * bound occurrence
   * 묶인 출현
   * An occurrence inside the body of an abstraction with the same parameter
-  * Session 14 · [C.1](lambda-card/index.html#lambda-c1)
+  * Chapter 14 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * capture
   * 포획
   * A free occurrence in the inserted term becomes bound by an abstraction of the target term
-  * Session 14 · [§14.2](chapter-14/index.html#ch14-s2)
+  * Chapter 14 · [§14.2](chapter-14/index.html#ch14-s2)
 *
   * capture-avoiding substitution
   * 포획 회피 치환
   * `[x ↦ s]t`: replace the free occurrences of `x` by `s`, renaming any parameter that would capture a free variable of the inserted term.
-  * Session 14 · [§14.2](chapter-14/index.html#ch14-s2)
+  * Chapter 14 · [§14.2](chapter-14/index.html#ch14-s2)
 *
   * closed term
   * 닫힌 항
   * A term with no free variables
-  * Session 14 · [C.1](lambda-card/index.html#lambda-c1)
+  * Chapter 14 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * fresh variable
   * 새 변수
   * A variable that occurs nowhere in the given terms and differs from the given variables
-  * Session 14 · [§14.1](chapter-14/index.html#ch14-s1)
+  * Chapter 14 · [§14.1](chapter-14/index.html#ch14-s1)
 *
   * parameter
   * 매개변수
   * The variable bound by an abstraction.
-  * Session 14 · [C.1](lambda-card/index.html#lambda-c1)
+  * Chapter 14 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * size of a term
   * 항의 크기
   * The number of nodes of the syntax tree
-  * Session 14 · [§14.1](chapter-14/index.html#ch14-s1)
+  * Chapter 14 · [§14.1](chapter-14/index.html#ch14-s1)
 *
   * term
   * 항
   * A variable, an abstraction or an application in the untyped lambda calculus.
-  * Session 14 · [C.1](lambda-card/index.html#lambda-c1)
+  * Chapter 14 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * call by name
   * 이름 호출
   * The strategy that substitutes the operand unevaluated
-  * Session 15 · [C.1](lambda-card/index.html#lambda-c1)
+  * Chapter 15 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * call by value
   * 값 호출
   * The strategy that contracts a redex only when its operand is a value
-  * Session 15 · [C.1](lambda-card/index.html#lambda-c1)
+  * Chapter 15 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * computation rule / congruence rule
   * 계산 규칙 / 합동 규칙
   * An evaluation rule without / with an evaluation premise
-  * Session 15 · [C.1](lambda-card/index.html#lambda-c1)
+  * Chapter 15 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * contract (a redex)
   * (레덱스를) 축약하다
@@ -994,7 +994,7 @@ number := false
   * normal form
   * 정규형
   * A term with no step
-  * Session 15 · [C.1](lambda-card/index.html#lambda-c1)
+  * Chapter 15 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * operator / operand
   * 연산자 / 피연산자
@@ -1004,12 +1004,12 @@ number := false
   * redex
   * 레덱스
   * A term `(λx.t12) t2`
-  * Session 15 · [C.1](lambda-card/index.html#lambda-c1)
+  * Chapter 15 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * value
   * 값
   * A term in one of the value forms of the card
-  * Session 15 · [C.1](lambda-card/index.html#lambda-c1)
+  * Chapter 15 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * diamond property
   * 다이아몬드 성질
@@ -1049,62 +1049,62 @@ number := false
   * static semantics / dynamic semantics
   * 정적 의미론 / 동적 의미론
   * Rules that classify terms before execution, such as typing rules / rules describing their run-time behavior.
-  * Session 17 · [§17.2](chapter-17/index.html#ch17-s2)
+  * Chapter 17 · [§17.3](chapter-17/index.html#ch17-s2)
 *
   * canonical form
   * 정준형
   * A shape that a value of a given type can have.
-  * Session 17 · [§17.2](chapter-17/index.html#ch17-s2)
+  * Chapter 17 · [§17.3](chapter-17/index.html#ch17-s2)
 *
   * evaluation derivation
   * 평가 유도
   * A derivation of one step `t → t'` by the evaluation rules.
-  * Session 17 · [§17.1](chapter-17/index.html#ch17-s1)
+  * Chapter 17 · [§17.2](chapter-17/index.html#ch17-s1)
 *
   * inversion of typing
   * 타입 판단의 역전
-  * Recovering the premises that could have produced a typing judgment. For example, a typing derivation for an if-expression in Session 17 requires a Boolean guard and two branches of the result type.
-  * Session 17 · [§17.2](chapter-17/index.html#ch17-s2)
+  * Recovering the premises that could have produced a typing judgment. For example, a typing derivation for an if-expression in Chapter 17 requires a Boolean guard and two branches of the result type.
+  * Chapter 17 · [§17.3](chapter-17/index.html#ch17-s2)
 *
   * numeric value
   * 수 값
   * `0` or `succ nv` for a numeric value `nv`.
-  * Session 17 · [§17.1](chapter-17/index.html#ch17-s1)
+  * Chapter 17 · [§17.2](chapter-17/index.html#ch17-s1)
 *
   * preservation
   * 보존
   * A step from a term of type `T` gives a term of type `T`.
-  * Session 17 · [§17.3](chapter-17/index.html#ch17-s3)
+  * Chapter 17 · [§17.4](chapter-17/index.html#ch17-s3)
 *
   * progress (of a typed term)
   * 진행
   * A well-typed closed term is a value or takes a step.
-  * Session 17 · [§17.3](chapter-17/index.html#ch17-s3)
+  * Chapter 17 · [§17.4](chapter-17/index.html#ch17-s3)
 *
   * safety table
   * 안전성 표
   * The table in C.8 with one row per construct group: canonical forms, progress cases, preservation cases.
-  * Session 17 · [§17.4](chapter-17/index.html#ch17-s4)
+  * Chapter 17 · [§17.5](chapter-17/index.html#ch17-s4)
 *
   * stuck term
   * 막힌 항
   * A closed normal form that is not a value.
-  * Session 17 · [§17.1](chapter-17/index.html#ch17-s1)
+  * Chapter 17 · [§17.2](chapter-17/index.html#ch17-s1)
 *
   * type safety
   * 타입 안전성
   * At every stage of a run from a closed, well-typed program, the term is a value or can take a step. With references the run starts with an empty store and each step uses the current store. See [C.8](lambda-card/index.html#lambda-c8).
-  * Session 17 · [§17.4](chapter-17/index.html#ch17-s4)
+  * Chapter 17 · [§17.5](chapter-17/index.html#ch17-s4)
 *
   * typing judgment
   * 타입 판단
   * `Γ | Σ ⊢ t : T`, defined by the typing rules
-  * Session 17 · [C.2](lambda-card/index.html#lambda-c2)
+  * Chapter 17 · [C.2](lambda-card/index.html#lambda-c2)
 *
   * well-typed term
   * 타입이 있는 항
   * A term `t` with `⊢ t : T` for some type `T`.
-  * Session 17 · [§17.2](chapter-17/index.html#ch17-s2)
+  * Chapter 17 · [§17.3](chapter-17/index.html#ch17-s2)
 *
   * permutation (of a context)
   * 순열 (문맥의)
@@ -1139,47 +1139,47 @@ number := false
   * case term / branch
   * case 항 / 가지
   * `case t0 of inl x1 ⇒ t1 | inr x2 ⇒ t2`; `t1`, `t2` are its branches
-  * Chapter 20 · [§20.2](chapter-20/index.html#ch20-s2)
+  * Chapter 20 · [§20.3](chapter-20/index.html#ch20-s2)
 *
   * Curry–Howard correspondence
   * 커리–하워드 대응
   * Types read as propositions, derivations as proofs, terms as records of proofs
-  * Chapter 20 · [§20.4](chapter-20/index.html#ch20-s4)
+  * Chapter 20 · [§20.5](chapter-20/index.html#ch20-s4)
 *
   * empty type
   * 빈 타입
   * `Empty`, a type with no closed values; eliminated by `abort_T t` (logical falsity under Curry–Howard)
-  * Chapter 20 · [§20.4](chapter-20/index.html#ch20-s4)
+  * Chapter 20 · [§20.5](chapter-20/index.html#ch20-s4)
 *
   * injection
   * 주입
   * `inl t as T`, `inr t as T`
-  * Chapter 20 · [§20.2](chapter-20/index.html#ch20-s2)
+  * Chapter 20 · [§20.3](chapter-20/index.html#ch20-s2)
 *
   * left / right summand
   * 왼쪽 / 오른쪽 합항
   * `T1` / `T2` in `T1 + T2`
-  * Chapter 20 · [§20.2](chapter-20/index.html#ch20-s2)
+  * Chapter 20 · [§20.3](chapter-20/index.html#ch20-s2)
 *
   * pair / component
   * 쌍 / 성분
   * `{t1,t2}`; `t1` and `t2` are its first and second components
-  * Chapter 20 · [§20.2](chapter-20/index.html#ch20-s2)
+  * Chapter 20 · [§20.3](chapter-20/index.html#ch20-s2)
 *
   * product type
   * 곱 타입
   * `T1 × T2`, the type of pairs
-  * Chapter 20 · [§20.2](chapter-20/index.html#ch20-s2)
+  * Chapter 20 · [§20.3](chapter-20/index.html#ch20-s2)
 *
   * projection
   * 사영
   * `t.1`, `t.2`
-  * Chapter 20 · [§20.2](chapter-20/index.html#ch20-s2)
+  * Chapter 20 · [§20.3](chapter-20/index.html#ch20-s2)
 *
   * sum type
   * 합 타입
   * `T1 + T2`, the type of tagged terms of type `T1` or `T2`
-  * Chapter 20 · [§20.2](chapter-20/index.html#ch20-s2)
+  * Chapter 20 · [§20.3](chapter-20/index.html#ch20-s2)
 *
   * algebraic data type
   * 대수적 데이터 타입
@@ -1199,7 +1199,7 @@ number := false
   * checker
   * 타입 검사기
   * The function `check` of Definition 22.1 on annotated terms
-  * Chapter 22 · [§22.1](chapter-22/index.html#ch22-s1)
+  * Chapter 22 · [§22.2](chapter-22/index.html#ch22-s1)
 *
   * constraint set
   * 제약 집합
@@ -1209,7 +1209,7 @@ number := false
   * degree (of a constraint set)
   * 차수
   * The pair (number of type variables, total size), compared lexicographically
-  * Chapter 22 · [§22.3](chapter-22/index.html#ch22-s3)
+  * Chapter 22 · [§22.4](chapter-22/index.html#ch22-s3)
 *
   * more general
   * 더 일반적인
@@ -1224,7 +1224,7 @@ number := false
   * principal type
   * 주 타입
   * The type of a principal solution; every type of the term is obtained from it by a substitution
-  * Chapter 22 · [§22.4](chapter-22/index.html#ch22-s4)
+  * Chapter 22 · [§22.5](chapter-22/index.html#ch22-s4)
 *
   * principal unifier
   * 주 단일화자
@@ -1234,7 +1234,7 @@ number := false
   * size (of a type)
   * 크기
   * Number of nodes of a type
-  * Chapter 22 · [§22.3](chapter-22/index.html#ch22-s3)
+  * Chapter 22 · [§22.4](chapter-22/index.html#ch22-s3)
 *
   * type substitution
   * 타입 치환
@@ -1249,7 +1249,7 @@ number := false
   * unification
   * 단일화
   * Computing a principal unifier of a constraint set, or failing when there is none
-  * Chapter 22 · [§22.2](chapter-22/index.html#ch22-s2)
+  * Chapter 22 · [§22.3](chapter-22/index.html#ch22-s2)
 *
   * unifier
   * 단일화자

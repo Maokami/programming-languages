@@ -18,7 +18,7 @@ To follow individual transitions, use [A.6](imp-card/index.html#imp-a6).
 
 *Metavariables.* $`x,y,z` range over variable names, $`n` over integers, $`e` over arithmetic expressions, $`b` over Boolean expressions and $`c,d` over commands. $`\sigma,\sigma',\sigma''` range over states and $`\sigma_1,\sigma_2` name intermediate states in command derivations. In expression judgments, $`m,n,n_1,n_2` denote integers. $`p,q,r` range over configurations.
 
-# A.1 Arithmetic expressions · Session 1
+# A.1 Arithmetic expressions · Chapter 1
 %%%
 tag := "imp-a1"
 number := false
@@ -42,7 +42,7 @@ $$`\begin{aligned}
 \mathrm{FV}(e_1-e_2)&=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2).
 \end{aligned}`
 
-# A.2 States and update · Session 1
+# A.2 States and update · Chapter 1
 %%%
 tag := "imp-a2"
 number := false
@@ -50,7 +50,7 @@ number := false
 
 An IMP program starts in an initial state supplied as input. In our model this state assigns an integer to every variable name. Reading a variable before the program first assigns to it gives the value supplied by the initial state. Each state is a function defined on every name, that is, a *total function* $`\sigma:\mathrm{Name}\to\mathbb Z`. Write $`\Sigma` for the set of states. The update $`\sigma[x\mapsto n]` is the function whose value at $`x` is $`n` and whose value at each other name $`y` is $`\sigma(y)`. Equality of states means equality at every name.
 
-# A.3 Expression evaluation · Session 1
+# A.3 Expression evaluation · Chapter 1
 %%%
 tag := "imp-a3"
 number := false
@@ -75,7 +75,7 @@ We refer to the four rules as the literal axiom, the variable axiom, the additio
 
 For example, if $`\sigma(x)=2`, the variable axiom and the literal axiom supply the premises for $`\sigma\vdash x-3\Downarrow -1`. *Inversion* recovers the possible last rules of a derivation, together with the premises and equalities forced by their conclusions.
 
-# A.4 Guards and commands · Session 2
+# A.4 Guards and commands · Chapter 2
 %%%
 tag := "imp-a4"
 number := false
@@ -93,7 +93,7 @@ $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
 
 The Boolean expression controlling a conditional or loop is its *guard*. In an if-command, the position after if takes a Boolean expression, while the positions after then and else take commands. These kinds of phrase, distinguished by where the grammar allows them to appear, are called *syntactic categories*.
 
-# A.5 Big-step execution · Session 2
+# A.5 Big-step execution · Chapter 2
 %%%
 tag := "imp-a5"
 number := false

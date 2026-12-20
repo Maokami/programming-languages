@@ -1,4 +1,4 @@
--- English SHA-256: f29bb35e26171a844eaefe76b7fa9acdd3f750754228cb8a6b261ee2f8e1e9ab
+-- English SHA-256: 9a2455cb8ce74a00920b53c9ea34ad7083db125c1d1ce10fe3906cea3933ddc2
 -- Terminology SHA-256: eaee360daf7a5921a7680807dd2f1fbe0019826eab4c8d3dcac762d85e38aaf6
 import PLBook.Disclosure
 import PLBook.Lambda.ArithSafety
@@ -39,7 +39,7 @@ tag := "ch17-motivation"
 
 $$`t_{\mathrm{run}}\;\coloneqq\;\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0.`
 
-§17.2에서는 $`t_{\mathrm{run}}`에 타입 유도를 주고, $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`에는 왜 타입 유도가 없는지 살핀다. §17.3에서는 E-IszeroZero 위에 E-If를 쌓은 $`t_{\mathrm{run}}`의 첫 걸음이 진행 증명의 본보기가 된다. 같은 걸음에서 보존이 타입을 어떻게 다시 세우는지도 본다. §17.4에서는 $`t_{\mathrm{run}}`을 $`\mathsf{succ}\ 0`까지 끝까지 따라가고, 그 여정의 어느 부분을 안전성 정리가 설명하는지 정확히 묻는다.
+§17.3에서는 $`t_{\mathrm{run}}`에 타입 유도를 주고, $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`에는 왜 타입 유도가 없는지 살핀다. §17.4에서는 E-IszeroZero 위에 E-If를 쌓은 $`t_{\mathrm{run}}`의 첫 걸음이 진행 증명의 본보기가 된다. 같은 걸음에서 보존이 타입을 어떻게 다시 세우는지도 본다. §17.5에서는 $`t_{\mathrm{run}}`을 $`\mathsf{succ}\ 0`까지 끝까지 따라가고, 그 여정의 어느 부분을 안전성 정리가 설명하는지 정확히 묻는다.
 
 # 값, 걸음, 막힌 항
 %%%
@@ -62,7 +62,7 @@ $$`\dfrac{\dfrac{\dfrac{}{\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{
 
 $$`t_{\mathrm{run}}\to\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0.`
 
-이 걸음은 §17.3에서 다시 쓴다.
+이 걸음은 §17.4에서 다시 쓴다.
 
 *예 17.2 (막힌 항).* $`\mathsf{pred}\ (\mathsf{succ}\ \mathsf{false})`를 보자. 구문상으로는 pred가 succ 바로 위에 있지만, 어떤 규칙도 적용되지 않는다.
 
@@ -385,7 +385,7 @@ tag := "ch17-s5"
 * *타입 판단은 일부 좋은 항도 거부한다.* $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}\to 0`은 값에 도달하지만 타입이 없다. T-If가 두 가지에 같은 타입을 요구하기 때문이다. 안전성은 한 방향의 보장이다. 타입이 있으면 막히지 않지만, 그 역은 성립하지 않는다.
 * *타입 규칙을 약화하면 진행이 깨진다.* T-If에서 전제 $`\vdash t_1:\mathsf{Bool}`을 빼면 막힌 항 $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`에 타입이 생긴다(연습문제 17.4).
 * *평가 규칙을 추가하면 보존과 결정성은 깨질 수 있지만 진행은 깨지지 않는다*(심화 문제).
-* *안전성은 종료가 아니다*(§17.4).
+* *안전성은 종료가 아니다*(§17.5).
 
 이 장의 언어에는 변수가 없으므로 타입 문맥은 언제나 비어 있고, 어떤 걸음도 변수에 항을 치환하지 않는다. C.8은 보존을 모든 문맥 $`\Gamma`([C.3](lambda-card/index.html#lambda-c3))에 대해 진술한다. C.2의 규칙은 $`\Gamma`를 전혀 들여다보지 않으므로, 정리 17.8의 증명은 그대로 모든 $`\Gamma`에 대해 통한다. 이 사정은 곧 바뀐다. [19장](chapter-19/index.html)은 함수를 추가하고, 걸음 $`(\lambda x{:}T_1.\,t_{12})\ v_2\to[x\mapsto v_2]t_{12}`는 변수를 값으로 바꾼다. 이 걸음의 보존에는 새 사실, 즉 치환이 타입을 보존한다는 사실이 필요하다. [18장](chapter-18/index.html)은 이를 약화와 함께 증명해, [19장](chapter-19/index.html)이 안전성 표에 2행을 추가할 수 있게 한다. 새 행은 새로운 값의 꼴인 람다 추상도 추가하므로, 보조정리 17.6(a)에 경우가 하나 늘어난다. 어떤 람다 추상도 타입 Bool을 갖지 않는다.
 
@@ -463,8 +463,8 @@ Pierce, _Types and Programming Languages_ (TAPL). C.2의 항, 값, 평가 규칙
 
 이 장의 번호 붙은 결과 다섯 가지는 모두 순수 Lean 4 모듈 [`PLBook.Lambda.Arith`](lean/ArithSafety.html)에서 공리 없이 기계 검증되었다.
 
-* *보조정리 17.5 (역전).* 원전: TAPL §8.2. Lean으로 검사됨: [`inversion_ite`](lean/ArithSafety.html#inversion_ite), [`inversion_succ`](lean/ArithSafety.html#inversion_succ), [`inversion_pred`](lean/ArithSafety.html#inversion_pred), [`inversion_iszero`](lean/ArithSafety.html#inversion_iszero) ([§17.2](chapter-17/index.html#ch17-s2)).
-* *보조정리 17.6 (정준형).* 원전: TAPL §8.3. Lean으로 검사됨: [`canonical_bool`](lean/ArithSafety.html#canonical_bool), [`canonical_nat`](lean/ArithSafety.html#canonical_nat) ([§17.2](chapter-17/index.html#ch17-s2)).
-* *정리 17.7 (진행).* 원전: TAPL §8.3. Lean으로 검사됨: [`progress`](lean/ArithSafety.html#progress) ([§17.3](chapter-17/index.html#ch17-s3)).
-* *정리 17.8 (보존).* 원전: TAPL §8.3. Lean으로 검사됨: [`preservation`](lean/ArithSafety.html#preservation) ([§17.3](chapter-17/index.html#ch17-s3)).
-* *정리 17.9 (타입 안전성).* 원전: TAPL §8.3 (정리 8.3.3 뒤의 논의). Lean으로 검사됨: [`safety`](lean/ArithSafety.html#safety) ([§17.4](chapter-17/index.html#ch17-s4)).
+* *보조정리 17.5 (역전).* 원전: TAPL §8.2. Lean으로 검사됨: [`inversion_ite`](lean/ArithSafety.html#inversion_ite), [`inversion_succ`](lean/ArithSafety.html#inversion_succ), [`inversion_pred`](lean/ArithSafety.html#inversion_pred), [`inversion_iszero`](lean/ArithSafety.html#inversion_iszero) ([§17.3](chapter-17/index.html#ch17-s2)).
+* *보조정리 17.6 (정준형).* 원전: TAPL §8.3. Lean으로 검사됨: [`canonical_bool`](lean/ArithSafety.html#canonical_bool), [`canonical_nat`](lean/ArithSafety.html#canonical_nat) ([§17.3](chapter-17/index.html#ch17-s2)).
+* *정리 17.7 (진행).* 원전: TAPL §8.3. Lean으로 검사됨: [`progress`](lean/ArithSafety.html#progress) ([§17.4](chapter-17/index.html#ch17-s3)).
+* *정리 17.8 (보존).* 원전: TAPL §8.3. Lean으로 검사됨: [`preservation`](lean/ArithSafety.html#preservation) ([§17.4](chapter-17/index.html#ch17-s3)).
+* *정리 17.9 (타입 안전성).* 원전: TAPL §8.3 (정리 8.3.3 뒤의 논의). Lean으로 검사됨: [`safety`](lean/ArithSafety.html#safety) ([§17.5](chapter-17/index.html#ch17-s4)).

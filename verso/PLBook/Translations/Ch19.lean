@@ -1,4 +1,4 @@
--- English SHA-256: 34d75f39f8d6e3f508482adf7ec9a248825d1f273f42d43f27ead539d5b25b9d
+-- English SHA-256: ae399d53d4c1da0ad204b4249eda8a45114768504a2116e2eaaad676c8cff811
 -- Terminology SHA-256: 486d23e6e9be68ced426b194ae26f51af1b481cce8a10f85766ef91d53d3b263
 import PLBook.Disclosure
 import PLBook.Lambda.STLC
@@ -323,7 +323,7 @@ theorem PLBook.Lambda.STLC.safety
 `preservation_steps`가 `Steps t t'`를 따라 타입 판단을 전파하고, `t'`에서 `progress`로 마무리한다. [STLC.lean에서 전체 증명 보기](lean/STLC.html#safety)
 :::
 
-이 증명은 정리 19.8의 두 부분만 쓴다. 따라서 안전성 표의 이후 각 행은 자기 몫의 진행·보존 경우만 갖추면 된다. 이 장에서 증명한 경우들이 안전성 표([C.8](lambda-card/index.html#lambda-c8), [17장 §17.4](chapter-17/index.html#ch17-s4)에서 시작)의 2행을 이룬다.
+이 증명은 정리 19.8의 두 부분만 쓴다. 따라서 안전성 표의 이후 각 행은 자기 몫의 진행·보존 경우만 갖추면 된다. 이 장에서 증명한 경우들이 안전성 표([C.8](lambda-card/index.html#lambda-c8), [17장 §17.5](chapter-17/index.html#ch17-s4)에서 시작)의 2행을 이룬다.
 
 *2행 · 함수와 Unit · 19장.*
 

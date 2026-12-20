@@ -1,4 +1,4 @@
--- English SHA-256: 91f66088be00b7a37609f8c659ff0b3cb496c878ba6155450c21d7973e3b647f
+-- English SHA-256: 9141c8b409958f8fa5fe95a0c449ff4439fb9054cd1db106ea6a34fc40a11b3a
 -- Terminology SHA-256: 1c05279ef021c222c5dbe62af080dc650d6aa8d79fef36dfd65eebfa8e37bf92
 import PLBook.Disclosure
 
@@ -262,7 +262,7 @@ $$`R(\pi)\coloneqq\forall\Sigma,\ (\varnothing\mid\Sigma\vdash t:T\land\varnothi
 * _진행:_ 유한성에서 나오는 위치의 신선성, 그리고 $`l\in\mathrm{dom}(\Sigma)=\mathrm{dom}(\mu)`.
 * _보존:_ E-RefV는 $`\Sigma`를 확장한다. E-Assign은 보조정리 25.7을 쓴다. 합동 규칙은 보조정리 25.6을 쓴다.
 
-이 장부터 1–5행은 저장소 꼴로 다시 진술한다.
+이 장부터 1–5행은 저장소 꼴로 다시 진술한다. `Top`과 T-Sub가 들어간 서브타이핑([24장](chapter-24/index.html))은 독립 확장으로 다루고 25–26장은 구문 주도 체계로 돌아오므로, 여기서는 6행을 건너뛴다.
 
 # 단조 저장소 타입, 불변성, 값 제한
 %%%

@@ -108,7 +108,7 @@ tag := "lambda-c2"
 number := false
 %%%
 
-Use the constructs introduced up to the session you are reading. The typed language starts with Booleans and natural numbers. It has no variables yet.
+Use the constructs introduced up to the chapter you are reading. The typed language starts with Booleans and natural numbers. It has no variables yet.
 
 $$`t ::= \mathsf{true}\mid\mathsf{false}\mid\mathsf{if}\ t\ \mathsf{then}\ t\ \mathsf{else}\ t\mid 0\mid\mathsf{succ}\ t\mid\mathsf{pred}\ t\mid\mathsf{iszero}\ t`
 
