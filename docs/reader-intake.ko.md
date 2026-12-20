@@ -36,7 +36,7 @@
 2. `BOOKS`에 한 줄을 넣는다: 저장소, Pages 경로, 장 번호 필드와 형식, Issue 제목 이름, Issue 주소 공개 여부(private 저장소는 `false`), 본문 형식, Durable Object 이름. 테스트에 그 교재의 접수 경로를 추가하고, 검토한 커밋에서 `npx --yes wrangler@4.171.0 deploy`로 다시 배포한다. 새 비밀값과 Turnstile 설정은 필요 없다(같은 호스트).
 3. 그 교재 저장소의 Actions 변수 `READER_INTAKE_ENDPOINT`와 `READER_INTAKE_SITEKEY`에 이 교재와 같은 값을 넣고 Pages를 다시 게시한다. 교재 사이트는 요청에 `book`과 장 번호 필드를 보내고, 장마다 `reader-location.json`을 게시해야 한다.
 
-현재 공유 교재: `Maokami/lean4-compiler-verification`(`/lean4-compiler-verification/`, 장 `chapter` 00–09, 접수 번호만 반환), `Maokami/lean4-dependent-types`(`/lean4-dependent-types/`, 장 `chapter` 01–11, 이 교재와 같은 본문 형식).
+현재 공유 교재: `Maokami/lean4-compiler-verification`(`/lean4-compiler-verification/`, 장 `chapter` 00–10, 접수 번호만 반환), `Maokami/lean4-dependent-types`(`/lean4-dependent-types/`, 장 `chapter` 01–11, 이 교재와 같은 본문 형식).
 
 의존 타입 교재의 10장 원고 PR을 병합하기 전에, 이 변경이 병합된 PL 커밋에서 위 명령으로 공유 Worker `pl-reader-intake` 배포를 완료하고 Cloudflare **Deployments**에서 새 버전이 운영 트래픽을 받는지 확인합니다. 10장 원고 PR이 `main`에 병합되면 **Publish textbook**이 자동으로 시작됩니다.
 
