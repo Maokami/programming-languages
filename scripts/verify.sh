@@ -17,4 +17,5 @@ if [[ "${1:-}" == "--automation-only" ]]; then
 fi
 python3 verso/build_site.py
 python3 verso/check_study.py
+python3 scripts/check_section_refs.py --html-root verso/site/html-multi
 python3 verso/check_licenses.py
