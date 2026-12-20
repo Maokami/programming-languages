@@ -25,6 +25,20 @@ WORKBOOK_EDITOR = "https://plbook-lean.duckdns.org/"
 WORKBOOK_PROJECT = "PLBook"
 WORKBOOK_FALLBACK_PROJECT = "lean-v4.35.0"
 WORKBOOK_SOURCE_DIR = ROOT / "workbooks"
+WORKBOOK_GOALS = (
+    ('Build evaluation derivations for arithmetic expressions.',
+     '산술식의 평가 유도 트리를 만든다.'),
+    ('Find and justify the intermediate state between two assignments.',
+     '두 대입 사이의 중간 상태를 찾고 실행을 증명한다.'),
+    ('Prove why two terminating executions agree.',
+     '종료하는 두 실행의 최종 상태가 같은 이유를 증명한다.'),
+    ('Construct small-step paths and reason about divergence.',
+     '소단계 실행 경로를 구성하고 발산을 증명한다.'),
+    ('Prove agreement between big-step and small-step semantics.',
+     '대단계와 소단계 의미론이 일치함을 증명한다.'),
+    ('Prove program equivalences and lift them through command contexts.',
+     '프로그램의 동치를 증명하고 명령 문맥으로 확장한다.'),
+)
 
 
 def reader_intake_config():
@@ -108,10 +122,68 @@ def practice(number, ko):
     prefix = '../../' if ko else '../'
     descriptor = f'{prefix}workbooks/session-{session}-{edition}.json'
     sheet = f'Exercises/Session{session}.lean'
+    goal = WORKBOOK_GOALS[number - 1][ko]
     return f"""<div class="lean-lab" data-session="{session}" data-revision="{LAB_REVISION}">
-<h3>{'Lean 실습' if ko else 'Lean workbook'}</h3>
-<div data-workbook-descriptor="{descriptor}"></div>
-<p class="lab-source-link"><a class="lab-source" href="{LAB_REPO}/blob/{LAB_REVISION}/{sheet}" target="_blank" rel="noopener noreferrer">{'실습 원본 ↗' if ko else 'Workbook source ↗'}</a></p></div>"""
+<div data-workbook-descriptor="{descriptor}">
+<div class="workbook-intro"><div>
+<h3>{'Lean 실습' if ko else 'Lean practice'}</h3>
+<p>{goal}</p></div>
+<div class="workbook-launch"><a href="{LAB_REPO}/blob/{LAB_REVISION}/{sheet}" target="_blank" rel="noopener noreferrer">{'원본 보기 ↗' if ko else 'View source ↗'}</a></div>
+</div></div></div>"""
+
+
+def appendix_preview(kind, body, ko):
+    labels = re.findall(r'<p\b[^>]*>\s*<strong>([^<]+)</strong>', body)
+    preview = []
+    if kind == 'solutions':
+        answers = {match[1] for label in labels if (
+            match := re.fullmatch(r'(?:Exercise |연습문제 )?((?:A\.)?\d+(?:\.\d+)+)[.:]', label)
+        )}
+        if answers:
+            count = len(answers)
+            preview.append(f'해답 {count}개' if ko else f'{count} solution' + ('s' if count != 1 else ''))
+        if any(label.startswith('더 읽을거리' if ko else 'Further reading') for label in labels):
+            preview.append('더 읽을거리' if ko else 'Further reading')
+    elif kind == 'seminar':
+        agenda = [match for label in labels if (
+            match := re.fullmatch(r'(.+?) · (\d+)\s*(?:minutes?|분)\.', label)
+        )]
+        if agenda:
+            minutes = sum(int(match[2]) for match in agenda)
+            preview.append(f'{minutes}분' if ko else f'{minutes} min')
+        preparation = '세미나 전 준비:' if ko else 'Before seminar:'
+        discussion = '토론 질문:' if ko else 'Discussion question:'
+        if preparation in labels:
+            preview.append('세미나 전 준비' if ko else 'Preparation')
+        if discussion in labels:
+            preview.append('토론 질문' if ko else 'Discussion question')
+        if agenda and len(preview) == 1:
+            preview.append(agenda[min(1, len(agenda) - 1)][1])
+    elif kind == 'sources':
+        first_paragraph = body.split('</p>', 1)[0]
+        if '<em>' in first_paragraph or re.search(r'href="(?:https?://|[^"]*#(?:imp|lambda|machine)-sources)', body):
+            preview.append('참고 문헌' if ko else 'References')
+        modules = sorted(set(re.findall(r'href="lean/([A-Za-z0-9_-]+)\.html#', body)))
+        if modules:
+            preview.append(f'Lean · {modules[0]}' if len(modules) == 1 else (
+                f'Lean 모듈 {len(modules)}개' if ko else f'{len(modules)} Lean modules'))
+        elif ('종이 증명만' if ko else 'Paper proof only') in body:
+            preview.append('종이 증명' if ko else 'Paper proofs')
+    return f'<span class="appendix-preview">{html.escape(" · ".join(preview))}</span>' if preview else ''
+
+
+def chapter_pager(nav, ko):
+    labels = {'prev': '← 이전 읽기' if ko else '← Previous', 'next': '다음 읽기 →' if ko else 'Next →'}
+
+    def direction(match):
+        anchor, rel, title = match.groups()
+        return f'{anchor}<span class="pager-direction">{labels[rel]}</span>{title}</a>'
+
+    nav = re.sub(r'(<a [^>]*rel="(prev|next)"[^>]*>)(?:<span class="arrow">[^<]+</span>)?'
+                 r'(<span class="where">[^<]+</span>)(?:<span class="arrow">[^<]+</span>)?</a>',
+                 direction, nav)
+    name = '읽기 이동' if ko else 'Reading navigation'
+    return nav.replace('class="prev-next-buttons"', f'class="prev-next-buttons chapter-pager" aria-label="{name}"', 1)
 
 
 def reading_materials(page, number, ko):
@@ -129,6 +201,7 @@ def reading_materials(page, number, ko):
     for match in sections:
         heading, label, body = match.groups()
         kind = kinds[label]
+        preview = appendix_preview(kind, body, ko)
         if kind == 'exercises':
             body += practice(number, ko)
         elif kind == 'seminar':
@@ -139,7 +212,7 @@ def reading_materials(page, number, ko):
                      f'<a href="{REPO}/issues?{briefs}">{"모임 안건" if ko else "Meeting briefs"}</a></p>')
         opened = ' open' if kind == 'exercises' else ''
         rendered[label] = (f'<section><details class="chapter-appendix" data-kind="{kind}"{opened}>'
-                           f'<summary>{heading}</summary>{body}</details></section>')
+                           f'<summary>{heading}{preview}</summary>{body}</details></section>')
     page = page[:sections[0].start()] + '\n'.join(rendered[label] for label in labels) + page[sections[-1].end():]
     # The chapter sidebar lists the same four rows.
     rows = re.compile(r'<tr class="unnumbered">(?:(?!</tr>).)*?>(%s)</a></td></tr>' % '|'.join(map(re.escape, labels)), re.S)
@@ -197,11 +270,11 @@ def chapter_tools(number, title, revision, reviews, ko, thread_title, intake):
 <div class="comments"><p class="discussion-help"><a href="{discussion}">{label('Comment on the chapter discussion ↗','장 토론에 댓글 쓰기 ↗')}</a></p>
 <div class="giscus"></div></div></details></div>
 <details class="saved" hidden><summary>{label('Saved passages','저장한 문단')}</summary><div></div></details>
-<details class="feedback-progress"><summary>{label('Feedback and chapter history','의견과 원고 이력')}</summary>
+<div class="study-meta"><details class="feedback-progress"><summary>{label('Manuscript history','원고 이력')}</summary>
 {reviews}
 <p><a href="{corrections}">{label('All chapter feedback','이 장의 의견 전체')}</a> · <a href="{proposals}">{label('Chapter review decisions','검토 결과')}</a></p>
 <p><a class="source-revision" href="{REPO}/blob{source}">{label('Manuscript','원고')} {revision[:7]}</a> · <a href="{REPO}/commits{source}">{label('Chapter history','원고 변경 이력')}</a> · <a lang="ko" href="{REPO}/blob/main/docs/feedback-maintenance.ko.md">정정 검토 안내</a></p></details>
-<a class="reader-guide" lang="ko" href="{REPO}/blob/main/docs/reader-guide.ko.md">스터디 이용 안내</a>
+<a class="reader-guide" lang="ko" href="{REPO}/blob/main/docs/reader-guide.ko.md">스터디 이용 안내</a></div>
 </aside><link rel="stylesheet" href="static/composer.css"><script defer src="static/study-math.js"></script><script defer src="static/composer.js?rev={revision}"></script>{workbook_assets}<script defer src="static/study.js?rev={revision}"></script>"""
 
 
@@ -224,11 +297,13 @@ def finish_chapters(site, names):
             page = reading_materials(page, number, ko)
             page = polish_page(page, is_chapter=True)
             page = chapter_credits(page, number, ko)
-            i = page.index('</nav>', page.rindex('<nav class="prev-next-buttons">')) + len('</nav>')
+            start = page.rindex('<nav class="prev-next-buttons">')
+            end = page.index('</nav>', start) + len('</nav>')
             locations = ReaderLocations()
             locations.feed(page[page.index('<main>'):page.index('</main>')])
             path.with_name('reader-location.json').write_text(
                 json.dumps({'revision': revision, 'anchors': locations.anchors}) + '\n', encoding='utf-8')
             panel = chapter_tools(number, title, revision, reviews, ko, thread_title, intake)
-            path.write_text(chapter_open_notes(page[:i] + panel + page[i:], number, ko))
+            pager = chapter_pager(page[start:end], ko)
+            path.write_text(chapter_open_notes(page[:start] + panel + pager + page[end:], number, ko))
     write_workbooks(site)

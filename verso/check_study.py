@@ -79,7 +79,9 @@ for u in ALL_UNITS:
     for section_name in ("Exercises", "Reading for the Seminar", "Solutions and Further Reading", "Sources and Formalization"):
         assert section_name in page, (u, section_name)
     assert page.count('id="study-together"') == 1
-    assert page.index('id="study-together"') > page.rindex('<nav class="prev-next-buttons">')
+    bottom = [page.index(marker) for marker in ('data-kind="sources"', 'id="study-together"',
+                                                   'class="prev-next-buttons chapter-pager"', 'class="license-notice"')]
+    assert bottom == sorted(bottom), (u, 'chapter-bottom order')
     for action in ("question", "correction"):
         assert page.count(f'data-compose="{action}"') == 1
     assert any(link.endswith(f"/blob/{revision}/verso/PLBook/{module}.lean") for link in chapter.links)
@@ -96,7 +98,8 @@ for u in ALL_UNITS:
         page.index(f'data-kind="{kind}"') for kind in ('exercises', 'solutions', 'seminar', 'sources')), u
     assert '<details class="chapter-appendix" data-kind="exercises" open>' in page, (u, 'exercises must default open')
     for folded in ('solutions', 'seminar', 'sources'):
-        assert f'<details class="chapter-appendix" data-kind="{folded}">' in page, (u, folded)
+        summary = page.split(f'<details class="chapter-appendix" data-kind="{folded}"><summary>', 1)[1].split('</summary>', 1)[0]
+        assert 'class="appendix-preview"' in summary, (u, folded, 'missing preview')
     assert 'Open project workspace' not in page and '프로젝트 열기' not in page, (u, 'redundant lab link')
     assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="{tag}"'), u
     assert 'Run in Playground ↗' not in page and 'Playground에서 실행 ↗' not in page, (u, 'legacy playground wording')

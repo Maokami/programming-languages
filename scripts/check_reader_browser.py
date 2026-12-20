@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'verso/site/html-multi'
 CHAPTER = '/chapter-01/index.html'
+NO_WORKBOOK_CHAPTER = '/ko/chapter-07/index.html'
 SIDE_NOTES_CHAPTER = '/chapter-03/index.html'
 SIDE_NOTES_ANCHOR = 'ch03-inversion-p-31b8013042be'
 TABLE_NOTE_ANCHOR = 'ch03-bridge-p-e300c57fcadb'
@@ -79,7 +80,7 @@ class ChapterHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlsplit(self.path)
-        if url.path in (CHAPTER, '/ko' + CHAPTER, SIDE_NOTES_CHAPTER, '/ko' + SIDE_NOTES_CHAPTER):
+        if url.path in (CHAPTER, '/ko' + CHAPTER, SIDE_NOTES_CHAPTER, '/ko' + SIDE_NOTES_CHAPTER, NO_WORKBOOK_CHAPTER):
             script = (ROOT / 'tests/reader-smoke.js').read_text()
             page = (SITE / url.path.lstrip('/')).read_text()
             page = page.replace('</head>', '<link rel="icon" href="data:,"></head>')
@@ -196,6 +197,12 @@ def main():
                 pages.append(url.replace(CHAPTER, '/ko' + CHAPTER))
             checks = [(page, '1280,900') for page in pages]
             checks += [(page.replace('#', '?inline#'), width) for page in pages for width in ('390,844', '1280,900')]
+            checks[:0] = [(page.split('#', 1)[0] + '?chapter-bottom', f'{width},900')
+                          for page in pages for width in (320, 390, 1440)]
+            checks.insert(0, (f'http://127.0.0.1:{server.server_port}{NO_WORKBOOK_CHAPTER}?chapter-bottom',
+                              '1440,900'))
+            if len(pages) > 1:
+                checks.append((pages[1].split('#', 1)[0] + '?workbook-draft', '390,900'))
             for prefix in ('/ko', ''):
                 if not (SITE / (prefix + SIDE_NOTES_CHAPTER).lstrip('/')).is_file():
                     raise SystemExit(f'Build both editions before running the reader smoke: {prefix + SIDE_NOTES_CHAPTER}')

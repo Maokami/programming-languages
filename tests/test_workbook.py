@@ -169,10 +169,10 @@ class StudyWorkbookTests(unittest.TestCase):
                             widget,
                         )
                         self.assertNotIn("https://codespaces.new/Maokami/pl-semantics-labs?quickstart=1", widget)
-                        self.assertIn("Lean 실습" if ko else "Lean workbook", widget)
+                        self.assertIn("Lean 실습" if ko else "Lean practice", widget)
                         self.assertNotIn('class="lab-start"', widget)
                         self.assertNotIn('class="lab-new-tab-btn"', widget)
-                        self.assertIn("실습 원본 ↗" if ko else "Workbook source ↗", widget)
+                        self.assertIn("원본 보기 ↗" if ko else "View source ↗", widget)
                         self.assertIn('<link rel="stylesheet" href="static/workbook-views.css">', tools)
                         self.assertIn('<script type="module" src="static/workbook-views.mjs"></script>', tools)
                         self.assertNotIn("static/workbook.js", tools)

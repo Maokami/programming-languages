@@ -627,7 +627,7 @@ def render_question_index(attached, unplaced, ko, chapter_path):
     count = len(attached) + len(unplaced)
     if not count:
         return ''
-    label = f'공개 독자 질문 ({count})' if ko else f'Public reader questions ({count})'
+    label = f'이 장의 공개 질문 {count}' if ko else f'Public questions in this chapter ({count})'
     entries = []
     for note in attached:
         title = html.escape(note['title'] or note['excerpt'])

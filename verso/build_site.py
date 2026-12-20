@@ -228,7 +228,16 @@ def build():
             if "</main>" in html and "data-workbook-fullscreen" not in html:
                 html = polish_page(html, is_chapter=False)
                 head, tail = html.rsplit("</main>", 1)
-                html = head + license_footer(page, html, stage) + "</main>" + tail
+                footer = license_footer(page, html, stage)
+                if 'class="prev-next-buttons chapter-pager"' in head:
+                    wrapper_end = re.search(r'</div>\s*$', head)
+                    if wrapper_end is None:
+                        raise ValueError(f'Missing chapter content wrapper: {page}')
+                    split = wrapper_end.start()
+                    head = head[:split] + footer + head[split:]
+                else:
+                    head += footer
+                html = head + "</main>" + tail
             page.write_text(html, encoding="utf-8")
         destination = site / "html-multi"
         if destination.exists():
