@@ -402,6 +402,104 @@ class SectionRefsTests(unittest.TestCase):
             self.assertEqual(code, 1)
             self.assertIn("renders as §17.3", err)
 
+    def test_lowercase_chapter_does_not_bypass_internal_unlinked_check(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            book = self._write_clean_source_fixture(root)
+
+            # Explicit external source + chapter qualifier is allowed
+            with (book / "Ch17.lean").open("a", encoding="utf-8") as fh:
+                fh.write(
+                    "External with chapter: Winskel, chapter 17, §17.99.\n"
+                    "External full cite: John C. Reynolds, "
+                    "[_Theories of Programming Languages_](https://example.org/) "
+                    "(Cambridge University Press, 1998), chapter 17, §17.98.\n"
+                )
+            res_ok = self._run_cli("--root", str(root))
+            self.assertEqual(res_ok.returncode, 0, res_ok.stderr)
+
+            # Lowercase "chapter 17," without an external source MUST fail
+            with (book / "Ch17.lean").open("a", encoding="utf-8") as fh:
+                fh.write("In this chapter 17, §17.99 explains the result.\n")
+            res_bad = self._run_cli("--root", str(root))
+            self.assertEqual(res_bad.returncode, 1)
+            self.assertIn("17.99", res_bad.stderr)
+
+    def test_external_citation_with_year_and_chapter_allowed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            book = self._write_clean_source_fixture(root)
+            with (book / "Ch17.lean").open("a", encoding="utf-8") as fh:
+                fh.write(
+                    "See Winskel (1993), §17.99.\n"
+                    "See Winskel (1993, ch. 5), §17.98.\n"
+                    "See Winskel (1993), chapter 17, §17.97.\n"
+                    "See Nipkow and Klein, [_Concrete Semantics with Isabelle/HOL_]"
+                    "(https://concrete-semantics.org/), chapter 17, §17.96.\n"
+                )
+            res_ok = self._run_cli("--root", str(root))
+            self.assertEqual(res_ok.returncode, 0, res_ok.stderr)
+
+            # Sentence boundary after external year citation MUST NOT hide broken internal ref
+            with (book / "Ch17.lean").open("a", encoding="utf-8") as fh:
+                fh.write("See Winskel (1993). Then §17.95 proves the lemma.\n")
+            res_bad = self._run_cli("--root", str(root))
+            self.assertEqual(res_bad.returncode, 1)
+            self.assertIn("17.95", res_bad.stderr)
+
+    def test_korean_legacy_session_detected_in_translations(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "repo"
+            book = self._write_clean_source_fixture(root)
+            (book / "Translations" / "Ch28.lean").write_text(
+                "* 반드시 닫아야 하는 핸들, 세션 채널과 세션 타입\n",
+                encoding="utf-8",
+            )
+            res_ok = self._run_cli("--root", str(root))
+            self.assertEqual(res_ok.returncode, 0, res_ok.stderr)
+
+            with (book / "Translations" / "Ch17.lean").open("a", encoding="utf-8") as fh:
+                fh.write("세션 7을 보라.\n")
+            errors = checker.check_legacy_session_prose(root)
+            self.assertEqual(len(errors), 1, errors)
+            self.assertIn("Translations/Ch17.lean", errors[0])
+            self.assertIn("세션 7", errors[0])
+
+            res_bad = self._run_cli("--root", str(root))
+            self.assertEqual(res_bad.returncode, 1)
+            self.assertIn("Translations/Ch17.lean", res_bad.stderr)
+            self.assertIn("세션 7", res_bad.stderr)
+
+    def test_html_root_without_chapter_or_appendix_pages_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home_only = Path(tmp) / "home-only"
+            (home_only / "glossary").mkdir(parents=True)
+            (home_only / "index.html").write_text(
+                "<!doctype html><html><body><main><p>Home</p></main></body></html>",
+                encoding="utf-8",
+            )
+            (home_only / "glossary" / "index.html").write_text(
+                "<!doctype html><html><body><main><p>Glossary</p></main></body></html>",
+                encoding="utf-8",
+            )
+            res_fail = self._run_cli("--skip-source", "--html-root", str(home_only))
+            self.assertEqual(res_fail.returncode, 1)
+            self.assertIn("No rendered chapter or appendix", res_fail.stderr)
+            code, _, err = self._call_main("--skip-source", "--html-root", str(home_only))
+            self.assertEqual(code, 1)
+            self.assertIn("No rendered chapter or appendix", err)
+
+            # Adding an actual chapter page makes the tree pass
+            (home_only / "chapter-17").mkdir()
+            (home_only / "chapter-17" / "index.html").write_text(
+                '<!doctype html><html><head><base href="../"></head><body><main>'
+                '<section><h2 id="ch17-mot">17.1 Motivation</h2><p>See §17.1.</p></section>'
+                "</main></body></html>",
+                encoding="utf-8",
+            )
+            res_ok = self._run_cli("--skip-source", "--html-root", str(home_only))
+            self.assertEqual(res_ok.returncode, 0, res_ok.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -18,28 +18,31 @@ SECTION_CITE_RE = re.compile(
 # while still checking single section citations and unlinked range endpoints.
 RANGE_AFTER_RE = re.compile(rf"^[–-](?:§§?{_CITE_SPACE}*)?(?:A\.)?\d+(?:\.\d+)*")
 RANGE_END_SEC_RE = re.compile(rf"^[–-](?:§§?{_CITE_SPACE}*)?((?:A\.)?\d+\.\d+)(?!\.\d)")
-# External-literature cues immediately before an unlinked citation (case-sensitive so
-# capitalized internal "Chapter 17, §17.99" is still checked while bibliographic
-# "chapter 1, §1.4" and textbook/author citations like "TAPL §8.3" are skipped).
+# External-literature cues immediately before an unlinked citation. Requires an
+# explicit author/book cue (with optional parenthesized publication/year and chapter
+# qualifier) so internal phrasing like "In this chapter 17, §17.99" is still checked.
 EXTERNAL_SOURCE_BEFORE_RE = re.compile(
-    r"(?:"
-    r"\b(?:TAPL|PFPL|ATTPL|Pierce|Winskel|Harper|Reynolds|Mitchell|Nipkow|Klein|"
+    r"(?<![A-Za-z0-9])(?:"
+    r"TAPL|PFPL|ATTPL|Pierce|Winskel|Harper|Reynolds|Mitchell|Nipkow|Klein|"
     r"Plotkin|Milner|Cardelli|Abadi|Barendregt|Hoare|Dijkstra|Nielson|O['’]Hearn|"
     r"Wadler|Girard|Pitts|Gunter|Appel|Chlipala|"
-    r"Concrete\s+Semantics|Software\s+Foundations|"
+    r"Concrete\s+Semantics(?:\s+with\s+Isabelle/HOL)?|Software\s+Foundations|"
     r"Types\s+and\s+Programming\s+Languages|"
     r"Practical\s+Foundations\s+for\s+Programming\s+Languages|"
     r"Theories\s+of\s+Programming\s+Languages|"
-    r"The\s+Formal\s+Semantics\s+of\s+Programming\s+Languages)\b"
-    r"|\bchapter\s+\d+\s*,"
-    r")"
+    r"The\s+Formal\s+Semantics\s+of\s+Programming\s+Languages"
+    r")(?![A-Za-z0-9])"
     r"(?:['’]s|의)?"
+    r"(?:[\s\u00a0,_*`\"'”’]*\([^()§]{1,60}\))?"
+    r"(?:[\s\u00a0,_*`\"'”’]+(?:[Cc]hapter|[Cc]h\.?)\s+\d+)?"
     r"[\s\u00a0,_*`\"'”’()–-]*$"
 )
-# Distinguish legacy v1.0 course-session wording ("In this session we prove...") from
-# session-type terminology ("This session channel can be used exactly once.").
+# Distinguish legacy v1.0 course-session wording ("In this session we prove...",
+# "Session 7", "세션 7") from session-type terminology ("This session channel...",
+# "세션 채널").
 LEGACY_SESSION_RE = re.compile(
     r"\bSession\s+\d+\b"
+    r"|(?<![가-힣A-Za-z0-9])세션\s+\d+(?![0-9.])"
     r"|\bthis\s+session\b(?!"
     r"\s+(?:channel|channels|type|types|typed|typing|endpoint|endpoints|"
     r"fidelity|protocol|protocols|duality|calculus|communication)\b"
@@ -314,11 +317,12 @@ def check_source_refs(book_root: Path) -> list[str]:
 
 
 def check_legacy_session_prose(book_root: Path) -> list[str]:
-    """Flag legacy v1.0 'Session N' / 'this session' phrasing in manuscript .lean files."""
+    """Flag legacy v1.0 'Session N' / '세션 N' / 'this session' phrasing in .lean files."""
     book_dir = book_root / "verso" / "PLBook"
+    files = sorted(book_dir.glob("*.lean")) + sorted((book_dir / "Translations").glob("*.lean"))
     errors: list[str] = []
-    for path in sorted(book_dir.glob("*.lean")):
-        if path.name == "Disclosure.lean":
+    for path in files:
+        if not path.is_file() or path.name == "Disclosure.lean":
             continue
         rel = path.relative_to(book_root).as_posix()
         for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
@@ -475,6 +479,7 @@ def check_html_refs(html_root: Path) -> list[str]:
     page_numbered: dict[Path, set[str]] = {}
     page_blocks: dict[Path, list[tuple[str, list[tuple[int, int]]]]] = {}
     page_links: dict[Path, tuple[Path, list[tuple[str, str]]]] = {}
+    chapter_or_appendix_pages = 0
 
     for html_file in sorted(html_root.rglob("index.html")):
         rel = html_file.relative_to(html_root).as_posix()
@@ -483,6 +488,8 @@ def check_html_refs(html_root: Path) -> list[str]:
         text = html_file.read_text(encoding="utf-8")
         if "<main>" not in text:
             continue
+        if TARGET_SLUG_RE.search(rel):
+            chapter_or_appendix_pages += 1
         parser = _RenderedPageParser()
         parser.feed(text)
         resolved = html_file.resolve()
@@ -496,6 +503,8 @@ def check_html_refs(html_root: Path) -> list[str]:
 
     if not page_links:
         return [f"No rendered HTML pages with <main> found under {html_root}"]
+    if chapter_or_appendix_pages == 0:
+        return [f"No rendered chapter or appendix HTML pages found under {html_root}"]
 
     errors: list[str] = []
     for page_path, (origin, links) in page_links.items():
