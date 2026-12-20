@@ -1174,16 +1174,17 @@ main .license-notice p { margin: 0; line-height: 1.5; }
 .contributions-table a {color:#20554a; text-underline-offset:.16em}
 .contributions-empty {color:#4a5866; font-style:italic}
 
-/* Side-margin & responsive inline open reader question notes */
+/* Reader question markers and cards */
 .reader-notes {
   margin: -.18rem 0 1.05rem;
   font: 400 .88rem/1.48 system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif;
   box-sizing: border-box;
 }
-.reader-notes[hidden] { display: none !important; }
+.reader-note-marker[hidden] { display: none; }
 .reader-note-marker {
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: .38rem;
   padding: .24rem .62rem .24rem .32rem;
   border: 1px solid #d7c391;
@@ -1216,7 +1217,6 @@ main .license-notice p { margin: 0; line-height: 1.5; }
   margin-inline-start: .05rem;
 }
 .reader-note-marker[aria-expanded="true"]::after { content: "▴"; }
-.reader-note-avatar,
 .reader-note-item-avatar {
   display: inline-flex;
   align-items: center;
@@ -1227,15 +1227,6 @@ main .license-notice p { margin: 0; line-height: 1.5; }
   color: #ffffff;
   font-weight: 650;
   line-height: 1;
-}
-.reader-note-avatar {
-  width: 1.45rem;
-  height: 1.45rem;
-  font-size: .74rem;
-}
-.reader-note-avatar.is-anonymous {
-  background: #efe1bc;
-  color: #5d4310;
 }
 .reader-note-item-avatar {
   width: 1.65rem;
@@ -1248,7 +1239,7 @@ main .license-notice p { margin: 0; line-height: 1.5; }
 }
 .reader-note-icon { display: block; flex: none; }
 .reader-note-count {
-  display: none;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
   min-width: 1.2rem;
@@ -1261,7 +1252,6 @@ main .license-notice p { margin: 0; line-height: 1.5; }
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
-.reader-notes.is-side .reader-note-count { display: inline-flex; }
 .reader-note-marker-label { white-space: nowrap; }
 
 .reader-note-card {
@@ -1275,8 +1265,7 @@ main .license-notice p { margin: 0; line-height: 1.5; }
   box-sizing: border-box;
   max-width: 100%;
 }
-.reader-note-card[hidden],
-html.js main:not([data-reader-notes-ready]) .reader-note-card {
+.reader-note-card[hidden] {
   display: none;
 }
 .reader-note-card-header {
@@ -1301,15 +1290,15 @@ html.js main:not([data-reader-notes-ready]) .reader-note-card {
   font-size: .78rem;
   font-weight: 600;
   color: #463a22;
-  white-space: nowrap;
 }
 .reader-note-close {
   margin-inline-start: auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
   padding: 0;
   border: 0;
   border-radius: 999px;
@@ -1327,7 +1316,8 @@ html.js main:not([data-reader-notes-ready]) .reader-note-card {
   outline: 2px solid #20554a;
   outline-offset: 1px;
 }
-main:not([data-reader-notes-ready]) .reader-note-close {
+main:not([data-reader-notes-ready]) .reader-note-close,
+.reader-note-return {
   display: none;
 }
 .reader-note-list {
@@ -1404,30 +1394,40 @@ main:not([data-reader-notes-ready]) .reader-note-close {
   transition: background-color .15s ease;
 }
 
-/* Wide desktop side-comment lane (Claude Artifact style; gated by JS side-layout check) */
-@media screen and (min-width: 1120px) {
-  main.reader-notes-side .content-wrapper {
-    position: relative;
-    max-width: min(100%, 66rem);
-    padding-inline-end: 20.5rem;
-    box-sizing: border-box;
-  }
-  .reader-notes.is-side {
-    position: absolute;
-    top: var(--note-top, 0px);
-    right: 1rem;
-    width: 18.25rem;
+@media screen {
+  main[data-reader-notes-ready] .reader-note-card {
+    position: fixed;
+    inset: var(--note-top, 16px) auto auto var(--note-left, 16px);
+    width: min(360px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px);
     margin: 0;
-    z-index: 15;
-    pointer-events: none;
+    overflow: auto;
+    overscroll-behavior: contain;
+    z-index: 105;
   }
-  .reader-notes.is-side.is-open {
-    z-index: 40;
+}
+
+@media screen and (min-width: 1024px) {
+  .reader-notes.is-side {
+    position: relative;
+    height: 0;
+    margin: 0;
   }
   .reader-notes.is-side .reader-note-marker {
-    pointer-events: auto;
-    padding: .22rem .34rem;
-    gap: .28rem;
+    position: absolute;
+    z-index: 1;
+    inset: var(--marker-top, 0px) auto auto var(--marker-left, 0px);
+    justify-content: center;
+    min-width: 44px;
+    gap: .12rem;
+    padding: .18rem;
+  }
+  .reader-notes.is-side .reader-note-marker:focus-visible {
+    outline-offset: -2px;
+  }
+  .reader-notes.is-side .reader-note-count {
+    min-width: 0;
+    padding-inline: .18rem;
   }
   .reader-notes.is-side .reader-note-marker::after {
     display: none;
@@ -1436,22 +1436,32 @@ main:not([data-reader-notes-ready]) .reader-note-close {
     position: absolute;
     width: 1px;
     height: 1px;
-    padding: 0;
-    margin: -1px;
     overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+    clip-path: inset(50%);
   }
-  .reader-notes.is-side .reader-note-card {
-    pointer-events: auto;
-    width: 18.25rem;
-    margin-top: .38rem;
+}
+
+@media screen and (max-width: 768px) {
+  main[data-reader-notes-ready] .reader-note-card {
+    inset: auto max(8px, env(safe-area-inset-right)) 0 max(8px, env(safe-area-inset-left));
+    width: auto;
+    max-height: 80dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: .85rem .85rem 0 0;
   }
-  .reader-notes.is-side .reader-note-list {
-    max-height: min(62vh, 28rem);
-    overflow-y: auto;
+  main[data-reader-notes-ready] .reader-note-return {
+    display: block;
+    min-height: 44px;
+    margin: 0 .8rem .4rem;
+    color: inherit;
+    background: transparent;
+    border: 1px solid currentColor;
+    border-radius: .35rem;
   }
+}
+
+@media (forced-colors: active) {
+  .reader-note-target-active { outline: 2px solid Highlight; }
 }
 
 @media screen and (prefers-color-scheme: dark) {
@@ -1467,7 +1477,6 @@ main:not([data-reader-notes-ready]) .reader-note-close {
     color: var(--textbook-ink);
   }
   :where(html[data-textbook-dark]) .reader-note-marker::after { color: var(--textbook-muted); }
-  :where(html[data-textbook-dark]) .reader-note-avatar.is-anonymous,
   :where(html[data-textbook-dark]) .reader-note-item-avatar.is-anonymous {
     background: #3a4a56;
     color: #e6edf3;
@@ -1516,5 +1525,5 @@ main:not([data-reader-notes-ready]) .reader-note-close {
 
 @media print {
   .reader-notes { display: none !important; }
-  .reader-note-target-active { background: none !important; box-shadow: none !important; }
+  .reader-note-target-active { background: none !important; box-shadow: none !important; outline: none !important; }
 }

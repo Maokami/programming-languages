@@ -29,8 +29,10 @@ if (location.protocol === 'file:') {
       toggle.click();
     }
   });
-  document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && checkbox.checked && toggle.getClientRects().length) {
+  window.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.defaultPrevented && !document.querySelector('dialog[open]') &&
+        checkbox.checked && toggle.getClientRects().length) {
+      event.preventDefault();
       toggle.click();
       toggle.focus();
     }
@@ -112,15 +114,11 @@ if (location.protocol === 'file:') {
   window.addEventListener('afterprint', () => closed.forEach(d => { d.open = false; }));
 })();
 
-// Side-margin open reader question notes (desktop right rail, mobile inline card).
+// Reader question markers and their shared desktop overlay and mobile sheet.
 (() => {
   const noteBlocks = [...document.querySelectorAll('main .reader-notes[data-notes-for]')];
   if (!noteBlocks.length) return;
   const main = document.querySelector('main');
-  const container = main?.querySelector('.content-wrapper') || main;
-  if (!main || !container) return;
-
-  main.dataset.readerNotesReady = 'true';
 
   const isKo = document.documentElement.lang === 'ko';
   const timeFmt = typeof Intl !== 'undefined'
@@ -134,109 +132,155 @@ if (location.protocol === 'file:') {
     if (timeFmt && !Number.isNaN(dt.getTime())) el.textContent = timeFmt.format(dt);
   }
 
-  const entries = noteBlocks.map(block => {
-    const anchor = block.dataset.notesFor;
-    const target = anchor ? document.getElementById(anchor) : null;
-    const marker = block.querySelector('.reader-note-marker');
-    const card = block.querySelector('.reader-note-card');
-    const closeBtn = block.querySelector('.reader-note-close');
-    return { block, target, marker, card, closeBtn };
-  }).filter(e => e.marker && e.card);
-
-  // Server HTML renders cards open for no-JS readability; collapse them on JS startup.
-  for (const entry of entries) {
-    entry.card.hidden = true;
-    entry.marker.setAttribute('aria-expanded', 'false');
-  }
-
+  const hasPopover = typeof HTMLElement.prototype.showPopover === 'function';
+  const entries = noteBlocks.map(block => ({
+    block,
+    target: document.getElementById(block.dataset.notesFor),
+    marker: block.querySelector('.reader-note-marker'),
+    card: block.querySelector('.reader-note-card'),
+    close: block.querySelector('.reader-note-close'),
+    back: block.querySelector('.reader-note-return'),
+  })).filter(entry => entry.marker && entry.card);
+  const desktop = window.matchMedia('(min-width: 1024px)');
+  const sheet = window.matchMedia('(max-width: 768px)');
+  const viewportInset = 16;
+  const markerGap = 8;
   let active = null;
 
-  function setOpen(entry, open, { restoreFocus = false } = {}) {
-    if (open && active && active !== entry) setOpen(active, false);
-    entry.card.hidden = !open;
-    entry.marker.setAttribute('aria-expanded', String(open));
-    entry.block.classList.toggle('is-open', open);
-    entry.target?.classList.toggle('reader-note-target-active', open);
-    if (open) {
-      active = entry;
-    } else if (active === entry) {
-      active = null;
-      if (restoreFocus) entry.marker.focus();
-    }
+  for (const {card, marker} of entries) {
+    card.hidden = true;
+    if (hasPopover) card.setAttribute('popover', 'manual');
+    marker.hidden = false;
+    marker.setAttribute('aria-expanded', 'false');
+  }
+  main.dataset.readerNotesReady = 'true';
+
+  function positionCard({marker, card}) {
+    if (sheet.matches) return;
+    const anchor = marker.getBoundingClientRect();
+    const bounds = card.getBoundingClientRect();
+    const right = document.documentElement.clientWidth - viewportInset;
+    const bottom = document.documentElement.clientHeight - viewportInset;
+    const left = Math.min(anchor.left, right - bounds.width);
+    const below = anchor.bottom + markerGap;
+    const above = anchor.top - markerGap - bounds.height;
+    const top = below + bounds.height <= bottom || above < viewportInset ? below : above;
+    card.style.setProperty('--note-left', `${Math.max(viewportInset, left)}px`);
+    card.style.setProperty('--note-top', `${Math.max(viewportInset, Math.min(top, bottom - bounds.height))}px`);
+  }
+
+  function closeCard(restoreFocus = false) {
+    const {marker, card, target} = active;
+    active = null;
+    if (hasPopover) card.hidePopover();
+    card.hidden = true;
+    marker.setAttribute('aria-expanded', 'false');
+    target?.classList.remove('reader-note-target-active');
+    if (restoreFocus) marker.focus();
+  }
+
+  function openCard(entry) {
+    if (active) closeCard();
+    const {marker, card, target, close} = entry;
+    active = entry;
+    card.hidden = false;
+    if (hasPopover) card.showPopover();
+    marker.setAttribute('aria-expanded', 'true');
+    target?.classList.add('reader-note-target-active');
+    positionCard(entry);
+    close.focus({preventScroll: true});
   }
 
   for (const entry of entries) {
     entry.marker.addEventListener('click', () => {
-      const willOpen = entry.marker.getAttribute('aria-expanded') !== 'true';
-      setOpen(entry, willOpen);
+      if (active === entry) closeCard(true);
+      else openCard(entry);
     });
-    entry.closeBtn?.addEventListener('click', () => {
-      setOpen(entry, false, { restoreFocus: true });
+    entry.close.addEventListener('click', () => closeCard(true));
+    entry.back.addEventListener('click', () => {
+      closeCard();
+      if (!entry.target) {
+        entry.marker.focus();
+        return;
+      }
+      if (!entry.target.hasAttribute('tabindex')) entry.target.tabIndex = -1;
+      entry.target.focus({preventScroll: true});
+      entry.target.scrollIntoView({block: 'center'});
     });
   }
 
   document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || event.defaultPrevented || !active) return;
-    if (document.querySelector('dialog[open]')) return;
-    const focusInside = active.block.contains(document.activeElement);
-    setOpen(active, false, { restoreFocus: focusInside });
+    if (event.key !== 'Escape' || event.defaultPrevented || !active || document.querySelector('dialog[open]')) return;
     event.preventDefault();
+    closeCard(true);
   });
 
   document.addEventListener('click', event => {
-    if (!active || !active.block.classList.contains('is-side')) return;
-    if (active.block.contains(event.target)) return;
-    setOpen(active, false);
+    if (!active || active.block.contains(event.target) || document.querySelector('dialog[open]')) return;
+    closeCard();
   });
 
-  const wideQuery = window.matchMedia('(min-width: 1120px)');
+  function overlaps(a, b) {
+    return a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+  }
 
   function layout() {
-    const side = wideQuery.matches && main.getBoundingClientRect().width >= 760;
-    main.classList.toggle('reader-notes-side', side);
-    const containerRect = container.getBoundingClientRect();
-    let prevBottom = -Infinity;
+    const occupied = [];
+    const viewportRight = document.documentElement.clientWidth;
+    const code = desktop.matches ? [...main.querySelectorAll('pre, .hl.lean.block, .math.display')] : [];
     for (const entry of entries) {
-      if (!side) {
-        entry.block.classList.remove('is-side');
-        entry.block.style.removeProperty('--note-top');
-        entry.block.hidden = false;
-        continue;
+      const {block, target} = entry;
+      // A closed details element may still leave layout rectangles for its contents.
+      const collapsed = block.closest('details:not([open])');
+      if (collapsed && active === entry) closeCard();
+      block.classList.toggle('is-side', desktop.matches && !!target && !collapsed);
+    }
+    for (const {block, target, marker} of entries) {
+      if (!block.classList.contains('is-side')) continue;
+      const targetRect = target.getBoundingClientRect();
+      const rect = block.getBoundingClientRect();
+      const width = marker.offsetWidth;
+      const right = targetRect.right + width <= viewportRight - 4 ? viewportRight - 4 : viewportRight;
+      const left = right - width;
+      const top = targetRect.top;
+      const area = {left, right, top, bottom: top + marker.offsetHeight};
+      const fits = targetRect.width && left >= targetRect.right &&
+        !occupied.some(other => overlaps(area, other)) &&
+        !code.some(element => overlaps(area, element.getBoundingClientRect()));
+      block.classList.toggle('is-side', Boolean(fits));
+      if (fits) {
+        block.style.setProperty('--marker-left', `${left - rect.left}px`);
+        block.style.setProperty('--marker-top', `${top - rect.top}px`);
+        occupied.push(area);
       }
-      if (!entry.target || entry.target.getClientRects().length === 0) {
-        if (active === entry) setOpen(entry, false);
-        entry.block.hidden = true;
-        continue;
-      }
-      entry.block.hidden = false;
-      entry.block.classList.add('is-side');
-      const targetTop = Math.max(0, entry.target.getBoundingClientRect().top - containerRect.top);
-      const placedTop = Math.max(targetTop, prevBottom + 6);
-      entry.block.style.setProperty('--note-top', `${Math.round(placedTop)}px`);
-      const markerHeight = entry.marker.getBoundingClientRect().height || 28;
-      prevBottom = placedTop + markerHeight;
+    }
+    if (active) {
+      if (!active.marker.getClientRects().length) closeCard();
+      else positionCard(active);
     }
   }
 
-  let rafId = 0;
+  let frame = 0;
   function scheduleLayout() {
-    if (rafId) cancelAnimationFrame(rafId);
-    rafId = requestAnimationFrame(() => {
-      rafId = 0;
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
       layout();
     });
   }
 
   layout();
-  if (typeof wideQuery.addEventListener === 'function') {
-    wideQuery.addEventListener('change', scheduleLayout);
-  }
-  window.addEventListener('resize', scheduleLayout, { passive: true });
-  document.addEventListener('toggle', scheduleLayout, true);
+  window.addEventListener('resize', scheduleLayout, {passive: true});
+  window.addEventListener('scroll', () => {
+    if (active && !sheet.matches) positionCard(active);
+  }, {passive: true});
+  document.addEventListener('toggle', event => {
+    if (event.target instanceof HTMLDetailsElement) scheduleLayout();
+  }, true);
   if (typeof ResizeObserver === 'function') {
     const observer = new ResizeObserver(scheduleLayout);
     observer.observe(main);
-    if (container !== main) observer.observe(container);
+    for (const {target} of entries) if (target) observer.observe(target);
   }
   document.fonts?.ready?.then(scheduleLayout);
 })();

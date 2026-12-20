@@ -16,38 +16,49 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'verso/site/html-multi'
 CHAPTER = '/chapter-01/index.html'
+SIDE_NOTES_CHAPTER = '/chapter-03/index.html'
+SIDE_NOTES_ANCHOR = 'ch03-inversion-p-31b8013042be'
 sys.path.insert(0, str(ROOT / 'verso'))
 import review_index
 
-SMOKE_OPEN_NOTES = {
-    'schema_version': 1,
-    'notes': [
-        {
-            'number': 990001,
-            'url': 'https://github.com/Maokami/programming-languages/issues/990001',
-            'chapter': 1,
-            'edition': 'ko',
-            'anchor': 'ch01-s1-p-definition-1-1',
-            'contributor': None,
-            'title': 'Concrete vs. abstract syntax',
-            'excerpt': 'Could we add a brief comparison between concrete text and AST nodes?',
-            'created_at': '2026-12-17T00:34:40Z',
-            'status': 'under_review',
-        },
-        {
-            'number': 990002,
-            'url': 'https://github.com/Maokami/programming-languages/issues/990002',
-            'chapter': 1,
-            'edition': 'en',
-            'anchor': 'ch01-s1-p-definition-1-1',
-            'contributor': '@alice',
-            'title': 'Operator precedence note',
-            'excerpt': 'Does Definition 1.1 assume precedence is resolved before parsing?',
-            'created_at': '2026-12-17T03:15:00Z',
-            'status': 'under_review',
-        },
-    ],
-}
+SMOKE_OPEN_NOTES = [
+    {
+        'number': 990001,
+        'url': 'https://github.com/Maokami/programming-languages/issues/990001',
+        'contributor': None,
+        'title': 'Concrete vs. abstract syntax',
+        'excerpt': 'Could we add a brief comparison between concrete text and AST nodes?',
+        'created_at': '2026-12-17T00:34:40Z',
+        'status': 'under_review',
+    },
+    {
+        'number': 990002,
+        'url': 'https://github.com/Maokami/programming-languages/issues/990002',
+        'contributor': '@alice',
+        'title': 'Operator precedence note',
+        'excerpt': 'Does Definition 1.1 assume precedence is resolved before parsing?',
+        'created_at': '2026-12-17T03:15:00Z',
+        'status': 'under_review',
+    },
+]
+SIDE_NOTES_VARIANTS = ('one-note', 'multiple-notes', 'no-js', 'popover-fallback')
+
+
+def add_note_fixture(page, query, ko):
+    count = 2 if query == 'multiple-notes' else 1
+    edition = 'ko' if ko else 'en'
+    notes = [dict(note, chapter=3, edition=edition, anchor=SIDE_NOTES_ANCHOR)
+             for note in SMOKE_OPEN_NOTES[:count]]
+    with TemporaryDirectory() as tmp:
+        tmp_root = Path(tmp)
+        notes_file = tmp_root / 'open-notes.json'
+        empty_reviews = tmp_root / 'reviews'
+        empty_reviews.mkdir()
+        notes_file.write_text(json.dumps({'schema_version': 1, 'notes': notes}), encoding='utf-8')
+        return review_index.chapter_open_notes(
+            page, 3, ko=ko, notes_path=notes_file, reviews_directory=empty_reviews,
+        )
+
 
 
 class ChapterHandler(SimpleHTTPRequestHandler):
@@ -57,21 +68,14 @@ class ChapterHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlsplit(self.path)
-        if url.path in (CHAPTER, '/ko' + CHAPTER):
+        if url.path in (CHAPTER, '/ko' + CHAPTER, SIDE_NOTES_CHAPTER, '/ko' + SIDE_NOTES_CHAPTER):
             script = (ROOT / 'tests/reader-smoke.js').read_text()
             page = (SITE / url.path.lstrip('/')).read_text()
             page = page.replace('</head>', '<link rel="icon" href="data:,"></head>')
-            if url.query == 'inline':
-                with TemporaryDirectory() as tmp:
-                    tmp_root = Path(tmp)
-                    notes_file = tmp_root / 'open-notes.json'
-                    empty_reviews = tmp_root / 'reviews'
-                    empty_reviews.mkdir()
-                    notes_file.write_text(json.dumps(SMOKE_OPEN_NOTES), encoding='utf-8')
-                    page = review_index.chapter_open_notes(
-                        page, 1, ko=url.path.startswith('/ko/'),
-                        notes_path=notes_file, reviews_directory=empty_reviews,
-                    )
+            side_notes = url.query in SIDE_NOTES_VARIANTS
+            if side_notes:
+                page = add_note_fixture(page, url.query, ko=url.path.startswith('/ko/'))
+            if url.query == 'inline' or (side_notes and url.query != 'no-js'):
                 page = re.sub(r' data-intake-(?:endpoint|sitekey)="[^"]*"', '', page)
                 page = page.replace('class="study"', 'class="study" data-intake-endpoint="/mock-intake" data-intake-sitekey="mock-sitekey"')
                 page = re.sub(r'<a (data-compose="[^"]+") href="[^"]+">([^<]+)</a>',
@@ -86,7 +90,10 @@ class ChapterHandler(SimpleHTTPRequestHandler):
                   reset() { window.readerChallenge.callback('fresh-token'); }
                 };</script>"""
                 page = page.replace('</head>', f'{mock}</head>')
-            page = page.replace('</body>', f'<script>{script}</script></body>')
+            if url.query == 'popover-fallback':
+                page = page.replace('</head>', '<script>delete HTMLElement.prototype.showPopover;</script></head>')
+            if url.query not in ('control', 'no-js'):
+                page = page.replace('</body>', f'<script>{script}</script></body>')
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
             self.send_header('Content-Security-Policy', "default-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'")
@@ -135,9 +142,18 @@ def main():
                 pages.append(url.replace(CHAPTER, '/ko' + CHAPTER))
             checks = [(page, '1280,900') for page in pages]
             checks += [(page.replace('#', '?inline#'), width) for page in pages for width in ('390,844', '1280,900')]
+            for prefix in ('/ko', ''):
+                if not (SITE / (prefix + SIDE_NOTES_CHAPTER).lstrip('/')).is_file():
+                    raise SystemExit(f'Build both editions before running the reader smoke: {prefix + SIDE_NOTES_CHAPTER}')
+                for width in (390, 768, 1024, 1120, 1280, 1440, 1920):
+                    for variant in ('one-note', 'multiple-notes'):
+                        checks.append((f'http://127.0.0.1:{server.server_port}{prefix}{SIDE_NOTES_CHAPTER}?{variant}',
+                                       f'{width},900'))
+                checks.append((f'http://127.0.0.1:{server.server_port}{prefix}{SIDE_NOTES_CHAPTER}?popover-fallback',
+                               '1440,900'))
             for i, (page, width) in enumerate(checks):
                 with TemporaryFile() as errors, subprocess.Popen(
-                    [chrome, '--headless', '--disable-gpu', '--disable-dev-shm-usage',
+                    [chrome, '--headless', '--disable-gpu', '--disable-dev-shm-usage', '--hide-scrollbars',
                      '--window-size=' + width, f'--user-data-dir={profile}/{i}', page],
                     stdout=subprocess.DEVNULL, stderr=errors,
                 ) as browser:
@@ -153,9 +169,12 @@ def main():
                             browser.wait(timeout=5)
                         except subprocess.TimeoutExpired:
                             browser.kill()
-                    if result != 'passed':
+                    if result != 'passed' and not result.startswith('passed: '):
                         raise SystemExit(f'Reader smoke failed: {width} {page}: {result}')
-                print('Reader smoke passed:', width, page)
+                details = result.removeprefix('passed: ') if result != 'passed' else ''
+                if details and json.loads(details)['viewport'] != int(width.split(',')[0]):
+                    raise SystemExit(f'Reader smoke viewport mismatch: {width} {page}: {details}')
+                print('Reader smoke passed:', width, page, details, flush=True)
         server.shutdown()
 
 

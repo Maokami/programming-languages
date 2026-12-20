@@ -437,13 +437,13 @@ NOTE_BUBBLE_SVG = (
 )
 
 
-def note_avatar_html(contributor, cls='reader-note-item-avatar'):
+def note_avatar_html(contributor):
     if contributor:
         trimmed = contributor.lstrip('@').strip()
         if trimmed:
             initial = html.escape(trimmed[0].upper())
-            return f'<span class="{cls}" aria-hidden="true">{initial}</span>'
-    return f'<span class="{cls} is-anonymous" aria-hidden="true">{NOTE_BUBBLE_SVG}</span>'
+            return f'<span class="reader-note-item-avatar" aria-hidden="true">{initial}</span>'
+    return f'<span class="reader-note-item-avatar is-anonymous" aria-hidden="true">{NOTE_BUBBLE_SVG}</span>'
 
 
 def format_note_time_html(note, ko=False):
@@ -469,11 +469,7 @@ def render_open_notes_block(anchor, items, ko=False):
     )
     region_aria = '독자 질문 목록' if ko else 'Reader questions'
     close_aria = '질문 카드 닫기' if ko else 'Close reader notes'
-    first_avatar = note_avatar_html(items[0]['contributor'] if count == 1 else None, cls='reader-note-avatar')
-    count_badge = (
-        f'<span class="reader-note-count" aria-hidden="true">{count}</span>'
-        if count > 1 else ''
-    )
+    return_label = '문단으로 돌아가기' if ko else 'Return to passage'
     list_items = []
     for note in items:
         author = html.escape(contributor_label(note['contributor'], ko))
@@ -506,9 +502,9 @@ def render_open_notes_block(anchor, items, ko=False):
         )
     return (
         f'<div class="reader-notes" data-notes-for="{escaped_anchor}" data-note-count="{count}">'
-        f'<button type="button" class="reader-note-marker" aria-expanded="true" '
+        f'<button type="button" class="reader-note-marker" hidden aria-expanded="true" '
         f'aria-controls="{card_id}" aria-label="{marker_aria}">'
-        f'{first_avatar}{count_badge}'
+        f'{NOTE_BUBBLE_SVG}<span class="reader-note-count" aria-hidden="true">{count}</span>'
         f'<span class="reader-note-marker-label">{count_label}</span>'
         f'</button>'
         f'<div class="reader-note-card" id="{card_id}" role="region" aria-label="{region_aria}">'
@@ -518,6 +514,7 @@ def render_open_notes_block(anchor, items, ko=False):
         f'<button type="button" class="reader-note-close" aria-label="{close_aria}">×</button>'
         f'</div>'
         f'<ul class="reader-note-list">{"".join(list_items)}</ul>'
+        f'<button type="button" class="reader-note-return">{return_label}</button>'
         f'</div></div>'
     )
 
