@@ -404,7 +404,7 @@ test('another book files into its own repository with its own Issue layout', asy
 
 test('each book accepts only its own chapters and anchors, and unknown books are refused', async () => {
   const {post, issues, calls} = setup({book: 'lean4-compiler-verification', manifest: lean4Manifest});
-  for (const bad of [{chapter: '10'}, {chapter: undefined, session: '03'},
+  for (const bad of [{chapter: undefined, session: '03'},
     {anchor: 'ch03 s2'}, {anchor: '<b>'}, {book: 'unknown'}, {book: '__proto__'}, {book: 3}]) {
     assert.equal((await post(lean4(bad))).status, 400, JSON.stringify(bad));
   }
@@ -414,28 +414,29 @@ test('each book accepts only its own chapters and anchors, and unknown books are
   assert.equal(issues.length, 0);
 });
 
-test('the compiler verification book accepts exactly the two-digit chapters 00 to 09', async () => {
+test('the compiler verification book accepts exactly the two-digit chapters 00 to 10', async () => {
   const {post, issues, calls} = setup({
     book: 'lean4-compiler-verification', verify: {success: false},
   });
   for (let number = 0; number <= 99; number++) {
     const chapter = String(number).padStart(2, '0');
-    const allowed = number >= 0 && number <= 9;
+    const allowed = number <= 10;
     const before = calls.length;
     const response = await post(lean4({chapter, edition: 'en'}));
     assert.equal(response.status, allowed ? 403 : 400, chapter);
     assert.deepEqual(calls.slice(before), allowed ? ['/turnstile/v0/siteverify'] : [], chapter);
   }
   const before = calls.length;
-  for (const chapter of ['0', '9', '000', ' 00', '09 ', '09\n', 0, 9, undefined]) {
+  for (const chapter of ['0', '1', '9', '000', '010', '1A', 'A0', ' 00', '09 ', '09\n', '10\n',
+    0, 9, 10, undefined]) {
     assert.equal((await post(lean4({chapter, edition: 'en'}))).status, 400, JSON.stringify(chapter));
   }
   assert.equal(calls.length, before);
   assert.equal(issues.length, 0);
 });
 
-test('the compiler verification book formats boundary chapters 00 and 09 for both editions', async () => {
-  for (const chapter of ['00', '09']) {
+test('the compiler verification book formats chapters 00, 09, and 10 for both editions', async () => {
+  for (const chapter of ['00', '09', '10']) {
     for (const edition of ['en', 'ko']) {
       for (const mode of ['correction', 'question']) {
         const anchor = 'ch' + chapter + '-s1';
@@ -643,13 +644,17 @@ test('overlong, non-string, link, mention, or autolink credit values are rejecte
 });
 
 test('credit works across shared books without breaking requests that omit credit', async () => {
-  const cvManifest = () => Response.json({revision, anchors: ['ch00-s1', 'ch03-s2', 'ch09-s1']});
+  const cvManifest = () => Response.json({revision, anchors: ['ch00-s1', 'ch03-s2', 'ch09-s1', 'ch10-s1']});
   const cv = setup({book: 'lean4-compiler-verification', manifest: cvManifest});
   assert.equal((await cv.post(lean4({chapter: '00', anchor: 'ch00-s1', edition: 'en', credit: 'Minji Kim'}))).status, 200);
   assert.match(cv.issues[0].body, /\n\nChapter: 00\n\nEdition: en\n\nPassage: ch00-s1\n\nBook-Source-Commit: [a-f0-9]{40}\n\nKind: correction\n\nCredit: Minji Kim\n\n<!-- reader-intake: [\w-]{43} -->$/);
   // Request without credit keeps the exact existing layout without a Credit line (including chapter 09).
   assert.equal((await cv.post(lean4({chapter: '09', anchor: 'ch09-s1', edition: 'en'}))).status, 200);
   assert.doesNotMatch(cv.issues[1].body, /\n\nCredit:/);
+  const cv10 = await cv.post(lean4({chapter: '10', anchor: 'ch10-s1', credit: '  홍길동  '}));
+  assert.equal(cv10.status, 200);
+  assert.deepEqual(await cv10.json(), {status: 'received', number: 3});
+  assert.match(cv.issues[2].body, /\n\nKind: correction\n\nCredit: 홍길동\n\n<!-- reader-intake: [\w-]{43} -->$/);
   // Dependent types chapter 11 also supports optional credit cleanly.
   const dt = setup({book: 'lean4-dependent-types', manifest: () => Response.json({revision, anchors: ['ch11-v2-s1-p-example']})});
   assert.equal((await dt.post(dependentTypes('11', 'ko', {credit: '홍길동'}))).status, 200);
