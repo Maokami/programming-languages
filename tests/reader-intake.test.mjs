@@ -404,7 +404,7 @@ test('another book files into its own repository with its own Issue layout', asy
 
 test('each book accepts only its own chapters and anchors, and unknown books are refused', async () => {
   const {post, issues, calls} = setup({book: 'lean4-compiler-verification', manifest: lean4Manifest});
-  for (const bad of [{chapter: '08'}, {chapter: undefined, session: '03'},
+  for (const bad of [{chapter: '09'}, {chapter: undefined, session: '03'},
     {anchor: 'ch03 s2'}, {anchor: '<b>'}, {book: 'unknown'}, {book: '__proto__'}, {book: 3}]) {
     assert.equal((await post(lean4(bad))).status, 400, JSON.stringify(bad));
   }
@@ -414,28 +414,28 @@ test('each book accepts only its own chapters and anchors, and unknown books are
   assert.equal(issues.length, 0);
 });
 
-test('the compiler verification book accepts exactly the two-digit chapters 00 to 07', async () => {
+test('the compiler verification book accepts exactly the two-digit chapters 00 to 08', async () => {
   const {post, issues, calls} = setup({
     book: 'lean4-compiler-verification', verify: {success: false},
   });
   for (let number = 0; number <= 99; number++) {
     const chapter = String(number).padStart(2, '0');
-    const allowed = number >= 0 && number <= 7;
+    const allowed = number >= 0 && number <= 8;
     const before = calls.length;
     const response = await post(lean4({chapter, edition: 'en'}));
     assert.equal(response.status, allowed ? 403 : 400, chapter);
     assert.deepEqual(calls.slice(before), allowed ? ['/turnstile/v0/siteverify'] : [], chapter);
   }
   const before = calls.length;
-  for (const chapter of ['0', '7', '000', ' 00', '07 ', '07\n', 0, 7, undefined]) {
+  for (const chapter of ['0', '8', '000', ' 00', '08 ', '08\n', 0, 8, undefined]) {
     assert.equal((await post(lean4({chapter, edition: 'en'}))).status, 400, JSON.stringify(chapter));
   }
   assert.equal(calls.length, before);
   assert.equal(issues.length, 0);
 });
 
-test('the compiler verification book formats boundary chapters 00 and 07 for both editions', async () => {
-  for (const chapter of ['00', '07']) {
+test('the compiler verification book formats boundary chapters 00 and 08 for both editions', async () => {
+  for (const chapter of ['00', '08']) {
     for (const edition of ['en', 'ko']) {
       for (const mode of ['correction', 'question']) {
         const anchor = 'ch' + chapter + '-s1';
@@ -643,12 +643,12 @@ test('overlong, non-string, link, mention, or autolink credit values are rejecte
 });
 
 test('credit works across shared books without breaking requests that omit credit', async () => {
-  const cvManifest = () => Response.json({revision, anchors: ['ch00-s1', 'ch03-s2', 'ch07-s1']});
+  const cvManifest = () => Response.json({revision, anchors: ['ch00-s1', 'ch03-s2', 'ch08-s1']});
   const cv = setup({book: 'lean4-compiler-verification', manifest: cvManifest});
   assert.equal((await cv.post(lean4({chapter: '00', anchor: 'ch00-s1', edition: 'en', credit: 'Minji Kim'}))).status, 200);
   assert.match(cv.issues[0].body, /\n\nChapter: 00\n\nEdition: en\n\nPassage: ch00-s1\n\nBook-Source-Commit: [a-f0-9]{40}\n\nKind: correction\n\nCredit: Minji Kim\n\n<!-- reader-intake: [\w-]{43} -->$/);
-  // Request without credit keeps the exact existing layout without a Credit line (including chapter 07).
-  assert.equal((await cv.post(lean4({chapter: '07', anchor: 'ch07-s1', edition: 'en'}))).status, 200);
+  // Request without credit keeps the exact existing layout without a Credit line (including chapter 08).
+  assert.equal((await cv.post(lean4({chapter: '08', anchor: 'ch08-s1', edition: 'en'}))).status, 200);
   assert.doesNotMatch(cv.issues[1].body, /\n\nCredit:/);
   // Dependent types chapter 11 also supports optional credit cleanly.
   const dt = setup({book: 'lean4-dependent-types', manifest: () => Response.json({revision, anchors: ['ch11-v2-s1-p-example']})});
