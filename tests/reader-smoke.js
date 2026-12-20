@@ -3,19 +3,21 @@ window.addEventListener('load', async () => {
   function check(condition, message) {
     if (!condition) throw new Error(message);
   }
+  function report(result, details = {}) {
+    const body = JSON.stringify({result, viewport: innerWidth, viewportHeight: innerHeight, ...details});
+    void fetch('/__reader-smoke-result', {method: 'POST', body});
+  }
   if (/^\?(one-note|multiple-notes|popover-fallback|table-note)$/.test(location.search)) {
-    let result;
     try {
       if (location.search === '?table-note') {
         checkTableNote(check);
-        result = 'passed';
+        report('passed');
       } else {
-        result = 'passed: ' + JSON.stringify(await checkSideNotes(check));
+        report('passed', await checkSideNotes(check));
       }
     } catch (error) {
-      result = error.message;
+      report(error.message);
     }
-    void fetch('/__reader-smoke-result', {method: 'POST', body: result});
     return;
   }
   const dialog = document.querySelector('.reader-composer');
@@ -290,7 +292,7 @@ window.addEventListener('load', async () => {
   } catch (error) {
     document.body.dataset.readerTest = error.message;
   } finally {
-    void fetch('/__reader-smoke-result', {method:'POST', body:document.body.dataset.readerTest});
+    report(document.body.dataset.readerTest);
   }
 });
 
@@ -505,5 +507,5 @@ async function checkSideNotes(check) {
     !staticBlock.querySelector('.reader-note-marker').getClientRects().length,
     'No-JS mode lost the static note or exposed an inactive button');
   frame.remove();
-  return {viewport: innerWidth, chapter1: width, chapter3: width, notes: count};
+  return {chapter1: width, chapter3: width, notes: count};
 }

@@ -3,14 +3,17 @@ import argparse
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+import os
 from pathlib import Path
 from queue import Empty, Queue
 import re
+from select import select
 import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory, TemporaryFile
 from threading import Thread
+from time import monotonic
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,6 +124,51 @@ class ChapterHandler(SimpleHTTPRequestHandler):
         pass
 
 
+class DevToolsPipe:
+    """Send null-delimited CDP messages over Chrome's anonymous pipe."""
+
+    def __init__(self, browser):
+        self.browser = browser
+        self.pending = b''
+        self.command_id = 0
+
+    def request(self, method, params=None, session_id=None):
+        self.command_id += 1
+        request = {'id': self.command_id, 'method': method, 'params': params or {}}
+        if session_id:
+            request['sessionId'] = session_id
+        self.browser.stdin.write(json.dumps(request).encode() + b'\0')
+        self.browser.stdin.flush()
+
+        deadline = monotonic() + 15
+        output = self.browser.stdout.fileno()
+        while True:
+            while b'\0' in self.pending:
+                payload, self.pending = self.pending.split(b'\0', 1)
+                response = json.loads(payload)
+                if response.get('id') == self.command_id:
+                    if 'error' in response:
+                        raise RuntimeError(f'{method}: {response["error"]}')
+                    return response['result']
+            if not select([output], [], [], max(0, deadline - monotonic()))[0]:
+                raise RuntimeError(f'Chrome did not respond to {method}')
+            chunk = os.read(output, 4096)
+            if not chunk:
+                raise RuntimeError(f'Chrome closed the DevTools pipe during {method}')
+            self.pending += chunk
+
+    def open_page(self, url, width, height):
+        target = self.request('Target.createTarget', {'url': 'about:blank'})
+        session_id = self.request('Target.attachToTarget', {**target, 'flatten': True})['sessionId']
+        # Override the viewport before navigation. Headless Chrome can clamp window bounds.
+        self.request('Emulation.setDeviceMetricsOverride', {
+            'width': width, 'height': height, 'deviceScaleFactor': 1, 'mobile': False,
+        }, session_id)
+        navigation = self.request('Page.navigate', {'url': url}, session_id)
+        if navigation.get('errorText'):
+            raise RuntimeError(navigation['errorText'])
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--serve', action='store_true', help='Open the printed URL in the local cmux browser')
@@ -155,29 +203,33 @@ def main():
                                '1440,900'))
             checks.append((f'http://127.0.0.1:{server.server_port}/ko{SIDE_NOTES_CHAPTER}?table-note', '1440,900'))
             for i, (page, width) in enumerate(checks):
+                viewport = [int(size) for size in width.split(',')]
                 with TemporaryFile() as errors, subprocess.Popen(
-                    [chrome, '--headless', '--disable-gpu', '--disable-dev-shm-usage', '--hide-scrollbars',
-                     '--window-size=' + width, f'--user-data-dir={profile}/{i}', page],
-                    stdout=subprocess.DEVNULL, stderr=errors,
+                    # Chrome reads CDP on fd 3 and writes it on fd 4. Keep stdout logs off that pipe.
+                    ['sh', '-c', 'exec 3<&0 4>&1 1>&2; exec "$@"', 'chrome-pipe', chrome,
+                     '--headless', '--disable-gpu', '--disable-dev-shm-usage', '--hide-scrollbars',
+                     '--remote-debugging-pipe', f'--user-data-dir={profile}/{i}', 'about:blank'],
+                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
                 ) as browser:
                     try:
-                        result = results.get(timeout=45)
-                    except Empty:
+                        DevToolsPipe(browser).open_page(page, *viewport)
+                        report = json.loads(results.get(timeout=45))
+                    except (Empty, OSError, RuntimeError) as error:
                         errors.seek(0, 2)
                         errors.seek(max(0, errors.tell() - 3000))
-                        raise SystemExit(f'Reader smoke timed out: {width} {page}\n{errors.read().decode(errors="replace")}')
+                        raise SystemExit(f'Reader smoke could not run: {width} {page}: {error}\n'
+                                         f'{errors.read().decode(errors="replace")}')
                     finally:
                         browser.terminate()
                         try:
                             browser.wait(timeout=5)
                         except subprocess.TimeoutExpired:
                             browser.kill()
-                    if result != 'passed' and not result.startswith('passed: '):
-                        raise SystemExit(f'Reader smoke failed: {width} {page}: {result}')
-                details = result.removeprefix('passed: ') if result != 'passed' else ''
-                if details and json.loads(details)['viewport'] != int(width.split(',')[0]):
-                    raise SystemExit(f'Reader smoke viewport mismatch: {width} {page}: {details}')
-                print('Reader smoke passed:', width, page, details, flush=True)
+                    if [report['viewport'], report['viewportHeight']] != viewport:
+                        raise SystemExit(f'Reader smoke viewport mismatch: {width} {page}: {report}')
+                    if report['result'] != 'passed':
+                        raise SystemExit(f'Reader smoke failed: {width} {page}: {report["result"]}')
+                print('Reader smoke passed:', width, page, json.dumps(report), flush=True)
         server.shutdown()
 
 
