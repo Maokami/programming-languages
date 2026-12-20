@@ -37,7 +37,7 @@ We follow one running term through the whole chapter:
 
 $$`t_{\mathrm{run}}\;\coloneqq\;\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0.`
 
-In §17.2 we give $`t_{\mathrm{run}}` a typing derivation and see why $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` has none. In §17.3 the first step of $`t_{\mathrm{run}}`, E-If above E-IszeroZero, is the model for the proof of progress. The same step shows how preservation rebuilds a typing. In §17.4 we follow $`t_{\mathrm{run}}` all the way to $`\mathsf{succ}\ 0` and ask exactly which part of that journey the safety theorem explains.
+In §17.3 we give $`t_{\mathrm{run}}` a typing derivation and see why $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` has none. In §17.4 the first step of $`t_{\mathrm{run}}`, E-If above E-IszeroZero, is the model for the proof of progress. The same step shows how preservation rebuilds a typing. In §17.5 we follow $`t_{\mathrm{run}}` all the way to $`\mathsf{succ}\ 0` and ask exactly which part of that journey the safety theorem explains.
 
 # Values, steps and stuck terms
 %%%
@@ -60,7 +60,7 @@ The running term behaves the same way. Its first step is E-IszeroZero, $`\mathsf
 
 $$`t_{\mathrm{run}}\to\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0.`
 
-We will call on this step again in §17.3.
+We will call on this step again in §17.4.
 
 *Example 17.2 (A stuck term).* Consider $`\mathsf{pred}\ (\mathsf{succ}\ \mathsf{false})`. Syntactically pred still sits directly above succ, yet no rule applies.
 
@@ -383,7 +383,7 @@ Each hypothesis matters, and each theorem is independent of the others.
 * *Typing rejects some good terms.* $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}\to 0` reaches a value, yet it has no type, because T-If needs both branches at one type. Safety is a one-way guarantee: typed implies not stuck, not conversely.
 * *Weakening a typing rule breaks progress.* If T-If loses its premise $`\vdash t_1:\mathsf{Bool}`, the stuck term $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` becomes typable (Exercise 17.4).
 * *Adding an evaluation rule can break preservation and determinism but not progress* (Further problem).
-* *Safety is not termination* (§17.4).
+* *Safety is not termination* (§17.5).
 
 The language of this chapter has no variables, so the typing context is always empty and no step ever substitutes a term for a variable. C.8 states preservation for every context $`\Gamma` ([C.3](lambda-card/index.html#lambda-c3)); since the rules of C.2 never inspect $`\Gamma`, the proof of Theorem 17.8 works for every $`\Gamma` unchanged. That will stop being true. [Chapter 19](chapter-19/index.html) adds functions, and the step $`(\lambda x{:}T_1.\,t_{12})\ v_2\to[x\mapsto v_2]t_{12}` replaces a variable by a value. Preservation for this step needs a new fact: substitution preserves typing. [Chapter 18](chapter-18/index.html) proves it, together with weakening, so that [Chapter 19](chapter-19/index.html) can add Row 2 to the safety table. The new row also adds a new form of value, the abstraction, so Lemma 17.6(a) gains a case: no abstraction has type Bool.
 
@@ -461,8 +461,8 @@ Pierce, _Types and Programming Languages_ (TAPL). The terms, values and evaluati
 
 All five numbered results of this chapter are mechanized in pure Lean 4 in [`PLBook.Lambda.Arith`](lean/ArithSafety.html) with zero axioms.
 
-* *Lemma 17.5 (Inversion).* Source: TAPL §8.2. Checked in Lean: [`inversion_ite`](lean/ArithSafety.html#inversion_ite), [`inversion_succ`](lean/ArithSafety.html#inversion_succ), [`inversion_pred`](lean/ArithSafety.html#inversion_pred), [`inversion_iszero`](lean/ArithSafety.html#inversion_iszero) ([§17.2](chapter-17/index.html#ch17-s2)).
-* *Lemma 17.6 (Canonical forms).* Source: TAPL §8.3. Checked in Lean: [`canonical_bool`](lean/ArithSafety.html#canonical_bool), [`canonical_nat`](lean/ArithSafety.html#canonical_nat) ([§17.2](chapter-17/index.html#ch17-s2)).
-* *Theorem 17.7 (Progress).* Source: TAPL §8.3. Checked in Lean: [`progress`](lean/ArithSafety.html#progress) ([§17.3](chapter-17/index.html#ch17-s3)).
-* *Theorem 17.8 (Preservation).* Source: TAPL §8.3. Checked in Lean: [`preservation`](lean/ArithSafety.html#preservation) ([§17.3](chapter-17/index.html#ch17-s3)).
-* *Theorem 17.9 (Type safety).* Source: TAPL §8.3 (discussion after Thm 8.3.3). Checked in Lean: [`safety`](lean/ArithSafety.html#safety) ([§17.4](chapter-17/index.html#ch17-s4)).
+* *Lemma 17.5 (Inversion).* Source: TAPL §8.2. Checked in Lean: [`inversion_ite`](lean/ArithSafety.html#inversion_ite), [`inversion_succ`](lean/ArithSafety.html#inversion_succ), [`inversion_pred`](lean/ArithSafety.html#inversion_pred), [`inversion_iszero`](lean/ArithSafety.html#inversion_iszero) ([§17.3](chapter-17/index.html#ch17-s2)).
+* *Lemma 17.6 (Canonical forms).* Source: TAPL §8.3. Checked in Lean: [`canonical_bool`](lean/ArithSafety.html#canonical_bool), [`canonical_nat`](lean/ArithSafety.html#canonical_nat) ([§17.3](chapter-17/index.html#ch17-s2)).
+* *Theorem 17.7 (Progress).* Source: TAPL §8.3. Checked in Lean: [`progress`](lean/ArithSafety.html#progress) ([§17.4](chapter-17/index.html#ch17-s3)).
+* *Theorem 17.8 (Preservation).* Source: TAPL §8.3. Checked in Lean: [`preservation`](lean/ArithSafety.html#preservation) ([§17.4](chapter-17/index.html#ch17-s3)).
+* *Theorem 17.9 (Type safety).* Source: TAPL §8.3 (discussion after Thm 8.3.3). Checked in Lean: [`safety`](lean/ArithSafety.html#safety) ([§17.5](chapter-17/index.html#ch17-s4)).

@@ -1,5 +1,5 @@
--- English SHA-256: 379599ff53fd45960f0352f89926cb47b7789c8f3a3ec6f0d94d6865ff960e33
--- Terminology SHA-256: 4f8d30ae1067fcd217ddacd4d6c066d07d908a0569a598da81ef58b3d02bf9f7
+-- English SHA-256: 6cdb957a1b7950dd4c834d9ab4642ce046a676ba230417c7c33b103414c125ad
+-- Terminology SHA-256: ce7fc627299303b7fb6e6e29efa1f7cade63fbe9e933f9d174c78e2fc8c85cc8
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -203,6 +203,8 @@ tag := "ch27-s4"
 5. *E-TryRaise.* $`\Gamma\vdash\mathsf{try}\ (\mathsf{raise}\ v_{11})\ \mathsf{with}\ t_2:T`이다. 보조정리 27.8(b)에 의해 $`\Gamma\vdash\mathsf{raise}\ v_{11}:T`이고 $`\Gamma\vdash t_2:T_{\mathsf{exn}}\to T`이다. 보조정리 27.8(a)에 의해 $`\Gamma\vdash v_{11}:T_{\mathsf{exn}}`이다. 그러면 T-App으로 $`\Gamma\vdash t_2\,v_{11}:T`를 얻는다. $`\square`
 
 *따름정리 27.12의 증명.* 걸음 수에 대한 귀납법을 쓴다. 정리 27.11이 경로를 따라 타입 $`T`를 유지하고, 정리 27.10이 마지막 항을 분류한다. (ii)의 경우 보조정리 27.8(a)가 $`v`의 타입 $`T_{\mathsf{exn}}`을 준다. $`\square`
+
+보조정리 27.9, 정리 27.10–27.11, 따름정리 27.12를 합친 것이 안전성 표([C.8](lambda-card/index.html#lambda-c8))의 *9행 · 예외 · 27장*이며, 여기서 진행은 잡히지 않은 예외 $`\mathsf{raise}\ v`라는 세 번째 결과를 얻는다.
 
 # 연속과 CPS 변환
 %%%

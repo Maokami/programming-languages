@@ -611,9 +611,9 @@ Benjamin C. Pierce, _Types and Programming Languages_ (TAPL): pairs §11.6; sums
 
 Five of the six numbered results are mechanized in [`PLBook.Lambda.STLC`](lean/STLC.html) using de Bruijn indices over C.2–C.4 + `Empty`; syntax-directed inversion (Lemma 20.6) is discharged directly by pattern matching on `HasType`.
 
-* *Lemma 20.6 (Inversion).* TAPL §9.3. Paper proof only ([§20.2](chapter-20/index.html#ch20-s2-inv); handled inline by pattern matching in `STLC.lean`).
-* *Lemma 20.8 (Canonical forms).* TAPL §9.3. Checked in Lean: [`canonical_prod`](lean/STLC.html#canonical_prod), [`canonical_sum`](lean/STLC.html#canonical_sum) ([§20.3](chapter-20/index.html#ch20-s3)).
-* *Lemma 20.9 (Typing lemmas).* TAPL §9.3. Checked in Lean: [`rename_typing`](lean/STLC.html#rename_typing), [`weakening`](lean/STLC.html#weakening), [`subst_preserves_typing`](lean/STLC.html#subst_preserves_typing) ([§20.3](chapter-20/index.html#ch20-s3-subst)).
-* *Theorem 20.10 (Progress and preservation).* TAPL §9.3. Checked in Lean: [`progress`](lean/STLC.html#progress), [`preservation`](lean/STLC.html#preservation) ([§20.3](chapter-20/index.html#ch20-s3-thm)).
-* *Corollary 20.11 (Type safety).* TAPL §8.3/§9.3. Checked in Lean: [`safety`](lean/STLC.html#safety) ([§20.3](chapter-20/index.html#ch20-s3-thm)).
-* *Lemma 20.14 (Safety with Empty).* Standard extension. Checked in Lean: [`no_empty_value`](lean/STLC.html#no_empty_value), [`progress`](lean/STLC.html#progress), [`preservation`](lean/STLC.html#preservation) ([§20.4](chapter-20/index.html#ch20-s4)).
+* *Lemma 20.6 (Inversion).* TAPL §9.3. Paper proof only ([§20.3](chapter-20/index.html#ch20-s2-inv); handled inline by pattern matching in `STLC.lean`).
+* *Lemma 20.8 (Canonical forms).* TAPL §9.3. Checked in Lean: [`canonical_prod`](lean/STLC.html#canonical_prod), [`canonical_sum`](lean/STLC.html#canonical_sum) ([§20.4](chapter-20/index.html#ch20-s3)).
+* *Lemma 20.9 (Typing lemmas).* TAPL §9.3. Checked in Lean: [`rename_typing`](lean/STLC.html#rename_typing), [`weakening`](lean/STLC.html#weakening), [`subst_preserves_typing`](lean/STLC.html#subst_preserves_typing) ([§20.4](chapter-20/index.html#ch20-s3-subst)).
+* *Theorem 20.10 (Progress and preservation).* TAPL §9.3. Checked in Lean: [`progress`](lean/STLC.html#progress), [`preservation`](lean/STLC.html#preservation) ([§20.4](chapter-20/index.html#ch20-s3-thm)).
+* *Corollary 20.11 (Type safety).* TAPL §8.3/§9.3. Checked in Lean: [`safety`](lean/STLC.html#safety) ([§20.4](chapter-20/index.html#ch20-s3-thm)).
+* *Lemma 20.14 (Safety with Empty).* Standard extension. Checked in Lean: [`no_empty_value`](lean/STLC.html#no_empty_value), [`progress`](lean/STLC.html#progress), [`preservation`](lean/STLC.html#preservation) ([§20.5](chapter-20/index.html#ch20-s4)).

@@ -321,7 +321,7 @@ theorem PLBook.Lambda.STLC.safety
 `preservation_steps` propagates typing along `Steps t t'`, and `progress` concludes at `t'`. [View full proof in STLC.lean](lean/STLC.html#safety)
 :::
 
-The proof uses only the two parts of Theorem 19.8. Each later row of the safety table therefore needs only its own cases of progress and preservation. The cases proved in this chapter form Row 2 of the safety table ([C.8](lambda-card/index.html#lambda-c8), started in [Chapter 17, §17.4](chapter-17/index.html#ch17-s4)).
+The proof uses only the two parts of Theorem 19.8. Each later row of the safety table therefore needs only its own cases of progress and preservation. The cases proved in this chapter form Row 2 of the safety table ([C.8](lambda-card/index.html#lambda-c8), started in [Chapter 17, §17.5](chapter-17/index.html#ch17-s4)).
 
 *Row 2 · Functions and Unit · Chapter 19.*
 

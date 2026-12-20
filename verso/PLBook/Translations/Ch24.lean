@@ -1,4 +1,4 @@
--- English SHA-256: 207cc742aae55b5abe463d9973d70f8894475a35c15e95338e5763a43e84a095
+-- English SHA-256: f55496fbd344c8b2b0022a2a61cfe3aadcd3b0c5aea80042877825a115fdf155
 -- Terminology SHA-256: c138237e52781beb99a626cdce48cd630b67b298c52444747943acfdc117d371
 import PLBook.Disclosure
 import PLBook.Lambda.Subtyping
@@ -232,6 +232,8 @@ tag := "ch24-s5"
 4. _T-Rcd._ 모든 필드가 값이면 $`t`는 값이다. 그렇지 않으면 값이 아닌 가장 왼쪽 필드를 $`t_j`라 하자. 그 귀납가정이 걸음을 주고, E-Rcd가 적용된다.
 5. _T-Proj._ $`t=t_1.\ell_i`이고 $`\vdash t_1:\{\ell_p{:}T_p\}`이다. $`t_1`이 걸음을 내디디면 E-Proj이다. 그렇지 않으면 $`t_1`은 값이고, 보조정리 24.12(b)로 $`t_1=\{k_j{=}v_j\}`이며 $`\ell_i`가 $`k_j`들 가운데 있으므로 E-ProjRcd가 적용된다.
 6. 불리언과 수 경우는 보조정리 24.12(c)를 써서 17장과 같이 처리한다. $`\square`
+
+정리 24.14–24.15와 보조정리 24.12는 `Top`, 레코드, 포섭(T-Sub)을 더하는 독립 확장으로서 안전성 표([C.8](lambda-card/index.html#lambda-c8))의 *6행 · 서브타이핑과 레코드 · 24장*을 이룬다.
 
 # 참조: 불변성과 읽기/쓰기 분리
 %%%

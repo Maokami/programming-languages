@@ -260,7 +260,7 @@ $$`R(\pi)\coloneqq\forall\Sigma,\ (\varnothing\mid\Sigma\vdash t:T\land\varnothi
 * _Progress:_ freshness of a location from finiteness, and $`l\in\mathrm{dom}(\Sigma)=\mathrm{dom}(\mu)`.
 * _Preservation:_ E-RefV extends $`\Sigma`; E-Assign uses Lemma 25.7; congruence rules use Lemma 25.6.
 
-From this chapter on, Rows 1–5 are restated in the store form.
+From this chapter on, Rows 1–5 are restated in the store form; Row 6 ([Chapter 24](chapter-24/index.html)) is omitted here because subtyping with `Top` and T-Sub is treated as a standalone extension, while Chapters 25–26 return to the syntax-directed system.
 
 # Monotone store typing, invariance, and the value restriction
 %%%

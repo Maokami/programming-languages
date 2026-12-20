@@ -1,4 +1,4 @@
--- English SHA-256: dadc070c42ebe021387965acf30a68205e6f19c2a283e3aab03f4a45e204b243
+-- English SHA-256: 32b6b2fdc41741b25795341f9fa79298854197d0ab033820870db507a7b49188
 -- Terminology SHA-256: 1702e808a5025adb764b4460c1d5c18a5292911a257ae39a1a4aff6fa24ec0d1
 import PLBook.Disclosure
 import PLBook.Lambda.Safety
@@ -37,10 +37,10 @@ $$`u=\mathsf{case}\ (\mathsf{inr}\ (\mathsf{ref}\ 0)\ \mathsf{as}\ \mathsf{Nat}+
 
 컴파일러를 출시해 본 엔지니어라면 이런 실패 양상을 안다. 어떤 패스가 “정확하다고 증명”되었는데, 버그는 아무도 적어 두지 않은 사전 조건에 숨어 있다. 힙에 대한 불변식, 닫혀 있다는 가정, 호출 규약 같은 것이다. 이 장은 모든 전제를 다시 적는다. 구체적으로 다음 네 가지를 한다.
 
-1. 14–28장을 하나의 비교 행렬로 통합한다(§29.1).
-2. 진행·보존·안전성을 모든 전제와 함께 다시 진술하고, 앞의 두 정리에서 안전성을 증명한다(§29.2).
-3. $`u`를 두 정리에 단계별로 통과시키고, 전제 하나를 빼면 무엇이 깨지는지 보인다(§29.3).
-4. 안전성이 말하지 않는 것을 나열하고, 각 빈틈을 3부에 대응시킨다(§29.4).
+1. 14–28장을 하나의 비교 행렬로 통합한다(§29.2).
+2. 진행·보존·안전성을 모든 전제와 함께 다시 진술하고, 앞의 두 정리에서 안전성을 증명한다(§29.3).
+3. $`u`를 두 정리에 단계별로 통과시키고, 전제 하나를 빼면 무엇이 깨지는지 보인다(§29.4).
+4. 안전성이 말하지 않는 것을 나열하고, 각 빈틈을 3부에 대응시킨다(§29.5).
 
 # 2부 지도를 행렬 하나로
 %%%
@@ -339,7 +339,7 @@ $$`p=\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ (
 
 * *종료.* 안전성은 모든 유한 접두에 대해 막힌 끝점을 배제한다. 무한 실행은 모든 접두에서 이 조건을 만족한다. 예 29.7은 참조로 그런 실행을 만들고, $`\mathsf{fix}\,(\lambda f{:}\mathsf{Unit}\to\mathsf{Unit}.f)\ \mathsf{unit}`은 [21장](chapter-21/index.html)으로 그런 실행을 만든다. `fix`도 참조도 없는 19–20장의 순수 STLC에서는 모든 닫힌 타입 있는 항이 실제로 값에 도달한다. 그러나 그것은 _다른 정리_, 곧 강정규화이고, 그 증명은 타입 유도에 대한 단순한 귀납일 수 없다. β-경우에서 본체에 치환하는데, 그 본체의 정규화는 귀납가정이 다루지 않기 때문이다. [30장](chapter-30/index.html)이 단항 논리 관계를 써서 타입에 대한 귀납으로 이를 증명한다.
 * *어떤 값인가, 두 프로그램을 서로 바꿔 써도 되는가.* E-RefV는 아무 새 위치나 고를 수 있으므로, $`u`는 $`l'\ne l`인 $`\{0,l'\}`에서 끝날 수도 있다. 두 결과는 위치의 이름 바꾸기만큼 다르다([25장, 심화 문제](chapter-25/index.html#ch25-s6)). 안전성은 유일성에 대해서도, 두 프로그램이 모든 문맥에서 같게 행동하는 조건에 대해서도 아무 말도 하지 않는다. 이것은 _이항_ 질문이고, [31장](chapter-31/index.html)이 답한다. 존재 타입([26장](chapter-26/index.html)) 뒤에 숨은 두 카운터 구현은 이항 논리 관계로 관계되며, 어떤 클라이언트도 둘을 구별할 수 없다.
-* *타입 없는 항.* 안전성은 타입 판단을 가정한다. 타입이 없으면 항은 $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`처럼 막힐 수도 있고([17장, §17.1](chapter-17/index.html#ch17-s1)), 잘 실행될 수도 있다. $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}`는 타입이 없지만 $`0`으로 간다([17장, 연습문제 17.3](chapter-17/index.html#ch17-exercises)). 타입 시스템은 “막히지 않음”에 대해 건전하지만 완전하지 않다.
+* *타입 없는 항.* 안전성은 타입 판단을 가정한다. 타입이 없으면 항은 $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`처럼 막힐 수도 있고([17장, §17.2](chapter-17/index.html#ch17-s1)), 잘 실행될 수도 있다. $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}`는 타입이 없지만 $`0`으로 간다([17장, 연습문제 17.3](chapter-17/index.html#ch17-exercises)). 타입 시스템은 “막히지 않음”에 대해 건전하지만 완전하지 않다.
 * *추론 형태.* 정리 29.2–29.3은 T-Let이 아무것도 일반화하지 않는, 명시적으로 타입이 붙은 언어에 대한 것이다. 값 제한이 없으면 추론 형태는 안전하지 않다([25장, 정리 25.12](chapter-25/index.html#ch25-s4)). 값 제한이 있어도 이 책은 추론 형태의 안전성을 증명하지 않는다. [22장](chapter-22/index.html)은 단일화가 선언적 제약 타입 판단에 대해 건전하고 완전하다는 것만 증명한다.
 * *다른 기계.* 안전성은 치환 의미론에 대해 진술한다. 비타입 CBV 핵심에 대해서는 [16장, 정리 16.17](chapter-16/index.html#ch16-s6)(기계의 정형성·진행·관리 측도 단계는 [`CEK.lean`](lean/CEK.html)으로 검사하고, 펼쳐 읽기와 CBV 동치는 종이 증명으로 둔다)이 CEK 기계가 CBV 치환과 일치함을 증명하여 닫힌 프로그램의 안전성을 기계로 옮겨 준다. 저장소나 처리기를 더한 기계로 옮기려면 그 대응도 함께 확장해야 한다.
 * *자원.* [28장](chapter-28/index.html)에서 “막히지 않음”만으로는 “해제 뒤 사용 없음”을 뜻하지 않는다. 선형 문맥 자원 불변식은 따로 운반해야 한다.
@@ -509,6 +509,6 @@ number := false
 
 * *정리 29.2 (진행).* [25장, 정리 25.9](chapter-25/index.html#ch25-notes)에서 재진술. 종이 증명만.
 * *정리 29.3 (보존).* [25장, 정리 25.10](chapter-25/index.html#ch25-notes)에서 재진술. 종이 증명만.
-* *정리 29.4 (불변식을 동반한 타입 안전성).* Lean: [`safety_invariant`](lean/Safety.html#safety_invariant), [`safety_invariant_nsteps`](lean/Safety.html#safety_invariant_nsteps), [`safety`](lean/Safety.html#safety), [`safety_nsteps`](lean/Safety.html#safety_nsteps), 그리고 인스턴스화 [`arith_safety_from_generic`](lean/Safety.html#arith_safety_from_generic)(17장)와 [`stlc_safety_from_generic`](lean/Safety.html#stlc_safety_from_generic)(19–20장) ([§29.2](chapter-29/index.html#ch29-s2); 앞선 저장소 전용 따름정리는 [25장, 따름정리 25.11](chapter-25/index.html#ch25-s3)).
+* *정리 29.4 (불변식을 동반한 타입 안전성).* Lean: [`safety_invariant`](lean/Safety.html#safety_invariant), [`safety_invariant_nsteps`](lean/Safety.html#safety_invariant_nsteps), [`safety`](lean/Safety.html#safety), [`safety_nsteps`](lean/Safety.html#safety_nsteps), 그리고 인스턴스화 [`arith_safety_from_generic`](lean/Safety.html#arith_safety_from_generic)(17장)와 [`stlc_safety_from_generic`](lean/Safety.html#stlc_safety_from_generic)(19–20장) ([§29.3](chapter-29/index.html#ch29-s2); 앞선 저장소 전용 따름정리는 [25장, 따름정리 25.11](chapter-25/index.html#ch25-s3)).
 
 Lean 모듈: [PLBook/Lambda/Safety.lean](lean/Safety.html). 2부는 [`CEK.lean`](lean/CEK.html)(16장), [`ArithSafety.lean`](lean/ArithSafety.html)(17장), [`STLC.lean`](lean/STLC.html)(18–20장), [`Unify.lean`](lean/Unify.html)(22장), [`Subtyping.lean`](lean/Subtyping.html)(24장)도 함께 검사한다. 저장소 타입을 갖춘 진행과 보존(정리 29.2–29.3)은 종이 증명으로 남아 있다.

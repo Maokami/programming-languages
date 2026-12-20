@@ -202,6 +202,8 @@ The inversion lemmas of [Chapter 17](chapter-17/index.html#ch17-s2) and [Chapter
 
 *Proof of Corollary 27.12.* Use induction on the number of steps. Theorem 27.11 keeps the type $`T` along the path. Theorem 27.10 classifies the final term. In case (ii), Lemma 27.8(a) types $`v` at $`T_{\mathsf{exn}}`. $`\square`
 
+Together, Lemma 27.9, Theorems 27.10–27.11, and Corollary 27.12 form *Row 9 · Exceptions · Chapter 27* of the safety table ([C.8](lambda-card/index.html#lambda-c8)), where progress gains a third outcome for an uncaught exception $`\mathsf{raise}\ v`.
+
 # Continuations and the CPS transformation
 %%%
 tag := "ch27-s5"

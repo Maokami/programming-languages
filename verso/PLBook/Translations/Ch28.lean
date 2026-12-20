@@ -1,5 +1,5 @@
--- English SHA-256: a3b9145f991d907c46227ddb050947a954159a63aa7efc4fd09760290aec7ad0
--- Terminology SHA-256: ff384a15f25df0501b17fd10655de9fbace403bf7cfd3a2c22716b34dc2c677e
+-- English SHA-256: 7c50b84c50e8b071e2b7b1e85a8eab3503d2f98645c007986b4d4e70f1d8bd74
+-- Terminology SHA-256: 6769601030a4dbf55122959bb84083fa6e2a230124c8a4e7e3583013c8bb1191
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -289,6 +289,8 @@ $$`S(D)\coloneqq\forall\Gamma_1,\Gamma_2,s.\ D:\Delta;\Gamma_1,x{:}U\vdash t:T\ 
 5. *E-IfTrue와 E-IfFalse.* L-If와 L-True/L-False의 역전으로 가드의 선형 문맥이 비어 있음을 얻으므로 $`\Gamma_1=\varnothing`이고 $`\Gamma=\Gamma_2`이다. 선택된 가지는 $`\Gamma_2` 위에서 타입이 붙는다. $`\square`
 
 *정리 28.15(a)와 (c)의 증명.* (a)는 [19장, 정리 19.8](chapter-19/index.html#ch19-s3)을 따르되 정준형을 확장한다. 타입 $`T_1\multimap T_2`의 닫힌 값은 람다 추상이고, $`T_1\otimes T_2`의 닫힌 값은 값의 쌍이며, $`!T`의 닫힌 값은 $`!t`이다. (c): (b)를 써서 걸음 수에 대해 귀납하면 모든 축약 결과 $`t'`이 $`\varnothing;\varnothing\vdash t':T`를 만족하고, 보조정리 28.14가 모든 부분 유도에 적용된다. $`\square`
+
+보조정리 28.11과 정리 28.15를 합친 것이 안전성 표([C.8](lambda-card/index.html#lambda-c8))의 *10행 · 선형 타입과 아핀 타입 · 28장*이며, 문맥 분할 $`\Gamma_1\uplus\Gamma_2`를 쓰는 독립 부분구조 계산([C.9](lambda-card/index.html#lambda-c9))을 기록한다.
 
 # 아핀 타입
 %%%

@@ -27,7 +27,7 @@ number := false
 
 Take distinct names $`x,y,z` and the assignment $`x:=y+1`. Suppose that $`x` and $`z` are read after it. To reproduce the final $`x` we need the old $`y`. To reproduce the final $`z` we need the old $`z`, which the assignment leaves alone. The old $`x` is not needed: the assignment overwrites it before anything reads it. So before the assignment we need $`\{y,z\}`. Now suppose that only $`z` is read. Deleting the assignment does not change $`z`, and then $`y` is never read. So before it we need only $`\{z\}`. Evaluating $`y+1` has no other effect and always terminates (A.3), so skipping it loses nothing.
 
-*Definition A.6.1 (Names of guards and read names of commands).* Extend $`\mathrm{FV}` of Session 1, Definition 1.9, to guards (A.4):
+*Definition A.6.1 (Names of guards and read names of commands).* Extend $`\mathrm{FV}` of Chapter 1, Definition 1.9, to guards (A.4):
 
 $$`\begin{aligned}
 \mathrm{FV}(\mathsf{true})&=\mathrm{FV}(\mathsf{false})=\varnothing & \mathrm{FV}(e_1=e_2)&=\mathrm{FV}(e_1\le e_2)=\mathrm{FV}(e_1)\cup\mathrm{FV}(e_2)\\

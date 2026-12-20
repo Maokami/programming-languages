@@ -1,5 +1,5 @@
--- English SHA-256: d6d6554eca9704925f40752feed5a7057b3f5afb09f15fe96c91735de2706f1d
--- Terminology SHA-256: 0bcf65cb3d427725602b94420e160b0c0681b22cf34dae1d49d2ef93892db19f
+-- English SHA-256: 4bd347a0717bcddd901f20b63ce824491a4649e95d94f0705c0071e818f67b13
+-- Terminology SHA-256: a43bfc9a90240b6f75d01852f682433270c2865cd37b58b120cec6d32cbc62b9
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -204,7 +204,7 @@ $$`\mathsf{sum}=\mathsf{fix}\,\big(\lambda s{:}\mathsf{NL}\to\mathsf{Nat}.\,\lam
 3. _보존, E-Fld와 E-Unfld._ 보조정리 21.12(a) 또는 21.12(b)로 타입 유도를 역전하고, $`t_1\to t_1'`에 귀납가정을 적용한 뒤 T-Fold 또는 T-Unfold를 다시 적용한다.
 4. _보존, E-UnfldFld._ $`\Gamma\vdash\mathsf{unfold}\,[U]\,(\mathsf{fold}\,[U']\,v_1):T`라 하자. 보조정리 21.12(b)로 $`T=[X\mapsto U]T_1`과 $`\Gamma\vdash\mathsf{fold}\,[U']\,v_1:U`를 얻는다. 이어서 보조정리 21.12(a)로 $`U'=U`이고 $`\Gamma\vdash v_1:[X\mapsto U]T_1=T`이다. $`\square`
 
-새 치환 보조정리는 필요하지 않다. E-UnfldFld는 아무것도 대입하지 않으며, _타입_ 치환은 규칙의 전제 안에만 나타나고 거기서 양쪽이 같은 펼침을 쓰기 때문이다.
+새 치환 보조정리는 필요하지 않다. E-UnfldFld는 아무것도 대입하지 않으며, _타입_ 치환은 규칙의 전제 안에만 나타나고 거기서 양쪽이 같은 펼침을 쓰기 때문이다. 정리 21.6과 정리 21.13을 합친 것이 안전성 표([C.8](lambda-card/index.html#lambda-c8))의 *4행 · 일반 재귀와 동형 재귀 타입 · 21장*이다.
 
 *동치 재귀 타입(설계 요약, 이 장에서는 증명하지 않음).* $`\mathsf{fold}`와 $`\mathsf{unfold}`를 없애고 타입 동치 규칙을 추가한다.
 

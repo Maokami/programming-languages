@@ -1,4 +1,4 @@
--- English SHA-256: ac4bac61bd171ad5cd933c48e9ae54d70e0c3040342cd9a115ef98549a5c67fa
+-- English SHA-256: 502a3c7adbe0320b53bab1c55519f0f10260db1d8756b5eb40b62e6a7570cb72
 -- Terminology SHA-256: d7b6b401be561a10fc888738cf52956f14998814765b6a616e821c08903d61e2
 import PLBook.Disclosure
 import PLBook.Lambda.Unify
@@ -35,7 +35,7 @@ tag := "ch22-s0"
 
 $$`u_{\mathsf N}=\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\,\lambda x{:}\mathsf{Nat}.\,f\,(f\,x).`
 
-주석 덕분에 검사기는 본체를 읽기 전에 $`f`와 $`x`의 타입을 안다. 나머지 단계는 모두 이미 계산한 두 타입을 비교하는 일이다(§22.1). 이제 주석을 지우자: $`u=\lambda f.\lambda x.f\,(f\,x)`. $`u`에는 Nat도 Bool도 나오지 않지만, $`f`의 두 사용은 여전히 정보를 준다. 안쪽 호출의 결과가 바깥쪽 호출의 인자이므로, $`f`의 결과 타입은 매개변수 타입과 같아야 한다. 추론은 이런 요구를 미지의 타입 사이의 등식으로 기록하고(§22.2), 등식을 풀며(§22.3), 그 해가 $`u`가 가질 수 있는 모든 타입을 기술함을 보인다(§22.4).
+주석 덕분에 검사기는 본체를 읽기 전에 $`f`와 $`x`의 타입을 안다. 나머지 단계는 모두 이미 계산한 두 타입을 비교하는 일이다(§22.2). 이제 주석을 지우자: $`u=\lambda f.\lambda x.f\,(f\,x)`. $`u`에는 Nat도 Bool도 나오지 않지만, $`f`의 두 사용은 여전히 정보를 준다. 안쪽 호출의 결과가 바깥쪽 호출의 인자이므로, $`f`의 결과 타입은 매개변수 타입과 같아야 한다. 추론은 이런 요구를 미지의 타입 사이의 등식으로 기록하고(§22.3), 등식을 풀며(§22.4), 그 해가 $`u`가 가질 수 있는 모든 타입을 기술함을 보인다(§22.5).
 
 이 장의 언어는 [C.2](lambda-card/index.html#lambda-c2), [C.3](lambda-card/index.html#lambda-c3), [C.5](lambda-card/index.html#lambda-c5)의 Bool/Nat/화살표 조각이다. [20–21장](chapter-21/index.html)의 `fix`, 곱, 합, 재귀 타입 구문은 제외한다. 연습문제 22.4에서 곱을 덧붙이고, `fix`는 다리 절에서 다룬다.
 
@@ -186,8 +186,8 @@ $$`\mathrm{unify}(C_u)=[X\mapsto Z_2\to Z_2,\ Y\mapsto Z_2,\ Z_1\mapsto Z_2],`
 :::table +header
 *
   * 축
-  * 타입 검사 ($`\mathrm{check}`, §22.1)
-  * 타입 추론 (제약 + $`\mathrm{unify}`, §§22.2–22.4)
+  * 타입 검사 ($`\mathrm{check}`, §22.2)
+  * 타입 추론 (제약 + $`\mathrm{unify}`, §§22.3–22.5)
 *
   * 입력
   * 주석 달린 항, 문맥
@@ -440,7 +440,7 @@ number := false
 
 *공동 증명 · 30분.* 첫 발표자는 경우 표를 써서 예 22.6을 실행한다. 둘째 발표자는 정리 22.8(c)의 second 경우(1–7단계)를 증명한다. 셋째 발표자는 $`(\dagger)`를 짚으며 정리 22.9(b)의 CT-App 이어 붙이기를 증명한다. 칠판 필수 범위는 이 두 경우이며, 나머지는 독학으로 읽는다.
 
-*증명 검토 · 20분.* 예 22.11과 연습문제 22.3을 풀고 각 실패를 분류한다. 출현 검사를 빼면 무엇이 깨지는지, 그리고 예 22.3이 §22.5의 `let` 한계와 왜 다른지 토론한다.
+*증명 검토 · 20분.* 예 22.11과 연습문제 22.3을 풀고 각 실패를 분류한다. 출현 검사를 빼면 무엇이 깨지는지, 그리고 예 22.3이 §22.6의 `let` 한계와 왜 다른지 토론한다.
 
 *진행자 힌트.* 22.8(c)의 6단계에서는 $`[X\mapsto T]`가 먼저 작용한다. 1단계가 $`\sigma'T`를 다시 $`\sigma'X`로 바꿔 준다.
 
@@ -470,8 +470,8 @@ number := false
 
 Pierce, _Types and Programming Languages_ (TAPL): 제약 타입 판단 §22.3, 단일화 §22.4, 주 타입 §22.5, CT-AbsInf §22.6. 명시적 서로소 조건 $`(\dagger)`/$`(\ddagger)`와 일반화한 성질 $`G`는 공유 공급 관례를 명시하기 위해 이 책에서 정식화했다. [원전 절](lambda-card/index.html#lambda-sources)
 
-* *정리 22.2.* 자체 진술. 종이 증명만 ([§22.1](chapter-22/index.html#ch22-s1)).
-* *보조정리 22.7.* 자체 진술. Lean으로 검사됨 ([`solved_var`](lean/Unify.html#solved_var) · [§22.3](chapter-22/index.html#ch22-s3)).
-* *정리 22.8.* TAPL §22.4. Lean으로 검사됨 ([`unify`](lean/Unify.html#unify), [`unify_sound`](lean/Unify.html#unify_sound), [`unify_complete`](lean/Unify.html#unify_complete) · [§22.3](chapter-22/index.html#ch22-s3)).
-* *정리 22.9.* (a) TAPL §22.3; 종이 증명만. (b) 주석 달린 추상에 대해 TAPL §22.3(정리 22.3.7); CT-AbsInf로의 각색은 이 책, 종이 증명만 ([§22.4](chapter-22/index.html#ch22-s4)).
-* *따름정리 22.10.* TAPL §22.5. 종이 증명만 ([§22.4](chapter-22/index.html#ch22-s4)).
+* *정리 22.2.* 자체 진술. 종이 증명만 ([§22.2](chapter-22/index.html#ch22-s1)).
+* *보조정리 22.7.* 자체 진술. Lean으로 검사됨 ([`solved_var`](lean/Unify.html#solved_var) · [§22.4](chapter-22/index.html#ch22-s3)).
+* *정리 22.8.* TAPL §22.4. Lean으로 검사됨 ([`unify`](lean/Unify.html#unify), [`unify_sound`](lean/Unify.html#unify_sound), [`unify_complete`](lean/Unify.html#unify_complete) · [§22.4](chapter-22/index.html#ch22-s3)).
+* *정리 22.9.* (a) TAPL §22.3; 종이 증명만. (b) 주석 달린 추상에 대해 TAPL §22.3(정리 22.3.7); CT-AbsInf로의 각색은 이 책, 종이 증명만 ([§22.5](chapter-22/index.html#ch22-s4)).
+* *따름정리 22.10.* TAPL §22.5. 종이 증명만 ([§22.5](chapter-22/index.html#ch22-s4)).

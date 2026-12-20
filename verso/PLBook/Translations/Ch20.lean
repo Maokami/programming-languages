@@ -1,4 +1,4 @@
--- English SHA-256: 064fe42d5ba82da83ebe1b5d69f57b7f76c910ea2b5330a9d596c1aff31b194d
+-- English SHA-256: f3b0be452c860c112c4701aa32716c3dfeda6463fa024895b4de3bc118b07c93
 -- Terminology SHA-256: 3d853319a56f28768bb2377b14119c92de6763aff8e34378fb0e6a17b89efcbd
 import PLBook.Disclosure
 import PLBook.Lambda.STLC
@@ -613,9 +613,9 @@ Benjamin C. Pierce, _Types and Programming Languages_(TAPL): 쌍 §11.6; 주석 
 
 번호 붙은 6개 결과 가운데 5개는 C.2–C.4 + `Empty` 언어 전체를 다루는 [`PLBook.Lambda.STLC`](lean/STLC.html)에서 de Bruijn 인덱스로 기계 검증되었다. 구문 주도 역전(보조정리 20.6)은 `HasType`에 대한 패턴 매칭으로 직접 처리된다.
 
-* *보조정리 20.6 (역전).* TAPL §9.3. 종이 증명만([§20.2](chapter-20/index.html#ch20-s2-inv); `STLC.lean`에서는 패턴 매칭으로 직접 처리).
-* *보조정리 20.8 (정준형).* TAPL §9.3. Lean으로 검사됨: [`canonical_prod`](lean/STLC.html#canonical_prod), [`canonical_sum`](lean/STLC.html#canonical_sum) ([§20.3](chapter-20/index.html#ch20-s3)).
-* *보조정리 20.9 (타입 보조정리).* TAPL §9.3. Lean으로 검사됨: [`rename_typing`](lean/STLC.html#rename_typing), [`weakening`](lean/STLC.html#weakening), [`subst_preserves_typing`](lean/STLC.html#subst_preserves_typing) ([§20.3](chapter-20/index.html#ch20-s3-subst)).
-* *정리 20.10 (진행과 보존).* TAPL §9.3. Lean으로 검사됨: [`progress`](lean/STLC.html#progress), [`preservation`](lean/STLC.html#preservation) ([§20.3](chapter-20/index.html#ch20-s3-thm)).
-* *따름정리 20.11 (타입 안전성).* TAPL §8.3/§9.3. Lean으로 검사됨: [`safety`](lean/STLC.html#safety) ([§20.3](chapter-20/index.html#ch20-s3-thm)).
-* *보조정리 20.14 (Empty가 있는 안전성).* 표준 확장. Lean으로 검사됨: [`no_empty_value`](lean/STLC.html#no_empty_value), [`progress`](lean/STLC.html#progress), [`preservation`](lean/STLC.html#preservation) ([§20.4](chapter-20/index.html#ch20-s4)).
+* *보조정리 20.6 (역전).* TAPL §9.3. 종이 증명만([§20.3](chapter-20/index.html#ch20-s2-inv); `STLC.lean`에서는 패턴 매칭으로 직접 처리).
+* *보조정리 20.8 (정준형).* TAPL §9.3. Lean으로 검사됨: [`canonical_prod`](lean/STLC.html#canonical_prod), [`canonical_sum`](lean/STLC.html#canonical_sum) ([§20.4](chapter-20/index.html#ch20-s3)).
+* *보조정리 20.9 (타입 보조정리).* TAPL §9.3. Lean으로 검사됨: [`rename_typing`](lean/STLC.html#rename_typing), [`weakening`](lean/STLC.html#weakening), [`subst_preserves_typing`](lean/STLC.html#subst_preserves_typing) ([§20.4](chapter-20/index.html#ch20-s3-subst)).
+* *정리 20.10 (진행과 보존).* TAPL §9.3. Lean으로 검사됨: [`progress`](lean/STLC.html#progress), [`preservation`](lean/STLC.html#preservation) ([§20.4](chapter-20/index.html#ch20-s3-thm)).
+* *따름정리 20.11 (타입 안전성).* TAPL §8.3/§9.3. Lean으로 검사됨: [`safety`](lean/STLC.html#safety) ([§20.4](chapter-20/index.html#ch20-s3-thm)).
+* *보조정리 20.14 (Empty가 있는 안전성).* 표준 확장. Lean으로 검사됨: [`no_empty_value`](lean/STLC.html#no_empty_value), [`progress`](lean/STLC.html#progress), [`preservation`](lean/STLC.html#preservation) ([§20.5](chapter-20/index.html#ch20-s4)).

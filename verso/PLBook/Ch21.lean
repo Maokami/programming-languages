@@ -202,7 +202,7 @@ Here $`\mathsf{plus}` is itself defined by $`\mathsf{fix}` (Exercise 21.2). $`\m
 3. _Preservation, E-Fld and E-Unfld._ Invert the typing derivation with Lemma 21.12(a) or 21.12(b), apply the induction hypothesis to $`t_1\to t_1'`, and reapply T-Fold or T-Unfold.
 4. _Preservation, E-UnfldFld._ We have $`\Gamma\vdash\mathsf{unfold}\,[U]\,(\mathsf{fold}\,[U']\,v_1):T`. Lemma 21.12(b) gives $`T=[X\mapsto U]T_1` and $`\Gamma\vdash\mathsf{fold}\,[U']\,v_1:U`. Lemma 21.12(a) then gives $`U'=U` and $`\Gamma\vdash v_1:[X\mapsto U]T_1=T`. $`\square`
 
-No new substitution lemma is needed. E-UnfldFld substitutes nothing, and _type_ substitution appears only inside rule premises, where both sides use the same unfolding.
+No new substitution lemma is needed. E-UnfldFld substitutes nothing, and _type_ substitution appears only inside rule premises, where both sides use the same unfolding. Together, Theorems 21.6 and 21.13 form *Row 4 · General recursion and iso-recursive types · Chapter 21* of the safety table ([C.8](lambda-card/index.html#lambda-c8)).
 
 *Equi-recursive types (design summary, no proofs in this chapter).* Drop $`\mathsf{fold}` and $`\mathsf{unfold}` and add a type-equivalence rule
 

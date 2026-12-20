@@ -33,7 +33,7 @@ Our running example is
 
 $$`u_{\mathsf N}=\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\,\lambda x{:}\mathsf{Nat}.\,f\,(f\,x).`
 
-The annotations tell a checker the types of $`f` and $`x` before it reads the body; every remaining step compares two types already computed (§22.1). Now erase them: $`u=\lambda f.\lambda x.f\,(f\,x)`. Nothing in $`u` mentions Nat or Bool, yet the two uses of $`f` still say something: the result of the inner call is the argument of the outer call, so the result type of $`f` must equal its parameter type. Inference records such requirements as equations between unknown types (§22.2), solves them (§22.3), and shows that the solution describes every type $`u` can have (§22.4).
+The annotations tell a checker the types of $`f` and $`x` before it reads the body; every remaining step compares two types already computed (§22.2). Now erase them: $`u=\lambda f.\lambda x.f\,(f\,x)`. Nothing in $`u` mentions Nat or Bool, yet the two uses of $`f` still say something: the result of the inner call is the argument of the outer call, so the result type of $`f` must equal its parameter type. Inference records such requirements as equations between unknown types (§22.3), solves them (§22.4), and shows that the solution describes every type $`u` can have (§22.5).
 
 Throughout, the language is the Bool/Nat/arrow fragment of [C.2](lambda-card/index.html#lambda-c2), [C.3](lambda-card/index.html#lambda-c3) and [C.5](lambda-card/index.html#lambda-c5). The `fix`, product, sum and recursive-type constructs of [Chapters 20–21](chapter-21/index.html) are left out; Exercise 22.4 adds products, and the Bridge discusses `fix`.
 
@@ -184,8 +184,8 @@ The two activities of this chapter differ along every axis:
 :::table +header
 *
   * Axis
-  * Type checking ($`\mathrm{check}`, §22.1)
-  * Type inference (constraints + $`\mathrm{unify}`, §§22.2–22.4)
+  * Type checking ($`\mathrm{check}`, §22.2)
+  * Type inference (constraints + $`\mathrm{unify}`, §§22.3–22.5)
 *
   * Input
   * annotated term, context
@@ -438,7 +438,7 @@ number := false
 
 *Joint proof · 30 minutes.* One presenter runs Example 22.6 using the case table. A second proves the second case of Theorem 22.8(c) (steps 1–7). A third proves the CT-App join of Theorem 22.9(b), pointing at $`(\dagger)`. Board-required: these two cases; the rest is self-study.
 
-*Proof review · 20 minutes.* Do Example 22.11 and Exercise 22.3; classify each failure. Discuss what breaks if the occurs check is dropped, and why Example 22.3 differs from the `let` limitation of §22.5.
+*Proof review · 20 minutes.* Do Example 22.11 and Exercise 22.3; classify each failure. Discuss what breaks if the occurs check is dropped, and why Example 22.3 differs from the `let` limitation of §22.6.
 
 *Facilitator's hint.* In step 6 of 22.8(c), $`[X\mapsto T]` acts first; step 1 turns $`\sigma'T` back into $`\sigma'X`.
 
@@ -468,8 +468,8 @@ number := false
 
 Pierce, _Types and Programming Languages_ (TAPL): constraint typing §22.3, unification §22.4, principal types §22.5, CT-AbsInf §22.6. The explicit disjointness conditions $`(\dagger)`/$`(\ddagger)` and the generalized predicate $`G` are formulated in this book to make the shared-supply convention explicit. [Source sections](lambda-card/index.html#lambda-sources)
 
-* *Theorem 22.2.* Formulated in this book. Paper proof only ([§22.1](chapter-22/index.html#ch22-s1)).
-* *Lemma 22.7.* Formulated in this book. Checked in Lean ([`solved_var`](lean/Unify.html#solved_var) · [§22.3](chapter-22/index.html#ch22-s3)).
-* *Theorem 22.8.* TAPL §22.4. Checked in Lean ([`unify`](lean/Unify.html#unify), [`unify_sound`](lean/Unify.html#unify_sound), [`unify_complete`](lean/Unify.html#unify_complete) · [§22.3](chapter-22/index.html#ch22-s3)).
-* *Theorem 22.9.* (a) TAPL §22.3; Paper proof only. (b) TAPL §22.3 (Theorem 22.3.7) for annotated abstractions; adaptation to CT-AbsInf in this book, Paper proof only ([§22.4](chapter-22/index.html#ch22-s4)).
-* *Corollary 22.10.* TAPL §22.5. Paper proof only ([§22.4](chapter-22/index.html#ch22-s4)).
+* *Theorem 22.2.* Formulated in this book. Paper proof only ([§22.2](chapter-22/index.html#ch22-s1)).
+* *Lemma 22.7.* Formulated in this book. Checked in Lean ([`solved_var`](lean/Unify.html#solved_var) · [§22.4](chapter-22/index.html#ch22-s3)).
+* *Theorem 22.8.* TAPL §22.4. Checked in Lean ([`unify`](lean/Unify.html#unify), [`unify_sound`](lean/Unify.html#unify_sound), [`unify_complete`](lean/Unify.html#unify_complete) · [§22.4](chapter-22/index.html#ch22-s3)).
+* *Theorem 22.9.* (a) TAPL §22.3; Paper proof only. (b) TAPL §22.3 (Theorem 22.3.7) for annotated abstractions; adaptation to CT-AbsInf in this book, Paper proof only ([§22.5](chapter-22/index.html#ch22-s4)).
+* *Corollary 22.10.* TAPL §22.5. Paper proof only ([§22.5](chapter-22/index.html#ch22-s4)).

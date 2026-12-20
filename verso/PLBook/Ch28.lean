@@ -288,6 +288,8 @@ By alpha-equivalence assume every bound variable of $`t` is fresh in the sense o
 
 *Proof of Theorem 28.15(a) and (c).* Part (a) follows [Chapter 19, Theorem 19.8](chapter-19/index.html#ch19-s3) with canonical forms extended: a closed value of type $`T_1\multimap T_2` is an abstraction, of $`T_1\otimes T_2` is a pair of values, and of $`!T` is $`!t`. Part (c): by induction on steps using (b), every reduct $`t'` has $`\varnothing;\varnothing\vdash t':T`, and Lemma 28.14 applies to every sub-derivation. $`\square`
 
+Together, Lemma 28.11 and Theorem 28.15 form *Row 10 · Linear and affine types · Chapter 28* of the safety table ([C.8](lambda-card/index.html#lambda-c8)), recording the standalone substructural calculus ([C.9](lambda-card/index.html#lambda-c9)) with context splitting $`\Gamma_1\uplus\Gamma_2`.
+
 # Affine types
 %%%
 tag := "ch28-s7"

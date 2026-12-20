@@ -231,6 +231,8 @@ tag := "ch24-s5"
 5. _T-Proj._ $`t=t_1.\ell_i` with $`\vdash t_1:\{\ell_p{:}T_p\}`. If $`t_1` steps, E-Proj. Otherwise $`t_1` is a value, Lemma 24.12(b) gives $`t_1=\{k_j{=}v_j\}` with $`\ell_i` among the $`k_j`, and E-ProjRcd applies.
 6. Boolean and numeric cases are as in Chapter 17, using Lemma 24.12(c). $`\square`
 
+Theorems 24.14–24.15 and Lemma 24.12 form *Row 6 · Subtyping and records · Chapter 24* of the safety table ([C.8](lambda-card/index.html#lambda-c8)), a standalone extension adding `Top`, records, and subsumption (T-Sub).
+
 # References: invariance and the read/write split
 %%%
 tag := "ch24-s6"
