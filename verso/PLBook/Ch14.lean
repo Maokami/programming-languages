@@ -16,7 +16,7 @@ file := "chapter-14"
 *Next.* [Chapter 15](chapter-15/index.html) uses this substitution in the rule E-AppAbs to define call-by-value and call-by-name evaluation. [Chapter 16](chapter-16/index.html) replaces substitution by environments and closures. [Chapters 17–19](chapter-17/index.html) rely on Corollary 14.12 to keep closed programs closed.
 :::
 
-*Lean 4* · Paper proof only (4 results: Lemmas 14.5 and 14.9, Theorem 14.10, Corollary 14.12; planned in `PLBook/Lambda/`)
+*Lean 4* · Paper proof only (4 results: Lemmas 14.5 and 14.9, Theorem 14.10, Corollary 14.12; named-variable substitution is not formalized in `PLBook/Lambda/`)
 
 *Motivation: when names start to bind.* In Part 1 a name always meant the same thing wherever it appeared. The arithmetic expressions of [Chapter 1](chapter-01/index.html#ch01-s1) are built from integers, variables, sums and differences (Definition 1.1). None of these forms introduces a name of its own. That is why substituting an expression for a variable in an IMP expression, written $`a[e/x]` in [Chapter 10, Definition 10.1](chapter-10/index.html#ch10-s2), could proceed leaf by leaf. Every leaf $`x` was replaced, and nothing else had to be checked.
 
@@ -361,4 +361,4 @@ Terms, free variables and capture-avoiding substitution are those of Pierce, _Ty
 * *Theorem 14.10 (Free variables after substitution).* Formulated in this book. Paper proof only ([§14.3](chapter-14/index.html#ch14-s3)).
 * *Corollary 14.12 (Closed terms).* Formulated in this book. Paper proof only ([§14.3](chapter-14/index.html#ch14-s3)).
 
-Formalization plan: Chapter 14 is a second-priority Part 2 target. A shared module `PLBook/Lambda/` is planned; until it builds without `sorry`, every result above remains paper proof only and no Lean 4 formalization card is shown.
+Formalization status: Part 2 already ships six `sorry`-free Lean 4 modules under `PLBook/Lambda/` ([`CEK.lean`](lean/CEK.html), [`ArithSafety.lean`](lean/ArithSafety.html), [`STLC.lean`](lean/STLC.html), [`Unify.lean`](lean/Unify.html), [`Subtyping.lean`](lean/Subtyping.html), and [`Safety.lean`](lean/Safety.html)); among them, the modules that model binding use environments or de Bruijn indices rather than named capture-avoiding substitution. Chapter 14’s four named-variable results above therefore remain paper proof only, and no Lean 4 formalization card is shown.

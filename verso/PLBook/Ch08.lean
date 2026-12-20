@@ -454,7 +454,7 @@ number := false
 
 *Proof review · 20 minutes.* Prove Theorem 8.13(b) by induction on $`n`, writing $`Q(n)` and its induction hypothesis. Use Example 8.12 ($`\mathsf{while}\ 0<x\ \mathsf{do}\ \mathsf{skip}`) to show why part (a) alone does not determine the meaning of a loop. Compare Theorem 8.15 with Example 8.16 to see why continuity is strictly stronger than monotonicity.
 
-*Facilitator’s hint.* Fix one state before comparing two state transformers. Keep the stage $`n` of an approximation separate from the number of completed bodies of a run (Table 8.A): after one body, both decrease by one.
+*Facilitator’s hint.* Fix one state before comparing two state transformers. Keep the stage $`n` of an approximation separate from the number of completed bodies of a run (Table 8.A): after one body, the stage needed and the remaining bodies decrease by one, while the number of completed bodies increases by one.
 
 # Solutions and Further Reading
 %%%

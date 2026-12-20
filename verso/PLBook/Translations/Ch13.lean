@@ -1,5 +1,5 @@
--- English SHA-256: 03919a2fe86cce428a5e9efa878fcd3d4c97226d669f2cb685d0fceb8e18b4d0
--- Terminology SHA-256: 50f29b6b49b8ea226afe767a20edc55a2dcd496cfba2b43aa2355e3a43d60b77
+-- English SHA-256: 95f52745a921567cc8f3854daafc589661b02d7a61759ed0011b1d08ab6db430
+-- Terminology SHA-256: 3b802f36fe14c1341f40fc6026f0ce401004e99fc2f1902fc884ebeec93dfc7b
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
 import PLBook.IMP.Hoare
@@ -22,7 +22,7 @@ file := "chapter-13"
 *이어지는 내용.* [14장](chapter-14/index.html)에서는 IMP를 떠나 람다 계산법으로 넘어간다. 그곳에서는 함수가 값이며, 상태 갱신이 하던 역할을 치환이 맡는다.
 :::
 
-*Lean 4* · [Correspondence.lean](lean/Correspondence.html), [Hoare.lean](lean/Hoare.html), [Fold.lean](lean/Fold.html) (6개 선언; 부록 A 결과는 Leroy 강좌에서 외부에서 검사됨)
+*Lean 4* · [Paths.lean](lean/Paths.html), [Correspondence.lean](lean/Correspondence.html), [Hoare.lean](lean/Hoare.html), [Fold.lean](lean/Fold.html) (6개 선언; 부록 A 결과는 Leroy 강좌에서 외부에서 검사됨)
 
 $`x,y`를 서로 다른 이름이라 하고, $`c=(y:=x+1;\ x:=0)`, $`\sigma(x)=4`인 상태를 $`\sigma`라 하자. $`c`를 실행하면 $`\sigma'(y)=5`, $`\sigma'(x)=0`인 상태 $`\sigma'`에서 끝난다. 실행이 끝난 뒤에는 $`y`만 읽는다고 하자. 그러면 최적화기는 $`x:=0`을 $`\mathsf{skip}`으로 바꾸어도 된다. 바뀐 프로그램도 $`y=5`로 끝나지만, $`x`에는 값 $`4`가 그대로 남는다. 두 프로그램은 같은가? $`y`에서는 같고 $`x`에서는 다르다.
 
@@ -65,7 +65,7 @@ tag := "ch13-s1"
 *
   * 반복문
   * 두 개의 while 규칙
-  * 조건문으로 펼침
+  * 가드 검사로 $`\mathsf{skip}` 또는 $`c;W`로 직접 전이
   * 펼침 연산자의 최소 고정점 ([8장](chapter-08/index.html))
   * 불변식 ([11장](chapter-11/index.html)), 변량 ([12장](chapter-12/index.html))
 *

@@ -20,7 +20,7 @@ file := "chapter-13"
 *Next.* [Chapter 14](chapter-14/index.html) leaves IMP for the lambda calculus. There functions are values, and substitution takes over the role of state update.
 :::
 
-*Lean 4* · [Correspondence.lean](lean/Correspondence.html), [Hoare.lean](lean/Hoare.html), [Fold.lean](lean/Fold.html) (6 declarations; Appendix A results are externally checked in Leroy’s course)
+*Lean 4* · [Paths.lean](lean/Paths.html), [Correspondence.lean](lean/Correspondence.html), [Hoare.lean](lean/Hoare.html), [Fold.lean](lean/Fold.html) (6 declarations; Appendix A results are externally checked in Leroy’s course)
 
 Let $`x,y` be distinct names, let $`c=(y:=x+1;\ x:=0)`, and let $`\sigma` be a state with $`\sigma(x)=4`. The run of $`c` ends in a state $`\sigma'` with $`\sigma'(y)=5` and $`\sigma'(x)=0`. Suppose that afterwards we read only $`y`. An optimizer may then replace $`x:=0` by $`\mathsf{skip}`. The new program ends with $`y=5` as before, but $`x` keeps the value $`4`. Do the two programs agree? They agree at $`y` and differ at $`x`.
 
@@ -63,7 +63,7 @@ Part 1 gives IMP commands meaning in three ways. Operational semantics describes
 *
   * Loops
   * the two while rules
-  * unfolding to a conditional
+  * guard test directly to $`\mathsf{skip}` or $`c;W`
   * least fixed point of the unfolding operator ([Ch. 8](chapter-08/index.html))
   * invariant ([Ch. 11](chapter-11/index.html)), variant ([Ch. 12](chapter-12/index.html))
 *

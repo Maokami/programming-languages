@@ -154,7 +154,7 @@ The spine runs 14 → 17 → 18 → 19 → 20 → 21, with 14 → 15 → 16 deve
 *
   * [Ch. 16](chapter-16/index.html)
   * Environments, closures, CEK machine
-  * CEK equivalence with CBV substitution ([`CEK.lean`](lean/CEK.html))
+  * CEK equivalence with CBV substitution on paper; machine well-formedness, progress, and administrative measure checked in [`CEK.lean`](lean/CEK.html)
 *
   * [Ch. 17](chapter-17/index.html)
   * Bool and Nat type safety

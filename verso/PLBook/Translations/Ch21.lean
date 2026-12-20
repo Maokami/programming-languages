@@ -1,4 +1,4 @@
--- English SHA-256: 0e85051f8377ff0cea6601e0e4480870d3a5ef733e7bd5e814910a843cbb0354
+-- English SHA-256: d6d6554eca9704925f40752feed5a7057b3f5afb09f15fe96c91735de2706f1d
 -- Terminology SHA-256: 0bcf65cb3d427725602b94420e160b0c0681b22cf34dae1d49d2ef93892db19f
 import PLBook.Disclosure
 
@@ -113,7 +113,7 @@ tag := "ch21-s4"
 
 이 정리가 말하지 _않는_ 것에 주의하자. $`t`가 값에 도달한다고는 말하지 않는다. 예 21.5는 영원히 진행하는 타입 있는 항이며, 정리 21.6과 모순되지 않는다. $`\Omega_T`의 모든 상태는 한 걸음 진행할 수 있고, 모든 상태의 타입은 $`T`이다.
 
-*증명 전략.* 두 부분 모두 [19–20장](chapter-20/index.html)처럼 타입 유도에 대한 귀납법으로 증명한다. 기존 항 형태의 경우는 바뀌지 않는다. 귀납의 대상이 _유도_ 이므로 규칙을 하나 더하면 경우만 하나 늘기 때문이다(구조적 귀납법과 유도에 대한 귀납법의 대비, [3장](chapter-03/index.html)). 새로 필요한 재료는 네 가지다.
+*증명 전략.* [19–20장](chapter-20/index.html)과 마찬가지로 진행은 타입 유도에 대한 귀납법(문맥에 대해 일반화하되 $`\Gamma=\varnothing`을 전제로 둔다)으로, 보존은 평가 유도에 대한 귀납법(귀납 술어 안에 $`\Gamma`와 $`T`를 양화한다)으로 증명한다. 기존 항 형태와 평가 규칙의 경우는 바뀌지 않는다. 두 귀납 모두 _유도_ 에 대한 것이므로 규칙을 더하면 경우만 늘기 때문이다(구조적 귀납법과 유도에 대한 귀납법의 대비, [3장](chapter-03/index.html)). 새로 필요한 재료는 네 가지다.
 
 * $`\mathsf{fix}`에 대한 역전 항목,
 * 이미 있는 정준형 사실: 타입 $`T_1\to T_1`인 닫힌 값은 람다 추상이다([보조정리 19.7(a)](chapter-19/index.html#ch19-s2)),
@@ -132,11 +132,11 @@ tag := "ch21-s4"
 2. $`t_1\to t_1'`이면 E-Fix로 $`\mathsf{fix}\,t_1\to\mathsf{fix}\,t_1'`이다.
 3. $`t_1`이 값이면 함수의 정준형([보조정리 19.7(a)](chapter-19/index.html#ch19-s2))에 의해 $`t_1=\lambda x{:}T.t_2`이고, E-FixBeta를 적용할 수 있다.
 
-*보존, T-Fix 경우.* $`t=\mathsf{fix}\,t_1`, $`\Gamma\vdash t_1:T\to T`, $`t\to t'`이다. 한 걸음을 역전한다.
+*보존, E-Fix와 E-FixBeta 경우.* 귀납 술어 안에 $`\Gamma`와 $`T`를 양화하고 평가 유도 $`t\to t'`에 대한 귀납법으로 증명한다.
 
-1. _E-Fix:_ $`t_1\to t_1'`이고 $`t'=\mathsf{fix}\,t_1'`이다. 귀납가정으로 $`\Gamma\vdash t_1':T\to T`를 얻고, T-Fix로 $`\Gamma\vdash t':T`이다.
-2. _E-FixBeta:_ $`t_1=\lambda x{:}T_1.t_2`이고 $`t'=[x\mapsto\mathsf{fix}\,t_1]t_2`이다.
-   - (i) 람다 추상의 역전([보조정리 19.6(b)](chapter-19/index.html#ch19-s2))에 의해 $`T\to T=T_1\to T_2`이고 $`\Gamma,x{:}T_1\vdash t_2:T_2`이다. 타입은 구문 트리이므로 $`T_1=T_2=T`이다.
+1. _E-Fix:_ $`t=\mathsf{fix}\,t_1`, $`t'=\mathsf{fix}\,t_1'`이고 전제는 $`t_1\to t_1'`이다. $`\Gamma\vdash\mathsf{fix}\,t_1:T`가 주어지면 보조정리 21.7로 $`\Gamma\vdash t_1:T\to T`를 얻는다. 귀납가정으로 $`\Gamma\vdash t_1':T\to T`를 얻고, T-Fix로 $`\Gamma\vdash t':T`이다.
+2. _E-FixBeta:_ $`t=\mathsf{fix}\,t_1`이고 $`t_1=\lambda x{:}T_1.t_2`, $`t'=[x\mapsto\mathsf{fix}\,t_1]t_2`이다. $`\Gamma\vdash\mathsf{fix}\,t_1:T`가 주어졌다고 하자.
+   - (i) 보조정리 21.7로 $`\Gamma\vdash t_1:T\to T`를 얻고, 람다 추상의 역전([보조정리 19.6(b)](chapter-19/index.html#ch19-s2))으로 $`T\to T=T_1\to T_2`와 $`\Gamma,x{:}T_1\vdash t_2:T_2`(필요하면 $`x\notin\mathrm{dom}(\Gamma)`이 되도록 이름을 바꾼다)를 얻는다. 타입은 구문 트리이므로 $`T_1=T_2=T`이다.
    - (ii) 유도 $`\Gamma\vdash\mathsf{fix}\,t_1:T`는 처음에 주어진 것이다.
    - (iii) (i)과 (ii)에 치환 보조정리([정리 18.11](chapter-18/index.html#ch18-s3))를 적용하면 $`\Gamma\vdash[x\mapsto\mathsf{fix}\,t_1]t_2:T`이다. $`\square`
 
@@ -197,11 +197,11 @@ $$`\mathsf{sum}=\mathsf{fix}\,\big(\lambda s{:}\mathsf{NL}\to\mathsf{Nat}.\,\lam
 
 *정리 21.13 (동형 재귀 타입이 있을 때의 안전성).* 정의 21.8–21.9를 추가해도 진행과 보존(정리 21.6)은 여전히 성립한다.
 
-*증명(새 경우).*
+*증명(새 경우).* 정리 21.6과 마찬가지로 진행은 타입 유도에 대한 귀납법으로, 보존은 평가 유도에 대한 귀납법으로 증명한다.
 
 1. _진행, T-Fold._ 귀납가정에 의해 $`t_1`이 한 걸음 진행하면 E-Fld를 적용하고, $`t_1`이 값이면 $`\mathsf{fold}\,[U]\,t_1`이 값이다.
 2. _진행, T-Unfold._ $`t_1`이 진행하면 E-Unfld를 쓴다. 그렇지 않으면 $`t_1`은 타입 $`\mu X.T_1`인 값이다. 보조정리 21.12(c)에 의해 $`t_1=\mathsf{fold}\,[U]\,v_1`이므로 E-UnfldFld를 적용할 수 있다.
-3. _보존, E-Fld와 E-Unfld._ 귀납가정을 적용한 뒤 T-Fold 또는 T-Unfold를 다시 적용한다.
+3. _보존, E-Fld와 E-Unfld._ 보조정리 21.12(a) 또는 21.12(b)로 타입 유도를 역전하고, $`t_1\to t_1'`에 귀납가정을 적용한 뒤 T-Fold 또는 T-Unfold를 다시 적용한다.
 4. _보존, E-UnfldFld._ $`\Gamma\vdash\mathsf{unfold}\,[U]\,(\mathsf{fold}\,[U']\,v_1):T`라 하자. 보조정리 21.12(b)로 $`T=[X\mapsto U]T_1`과 $`\Gamma\vdash\mathsf{fold}\,[U']\,v_1:U`를 얻는다. 이어서 보조정리 21.12(a)로 $`U'=U`이고 $`\Gamma\vdash v_1:[X\mapsto U]T_1=T`이다. $`\square`
 
 새 치환 보조정리는 필요하지 않다. E-UnfldFld는 아무것도 대입하지 않으며, _타입_ 치환은 규칙의 전제 안에만 나타나고 거기서 양쪽이 같은 펼침을 쓰기 때문이다.

@@ -1,5 +1,5 @@
--- English SHA-256: 8e905cb4df0818b9feaaa3162736ee2ecaf8657076d16584f326a7bfb00e1ca0
--- Terminology SHA-256: 50bb580a16e1b8b008c394d92f186986e9e4b81d359beacfa68ae340ee39467e
+-- English SHA-256: 21e3f681e24b077575f8180ee54987a575f4683c587126484666f8e5455452f8
+-- Terminology SHA-256: 88ed56cfa364ae5fcd42c190c43004cdfd1a5eaa153232c01d030cac9f55c6ef
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -18,7 +18,7 @@ file := "chapter-14"
 *이어지는 내용.* [15장](chapter-15/index.html)은 이 치환을 규칙 E-AppAbs에 써서 값 호출과 이름 호출 평가를 정의한다. [16장](chapter-16/index.html)은 치환을 환경과 클로저로 대체한다. [17–19장](chapter-17/index.html)은 닫힌 프로그램이 계속 닫혀 있음을 보이는 데 따름정리 14.12를 쓴다.
 :::
 
-*Lean 4* · 종이 증명만 (4개 결과: 보조정리 14.5·14.9, 정리 14.10, 따름정리 14.12; `PLBook/Lambda/`에 계획됨)
+*Lean 4* · 종이 증명만 (4개 결과: 보조정리 14.5·14.9, 정리 14.10, 따름정리 14.12; 이름 있는 변수 치환은 `PLBook/Lambda/`에 형식화되지 않음)
 
 *동기: 이름이 묶이기 시작할 때.* 1부에서는 이름이 어디에 나타나든 언제나 같은 것을 뜻했다. [1장](chapter-01/index.html#ch01-s1)의 산술식은 정수, 변수, 합, 차로 만든다(정의 1.1). 이 가운데 어느 형태도 자기만의 이름을 새로 도입하지 않는다. 그래서 IMP 식 안의 변수에 식을 치환하는 연산, 곧 [10장 정의 10.1](chapter-10/index.html#ch10-s2)의 $`a[e/x]`는 잎을 하나씩 바꾸어 나가면 충분했다. 잎 $`x`를 모두 바꾸고 나면 더 확인할 것이 없었다.
 
@@ -363,4 +363,4 @@ number := false
 * *정리 14.10 (치환 뒤의 자유 변수).* 자체 진술. 종이 증명만 ([§14.3](chapter-14/index.html#ch14-s3)).
 * *따름정리 14.12 (닫힌 항).* 자체 진술. 종이 증명만 ([§14.3](chapter-14/index.html#ch14-s3)).
 
-형식화 계획: 14장은 2부 2차 확대 대상이다. 공유 모듈 `PLBook/Lambda/`를 계획하고 있으며, 이 모듈이 `sorry` 없이 빌드될 때까지 위의 모든 결과는 종이 증명만으로 남고 Lean 4 형식화 카드는 두지 않는다.
+형식화 현황: 2부에는 이미 `PLBook/Lambda/` 아래에 `sorry` 없이 빌드되는 여섯 개의 Lean 4 모듈([`CEK.lean`](lean/CEK.html), [`ArithSafety.lean`](lean/ArithSafety.html), [`STLC.lean`](lean/STLC.html), [`Unify.lean`](lean/Unify.html), [`Subtyping.lean`](lean/Subtyping.html), [`Safety.lean`](lean/Safety.html))이 구축되어 있으며, 이 가운데 바인딩을 모델링하는 모듈들은 이름 있는 포획 회피 치환 대신 환경이나 de Bruijn 인덱스를 사용한다. 따라서 위 14장의 이름 있는 변수 관련 네 결과는 종이 증명만으로 남고 Lean 4 형식화 카드는 두지 않는다.
