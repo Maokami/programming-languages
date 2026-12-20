@@ -1,5 +1,6 @@
 import sys
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
@@ -57,19 +58,24 @@ class IntakeTests(unittest.TestCase):
             self.assertEqual(f.blocked_proposals(), [issue])
 
     def test_blocked_intake_does_not_collect_or_run_ai(self):
-        with patch.dict(f.os.environ, {'SMOKE_TEST': 'false', 'GITHUB_OUTPUT': ''}), \
-                patch.object(f, 'blocked_proposals', return_value=[{'html_url': 'https://example.com/17'}]), \
-                patch.object(f, 'collect_candidates') as collect, \
-                patch.object(f, 'pages', return_value=[]), patch('builtins.print') as output:
-            f.main()
+        with TemporaryDirectory() as tmp:
+            out = Path(tmp) / 'output'
+            env = {'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_OUTPUT': str(out)}
+            with patch.dict(f.os.environ, env, clear=True), \
+                    patch.object(f, 'blocked_proposals', return_value=[{'html_url': 'https://example.com/17'}]) as blocked, \
+                    patch.object(f, 'collect_candidates') as collect, \
+                    patch.object(f, 'pages', return_value=[]):
+                f.main()
+            blocked.assert_called_once_with()
             collect.assert_not_called()
-            self.assertFalse(f.json.loads(output.call_args_list[0].args[0])['run'])
+            outputs = dict(line.split('=', 1) for line in out.read_text().splitlines())
+            self.assertEqual(outputs['mode'], 'blocked_by_proposal')
+            self.assertEqual(outputs['run'], 'false')
 
     def test_intake_terminal_contract_for_real_app_issue(self):
         import itertools
         import json
         import subprocess
-        from tempfile import TemporaryDirectory
 
         issue = json.loads((Path(__file__).parent / 'fixtures/reader-intake-app-issue.json').read_text())
         event = {'action': 'opened', 'sender': issue['user'], 'issue': issue}
@@ -106,7 +112,7 @@ class IntakeTests(unittest.TestCase):
                     'GITHUB_EVENT_NAME': 'issues', 'GITHUB_EVENT_PATH': str(event_path),
                     'GITHUB_OUTPUT': str(out), 'INTAKE_SNAPSHOT_PATH': str(snapshot_path),
                     'GITHUB_STEP_SUMMARY': str(summary), 'HAS_KEY': 'true', 'SMOKE_TEST': 'false',
-                }), patch.object(f, 'pages', side_effect=read), \
+                }, clear=True), patch.object(f, 'pages', side_effect=read), \
                         patch.object(f, 'api', return_value={'state': 'closed'}):
                     f.main()
                 outputs = dict(line.split('=', 1) for line in out.read_text().splitlines())
@@ -128,7 +134,6 @@ class IntakeTests(unittest.TestCase):
 
     def test_serialized_batch_fits_in_environment_variable(self):
         import json
-        from tempfile import TemporaryDirectory
 
         for body in ('가' * 15500, '\x01' * 15500, '🙂' * 15500):
             candidates = [{'kind': 'issue', 'number': n, 'key': str(n), 'body': body,
@@ -140,7 +145,7 @@ class IntakeTests(unittest.TestCase):
                     'GITHUB_EVENT_NAME': 'schedule', 'GITHUB_EVENT_PATH': '',
                     'GITHUB_OUTPUT': str(output), 'GITHUB_STEP_SUMMARY': '',
                     'INTAKE_SNAPSHOT_PATH': str(snapshot), 'HAS_KEY': 'true', 'SMOKE_TEST': 'false',
-                }), patch.object(f, 'review_proposals', return_value=[]), \
+                }, clear=True), patch.object(f, 'review_proposals', return_value=[]), \
                         patch.object(f, 'blocked_proposals', return_value=[]), \
                         patch.object(f, 'collect_candidates', return_value=candidates):
                     f.main()
@@ -158,7 +163,6 @@ class IntakeTests(unittest.TestCase):
 
     def test_open_proposal_batches_rotate_and_prioritize_the_waking_issue(self):
         import json
-        from tempfile import TemporaryDirectory
 
         issue = json.loads((Path(__file__).parent / 'fixtures/reader-intake-app-issue.json').read_text())
         event = {'action': 'opened', 'sender': issue['user'], 'issue': issue}
@@ -177,7 +181,7 @@ class IntakeTests(unittest.TestCase):
                     'GITHUB_EVENT_NAME': event_name, 'GITHUB_EVENT_PATH': str(path),
                     'GITHUB_OUTPUT': '', 'GITHUB_STEP_SUMMARY': '', 'GITHUB_RUN_NUMBER': run_number,
                     'INTAKE_SNAPSHOT_PATH': '', 'SMOKE_TEST': 'false', 'HAS_KEY': 'true',
-                }), patch.object(f, 'review_proposals', return_value=[proposal]), \
+                }, clear=True), patch.object(f, 'review_proposals', return_value=[proposal]), \
                         patch.object(f, 'collect_candidates', return_value=candidates), patch('builtins.print') as log:
                     f.main()
                 self.assertEqual(json.loads(log.call_args.args[0])['selected'], selected)
@@ -188,7 +192,7 @@ class IntakeTests(unittest.TestCase):
         with patch.dict(f.os.environ, {
             'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_EVENT_PATH': '', 'GITHUB_OUTPUT': '',
             'GITHUB_STEP_SUMMARY': '', 'SMOKE_TEST': 'true', 'HAS_KEY': 'true',
-        }), patch.object(f, 'review_proposals') as proposals, patch('builtins.print') as log:
+        }, clear=True), patch.object(f, 'review_proposals') as proposals, patch('builtins.print') as log:
             f.main()
             proposals.assert_not_called()
             self.assertEqual(json.loads(log.call_args.args[0])['mode'], 'smoke')
@@ -347,7 +351,6 @@ class IntakeTests(unittest.TestCase):
         self.assertNotEqual(f.note_content_hash('Title', 'Old'), f.note_content_hash('Title', 'New'))
 
     def test_intake_snapshot_file_written_for_non_smoke_run(self):
-        from tempfile import TemporaryDirectory
         item = f.snapshot('issue', self.item(), [])
         with TemporaryDirectory() as tmp:
             snap_path = Path(tmp) / 'intake.json'
@@ -355,7 +358,7 @@ class IntakeTests(unittest.TestCase):
                 'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_EVENT_PATH': '',
                 'GITHUB_OUTPUT': '', 'GITHUB_RUN_ID': '555', 'SMOKE_TEST': 'false',
                 'HAS_KEY': 'true', 'INTAKE_SNAPSHOT_PATH': str(snap_path),
-            }), patch.object(f, 'pages', return_value=[]), \
+            }, clear=True), patch.object(f, 'pages', return_value=[]), \
                     patch.object(f, 'blocked_proposals', return_value=[]), \
                     patch.object(f, 'collect_candidates', return_value=[item | {'body': 'Raw text', 'reader_comments': []}]), \
                     patch('builtins.print'):

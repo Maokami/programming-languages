@@ -40,7 +40,7 @@ class SeminarIntakeTests(unittest.TestCase):
                 summary = Path(tmp) / 'summary'
                 issue_fetch = {'side_effect': cases} if isinstance(cases, Exception) else {'return_value': cases}
                 with patch.dict(seminar.os.environ, {'GITHUB_OUTPUT': str(out), 'GITHUB_STEP_SUMMARY': str(summary),
-                                                   'GITHUB_EVENT_NAME': 'workflow_dispatch'}), \
+                                                   'GITHUB_EVENT_NAME': 'workflow_dispatch'}, clear=True), \
                         patch.object(seminar, 'fetch_open_feedback_issues', **issue_fetch), \
                         patch.object(seminar, 'pages', return_value=previous):
                     seminar.main()
@@ -66,7 +66,7 @@ class SeminarIntakeTests(unittest.TestCase):
             with self.subTest(repository=repository), patch.object(sync_open_notes, 'api', return_value={
                 'data': {'repository': repository},
             }), patch.object(seminar, 'write_github_output') as write, patch.dict(
-                    seminar.os.environ, {'GITHUB_STEP_SUMMARY': ''}):
+                    seminar.os.environ, {}, clear=True):
                 seminar.main()
             self.assertEqual(write.call_args.args[0]['mode'], 'incomplete')
 

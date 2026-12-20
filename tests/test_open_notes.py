@@ -103,8 +103,7 @@ class OpenNotesSyncTests(unittest.TestCase):
                 dest = Path(tmp) / 'open-notes.json'
                 output = Path(tmp) / 'output'
                 collect = partial(notes_sync.collect_open_notes, sleep=lambda _: None)
-                with patch.dict(notes_sync.os.environ, {'GITHUB_EVENT_PATH': '', 'GITHUB_OUTPUT': str(output),
-                                                        'GITHUB_STEP_SUMMARY': ''}), \
+                with patch.dict(notes_sync.os.environ, {'GITHUB_OUTPUT': str(output)}, clear=True), \
                         patch.object(notes_sync, 'api', return_value=response) as read, \
                         patch.object(notes_sync, 'collect_open_notes', collect):
                     notes_sync.main(['--output', str(dest), '--allow-api-failure'])
@@ -633,7 +632,7 @@ class OpenNotesSyncTests(unittest.TestCase):
             # With --allow-api-failure, persistent failure (including malformed JSON ValueError and KeyError)
             # falls back to empty snapshot instead of failing build (F4).
             for exc in (err, ValueError("malformed json"), KeyError("repository")):
-                with self.subTest(exc=type(exc).__name__):
+                with self.subTest(exc=type(exc).__name__), patch.dict(notes_sync.os.environ, {}, clear=True):
                     with patch.object(notes_sync, "collect_open_notes", side_effect=exc):
                         notes_sync.main(["--output", str(out_path), "--allow-api-failure"])
                     self.assertEqual(json.loads(out_path.read_text(encoding="utf-8")), {"schema_version": 1, "notes": []})
