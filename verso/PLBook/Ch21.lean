@@ -111,7 +111,7 @@ Progress and preservation ([Chapter 19](chapter-19/index.html) for functions, [C
 
 Note what the theorem does _not_ say. It does not say that $`t` reaches a value. Example 21.5 is a well-typed term that steps forever, and Theorem 21.6 is consistent with it: every state of $`\Omega_T` can step, and every state has type $`T`.
 
-*Proof strategy.* Both parts go by induction on the typing derivation, as in [Chapters 19–20](chapter-20/index.html). For the old term forms the cases are unchanged. This is because the induction is _on derivations_, and adding a rule only adds a case (structural vs rule induction, [Chapter 3](chapter-03/index.html)). We need four new ingredients:
+*Proof strategy.* As in [Chapters 19–20](chapter-20/index.html), progress goes by induction on the typing derivation (generalized over contexts with $`\Gamma=\varnothing` as premise) and preservation goes by induction on the evaluation derivation (with $`\Gamma` and $`T` quantified inside the induction predicate). For the old term forms and evaluation rules the cases are unchanged. This is because both inductions are _on derivations_, and adding rules only adds cases (structural vs rule induction, [Chapter 3](chapter-03/index.html)). We need four new ingredients:
 
 * an inversion clause for $`\mathsf{fix}`;
 * a canonical-forms fact that already exists: a closed value of type $`T_1\to T_1` is an abstraction ([Lemma 19.7(a)](chapter-19/index.html#ch19-s2));
@@ -130,11 +130,11 @@ Note what the theorem does _not_ say. It does not say that $`t` reaches a value.
 2. If $`t_1\to t_1'`, then E-Fix gives $`\mathsf{fix}\,t_1\to\mathsf{fix}\,t_1'`.
 3. If $`t_1` is a value, canonical forms for functions ([Lemma 19.7(a)](chapter-19/index.html#ch19-s2)) gives $`t_1=\lambda x{:}T.t_2`. Then E-FixBeta applies.
 
-*Preservation, case T-Fix.* Here $`t=\mathsf{fix}\,t_1`, $`\Gamma\vdash t_1:T\to T`, and $`t\to t'`. Invert the step.
+*Preservation, cases E-Fix and E-FixBeta.* We induct on the evaluation derivation $`t\to t'`, with $`\Gamma` and $`T` quantified inside the induction predicate.
 
-1. _E-Fix:_ $`t'=\mathsf{fix}\,t_1'` with $`t_1\to t_1'`. The induction hypothesis gives $`\Gamma\vdash t_1':T\to T`, and T-Fix gives $`\Gamma\vdash t':T`.
-2. _E-FixBeta:_ $`t_1=\lambda x{:}T_1.t_2` and $`t'=[x\mapsto\mathsf{fix}\,t_1]t_2`.
-   - (i) By inversion for abstractions ([Lemma 19.6(b)](chapter-19/index.html#ch19-s2)), $`T\to T=T_1\to T_2` with $`\Gamma,x{:}T_1\vdash t_2:T_2`. So $`T_1=T_2=T`, because types are syntax trees.
+1. _E-Fix:_ $`t=\mathsf{fix}\,t_1` and $`t'=\mathsf{fix}\,t_1'` with premise $`t_1\to t_1'`. Given $`\Gamma\vdash\mathsf{fix}\,t_1:T`, Lemma 21.7 gives $`\Gamma\vdash t_1:T\to T`. The induction hypothesis gives $`\Gamma\vdash t_1':T\to T`, and T-Fix gives $`\Gamma\vdash t':T`.
+2. _E-FixBeta:_ $`t=\mathsf{fix}\,t_1` with $`t_1=\lambda x{:}T_1.t_2`, and $`t'=[x\mapsto\mathsf{fix}\,t_1]t_2`. Given $`\Gamma\vdash\mathsf{fix}\,t_1:T`:
+   - (i) Lemma 21.7 gives $`\Gamma\vdash t_1:T\to T`, and inversion for abstractions ([Lemma 19.6(b)](chapter-19/index.html#ch19-s2)) gives $`T\to T=T_1\to T_2` with $`\Gamma,x{:}T_1\vdash t_2:T_2` (renaming $`x\notin\mathrm{dom}(\Gamma)` if needed). So $`T_1=T_2=T`, because types are syntax trees.
    - (ii) The derivation $`\Gamma\vdash\mathsf{fix}\,t_1:T` is the one we started from.
    - (iii) The substitution lemma ([Theorem 18.11](chapter-18/index.html#ch18-s3)), applied to (i) and (ii), gives $`\Gamma\vdash[x\mapsto\mathsf{fix}\,t_1]t_2:T`. $`\square`
 
@@ -195,11 +195,11 @@ Here $`\mathsf{plus}` is itself defined by $`\mathsf{fix}` (Exercise 21.2). $`\m
 
 *Theorem 21.13 (Safety with iso-recursive types).* Progress and preservation (Theorem 21.6) continue to hold after adding Definitions 21.8–21.9.
 
-*Proof (new cases).*
+*Proof (new cases).* As in Theorem 21.6, progress inducts on the typing derivation and preservation inducts on the evaluation derivation.
 
 1. _Progress, T-Fold._ By the induction hypothesis, $`t_1` steps, so E-Fld applies, or $`t_1` is a value, so $`\mathsf{fold}\,[U]\,t_1` is a value.
 2. _Progress, T-Unfold._ If $`t_1` steps, use E-Unfld. Otherwise $`t_1` is a value of type $`\mu X.T_1`. Lemma 21.12(c) gives $`t_1=\mathsf{fold}\,[U]\,v_1`, so E-UnfldFld applies.
-3. _Preservation, E-Fld and E-Unfld._ Apply the induction hypothesis, then reapply T-Fold or T-Unfold.
+3. _Preservation, E-Fld and E-Unfld._ Invert the typing derivation with Lemma 21.12(a) or 21.12(b), apply the induction hypothesis to $`t_1\to t_1'`, and reapply T-Fold or T-Unfold.
 4. _Preservation, E-UnfldFld._ We have $`\Gamma\vdash\mathsf{unfold}\,[U]\,(\mathsf{fold}\,[U']\,v_1):T`. Lemma 21.12(b) gives $`T=[X\mapsto U]T_1` and $`\Gamma\vdash\mathsf{fold}\,[U']\,v_1:U`. Lemma 21.12(a) then gives $`U'=U` and $`\Gamma\vdash v_1:[X\mapsto U]T_1=T`. $`\square`
 
 No new substitution lemma is needed. E-UnfldFld substitutes nothing, and _type_ substitution appears only inside rule premises, where both sides use the same unfolding.

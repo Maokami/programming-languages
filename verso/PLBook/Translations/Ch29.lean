@@ -1,5 +1,5 @@
--- English SHA-256: 5afc500d3836430a2f01ee4ede560ce7c72e7a0c39e73dabd2a8e9229dc94c09
--- Terminology SHA-256: 17bff533883a3ad8fc4928453e7e0ee639c4f0c2aa92fc8b278ee089959a283c
+-- English SHA-256: dadc070c42ebe021387965acf30a68205e6f19c2a283e3aab03f4a45e204b243
+-- Terminology SHA-256: 1702e808a5025adb764b4460c1d5c18a5292911a257ae39a1a4aff6fa24ec0d1
 import PLBook.Disclosure
 import PLBook.Lambda.Safety
 
@@ -74,7 +74,7 @@ tag := "ch29-s1"
   * 16
   * 환경, 클로저, CEK 기계
   * 두 번째 운영 모형. 안전성은 치환 의미론에 대해 진술한다
-  * 정리 16.17(CEK ↔ CBV 치환, [`CEK.lean`](lean/CEK.html))
+  * 정리 16.17(CEK ↔ CBV 치환은 종이 증명; 기계 정형성·진행·관리 측도는 [`CEK.lean`](lean/CEK.html)에서 검증)
   * 안전성은 정리 16.17을 통해 CEK로 옮겨 간다
 *
   * 17
@@ -341,7 +341,7 @@ $$`p=\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ (
 * *어떤 값인가, 두 프로그램을 서로 바꿔 써도 되는가.* E-RefV는 아무 새 위치나 고를 수 있으므로, $`u`는 $`l'\ne l`인 $`\{0,l'\}`에서 끝날 수도 있다. 두 결과는 위치의 이름 바꾸기만큼 다르다([25장, 심화 문제](chapter-25/index.html#ch25-s6)). 안전성은 유일성에 대해서도, 두 프로그램이 모든 문맥에서 같게 행동하는 조건에 대해서도 아무 말도 하지 않는다. 이것은 _이항_ 질문이고, [31장](chapter-31/index.html)이 답한다. 존재 타입([26장](chapter-26/index.html)) 뒤에 숨은 두 카운터 구현은 이항 논리 관계로 관계되며, 어떤 클라이언트도 둘을 구별할 수 없다.
 * *타입 없는 항.* 안전성은 타입 판단을 가정한다. 타입이 없으면 항은 $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`처럼 막힐 수도 있고([17장, §17.1](chapter-17/index.html#ch17-s1)), 잘 실행될 수도 있다. $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}`는 타입이 없지만 $`0`으로 간다([17장, 연습문제 17.3](chapter-17/index.html#ch17-exercises)). 타입 시스템은 “막히지 않음”에 대해 건전하지만 완전하지 않다.
 * *추론 형태.* 정리 29.2–29.3은 T-Let이 아무것도 일반화하지 않는, 명시적으로 타입이 붙은 언어에 대한 것이다. 값 제한이 없으면 추론 형태는 안전하지 않다([25장, 정리 25.12](chapter-25/index.html#ch25-s4)). 값 제한이 있어도 이 책은 추론 형태의 안전성을 증명하지 않는다. [22장](chapter-22/index.html)은 단일화가 선언적 제약 타입 판단에 대해 건전하고 완전하다는 것만 증명한다.
-* *다른 기계.* 안전성은 치환 의미론에 대해 진술한다. 비타입 CBV 핵심에 대해서는 [16장, 정리 16.17](chapter-16/index.html#ch16-s6)([`CEK.lean`](lean/CEK.html)으로 검사됨)이 CEK 기계가 CBV 치환과 일치함을 증명하여 닫힌 프로그램의 안전성을 기계로 옮겨 준다. 저장소나 처리기를 더한 기계로 옮기려면 그 대응도 함께 확장해야 한다.
+* *다른 기계.* 안전성은 치환 의미론에 대해 진술한다. 비타입 CBV 핵심에 대해서는 [16장, 정리 16.17](chapter-16/index.html#ch16-s6)(기계의 정형성·진행·관리 측도 단계는 [`CEK.lean`](lean/CEK.html)으로 검사하고, 펼쳐 읽기와 CBV 동치는 종이 증명으로 둔다)이 CEK 기계가 CBV 치환과 일치함을 증명하여 닫힌 프로그램의 안전성을 기계로 옮겨 준다. 저장소나 처리기를 더한 기계로 옮기려면 그 대응도 함께 확장해야 한다.
 * *자원.* [28장](chapter-28/index.html)에서 “막히지 않음”만으로는 “해제 뒤 사용 없음”을 뜻하지 않는다. 선형 문맥 자원 불변식은 따로 운반해야 한다.
 * *의미.* 안전성은 걸음에 대한 순수하게 구문적인 사실이다. $`\mathsf{Nat}\to\mathsf{Nat}` 타입의 항이 무엇을 _표시_하는지는 결코 말하지 않는다. 1부는 IMP에 대해 이 질문에 최소 고정점으로 답했다([7–9장](chapter-07/index.html)). 고차 재귀 프로그램에 대해서는 3부가 데이터를 위한 초기 대수([32장](chapter-32/index.html)), 재귀를 위한 Scott 영역과 고정점 귀납([33장](chapter-33/index.html)), 해석할 언어(PCF, [34장](chapter-34/index.html)), 그리고 관찰 가능한 결과에서 의미와 실행이 일치한다는 정리—계산적 적절성([35–36장](chapter-35/index.html))—과 그 한계인 완전 추상화([37장](chapter-37/index.html))를 제시한다.
 

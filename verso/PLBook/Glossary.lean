@@ -542,6 +542,11 @@ number := false
   * An assertion P with ⊨ \{P ∧ T\_b\} c \{P\} for the loop `while b do c`.
   * Chapter 11 · [§11.2](chapter-11/index.html#ch11-s2)
 *
+  * post-fixed point
+  * 후고정점
+  * An assertion `J` with `J ⇒ Φ(J)` (in general, `X ⊆ F(X)`); every invariant is a post-fixed point of the predicate unfolding operator.
+  * Chapter 11 · [§11.5](chapter-11/index.html#ch11-s5)
+*
   * relative completeness (Hoare logic)
   * 상대적 완전성
   * Every valid expressible triple can be derived, given sufficient expressive power for intermediate assertions and access to true implications of the assertion theory.
@@ -842,9 +847,9 @@ number := false
   * The set `L` of names read after a command.
   * Appendix A.6 · [§A.6.1](appendix-a6/index.html#app-a6-s1)
 *
-  * post-fixed point
-  * 후고정점
-  * A set `H` with `F(H) ⊆ H`. CS calls it a "pre-fixpoint".
+  * pre-fixed point
+  * 전고정점
+  * A set `H` with `F(H) ⊆ H` (CS also writes “pre-fixpoint”; Leroy’s course uses “post-fixed point” for the same inequality).
   * Appendix A.6 · [§A.6.2](appendix-a6/index.html#app-a6-s2)
 *
   * read names

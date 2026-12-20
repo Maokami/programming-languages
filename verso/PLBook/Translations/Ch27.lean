@@ -1,5 +1,5 @@
--- English SHA-256: ae34cb38861f13285ad51c4a6f63afd4fb37dfd86962e61cea188c4dc24e3231
--- Terminology SHA-256: 8008afa85c7a9506f7cd1e68b9bae41983750f942fb0584e26cf4d668c671856
+-- English SHA-256: 379599ff53fd45960f0352f89926cb47b7789c8f3a3ec6f0d94d6865ff960e33
+-- Terminology SHA-256: 4f8d30ae1067fcd217ddacd4d6c066d07d908a0569a598da81ef58b3d02bf9f7
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -182,7 +182,7 @@ tag := "ch27-s4"
 
 *따름정리 27.12 (안전성).* $`\vdash t:T`이고 $`t\to^*t'`이면 $`t'`은 막히지 않았다. 타입이 있는 닫힌 프로그램이 도달하는 정규형은 모두 타입 $`T`의 값이거나, $`\vdash v:T_{\mathsf{exn}}`인 잡히지 않은 예외 $`\mathsf{raise}\ v`이다.
 
-*증명 전략.* 진행은 [19장](chapter-19/index.html#ch19-s3)과 마찬가지로 $`\vdash t:T`의 유도에 대한 귀납법으로 증명한다. 새로운 점은 모든 귀납가정이 이제 세 가지 결과를 가진다는 것이다. 부분항의 결과가 (ii)이면 언제나 전파 규칙이나 E-TryRaise로 해결된다. 보존은 유도에 대한 귀납법으로 증명하며, 귀납 성질은 $`Q(D)\coloneqq\forall t'.\ t\to t'\Rightarrow\Gamma\vdash t':T`이다. 각 걸음 전제를 부분 유도에 적용하려면 [19장](chapter-19/index.html#ch19-s4)에서와 마찬가지로 양화사 $`\forall t'`을 $`Q(D)` 안에 두어야 한다. 타입의 유일성은 한 번도 쓰지 않으므로 유일성이 깨져도 상관없다.
+*증명 전략.* 진행은 [19장](chapter-19/index.html#ch19-s3)과 마찬가지로 $`\vdash t:T`의 유도에 대한 귀납법으로 증명한다. 새로운 점은 모든 귀납가정이 이제 세 가지 결과를 가진다는 것이다. 부분항의 결과가 (ii)이면 언제나 전파 규칙이나 E-TryRaise로 해결된다. 보존은 평가 유도 $`E:t\to t'`에 대한 귀납법으로 증명하며, 귀납 성질은 $`Q(E)\coloneqq\forall\Gamma\,\forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\vdash t':T)`이다. 각 합동 규칙에서 부분항의 타입에 귀납가정을 적용할 수 있도록 [19장](chapter-19/index.html#ch19-s4)에서와 마찬가지로 양화사 $`\forall\Gamma\,\forall T`를 $`Q(E)` 안에 둔다. 타입의 유일성은 한 번도 쓰지 않으므로 유일성이 깨져도 상관없다.
 
 *정리 27.10의 증명.* 값과 raise는 서로 다른 형태이고 둘 다 나아가지 않으므로([C.8](lambda-card/index.html#lambda-c8)과 정의 27.3) “정확히 하나”가 성립한다. 존재는 $`D:\ \vdash t:T`에 대한 귀납법과 마지막 규칙에 대한 경우 나누기로 보인다.
 

@@ -1,4 +1,4 @@
--- English SHA-256: 3ff830a313b2dc2649240cc5e6e495f7b6c5eae34db69ceb06521205eb0a8ee4
+-- English SHA-256: c1371d807e0d3ad45f718058e201b30c2acebefe4511625d078f071b58945dfc
 -- Terminology SHA-256: b6a0286bd84779a9c4b8f32ca7a56ca27c18dfa12fe98dba8a40d58b6698d342
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
@@ -363,7 +363,7 @@ number := false
 
 *9.4.* 따름정리 9.8과 [7장 정리 7.8](chapter-07/index.html#ch07-s3)을 써서, 루프가 있는 명령까지 포함한 모든 명령에 대해 $`(c_1;c_2);c_3\equiv c_1;(c_2;c_3)`임을 증명하라.
 
-*9.5.* 따름정리 9.7과 따름정리 9.10, 그리고 진행([4장 보조정리 4.12](chapter-04/index.html#ch04-s3))과 한 걸음 결정성([4장 보조정리 4.13](chapter-04/index.html#ch04-s3))을 써서, $`f_c(\sigma)=\bot`일 필요충분조건이 $`\langle c,\sigma\rangle`에서 시작하는 무한 경로의 존재임을 보여라.
+*9.5.* 따름정리 9.7과 따름정리 9.10, 그리고 진행([4장 보조정리 4.12](chapter-04/index.html#ch04-progress))과 한 걸음 결정성([4장 보조정리 4.13](chapter-04/index.html#ch04-progress))을 써서, $`f_c(\sigma)=\bot`일 필요충분조건이 $`\langle c,\sigma\rangle`에서 시작하는 무한 경로의 존재임을 보여라.
 
 *심화 문제.* $`\mathrm{Exec}(c)`가 대각선 $`\{(\sigma,\sigma)\mid\sigma\in\Sigma\}`에 포함되는 명령을 _상태 변환기 $`f_c`의 성질로_ 특성화하라. 임의의 $`d`에 대해 $`f_{c;d}`를 기술하라(보조정리 9.4와 예 9.3 참고). “종료한 결과는 모두 입력과 같다”와 “모든 입력에서 종료한다”를 구별하고, 포함 관계만으로는 $`c`를 지워도 된다는 근거가 되지 못함을 보이는 예를 들어라.
 
@@ -405,7 +405,7 @@ number := false
 
 *9.4.* [7장 정리 7.8](chapter-07/index.html#ch07-s3)과 [정의 7.6](chapter-07/index.html#ch07-s2)의 순차 합성 절(루프를 포함한 모든 명령에 성립한다)에 의해 $`f_{(c_1;c_2);c_3}=f_{c_3}^\dagger\circ(f_{c_2}^\dagger\circ f_{c_1})=(f_{c_3}^\dagger\circ f_{c_2})^\dagger\circ f_{c_1}=f_{c_1;(c_2;c_3)}`이다. 따름정리 9.8을 적용한다.
 
-*9.5.* ($`\Leftarrow`) $`\langle c,\sigma\rangle`에서 시작하는 무한 경로가 있다고 하자. 한 걸음 결정성([보조정리 4.13](chapter-04/index.html#ch04-s3))에 의해 $`\langle c,\sigma\rangle`에서 출발하는 모든 유한 경로는 그 무한 경로의 접두사이므로, 나가는 걸음이 없는 $`\langle\mathsf{skip},\sigma'\rangle`에 닿는 경로는 없다. 따름정리 9.10에 의해 $`\sigma\vdash c\Downarrow\sigma'`인 상태 $`\sigma'`가 없으므로 따름정리 9.7에 따라 $`f_c(\sigma)=\bot`이다. ($`\Rightarrow`) $`f_c(\sigma)=\bot`이면 따름정리 9.7과 9.10에 의해 $`\langle c,\sigma\rangle`에서 도달 가능한 구성 가운데 명령이 $`\mathsf{skip}`인 것은 없다. 진행([보조정리 4.12](chapter-04/index.html#ch04-s3))에 의해 도달 가능한 모든 구성은 다시 도달 가능한 후속 구성을 가지므로, $`\langle c,\sigma\rangle`에서 출발해 후속을 거듭 고르면 무한 경로를 얻는다.
+*9.5.* ($`\Leftarrow`) $`\langle c,\sigma\rangle`에서 시작하는 무한 경로가 있다고 하자. 한 걸음 결정성([보조정리 4.13](chapter-04/index.html#ch04-progress))에 의해 $`\langle c,\sigma\rangle`에서 출발하는 모든 유한 경로는 그 무한 경로의 접두사이므로, 나가는 걸음이 없는 $`\langle\mathsf{skip},\sigma'\rangle`에 닿는 경로는 없다. 따름정리 9.10에 의해 $`\sigma\vdash c\Downarrow\sigma'`인 상태 $`\sigma'`가 없으므로 따름정리 9.7에 따라 $`f_c(\sigma)=\bot`이다. ($`\Rightarrow`) $`f_c(\sigma)=\bot`이면 따름정리 9.7과 9.10에 의해 $`\langle c,\sigma\rangle`에서 도달 가능한 구성 가운데 명령이 $`\mathsf{skip}`인 것은 없다. 진행([보조정리 4.12](chapter-04/index.html#ch04-progress))에 의해 도달 가능한 모든 구성은 다시 도달 가능한 후속 구성을 가지므로, $`\langle c,\sigma\rangle`에서 출발해 후속을 거듭 고르면 무한 경로를 얻는다.
 
 *심화 문제.* $`\mathrm{Exec}(c)\subseteq\{(\sigma,\sigma)\mid\sigma\in\Sigma\}`일 필요충분조건은 모든 $`\sigma`에서 $`f_c(\sigma)\in\{\bot,\sigma\}`인 것이다. $`A=\{\sigma\mid f_c(\sigma)=\sigma\}`라 하면 보조정리 9.4에 의해 $`\sigma\in A`에서는 $`f_{c;d}(\sigma)=f_d(\sigma)`, 그 밖에서는 $`\bot`이다. 예: $`c=\mathsf{while}\ 0<x\ \mathsf{do\ skip}`, $`d=\mathsf{skip}`. $`c`를 지우면($`\sigma(x)>0`에서) 발산이 종료로 바뀐다. 모든 뒷부분 $`d`에 대해 지워도 되는 것은 $`f_c=\mathrm{id}`일 때, 그리고 그때뿐이다($`d=\mathsf{skip}`으로 확인).
 
