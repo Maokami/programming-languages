@@ -357,6 +357,58 @@ class OpenNotesSyncTests(unittest.TestCase):
             bad_run = {"workflow_run": dict(good_run["workflow_run"], **{field: bad_val})}
             self.assertFalse(notes_sync.event_qualifies("workflow_run", bad_run), f"should reject {field}={bad_val}")
 
+    def test_synthetic_issues_qualify_for_withdrawal(self):
+        synthetic_issue = sample_issue(title="[Session 01] [Synthetic] probe")
+        for action in ("closed", "deleted", "transferred"):
+            with self.subTest(action=action):
+                self.assertTrue(notes_sync.event_qualifies("issues", {
+                    "action": action, "issue": synthetic_issue,
+                }))
+        self.assertTrue(notes_sync.event_qualifies("issues", {
+            "action": "unlabeled",
+            "issue": dict(synthetic_issue, labels=[{"name": "textbook feedback"}]),
+            "label": {"name": "reader note: public"},
+        }))
+
+        for action in ("opened", "reopened", "labeled"):
+            with self.subTest(action=action):
+                self.assertFalse(notes_sync.event_qualifies("issues", {
+                    "action": action, "issue": synthetic_issue,
+                    "label": {"name": "reader note: public"},
+                }))
+        self.assertFalse(notes_sync.event_qualifies("issues", {
+            "action": "edited", "issue": synthetic_issue, "changes": {"milestone": {}},
+        }))
+
+    def test_cli_detects_withdrawal_after_synthetic_title_edit(self):
+        original = sample_issue()
+        renamed = sample_issue(title="[Synthetic] " + original["title"])
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            event_file = root / "event.json"
+            out_file = root / "github_output.txt"
+            published = notes_sync.build_open_notes([original], reviews_directory=root)
+            self.assertEqual([note["number"] for note in published["notes"]], [original["number"]])
+            self.assertTrue(notes_sync.approval_valid(renamed))
+            computed = notes_sync.build_open_notes([renamed], reviews_directory=root)
+            self.assertEqual(computed["notes"], [])
+
+            for title_change in ({"from": original["title"]}, {}):
+                with self.subTest(title_change=title_change):
+                    event_file.write_text(json.dumps({
+                        "action": "edited", "issue": renamed, "changes": {"title": title_change},
+                    }), encoding="utf-8")
+                    out_file.write_text("", encoding="utf-8")
+                    with patch.dict(notes_sync.os.environ, {
+                        "GITHUB_EVENT_NAME": "issues",
+                        "GITHUB_EVENT_PATH": str(event_file),
+                        "GITHUB_OUTPUT": str(out_file),
+                    }), patch.object(notes_sync, "collect_open_notes", return_value=computed), \
+                            patch.object(notes_sync, "fetch_published", return_value=published):
+                        notes_sync.main(["--check-event", "--check-published", "https://example.invalid/open-notes.json"])
+                    outputs = dict(line.split("=", 1) for line in out_file.read_text(encoding="utf-8").splitlines())
+                    self.assertEqual(outputs, {"eligible": "true", "changed": "true", "count": "0"})
+
     def test_rendering_escapes_html_defaults_collapsed_and_hides_when_resolved(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
