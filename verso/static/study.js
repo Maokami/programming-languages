@@ -39,8 +39,22 @@
       loadComments();
     }
   }
+  function revealChapterDiscussion() {
+    if (location.hash !== '#chapter-discussion' || new URLSearchParams(location.search).has('question')) return;
+    discussion.open = true;
+    showDiscussion();
+  }
   discussion.addEventListener('toggle', showDiscussion);
   showDiscussion();
+  revealChapterDiscussion();
+  window.addEventListener('hashchange', revealChapterDiscussion);
+  document.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    // A link to the current fragment does not fire hashchange.
+    const anchor = event.target.closest('a[href]');
+    if (anchor?.href === location.href && (!anchor.target || anchor.target === '_self') &&
+        !anchor.hasAttribute('download')) revealChapterDiscussion();
+  });
 
   const key = 'pl-study-notes:' + edition + session;
   const saved = panel.querySelector('.saved div');

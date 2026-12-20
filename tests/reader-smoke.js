@@ -46,6 +46,15 @@ window.addEventListener('load', async () => {
     }
     return;
   }
+  if (location.hash === '#chapter-discussion') {
+    try {
+      await checkChapterDiscussionLink(check);
+      report('passed');
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
   const dialog = document.querySelector('.reader-composer');
   const menu = document.querySelector('.study-selection');
   const blocks = document.querySelectorAll('main [data-passage]');
@@ -347,6 +356,36 @@ function measureContent(doc) {
   };
 }
 
+async function checkChapterDiscussionLink(check) {
+  const panel = document.querySelector('.discussion-panel');
+  function checkOpened(entry) {
+    const scripts = panel.querySelectorAll('.giscus script');
+    check(panel.open && scripts.length === 1, entry + ' did not open chapter discussion exactly once');
+    check(scripts[0].src === 'https://giscus.app/client.js' && scripts[0].dataset.category === 'General'
+      && scripts[0].dataset.term === '1', entry + ' loaded the wrong giscus thread');
+  }
+  checkOpened('Initial fragment');
+  async function navigate(hash) {
+    const changed = new Promise(resolve => window.addEventListener('hashchange', resolve, {once: true}));
+    location.hash = hash;
+    await changed;
+  }
+  panel.open = false;
+  await navigate('#study-together');
+  check(!panel.open, 'An unrelated fragment opened chapter discussion');
+  await navigate('#chapter-discussion');
+  checkOpened('Changed fragment');
+
+  panel.open = false;
+  const link = document.createElement('a');
+  link.href = location.href;
+  link.textContent = 'Chapter discussion';
+  document.getElementById('study-together').after(link);
+  link.click();
+  checkOpened('Click on the current fragment');
+  link.remove();
+}
+
 async function checkLegacyQuestion(check, number) {
   const anchors = {'67': 'ch01-s1-p-14b00bae71aa', '68': 'ch01-s2-p-definition-1-3'};
   const item = document.getElementById('reader-note-discussions-' + number);
@@ -366,7 +405,8 @@ async function checkLegacyQuestion(check, number) {
     'Accepted answer or source metadata missing');
   const answer = item.querySelector('.reader-note-answer');
   check(getComputedStyle(answer).borderTopStyle === 'solid', 'Accepted answer divider is missing');
-  check(!document.querySelector('.giscus script'), 'Legacy Q&A opened the General discussion');
+  check(!document.querySelector('.discussion-panel').open && !document.querySelector('.giscus script'),
+    'Legacy Q&A opened the General discussion');
   const width = measureContent(document).width;
   block.querySelector('.reader-note-close').click();
   check(card.hidden && width === measureContent(document).width, 'Closing the card changed the width');

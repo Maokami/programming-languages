@@ -39,6 +39,16 @@ class ReaderQATests(unittest.TestCase):
                     self.assertIn('Kind: correction', links['correction.md']['body'][0])
                     self.assertNotIn('/discussions/new', page)
 
+    def test_chapter_discussion_fragment_keeps_static_questions_accessible(self):
+        panel = chapter_tools(1, 'Syntax', 'a' * 40, '', True, 'Syntax', None)
+        page = chapter_open_notes(panel, 1, ko=True)
+        self.assertEqual(page.count('id="chapter-discussion"'), 1)
+        fragment = page.split('id="chapter-discussion"', 1)[1]
+        index, discussion = fragment.split('<details class="discussion-panel">', 1)
+        self.assertIn('href="https://github.com/Maokami/programming-languages/discussions/67"', index)
+        self.assertIn('href="https://github.com/Maokami/programming-languages/discussions/1"', discussion)
+        self.assertIn('class="giscus"', discussion)
+
     def test_approved_legacy_questions_use_passages_and_static_index(self):
         page = '<main><p id="ch01-s1-p-14b00bae71aa" data-passage>Text</p><h2 id="ch01-s2">Section</h2><!-- approved-reader-questions --></main>'
         built = chapter_open_notes(page, 1, ko=True)

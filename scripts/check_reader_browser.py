@@ -207,6 +207,7 @@ def main():
                                '1440,900'))
             checks.append((f'http://127.0.0.1:{server.server_port}/ko{SIDE_NOTES_CHAPTER}?table-note', '1440,900'))
             checks.append((f'http://127.0.0.1:{server.server_port}/ko{SIDE_NOTES_CHAPTER}?unplaced-note', '1440,900'))
+            checks += [(page.split('#', 1)[0] + '#chapter-discussion', '1280,900') for page in pages]
             legacy = f'http://127.0.0.1:{server.server_port}/ko{CHAPTER}?question='
             checks += [(legacy + '67#chapter-discussion', f'{width},900')
                        for width in (390, 768, 1024, 1120, 1280, 1440, 1920)]
