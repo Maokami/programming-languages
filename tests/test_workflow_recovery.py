@@ -38,6 +38,41 @@ class DetectionModelTests(unittest.TestCase):
                 execute, = (step for step in steps if step.get('id') == 'detection_agentic_execution')
                 self.assertEqual(execute['env']['ANTHROPIC_MODEL'], 'haiku')
 
+
+class IntakeTerminalTests(unittest.TestCase):
+    def test_publication_handlers_use_trusted_intake_mode(self):
+        cases = (
+            ('reader-feedback', 'proposal-policy', 'proposal_allowed', 'create_pull_request',
+             "${{ needs.proposal-policy.outputs.allowed != 'true' }}", 'scripts/reader_feedback.py'),
+            ('seminar-brief', 'seminar-policy', 'mode', 'create_issue',
+             "${{ needs.seminar-policy.outputs.mode != 'brief' }}", 'scripts/seminar_intake.py'),
+        )
+        for name, policy, output, handler, staged, script in cases:
+            with self.subTest(workflow=name):
+                jobs = workflow(f'{name}.lock.yml')['jobs']
+                self.assertIn(policy, jobs['agent']['needs'])
+                self.assertIn(policy, jobs['safe_outputs']['needs'])
+                self.assertIn(f'needs.pre_activation.outputs.{output}', str(jobs[policy]['outputs']))
+                self.assertTrue(any(script in step.get('run', '') for step in jobs['pre_activation']['steps']))
+                config, = (json.loads(step['env']['GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG'])
+                           for step in jobs['safe_outputs']['steps']
+                           if 'GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG' in step.get('env', {}))
+                self.assertEqual(config[handler]['staged'], staged)
+                self.assertIn('noop', config)
+                self.assertIn('report_incomplete', config)
+
+    def test_seminar_agent_has_no_reader_issue_or_discussion_tools(self):
+        source = workflow_frontmatter('seminar-brief')
+        self.assertEqual(source['tools']['github']['min-integrity'], 'approved')
+        self.assertEqual(source['tools']['github']['toolsets'], ['repos'])
+        self.assertEqual(source['permissions'], {'contents': 'read'})
+
+
+def workflow_frontmatter(name):
+    text = (ROOT / '.github/workflows' / f'{name}.md').read_text()
+    return yaml.load(text.split('---', 2)[1], Loader=yaml.BaseLoader)
+
+
 APP = 'maokami-pl-textbook[bot]'
 ACTIONS = 'github-actions[bot]'
 PIN = 'actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510'

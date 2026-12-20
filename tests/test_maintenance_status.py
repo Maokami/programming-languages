@@ -62,6 +62,23 @@ class MaintenanceStatusTests(unittest.TestCase):
         self.assertNotIn('<script>', text)
         self.assertNotIn('@user', text)
 
+    def test_dashboard_reports_classification_separately_from_proposal_block(self):
+        proposal = {'state': 'open', 'user': {'login': 'github-actions[bot]'},
+                    'labels': [{'name': 'reader proposal'}],
+                    'body': '<!-- reader-feedback: ' + '9' * 64 + ' -->'}
+        data = {'questions': [], 'translation_queue': 0, 'issues': [], 'prs': [],
+                'recent_merged': [], 'runs': []}
+        for keys, expected in [(['9'], 'blocked_by_proposal'), (['9', '8'], 'classification_only')]:
+            with self.subTest(mode=expected), patch.object(status, 'review_proposals', return_value=[proposal]), \
+                    patch.object(status, 'collect_candidates', return_value=[{'key': k * 64} for k in keys]):
+                mode = status.feedback_review_mode([proposal], [])
+                self.assertEqual(mode, expected)
+                self.assertIn(expected, status.render(data | {'feedback_review_mode': mode}, 'now'))
+        fallback = dict(proposal, body='<!-- gh-aw-workflow-id: reader-feedback -->')
+        self.assertEqual(status.feedback_review_mode([], [fallback]), 'blocked_by_proposal')
+        with patch.object(status, 'collect_candidates', side_effect=RuntimeError('read failed')):
+            self.assertEqual(status.feedback_review_mode([proposal], []), 'incomplete')
+
     def test_unanswered_questions_include_self_replies_and_escape_reader_titles(self):
         question = {'number': 67, 'title': '<Q|A>', 'answer': None, 'closed': False,
                     'category': {'slug': 'q-a'}, 'author': {'login': 'reader'}, 'comments': {'totalCount': 0}}

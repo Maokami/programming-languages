@@ -580,12 +580,17 @@ def fetch_open_feedback_issues():
         })
         if data.get('errors'):
             raise RuntimeError(data['errors'])
-        connection = ((data.get('data') or {}).get('repository') or {}).get('issues') or {}
-        for node in connection.get('nodes') or ():
+        repository = data['data']['repository']
+        if repository is None:
+            raise RuntimeError('GitHub did not return the repository')
+        connection = repository['issues']
+        if connection is None or connection['nodes'] is None:
+            raise RuntimeError('GitHub did not return the issues connection')
+        for node in connection['nodes']:
             if isinstance(node, dict):
                 issues.append(_normalize_graphql_issue(owner, repo_name, node))
-        page_info = connection.get('pageInfo') or {}
-        if not page_info.get('hasNextPage'):
+        page_info = connection['pageInfo']
+        if not page_info['hasNextPage']:
             return issues
         cursor = page_info.get('endCursor')
     raise RuntimeError('GraphQL pagination limit exceeded while collecting open reader notes')

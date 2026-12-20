@@ -59,11 +59,120 @@ class IntakeTests(unittest.TestCase):
     def test_blocked_intake_does_not_collect_or_run_ai(self):
         with patch.dict(f.os.environ, {'SMOKE_TEST': 'false', 'GITHUB_OUTPUT': ''}), \
                 patch.object(f, 'blocked_proposals', return_value=[{'html_url': 'https://example.com/17'}]), \
-                patch.object(f, 'collect') as collect, \
+                patch.object(f, 'collect_candidates') as collect, \
                 patch.object(f, 'pages', return_value=[]), patch('builtins.print') as output:
             f.main()
             collect.assert_not_called()
             self.assertFalse(f.json.loads(output.call_args_list[0].args[0])['run'])
+
+    def test_intake_terminal_contract_for_real_app_issue(self):
+        import itertools
+        import json
+        import subprocess
+        from tempfile import TemporaryDirectory
+
+        issue = json.loads((Path(__file__).parent / 'fixtures/reader-intake-app-issue.json').read_text())
+        event = {'action': 'opened', 'sender': issue['user'], 'issue': issue}
+        revision = f.snapshot('issue', issue, [])['key']
+        proposal = {'number': 900, 'state': 'open', 'user': {'login': 'github-actions[bot]'},
+                    'labels': [{'name': f.LABEL}], 'body': f'<!-- reader-feedback: {revision} -->'}
+        unrelated = dict(proposal, body='<!-- reader-feedback: ' + 'f' * 64 + ' -->')
+        scenarios = [(o, d, v, False) for o, d, v in itertools.product((False, True), repeat=3)
+                     if o or not d] + [(False, False, True, True)]
+        for outstanding, duplicate, visible, fail in scenarios:
+            with self.subTest(outstanding=outstanding, duplicate=duplicate, visible=visible, fail=fail), \
+                    TemporaryDirectory() as tmp:
+                event_path = Path(tmp) / 'event.json'
+                event_path.write_text(json.dumps(event))
+                out = Path(tmp) / 'output'
+                summary = Path(tmp) / 'summary'
+                pr_list = [proposal if duplicate else unrelated] if outstanding else []
+
+                def read(path):
+                    if path.endswith('pulls?state=open') or 'pulls?state=all' in path:
+                        return pr_list
+                    if 'labels=textbook' in path:
+                        if fail:
+                            raise subprocess.CalledProcessError(1, 'gh api', stderr='403')
+                        return [issue] if visible else []
+                    return []
+
+                with patch.dict(f.os.environ, {
+                    'GITHUB_EVENT_NAME': 'issues', 'GITHUB_EVENT_PATH': str(event_path),
+                    'GITHUB_OUTPUT': str(out), 'INTAKE_SNAPSHOT_PATH': '',
+                    'GITHUB_STEP_SUMMARY': str(summary), 'HAS_KEY': 'true', 'SMOKE_TEST': 'false',
+                }), patch.object(f, 'pages', side_effect=read), \
+                        patch.object(f, 'api', return_value={'state': 'closed'}):
+                    f.main()
+                outputs = dict(line.split('=', 1) for line in out.read_text().splitlines())
+                expected = ('incomplete' if fail else
+                            ('blocked_by_proposal' if outstanding and duplicate and visible else 'noop')
+                            if not visible or duplicate else
+                            'classification_only' if outstanding else 'proposal')
+                self.assertEqual(outputs['mode'], expected)
+                self.assertIn(f'`{expected}`', summary.read_text())
+                self.assertEqual(outputs['run'], str(expected in ('proposal', 'classification_only', 'incomplete')).lower())
+                self.assertEqual(outputs['proposal_allowed'], str(expected == 'proposal').lower())
+                selected = json.loads(outputs['items'])
+                self.assertEqual(bool(selected), visible and not duplicate and not fail)
+                if selected:
+                    self.assertEqual(selected[0]['body'], issue['body'])
+                    self.assertEqual(selected[0]['key'], revision)
+
+    def test_open_proposal_batches_rotate_and_prioritize_the_waking_issue(self):
+        import json
+        from tempfile import TemporaryDirectory
+
+        issue = json.loads((Path(__file__).parent / 'fixtures/reader-intake-app-issue.json').read_text())
+        event = {'action': 'opened', 'sender': issue['user'], 'issue': issue}
+        proposal = {'state': 'open', 'user': {'login': 'github-actions[bot]'},
+                    'labels': [{'name': f.LABEL}], 'body': '<!-- reader-feedback: ' + '9' * 64 + ' -->'}
+        candidates = [{'key': str(n), 'number': n, 'kind': 'issue'} for n in [1, 2, 3, 4, 5, 168]]
+        with TemporaryDirectory() as tmp:
+            path = Path(tmp) / 'event.json'
+            path.write_text(json.dumps(event))
+            for event_name, run_number, selected in [
+                ('schedule', '1', ['1', '2', '3']),
+                ('schedule', '2', ['4', '5', '168']),
+                ('issues', '1', ['168', '1', '2']),
+            ]:
+                with self.subTest(event=event_name, run=run_number), patch.dict(f.os.environ, {
+                    'GITHUB_EVENT_NAME': event_name, 'GITHUB_EVENT_PATH': str(path),
+                    'GITHUB_OUTPUT': '', 'GITHUB_STEP_SUMMARY': '', 'GITHUB_RUN_NUMBER': run_number,
+                    'INTAKE_SNAPSHOT_PATH': '', 'SMOKE_TEST': 'false', 'HAS_KEY': 'true',
+                }), patch.object(f, 'review_proposals', return_value=[proposal]), \
+                        patch.object(f, 'collect_candidates', return_value=candidates), patch('builtins.print') as log:
+                    f.main()
+                self.assertEqual(json.loads(log.call_args.args[0])['selected'], selected)
+
+    def test_smoke_bypasses_intake_but_requires_credentials(self):
+        import json
+
+        with patch.dict(f.os.environ, {
+            'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_EVENT_PATH': '', 'GITHUB_OUTPUT': '',
+            'GITHUB_STEP_SUMMARY': '', 'SMOKE_TEST': 'true', 'HAS_KEY': 'true',
+        }), patch.object(f, 'review_proposals') as proposals, patch('builtins.print') as log:
+            f.main()
+            proposals.assert_not_called()
+            self.assertEqual(json.loads(log.call_args.args[0])['mode'], 'smoke')
+            with patch.dict(f.os.environ, {'HAS_KEY': 'false'}):
+                with self.assertRaisesRegex(RuntimeError, 'ANTHROPIC_API_KEY'):
+                    f.main()
+
+    def test_paginated_rest_refuses_a_non_list_response(self):
+        with patch.object(f, 'api', return_value={'message': 'Forbidden'}):
+            with self.assertRaises(TypeError):
+                f.pages('repos/a/b/issues?state=open')
+
+    def test_reader_text_limit_blocks_partial_issue_payload(self):
+        issue = dict(self.item(), body='x' * f.MAX_READER_TEXT)
+        reply = {'id': 2, 'user': {'login': 'reader', 'type': 'User'}, 'body': 'One more sentence'}
+        with patch.object(f, 'pages', side_effect=[[issue], [reply]]), \
+                patch.object(f, 'api', return_value={'state': 'closed'}):
+            item, = f.collect_candidates(include_text=True)
+        self.assertIn('text_unavailable', item)
+        self.assertNotIn('body', item)
+        self.assertNotIn('reader_comments', item)
 
     def test_graphql_paginates_replies_and_root_comments(self):
         def conn(nodes, more=False, cursor=None):
@@ -211,7 +320,7 @@ class IntakeTests(unittest.TestCase):
                 'HAS_KEY': 'true', 'INTAKE_SNAPSHOT_PATH': str(snap_path),
             }), patch.object(f, 'pages', return_value=[]), \
                     patch.object(f, 'blocked_proposals', return_value=[]), \
-                    patch.object(f, 'collect', return_value=[item]), \
+                    patch.object(f, 'collect_candidates', return_value=[item | {'body': 'Raw text', 'reader_comments': []}]), \
                     patch('builtins.print'):
                 f.main()
             payload = f.json.loads(snap_path.read_text(encoding='utf-8'))

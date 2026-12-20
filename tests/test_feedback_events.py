@@ -78,13 +78,13 @@ class FeedbackEventTests(unittest.TestCase):
                                                 'FEEDBACK_DEBOUNCE_SECONDS': '0'}), \
                      patch.object(f, 'pages', return_value=[]), \
                      patch.object(f, 'blocked_proposals', return_value=[]), \
-                     patch.object(f, 'collect', return_value=[{'key': 'pending'}]) as collect, \
+                     patch.object(f, 'collect_candidates', return_value=[{'key': 'pending'}]) as collect, \
                      patch('builtins.print') as output:
                     f.main()
                 result = json.loads(output.call_args.args[0])
                 self.assertTrue(result['eligible_event'])
                 self.assertTrue(result['run'])
-                collect.assert_called_once_with()
+                collect.assert_called_once_with(include_text=True)
 
     def test_reader_intake_app_event_scope(self):
         sample = self.intake_events[-1]
@@ -388,11 +388,11 @@ class FeedbackEventTests(unittest.TestCase):
                                      'FEEDBACK_DEBOUNCE_SECONDS': '60'}), \
              patch.object(f.Path, 'read_text', return_value=json.dumps(self.issue())), \
              patch.object(f, 'pages', return_value=[]), patch.object(f, 'blocked_proposals', return_value=[]), \
-             patch.object(f.time, 'sleep') as sleep, patch.object(f, 'collect', return_value=[{'key': 'latest'}]) as collect, \
+             patch.object(f.time, 'sleep') as sleep, patch.object(f, 'collect_candidates', return_value=[{'key': 'latest'}]) as collect, \
              patch('builtins.print') as output:
             f.main()
             sleep.assert_called_once_with(60)
-            collect.assert_called_once()
+            collect.assert_called_once_with(include_text=True)
             self.assertTrue(json.loads(output.call_args.args[0])['run'])
 
     def test_duplicate_builds_and_automatic_failure_retries_are_avoided(self):

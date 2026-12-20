@@ -1,0 +1,17 @@
+{
+  "body": "??\n\n> 정의 1.5 (평가 판단). $\\sigma\\vdash e\\Downarrow n$이 성립한다는 것은 전제가 없는 규칙에서 출발해 아래 규칙들을 유한 번 적용하여 이 판단을 얻을 수 있다는 뜻이다\n\nhttps://maokami.github.io/programming-languages/ko/chapter-01/#ch01-s4-p-definition-1-5\n\nSession: 01\n\nEdition: ko\n\nRevision: 6254b4b790a82dffcbe1f4675eba5f4982dd779e\n\nKind: question\n\n<!-- reader-intake: xsnJPis5foP6mY-4GwKdImmel-9QxfKaxl2NreCQBlE -->",
+  "html_url": "https://github.com/Maokami/programming-languages/issues/168",
+  "labels": [
+    {
+      "name": "textbook feedback"
+    }
+  ],
+  "number": 168,
+  "state": "open",
+  "title": "[Session 01] 아래 식은 뭐에대한 평가 판단이죠",
+  "user": {
+    "id": 365092613,
+    "login": "maokami-pl-reader-intake[bot]",
+    "type": "Bot"
+  }
+}

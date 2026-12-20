@@ -4,16 +4,18 @@ Reader text is data, never executable code. Only trusted automation PR records
 suppress a revision; closing a proposal records a decision without deleting input.
 """
 import base64
-from datetime import datetime, timezone
 import hashlib
 import json
 import os
-from pathlib import Path
 import re
 import subprocess
 import time
 import unicodedata
-from approved_feedback import SOURCE as APPROVED_SOURCE, approved_post
+from datetime import datetime, timezone
+from pathlib import Path
+
+from approved_feedback import SOURCE as APPROVED_SOURCE
+from approved_feedback import approved_post
 
 REPO = os.environ.get('GITHUB_REPOSITORY', 'Maokami/programming-languages')
 LEGACY_URL = 'https://github.com/Maokami/pl-semantics-seminar/'
@@ -34,6 +36,9 @@ AUTOMATION_LOGINS = frozenset({'github-actions[bot]', 'maokami-pl-textbook[bot]'
 READER_INTAKE_APP = 'maokami-pl-reader-intake'
 READER_INTAKE_BOT_ID = 365092613
 MAX_CREDIT_LENGTH = 40
+MAX_READER_TEXT = 16000  # Per selected issue, including its reader comments.
+BATCH_SIZE = 3
+LOOKUP_ERRORS = (subprocess.SubprocessError, OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError)
 GITHUB_LOGIN = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$', re.ASCII)
 CREDIT_LINK = re.compile(
     r'://|\bwww\.|\b(?:mailto|javascript|data):'
@@ -152,6 +157,8 @@ def iter_pages(path):
     sep = '&' if '?' in path else '?'
     for page in range(1, 10001):
         batch = api(f'{path}{sep}per_page=100&page={page}')
+        if not isinstance(batch, list):
+            raise TypeError("Expected a GitHub API list")
         yield from batch
         if len(batch) < 100:
             return
@@ -204,12 +211,16 @@ def trusted_proposal(pr):
         and (pr.get('head', {}).get('repo') or {}).get('full_name') == REPO))
 
 
-def blocked_proposals():
-    # gh-aw 1.2.2 creates a review issue on PR permission failure even when
+def blocked_proposal(issue):
+    # gh-aw 1.2.2 can create a review issue on PR permission failure even when
     # fallback-as-issue is false. Do not spend money recreating that proposal.
+    return ('pull_request' not in issue and trusted_proposal(issue)
+            and '<!-- gh-aw-workflow-id: reader-feedback -->' in (issue.get('body') or ''))
+
+
+def blocked_proposals():
     return [issue for issue in pages(f'repos/{REPO}/issues?state=open&labels=reader%20proposal')
-            if 'pull_request' not in issue and trusted_proposal(issue)
-            and '<!-- gh-aw-workflow-id: reader-feedback -->' in (issue.get('body') or '')]
+            if blocked_proposal(issue)]
 
 
 def source_contributor(kind, number, source_url):
@@ -309,11 +320,20 @@ def discussion_comments(number):
         cursor = connection['pageInfo']['endCursor']
 
 
-def collect():
+def collect_candidates(*, include_text=False):
     candidates = []
     for issue in pages(f'repos/{REPO}/issues?state=open&labels=textbook%20feedback'):
         if 'pull_request' not in issue:
-            candidates.append(snapshot('issue', issue, pages(f'repos/{REPO}/issues/{issue["number"]}/comments')))
+            comments = pages(f'repos/{REPO}/issues/{issue["number"]}/comments')
+            item = snapshot('issue', issue, comments)
+            if include_text:
+                body = issue.get('body') or ''
+                replies = [p.get('body') or '' for p in comments if reader_post(p, 'issue', issue['number'])]
+                if len(body) + sum(map(len, replies)) <= MAX_READER_TEXT:
+                    item.update(body=body, reader_comments=replies)
+                else:
+                    item['text_unavailable'] = 'Reader text exceeds the intake limit'
+            candidates.append(item)
     # The approved file is bound to one destination. Other conversations stay
     # in Discussions unless a reader links their comment from a correction issue.
     thread = api(f'repos/{REPO}/discussions/1')
@@ -329,8 +349,26 @@ def collect():
                                    'contributor': resolve_contributor(comment),
                                    'approved_file': 'feedback/submissions/chapter01-review.ko.md',
                                    'file_sha256': revision})
-    proposals = pages(f'repos/{REPO}/pulls?state=all&sort=created&direction=desc')
-    return pending(candidates, proposals)
+    return candidates
+
+
+def review_proposals():
+    return pages(f'repos/{REPO}/pulls?state=all&sort=created&direction=desc')
+
+
+def collect():
+    return pending(collect_candidates(), review_proposals())
+
+
+def select_feedback(candidates, proposals):
+    outstanding = [pr for pr in proposals if pr.get('state') == 'open' and trusted_proposal(pr)]
+    items = pending(candidates, proposals)
+    if outstanding:
+        if items:
+            return 'classification_only', items
+        if pending(candidates, [pr for pr in proposals if pr not in outstanding]):
+            return 'blocked_by_proposal', []
+    return ('proposal' if items else 'noop'), items
 
 
 def main():
@@ -338,39 +376,62 @@ def main():
     event_path = os.environ.get('GITHUB_EVENT_PATH')
     event = json.loads(Path(event_path).read_text()) if event_path else {}
     eligible = event_qualifies(event_name, event)
-    smoke = os.environ.get('SMOKE_TEST') == 'true'
-    # One outstanding proposal keeps review load bounded; input is picked up later.
-    proposals = pages(f'repos/{REPO}/pulls?state=open') if eligible else []
-    outstanding = any(trusted_proposal(pr) for pr in proposals)
-    blocked = [] if not eligible or smoke or outstanding else blocked_proposals()
-    items = []
+    smoke = eligible and os.environ.get('SMOKE_TEST') == 'true'
+    mode = 'noop'
+    blocked: list[dict] = []
+    items: list[dict] = []
     collected_at = None
-    if eligible and not smoke and not outstanding and not blocked:
-        if event_name not in ('schedule', 'workflow_dispatch'):
-            # Workflow-level concurrency serializes intake through publication.
-            # One active run + the latest pending run coalesce bursts; never
-            # cancel an active agent or safe-output write because of a comment.
-            time.sleep(min(120, max(0, int(os.environ.get('FEEDBACK_DEBOUNCE_SECONDS', '0')))))
-        collected_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
-        items = collect()[:3]
-    run = eligible and (smoke or bool(items))
+    outstanding = False
+    if smoke:
+        mode = 'smoke'
+    elif eligible:
+        try:
+            if event_name not in ('schedule', 'workflow_dispatch'):
+                # Workflow concurrency coalesces bursts through safe-output publication.
+                time.sleep(min(120, max(0, int(os.environ.get('FEEDBACK_DEBOUNCE_SECONDS', '0')))))
+            proposals = review_proposals()
+            outstanding = any(pr.get('state') == 'open' and trusted_proposal(pr) for pr in proposals)
+            blocked = [] if outstanding else blocked_proposals()
+            if blocked:
+                mode = 'blocked_by_proposal'
+            else:
+                collected_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
+                mode, items = select_feedback(collect_candidates(include_text=True), proposals)
+        except LOOKUP_ERRORS as exc:
+            mode = 'incomplete'
+            print(f'::warning::Feedback intake lookup failed ({type(exc).__name__}). Check API access and availability.')
+    if mode == 'classification_only' and len(items) > BATCH_SIZE:
+        # Classification leaves the manuscript queue intact. Rotate batches
+        # while a PR is open so the same newest issues do not monopolize it.
+        start = (int(os.environ.get('GITHUB_RUN_NUMBER', '1')) - 1) * BATCH_SIZE % len(items)
+        items = items[start:] + items[:start]
+        if event_name in ('issues', 'issue_comment'):
+            issue_number = (event.get('issue') or {}).get('number')
+            items.sort(key=lambda item: not (item['kind'] == 'issue' and item['number'] == issue_number))
+    items = items[:BATCH_SIZE]
+    run = mode in ('smoke', 'proposal', 'classification_only', 'incomplete')
     if run and os.environ.get('HAS_KEY') == 'false':
-        raise RuntimeError('ANTHROPIC_API_KEY is required when feedback is ready')
+        raise RuntimeError('ANTHROPIC_API_KEY is required for the feedback agent')
+
     snapshot_path = os.environ.get('INTAKE_SNAPSHOT_PATH')
-    if snapshot_path and run and not smoke:
+    if snapshot_path and items:
         Path(snapshot_path).write_text(json.dumps({
             'run_id': os.environ.get('GITHUB_RUN_ID', ''),
             'collected_at': collected_at,
-            'items': items,
+            'items': [{k: v for k, v in item.items() if k not in ('body', 'reader_comments')} for item in items],
         }, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    values = {'run': str(run).lower(), 'items': json.dumps(items, ensure_ascii=False), 'smoke': str(smoke).lower()}
+    values = {'run': str(run).lower(), 'items': json.dumps(items, ensure_ascii=False), 'smoke': str(smoke).lower(),
+              'mode': mode, 'proposal_allowed': str(mode in ('smoke', 'proposal')).lower()}
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
             for key, value in values.items():
-                out.write(f'{key}={value}\n')
-    print(json.dumps({'run': run, 'selected': items, 'outstanding_proposal': outstanding,
-                      'event': event_name, 'eligible_event': eligible,
-                      'blocked_proposal_issues': [i['html_url'] for i in blocked]}, ensure_ascii=False))
+                print(f'{key}={value}', file=out)
+    if summary_path := os.environ.get('GITHUB_STEP_SUMMARY'):
+        with open(summary_path, 'a') as summary:
+            print(f'Feedback intake: `{mode}` · {len(items)} selected revision(s)', file=summary)
+    print(json.dumps({'run': run, 'selected': [i['key'] for i in items], 'mode': mode,
+                      'outstanding_proposal': outstanding, 'event': event_name, 'eligible_event': eligible,
+                      'blocked_proposal_issues': [i['html_url'] for i in blocked]}))
     if blocked:
         print('::warning::PR creation is blocked. Resolve and close the linked fallback issue before resuming normal AI reviews.')
 
