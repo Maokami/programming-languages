@@ -160,7 +160,7 @@ theorem PLBook.IMP.whileInversion
       (PLBook.IMP.beval s b = true ∧ ∃ u, PLBook.IMP.cexec s c u ∧ PLBook.IMP.cexec u (.WHILE b c) t)
 ```
 
-Each inversion lemma runs `cases run` on the inductive derivation `cexec`, eliminating every constructor whose command shape cannot unify with the conclusion and exposing the matching premises directly. [skipInversion](lean/Determinacy.html#skipInversion) · [sequenceExecution](lean/Determinacy.html#sequenceExecution) · [ifInversion](lean/Determinacy.html#ifInversion) · [whileInversion](lean/Determinacy.html#whileInversion)
+`sequenceExecution` is the biconditional (`↔`) of Chapter 2, Lemma 2.6. Here we use its forward direction to recover the intermediate state and the two component derivations. The reverse direction joins those derivations with `cexec_seq`. The proof of each inversion direction starts with `cases run`, which rules out constructors whose command shape does not match and exposes the premises of the remaining cases. [skipInversion](lean/Determinacy.html#skipInversion) · [sequenceExecution](lean/Determinacy.html#sequenceExecution) · [ifInversion](lean/Determinacy.html#ifInversion) · [whileInversion](lean/Determinacy.html#whileInversion)
 :::
 
 *Lemma 3.4 (Assignment result).* For all $`\sigma,x,e,\sigma'`, if $`\sigma\vdash x:=e\Downarrow\sigma'` then $`\sigma'=\sigma[x\mapsto\mathrm{eval}(e,\sigma)]`.

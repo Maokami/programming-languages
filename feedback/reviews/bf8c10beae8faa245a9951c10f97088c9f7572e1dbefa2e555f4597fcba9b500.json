@@ -1,0 +1,16 @@
+{
+  "key": "bf8c10beae8faa245a9951c10f97088c9f7572e1dbefa2e555f4597fcba9b500",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/157",
+  "disposition": "change",
+  "contributor": null,
+  "reason_ko": "sequenceExecution만 이름이 Inversion이 아닌 까닭을 묻는 질문이다. 확인 결과 이 정리는 2장 보조정리 2.6이며 verso/PLBook/IMP/Determinacy.lean에서 ↔로 진술·증명되어 있다. 정방향이 역전이고 역방향은 cexec_seq 생성자 적용이므로, 나머지 세 보조정리처럼 한 방향 역전이 아니다. 이 이유를 3장 Lean 형식화 설명에 한 문장으로 추가했다(영어 정본 먼저, 한국어 동기화). 정리 진술과 증명은 바꾸지 않았다.",
+  "target": "ko/chapter-03/#ch03-inversion-p-af3b4c1804d4",
+  "previous_anchors": ["ch03-inversion-p-7cd8be3d760f"],
+  "sections": ["Session 03 역전 절의 보조정리 3.3 Lean 4 형식화 설명 (verso/PLBook/Ch03.lean, verso/PLBook/Translations/Ch03.lean)"],
+  "validation": [
+    "Issue #157 본문과 댓글(없음)을 GitHub 읽기 도구로 확인",
+    "verso/PLBook/IMP/Determinacy.lean의 sequenceExecution이 ↔이고 역방향이 cexec_seq임을 직접 읽어 확인",
+    "python3 verso/translation.py --chapter 03으로 헤더 갱신 후 python3 verso/translation.py --check 03 통과",
+    "Lean/Verso 빌드와 렌더링은 실행하지 않음"
+  ]
+}
