@@ -84,6 +84,36 @@ def sample_issue(number=156, *, approved_at="2026-12-17T01:00:00Z", approved_act
 
 
 class OpenNotesSyncTests(unittest.TestCase):
+    def test_malformed_graphql_response_falls_back_for_pages_and_reports_incomplete_for_seminar(self):
+        from functools import partial
+
+        import seminar_intake
+
+        malformed = (
+            None,
+            {'data': None},
+            {'data': {'repository': {'issues': {'nodes': [], 'pageInfo': None}}}},
+            {'data': {'repository': {'issues': {
+                'nodes': [{'timelineItems': {'nodes': 42}}],
+                'pageInfo': {'hasNextPage': False},
+            }}}},
+        )
+        for response in malformed:
+            with self.subTest(response=response), TemporaryDirectory() as tmp:
+                dest = Path(tmp) / 'open-notes.json'
+                output = Path(tmp) / 'output'
+                collect = partial(notes_sync.collect_open_notes, sleep=lambda _: None)
+                with patch.dict(notes_sync.os.environ, {'GITHUB_EVENT_PATH': '', 'GITHUB_OUTPUT': str(output),
+                                                        'GITHUB_STEP_SUMMARY': ''}), \
+                        patch.object(notes_sync, 'api', return_value=response) as read, \
+                        patch.object(notes_sync, 'collect_open_notes', collect):
+                    notes_sync.main(['--output', str(dest), '--allow-api-failure'])
+                    self.assertEqual(read.call_count, 3)
+                    self.assertEqual(json.loads(dest.read_text()), {'schema_version': 1, 'notes': []})
+                    seminar_intake.main()
+                    self.assertIn('mode=incomplete', output.read_text().splitlines())
+
+
     def test_extracts_valid_open_issues_and_filters_spam_closed_synthetic_and_resolved(self):
         with TemporaryDirectory() as tmp:
             reviews = Path(tmp)

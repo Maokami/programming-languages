@@ -37,6 +37,7 @@ jobs:
     needs: [activation, seminar-policy]
   # gh-aw v1.2.2 requires a custom direct dependency for runtime safe-output policy.
   seminar-policy:
+    if: needs.pre_activation.outputs.mode == 'brief' || needs.pre_activation.outputs.mode == 'incomplete'
     runs-on: ubuntu-slim
     needs: pre_activation
     permissions: {}

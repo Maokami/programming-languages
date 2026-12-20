@@ -38,6 +38,7 @@ READER_INTAKE_BOT_ID = 365092613
 MAX_CREDIT_LENGTH = 40
 MAX_READER_TEXT = 16000  # Per selected issue, including its reader comments.
 BATCH_SIZE = 3
+MAX_BATCH_BYTES = 63 * 1024  # Headroom for the Actions environment variable and its name.
 LOOKUP_ERRORS = (subprocess.SubprocessError, OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError)
 GITHUB_LOGIN = re.compile(r'^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$', re.ASCII)
 CREDIT_LINK = re.compile(
@@ -371,6 +372,21 @@ def select_feedback(candidates, proposals):
     return ('proposal' if items else 'noop'), items
 
 
+def bounded_batch(items):
+    selected = []
+    payload = '[]'
+    for item in items[:BATCH_SIZE]:
+        if len(json.dumps([item], ensure_ascii=False).encode('utf-8')) > MAX_BATCH_BYTES:
+            item = {key: value for key, value in item.items() if key not in ('body', 'reader_comments')}
+            item['text_unavailable'] = 'Reader text exceeds the UTF-8 intake limit'
+        candidate = json.dumps([*selected, item], ensure_ascii=False)
+        if len(candidate.encode('utf-8')) > MAX_BATCH_BYTES:
+            break
+        selected.append(item)
+        payload = candidate
+    return selected, payload
+
+
 def main():
     event_name = os.environ.get('GITHUB_EVENT_NAME', 'workflow_dispatch')
     event_path = os.environ.get('GITHUB_EVENT_PATH')
@@ -400,15 +416,20 @@ def main():
         except LOOKUP_ERRORS as exc:
             mode = 'incomplete'
             print(f'::warning::Feedback intake lookup failed ({type(exc).__name__}). Check API access and availability.')
-    if mode == 'classification_only' and len(items) > BATCH_SIZE:
+    if mode == 'classification_only' and len(items) > 1:
         # Classification leaves the manuscript queue intact. Rotate batches
-        # while a PR is open so the same newest issues do not monopolize it.
-        start = (int(os.environ.get('GITHUB_RUN_NUMBER', '1')) - 1) * BATCH_SIZE % len(items)
+        # while a PR is open. Advance one issue because the byte limit can
+        # reduce a batch to one issue regardless of the number of candidates.
+        start = (int(os.environ.get('GITHUB_RUN_NUMBER', '1')) - 1) % len(items)
         items = items[start:] + items[:start]
         if event_name in ('issues', 'issue_comment'):
             issue_number = (event.get('issue') or {}).get('number')
             items.sort(key=lambda item: not (item['kind'] == 'issue' and item['number'] == issue_number))
-    items = items[:BATCH_SIZE]
+    selected, payload = bounded_batch(items)
+    if items and not selected:
+        mode = 'incomplete'
+        print('::warning::Feedback intake metadata exceeds the UTF-8 intake limit.')
+    items = selected
     run = mode in ('smoke', 'proposal', 'classification_only', 'incomplete')
     if run and os.environ.get('HAS_KEY') == 'false':
         raise RuntimeError('ANTHROPIC_API_KEY is required for the feedback agent')
@@ -420,7 +441,7 @@ def main():
             'collected_at': collected_at,
             'items': [{k: v for k, v in item.items() if k not in ('body', 'reader_comments')} for item in items],
         }, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
-    values = {'run': str(run).lower(), 'items': json.dumps(items, ensure_ascii=False), 'smoke': str(smoke).lower(),
+    values = {'run': str(run).lower(), 'items': payload, 'smoke': str(smoke).lower(),
               'mode': mode, 'proposal_allowed': str(mode in ('smoke', 'proposal')).lower()}
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a') as out:

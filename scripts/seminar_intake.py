@@ -25,7 +25,7 @@ from sync_open_notes import (
 )
 
 MAX_QUESTIONS = 12
-SOURCE_LINK = re.compile(r'(?:' + re.escape(REPO_URL) + '|' + re.escape(LEGACY_URL) + r')issues/([1-9][0-9]*)\b')
+SOURCE_LINK = re.compile(r'(?:' + re.escape(REPO_URL) + '|' + re.escape(LEGACY_URL) + r')issues/([1-9][0-9]*)\b', re.IGNORECASE)
 MARKUP = re.compile(r'!?\[([^\]\n]*)\]\([^\n]*?\)|<[^>]*>|(?:https?://|www\.)[^\s]+', re.IGNORECASE)
 
 

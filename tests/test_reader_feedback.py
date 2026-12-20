@@ -73,7 +73,9 @@ class IntakeTests(unittest.TestCase):
 
         issue = json.loads((Path(__file__).parent / 'fixtures/reader-intake-app-issue.json').read_text())
         event = {'action': 'opened', 'sender': issue['user'], 'issue': issue}
-        revision = f.snapshot('issue', issue, [])['key']
+        reader = {'id': 100, 'body': '질문을 덧붙입니다.', 'user': {'login': 'reader', 'type': 'User'}}
+        bot = {'id': 101, 'body': 'Automated status', 'user': {'login': 'github-actions[bot]', 'type': 'Bot'}}
+        revision = f.snapshot('issue', issue, [reader, bot])['key']
         proposal = {'number': 900, 'state': 'open', 'user': {'login': 'github-actions[bot]'},
                     'labels': [{'name': f.LABEL}], 'body': f'<!-- reader-feedback: {revision} -->'}
         unrelated = dict(proposal, body='<!-- reader-feedback: ' + 'f' * 64 + ' -->')
@@ -86,6 +88,7 @@ class IntakeTests(unittest.TestCase):
                 event_path.write_text(json.dumps(event))
                 out = Path(tmp) / 'output'
                 summary = Path(tmp) / 'summary'
+                snapshot_path = Path(tmp) / 'intake.json'
                 pr_list = [proposal if duplicate else unrelated] if outstanding else []
 
                 def read(path):
@@ -95,11 +98,13 @@ class IntakeTests(unittest.TestCase):
                         if fail:
                             raise subprocess.CalledProcessError(1, 'gh api', stderr='403')
                         return [issue] if visible else []
+                    if path.endswith('/comments'):
+                        return [reader, bot]
                     return []
 
                 with patch.dict(f.os.environ, {
                     'GITHUB_EVENT_NAME': 'issues', 'GITHUB_EVENT_PATH': str(event_path),
-                    'GITHUB_OUTPUT': str(out), 'INTAKE_SNAPSHOT_PATH': '',
+                    'GITHUB_OUTPUT': str(out), 'INTAKE_SNAPSHOT_PATH': str(snapshot_path),
                     'GITHUB_STEP_SUMMARY': str(summary), 'HAS_KEY': 'true', 'SMOKE_TEST': 'false',
                 }), patch.object(f, 'pages', side_effect=read), \
                         patch.object(f, 'api', return_value={'state': 'closed'}):
@@ -115,9 +120,41 @@ class IntakeTests(unittest.TestCase):
                 self.assertEqual(outputs['proposal_allowed'], str(expected == 'proposal').lower())
                 selected = json.loads(outputs['items'])
                 self.assertEqual(bool(selected), visible and not duplicate and not fail)
+                self.assertEqual(snapshot_path.exists(), bool(selected))
                 if selected:
                     self.assertEqual(selected[0]['body'], issue['body'])
+                    self.assertEqual(selected[0]['reader_comments'], [reader['body']])
                     self.assertEqual(selected[0]['key'], revision)
+
+    def test_serialized_batch_fits_in_environment_variable(self):
+        import json
+        from tempfile import TemporaryDirectory
+
+        for body in ('가' * 15500, '\x01' * 15500, '🙂' * 15500):
+            candidates = [{'kind': 'issue', 'number': n, 'key': str(n), 'body': body,
+                           'reader_comments': []} for n in (1, 2, 3)]
+            with self.subTest(character=body[0]), TemporaryDirectory() as tmp:
+                output = Path(tmp) / 'output'
+                snapshot = Path(tmp) / 'intake.json'
+                with patch.dict(f.os.environ, {
+                    'GITHUB_EVENT_NAME': 'schedule', 'GITHUB_EVENT_PATH': '',
+                    'GITHUB_OUTPUT': str(output), 'GITHUB_STEP_SUMMARY': '',
+                    'INTAKE_SNAPSHOT_PATH': str(snapshot), 'HAS_KEY': 'true', 'SMOKE_TEST': 'false',
+                }), patch.object(f, 'review_proposals', return_value=[]), \
+                        patch.object(f, 'blocked_proposals', return_value=[]), \
+                        patch.object(f, 'collect_candidates', return_value=candidates):
+                    f.main()
+                values = dict(line.split('=', 1) for line in output.read_text().splitlines())
+                self.assertLess(len(values['items'].encode('utf-8')), 65536)
+                items = json.loads(values['items'])
+                self.assertEqual(items[0]['number'], 1)
+                if body.startswith('\x01'):
+                    self.assertIn('text_unavailable', items[0])
+                    self.assertNotIn('body', items[0])
+                else:
+                    self.assertEqual(items[0]['body'], body)
+                    self.assertEqual(len(items), 1)
+                self.assertEqual([i['key'] for i in items], [i['key'] for i in json.loads(snapshot.read_text())['items']])
 
     def test_open_proposal_batches_rotate_and_prioritize_the_waking_issue(self):
         import json
@@ -133,7 +170,7 @@ class IntakeTests(unittest.TestCase):
             path.write_text(json.dumps(event))
             for event_name, run_number, selected in [
                 ('schedule', '1', ['1', '2', '3']),
-                ('schedule', '2', ['4', '5', '168']),
+                ('schedule', '2', ['2', '3', '4']),
                 ('issues', '1', ['168', '1', '2']),
             ]:
                 with self.subTest(event=event_name, run=run_number), patch.dict(f.os.environ, {

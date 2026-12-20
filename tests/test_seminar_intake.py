@@ -28,7 +28,7 @@ class SeminarIntakeTests(unittest.TestCase):
             dict(issue, title='[Synthetic] probe'),
         ]
         prior = {'title': '[Seminar brief] Session 01', 'user': {'login': 'github-actions[bot]'},
-                 'body': f"[원문]({issue['html_url']})"}
+                 'body': f"[원문]({issue['html_url'].lower()})"}
         for cases, previous, mode in [
             (rejected, [], 'noop'),
             (subprocess.CalledProcessError(1, 'gh api'), [], 'incomplete'),

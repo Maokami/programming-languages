@@ -44,7 +44,7 @@ on:
         INTAKE_SNAPSHOT_PATH: /tmp/reader-feedback-intake.json
       run: python3 scripts/reader_feedback.py
     - name: Upload feedback intake snapshot
-      if: steps.intake.outputs.run == 'true' && steps.intake.outputs.smoke != 'true'
+      if: steps.intake.outputs.mode == 'proposal' || steps.intake.outputs.mode == 'classification_only'
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
       with:
         name: reader-feedback-intake
@@ -56,6 +56,7 @@ jobs:
     needs: [activation, proposal-policy]
   # gh-aw v1.2.2 requires a custom direct dependency for runtime safe-output policy.
   proposal-policy:
+    if: needs.pre_activation.outputs.eligible == 'true'
     runs-on: ubuntu-slim
     needs: pre_activation
     permissions: {}
@@ -147,7 +148,7 @@ safe-outputs:
 ---
 
 Use the trusted intake mode ${{ needs.pre_activation.outputs.mode }} before processing any reader data.
-For `incomplete`, immediately call `report_incomplete` with the intake lookup failure as the reason
+For `incomplete`, immediately call `report_incomplete` with the intake failure as the reason
 and stop. Do not use `report_missing_data` as a terminal signal or attempt to select replacement
 issues. For `noop` or `blocked_by_proposal`, call `noop` and stop if invoked. The collector records
 these two statuses in the step summary and normally skips paid agent work.

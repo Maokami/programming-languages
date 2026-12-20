@@ -61,6 +61,54 @@ class IntakeTerminalTests(unittest.TestCase):
                 self.assertIn('noop', config)
                 self.assertIn('report_incomplete', config)
 
+    def test_reader_snapshot_upload_requires_selected_revisions(self):
+        jobs = workflow('reader-feedback.lock.yml')['jobs']
+        upload, = (step for step in jobs['pre_activation']['steps']
+                   if step.get('name') == 'Upload feedback intake snapshot')
+        self.assertEqual(upload['if'], "steps.intake.outputs.mode == 'proposal' || "
+                         "steps.intake.outputs.mode == 'classification_only'")
+        self.assertEqual(upload['with']['if-no-files-found'], 'error')
+
+    def test_reader_label_writes_depend_on_trusted_mode(self):
+        jobs = workflow('reader-feedback.lock.yml')['jobs']
+        config, = (json.loads(step['env']['GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG'])
+                   for step in jobs['safe_outputs']['steps']
+                   if 'GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG' in step.get('env', {}))
+        for op in ('add_labels', 'remove_labels'):
+            self.assertEqual(config[op]['staged'], "${{ needs.proposal-policy.outputs.mode != 'classification_only' "
+                             "&& needs.proposal-policy.outputs.mode != 'proposal' }}")
+
+    def test_policy_and_downstream_jobs_skip_when_intake_does_not_run(self):
+        cases = (
+            ('reader-feedback', 'proposal-policy', "needs.pre_activation.outputs.eligible == 'true'"),
+            ('seminar-brief', 'seminar-policy', "needs.pre_activation.outputs.mode == 'brief' || "
+             "needs.pre_activation.outputs.mode == 'incomplete'"),
+        )
+        for name, policy, condition in cases:
+            with self.subTest(workflow=name):
+                jobs = workflow(f'{name}.lock.yml')['jobs']
+                self.assertEqual(jobs[policy]['needs'], 'pre_activation')
+                self.assertEqual(jobs[policy]['if'].strip(), condition)
+                self.assertIn(policy, jobs['activation']['needs'])
+                self.assertIn(f'({condition})', jobs['activation']['if'])
+                self.assertIn('activation', jobs['agent']['needs'])
+                self.assertEqual(jobs['agent']['if'], "needs.activation.outputs.daily_ai_credits_exceeded != 'true'")
+                self.assertIn('agent', jobs['safe_outputs']['needs'])
+                self.assertEqual(jobs['safe_outputs']['if'],
+                                 "(!cancelled()) && needs.agent.result != 'skipped' && needs.detection.result == 'success'")
+                self.assertIn('agent', jobs['conclusion']['needs'])
+                self.assertIn('activation', jobs['conclusion']['needs'])
+                self.assertEqual(jobs['conclusion']['if'].strip(), (
+                    "always() && (needs.agent.result != 'skipped' || needs.activation.result == 'failure' || "
+                    "needs.activation.outputs.lockdown_check_failed == 'true' || "
+                    "needs.activation.outputs.oauth_token_check_failed == 'true' || "
+                    "needs.activation.outputs.stale_lock_file_failed == 'true' || "
+                    "needs.activation.outputs.secret_verification_result == 'failed' || "
+                    "needs.activation.outputs.daily_ai_credits_exceeded == 'true' || "
+                    "needs.activation.outputs.daily_ai_credits_guardrail_status == 'structural_error' || "
+                    "needs.activation.outputs.daily_ai_credits_guardrail_status == 'transient_error')"
+                ))
+
     def test_seminar_agent_has_no_reader_issue_or_discussion_tools(self):
         source = workflow_frontmatter('seminar-brief')
         self.assertEqual(source['tools']['github']['min-integrity'], 'approved')
