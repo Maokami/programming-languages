@@ -45,13 +45,19 @@ SMOKE_OPEN_NOTES = [
         'status': 'under_review',
     },
 ]
-SIDE_NOTES_VARIANTS = ('one-note', 'multiple-notes', 'no-js', 'popover-fallback', 'table-note')
+SIDE_NOTES_VARIANTS = ('one-note', 'multiple-notes', 'no-js', 'popover-fallback', 'table-note', 'unplaced-note')
 
 
 def add_note_fixture(page, query, ko):
     count = 2 if query == 'multiple-notes' else 1
     edition = 'ko' if ko else 'en'
-    anchor = TABLE_NOTE_ANCHOR if query == 'table-note' else SIDE_NOTES_ANCHOR
+    anchor = {
+        'table-note': TABLE_NOTE_ANCHOR,
+        'unplaced-note': 'ch03-smoke-missing',
+    }.get(query, SIDE_NOTES_ANCHOR)
+    if query == 'unplaced-note':
+        index = '<div id="chapter-discussion" tabindex="-1">'
+        page = page.replace(index, index + '<!-- approved-reader-questions -->', 1)
     notes = [dict(note, chapter=3, edition=edition, anchor=anchor)
              for note in SMOKE_OPEN_NOTES[:count]]
     with TemporaryDirectory() as tmp:
@@ -83,8 +89,6 @@ class ChapterHandler(SimpleHTTPRequestHandler):
             if url.query == 'inline' or (side_notes and url.query != 'no-js'):
                 page = re.sub(r' data-intake-(?:endpoint|sitekey)="[^"]*"', '', page)
                 page = page.replace('class="study"', 'class="study" data-intake-endpoint="/mock-intake" data-intake-sitekey="mock-sitekey"')
-                page = re.sub(r'<a (data-compose="[^"]+") href="[^"]+">([^<]+)</a>',
-                              r'<button type="button" \1>\2</button>', page)
                 mock = """<script>window.turnstile = {
                   render(container, options) {
                     if (options.action !== 'reader-feedback') throw new Error('Missing verification action');
@@ -202,6 +206,7 @@ def main():
                 checks.append((f'http://127.0.0.1:{server.server_port}{prefix}{SIDE_NOTES_CHAPTER}?popover-fallback',
                                '1440,900'))
             checks.append((f'http://127.0.0.1:{server.server_port}/ko{SIDE_NOTES_CHAPTER}?table-note', '1440,900'))
+            checks.append((f'http://127.0.0.1:{server.server_port}/ko{SIDE_NOTES_CHAPTER}?unplaced-note', '1440,900'))
             legacy = f'http://127.0.0.1:{server.server_port}/ko{CHAPTER}?question='
             checks += [(legacy + '67#chapter-discussion', f'{width},900')
                        for width in (390, 768, 1024, 1120, 1280, 1440, 1920)]

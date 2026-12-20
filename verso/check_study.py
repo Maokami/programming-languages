@@ -16,6 +16,7 @@ from editions import (
 from passages import RETIRED_CHAPTER_REDIRECTS
 from translation import state
 from study import ReaderLocations
+from review_index import REPOSITORY, load_discussion_notes
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
 
@@ -638,3 +639,12 @@ for rel, lang, base, title, alternate in (
 open_notes = json.loads((ROOT / 'open-notes.json').read_text())
 assert open_notes.get('schema_version') == 1 and isinstance(open_notes.get('notes'), list)
 print('Inline reader credits, open notes snapshot, and bilingual contributions chapter checked.')
+
+reader_notes = json.loads((ROOT / 'reader-notes.json').read_text())
+assert reader_notes.get('schema_version') == 1 and reader_notes.get('repository') == REPOSITORY
+assert isinstance(reader_notes.get('notes'), list)
+expected_notes = {('issues', note['number']) for note in open_notes['notes']}
+expected_notes.update(('discussions', note['number']) for note in load_discussion_notes())
+actual_notes = [(note['kind'], note['number']) for note in reader_notes['notes']]
+assert len(actual_notes) == len(expected_notes) and set(actual_notes) == expected_notes
+print('Combined reader notes snapshot matches the approved Issue and Discussion sources.')

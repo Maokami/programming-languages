@@ -116,10 +116,6 @@ if (location.protocol === 'file:') {
 
 // Reader question markers and their shared desktop overlay and mobile sheet.
 (() => {
-  const noteBlocks = [...document.querySelectorAll('main .reader-notes[data-notes-for]')];
-  if (!noteBlocks.length) return;
-  const main = document.querySelector('main');
-
   const isKo = document.documentElement.lang === 'ko';
   const timeFmt = typeof Intl !== 'undefined'
     ? new Intl.DateTimeFormat(isKo ? 'ko-KR' : 'en-US', {
@@ -131,6 +127,10 @@ if (location.protocol === 'file:') {
     const dt = new Date(el.getAttribute('datetime'));
     if (timeFmt && !Number.isNaN(dt.getTime())) el.textContent = timeFmt.format(dt);
   }
+
+  const noteBlocks = [...document.querySelectorAll('main .reader-notes[data-notes-for]')];
+  if (!noteBlocks.length) return;
+  const main = document.querySelector('main');
 
   const hasPopover = typeof HTMLElement.prototype.showPopover === 'function';
   const entries = noteBlocks.map(block => ({

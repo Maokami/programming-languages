@@ -23,7 +23,7 @@
 
 GitHub에서 곧바로 질문이나 정정을 만들 때는 본문에 장 번호를 한 줄로 적으세요(예: `Session: 01`). 제목을 바꿔도 교재가 같은 장에서 글을 찾습니다.
 
-댓글과 답글은 교재와 GitHub Discussions에서 함께 보이는 공개 글입니다. 읽기는 로그인 없이 가능하고, 교재에서 처음 글을 쓸 때는 **Sign in with GitHub**를 눌러 댓글 도구인 giscus를 승인합니다. 댓글창을 불러올 수 없는 환경에서는 **GitHub에서 댓글 쓰기**를 이용하세요. [1장 토론 바로가기](https://maokami.github.io/programming-languages/chapter-01/#chapter-discussion)
+댓글과 답글은 교재와 GitHub Discussions에서 함께 보이는 공개 글입니다. 읽기는 로그인 없이 가능하고, 교재에서 처음 글을 쓸 때는 **Sign in with GitHub**를 눌러 댓글 도구인 giscus를 승인합니다. 댓글창을 불러올 수 없는 환경에서는 **장 토론에 댓글 쓰기 ↗**를 이용하세요. [1장 토론 바로가기](https://maokami.github.io/programming-languages/chapter-01/#chapter-discussion)
 
 공개 독자 질문 목록은 승인된 메모를 교재 게시본과 함께 갱신합니다. 원래 질문의 최신 내용과 답글은 GitHub 원 글에서 확인하세요.
 

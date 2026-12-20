@@ -20,6 +20,21 @@ window.addEventListener('load', async () => {
     }
     return;
   }
+  if (location.search === '?unplaced-note') {
+    try {
+      const time = document.querySelector('.chapter-questions #reader-note-issues-990001 time');
+      check(time && !document.querySelector('.reader-notes[data-notes-for]'), 'Missing unplaced-only note fixture');
+      const expected = new Intl.DateTimeFormat('ko-KR', {
+        year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hour12: false,
+      }).format(new Date('2026-12-17T00:34:40Z'));
+      check(time.textContent === expected, 'Unplaced note time was not localized');
+      report('passed', {time: time.textContent});
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
   const legacy = new URLSearchParams(location.search).get('question');
   if (legacy) {
     try {
@@ -166,9 +181,13 @@ window.addEventListener('load', async () => {
         message.value = 'A proposed change on the selected passage.';
         message.dispatchEvent(new Event('input'));
       }
-      const chapterQuestion = document.querySelector('[data-compose=question]');
-      check(chapterQuestion.tagName === 'BUTTON', 'Chapter action could navigate away');
-      chapterQuestion.click();
+      const chapterQuestion = document.querySelector('a[data-compose=question]');
+      const issue = chapterQuestion && new URL(chapterQuestion.href);
+      check(issue?.pathname.endsWith('/issues/new') && issue.searchParams.get('template') === 'question.md',
+        'Chapter action lost its Question Issue fallback');
+      const navigates = chapterQuestion.dispatchEvent(new MouseEvent('click', {bubbles: true, cancelable: true}));
+      check(!navigates && dialog.open && originalLocation === location.href,
+        'Worker composer did not intercept the Question Issue link');
       fill('Chapter question');
       await enter();
       close();
@@ -345,6 +364,8 @@ async function checkLegacyQuestion(check, number) {
     && item.querySelector('.reader-note-author')?.textContent === '@DStheG'
     && item.querySelector('a[href$="#discussioncomment-2009624' + (number === '67' ? '5' : '6') + '"]'),
     'Accepted answer or source metadata missing');
+  const answer = item.querySelector('.reader-note-answer');
+  check(getComputedStyle(answer).borderTopStyle === 'solid', 'Accepted answer divider is missing');
   check(!document.querySelector('.giscus script'), 'Legacy Q&A opened the General discussion');
   const width = measureContent(document).width;
   block.querySelector('.reader-note-close').click();

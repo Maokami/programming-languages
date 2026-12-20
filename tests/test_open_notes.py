@@ -463,10 +463,12 @@ class OpenNotesSyncTests(unittest.TestCase):
             )
 
             ko_rendered = review_index.chapter_open_notes(
-                page, 1, ko=True, notes_path=notes_path, reviews_directory=reviews
+                page, 1, ko=True, notes_path=notes_path, discussions_path=notes_path.with_name("discussions.json"),
+                reviews_directory=reviews
             )
             en_rendered = review_index.chapter_open_notes(
-                page, 1, ko=False, notes_path=notes_path, reviews_directory=reviews
+                page, 1, ko=False, notes_path=notes_path, discussions_path=notes_path.with_name("discussions.json"),
+                reviews_directory=reviews
             )
 
             # F2 + S4: wrapper uses <div> (no duplicate <aside> landmarks) and server HTML
@@ -519,7 +521,8 @@ class OpenNotesSyncTests(unittest.TestCase):
                 "target": "ko/chapter-01/#ch01-s1-p-definition-1-1",
             }), encoding="utf-8")
             after_fix = review_index.chapter_open_notes(
-                page, 1, ko=True, notes_path=notes_path, reviews_directory=reviews
+                page, 1, ko=True, notes_path=notes_path, discussions_path=notes_path.with_name("discussions.json"),
+                reviews_directory=reviews
             )
             self.assertNotIn('data-issue="156"', after_fix)
             self.assertIn('data-notes-for="ch01-s1-p-definition-1-1" data-note-count="1"', after_fix)

@@ -558,6 +558,9 @@ def render_note_item(note, ko):
     author = html.escape(contributor_label(note['contributor'], ko))
     title = html.escape(note['title'])
     excerpt = html.escape(note['excerpt'])
+    excerpt_html = (
+        f'<div class="reader-note-excerpt">{excerpt}</div>' if excerpt and excerpt != title else ''
+    )
     url = html.escape(note['url'], quote=True)
     badge = note_badge(note, ko)
     quote = note.get('quote')
@@ -572,7 +575,8 @@ def render_note_item(note, ko):
             f'<div class="reader-note-answer"><strong>{label}</strong> '
             f'{html.escape(answer["contributor"])} {format_note_time_html(answer, ko)}'
             f'<div class="reader-note-excerpt">{html.escape(answer["text"])}</div>'
-            f'<div class="reader-note-meta"><a href="{answer_url}">{original}</a></div></div>'
+            f'<div class="reader-note-meta"><a href="{answer_url}" target="_blank" '
+            f'rel="noopener noreferrer">{original}</a></div></div>'
         )
     link_label = f'원 글 보기 (#{note["number"]})' if ko else f'View original (#{note["number"]})'
     issue_attr = f' data-issue="{note["number"]}"' if note.get('kind', 'issues') == 'issues' else ''
@@ -582,7 +586,7 @@ def render_note_item(note, ko):
         f'<div class="reader-note-item-who"><span class="reader-note-author">{author}</span>'
         f'{format_note_time_html(note, ko)}</div><span class="reader-note-badge">{badge}</span></div>'
         f'<div class="reader-note-summary">{title}</div>'
-        f'<div class="reader-note-excerpt">{excerpt if excerpt != title else ""}</div>{quote_html}'
+        f'{excerpt_html}{quote_html}'
         f'<div class="reader-note-meta"><a href="{url}" target="_blank" rel="noopener noreferrer">'
         f'{link_label} ↗</a></div>{answer_html}</li>'
     )
@@ -630,12 +634,13 @@ def render_question_index(attached, unplaced, ko, chapter_path):
         original = source_label(note['kind'], note['number'], ko)
         entries.append(
             f'<li><a data-reader-note-link href="{chapter_path}#{note_id(note)}">{title}</a> '
-            f'<small>{note_badge(note, ko)}</small> · <a href="{note["url"]}">{original} ↗</a></li>'
+            f'<small>{note_badge(note, ko)}</small> · <a href="{note["url"]}" target="_blank" '
+            f'rel="noopener noreferrer">{original} ↗</a></li>'
         )
-    return (f'<section class="chapter-questions"><h3>{label}</h3>'
-            f'<ul class="question-feed">{"".join(entries)}</ul>'
-            f'<ul class="reader-note-list">{"".join(render_note_item(note, ko) for note in unplaced)}</ul>'
-            '</section>')
+    index = f'<ul class="question-feed">{"".join(entries)}</ul>' if entries else ''
+    items = ''.join(render_note_item(note, ko) for note in unplaced)
+    fallback = f'<ul class="reader-note-list">{items}</ul>' if items else ''
+    return f'<section class="chapter-questions"><h3>{label}</h3>{index}{fallback}</section>'
 
 
 def chapter_open_notes(page, number, ko=False, *, notes_path=None, discussions_path=DISCUSSION_NOTES,
