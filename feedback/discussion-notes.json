@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "repository": "Maokami/programming-languages",
+  "discussions": [
+    {
+      "number": 67,
+      "url": "https://github.com/Maokami/programming-languages/discussions/67",
+      "title": "이거 너무 급발진인데요???",
+      "excerpt": "뭔말이죠?",
+      "quote": "이것은 귀납적 정의(inductive definition)다. 네 생성자를 유한 번 적용해 얻는 트리들이 정확히 모든 식을 이룬다. 달리 말하면 식의 집합은 이 생성자들에 대해 닫혀 있는 가장 작은 트리 집합이다. 귀납 원리는 이 구성 방식을 따른다.",
+      "anchor": "ch01-s1-p-14b00bae71aa",
+      "revision": "0f1b2ca4cd995cd28ad0ecdb6a3d6db1effe475c",
+      "chapter": 1,
+      "edition": "ko",
+      "contributor": "@DStheG",
+      "created_at": "2026-12-02T13:52:36Z",
+      "source_edited_at": null,
+      "verifiedAnswer": {
+        "sourceCommentId": 20096245,
+        "url": "https://github.com/Maokami/programming-languages/discussions/67#discussioncomment-20096245",
+        "text": "좋은 질문입니다. 이 문단은 \"식이란 정확히 무엇인가\"를 두 가지 방식으로 말하고 있습니다.\n\n1. 만드는 쪽에서 본 설명: \"네 생성자를 유한 번 적용해 얻는 트리\"\n레고 블록처럼 생각하면 됩니다. 쓸 수 있는 블록은 네 가지입니다.\n- 정수 하나로 잎 lit(n) 만들기\n- 이름 하나로 잎 var(x) 만들기\n- 이미 만든 식 둘을 add로 잇기\n- 이미 만든 식 둘을 sub로 잇기\n\n예를 들어 (x+4)-1은 var(x), lit(4) → add → lit(1)과 함께 sub, 이렇게 블록을 네 번 써서 만듭니다. \"유한 번\"이라는 말은, 어떤 식이든 이런 조립을 언젠가 끝마친 결과라는 뜻입니다. 끝없이 이어지는 트리는 식이 아닙니다.\n\n2. 집합 쪽에서 본 설명: \"닫혀 있는 가장 작은 집합\"\n- 닫혀 있다: 집합 안의 식 두 개를 add나 sub로 이어도 결과가 다시 그 집합 안에 있다는 뜻입니다(잎 lit(n), var(x)도 모두 들어 있고요). 즉 블록을 아무리 조립해도 집합 밖으로 나가지 않습니다.\n- 가장 작은: 닫혀 있는 집합은 여러 개일 수 있습니다. 예를 들어 끝없이 이어지는 무한 트리까지 넣어도 여전히 \"닫혀\" 있습니다. \"가장 작은\"이라는 말은 그런 군더더기를 빼고, 조립해서 실제로 얻을 수 있는 트리만 남긴다는 뜻입니다.\n\n그래서 1번과 2번은 같은 집합을 가리킵니다.\n\n왜 이렇게까지 말하나요?\n바로 뒤에 나오는 구조적 귀납법 때문입니다. 모든 식이 네 블록을 유한 번 조립해 만들어진다는 보장이 있어야, \"네 경우만 확인하면 모든 식에서 성립한다\"고 말할 수 있습니다. 무한 트리 같은 \"조립으로 만들 수 없는 것\"이 섞여 있으면 그 논증이 성립하지 않습니다.",
+        "contributor": "@Maokami",
+        "created_at": "2026-12-03T02:12:03Z",
+        "source_edited_at": null
+      }
+    },
+    {
+      "number": 68,
+      "url": "https://github.com/Maokami/programming-languages/discussions/68",
+      "title": "이 수식은 뭔 의미죠?",
+      "excerpt": "모든 변수와 상태가 만나서 이발하면 정수다?",
+      "quote": "$\\mathrm{eval}:E\\times\\Sigma\\to\\mathbb Z$",
+      "anchor": "ch01-s2-p-4c593034b40f",
+      "revision": "0f1b2ca4cd995cd28ad0ecdb6a3d6db1effe475c",
+      "chapter": 1,
+      "edition": "ko",
+      "contributor": "@DStheG",
+      "created_at": "2026-12-02T14:11:06Z",
+      "source_edited_at": null,
+      "verifiedAnswer": {
+        "sourceCommentId": 20096246,
+        "url": "https://github.com/Maokami/programming-languages/discussions/68#discussioncomment-20096246",
+        "text": "거의 맞게 읽으셨는데, 한 글자만 바로잡으면 됩니다. E는 변수가 아니라 식 전체의 집합입니다(§1.1 끝: \"식 트리의 집합을 E로 쓴다\"). Σ는 상태의 집합, ℤ는 정수의 집합입니다.\n\n기호를 한 덩어리씩 읽으면:\n- eval : — \"eval이라는 함수는\"\n- E × Σ — \"식 하나와 상태 하나의 쌍을 입력으로 받아서\" (×는 두 집합에서 하나씩 골라 짝을 짓는다는 뜻)\n- → ℤ — \"정수 하나를 돌려준다\"\n\n즉 \"식 하나와 상태 하나를 주면 정수 하나가 나온다\"입니다. \"모든\"이라는 말을 붙인다면 \"모든 식과 모든 상태의 짝마다 정수가 정확히 하나 나온다\"가 됩니다. 함수라는 말 안에 \"빠짐없이, 하나씩\"이 들어 있기 때문입니다.\n\n예: 상태 σ에서 σ(x)=3이면\neval(x+4, σ) = eval(x, σ) + eval(4, σ) = σ(x) + 4 = 3 + 4 = 7.\n\n변수는 식의 한 종류(var(x))일 뿐이고, 상태 σ가 변수 이름마다 값을 정해 주는 역할을 합니다. 그래서 변수만 있는 식 x는 eval(x, σ)=σ(x)로 상태에서 값을 읽어 오고, x+4처럼 더 큰 식은 부분식의 값을 더해 값을 얻습니다.",
+        "contributor": "@Maokami",
+        "created_at": "2026-12-03T02:12:04Z",
+        "source_edited_at": null
+      }
+    }
+  ]
+}

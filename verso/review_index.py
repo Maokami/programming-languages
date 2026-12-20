@@ -10,6 +10,7 @@ import unicodedata
 
 from editions import (
     course_nav,
+    ALL_UNITS,
     is_appendix,
     unit_label_en,
     unit_label_ko,
@@ -21,6 +22,8 @@ from korean_site import edition_link, korean_shell
 
 DIRECTORY = Path(__file__).resolve().parents[1] / 'feedback/reviews'
 DEFAULT_OPEN_NOTES = Path(__file__).resolve().parents[1] / 'feedback/open-notes.json'
+DISCUSSION_NOTES = DEFAULT_OPEN_NOTES.with_name('discussion-notes.json')
+REPOSITORY = 'Maokami/programming-languages'
 REPO = 'https://github.com/Maokami/programming-languages'
 TARGET = re.compile(
     r'(?:ko/)?(?:chapter-(0[1-9]|[12][0-9]|3[0-8])/#(ch[0-9]{2}(?:-[a-z0-9]+)*)'
@@ -125,7 +128,7 @@ def has_addressable_target(page, anchor):
     return bool(re.search(rf'<(?:p|pre|h[123])\b[^>]*\bid="{escaped}"[^>]*>', page))
 
 
-def resolve_note_anchor(page, anchor):
+def resolve_note_anchor(page, anchor, *, allow_section=True):
     """Resolve an untrusted open-note anchor to an addressable element, or None to skip."""
     if has_addressable_target(page, anchor):
         return anchor
@@ -133,7 +136,7 @@ def resolve_note_anchor(page, anchor):
     alias = re.search(rf'<span\b[^>]*\bid="{escaped}"[^>]*\bdata-current-passage="([^"]+)"', page)
     if alias and has_addressable_target(page, alias[1]):
         return alias[1]
-    if '-p-' in anchor:
+    if allow_section and '-p-' in anchor:
         section = anchor.split('-p-', 1)[0]
         if has_addressable_target(page, section):
             return section
@@ -391,10 +394,10 @@ def load_open_notes(notes_path=None, *, reviews_directory=DIRECTORY):
             (isinstance(chapter, int) and 1 <= chapter <= 38)
             or (isinstance(chapter, str) and is_appendix(chapter))
         )
-        if not isinstance(number, int) or number <= 0 or number in resolved or number in seen or not valid_unit:
+        if type(number) is not int or number <= 0 or number in resolved or number in seen or not valid_unit:
             continue
-        url_match = ISSUE_URL.fullmatch(url)
-        anchor_match = ANCHOR.fullmatch(anchor)
+        url_match = ISSUE_URL.fullmatch(url) if isinstance(url, str) else None
+        anchor_match = ANCHOR.fullmatch(anchor) if isinstance(anchor, str) else None
         anchor_unit = int(anchor_match[1]) if (anchor_match and anchor_match[1]) else (
             anchor_match[2].upper() if (anchor_match and anchor_match[2]) else None
         )
@@ -428,6 +431,103 @@ def load_open_notes(notes_path=None, *, reviews_directory=DIRECTORY):
     return validated
 
 
+def discussion_text(value, limit):
+    if not isinstance(value, str):
+        return ''
+    value = value.replace('\r\n', '\n')
+    value = ''.join(ch for ch in value if ch == '\n' or unicodedata.category(ch) not in ('Cc', 'Cf'))
+    value = value.strip()
+    return value if len(value) <= limit else ''
+
+
+def discussion_author(value):
+    if isinstance(value, str) and value.startswith('@') and GITHUB_LOGIN.fullmatch(value[1:]):
+        return value
+    return None
+
+
+def verified_discussion_answer(answer, url):
+    if not isinstance(answer, dict):
+        return None
+    comment_id = answer.get('sourceCommentId')
+    if type(comment_id) is not int or comment_id <= 0:
+        return None
+    canonical = f'{url}#discussioncomment-{comment_id}'
+    contributor = discussion_author(answer.get('contributor'))
+    created_at = parse_iso_timestamp(answer.get('created_at'))
+    text = discussion_text(answer.get('text'), 8000)
+    if answer.get('url') != canonical or not all((text, contributor, created_at)):
+        return None
+    return dict(sourceCommentId=comment_id, url=canonical, text=text,
+                contributor=contributor, created_at=created_at)
+
+
+def load_discussion_notes(path=DISCUSSION_NOTES):
+    # The checked-in manifest is the approval for these exact text projections.
+    if not path.is_file():
+        return []
+    raw = json.loads(path.read_text(encoding='utf-8'))
+    if (not isinstance(raw, dict) or raw.get('schema_version') != 1
+            or raw.get('repository') != REPOSITORY or not isinstance(raw.get('discussions'), list)):
+        raise ValueError(f'Invalid discussion notes file: {path}')
+    validated = {}
+    for item in raw['discussions']:
+        if not isinstance(item, dict):
+            continue
+        number, chapter, edition = (item.get(key) for key in ('number', 'chapter', 'edition'))
+        if (type(number) is not int or number <= 0 or type(chapter) not in (int, str)
+                or chapter not in ALL_UNITS or edition not in ('en', 'ko')):
+            continue
+        url = f'{REPO}/discussions/{number}'
+        anchor = item.get('anchor')
+        revision = item.get('revision')
+        if (item.get('url') != url or not isinstance(anchor, str) or not isinstance(revision, str)
+                or not re.fullmatch(r'[a-f0-9]{40}', revision)
+                or not re.fullmatch(re.escape(unit_tag(chapter)) + r'(?:-[a-z0-9]+)*', anchor)):
+            continue
+        title = clean_note_text(item.get('title'), 120)
+        excerpt = discussion_text(item.get('excerpt'), 4000)
+        contributor = discussion_author(item.get('contributor'))
+        created_at = parse_iso_timestamp(item.get('created_at'))
+        if not all((title, excerpt, contributor, created_at)):
+            continue
+        note = dict(kind='discussions', number=number, url=url, chapter=chapter, edition=edition,
+                    anchor=anchor, revision=revision, title=title, excerpt=excerpt, contributor=contributor,
+                    created_at=created_at, quote=discussion_text(item.get('quote'), 2000))
+        note['verifiedAnswer'] = verified_discussion_answer(item.get('verifiedAnswer'), url)
+        if number in validated:
+            raise ValueError(f'Duplicate Discussion #{number} in {path}')
+        validated[number] = note
+    return list(validated.values())
+
+
+NOTE_BADGES = {
+    'applied': ('Applied to the manuscript', '본문 반영됨'),
+    'answered': ('Answered', '답변 완료'),
+    'under_review': ('Under review', '검토 중'),
+}
+
+
+def load_reader_notes(notes_path=None, *, discussions_path=DISCUSSION_NOTES, reviews_directory=DIRECTORY):
+    issues = load_open_notes(notes_path, reviews_directory=reviews_directory)
+    reviews = {r['source_url'] for r in load_records(reviews_directory) if r['disposition'] == 'change'}
+    discussions = load_discussion_notes(discussions_path)
+    for note in discussions:
+        answer = note['verifiedAnswer']
+        # The review records and manuscript are rendered and published together with these cards.
+        applied = note['url'] in reviews or (answer and answer['url'] in reviews)
+        note['status'] = 'applied' if applied else 'answered' if answer else 'under_review'
+    return [dict(note, kind='issues') for note in issues] + discussions
+
+
+def note_id(note):
+    return f'reader-note-{note.get("kind", "issues")}-{note["number"]}'
+
+
+def note_badge(note, ko):
+    return NOTE_BADGES[note['status']][ko]
+
+
 NOTE_BUBBLE_SVG = (
     '<svg class="reader-note-icon" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">'
     '<path fill="currentColor" d="M2.5 2.75A1.75 1.75 0 0 1 4.25 1h7.5a1.75 1.75 0 0 1 1.75 1.75v6.5'
@@ -454,52 +554,53 @@ def format_note_time_html(note, ko=False):
     return f'<span class="reader-note-time">#{note["number"]}</span>'
 
 
+def render_note_item(note, ko):
+    author = html.escape(contributor_label(note['contributor'], ko))
+    title = html.escape(note['title'])
+    excerpt = html.escape(note['excerpt'])
+    url = html.escape(note['url'], quote=True)
+    badge = note_badge(note, ko)
+    quote = note.get('quote')
+    quote_html = f'<blockquote class="reader-note-quote">{html.escape(quote)}</blockquote>' if quote else ''
+    answer = note.get('verifiedAnswer')
+    answer_html = ''
+    if answer:
+        answer_url = html.escape(answer['url'], quote=True)
+        label = '채택 답변' if ko else 'Accepted answer'
+        original = 'GitHub에서 답변 보기 ↗' if ko else 'View answer on GitHub ↗'
+        answer_html = (
+            f'<div class="reader-note-answer"><strong>{label}</strong> '
+            f'{html.escape(answer["contributor"])} {format_note_time_html(answer, ko)}'
+            f'<div class="reader-note-excerpt">{html.escape(answer["text"])}</div>'
+            f'<div class="reader-note-meta"><a href="{answer_url}">{original}</a></div></div>'
+        )
+    link_label = f'원 글 보기 (#{note["number"]})' if ko else f'View original (#{note["number"]})'
+    issue_attr = f' data-issue="{note["number"]}"' if note.get('kind', 'issues') == 'issues' else ''
+    return (
+        f'<li class="reader-note-item" id="{note_id(note)}"{issue_attr}>'
+        f'<div class="reader-note-item-head">{note_avatar_html(note["contributor"])}'
+        f'<div class="reader-note-item-who"><span class="reader-note-author">{author}</span>'
+        f'{format_note_time_html(note, ko)}</div><span class="reader-note-badge">{badge}</span></div>'
+        f'<div class="reader-note-summary">{title}</div>'
+        f'<div class="reader-note-excerpt">{excerpt if excerpt != title else ""}</div>{quote_html}'
+        f'<div class="reader-note-meta"><a href="{url}" target="_blank" rel="noopener noreferrer">'
+        f'{link_label} ↗</a></div>{answer_html}</li>'
+    )
+
+
 def render_open_notes_block(anchor, items, ko=False):
     count = len(items)
-    badge = '검토 중' if ko else 'Under review'
     escaped_anchor = html.escape(anchor, quote=True)
     card_id = f'reader-note-card-{escaped_anchor}'
     count_label = (
         f'독자 질문 {count}건' if ko
         else ('1 reader question' if count == 1 else f'{count} reader questions')
     )
-    marker_aria = (
-        f'독자 질문 {count}건 보기 ({badge})' if ko
-        else f'Toggle {count_label} ({badge})'
-    )
+    marker_aria = f'{count_label} 보기' if ko else f'Toggle {count_label}'
     region_aria = '독자 질문 목록' if ko else 'Reader questions'
     close_aria = '질문 카드 닫기' if ko else 'Close reader notes'
     return_label = '문단으로 돌아가기' if ko else 'Return to passage'
-    list_items = []
-    for note in items:
-        author = html.escape(contributor_label(note['contributor'], ko))
-        title_text = html.escape(note['title']) if note['title'] else ''
-        excerpt_text = html.escape(note['excerpt']) if note['excerpt'] else ''
-        summary_html = (
-            f'<div class="reader-note-summary">{title_text}</div>'
-            if title_text else ''
-        )
-        excerpt_html = (
-            f'<div class="reader-note-excerpt">{excerpt_text}</div>'
-            if excerpt_text and excerpt_text != title_text else ''
-        )
-        url = html.escape(note['url'], quote=True)
-        link_label = f'원 글 보기 (#{note["number"]})' if ko else f'View original (#{note["number"]})'
-        avatar_html = note_avatar_html(note['contributor'])
-        time_html = format_note_time_html(note, ko)
-        list_items.append(
-            f'<li class="reader-note-item" data-issue="{note["number"]}">'
-            f'<div class="reader-note-item-head">'
-            f'{avatar_html}'
-            f'<div class="reader-note-item-who">'
-            f'<span class="reader-note-author">{author}</span>'
-            f'{time_html}'
-            f'</div></div>'
-            f'{summary_html}{excerpt_html}'
-            f'<div class="reader-note-meta">'
-            f'<a href="{url}" target="_blank" rel="noopener noreferrer">{link_label} ↗</a>'
-            f'</div></li>'
-        )
+    list_items = ''.join(render_note_item(note, ko) for note in items)
     return (
         f'<div class="reader-notes" data-notes-for="{escaped_anchor}" data-note-count="{count}">'
         f'<button type="button" class="reader-note-marker" hidden aria-expanded="true" '
@@ -509,32 +610,73 @@ def render_open_notes_block(anchor, items, ko=False):
         f'</button>'
         f'<div class="reader-note-card" id="{card_id}" role="region" aria-label="{region_aria}">'
         f'<div class="reader-note-card-header">'
-        f'<span class="reader-note-badge">{badge}</span>'
         f'<span class="reader-note-card-count">{count_label}</span>'
         f'<button type="button" class="reader-note-close" aria-label="{close_aria}">×</button>'
         f'</div>'
-        f'<ul class="reader-note-list">{"".join(list_items)}</ul>'
+        f'<ul class="reader-note-list">{list_items}</ul>'
         f'<button type="button" class="reader-note-return">{return_label}</button>'
         f'</div></div>'
     )
 
 
-def chapter_open_notes(page, number, ko=False, *, notes_path=None, reviews_directory=DIRECTORY):
+def render_question_index(attached, unplaced, ko, chapter_path):
+    count = len(attached) + len(unplaced)
+    if not count:
+        return ''
+    label = f'공개 독자 질문 ({count})' if ko else f'Public reader questions ({count})'
+    entries = []
+    for note in attached:
+        title = html.escape(note['title'] or note['excerpt'])
+        original = source_label(note['kind'], note['number'], ko)
+        entries.append(
+            f'<li><a data-reader-note-link href="{chapter_path}#{note_id(note)}">{title}</a> '
+            f'<small>{note_badge(note, ko)}</small> · <a href="{note["url"]}">{original} ↗</a></li>'
+        )
+    return (f'<section class="chapter-questions"><h3>{label}</h3>'
+            f'<ul class="question-feed">{"".join(entries)}</ul>'
+            f'<ul class="reader-note-list">{"".join(render_note_item(note, ko) for note in unplaced)}</ul>'
+            '</section>')
+
+
+def chapter_open_notes(page, number, ko=False, *, notes_path=None, discussions_path=DISCUSSION_NOTES,
+                       reviews_directory=DIRECTORY):
     grouped = defaultdict(list)
-    for note in load_open_notes(notes_path, reviews_directory=reviews_directory):
+    unplaced = []
+    edition = 'ko' if ko else 'en'
+    for note in load_reader_notes(notes_path, discussions_path=discussions_path, reviews_directory=reviews_directory):
         if note['chapter'] != number:
             continue
-        target = resolve_note_anchor(page, note['anchor'])
+        is_issue = note['kind'] == 'issues'
+        if not is_issue and note['edition'] != edition:
+            continue
+        target = resolve_note_anchor(page, note['anchor'], allow_section=is_issue)
         if target is not None:
             grouped[target].append(note)
+        elif note['edition'] == edition:
+            unplaced.append(note)
+    attached = []
     for anchor, items in grouped.items():
-        page = insert_after_target(page, anchor, render_open_notes_block(anchor, items, ko), required=False)
-    return page
+        updated = insert_after_target(page, anchor, render_open_notes_block(anchor, items, ko), required=False)
+        if updated != page:
+            page = updated
+            attached.extend(items)
+        else:
+            unplaced.extend(items)
+    chapter_path = f'{"ko/" if ko else ""}{unit_slug(number)}/index.html' if '<base href=' in page else ''
+    index = render_question_index(attached, unplaced, ko, chapter_path)
+    return page.replace('<!-- approved-reader-questions -->', index)
 
 
 def write_open_notes_snapshot(site, *, notes_path=None, reviews_directory=DIRECTORY):
     notes = load_open_notes(notes_path, reviews_directory=reviews_directory)
     payload = {'schema_version': 1, 'notes': notes}
     (Path(site) / 'open-notes.json').write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False) + '\n', encoding='utf-8'
+    )
+
+
+def write_reader_notes_snapshot(site):
+    payload = {'schema_version': 1, 'repository': REPOSITORY, 'notes': load_reader_notes()}
+    (Path(site) / 'reader-notes.json').write_text(
         json.dumps(payload, indent=2, ensure_ascii=False) + '\n', encoding='utf-8'
     )

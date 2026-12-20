@@ -202,6 +202,10 @@ def main():
                 checks.append((f'http://127.0.0.1:{server.server_port}{prefix}{SIDE_NOTES_CHAPTER}?popover-fallback',
                                '1440,900'))
             checks.append((f'http://127.0.0.1:{server.server_port}/ko{SIDE_NOTES_CHAPTER}?table-note', '1440,900'))
+            legacy = f'http://127.0.0.1:{server.server_port}/ko{CHAPTER}?question='
+            checks += [(legacy + '67#chapter-discussion', f'{width},900')
+                       for width in (390, 768, 1024, 1120, 1280, 1440, 1920)]
+            checks.append((legacy + '68#chapter-discussion', '1440,900'))
             for i, (page, width) in enumerate(checks):
                 viewport = [int(size) for size in width.split(',')]
                 with TemporaryFile() as errors, subprocess.Popen(

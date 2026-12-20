@@ -58,15 +58,15 @@ for u in ALL_UNITS:
     assert all(anchor.startswith(tag) for anchor in chapter.passages), u
     assert page.count('class="passage-picker"') == 1
     assert page.count('id="chapter-discussion"') == 1 and '<details class="comments">' not in page
-    assert page.index('class="chapter-questions"') < page.index('id="chapter-discussion"'), u
-    assert page.count('class="giscus"') == page.count('class="question-feed"') == 1
+    assert page.count('class="giscus"') == 1
     assert "docs/reader-guide.ko.md" in page
     if u == 1:
         assert 'ch01-s1-p-definition-1-2' in chapter.passages
     assert len(chapter.panels) == 1 and chapter.panels[0]["data-session"] == session
     assert chapter.panels[0]["data-slug"] == slug
-    assert any("programming-languages/issues/new?" in link for link in chapter.links) == (
-        'data-intake-endpoint' not in chapter.panels[0])
+    for template in ("question.md", "correction.md"):
+        assert any("/issues/new?" in link and f"template={template}" in link for link in chapter.links)
+    assert not any("/discussions/new" in link for link in chapter.links)
     revision = chapter.panels[0]["data-revision"]
     composer = f"static/composer.js?rev={revision}"
     assert chapter.scripts.count(composer) == chapter.scripts.count(f"static/study.js?rev={revision}") == 1
@@ -82,7 +82,6 @@ for u in ALL_UNITS:
     for action in ("question", "correction"):
         assert page.count(f'data-compose="{action}"') == 1
     assert any(link.endswith(f"/blob/{revision}/verso/PLBook/{module}.lean") for link in chapter.links)
-    assert page.count('class="correction-feed"') == 1
     assert 'Chapter review decisions' in page and '<details class="feedback-progress">' in page
     assert 'docs/feedback-maintenance.ko.md' in page
     assert page.count('id="board-exercise"') == 1, u

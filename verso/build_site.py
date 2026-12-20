@@ -19,7 +19,7 @@ from passages import (
     historical_redirect_config,
 )
 from polish import polish_page
-from review_index import write_contributions, write_open_notes_snapshot
+from review_index import write_contributions, write_open_notes_snapshot, write_reader_notes_snapshot
 from study import finish_chapters
 
 ROOT = Path(__file__).resolve().parent
@@ -209,6 +209,7 @@ def build():
             ko_names, ko_rows, available = published
             write_contributions(stage, chapter_titles, ko_names, ko_rows, available)
         write_open_notes_snapshot(stage)
+        write_reader_notes_snapshot(stage)
         write_lean_sources(stage)
         write_historical_redirects(stage, chapter_titles)
         enhance_lean_playground(stage)
