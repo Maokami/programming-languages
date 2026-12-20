@@ -1,0 +1,19 @@
+{
+  "key": "be32641c8801150d63ca943947b6926c57494b2c4e2dbb518600179d472f6499",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/169",
+  "disposition": "change",
+  "contributor": null,
+  "reason_ko": "§1.4 첫 문단에 변수 공리의 수식을 다시 싣고, 이 공리가 빠졌을 때 덧셈 규칙의 왼쪽 전제를 유도할 수 없음을 명시했다. 리터럴 공리와 평가 함수는 각각 4와 7을 얻는다는 점을 짚었다.",
+  "target": "ko/chapter-01/#ch01-s5-p-6c659b72be02",
+  "previous_anchors": [
+    "ch01-s5-p-b39d0b98c7e8"
+  ],
+  "sections": [
+    "Session 01 §1.4 대응과 결정성, 첫 문단 (영어·한국어판)"
+  ],
+  "validation": [
+    "Issue #169 본문과 관리자 답변 댓글을 대조했다.",
+    "변수 공리를 빼면 덧셈의 오른쪽 전제만 유도되고, 평가 함수는 변수 조회와 덧셈 등식으로 7을 계산함을 확인했다.",
+    "python3 verso/translation.py --check 01을 통과했다."
+  ]
+}

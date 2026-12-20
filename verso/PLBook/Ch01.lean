@@ -111,7 +111,7 @@ The claim that expression $`e` has value $`n` in state $`\sigma` is an *evaluati
 
 We write an inference rule with its premises above the line and its conclusion below. Once every premise is justified, so is the conclusion. A rule with no premises is an *axiom*. Four rules govern evaluation. Like $`n`, the letters $`n_1` and $`n_2` stand for integers.
 
-*Definition 1.5 (Evaluation judgment).* The judgment $`\sigma\vdash e\Downarrow n` holds exactly when it can be obtained by finitely many applications of the rules below, starting with rules that have no premises.
+*Definition 1.5 (Evaluation judgment).* The judgment $`\sigma\vdash e\Downarrow n` holds exactly when it can be obtained by finitely many applications of the rules below, starting with rules that have no premises. Here $`\sigma` supplies the variable values, $`e` is the expression being evaluated, and $`n` is its proposed integer result. For example, when $`\sigma(x)=3`, the rules below yield $`\sigma\vdash x+4\Downarrow 7`.
 
 $$`\frac{}{\sigma\vdash n\Downarrow n}\qquad\frac{}{\sigma\vdash x\Downarrow\sigma(x)}`
 
@@ -191,7 +191,7 @@ Fix an expression and a state. Can we always derive at least one result? Could w
 tag := "ch01-s5"
 %%%
 
-For $`x+4` we established two facts: the rules justify the calculator’s answer, $`7`, and they justify no other answer. Imagine leaving out the variable axiom. The calculator would still return $`7`, but we would have no rule for the value of $`x` and could no longer complete the derivation for the sum. With all four rules in place, do the two accounts agree for every expression?
+For $`x+4` we established two facts: the rules justify the calculator’s answer, $`7`, and they justify no other answer. Imagine leaving out the variable axiom (the rule $`\frac{}{\sigma\vdash x\Downarrow\sigma(x)}`). With $`\sigma(x)=3`, the literal axiom still gives $`\sigma\vdash 4\Downarrow 4`, but we can no longer derive the left premise $`\sigma\vdash x\Downarrow 3` of the addition rule. The evaluation function still looks up $`x` and evaluates $`x+4` to $`7`. With all four rules in place, do the two accounts agree for every expression?
 
 The previous two sections defined two independent semantics for the same expressions. The next theorem shows that they give the same result for every expression and every state.
 
