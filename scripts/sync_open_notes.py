@@ -448,9 +448,13 @@ def event_qualifies(event_name, event):
     issue = event.get('issue') or {}
     if 'pull_request' in issue:
         return False
-    if SYNTHETIC.search(issue.get('title') or ''):
-        return False
     action = event.get('action')
+    # Withdrawal events can remove a note published before the title became synthetic.
+    if (
+        action not in ('edited', 'closed', 'unlabeled', 'deleted', 'transferred')
+        and SYNTHETIC.search(issue.get('title') or '')
+    ):
+        return False
     labels = issue_labels(issue)
     if action in ('labeled', 'unlabeled'):
         changed = ((event.get('label') or {}).get('name') or '').strip().lower()
