@@ -1,4 +1,4 @@
--- English SHA-256: 0a91be8662c24655c10f91ba1cfcca27570a7d477bb084e28f00ef580f50db3d
+-- English SHA-256: 21e3f681e24b077575f8180ee54987a575f4683c587126484666f8e5455452f8
 -- Terminology SHA-256: 88ed56cfa364ae5fcd42c190c43004cdfd1a5eaa153232c01d030cac9f55c6ef
 import PLBook.Disclosure
 
@@ -363,4 +363,4 @@ number := false
 * *정리 14.10 (치환 뒤의 자유 변수).* 자체 진술. 종이 증명만 ([§14.3](chapter-14/index.html#ch14-s3)).
 * *따름정리 14.12 (닫힌 항).* 자체 진술. 종이 증명만 ([§14.3](chapter-14/index.html#ch14-s3)).
 
-형식화 현황: 2부에는 이미 `PLBook/Lambda/` 아래에 `sorry` 없이 빌드되는 여섯 개의 Lean 4 모듈([`CEK.lean`](lean/CEK.html), [`ArithSafety.lean`](lean/ArithSafety.html), [`STLC.lean`](lean/STLC.html), [`Unify.lean`](lean/Unify.html), [`Subtyping.lean`](lean/Subtyping.html), [`Safety.lean`](lean/Safety.html))이 구축되어 있으며, 이 모듈들은 이름 있는 포획 회피 치환 대신 환경이나 de Bruijn 인덱스로 바인딩을 다룬다. 따라서 위 14장의 이름 있는 변수 관련 네 결과는 종이 증명만으로 남고 Lean 4 형식화 카드는 두지 않는다.
+형식화 현황: 2부에는 이미 `PLBook/Lambda/` 아래에 `sorry` 없이 빌드되는 여섯 개의 Lean 4 모듈([`CEK.lean`](lean/CEK.html), [`ArithSafety.lean`](lean/ArithSafety.html), [`STLC.lean`](lean/STLC.html), [`Unify.lean`](lean/Unify.html), [`Subtyping.lean`](lean/Subtyping.html), [`Safety.lean`](lean/Safety.html))이 구축되어 있으며, 이 가운데 바인딩을 모델링하는 모듈들은 이름 있는 포획 회피 치환 대신 환경이나 de Bruijn 인덱스를 사용한다. 따라서 위 14장의 이름 있는 변수 관련 네 결과는 종이 증명만으로 남고 Lean 4 형식화 카드는 두지 않는다.

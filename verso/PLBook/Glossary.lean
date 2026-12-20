@@ -544,7 +544,7 @@ number := false
 *
   * post-fixed point
   * 후고정점
-  * An assertion `J` with `J ⇒ Φ(J)` (in general, `X ⊆ F(X)`); every invariant is a post-fixed point of the predicate unfolding operator.
+  * An assertion `J` with `J ⇒ Φ(J)` (in general, `X ⊆ F(X)`); a loop invariant that also implies the postcondition `Q` on loop exit is a post-fixed point of the predicate unfolding operator `Φ` (Corollary 11.8).
   * Chapter 11 · [§11.5](chapter-11/index.html#ch11-s5)
 *
   * relative completeness (Hoare logic)

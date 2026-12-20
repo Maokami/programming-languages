@@ -1,4 +1,4 @@
--- English SHA-256: 12c6f6f32b89afe1a2e7f6bc52dc726a2f9347571af3bb60973732b51cd9fe50
+-- English SHA-256: ef2420cbe6d65dd672b27e4450e54de1a223c7649120107a338802467ed46f99
 -- Terminology SHA-256: 875f6d2cb8eb5638e3b6368870809486f8c65268cf56da2742082d66ff91b533
 import PLBook.Disclosure
 
@@ -156,7 +156,7 @@ number := false
 *
   * [16장](chapter-16/index.html)
   * 환경, 클로저, CEK 기계
-  * CEK와 값 호출 치환의 동치 ([`CEK.lean`](lean/CEK.html))
+  * CEK와 값 호출 치환의 동치는 종이 증명; 기계 정형성·진행·관리 측도는 [`CEK.lean`](lean/CEK.html)에서 검증
 *
   * [17장](chapter-17/index.html)
   * Bool과 Nat의 타입 안전성
