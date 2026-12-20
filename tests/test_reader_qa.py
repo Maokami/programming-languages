@@ -90,7 +90,7 @@ class ReaderQATests(unittest.TestCase):
             unsafe = '<img src="https://example.com/pixel">\n![image](https://example.com/image)'
             edited_answer = dict(answer, text=unsafe)
             answered = render([dict(discussion, verifiedAnswer=edited_answer)])
-            self.assertIn('공개 독자 질문 (2)', answered)
+            self.assertIn('이 장의 공개 질문 2', answered)
             self.assertEqual(answered.count('id="reader-note-discussions-67"'), 1)
             self.assertEqual(answered.count('id="reader-note-issues-67"'), 1)
             self.assertIn('답변 완료', answered)
@@ -123,7 +123,7 @@ class ReaderQATests(unittest.TestCase):
                 removed = render(rows)
                 self.assertNotIn('reader-note-discussions-67', removed)
                 self.assertIn('id="reader-note-issues-67"', removed)
-                self.assertIn('공개 독자 질문 (1)', removed)
+                self.assertIn('이 장의 공개 질문 1', removed)
 
             with self.assertRaisesRegex(ValueError, 'Duplicate Discussion #67'):
                 render([discussion, discussion])

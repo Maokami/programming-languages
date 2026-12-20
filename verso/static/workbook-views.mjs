@@ -67,40 +67,85 @@ function warn(event) {
   event.returnValue = true;
 }
 
+async function loadDescriptor(url) {
+  const descriptor = await (await fetchLocal(url)).json();
+  const { book, edition, chapter, exercise, revision, starter } = descriptor;
+  const key = [book, edition, chapter, exercise, revision];
+  if (!key.every(value => typeof value === 'string' && idPattern.test(value)) ||
+      !['ko', 'en'].includes(edition) || typeof starter !== 'string') throw new Error('Workbook descriptor');
+  return { descriptor, key };
+}
+
+async function starterFingerprint(source) {
+  const hash = await crypto.subtle.digest('SHA-256', encoder.encode(source));
+  return Array.from(new Uint8Array(hash), part => part.toString(16).padStart(2, '0')).join('');
+}
+
 function show(root, descriptorURL, standalone) {
   const ko = document.documentElement.lang === 'ko';
   const t = (en, kr) => ko ? kr : en;
   const status = document.createElement('p');
   status.setAttribute('role', 'status');
-  const tabURL = new URL(fullscreenPage);
-  tabURL.searchParams.set('exercise', descriptorURL.pathname);
-  if (ko) tabURL.searchParams.set('lang', 'ko');
-  const open = button(t('Start practice', '실습 시작'), () => launch());
+  const open = button(t('Start practice here', '여기서 실습 시작'), () => launch());
+  open.setAttribute('aria-expanded', 'false');
   const panel = document.createElement('section');
+  panel.hidden = true;
   const title = t('Lean workbook', 'Lean 실습');
-  if (standalone) document.title = title;
-  root.append(open);
-  if (!standalone) root.append(' ', link(t('Open workbook in a new tab ↗', '새 탭에서 실습 열기 ↗'), tabURL));
+  const controls = root.querySelector('.workbook-launch') ?? root;
+  controls.prepend(open);
   root.append(status, panel);
-  if (standalone) launch();
+
+  let loadingDescriptor;
+  function readDescriptor() {
+    loadingDescriptor ??= loadDescriptor(descriptorURL).catch(error => {
+      loadingDescriptor = undefined;
+      throw error;
+    });
+    return loadingDescriptor;
+  }
+
+  if (standalone) {
+    document.title = title;
+    launch();
+  } else {
+    const tabURL = new URL(fullscreenPage);
+    tabURL.searchParams.set('exercise', descriptorURL.pathname);
+    if (ko) tabURL.searchParams.set('lang', 'ko');
+    open.after(link(t('Practice in a new tab ↗', '새 탭에서 실습 ↗'), tabURL));
+    void updateLaunchLabel();
+  }
+
+  async function updateLaunchLabel() {
+    try {
+      const { descriptor, key } = await readDescriptor();
+      const storage = await openDrafts();
+      const record = await storage.read(key);
+      if (record?.source == null) return;
+      const starter = await (await fetchLocal(localURL(descriptor.starter, descriptorURL))).text();
+      if (record.starterHash === await starterFingerprint(starter) && !open.disabled && !panel.hasChildNodes()) {
+        open.textContent = t('Resume practice', '이어서 열기');
+      }
+    } catch {
+      // The launch action can retry, and reports errors when the reader opens it.
+    }
+  }
 
   async function launch() {
     if (panel.hasChildNodes()) {
       panel.hidden = !panel.hidden;
+      status.hidden = panel.hidden;
       open.setAttribute('aria-expanded', String(!panel.hidden));
       return;
     }
     open.disabled = true;
     status.textContent = t('Loading workbook…', '실습을 불러오는 중…');
     try {
-      const descriptor = await (await fetchLocal(descriptorURL)).json();
-      const { book, edition, chapter, exercise, revision, starter, project } = descriptor;
-      const key = [book, edition, chapter, exercise, revision];
-      if (!key.every(value => typeof value === 'string' && idPattern.test(value)) ||
-          !['ko', 'en'].includes(edition) || typeof starter !== 'string') throw new Error('Workbook descriptor');
+      const { descriptor, key } = await readDescriptor();
+      const { starter, project } = descriptor;
       const url = editorURL(descriptor.editor, project);
       const initial = await (await fetchLocal(localURL(starter, descriptorURL))).text();
       if (encoder.encode(initial).byteLength > DOCUMENT_LIMIT) throw new Error('Workbook starter size');
+      let alternative;
       if (descriptor.fallbackProject) {
         try {
           const fallback = editorURL('https://live.lean-lang.org/', descriptor.fallbackProject);
@@ -108,14 +153,15 @@ function show(root, descriptorURL, standalone) {
           const code = fallbackStarter === starter ? initial :
             await (await fetchLocal(localURL(fallbackStarter, descriptorURL))).text();
           fallback.hash = 'project=' + encodeURIComponent(descriptor.fallbackProject) + '&code=' + encodeURIComponent(code);
-          root.append(link(t('Official Playground ↗ (starter only, no autosave)', '공식 Playground ↗ (초기 코드, 자동 저장 없음)'), fallback));
+          alternative = link(t('Official Playground ↗ (starter only, no autosave)', '공식 Playground ↗ (초기 코드, 자동 저장 없음)'), fallback);
         } catch {
-          const notice = document.createElement('p');
-          notice.textContent = t('Official starter unavailable.', '공식 Playground 시작 코드를 불러오지 못했습니다.');
-          root.append(notice);
+          alternative = document.createElement('p');
+          alternative.textContent = t('Official starter unavailable.', '공식 Playground 시작 코드를 불러오지 못했습니다.');
         }
       }
       await mount({ key, project, initial, url, panel, status, title, t });
+      if (alternative) panel.prepend(alternative);
+      panel.hidden = false;
       open.hidden = standalone;
       open.setAttribute('aria-expanded', 'true');
       open.textContent = t('Show or hide editor', '편집기 열기·접기');
@@ -128,8 +174,7 @@ function show(root, descriptorURL, standalone) {
 }
 
 async function mount({ key, project, initial, url, panel, status, title, t }) {
-  const hash = await crypto.subtle.digest('SHA-256', encoder.encode(initial));
-  const starterHash = Array.from(new Uint8Array(hash), part => part.toString(16).padStart(2, '0')).join('');
+  const starterHash = await starterFingerprint(initial);
   let storage;
   let current;
   try {
@@ -435,7 +480,10 @@ if (standalone) {
     try {
       show(root, exerciseURL(root.dataset.workbookDescriptor), false);
     } catch {
-      root.textContent = document.documentElement.lang === 'ko' ? '실습 주소가 올바르지 않습니다.' : 'Invalid workbook address.';
+      const status = document.createElement('p');
+      status.setAttribute('role', 'status');
+      status.textContent = document.documentElement.lang === 'ko' ? '실습 주소가 올바르지 않습니다.' : 'Invalid workbook address.';
+      root.append(status);
     }
   }
 }

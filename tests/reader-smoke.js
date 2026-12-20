@@ -7,6 +7,22 @@ window.addEventListener('load', async () => {
     const body = JSON.stringify({result, viewport: innerWidth, viewportHeight: innerHeight, ...details});
     void fetch('/__reader-smoke-result', {method: 'POST', body});
   }
+  if (location.search === '?chapter-bottom') {
+    try {
+      report('passed', await checkChapterBottom(check));
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
+  if (location.search === '?workbook-draft') {
+    try {
+      if (await checkWorkbookDraft(check)) report('passed');
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
   if (/^\?(one-note|multiple-notes|popover-fallback|table-note)$/.test(location.search)) {
     try {
       if (location.search === '?table-note') {
@@ -624,4 +640,161 @@ async function checkSideNotes(check) {
     'No-JS mode lost the static note or exposed an inactive button');
   frame.remove();
   return {chapter1: width, chapter3: width, notes: count};
+}
+
+async function checkChapterBottom(check) {
+  const ko = document.documentElement.lang === 'ko';
+  const lab = document.querySelector('.lean-lab');
+  const hasLab = location.pathname.includes('/chapter-01/');
+  check(Boolean(lab) === hasLab, 'Incorrect workbook availability');
+  const appendix = ['solutions', 'seminar', 'sources'].map(kind =>
+    document.querySelector(`.chapter-appendix[data-kind="${kind}"]`));
+  const study = document.querySelector('.study');
+  const pager = document.querySelector('.chapter-pager');
+  const footer = document.querySelector('.license-notice');
+  const sequence = [...(lab ? [lab] : []), ...appendix, study, pager, footer];
+  check(sequence.every((item, index) => item && (!index ||
+    sequence[index - 1].compareDocumentPosition(item) & Node.DOCUMENT_POSITION_FOLLOWING)),
+  'Incorrect chapter-bottom order');
+
+  if (lab) {
+    const start = lab.querySelector('.workbook-launch button');
+    const links = [...lab.querySelectorAll('.workbook-launch a')];
+    check(start?.textContent === (ko ? '여기서 실습 시작' : 'Start practice here') &&
+      links.length === 2 && links.every(link => link.target === '_blank'),
+    'Workbook launch actions missing');
+    check(!lab.querySelector('[role="status"]').getClientRects().length, 'Idle workbook shows a status');
+    if (innerWidth <= 600) {
+      check(start.getBoundingClientRect().bottom <= links[0].getBoundingClientRect().top &&
+        links[0].getBoundingClientRect().top === links[1].getBoundingClientRect().top,
+      'Mobile workbook actions should use two rows');
+    }
+  }
+
+  const previewText = appendix.map(details => details.querySelector('.appendix-preview')?.textContent);
+  if (hasLab) {
+    check(JSON.stringify(previewText) === JSON.stringify(ko
+      ? ['해답 4개 · 더 읽을거리', '60분 · 공동 증명', '참고 문헌 · Lean · Arithmetic']
+      : ['4 solutions · Further reading', '60 min · Joint proof', 'References · Lean · Arithmetic']),
+    'Chapter 1 previews differ from the manuscript');
+  } else {
+    const expected = ['해답 6개 · 더 읽을거리', '60분 · 공동 증명', '참고 문헌 · Lean · Denotation'];
+    check(previewText.every((value, index) => value === expected[index]),
+      'Chapter 7 previews differ from the manuscript');
+  }
+  for (const details of appendix) {
+    const preview = details.querySelector('summary .appendix-preview');
+    check(!details.open && preview?.getClientRects().length, 'Closed section preview missing');
+    details.querySelector('summary').click();
+    check(details.open && !preview.getClientRects().length, 'Open section preview still visible');
+    details.open = false;
+  }
+
+  const links = [...pager.querySelectorAll('a')];
+  check(links.length === 2 && links[0].rel === 'prev' && links[1].rel === 'next', 'Pager rel or order changed');
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  check(Math.abs(parseFloat(getComputedStyle(pager).marginTop) - 1.35 * rem) < .01,
+    'Chapter pager margin must be 1.35rem');
+  for (const link of links) {
+    check(getComputedStyle(link).minBlockSize === '54px', 'Pager minimum block size must be 54px');
+    const label = link.querySelector('.pager-direction');
+    const title = link.querySelector('.where');
+    check(label?.textContent.trim() && title?.textContent.trim() &&
+      label.getBoundingClientRect().bottom <= title.getBoundingClientRect().top &&
+      link.getBoundingClientRect().height >= 54, 'Pager must have two layers and 54px minimum height');
+  }
+  if (innerWidth < 720) {
+    check(links[0].getBoundingClientRect().bottom <= links[1].getBoundingClientRect().top,
+      'Mobile pager did not stack');
+  } else {
+    check(links[0].offsetHeight === links[1].offsetHeight, 'Pager heights differ');
+    const next = links[1];
+    const rightEdge = next.getBoundingClientRect().right;
+    links[0].remove();
+    try {
+      check(next.getBoundingClientRect().left >= pager.getBoundingClientRect().left + pager.offsetWidth / 2 &&
+        next.getBoundingClientRect().right === rightEdge && getComputedStyle(next).textAlign === 'end',
+      'A lone next link must stay in the right column and align to its end');
+    } finally {
+      pager.prepend(links[0]);
+    }
+  }
+
+  const solutionHeading = appendix[0].querySelector('h2');
+  const hash = '#' + solutionHeading.id;
+  const toc = [...document.querySelectorAll('#toc a')].find(link => link.hash === hash);
+  check(toc, 'Solutions TOC entry missing');
+  // Use the TOC's directory-index URL, retaining the smoke selector in the query.
+  history.replaceState(null, '', toc.pathname + location.search);
+  toc.search = location.search;
+  const changed = () => new Promise(resolve => window.addEventListener('hashchange', resolve, {once: true}));
+  let navigation = changed();
+  toc.click();
+  await navigation;
+  check(location.hash === hash && appendix[0].open, 'TOC did not reveal solutions');
+  appendix[0].open = false;
+  toc.click();
+  check(appendix[0].open, 'Same-hash TOC click did not reopen solutions');
+  navigation = changed();
+  history.back();
+  await navigation;
+  check(!location.hash, 'Back did not restore the prior URL');
+  navigation = changed();
+  history.forward();
+  appendix[0].open = false;
+  await navigation;
+  check(location.hash === hash && appendix[0].open, 'Forward did not reveal solutions');
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  check(solutionHeading.getBoundingClientRect().top >= document.querySelector('header').getBoundingClientRect().bottom,
+    'Scrolled heading hidden behind the fixed header');
+
+  const license = footer.querySelector('a[href$="THIRD-PARTY-NOTICES.txt"]');
+  check(license && (await fetch(license.href)).ok, 'License notices link is broken');
+  license.focus();
+  window.scrollTo(0, document.documentElement.scrollHeight);
+  await new Promise(resolve => requestAnimationFrame(resolve));
+  const rect = license.getBoundingClientRect();
+  check(document.activeElement === license && rect.top >= 0 && rect.bottom <= innerHeight &&
+    rect.left >= 0 && rect.right <= innerWidth, 'License link clipped or unfocusable');
+  check(document.documentElement.scrollWidth === innerWidth, 'Chapter overflows horizontally');
+  check(Math.abs(footer.getBoundingClientRect().left - pager.getBoundingClientRect().left) < 1,
+    'License footer inset differs from the chapter');
+  return {width: measureContent(document).width};
+}
+
+async function checkWorkbookDraft(check) {
+  const root = document.querySelector('[data-workbook-descriptor]');
+  const start = root.querySelector('.workbook-launch button');
+  const tab = new URL(root.querySelector('.workbook-launch a').href);
+  const descriptorUrl = new URL(root.dataset.workbookDescriptor, location.href);
+  check(tab.searchParams.get('exercise') === descriptorUrl.pathname, 'New tab points to a different descriptor');
+  if (!sessionStorage.getItem('workbook-draft-smoke')) {
+    const {openDrafts} = await import(new URL('static/workbook-drafts.mjs', document.baseURI).href);
+    const descriptor = await (await fetch(descriptorUrl)).json();
+    const starter = await (await fetch(new URL(descriptor.starter, descriptorUrl))).text();
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(starter));
+    const fingerprint = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+    const {book, edition, chapter, exercise, revision} = descriptor;
+    await (await openDrafts()).write([book, edition, chapter, exercise, revision], null, fingerprint,
+      starter + '\n-- reader smoke draft');
+    sessionStorage.setItem('workbook-draft-smoke', 'seeded');
+    location.reload();
+    return false;
+  }
+  async function until(predicate, message) {
+    const deadline = performance.now() + 3000;
+    while (!predicate() && performance.now() < deadline) {
+      await new Promise(resolve => requestAnimationFrame(resolve));
+    }
+    check(predicate(), message);
+  }
+  await until(() => start.textContent === '이어서 열기', 'Compatible draft did not offer resume');
+  start.click();
+  await until(() => start.getAttribute('aria-expanded') === 'true', 'Workbook did not mount');
+  const frame = root.querySelector('.workbook-frame');
+  const status = root.querySelector('[role="status"]');
+  check(frame?.getClientRects().length && status.getClientRects().length, 'Open editor or status missing');
+  start.click();
+  check(!frame.getClientRects().length && !status.getClientRects().length, 'Collapsed editor leaves its status visible');
+  return true;
 }

@@ -413,6 +413,26 @@
     border-color: #aac0ba;
     color: #163d35;
   }
+  main .content-wrapper > .prev-next-buttons.chapter-pager {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 1.35rem 0 1rem;
+  }
+  main .content-wrapper > .prev-next-buttons.chapter-pager .local-button {
+    display: grid;
+    align-content: center;
+    gap: .15rem;
+    min-block-size: 54px;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+  .chapter-pager [rel="next"] { grid-column: 2; text-align: end; }
+  .chapter-pager .pager-direction { color: #425563; font-size: .8rem; }
+  main .chapter-pager .local-button .where { margin: 0; }
+  @media (max-width: 719px) {
+    main .content-wrapper > .prev-next-buttons.chapter-pager { grid-template-columns: minmax(0, 1fr); }
+    .chapter-pager [rel="next"] { grid-column: 1; }
+  }
   .prev-next-buttons .local-button .where {
     top: 0;
     margin: 0 .35rem;
@@ -744,7 +764,7 @@ html[lang=ko] #toc .split-toc {
 
 /* Tier 4: calm community & feedback footer separated from chapter study */
 .study {
-  margin: 2.75rem auto 1.25rem;
+  margin: 1.65rem auto 1.25rem;
   padding: 1.1rem 1.25rem 1rem;
   border: 1px solid #dfe6e9;
   border-radius: 6px;
@@ -788,6 +808,18 @@ html[lang=ko] #toc .split-toc {
   font-size: .84rem;
   color: #546674;
 }
+.study-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .25rem 1rem;
+  padding-top: .45rem;
+  border-top: 1px solid #e6ecef;
+}
+.study-meta .feedback-progress { border: 0; padding: 0; }
+.study-meta .feedback-progress[open] { flex-basis: 100%; }
+.study-meta .feedback-progress summary { font-size: .84rem; }
+.study-meta .reader-guide { margin: 0; }
 .study-selection:not([hidden]) {
   display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; justify-content: center;
   position: fixed; z-index: 100; bottom: max(.7rem, env(safe-area-inset-bottom)); left: 50%;
@@ -836,9 +868,23 @@ html[lang=ko] #toc .split-toc {
 .chapter-appendix > summary:focus-visible { outline: 2px solid #528278; outline-offset: 2px; }
 .chapter-appendix[open] { padding-bottom: 1rem; }
 .chapter-appendix[data-kind="exercises"][open] { padding-bottom: 1.25rem; }
+.chapter-appendix > summary:has(.appendix-preview) {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+.appendix-preview { color: #425563; font-size: .84rem; }
+.chapter-appendix[open] > summary > .appendix-preview { display: none; }
+@media (max-width: 600px) {
+  .chapter-appendix > summary:has(.appendix-preview) {
+    grid-template-columns: auto minmax(0, 1fr);
+    row-gap: .18rem;
+  }
+  .appendix-preview { grid-column: 2; }
+}
+.chapter-appendix[data-kind="exercises"][open]:has(.lean-lab) { padding-bottom: .6rem; }
 .lean-lab {
   padding: .95rem 1.05rem;
-  margin: 1rem 0 1.2rem;
+  margin: 1rem 0 .7rem;
   border: 1px solid #d7e3df;
   border-inline-start: 2.5px solid #20554a;
   border-radius: 0 5px 5px 0;
@@ -918,12 +964,22 @@ html[lang=ko] #toc .split-toc {
   padding: .34rem .35rem;
   font-size: .87rem;
 }
-.lean-lab .lab-source-link { margin: .45rem 0 0; }
-.lean-lab .lab-source-link a { color: #1f4f46; text-underline-offset: .18em; }
-.lean-lab [data-workbook-descriptor] { margin-top: .55rem; }
-.lean-lab [data-workbook-descriptor] > button {
-  display: inline-flex;
+.workbook-intro {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
   align-items: center;
+  gap: .75rem 1rem;
+}
+.lean-lab .workbook-intro p { margin: .25rem 0 0; }
+.workbook-launch {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .4rem .75rem;
+  max-inline-size: 100%;
+}
+.workbook-launch > button {
   box-sizing: border-box;
   font: 550 .88rem/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   padding: .44rem .9rem;
@@ -932,17 +988,23 @@ html[lang=ko] #toc .split-toc {
   background: #20554a;
   color: #ffffff;
   cursor: pointer;
+  min-block-size: 44px;
 }
-.lean-lab [data-workbook-descriptor] > button:hover,
-.lean-lab [data-workbook-descriptor] > button:focus-visible { background: #163e36; border-color: #163e36; }
-.lean-lab [data-workbook-descriptor] > button:focus-visible { outline: 2px solid #20554a; outline-offset: 2px; }
-.lean-lab [data-workbook-descriptor] > a {
+.workbook-launch > button:hover,
+.workbook-launch > button:focus-visible { background: #163e36; border-color: #163e36; }
+.workbook-launch > :focus-visible { outline: 2px solid #20554a; outline-offset: 2px; }
+.workbook-launch > a {
   display: inline-flex;
   align-items: center;
-  margin-inline-start: .45rem;
+  min-block-size: 44px;
   color: #1f4f46;
   font-size: .88rem;
   text-underline-offset: .18em;
+}
+@media (max-width: 600px) {
+  .workbook-intro { flex-direction: column; align-items: flex-start; }
+  .workbook-launch { display: grid; grid-template-columns: repeat(2, auto); align-items: stretch; }
+  .workbook-launch > button { grid-column: 1 / -1; justify-self: start; }
 }
 .lean-lab [data-workbook-descriptor] .workbook-actions { margin: .5rem 0; }
 .lean-lab [data-workbook-descriptor] .workbook-actions button {
@@ -1047,12 +1109,15 @@ html[lang=ko] #toc .split-toc {
 }
 @media print { .passage-status, .passage-moved { display: none; } [data-passage]:target { outline: none; background: none; } }
 
-.study #chapter-discussion { scroll-margin-top: 4rem; padding-block: .75rem; }
+.study #chapter-discussion { scroll-margin-top: 4rem; padding-block: 0 .45rem; }
+.study .chapter-questions { padding: .25rem 0 .45rem; border-bottom: 0; }
+.study .chapter-questions h3 { font-size: .92rem; }
 .study .comments h3 { margin: 0; }
 .study .discussion-help { font-size: .92em; margin: .35rem 0 .85rem; }
 .study .question-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: .75rem 0; padding: .6rem 1rem; border-inline-start: 3px solid #8495a3; }
 .study .giscus-frame { display: block; width: 100%; border: 0; }
-.study .question-feed small { margin-inline-start: .45rem; }
+.study .question-feed small { margin-inline-start: .3rem; }
+.study .question-feed a[target="_blank"] { white-space: nowrap; }
 
 /* Keep KaTeX's positioned accessibility layer inside each scrollable formula. */
 main .math { position: relative; }
@@ -1145,7 +1210,10 @@ header .korean-search { display: flex; align-items: center; gap: .3rem; margin-i
 @media print { .korean-search, #book-search { display: none; } }
 main .titlepage :is(h1, .authors) { text-align: start; }
 main .license-notice { margin: 2.5rem 0 1rem; padding-top: .75rem; border-top: 1px solid #d5dbe0; font-size: .85rem; color: #4a5866; }
-main .license-notice p { margin: 0; line-height: 1.5; }
+main .license-notice p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.chapter-pager ~ .license-notice { margin-block-start: 1.35rem; }
+.license-notice a { color: #1f4f46; }
+.license-notice a:focus-visible { outline: 2px solid #20554a; outline-offset: 2px; }
 
 .reader-credit {
   margin:-.35rem 0 1rem;
@@ -1480,6 +1548,13 @@ main:not([data-reader-notes-ready]) .reader-note-close,
 }
 
 @media screen and (prefers-color-scheme: dark) {
+  :where(html[data-textbook-dark]) :is(.chapter-pager .pager-direction, .appendix-preview) {
+    color: var(--textbook-muted);
+  }
+  :where(html[data-textbook-dark]) .study-meta { border-color: var(--textbook-border); }
+  :where(html[data-textbook-dark]) :is(.lean-lab .workbook-launch > a, .license-notice a) {
+    color: var(--textbook-link);
+  }
   :where(html[data-textbook-dark]) .reader-note-marker {
     background: var(--textbook-surface);
     border-color: var(--textbook-border);

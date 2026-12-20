@@ -34,6 +34,11 @@
       "base_sha256": "284333a869cce126bbb8362febe77874c7f3e546a6c5a1bb42118b7d3c592462",
       "local_sha256": "62b2f8df1d23bc2c9d7ca301167027bbeb5f4f2a43cbf1f937c13ecf9c66a748",
       "reason": "Preserve PL's Playground and workbook styles from PRs #147 and #153."
+    },
+    "verso/static/workbook-views.mjs": {
+      "base_sha256": "94630fdaf3603cec1d22547854fd88b222dbf2eb925afb0ede433e2ad90656d2",
+      "local_sha256": "2436fba5517745903b9b5a62d8163995737197a56d0fee665d0fc136b63f836c",
+      "reason": "Render the PL chapter workbook actions together and surface compatible local drafts before opening the editor."
     }
   },
   "schema_version": 1
