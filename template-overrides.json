@@ -37,7 +37,7 @@
     },
     "verso/static/workbook-views.mjs": {
       "base_sha256": "94630fdaf3603cec1d22547854fd88b222dbf2eb925afb0ede433e2ad90656d2",
-      "local_sha256": "12b7d14a38e72f809794ae60e562f34fb8511c8861f6ff391f8b034b78850c45",
+      "local_sha256": "2436fba5517745903b9b5a62d8163995737197a56d0fee665d0fc136b63f836c",
       "reason": "Render the PL chapter workbook actions together and surface compatible local drafts before opening the editor."
     }
   },

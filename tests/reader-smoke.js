@@ -677,6 +677,10 @@ async function checkChapterBottom(check) {
       ? ['해답 4개 · 더 읽을거리', '60분 · 공동 증명', '참고 문헌 · Lean · Arithmetic']
       : ['4 solutions · Further reading', '60 min · Joint proof', 'References · Lean · Arithmetic']),
     'Chapter 1 previews differ from the manuscript');
+  } else {
+    const expected = ['해답 6개 · 더 읽을거리', '60분 · 공동 증명', '참고 문헌 · Lean · Denotation'];
+    check(previewText.every((value, index) => value === expected[index]),
+      'Chapter 7 previews differ from the manuscript');
   }
   for (const details of appendix) {
     const preview = details.querySelector('summary .appendix-preview');
@@ -688,7 +692,11 @@ async function checkChapterBottom(check) {
 
   const links = [...pager.querySelectorAll('a')];
   check(links.length === 2 && links[0].rel === 'prev' && links[1].rel === 'next', 'Pager rel or order changed');
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  check(Math.abs(parseFloat(getComputedStyle(pager).marginTop) - 1.35 * rem) < .01,
+    'Chapter pager margin must be 1.35rem');
   for (const link of links) {
+    check(getComputedStyle(link).minBlockSize === '54px', 'Pager minimum block size must be 54px');
     const label = link.querySelector('.pager-direction');
     const title = link.querySelector('.where');
     check(label?.textContent.trim() && title?.textContent.trim() &&
@@ -700,6 +708,16 @@ async function checkChapterBottom(check) {
       'Mobile pager did not stack');
   } else {
     check(links[0].offsetHeight === links[1].offsetHeight, 'Pager heights differ');
+    const next = links[1];
+    const rightEdge = next.getBoundingClientRect().right;
+    links[0].remove();
+    try {
+      check(next.getBoundingClientRect().left >= pager.getBoundingClientRect().left + pager.offsetWidth / 2 &&
+        next.getBoundingClientRect().right === rightEdge && getComputedStyle(next).textAlign === 'end',
+      'A lone next link must stay in the right column and align to its end');
+    } finally {
+      pager.prepend(links[0]);
+    }
   }
 
   const solutionHeading = appendix[0].querySelector('h2');

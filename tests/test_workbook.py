@@ -969,5 +969,37 @@ class WorkbookDocsTests(unittest.TestCase):
         self.assertNotIn("Sessions 1–3 also include a **Lean workbook**.", readme)
 
 
+class ChapterBottomTests(unittest.TestCase):
+    def test_appendix_preview_uses_only_confirmed_metadata(self):
+        cases = [
+            ('solutions', False, '<p><strong>Exercise 21.2:</strong> <code>answer</code></p>'
+             '<p><strong>21.2.</strong> continued</p>', '1 solution'),
+            ('solutions', True, '<p><strong>더 읽을거리.</strong> 참고</p>', '더 읽을거리'),
+            ('seminar', True, '<li><p><strong>세미나 전 준비:</strong> 예제</p></li>'
+             '<li><p><strong>토론 질문:</strong> 질문</p></li>', '세미나 전 준비 · 토론 질문'),
+            ('seminar', False, '<p><strong>Proof · 20 minutes.</strong> Text</p>'
+             '<p>Read for 10 minutes before the meeting.</p>', '20 min · Proof'),
+            ('sources', True, '<p><a href="lean/Arithmetic.html">Lean</a>. 종이 증명만.</p>', '종이 증명'),
+            ('sources', False, '<p><a href="lean/Arithmetic.html#eval">Lean</a></p>'
+             '<p><a href="lean/Arithmetic.html#example">Lean</a></p>', 'Lean · Arithmetic'),
+            ('solutions', False, '<p>Unnumbered material.</p>', ''),
+        ]
+        for kind, ko, body, expected in cases:
+            with self.subTest(kind=kind, ko=ko, expected=expected):
+                self.assertEqual(study.appendix_preview(kind, body, ko),
+                                 f'<span class="appendix-preview">{expected}</span>' if expected else '')
+
+    def test_chapter_pager_keeps_a_lone_next_link_and_its_title(self):
+        original = ('<nav class="prev-next-buttons"><a class="local-button" rel="next" href="next/index.html">'
+                    '<span class="where">Part 2 &amp; beyond</span><span class="arrow">→</span></a></nav>')
+        for ko, name, direction in ((False, 'Reading navigation', 'Next →'), (True, '읽기 이동', '다음 읽기 →')):
+            with self.subTest(ko=ko):
+                self.assertEqual(study.chapter_pager(original, ko),
+                                 f'<nav class="prev-next-buttons chapter-pager" aria-label="{name}">'
+                                 '<a class="local-button" rel="next" href="next/index.html">'
+                                 f'<span class="pager-direction">{direction}</span>'
+                                 '<span class="where">Part 2 &amp; beyond</span></a></nav>')
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -43,8 +43,9 @@ class BuildSiteReleaseTests(unittest.TestCase):
             chapter = stage / "ko" / "chapter-01"
             chapter.mkdir(parents=True)
             (chapter / "index.html").write_text(
-                '<html><head><base href="../../"></head><body><main><p>장</p></main>'
-                "</body></html>"
+                '<html><head><base href="../../"></head><body><main>'
+                '<div class="content-wrapper"><p>장</p><nav class="prev-next-buttons chapter-pager"></nav>'
+                + ('</div>' if has_wrapper else '') + '</main></body></html>'
             )
             (chapter / "waiting.html").write_text(
                 '<!doctype html><html lang="ko"><meta charset="utf-8"><title>Waiting</title>'
@@ -57,8 +58,8 @@ class BuildSiteReleaseTests(unittest.TestCase):
                 "<html><head></head><body><main><pre>def aeval</pre></main></body></html>"
             )
 
-        for has_commit in (True, False):
-            with self.subTest(has_commit=has_commit), TemporaryDirectory() as directory:
+        for has_commit, has_wrapper in ((True, True), (False, True), (True, False)):
+            with self.subTest(has_commit=has_commit, has_wrapper=has_wrapper), TemporaryDirectory() as directory:
                 root = Path(directory)
                 expected = "unknown"
                 if has_commit:
@@ -84,6 +85,10 @@ class BuildSiteReleaseTests(unittest.TestCase):
                     patch.object(build_site, "write_lean_sources", side_effect=lean_pages),
                     contextlib.redirect_stderr(warnings),
                 ):
+                    if not has_wrapper:
+                        with self.assertRaisesRegex(ValueError, r'Missing chapter content wrapper: .*ko/chapter-01/index.html'):
+                            build_site.build()
+                        continue
                     build_site.build()
 
                 site = root / "site" / "html-multi"
@@ -106,7 +111,8 @@ class BuildSiteReleaseTests(unittest.TestCase):
                 self.assertIn("CC BY 4.0 · Code: Apache-2.0", english)
                 self.assertIn("By submitting a contribution (a pull request, a correction issue, or a message"
                               " from the site's feedback form), you agree", english)
-                self.assertIn('<p>장</p><footer class="license-notice" lang="ko">', korean)
+                self.assertIn('<nav class="prev-next-buttons chapter-pager"></nav><footer class="license-notice" lang="ko">', korean)
+                self.assertTrue(korean.endswith("</footer></div></main></body></html>"))
                 self.assertIn("코드: Apache-2.0", korean)
                 self.assertIn("기여(PR, 정정 Issue, 사이트 의견 창 제출)를 제출하면 저장소 조건", korean)
                 self.assertIn("Code on this page: LGPL-2.1", lgpl)
@@ -118,7 +124,8 @@ class BuildSiteReleaseTests(unittest.TestCase):
                 }
                 for name, relative in links.items():
                     page = (site / name).read_text()
-                    self.assertTrue(page.endswith("</footer></main></body></html>"))
+                    if name != "ko/chapter-01/index.html":
+                        self.assertTrue(page.endswith("</footer></main></body></html>"))
                     footer = page[page.index('<footer class="license-notice"'):]
                     self.assertEqual(
                         re.findall(r'href="([^"]+)"', footer),

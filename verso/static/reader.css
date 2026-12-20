@@ -413,12 +413,12 @@
     border-color: #aac0ba;
     color: #163d35;
   }
-  main .content-wrapper > .chapter-pager {
+  main .content-wrapper > .prev-next-buttons.chapter-pager {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin: 1.35rem 0 1rem;
   }
-  main .content-wrapper > .chapter-pager .local-button {
+  main .content-wrapper > .prev-next-buttons.chapter-pager .local-button {
     display: grid;
     align-content: center;
     gap: .15rem;
@@ -430,7 +430,7 @@
   .chapter-pager .pager-direction { color: #425563; font-size: .8rem; }
   main .chapter-pager .local-button .where { margin: 0; }
   @media (max-width: 719px) {
-    main .content-wrapper > .chapter-pager { grid-template-columns: minmax(0, 1fr); }
+    main .content-wrapper > .prev-next-buttons.chapter-pager { grid-template-columns: minmax(0, 1fr); }
     .chapter-pager [rel="next"] { grid-column: 1; }
   }
   .prev-next-buttons .local-button .where {
@@ -1212,6 +1212,7 @@ main .titlepage :is(h1, .authors) { text-align: start; }
 main .license-notice { margin: 2.5rem 0 1rem; padding-top: .75rem; border-top: 1px solid #d5dbe0; font-size: .85rem; color: #4a5866; }
 main .license-notice p { margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
 .chapter-pager ~ .license-notice { margin-block-start: 1.35rem; }
+.license-notice a { color: #1f4f46; }
 .license-notice a:focus-visible { outline: 2px solid #20554a; outline-offset: 2px; }
 
 .reader-credit {
@@ -1547,6 +1548,13 @@ main:not([data-reader-notes-ready]) .reader-note-close,
 }
 
 @media screen and (prefers-color-scheme: dark) {
+  :where(html[data-textbook-dark]) :is(.chapter-pager .pager-direction, .appendix-preview) {
+    color: var(--textbook-muted);
+  }
+  :where(html[data-textbook-dark]) .study-meta { border-color: var(--textbook-border); }
+  :where(html[data-textbook-dark]) :is(.lean-lab .workbook-launch > a, .license-notice a) {
+    color: var(--textbook-link);
+  }
   :where(html[data-textbook-dark]) .reader-note-marker {
     background: var(--textbook-surface);
     border-color: var(--textbook-border);

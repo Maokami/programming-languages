@@ -122,7 +122,7 @@ function show(root, descriptorURL, standalone) {
       const record = await storage.read(key);
       if (record?.source == null) return;
       const starter = await (await fetchLocal(localURL(descriptor.starter, descriptorURL))).text();
-      if (record.starterHash === await starterFingerprint(starter) && !open.disabled && panel.hidden) {
+      if (record.starterHash === await starterFingerprint(starter) && !open.disabled && !panel.hasChildNodes()) {
         open.textContent = t('Resume practice', '이어서 열기');
       }
     } catch {
