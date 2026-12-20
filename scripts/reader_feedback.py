@@ -374,17 +374,23 @@ def select_feedback(candidates, proposals):
 
 def bounded_batch(items):
     selected = []
+    oversized = []
     payload = '[]'
-    for item in items[:BATCH_SIZE]:
-        if len(json.dumps([item], ensure_ascii=False).encode('utf-8')) > MAX_BATCH_BYTES:
-            item = {key: value for key, value in item.items() if key not in ('body', 'reader_comments')}
-            item['text_unavailable'] = 'Reader text exceeds the UTF-8 intake limit'
+    for item in items:
+        if 'text_unavailable' in item:
+            oversized.append(item)
+            continue
         candidate = json.dumps([*selected, item], ensure_ascii=False)
         if len(candidate.encode('utf-8')) > MAX_BATCH_BYTES:
-            break
+            # A readable item that only exceeds the remaining budget stays queued.
+            if len(json.dumps([item], ensure_ascii=False).encode('utf-8')) > MAX_BATCH_BYTES:
+                oversized.append(item)
+            continue
         selected.append(item)
         payload = candidate
-    return selected, payload
+        if len(selected) == BATCH_SIZE:
+            break
+    return selected, payload, oversized
 
 
 def main():
@@ -425,11 +431,9 @@ def main():
         if event_name in ('issues', 'issue_comment'):
             issue_number = (event.get('issue') or {}).get('number')
             items.sort(key=lambda item: not (item['kind'] == 'issue' and item['number'] == issue_number))
-    selected, payload = bounded_batch(items)
-    if items and not selected:
-        mode = 'incomplete'
-        print('::warning::Feedback intake metadata exceeds the UTF-8 intake limit.')
-    items = selected
+    items, payload, oversized = bounded_batch(items)
+    if oversized and not items:
+        mode = 'oversized'
     run = mode in ('smoke', 'proposal', 'classification_only', 'incomplete')
     if run and os.environ.get('HAS_KEY') == 'false':
         raise RuntimeError('ANTHROPIC_API_KEY is required for the feedback agent')
@@ -450,7 +454,12 @@ def main():
     if summary_path := os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(summary_path, 'a') as summary:
             print(f'Feedback intake: `{mode}` · {len(items)} selected revision(s)', file=summary)
+            if oversized:
+                sources = ', '.join(f'{item["kind"]} #{item["number"]}' for item in oversized[:10])
+                print(f'Input limit exceeded; manual review needed for {len(oversized)} source(s). '
+                      f'Sources (up to 10): {sources}', file=summary)
     print(json.dumps({'run': run, 'selected': [i['key'] for i in items], 'mode': mode,
+                      'oversized_count': len(oversized),
                       'outstanding_proposal': outstanding, 'event': event_name, 'eligible_event': eligible,
                       'blocked_proposal_issues': [i['html_url'] for i in blocked]}))
     if blocked:

@@ -132,6 +132,51 @@ class IntakeTests(unittest.TestCase):
                     self.assertEqual(selected[0]['reader_comments'], [reader['body']])
                     self.assertEqual(selected[0]['key'], revision)
 
+    def test_oversized_feedback_does_not_block_readable_feedback_or_consume_agent_capacity(self):
+        cases = (
+            (True, False, 'proposal'),
+            (True, True, 'classification_only'),
+            (False, False, 'oversized'),
+            (False, True, 'oversized'),
+        )
+        for readable, outstanding, mode in cases:
+            with self.subTest(readable=readable, outstanding=outstanding), TemporaryDirectory() as tmp:
+                out = Path(tmp) / 'output'
+                summary = Path(tmp) / 'summary'
+                snap = Path(tmp) / 'snapshot'
+                issues = [dict(self.item(), title=f'Question {n}', number=n, html_url=f'{f.REPO_URL}issues/{n}',
+                               body=body)
+                          for n, body in enumerate([
+                              '가' * (f.MAX_READER_TEXT + 1), '\x01' * 15500,
+                              '🙂' * (f.MAX_READER_TEXT + 1), 'A readable question',
+                          ], 801)]
+                if not readable:
+                    issues.pop()
+
+                def read(path):
+                    return issues if 'labels=textbook' in path else []
+
+                proposals = [{'state': 'open', 'user': {'login': 'github-actions[bot]'},
+                              'labels': [{'name': f.LABEL}], 'body': '<!-- reader-feedback: ' + '9' * 64 + ' -->'}]
+                with patch.dict(f.os.environ, {
+                    'GITHUB_EVENT_NAME': 'schedule', 'GITHUB_OUTPUT': str(out), 'GITHUB_STEP_SUMMARY': str(summary),
+                    'INTAKE_SNAPSHOT_PATH': str(snap), 'HAS_KEY': str(readable).lower(),
+                }, clear=True), patch.object(f, 'pages', side_effect=read), \
+                        patch.object(f, 'api', return_value={'state': 'closed'}), \
+                        patch.object(f, 'review_proposals', return_value=proposals if outstanding else []):
+                    f.main()
+                outputs = dict(line.split('=', 1) for line in out.read_text().splitlines())
+                selected = f.json.loads(outputs['items'])
+                self.assertEqual([item['number'] for item in selected], [804] if readable else [])
+                self.assertEqual(outputs['mode'], mode)
+                self.assertEqual(outputs['run'], str(readable).lower())
+                self.assertEqual(outputs['proposal_allowed'], str(mode == 'proposal').lower())
+                self.assertEqual(snap.exists(), readable)
+                if readable:
+                    self.assertEqual([item['number'] for item in f.json.loads(snap.read_text())['items']], [804])
+                for number in (801, 802, 803):
+                    self.assertIn(f'#{number}', summary.read_text())
+
     def test_serialized_batch_fits_in_environment_variable(self):
         import json
 
@@ -152,14 +197,15 @@ class IntakeTests(unittest.TestCase):
                 values = dict(line.split('=', 1) for line in output.read_text().splitlines())
                 self.assertLess(len(values['items'].encode('utf-8')), 65536)
                 items = json.loads(values['items'])
-                self.assertEqual(items[0]['number'], 1)
                 if body.startswith('\x01'):
-                    self.assertIn('text_unavailable', items[0])
-                    self.assertNotIn('body', items[0])
+                    self.assertEqual(items, [])
+                    self.assertEqual(values['mode'], 'oversized')
+                    self.assertEqual(values['run'], 'false')
+                    self.assertFalse(snapshot.exists())
                 else:
-                    self.assertEqual(items[0]['body'], body)
-                    self.assertEqual(len(items), 1)
-                self.assertEqual([i['key'] for i in items], [i['key'] for i in json.loads(snapshot.read_text())['items']])
+                    self.assertEqual(items, [candidates[0]])
+                    self.assertEqual([i['key'] for i in items],
+                                     [i['key'] for i in json.loads(snapshot.read_text())['items']])
 
     def test_open_proposal_batches_rotate_and_prioritize_the_waking_issue(self):
         import json
