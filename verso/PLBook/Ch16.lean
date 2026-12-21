@@ -512,7 +512,7 @@ number := false
 
 *Joint proof · 30 minutes.* Prove Lemma 16.7 and Theorem 16.17 steps 1–5 together, checking why the induction in step 7 must quantify over _all_ states unloading to the current term.
 
-*Counterexample · 15 minutes.* Run $`t_1` of Example 16.1 under both static and dynamic scoping (Theorem 16.20), and explain why closures fix the mismatch without needing any alpha-renaming at runtime.
+*Proof review · 20 minutes.* Run $`t_1` of Example 16.1 under both static and dynamic scoping (Theorem 16.20), and explain why closures fix the mismatch without needing any alpha-renaming at runtime.
 
 # Solutions and Further Reading
 %%%

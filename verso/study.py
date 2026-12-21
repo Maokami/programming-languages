@@ -133,7 +133,9 @@ def practice(number, ko):
 
 
 def appendix_preview(kind, body, ko):
-    labels = re.findall(r'<p\b[^>]*>\s*<strong>([^<]+)</strong>', body)
+    labels = re.findall(r'<p\b[^>]*>\s*'
+                        r'(?:<span id="[^"]+" data-current-passage="[^"]+"></span>\s*)*'
+                        r'<strong>([^<]+)</strong>', body)
     preview = []
     if kind == 'solutions':
         answers = {match[1] for label in labels if (

@@ -1,5 +1,5 @@
 -- English SHA-256: 1790914b2bb8f83e121099e1aa67061750241c804fc34a3f5865e1addd887afc
--- Terminology SHA-256: 228baac2c492ec83e58ad2af4f3a7c3fde34ffbe7bf3ed8413c29b805f285dc1
+-- Terminology SHA-256: 7f1d274304e01651af4f62ecc2f259d96dbae5520bd7dedff7fa486a79db0527
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
 
@@ -80,7 +80,7 @@ theorem PLBook.IMP.evalSubst
       PLBook.IMP.aeval (PLBook.IMP.update x (PLBook.IMP.aeval s e) s) a
 ```
 
-`a`에 대한 구조적 귀납법으로 증명하며, 변수 경우에서 `x == y`로 분기하고 이항 마디에서 두 귀납가정으로 치환한다. [Hoare.lean에서 전체 증명 보기](lean/Hoare.html#evalSubst)
+`a`에 대한 구조적 귀납법으로 증명하며, 변수 경우에서 `x == y`로 분기하고 이항 노드에서 두 귀납가정으로 치환한다. [Hoare.lean에서 전체 증명 보기](lean/Hoare.html#evalSubst)
 :::
 
 # 단언과 Hoare 삼중항
@@ -129,7 +129,7 @@ $$`\forall\sigma,\sigma'\in\Sigma,\quad\bigl(P(\sigma)\land\sigma\vdash c\Downar
 
 마지막 행은 $`y\neq x`에 대해 아무것도 말하지 않는다. 대입은 실제로 $`y`를 보존하지만, 사후 조건 $`x=4`는 그 사실을 기록하지 않는다. 명세는 스스로 진술하기로 한 것만 기록한다.
 
-타당하지 않은 삼중항에는 _증거_가 있다. 곧 $`P(\sigma)`, $`\sigma\vdash c\Downarrow\sigma'`, $`\neg Q(\sigma')`를 만족하는 상태 $`\sigma,\sigma'`이다. 앞에서 본 상태 $`x=y=0`과 $`x=1,y=0`은 $`\{x\le y\}\,x:=x+1\,\{x\le y\}`가 타당하지 않다는 증거이다.
+타당하지 않은 삼중항에는 _증인_이 있다. 곧 $`P(\sigma)`, $`\sigma\vdash c\Downarrow\sigma'`, $`\neg Q(\sigma')`를 만족하는 상태 $`\sigma,\sigma'`이다. 앞에서 본 상태 $`x=y=0`과 $`x=1,y=0`은 $`\{x\le y\}\,x:=x+1\,\{x\le y\}`가 타당하지 않다는 증거이다.
 
 *예 10.7 (발산하면 모든 삼중항이 타당하다).* $`W=\mathsf{while\ true\ do\ skip}`이라 하자. [2장 §2.4](chapter-02/index.html#ch02-s4)에 따라 어떤 상태에서도 $`W`의 종료하는 실행은 없다. 따라서 정의 10.5의 전제는 결코 충족되지 않고, 모든 $`P,Q`에 대해 $`\models\{P\}\,W\,\{Q\}`가 성립한다. $`Q`가 어떤 상태에서도 성립하지 않는 경우에도 그렇다. [12장](chapter-12/index.html)에서는 종료를 요구하도록 정의를 바꾼다.
 

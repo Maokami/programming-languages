@@ -1,5 +1,5 @@
 -- English SHA-256: 6af4ed815831b673f33935b283023f540da39baba1e15a5f56d1b9457bcf2659
--- Terminology SHA-256: e825e880e110a442e58b92278d6ea900f2a5c8031fa1bfea114764cefb0824b3
+-- Terminology SHA-256: 5aba15352cf1d7d638c8e8a8dbe53f46cbde6fdefb3e9b9ac73b9b3984c56be5
 import PLBook.Disclosure
 import PLBook.IMP.Paths
 

@@ -985,6 +985,20 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             passages.resolve_historical_redirect(config, 'chapter-21', ''),
         )
 
+    def test_seminar_alias_points_to_the_twenty_minute_prompt(self):
+        page = ('<main><section><h2 id="ch16-s10">Reading for the Seminar</h2>'
+                '<p><strong>Proof review · 20 minutes.</strong> Run <code>t_1</code> of Example 16.1 '
+                'under both static and dynamic scoping (Theorem 16.20), and explain why closures fix '
+                'the mismatch without needing any alpha-renaming at runtime.</p></section></main>')
+        rendered = passages.address_passages(page)
+        self.assertIn('<span id="ch16-s10-p-7572788976dd" '
+                      'data-current-passage="ch16-s10-p-abce99a73486"></span>', rendered)
+        before = ('978e1f75eda8', 'c8705ae4e89e', '40c4871a0bf1')
+        after = ('b44abe4e82d7', '49f97c7a8913', 'e1d80e10e636')
+        for old, current in zip(before, after):
+            self.assertIn(f'ch21-seminar-p-{old}',
+                          passages.PUBLISHED_ALIASES[f'ch21-seminar-p-{current}'])
+
     def test_pr3_edited_passage_aliases_are_preserved_in_en_and_ko(self):
         expected = {
             'ch02-p-1338ea5b21ed': 'ch02-p-c82d88b97af9',

@@ -85,6 +85,11 @@ RETIRED_CHAPTER_REDIRECTS = {
 # Keep previously published anchors in Chapters 2, 3, 7-13, 26, and Appendix A
 # pointing to the same result after renumbering, while letting new links use the current ID.
 PUBLISHED_ALIASES = {
+    # Preserve addresses for the seminar schedule revisions.
+    'ch16-s10-p-abce99a73486': ('ch16-s10-p-7572788976dd',),
+    'ch21-seminar-p-b44abe4e82d7': ('ch21-seminar-p-978e1f75eda8',),
+    'ch21-seminar-p-49f97c7a8913': ('ch21-seminar-p-c8705ae4e89e',),
+    'ch21-seminar-p-e1d80e10e636': ('ch21-seminar-p-40c4871a0bf1',),
     'ch02-s2-p-definition-2-3': ('ch02-s2-p-definition-2-1',),
     'ch02-s3-p-lemma-2-6': ('ch02-s3-p-proposition-2-2',),
     'ch02-notes-p-lemma-2-6': ('ch02-notes-p-proposition-2-2',),

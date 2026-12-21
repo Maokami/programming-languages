@@ -1,5 +1,5 @@
 -- English SHA-256: 2bf3a35d007aca1e93a5d9cbffdf1098faa2243237fd8ca384ea7ffdca8838c7
--- Terminology SHA-256: f39ce0a99bae4ea665e3fb0f57d83a5d2d76b45f7f76fc805cc80482b80205d6
+-- Terminology SHA-256: 280bc23099543b8a746c315e27d967ebebb612ce52965056365de2b047c0d06e
 import PLBook.Disclosure
 import PLBook.IMP.Paths
 
@@ -333,7 +333,7 @@ number := false
 
 *4.3.* 예 4.20의 루프에 대해 $`f(3i)`, $`f(3i+1)`, $`f(3i+2)`를 명시적으로 쓰고 모든 간선을 정당화하라.
 
-*4.4.* 예 4.4에서 $`(a;c);d`의 _둘째_ 걸음을 $`\langle(\mathsf{skip};c);d,\tau\rangle`에서 유도하라. 각 마디의 규칙 이름을 적어라. 규칙을 몇 번 적용했으며 전체 명령은 몇 걸음 나아갔는가?
+*4.4.* 예 4.4에서 $`(a;c);d`의 _둘째_ 걸음을 $`\langle(\mathsf{skip};c);d,\tau\rangle`에서 유도하라. 각 노드의 규칙 이름을 적어라. 규칙을 몇 번 적용했으며 전체 명령은 몇 걸음 나아갔는가?
 
 *4.5.* 예 4.6의 구성을 차례로 $`p_0,\ldots,p_3`이라 하자. (a) $`p_3\to^*p_3`에서 시작해 끝쪽 간선부터 세 간선을 차례로 앞에 붙여 $`p_0\to^*p_3`의 유도를 만들어라. (b) 그 유도에 보조정리 4.7의 ($`\Rightarrow`) 증명을 적용하고, 네 부분 유도 _각각_에 배정되는 길이를 0걸음짜리부터 차례로 기록하라.
 

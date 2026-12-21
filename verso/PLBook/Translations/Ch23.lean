@@ -1,5 +1,5 @@
 -- English SHA-256: aa50ca93f13730b25a7dc9d2c0a8994ce23dfb97cd3eb198a3d09bb9fb836d2b
--- Terminology SHA-256: 184970ec67d06fe467370244da88b802ee1fd0d323d94f5f4714035dd9b0a04c
+-- Terminology SHA-256: 04189949531757b891569320673753c7c60b8f8b5502681e569dabd4580584bc
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -15,7 +15,7 @@ file := "chapter-23"
 
 *17–22장의 한계.* 단형 `let`과 제약 타입 판단은 각 변수에 타입을 하나만 주므로, `let id = λx. x in {id 0, id true}`는 `{0, true}`로 평가되는데도 타입을 붙일 수 없다.
 
-*다음 장.* [24장](chapter-24/index.html)은 인스턴스화 대신 서브타이핑으로 타입 사이의 관계를 맺는다. [25장](chapter-25/index.html)은 가변 참조가 있으면 일반화 조건만으로는 부족함을 보이고 값 제한을 도입한다.
+*이어지는 내용.* [24장](chapter-24/index.html)은 인스턴스화 대신 서브타이핑으로 타입 사이의 관계를 맺는다. [25장](chapter-25/index.html)은 가변 참조가 있으면 일반화 조건만으로는 부족함을 보이고 값 제한을 도입한다.
 :::
 
 *Lean 4* · 종이 증명만 (결과 5개: 정리 23.3, 보조정리 23.8, 정리 23.9, 정리 23.10, 예 23.12; [출처와 형식화](chapter-23/index.html#ch23-notes) 참조).
@@ -225,7 +225,7 @@ _목표._ T-LetGen을 알고리즘으로 실행한다. [22장](chapter-22/index.
 4. $`\sigma\Gamma,\ x{:}\forall Y_1\ldots Y_n.\sigma S_1\vdash t_2:S_2\mid_{\mathcal X_2}C_2`를 계산한다.
 5. $`\Gamma\vdash\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2:S_2\mid_{\mathcal X_1\cup\mathcal X_2}C_1\cup C_2`라고 결론짓는다.
 
-신선성 조건은 22장의 것과 같다. $`\mathcal X_1\cap\mathcal X_2=\varnothing`이고, 각 $`\mathcal X_i`는 $`\Gamma`의 변수와 서로소이다(그리고 $`\mathcal X_2`는 $`\sigma`의 변수와도 서로소이다). 3단계는 풀린 문맥에 대해 검사하는 일반화 조건이다.
+새 변수 조건은 22장의 것과 같다. $`\mathcal X_1\cap\mathcal X_2=\varnothing`이고, 각 $`\mathcal X_i`는 $`\Gamma`의 변수와 서로소이다(그리고 $`\mathcal X_2`는 $`\sigma`의 변수와도 서로소이다). 3단계는 풀린 문맥에 대해 검사하는 일반화 조건이다.
 
 _이 형식으로 본 항등 함수 예._ 1단계: $`\vdash\lambda x.x:X\to X\mid_{\{X\}}\varnothing`. 2단계: $`\sigma=[\,]`. 3단계는 $`\{X\}`를 양화한다. 4단계: CT-VarInst가 두 출현에 $`Y_1\to Y_1`과 $`Y_2\to Y_2`를 주므로
 

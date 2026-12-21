@@ -1,5 +1,5 @@
 -- English SHA-256: 9a2455cb8ce74a00920b53c9ea34ad7083db125c1d1ce10fe3906cea3933ddc2
--- Terminology SHA-256: eaee360daf7a5921a7680807dd2f1fbe0019826eab4c8d3dcac762d85e38aaf6
+-- Terminology SHA-256: f28ec9dceff19f7074609fd7857494a7615767002c278d3358f89afe370f1c6e
 import PLBook.Disclosure
 import PLBook.Lambda.ArithSafety
 
@@ -335,7 +335,7 @@ theorem PLBook.Lambda.Arith.safety
       (PLBook.Lambda.Arith.Value t' ∨ ∃ t'', PLBook.Lambda.Arith.Step t' t'')
 ```
 
-`preservation_steps`가 반사–추이 폐포 `Steps`를 따라 `HasType`을 실어 나르고, 끝 항 `t'`에서 `progress`로 마무리한다. [ArithSafety.lean에서 전체 증명 보기](lean/ArithSafety.html#safety)
+`preservation_steps`가 반사적·추이적 닫힘 `Steps`를 따라 `HasType`을 실어 나르고, 끝 항 `t'`에서 `progress`로 마무리한다. [ArithSafety.lean에서 전체 증명 보기](lean/ArithSafety.html#safety)
 :::
 
 실행 예 경로에서는 정리 17.8을 두 번 써서 타입 Nat을 앞으로 실어 나르고, 끝에서 정리 17.7을 한 번 적용한다. 진행만으로는 부족하다. 진행은 타입이 있는 항에 관한 것이고, 다음 항이 다시 타입을 갖게 하는 것은 보존뿐이다.

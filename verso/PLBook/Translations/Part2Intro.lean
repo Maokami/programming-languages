@@ -1,5 +1,5 @@
 -- English SHA-256: ef2420cbe6d65dd672b27e4450e54de1a223c7649120107a338802467ed46f99
--- Terminology SHA-256: 875f6d2cb8eb5638e3b6368870809486f8c65268cf56da2742082d66ff91b533
+-- Terminology SHA-256: 540e6019a9abbec3241a21254333a1ee77c0db2d38467ca8951c536e165156da
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -200,7 +200,7 @@ number := false
 *
   * [27장](chapter-27/index.html)
   * 예외와 CPS
-  * 미포착 예외를 포함한 진행; 타입 보존 CPS 변환과 `callcc`
+  * 잡히지 않은 예외를 포함한 진행; 타입 보존 CPS 변환과 `callcc`
 *
   * [28장](chapter-28/index.html)
   * 선형 타입과 소유권 타입

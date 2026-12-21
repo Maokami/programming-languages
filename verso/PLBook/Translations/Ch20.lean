@@ -1,5 +1,5 @@
 -- English SHA-256: f3b0be452c860c112c4701aa32716c3dfeda6463fa024895b4de3bc118b07c93
--- Terminology SHA-256: 3d853319a56f28768bb2377b14119c92de6763aff8e34378fb0e6a17b89efcbd
+-- Terminology SHA-256: c26db189fcf7ef48ccd3a43a22cd148a296d4e6a9bc427f2bd38115096ec376d
 import PLBook.Disclosure
 import PLBook.Lambda.STLC
 

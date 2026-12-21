@@ -1,5 +1,5 @@
 -- English SHA-256: 95f52745a921567cc8f3854daafc589661b02d7a61759ed0011b1d08ab6db430
--- Terminology SHA-256: 3b802f36fe14c1341f40fc6026f0ce401004e99fc2f1902fc884ebeec93dfc7b
+-- Terminology SHA-256: e106984622c85a2ef5a95a64fa544ba342f696af16cbf960361b774b38322dfa
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
 import PLBook.IMP.Hoare
@@ -247,7 +247,7 @@ tag := "ch13-s4"
 *
   * 이 책에서
   * 증명함 (정리 13.5; [정리 12.7](chapter-12/index.html#ch12-s5))
-  * [12장 §12.7](chapter-12/index.html#ch12-s7)에서 논의. 표현력 있는 단언과 타당한 함의에 대한 신탁이 필요하다
+  * [12장 §12.7](chapter-12/index.html#ch12-s7)에서 논의. 표현력 있는 단언과 타당한 함의에 대한 오라클이 필요하다
 *
   * 실패한다면
   * 논리가 거짓 삼중항을 증명한다

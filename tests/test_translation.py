@@ -1,6 +1,7 @@
 from pathlib import Path
 import sys
 import base64
+import subprocess
 import unittest
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -17,6 +18,76 @@ class TranslationTests(unittest.TestCase):
         translation.check_pair('Evaluate $`x` at $`s`.', '$`s`에서 $`x`를 평가한다.')
         with self.assertRaisesRegex(ValueError, 'formula'):
             translation.check_pair('Read $`x`.\n\nRead $`y`.', '$`y`를 읽는다.\n\n$`x`를 읽는다.')
+
+    def test_appendix_queue_cli_keeps_numbered_chapter_default(self):
+        command = [sys.executable, str(ROOT / 'verso/translation.py')]
+        chapters = subprocess.check_output([*command, '--queue'], text=True).split()
+        expected = [f'A{i}' for i in range(1, 8)]
+        self.assertTrue(all(unit.isdecimal() for unit in chapters))
+        extended = subprocess.check_output(
+            [*command, '--queue', '--include-appendix'], text=True).split()
+        self.assertEqual([unit for unit in extended if unit.isdecimal()], chapters)
+        self.assertEqual([unit for unit in extended if not unit.isdecimal()], expected)
+        help_text = subprocess.check_output([*command, '--help'], text=True)
+        self.assertIn('--include-appendix', help_text)
+        self.assertEqual(subprocess.run([*command, '--include-appendix'],
+                                        capture_output=True).returncode, 2)
+
+    def test_math_text_can_be_translated_in_inline_and_display_roles(self):
+        for marker in ('$', '$$'):
+            en = marker + r'`n+1\quad\text{for every integer }n`'
+            ko = marker + r'`n+1\quad\text{모든 정수 }n`'
+            with self.subTest(marker=marker):
+                translation.check_pair(en, ko)
+        translation.check_pair(
+            r'$$`\begin{aligned}x&=1\\' '\n' r'y&=\text{the next value}\end{aligned}`',
+            r'$$`\begin{aligned}x&=1\\' '\n' r'y&=\text{다음 값}\end{aligned}`')
+        translation.check_pair(
+            r'Use $`x\text{for every integer}` and $`y\text{the same value}`.',
+            r'$`y\text{같은 값}`와 $`x\text{모든 정수}`를 쓴다.')
+        translation.check_pair(
+            r'Use $`x\text{first value}` and $`x\text{second value}`.',
+            r'$`x\text{둘째 값}`와 $`x\text{first value}`를 쓴다.')
+
+    def test_math_text_matching_reassigns_an_already_matched_formula(self):
+        translation.check_pair(
+            r'Use $`\text{first value}+\text{second value}` and $`\text{first value}+\text{third value}`.',
+            r'$`\text{첫 값}+\text{셋째 값}`와 $`\text{첫 값}+\text{second value}`를 쓴다.')
+
+    def test_math_text_policy_rejects_changes_outside_plain_prose(self):
+        en = r'$`n+1\quad\text{for every integer }n`'
+        ko = r'$`n+1\quad\text{모든 정수 }n`'
+        for original, changed in [
+            (en, ko.replace('n+1', 'n-1')),
+            (en, ko.replace('}n', '}m')),
+            (en, ko.replace(r'\quad', r'\qquad')),
+            (en, ko.replace('}n', 'n')),
+            (en, '$' + ko),
+            ('$' + en, '$$' + ko),
+            (r'$`n`과 $`n`', r'$`n`과 ⟪0⟫'),
+            (en, ko.replace('모든 정수', '')),
+            (en, ko.replace('모든 정수', '모든 정수 2')),
+            (en, ko.replace('모든 정수', r'모든 \alpha')),
+            (en, ko.replace('모든 정수', '모든 {정수}')),
+            (en, ko.replace('모든 정수', '모든 정수_')),
+            (en, en.replace('for every integer', 'for some integer')),
+            (r'$`\text{true and false}`', r'$`\text{참과 거짓}`'),
+            (r'$`\text{first value`', r'$`\text{첫 값`'),
+            (r'$`\text{first value}`', r'$`\text{첫 값}`' + ' $`x`'),
+            (r'$`\text{first value}`', r'$`\text{, .}`'),
+            (r'$`\text{for every integer }n`', r'$`\text{모든 정수}n`'),
+            (r'$`\text{ for every}`', r'$`\text{모든}`'),
+            (r'$`\text{Nat}`', r'$`\text{자연수}`'),
+            (r'$`\text{n + 1}`', r'$`\text{정수}`'),
+            (r'$`\text{\text{first value}}`', r'$`\text{\text{첫 값}}`'),
+            (r'$`\text{\text{x} + \text{for every}}`', r'$`\text{\text{x} + \text{모든}}`'),
+            (r'$`\\text{first value}`', r'$`\\text{첫 값}`'),
+            (r'$`\mathrm{first value}`', r'$`\mathrm{첫 값}`'),
+            (r'`\text{first value}`', r'`\text{첫 값}`'),
+            (r'[`x`](first)', r'[`x`](second)'),
+        ]:
+            with self.subTest(original=original, changed=changed), self.assertRaisesRegex(ValueError, 'formula'):
+                translation.check_pair(original, changed)
 
     def test_paragraphs_destinations_identifiers_and_spelling(self):
         for en, ko in [
@@ -41,6 +112,17 @@ class TranslationTests(unittest.TestCase):
             self.assertNotEqual(initial[1], translation.stamps(src)[1])
         with patch.dict(records['free variable'], ko='새 표기'):
             self.assertEqual(initial, translation.stamps(src))
+
+    def test_glossary_distinguishes_ambiguous_translations(self):
+        records = translation.terms()
+        for en, preferred in [('body', '본체'), ('frame', '프레임'), ('witness', '증인')]:
+            self.assertEqual(records[en]['ko'], preferred)
+            self.assertTrue(records[en]['evidence'])
+        translation.check_pair('Evidence in the main text uses this framework.',
+                               '본문에 이 틀을 사용하는 증거가 있다.')
+        translation.check_pair('This witness is a state.', '이 증인은 상태다.')
+        with self.assertRaisesRegex(ValueError, 'glossary forbids'):
+            translation.check_pair('The oracle answers queries.', '신탁은 질의에 답한다.')
 
     def test_stale_edition_preserves_inbound_url_without_presenting_old_text(self):
         with TemporaryDirectory() as tmp:
