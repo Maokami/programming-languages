@@ -410,7 +410,7 @@ number := false
 
 *24.1.* (★) Derive $`\{x{:}\mathsf{Nat}\}\to\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}<:\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}\to\{x{:}\mathsf{Nat}\}`. _Hint:_ one S-Arrow, one S-RcdWidth in each premise.
 
-*24.2.* (★) For $`\mathsf{Source}`, $`\mathsf{Sink}` and $`\mathsf{Ref}` of $`\{x{:}\mathsf{Nat}\}` and $`\{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}`, list all six pairs related by Definition 24.18 and S-Trans. _Hint:_ check Table 24.A first.
+*24.2.* (★) For $`\mathsf{Source}`, $`\mathsf{Sink}` and $`\mathsf{Ref}` of $`\{x{:}\mathsf{Nat}\}` and $`\{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}`, list all eight non-reflexive pairs related by Definition 24.18 and S-Trans. _Hint:_ check Table 24.A first.
 
 *24.3.* (★★) Write out the full step sequence of Example 24.16 with stores, using the rules of card C.6, and identify the first stuck term. _Hint:_ the sequence $`t_1;t_2` abbreviates an application (C.3).
 
@@ -454,7 +454,7 @@ number := false
 
 *24.1.* Write $`R_2=\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}` and $`R_1=\{x{:}\mathsf{Nat}\}`. S-RcdWidth gives $`R_2<:R_1`; applying S-Arrow with $`R_2<:R_1` in both the contravariant domain and the covariant codomain gives $`R_1\to R_2<:R_2\to R_1`.
 
-*24.2.* Write $`R_2=\{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}` and $`R_1=\{x{:}\mathsf{Nat}\}`, so $`R_2<:R_1`. The six non-trivial pairs are: $`\mathsf{Source}\ R_2<:\mathsf{Source}\ R_1`, $`\mathsf{Sink}\ R_1<:\mathsf{Sink}\ R_2`, $`\mathsf{Ref}\ R_2<:\mathsf{Source}\ R_2`, $`\mathsf{Ref}\ R_2<:\mathsf{Source}\ R_1`, $`\mathsf{Ref}\ R_1<:\mathsf{Sink}\ R_1`, and $`\mathsf{Ref}\ R_1<:\mathsf{Sink}\ R_2` (plus $`\mathsf{Ref}\ R_1<:\mathsf{Source}\ R_1` and $`\mathsf{Ref}\ R_2<:\mathsf{Sink}\ R_2` if counting direct injections on the same type).
+*24.2.* Write $`R_2=\{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}` and $`R_1=\{x{:}\mathsf{Nat}\}`, so $`R_2<:R_1`. The eight non-reflexive pairs are: the two variance pairs $`\mathsf{Source}\ R_2<:\mathsf{Source}\ R_1` and $`\mathsf{Sink}\ R_1<:\mathsf{Sink}\ R_2`; the four direct capability injections $`\mathsf{Ref}\ R_1<:\mathsf{Source}\ R_1`, $`\mathsf{Ref}\ R_2<:\mathsf{Source}\ R_2`, $`\mathsf{Ref}\ R_1<:\mathsf{Sink}\ R_1`, and $`\mathsf{Ref}\ R_2<:\mathsf{Sink}\ R_2`; and the two transitive pairs $`\mathsf{Ref}\ R_2<:\mathsf{Source}\ R_1` and $`\mathsf{Ref}\ R_1<:\mathsf{Sink}\ R_2`.
 
 *24.3.* Starting from the empty store $`\varnothing`, `ref {x=0, y=0}` allocates a fresh location $`l` with $`\mu_1=(l\mapsto\{x{=}0,y{=}0\})`; β-reduction substitutes $`l` for $`r`; $`w\ l` updates $`l` to $`\mu_2=(l\mapsto\{x{=}0\})` and returns `unit`; sequencing drops `unit`; $`(!l).y` dereferences $`l` in $`\mu_2` to reach $`\{x{=}0\}.y`, which is stuck.
 

@@ -1,4 +1,4 @@
--- English SHA-256: f55496fbd344c8b2b0022a2a61cfe3aadcd3b0c5aea80042877825a115fdf155
+-- English SHA-256: ae9f302e6bcc618974a4b8daf04b70134ada2faca2afb5d3461cd620dd4c15ea
 -- Terminology SHA-256: c138237e52781beb99a626cdce48cd630b67b298c52444747943acfdc117d371
 import PLBook.Disclosure
 import PLBook.Lambda.Subtyping
@@ -412,7 +412,7 @@ number := false
 
 *24.1.* (★) $`\{x{:}\mathsf{Nat}\}\to\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}<:\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}\to\{x{:}\mathsf{Nat}\}`을 유도하라. _힌트:_ S-Arrow 한 번, 각 전제에서 S-RcdWidth 한 번.
 
-*24.2.* (★) $`\{x{:}\mathsf{Nat}\}`과 $`\{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}`에 대한 $`\mathsf{Source}`, $`\mathsf{Sink}`, $`\mathsf{Ref}` 사이에서 정의 24.18과 S-Trans로 관계되는 여섯 쌍을 모두 나열하라. _힌트:_ 먼저 표 24.A를 확인하라.
+*24.2.* (★) $`\{x{:}\mathsf{Nat}\}`과 $`\{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}`에 대한 $`\mathsf{Source}`, $`\mathsf{Sink}`, $`\mathsf{Ref}` 사이에서 정의 24.18과 S-Trans로 관계되는 비반사 여덟 쌍을 모두 나열하라. _힌트:_ 먼저 표 24.A를 확인하라.
 
 *24.3.* (★★) 카드 C.6의 규칙을 써서 예 24.16의 걸음 전체를 저장소와 함께 적고, 처음으로 막히는 항을 찾아라. _힌트:_ 순차 합성 $`t_1;t_2`는 적용의 약어이다(C.3).
 
@@ -456,7 +456,7 @@ number := false
 
 *24.1.* $`R_2=\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}`, $`R_1=\{x{:}\mathsf{Nat}\}`라 쓰자. S-RcdWidth로 $`R_2<:R_1`을 얻고, 반변 정의역과 공변 공역 양쪽에 $`R_2<:R_1`을 넣어 S-Arrow를 적용하면 $`R_1\to R_2<:R_2\to R_1`이다.
 
-*24.2.* $`R_2=\{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}`, $`R_1=\{x{:}\mathsf{Nat}\}`라 쓰면 $`R_2<:R_1`이다. 자명하지 않은 여섯 쌍은 $`\mathsf{Source}\ R_2<:\mathsf{Source}\ R_1`, $`\mathsf{Sink}\ R_1<:\mathsf{Sink}\ R_2`, $`\mathsf{Ref}\ R_2<:\mathsf{Source}\ R_2`, $`\mathsf{Ref}\ R_2<:\mathsf{Source}\ R_1`, $`\mathsf{Ref}\ R_1<:\mathsf{Sink}\ R_1`, $`\mathsf{Ref}\ R_1<:\mathsf{Sink}\ R_2`이다(같은 타입의 직접 주입까지 세면 $`\mathsf{Ref}\ R_1<:\mathsf{Source}\ R_1`과 $`\mathsf{Ref}\ R_2<:\mathsf{Sink}\ R_2`도 있다).
+*24.2.* $`R_2=\{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}`, $`R_1=\{x{:}\mathsf{Nat}\}`라 쓰면 $`R_2<:R_1`이다. 비반사 여덟 쌍은 변성 두 쌍 $`\mathsf{Source}\ R_2<:\mathsf{Source}\ R_1`과 $`\mathsf{Sink}\ R_1<:\mathsf{Sink}\ R_2`, 직접 권한 주입 네 쌍 $`\mathsf{Ref}\ R_1<:\mathsf{Source}\ R_1`, $`\mathsf{Ref}\ R_2<:\mathsf{Source}\ R_2`, $`\mathsf{Ref}\ R_1<:\mathsf{Sink}\ R_1`, $`\mathsf{Ref}\ R_2<:\mathsf{Sink}\ R_2`, 그리고 추이적 두 쌍 $`\mathsf{Ref}\ R_2<:\mathsf{Source}\ R_1`과 $`\mathsf{Ref}\ R_1<:\mathsf{Sink}\ R_2`이다.
 
 *24.3.* 빈 저장소 $`\varnothing`에서 시작해 `ref {x=0, y=0}`이 새 위치 $`l`을 할당하여 $`\mu_1=(l\mapsto\{x{=}0,y{=}0\})`가 된다. β-축약이 $`r`에 $`l`을 치환하고, $`w\ l`이 $`l`을 $`\mu_2=(l\mapsto\{x{=}0\})`로 갱신하고 `unit`을 돌려준다. 순차 합성이 `unit`을 버리고, $`(!l).y`가 $`\mu_2`에서 $`l`을 역참조하여 막힌 항 $`\{x{=}0\}.y`에 이른다.
 

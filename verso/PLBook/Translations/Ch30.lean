@@ -1,4 +1,4 @@
--- English SHA-256: ded3a86e474abb7c659f1724ca2caa5473074a6d46fdbbe04c77c0dc7eb76baf
+-- English SHA-256: 889ce741e635fde7c844c8eceb4ec56c5f0de417a70d09a8da1781ca3cec3f77
 -- Terminology SHA-256: 878add314e99bf26bd7998f66d23b854cdc7908880d830dd7e51c76658f520d7
 import PLBook.Disclosure
 
@@ -396,7 +396,7 @@ number := false
 
 *30.3.* (a) 정의 30.7은 $`R_{\mathsf B}=\mathrm{SN}`의 원소에 어떤 타입 판단도 요구하지 않는다. 닫힌 항으로만 제한하더라도 닫힌 정규형 $`\lambda z{:}\mathsf B.z`(타입은 $`\mathsf B`가 아니라 $`\mathsf B\to\mathsf B`)는 여전히 $`\mathrm{SN}`에 속하므로, 비타입 닫힌 $`R_{\mathsf B}`는 공집합이 아니다. (b) 반면 거주 원소가 없는 $`\mathsf B`를 쓰는 순수 $`\lambda_\to`에서는 $`\varnothing\vdash t:\mathsf B`를 만족하는 닫힌 항이 없으므로, 타입이 있는 닫힌 항 집합 $`R_{\mathsf B}^{\mathrm{typed}}`는 공집합이다. 화살표 타입에 명시적 $`t\in\mathrm{SN}` 조건이 없다면 $`T=\mathsf B\to\mathsf B`에서의 보조정리 30.9 4단계는 $`t\,u`를 만들 증인 $`u\in R_{\mathsf B}^{\mathrm{typed}}`가 없어 무너진다(타입 $`\mathsf B\to\mathsf B`의 모든 닫힌 항이 화살표 절을 공허하게 만족하게 된다). 나아가 $`x{:}\mathsf B\vdash x:\mathsf B` 같은 열린 판단에 대해서는 $`R_{\mathsf B}^{\mathrm{typed}}`로 가는 닫는 치환 자체가 존재하지 않으므로, 닫힌 항 기본 보조정리만으로는 열린 항에 대한 정리 30.14를 이끌어 낼 수 없다. CR3와 따름정리 30.10이 일률적으로 공급하는 변수 증인을 포함해 열린 항을 허용하면, 모든 $`R_T`가 비어 있지 않게 유지될 뿐 아니라 열린 항에 필요한 항등 치환 $`\mathrm{id}\models\Gamma`까지 확보된다(기저 상수를 추가해 $`\mathsf B`를 거주 가능하게 만들더라도 닫힌 $`R_{\mathsf B}^{\mathrm{typed}}`만 채울 뿐 열린 항을 위한 $`\mathrm{id}`를 공급하지는 못한다).
 
-*30.4.* (a) $`s\leadsto s'`의 유도에 대해 귀납한다. R-Beta 경우에서는 $`y`를 새 변수($`y\neq x`, $`y\notin\mathrm{FV}(u)`)로 바꾼 뒤 [14장](chapter-14/index.html)의 치환 합성 보조정리를 쓰면 $`[x\mapsto u]((\lambda y{:}T.s_1)\,s_2)=(\lambda y{:}T.[x\mapsto u]s_1)\,([x\mapsto u]s_2)\leadsto [y\mapsto[x\mapsto u]s_2][x\mapsto u]s_1=[x\mapsto u]([y\mapsto s_2]s_1)`이다. 합동 경우인 R-App1, R-App2, R-Abs는 귀납가정에서 바로 따른다. (b) 알파 동치를 법으로 $`s`의 구조에 대해 귀납한다. $`s=x`이면 한 걸음으로 $`u\leadsto u'`, $`s=y\neq x`이면 0걸음, $`s=s_1\,s_2`이면 R-App1과 R-App2로 두 여러 걸음 열을 이어 붙이고, $`s=\lambda y{:}T.s_1`($`y`를 새 변수로 바꿈)이면 R-Abs로 여러 걸음 열을 올린다.
+*30.4.* (a) $`s\leadsto s'`의 유도에 대해 귀납한다. R-Beta 경우에서는 $`y`를 새 변수($`y\neq x`, $`y\notin\mathrm{FV}(u)`)로 바꾼 뒤 치환 합성 보조정리([15장, 보조정리 15.21](chapter-15/index.html#ch15-s6))를 쓰면 $`[x\mapsto u]((\lambda y{:}T.s_1)\,s_2)=(\lambda y{:}T.[x\mapsto u]s_1)\,([x\mapsto u]s_2)\leadsto [y\mapsto[x\mapsto u]s_2][x\mapsto u]s_1=[x\mapsto u]([y\mapsto s_2]s_1)`이다. 합동 경우인 R-App1, R-App2, R-Abs는 귀납가정에서 바로 따른다. (b) 알파 동치를 법으로 $`s`의 구조에 대해 귀납한다. $`s=x`이면 한 걸음으로 $`u\leadsto u'`, $`s=y\neq x`이면 0걸음, $`s=s_1\,s_2`이면 R-App1과 R-App2로 두 여러 걸음 열을 이어 붙이고, $`s=\lambda y{:}T.s_1`($`y`를 새 변수로 바꿈)이면 R-Abs로 여러 걸음 열을 올린다.
 
 *30.5.* $`s=y`($`y\neq x`인 변수), $`T_2=\mathsf B`, $`u=\Omega=(\lambda z.z\,z)\,(\lambda z.z\,z)`를 잡는다. 그러면 $`[x\mapsto\Omega]y=y\in R_{\mathsf B}=\mathrm{SN}`(따름정리 30.10)이지만, $`(\lambda x{:}T_1.y)\,\Omega`는 R-App2로 무한 축약 열($`\Omega\leadsto\Omega\leadsto\cdots`)을 가지므로 $`\mathrm{SN}`에 속하지 않고 따라서 $`R_{\mathsf B}`에도 속하지 않는다.
 
