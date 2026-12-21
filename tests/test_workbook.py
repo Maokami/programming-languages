@@ -1027,6 +1027,7 @@ class ChapterBottomTests(unittest.TestCase):
             ('seminar', False, '<p><strong>Proof · 20 minutes.</strong> Text</p>'
              '<p>Read for 10 minutes before the meeting.</p>', '20 min · Proof'),
             ('seminar', False, '<p><span id="old" data-current-passage="new"></span>'
+             '<span id="older" data-current-passage="new"></span>'
              '<strong>Definitions · 10 minutes.</strong></p>'
              '<p><strong>Joint proof · 30 minutes.</strong></p>'
              '<p><span id="earlier" data-current-passage="current"></span>'

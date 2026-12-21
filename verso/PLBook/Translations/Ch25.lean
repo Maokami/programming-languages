@@ -259,7 +259,7 @@ $$`R(\pi)\coloneqq\forall\Sigma,\ (\varnothing\mid\Sigma\vdash t:T\land\varnothi
 [C.8](lambda-card/index.html#lambda-c8)의 *7행 · 참조 · 25장*:
 
 * _정준형:_ 보조정리 25.8.
-* _진행:_ 유한성에서 나오는 위치가 새롭다는 조건, 그리고 $`l\in\mathrm{dom}(\Sigma)=\mathrm{dom}(\mu)`.
+* _진행:_ 유한성이 보장하는 새 위치의 존재와 $`l\in\mathrm{dom}(\Sigma)=\mathrm{dom}(\mu)`.
 * _보존:_ E-RefV는 $`\Sigma`를 확장한다. E-Assign은 보조정리 25.7을 쓴다. 합동 규칙은 보조정리 25.6을 쓴다.
 
 이 장부터 1–5행은 저장소 꼴로 다시 진술한다. `Top`과 T-Sub가 들어간 서브타이핑([24장](chapter-24/index.html))은 독립 확장으로 다루고 25–26장은 구문 주도 체계로 돌아오므로, 여기서는 6행을 건너뛴다.

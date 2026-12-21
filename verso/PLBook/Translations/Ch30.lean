@@ -58,7 +58,7 @@ $$`\frac{}{(\lambda x{:}T.t_{12})\,t_2\leadsto[x\mapsto t_2]t_{12}}\;\textsf{R-B
 
 $$`\frac{t_2\leadsto t_2'}{t_1\,t_2\leadsto t_1\,t_2'}\;\textsf{R-App2}\qquad\frac{t\leadsto t'}{\lambda x{:}T.t\leadsto\lambda x{:}T.t'}\;\textsf{R-Abs}`
 
-R-Beta의 피연산자는 임의의 항이어도 되고, R-App2는 $`t_1`이 값일 것을 요구하지 않는다. 값 호출의 모든 걸음(E-App1, E-App2, E-AppAbs)과 이름 호출의 모든 걸음(N-App1, N-AppAbs)은 $`\leadsto`-걸음이다. $`\leadsto`의 반사적·추이적 닫힘를 $`t\leadsto^*t'`로 쓴다. 규칙 이름 R-\*은 [C.1](lambda-card/index.html#lambda-c1)에 모아 두었다.
+R-Beta의 피연산자는 임의의 항이어도 되고, R-App2는 $`t_1`이 값일 것을 요구하지 않는다. 값 호출의 모든 걸음(E-App1, E-App2, E-AppAbs)과 이름 호출의 모든 걸음(N-App1, N-AppAbs)은 $`\leadsto`-걸음이다. $`\leadsto`의 반사적·추이적 닫힘을 $`t\leadsto^*t'`로 쓴다. 규칙 이름 R-\*은 [C.1](lambda-card/index.html#lambda-c1)에 모아 두었다.
 
 *정의 30.4 (강정규화).* 강정규화 항의 집합 $`\mathrm{SN}`을 다음 단 하나의 규칙으로 귀납적으로 정의한다.
 

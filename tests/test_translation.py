@@ -49,6 +49,11 @@ class TranslationTests(unittest.TestCase):
             r'Use $`x\text{first value}` and $`x\text{second value}`.',
             r'$`x\text{둘째 값}`와 $`x\text{first value}`를 쓴다.')
 
+    def test_math_text_matching_reassigns_an_already_matched_formula(self):
+        translation.check_pair(
+            r'Use $`\text{first value}+\text{second value}` and $`\text{first value}+\text{third value}`.',
+            r'$`\text{첫 값}+\text{셋째 값}`와 $`\text{첫 값}+\text{second value}`를 쓴다.')
+
     def test_math_text_policy_rejects_changes_outside_plain_prose(self):
         en = r'$`n+1\quad\text{for every integer }n`'
         ko = r'$`n+1\quad\text{모든 정수 }n`'
@@ -69,10 +74,13 @@ class TranslationTests(unittest.TestCase):
             (r'$`\text{true and false}`', r'$`\text{참과 거짓}`'),
             (r'$`\text{first value`', r'$`\text{첫 값`'),
             (r'$`\text{first value}`', r'$`\text{첫 값}`' + ' $`x`'),
-            (r'$`\text{first value}`', r'$`\text{ , .}`'),
+            (r'$`\text{first value}`', r'$`\text{, .}`'),
+            (r'$`\text{for every integer }n`', r'$`\text{모든 정수}n`'),
+            (r'$`\text{ for every}`', r'$`\text{모든}`'),
             (r'$`\text{Nat}`', r'$`\text{자연수}`'),
             (r'$`\text{n + 1}`', r'$`\text{정수}`'),
             (r'$`\text{\text{first value}}`', r'$`\text{\text{첫 값}}`'),
+            (r'$`\text{\text{x} + \text{for every}}`', r'$`\text{\text{x} + \text{모든}}`'),
             (r'$`\\text{first value}`', r'$`\\text{첫 값}`'),
             (r'$`\mathrm{first value}`', r'$`\mathrm{첫 값}`'),
             (r'`\text{first value}`', r'`\text{첫 값}`'),
