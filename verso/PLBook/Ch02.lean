@@ -61,7 +61,7 @@ $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
 \mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\mid
 \mathsf{while}\ b\ \mathsf{do}\ c.`
 
-In the command grammar, $`(c_1;c_2)` is *sequencing*: run $`c_1`, then run $`c_2` (Section 2.2 gives its rule). The names $`c_1` and $`c_2` stand for any two commands, here and in the conditional. $`b` is the place for a guard. Each branch of the conditional ($`c_1` or $`c_2`) and the loop body ($`c`) can hold a whole command, including another conditional or loop. Parentheses fix the parse of nested commands.
+Each of the five forms has its own role. $`\mathsf{skip}` does nothing and leaves the state unchanged. The assignment $`x:=e` evaluates $`e` in the current state and stores the result in $`x`; it is the only form that changes the state directly. $`(c_1;c_2)` is *sequencing*: run $`c_1`, then run $`c_2` from the state that $`c_1` produced (Section 2.2 gives its rule). The conditional $`\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2` evaluates the guard $`b` and runs $`c_1` if it holds and $`c_2` otherwise. The loop $`\mathsf{while}\ b\ \mathsf{do}\ c` runs the body $`c` again and again as long as the guard $`b` holds, and stops once it fails; a loop may never stop. The names $`c_1` and $`c_2` stand for any two commands, in sequencing and in the conditional alike. $`b` is the place for a guard. Each branch of the conditional and the loop body ($`c`) can hold a whole command, including another conditional or loop. Parentheses fix the parse of nested commands.
 
 # The execution relation
 %%%
