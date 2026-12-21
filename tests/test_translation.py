@@ -143,6 +143,18 @@ class TranslationTests(unittest.TestCase):
             self.assertIn('ko/index.html#ch02', (site / 'chapter-02/index.html').read_text())
             self.assertIn('ko/index.html#app-a1', (site / 'appendix-a1/index.html').read_text())
 
+    def test_korean_preface_links_to_available_appendix(self):
+        english = '<main><div class="titlepage"><h1>Book</h1><p>Preface</p></div></main>'
+        target = '<a href="appendix-a1/index.html">부록 A</a>'
+        for available, prefix in [({'A1'}, 'ko/'), (set(), '')]:
+            with self.subTest(available=available):
+                page = korean_site.localized_home(english, {'part-1': '1부'}, {}, available)
+                preface = page.split('<div class="titlepage">', 1)[1].split('</div>', 1)[0]
+                expected = target.replace('href="', f'href="{prefix}')
+                self.assertEqual(preface.count(expected), 2)
+                if prefix:
+                    self.assertNotIn(target, preface)
+
     def test_appendix_unit_parsing_and_numbered_results(self):
         self.assertEqual(translation.parse_unit('13'), 13)
         self.assertEqual(translation.parse_unit('a3'), 'A3')

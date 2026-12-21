@@ -43,6 +43,11 @@ def korean_shell(page, previous_base, new_base):
     return re.sub(r'href=""(?= class="(?:header-title|toc-title)")', 'href="ko/index.html"', page)
 
 
+def localize_appendix_links(page, available):
+    return re.sub(r'href="appendix-(a[1-7])/', lambda m: f'href="ko/appendix-{m[1]}/'
+                  if m[1].upper() in available else m[0], page)
+
+
 def localized_page(en, ko, number, available):
     start, end = manuscript(en)
     left, right = manuscript(ko)
@@ -77,8 +82,7 @@ def localized_page(en, ko, number, available):
                   lambda m: f'href="{slug}/#{m[1]}"', page)
     page = re.sub(r'href="chapter-(\d\d)/', lambda m: f'href="ko/chapter-{m[1]}/'
                   if int(m[1]) in available else m[0], page)
-    page = re.sub(r'href="appendix-(a[1-7])/', lambda m: f'href="ko/appendix-{m[1]}/'
-                  if m[1].upper() in available else m[0], page)
+    page = localize_appendix_links(page, available)
     return re.sub(r'href="(part-[123])/', lambda m: f'href="ko/{m[1]}/', page)
 
 
@@ -117,8 +121,7 @@ def localized_part_intro(en, ko, slug, module, available):
                   lambda m: f'href="{slug}/#{m[1]}"', page)
     page = re.sub(r'href="chapter-(\d\d)/', lambda m: f'href="ko/chapter-{m[1]}/'
                   if int(m[1]) in available else m[0], page)
-    page = re.sub(r'href="appendix-(a[1-7])/', lambda m: f'href="ko/appendix-{m[1]}/'
-                  if m[1].upper() in available else m[0], page)
+    page = localize_appendix_links(page, available)
     return re.sub(r'href="(part-[123])/', lambda m: f'href="ko/{m[1]}/', page)
 
 
@@ -143,7 +146,7 @@ def localized_home(english, names, rows, available):
     preface = (ROOT / 'PLBook/Translations/home.html').read_text()
     paragraphs = iter(range(1, len(re.findall(r'<p>', preface)) + 1))
     preface = re.sub(r'<p>', lambda _: f'<p id="preface-{next(paragraphs)}">', preface)
-    page = page[:start] + preface + page[end:]
+    page = page[:start] + localize_appendix_links(preface, available) + page[end:]
     note = '<h2>차례</h2><p class="toc-note">영어 원문과 대조를 마친 장은 한국어로, 번역 대기 중인 장은 영어로 열린다.</p>'
     page = re.sub(r'<h2>\s*Contents</h2>', note, page, count=1)
     groups = list(units())
