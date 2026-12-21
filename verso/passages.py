@@ -317,6 +317,18 @@ PUBLISHED_ALIASES = {
     'app-a6-notes-p-theorem-a-6-6': ('ch19-notes-p-theorem-19-6',),
     'app-a7-s2-p-theorem-a-7-2': ('ch20-s2-p-theorem-20-2',),
     'app-a7-notes-p-theorem-a-7-2': ('ch20-notes-p-theorem-20-2',),
+    # PR-3 (item 353): preserve published passage anchors across exercise, Ch02 pedagogy, and reference revisions.
+    'ch02-p-1338ea5b21ed': ('ch02-p-c82d88b97af9',),
+    'ch02-s4-p-proposition-2-9': ('ch02-s4-p-7d1d3dece954',),
+    'ch02-s7-p-31993f2f08b1': ('ch02-s7-p-3e2afe150f0a',),
+    'ch16-s8-p-33f5a686a509': ('ch16-s8-p-c8a13b7ab2c6',),
+    'ch16-s9-p-db48d3828b34': ('ch16-s9-p-dd824e1c93c2',),
+    'ch16-s9-p-07a33208ada2': ('ch16-s9-p-8ba527cf5a6b',),
+    'ch16-s9-p-45e125794eb9': ('ch16-s9-p-9b7e666724fa',),
+    'ch24-ex-p-041cfa03fae2': ('ch24-ex-p-04eb1915c1e0',),
+    'ch24-sol-p-44af20a792c5': ('ch24-sol-p-87fc6af4bcfd',),
+    'ch30-s10-p-09ce718d80c2': ('ch30-s10-p-e1f840aa7845',),
+    'ch37-s10-p-2c6aad6c5347': ('ch37-s10-p-d216694ac211',),
 }
 
 

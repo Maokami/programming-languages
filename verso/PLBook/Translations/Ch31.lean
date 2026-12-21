@@ -269,11 +269,11 @@ $`R`로 $`\approx`를 잡고 $`R_T`를 $`\approx_T`로 쓰자. 화살표 절을 
 
 *증명 전략.* $`A`, $`A'`, $`R`을 고정하고 ($`t`나 $`T`가 아니라) 유도에 대한 귀납법을 쓴다. 정의 31.5의 의미가 유도에 대한 재귀로 정의되었으므로 그 절들이 경우와 맞아떨어진다. 성질은 관계된 모든 환경에 대해 양화해야 한다. 추상 경우에서는 원래 환경이 아니라 _확장된_ 두 환경 $`\rho[x\mapsto d]`와 $`\rho'[x\mapsto d']`에 귀납가정을 적용하기 때문이다. 이는 보조정리 31.3($`\mathsf{adv}` 경우), [30장, 보조정리 30.13](chapter-30/index.html#ch30-s5), 그리고 [3장, 정리 3.7](chapter-03/index.html#ch03-s2)의 일반화와 같은 구조다.
 
-*증명.* 모든 유도 $`D`에 대해 유도에 대한 귀납법으로 $`P(D)`를 증명한다. 여기서
+*증명.* 모든 유도 $`D`에 대해 유도에 대한 귀납법으로 다음 성질 $`P(D)`를 증명한다.
 
 $$`P(D)\coloneqq\forall\rho,\rho',\ \rho\mathrel{R_\Gamma}\rho'\Rightarrow\llbracket t\rrbracket_A\rho\mathrel{R_T}\llbracket t\rrbracket_{A'}\rho',`
 
-를 증명한다. 여기서 $`\Gamma,t,T`는 $`D`의 결론 $`\Gamma\vdash t:T`에서 읽고, $`\rho,\rho'`는 각각 $`A`와 $`A'`에서의 $`\Gamma`에 대한 환경을 범위로 한다.
+여기서 $`\Gamma,t,T`는 $`D`의 결론 $`\Gamma\vdash t:T`에서 읽고, $`\rho,\rho'`는 각각 $`A`와 $`A'`에서의 $`\Gamma`에 대한 환경을 범위로 한다.
 
 *T-Var 경우.* 이때 $`t=x`이고 $`x{:}T`가 $`\Gamma`에 있다.
 

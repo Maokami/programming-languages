@@ -985,6 +985,51 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             passages.resolve_historical_redirect(config, 'chapter-21', ''),
         )
 
+    def test_pr3_edited_passage_aliases_are_preserved_in_en_and_ko(self):
+        expected = {
+            'ch02-p-1338ea5b21ed': 'ch02-p-c82d88b97af9',
+            'ch02-s4-p-proposition-2-9': 'ch02-s4-p-7d1d3dece954',
+            'ch02-s7-p-31993f2f08b1': 'ch02-s7-p-3e2afe150f0a',
+            'ch16-s8-p-33f5a686a509': 'ch16-s8-p-c8a13b7ab2c6',
+            'ch16-s9-p-db48d3828b34': 'ch16-s9-p-dd824e1c93c2',
+            'ch16-s9-p-07a33208ada2': 'ch16-s9-p-8ba527cf5a6b',
+            'ch16-s9-p-45e125794eb9': 'ch16-s9-p-9b7e666724fa',
+            'ch24-ex-p-041cfa03fae2': 'ch24-ex-p-04eb1915c1e0',
+            'ch24-sol-p-44af20a792c5': 'ch24-sol-p-87fc6af4bcfd',
+            'ch30-s10-p-09ce718d80c2': 'ch30-s10-p-e1f840aa7845',
+            'ch37-s10-p-2c6aad6c5347': 'ch37-s10-p-d216694ac211',
+        }
+        for current, old in expected.items():
+            self.assertIn(old, passages.PUBLISHED_ALIASES.get(current, ()))
+
+        en_raw = (
+            '<html><head><base href="./../"></head><body><main><section>'
+            '<h1 id="ch02">Chapter 2<span class="permalink-widget"></span></h1>'
+            '<p><strong>Lean 4</strong> · <a href="lean/Determinacy.html">Determinacy.lean</a> (4 declarations)</p>'
+            '<h2 id="ch02-s4">Loops<span class="permalink-widget"></span></h2>'
+            '<p><strong>Proposition 2.9 (Nontermination of Ω).</strong> No finite derivation.</p>'
+            '</section></main></body></html>'
+        )
+        ko_raw = (
+            '<html><head><base href="./../"></head><body><main><section>'
+            '<h1 id="ch02">2장<span class="permalink-widget"></span></h1>'
+            '<p><strong>Lean 4</strong> · <a href="lean/Determinacy.html">Determinacy.lean</a> (4개 선언)</p>'
+            '<h2 id="ch02-s4">반복<span class="permalink-widget"></span></h2>'
+            '<p><strong>명제 2.9 (Ω의 비종료).</strong> 유한한 유도는 없다.</p>'
+            '</section></main></body></html>'
+        )
+        en = passages.address_passages(en_raw)
+        ko = korean_site.localized_page(en, ko_raw, 2, {1, 2, 3})
+        for page in (en, ko):
+            self.assertIn(
+                '<span id="ch02-p-c82d88b97af9" data-current-passage="ch02-p-1338ea5b21ed"></span>',
+                page,
+            )
+            self.assertIn(
+                '<span id="ch02-s4-p-7d1d3dece954" data-current-passage="ch02-s4-p-proposition-2-9"></span>',
+                page,
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

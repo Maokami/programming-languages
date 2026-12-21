@@ -39,7 +39,7 @@ tag := "ch17-motivation"
 
 $$`t_{\mathrm{run}}\;\coloneqq\;\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0.`
 
-§17.3에서는 $`t_{\mathrm{run}}`에 타입 유도를 주고, $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`에는 왜 타입 유도가 없는지 살핀다. §17.4에서는 E-IszeroZero 위에 E-If를 쌓은 $`t_{\mathrm{run}}`의 첫 걸음이 진행 증명의 본보기가 된다. 같은 걸음에서 보존이 타입을 어떻게 다시 세우는지도 본다. §17.5에서는 $`t_{\mathrm{run}}`을 $`\mathsf{succ}\ 0`까지 끝까지 따라가고, 그 여정의 어느 부분을 안전성 정리가 설명하는지 정확히 묻는다.
+§17.3에서는 $`t_{\mathrm{run}}`에 타입 유도를 주고, $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}`에는 왜 타입 유도가 없는지 살핀다. §17.4에서는 E-IszeroZero를 전제로 둔 E-If로 이루어지는 $`t_{\mathrm{run}}`의 첫 걸음이 진행 증명의 본보기가 된다. 같은 걸음에서 보존이 타입을 어떻게 다시 세우는지도 본다. §17.5에서는 $`t_{\mathrm{run}}`을 $`\mathsf{succ}\ 0`까지 끝까지 따라가고, 그 여정의 어느 부분을 안전성 정리가 설명하는지 정확히 묻는다.
 
 # 값, 걸음, 막힌 항
 %%%
@@ -56,7 +56,7 @@ $$`u\;\coloneqq\;\mathsf{pred}\ (\mathsf{succ}\ (\mathsf{if}\ \mathsf{true}\ \ma
 
 $$`\dfrac{\dfrac{\dfrac{}{\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0\to 0}\;\textsf{E-IfTrue}}{\mathsf{succ}\ (\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0)\to\mathsf{succ}\ 0}\;\textsf{E-Succ}}{u\to\mathsf{pred}\ (\mathsf{succ}\ 0)}\;\textsf{E-Pred}`
 
-이것은 _한_ 걸음이고, 그 유도에는 규칙이 세 개 있다. 다음 걸음은 $`nv_1=0`으로 둔 E-PredSucc에 의한 $`\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0`이며, 그 유도에는 규칙이 하나뿐이다. 한 걸음의 유도 크기와 걸음 수는 서로 다른 것을 잰다. 진행과 보존은 한 걸음에 관한 것이고, 안전성은 임의 개수의 걸음에 관한 것이다. ([16장](chapter-16/index.html#ch16-s4)의 용어로 말하면, E-Pred 아래 E-Succ를 쌓은 것은 레덱스를 둘러싼 평가 문맥 $`\mathsf{pred}\ (\mathsf{succ}\ [\cdot])`이다.)
+이것은 _한_ 걸음이고, 그 유도에는 규칙이 세 개 있다. 다음 걸음은 $`nv_1=0`으로 둔 E-PredSucc에 의한 $`\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0`이며, 그 유도에는 규칙이 하나뿐이다. 한 걸음의 유도 크기와 걸음 수는 서로 다른 것을 잰다. 진행과 보존은 한 걸음에 관한 것이고, 안전성은 임의 개수의 걸음에 관한 것이다. ([16장](chapter-16/index.html#ch16-s4)의 용어로 말하면, E-Pred 위에 E-Succ를 쌓은 것은 레덱스를 둘러싼 평가 문맥 $`\mathsf{pred}\ (\mathsf{succ}\ [\cdot])`이다.)
 
 실행 예 항도 같은 방식으로 움직인다. 첫 걸음은 E-If로 올린 E-IszeroZero, 즉 $`\mathsf{iszero}\ 0\to\mathsf{true}`이다.
 
@@ -266,7 +266,7 @@ theorem PLBook.Lambda.Arith.progress
 Lean 증명은 `ht : HasType t T`에 대해 귀납하며, 각 부분항 귀납가정의 선언을 경우 분할하고 값인 가지에서만 `canonical_bool`이나 `canonical_nat`을 호출한다. [ArithSafety.lean에서 전체 증명 보기](lean/ArithSafety.html#progress)
 :::
 
-보존은 한 걸음을 따라가며 타입을 지킨다. 실행 예 항은 E-IszeroZero 위의 E-If로 $`t'=\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0`으로 나아간다. 보조정리 17.5(b)로 $`\vdash t_{\mathrm{run}}:\mathsf{Nat}`을 역전하면 $`\vdash\mathsf{iszero}\ 0:\mathsf{Bool}`, $`\vdash\mathsf{succ}\ 0:\mathsf{Nat}`, $`\vdash 0:\mathsf{Nat}`을 얻는다. T-True에 의해 $`\vdash\mathsf{true}:\mathsf{Bool}`이므로 가드의 걸음은 타입 Bool을 지킨다. T-If가 새 가드 타입과 옛 두 가지의 타입으로부터 $`\vdash t':\mathsf{Nat}`을 세운다. E-IfTrue에 의한 다음 걸음은 $`\mathsf{succ}\ 0`을 주며, 그 타입은 이미 전제에 있다. 첫 걸음에서는 증명이 T-If로 새 유도를 세우고, 둘째 걸음에서는 전제를 재사용한다.
+보존은 한 걸음을 따라가며 타입을 지킨다. 실행 예 항은 E-IszeroZero를 전제로 둔 E-If로 $`t'=\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{succ}\ 0\ \mathsf{else}\ 0`으로 나아간다. 보조정리 17.5(b)로 $`\vdash t_{\mathrm{run}}:\mathsf{Nat}`을 역전하면 $`\vdash\mathsf{iszero}\ 0:\mathsf{Bool}`, $`\vdash\mathsf{succ}\ 0:\mathsf{Nat}`, $`\vdash 0:\mathsf{Nat}`을 얻는다. T-True에 의해 $`\vdash\mathsf{true}:\mathsf{Bool}`이므로 가드의 걸음은 타입 Bool을 지킨다. T-If가 새 가드 타입과 옛 두 가지의 타입으로부터 $`\vdash t':\mathsf{Nat}`을 세운다. E-IfTrue에 의한 다음 걸음은 $`\mathsf{succ}\ 0`을 주며, 그 타입은 이미 전제에 있다. 첫 걸음에서는 증명이 T-If로 새 유도를 세우고, 둘째 걸음에서는 전제를 재사용한다.
 
 *정리 17.8 (보존).* 모든 항 $`t,t'`와 모든 타입 $`T`에 대해, $`\vdash t:T`이고 $`t\to t'`이면 $`\vdash t':T`이다.
 
@@ -439,7 +439,7 @@ number := false
 
 *17.1.* 세 걸음이다. (1) E-PredSucc에 의한 $`\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0`을 E-IsZero, 이어서 E-If로 올려 $`\mathsf{if}\ \mathsf{iszero}\ 0\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`에 도달한다. (2) E-IszeroZero에 의한 $`\mathsf{iszero}\ 0\to\mathsf{true}`를 E-If로 올려 $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`에 도달한다. (3) E-IfTrue가 $`0`을 준다. 모든 항의 타입은 Nat이고, 모든 가드의 타입은 Bool이다.
 
-*17.2.* (a) T-Succ 위의 T-Pred, 그 아래 T-If이며, T-If의 전제는 T-True, T-Zero, 그리고 T-Zero 위의 T-Succ이다. 보조정리 17.5(d)가 요구하는 대로 뿌리는 $`\vdash u:\mathsf{Nat}`이다. (b) $`u\to\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0`. 각 화살표에서 정리 17.7은 현재 항이 막혀 있지 않다고 말하고, 정리 17.8은 다음 항도 타입이 Nat이라고 말한다. (c) 경로가 두 걸음 뒤 값 $`0`에서 끝난다는 사실이다. 이는 예 17.1의 유도를 계산해서 확립했다. 정리 17.9의 결론은 “값이거나 한 걸음 나아간다”뿐이다.
+*17.2.* (a) T-If를 전제로 둔 T-Succ, 이를 다시 전제로 둔 T-Pred이며, T-If의 전제는 T-True, T-Zero, 그리고 T-Zero를 전제로 둔 T-Succ이다. 보조정리 17.5(d)가 요구하는 대로 뿌리는 $`\vdash u:\mathsf{Nat}`이다. (b) $`u\to\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0`. 각 화살표에서 정리 17.7은 현재 항이 막혀 있지 않다고 말하고, 정리 17.8은 다음 항도 타입이 Nat이라고 말한다. (c) 경로가 두 걸음 뒤 값 $`0`에서 끝난다는 사실이다. 이는 예 17.1의 유도를 계산해서 확립했다. 정리 17.9의 결론은 “값이거나 한 걸음 나아간다”뿐이다.
 
 *17.3.* $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}\to 0`. T-If는 두 가지에 같은 타입을 요구하지만, 보조정리 17.5에 의해 $`0`은 Nat만, $`\mathsf{false}`는 Bool만 갖는다. 두 정리 모두 $`\vdash t:T`를 가정하므로 어느 쪽에도 모순되지 않는다.
 
