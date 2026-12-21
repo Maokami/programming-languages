@@ -1,5 +1,5 @@
 -- English SHA-256: 889ce741e635fde7c844c8eceb4ec56c5f0de417a70d09a8da1781ca3cec3f77
--- Terminology SHA-256: 878add314e99bf26bd7998f66d23b854cdc7908880d830dd7e51c76658f520d7
+-- Terminology SHA-256: dc8853dfe34bf5044f01641a7becb63bcf45138484b4700bd22b0e68973de259
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -48,7 +48,7 @@ tag := "ch30-s2"
 
 $$`T ::= \mathsf{B}\mid T\to T\qquad\qquad t ::= x\mid \lambda x{:}T.t\mid t\ t`
 
-여기서 $`\mathsf{B}`는 상수가 없고 거주하는 원소도 없는 기저 타입이다. 문맥, 자유 변수, 알파 동치, 포획 회피 치환은 [C.1](lambda-card/index.html#lambda-c1)과 [C.3](lambda-card/index.html#lambda-c3)의 정의를 따른다. 타입 판단은 [C.3](lambda-card/index.html#lambda-c3)의 T-Var, T-Abs, T-App을 변경 없이 사용한다.
+여기서 $`\mathsf{B}`는 상수가 없고 원소도 없는 기저 타입이다. 문맥, 자유 변수, 알파 동치, 포획 회피 치환은 [C.1](lambda-card/index.html#lambda-c1)과 [C.3](lambda-card/index.html#lambda-c3)의 정의를 따른다. 타입 판단은 [C.3](lambda-card/index.html#lambda-c3)의 T-Var, T-Abs, T-App을 변경 없이 사용한다.
 
 [C.1](lambda-card/index.html#lambda-c1)의 값 호출 평가는 $`\lambda` 안쪽으로 나아가지 않는다. 강정규화는 _모든_ 축약 전략에 관한 주장이므로, 가능한 한 가장 관대한 한 걸음 관계를 쓴다.
 
@@ -58,7 +58,7 @@ $$`\frac{}{(\lambda x{:}T.t_{12})\,t_2\leadsto[x\mapsto t_2]t_{12}}\;\textsf{R-B
 
 $$`\frac{t_2\leadsto t_2'}{t_1\,t_2\leadsto t_1\,t_2'}\;\textsf{R-App2}\qquad\frac{t\leadsto t'}{\lambda x{:}T.t\leadsto\lambda x{:}T.t'}\;\textsf{R-Abs}`
 
-R-Beta의 피연산자는 임의의 항이어도 되고, R-App2는 $`t_1`이 값일 것을 요구하지 않는다. 값 호출의 모든 걸음(E-App1, E-App2, E-AppAbs)과 이름 호출의 모든 걸음(N-App1, N-AppAbs)은 $`\leadsto`-걸음이다. $`\leadsto`의 반사 추이 폐포를 $`t\leadsto^*t'`로 쓴다. 규칙 이름 R-\*은 [C.1](lambda-card/index.html#lambda-c1)에 모아 두었다.
+R-Beta의 피연산자는 임의의 항이어도 되고, R-App2는 $`t_1`이 값일 것을 요구하지 않는다. 값 호출의 모든 걸음(E-App1, E-App2, E-AppAbs)과 이름 호출의 모든 걸음(N-App1, N-AppAbs)은 $`\leadsto`-걸음이다. $`\leadsto`의 반사적·추이적 닫힘를 $`t\leadsto^*t'`로 쓴다. 규칙 이름 R-\*은 [C.1](lambda-card/index.html#lambda-c1)에 모아 두었다.
 
 *정의 30.4 (강정규화).* 강정규화 항의 집합 $`\mathrm{SN}`을 다음 단 하나의 규칙으로 귀납적으로 정의한다.
 
@@ -151,7 +151,7 @@ tag := "ch30-s4"
    * (b) $`u\leadsto u'`이고 R-App2에 의해 $`n\,u\leadsto n\,u'`인 경우. $`T_1`의 CR2에 의해 $`u'\in R_{T_1}`이고 $`\nu(u')<\nu(u)=m`이다. 안쪽 귀납가정 $`Q(\nu(u'))`에서 $`n\,u'\in R_{T_2}`를 얻는다.
 8. 따라서 $`n\,u`의 모든 축약 결과가 $`R_{T_2}`에 속하므로 $`T_2`의 CR3에 의해 $`n\,u\in R_{T_2}`이다. $`u\in R_{T_1}`이 임의였으므로 $`n\in R_{T_1\to T_2}`이다. $`\square`
 
-4단계를 되짚어 보자. 화살표 타입에서 CR1을 증명하려면 $`R_{T_1}`이 공집합이 아님을 알아야 한다. CR3에서 나온 따름정리 30.10은 모든 타입 $`T_1`에 대해 일률적으로 변수 증인을 공급하며, 뒤에서 $`\mathsf B`에 닫힌 거주 원소가 없을 때에도 항등 치환으로 열린 항에 보조정리 30.13을 적용할 수 있게 해 준다(연습문제 30.3). CR1–CR3를 함께 증명하는 이유가 바로 여기에 있다.
+4단계를 되짚어 보자. 화살표 타입에서 CR1을 증명하려면 $`R_{T_1}`이 공집합이 아님을 알아야 한다. CR3에서 나온 따름정리 30.10은 모든 타입 $`T_1`에 대해 일률적으로 변수 증인을 공급하며, 뒤에서 $`\mathsf B`에 닫힌 원소가 없을 때에도 항등 치환으로 열린 항에 보조정리 30.13을 적용할 수 있게 해 준다(연습문제 30.3). CR1–CR3를 함께 증명하는 이유가 바로 여기에 있다.
 
 *역방향 닫힘 (머리 확장).* 기본 보조정리에는 닫힘 성질이 하나 더 필요하다. β-레덱스의 _축약 결과_가 환원 가능하면 레덱스 자신도 환원 가능하다는 것이다. 이는 [5장](chapter-05/index.html)에서 작은걸음에서 큰걸음으로 가는 대응을 증명할 때 쓴 머리 확장 보조정리의 논리 관계 판이다.
 
@@ -209,7 +209,7 @@ $$`P(\Gamma\vdash t:T)\;\coloneqq\;\forall\gamma.\ \gamma\models\Gamma\Rightarro
 
 *따름정리 30.15 (값 호출 평가의 종료).* $`\lambda_\to`에서 $`\vdash t:T`인 닫힌 타입 있는 항의 모든 값 호출 평가 열 $`t\to t_1\to\cdots`은 유한하며 값에서 끝난다.
 
-*증명.* 모든 값 호출 걸음 $`\to`는 전체 β-걸음 $`\leadsto`이므로(정의 30.3), 무한한 값 호출 열이 있다면 정리 30.14에 모순이다. 보존과 진행([19장, 정리 19.8](chapter-19/index.html#ch19-s3))에 의해 도달하는 모든 항은 닫혀 있고 타입이 유지되므로, 마지막 정규형은 값이다. (순수 $`\lambda_\to`에서는 $`\mathsf{B}`에 거주하는 원소가 없어 타입 $`\mathsf{B}`의 닫힌 항이 존재하지 않으므로, 모든 닫힌 타입 있는 항은 화살표 타입을 가지며 람다 추상으로 평가된다. §30.7처럼 불리언이나 자연수를 추가하면 같은 논증으로 불리언 값이나 수 값도 얻는다.) $`\square`
+*증명.* 모든 값 호출 걸음 $`\to`는 전체 β-걸음 $`\leadsto`이므로(정의 30.3), 무한한 값 호출 열이 있다면 정리 30.14에 모순이다. 보존과 진행([19장, 정리 19.8](chapter-19/index.html#ch19-s3))에 의해 도달하는 모든 항은 닫혀 있고 타입이 유지되므로, 마지막 정규형은 값이다. (순수 $`\lambda_\to`에서는 $`\mathsf{B}`의 원소가 없어 타입 $`\mathsf{B}`의 닫힌 항이 존재하지 않으므로, 모든 닫힌 타입 있는 항은 화살표 타입을 가지며 람다 추상으로 평가된다. §30.7처럼 불리언이나 자연수를 추가하면 같은 논증으로 불리언 값이나 수 값도 얻는다.) $`\square`
 
 # 조각들의 맞물림
 %%%
@@ -394,7 +394,7 @@ number := false
 
 *30.2.* $`I=\lambda z{:}\mathsf B.z`라 쓰자. $`I`와 $`f\,(f\,y)`가 모두 정규형이므로 첫 걸음은 뿌리의 R-Beta뿐이며 $`t_0\leadsto I\,(I\,y)`이다. $`I\,(I\,y)`에는 레덱스가 둘 있다. (1) 바깥 R-Beta는 $`I\,(I\,y)\leadsto I\,y\leadsto y`를 준다. (2) 안쪽 R-App2/R-Beta는 $`I\,(I\,y)\leadsto I\,y\leadsto y`를 준다. 따라서 (2단계에서 바깥 먼저 대 안쪽 먼저에 대응하는) 서로 다른 극대 축약 경로가 두 개이고, 둘 다 길이가 3이므로 $`\nu(t_0)=3`이다.
 
-*30.3.* (a) 정의 30.7은 $`R_{\mathsf B}=\mathrm{SN}`의 원소에 어떤 타입 판단도 요구하지 않는다. 닫힌 항으로만 제한하더라도 닫힌 정규형 $`\lambda z{:}\mathsf B.z`(타입은 $`\mathsf B`가 아니라 $`\mathsf B\to\mathsf B`)는 여전히 $`\mathrm{SN}`에 속하므로, 비타입 닫힌 $`R_{\mathsf B}`는 공집합이 아니다. (b) 반면 거주 원소가 없는 $`\mathsf B`를 쓰는 순수 $`\lambda_\to`에서는 $`\varnothing\vdash t:\mathsf B`를 만족하는 닫힌 항이 없으므로, 타입이 있는 닫힌 항 집합 $`R_{\mathsf B}^{\mathrm{typed}}`는 공집합이다. 화살표 타입에 명시적 $`t\in\mathrm{SN}` 조건이 없다면 $`T=\mathsf B\to\mathsf B`에서의 보조정리 30.9 4단계는 $`t\,u`를 만들 증인 $`u\in R_{\mathsf B}^{\mathrm{typed}}`가 없어 무너진다(타입 $`\mathsf B\to\mathsf B`의 모든 닫힌 항이 화살표 절을 공허하게 만족하게 된다). 나아가 $`x{:}\mathsf B\vdash x:\mathsf B` 같은 열린 판단에 대해서는 $`R_{\mathsf B}^{\mathrm{typed}}`로 가는 닫는 치환 자체가 존재하지 않으므로, 닫힌 항 기본 보조정리만으로는 열린 항에 대한 정리 30.14를 이끌어 낼 수 없다. CR3와 따름정리 30.10이 일률적으로 공급하는 변수 증인을 포함해 열린 항을 허용하면, 모든 $`R_T`가 비어 있지 않게 유지될 뿐 아니라 열린 항에 필요한 항등 치환 $`\mathrm{id}\models\Gamma`까지 확보된다(기저 상수를 추가해 $`\mathsf B`를 거주 가능하게 만들더라도 닫힌 $`R_{\mathsf B}^{\mathrm{typed}}`만 채울 뿐 열린 항을 위한 $`\mathrm{id}`를 공급하지는 못한다).
+*30.3.* (a) 정의 30.7은 $`R_{\mathsf B}=\mathrm{SN}`의 원소에 어떤 타입 판단도 요구하지 않는다. 닫힌 항으로만 제한하더라도 닫힌 정규형 $`\lambda z{:}\mathsf B.z`(타입은 $`\mathsf B`가 아니라 $`\mathsf B\to\mathsf B`)는 여전히 $`\mathrm{SN}`에 속하므로, 비타입 닫힌 $`R_{\mathsf B}`는 공집합이 아니다. (b) 반면 원소가 없는 $`\mathsf B`를 쓰는 순수 $`\lambda_\to`에서는 $`\varnothing\vdash t:\mathsf B`를 만족하는 닫힌 항이 없으므로, 타입이 있는 닫힌 항 집합 $`R_{\mathsf B}^{\mathrm{typed}}`는 공집합이다. 화살표 타입에 명시적 $`t\in\mathrm{SN}` 조건이 없다면 $`T=\mathsf B\to\mathsf B`에서의 보조정리 30.9 4단계는 $`t\,u`를 만들 증인 $`u\in R_{\mathsf B}^{\mathrm{typed}}`가 없어 무너진다(타입 $`\mathsf B\to\mathsf B`의 모든 닫힌 항이 화살표 절을 공허하게 만족하게 된다). 나아가 $`x{:}\mathsf B\vdash x:\mathsf B` 같은 열린 판단에 대해서는 $`R_{\mathsf B}^{\mathrm{typed}}`로 가는 닫는 치환 자체가 존재하지 않으므로, 닫힌 항 기본 보조정리만으로는 열린 항에 대한 정리 30.14를 이끌어 낼 수 없다. CR3와 따름정리 30.10이 일률적으로 공급하는 변수 증인을 포함해 열린 항을 허용하면, 모든 $`R_T`가 비어 있지 않게 유지될 뿐 아니라 열린 항에 필요한 항등 치환 $`\mathrm{id}\models\Gamma`까지 확보된다(기저 상수를 추가해 $`\mathsf B`의 원소를 만들더라도 닫힌 $`R_{\mathsf B}^{\mathrm{typed}}`만 채울 뿐 열린 항을 위한 $`\mathrm{id}`를 공급하지는 못한다).
 
 *30.4.* (a) $`s\leadsto s'`의 유도에 대해 귀납한다. R-Beta 경우에서는 $`y`를 새 변수($`y\neq x`, $`y\notin\mathrm{FV}(u)`)로 바꾼 뒤 치환 합성 보조정리([15장, 보조정리 15.21](chapter-15/index.html#ch15-s6))를 쓰면 $`[x\mapsto u]((\lambda y{:}T.s_1)\,s_2)=(\lambda y{:}T.[x\mapsto u]s_1)\,([x\mapsto u]s_2)\leadsto [y\mapsto[x\mapsto u]s_2][x\mapsto u]s_1=[x\mapsto u]([y\mapsto s_2]s_1)`이다. 합동 경우인 R-App1, R-App2, R-Abs는 귀납가정에서 바로 따른다. (b) 알파 동치를 법으로 $`s`의 구조에 대해 귀납한다. $`s=x`이면 한 걸음으로 $`u\leadsto u'`, $`s=y\neq x`이면 0걸음, $`s=s_1\,s_2`이면 R-App1과 R-App2로 두 여러 걸음 열을 이어 붙이고, $`s=\lambda y{:}T.s_1`($`y`를 새 변수로 바꿈)이면 R-Abs로 여러 걸음 열을 올린다.
 

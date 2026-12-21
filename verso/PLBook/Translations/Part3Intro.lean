@@ -1,5 +1,5 @@
 -- English SHA-256: 39b0e5d2c2396e871b1759af749fbb6e561a379d5fb7b36bc070168334243b98
--- Terminology SHA-256: 12fc26cc560cdaa74cdd28d411565d1f4c13108a66ed3a6e03397adf44ea8808
+-- Terminology SHA-256: d028c2fd3fabe47067728ae239a2ff926e4f21f36acc3d58ba912dad448d9046
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -27,7 +27,7 @@ number := false
 
 2부의 구문적 타입 안전성 정리는 타입이 있는 닫힌 프로그램이 결코 막히지 않음을 보장하지만, 엔지니어의 세 물음은 남겨 둔다. 최적화기는 축약이 언제 종료하는지 알아야 하고, 카운터의 내부 표현을 교체하는 라이브러리 관리자는 어떤 클라이언트도 차이를 알아챌 수 없다는 보장을 원하며, 재귀 언어의 검증된 컴파일러는 실행과 일치하는 재귀의 수학적 의미론을 필요로 한다. 타입 유도에 대한 구문적 귀납은 셋 모두에 너무 약하다. 3부는 성질을 _타입에 대한 재귀로_ 또는 _순서 집합의 최소 고정점으로_ 정의한 뒤 구문이 그 성질을 존중함을 증명하는 의미론적 방법을 도입한다. 3부는 세 질문에 답한다.
 
-1. *잘 타입된 STLC 프로그램은 모두 종료하는가, 그리고 타입 유도에 대한 직접 귀납은 왜 실패하는가?* ([30장](chapter-30/index.html), 단항 논리 관계와 강정규화.)
+1. *타입이 있는 STLC 프로그램은 모두 종료하는가, 그리고 타입 유도에 대한 직접 귀납은 왜 실패하는가?* ([30장](chapter-30/index.html), 단항 논리 관계와 강정규화.)
 2. *추상 타입의 두 구현은 언제 관찰상 구분되지 않는가?* ([31장](chapter-31/index.html), 이항 논리 관계와 표현 독립성.)
 3. *귀납 타입과 재귀 프로그램은 어떻게 수학적 의미를 얻으며, 그 의미는 실행과 얼마나 정확히 일치하는가?* ([32장](chapter-32/index.html), 초기 대수와 접기; [33–37장](chapter-33/index.html), Scott 영역, PCF, 건전성, 적절성, 완전 추상화.)
 
@@ -74,8 +74,8 @@ number := false
   * 추상 타입의 표현 독립성 (따름정리 31.9)
 *
   * 기본 정리
-  * 환원 가능한 닫는 치환 아래 잘 타입된 모든 항이 $`\mathrm{Red}_T`에 속함
-  * 관계된 환경 아래 잘 타입된 모든 항이 자기 자신과 관계됨
+  * 환원 가능한 닫는 치환 아래 타입이 있는 모든 항이 $`\mathrm{Red}_T`에 속함
+  * 관계된 환경 아래 타입이 있는 모든 항이 자기 자신과 관계됨
 :::
 
 *표 III.2 (PCF의 건전성, 계산적 적절성, 완전 추상화).*
@@ -124,7 +124,7 @@ number := false
   * [31장](chapter-31/index.html)
   * 이항 논리 관계와 표현 독립성
   * 26, 30
-  * 모사, 기본 정리, 표현 독립성([`CounterClients.lean`](lean/CounterClients.html), [`TypedCounter.lean`](lean/TypedCounter.html))
+  * 모의, 기본 정리, 표현 독립성([`CounterClients.lean`](lean/CounterClients.html), [`TypedCounter.lean`](lean/TypedCounter.html))
 *
   * [32장](chapter-32/index.html)
   * 초기 대수, 접기와 범주론

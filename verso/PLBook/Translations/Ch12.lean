@@ -1,5 +1,5 @@
 -- English SHA-256: 309c8ff1b399914c68dc1f90434f9ec24aca834c8a0869d01f6669e21dc4ef46
--- Terminology SHA-256: 2938fc2eef74c73843a9dfa91116d196a9bfbdd7ed9af088fea1ffba43f9543a
+-- Terminology SHA-256: 4db4d252d081c6706715a7f62a570f42ccdd5d81191e45e81df1d73d13570918
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
 
@@ -126,7 +126,7 @@ $$`(\mu=j)(\sigma)\coloneqq\bigl(\mu(\sigma)=j\bigr),\qquad(\mu<j)(\sigma)\colon
 
 $$`\frac{\forall j\in\mathbb N,\quad\vdash_{\mathrm{tot}}\{P\wedge\mathrm T_b\wedge(\mu=j)\}\ c\ \{P\wedge(\mu<j)\}}{\vdash_{\mathrm{tot}}\{P\}\ \mathsf{while}\ b\ \mathsf{do}\ c\ \{P\wedge\mathrm F_b\}}`
 
-*전제는 무한히 많아도 경로는 유한하다.* 전체 정확성 반복문 규칙을 쓰는 마디 하나는 $`j\in\mathbb N`마다 자식을 하나씩 가지므로 자식이 무한히 많을 수 있다. 그래도 뿌리에서 출발해 자식을 따라 내려가는 경로는 모두 유한하다. 따라서 유도에 대한 귀납법은 여전히 유효하다. 모든 규칙이 성질을 전제에서 결론으로 옮겨 주는데 어떤 유도에서 성질이 성립하지 않는다고 하자. 그러면 그 유도의 전제 가운데 하나에서도 성질이 성립하지 않는다. 이를 되풀이하면 무한 경로가 생기는데, 유도에는 그런 경로가 없다. $`\mathbb N` 값 높이([2장 정의 2.8](chapter-02/index.html#ch02-s4), [3장 §3.3](chapter-03/index.html#ch03-s1))는 이제 쓸 수 없지만, 아래 증명들은 높이를 전혀 쓰지 않는다. 실제로는 임의로 고정한 $`j` 하나에 대해 전제를 한 번 유도하면 된다.
+*전제는 무한히 많아도 경로는 유한하다.* 전체 정확성 반복문 규칙을 쓰는 노드 하나는 $`j\in\mathbb N`마다 자식을 하나씩 가지므로 자식이 무한히 많을 수 있다. 그래도 뿌리에서 출발해 자식을 따라 내려가는 경로는 모두 유한하다. 따라서 유도에 대한 귀납법은 여전히 유효하다. 모든 규칙이 성질을 전제에서 결론으로 옮겨 주는데 어떤 유도에서 성질이 성립하지 않는다고 하자. 그러면 그 유도의 전제 가운데 하나에서도 성질이 성립하지 않는다. 이를 되풀이하면 무한 경로가 생기는데, 유도에는 그런 경로가 없다. $`\mathbb N` 값 높이([2장 정의 2.8](chapter-02/index.html#ch02-s4), [3장 §3.3](chapter-03/index.html#ch03-s1))는 이제 쓸 수 없지만, 아래 증명들은 높이를 전혀 쓰지 않는다. 실제로는 임의로 고정한 $`j` 하나에 대해 전제를 한 번 유도하면 된다.
 
 *표 12.2 (전체 정확성에 쓰이는 두 귀납법).*
 

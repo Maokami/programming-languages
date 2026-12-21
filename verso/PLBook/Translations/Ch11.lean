@@ -1,5 +1,5 @@
 -- English SHA-256: 2af1f0b0c5992add4456eac8c25f6b17fc6e0af4a90771afac07cb65f1294e7c
--- Terminology SHA-256: 40afb1646af43f10cc9bcccd9b7437917a222fce7eb380325bf9f7965849f2a4
+-- Terminology SHA-256: 33e39b9a43aeb5e04584582c23cef987318f20af8207adcff8fb983aebebf833
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
 
@@ -263,7 +263,7 @@ theorem PLBook.IMP.invariantPostFixed
 보존과 탈출 가정에 `validIffWlp.mp`, `validConsequence`, `loopValid`를 적용해 증명한다. [Hoare.lean에서 전체 증명 보기](lean/Hoare.html#invariantPostFixed)
 :::
 
-프로그래머에게 불변식을 요구하는 까닭이 이것이다. 불변식 $`J`는 고정점을 아래에서 근사하는 유한한 증거이며, 우리는 두 함의만 확인하면 된다. $`\mathrm{wlp}(W,Q)` 자체를 계산할 일은 없다.
+프로그래머에게 불변식을 요구하는 까닭이 이것이다. 불변식 $`J`는 고정점을 아래에서 근사하는 유한한 증인이며, 우리는 두 함의만 확인하면 된다. $`\mathrm{wlp}(W,Q)` 자체를 계산할 일은 없다.
 
 # 주석 달린 명령과 검증 조건
 %%%

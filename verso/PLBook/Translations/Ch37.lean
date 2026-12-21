@@ -1,5 +1,5 @@
 -- English SHA-256: c6aad1dd03a2075170fb6d632c9193ddbce97c6f7face1f50d108cc0de15a34f
--- Terminology SHA-256: c61e2cce882e2188b1494ac8424fdd833b8a1e17a4bda5ce61523e69b43344b9
+-- Terminology SHA-256: 6daaf91f13b6572f976de438af23f5187a0ef05c727b79285e3c0593d797d23b
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -214,7 +214,7 @@ $$`\mathrm{por}(\mathrm{tt})(e)=\mathrm{tt},\quad \mathrm{por}(d)(\mathrm{tt})=\
 
 *범위, 반례, 그리고 보완.*
 
-* 정리 37.9는 PCF에서 성립한다. 그 역은 성립하지 않으며, *병렬 논리합*이 그 증거다.
+* 정리 37.9는 PCF에서 성립한다. 그 역은 성립하지 않으며, *병렬 논리합*이 이를 보이는 증인이다.
 * Plotkin은 PCF에 병렬 조건식을 더하면 같은 모델이 완전 추상적이 됨도 보였다. 이 보완에서는 언어가 모델에 맞게 커진다.
 * 다른 보완은 모델을 언어에 맞게 줄인다. 게임 의미론(Abramsky–Jagadeesan–Malacaria; Hyland–Ong, 1990년대)은 순차적 PCF의 완전 추상적 모델을 준다. Milner는 완전 추상적인 순서 외연적(order-extensional) 모델이 유일함을 보였지만, 그 실효적 표현에는 문제가 있다. Loader는 유한 PCF의 관찰 동치가 결정 불가능함을 증명했다.
 

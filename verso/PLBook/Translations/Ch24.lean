@@ -1,5 +1,5 @@
 -- English SHA-256: ae9f302e6bcc618974a4b8daf04b70134ada2faca2afb5d3461cd620dd4c15ea
--- Terminology SHA-256: c138237e52781beb99a626cdce48cd630b67b298c52444747943acfdc117d371
+-- Terminology SHA-256: 2e6570cd511014def69c398eadfe4d8666f25b3ec45b53cbd9af2cdd831cbb0e
 import PLBook.Disclosure
 import PLBook.Lambda.Subtyping
 
@@ -17,7 +17,7 @@ file := "chapter-24"
 
 *17–23장의 한계.* 17–23장에서는 항의 타입이 항의 모양으로 정해지고 `T-App`이 두 타입이 _같기_를 요구한다. 그래서 필드 $`x`만 읽는 함수도 필드 $`y`를 함께 가진 레코드는 받지 못한다.
 
-*다음 장.* [25장](chapter-25/index.html)은 $`\mathsf{Ref}\ T`가 왜 불변이어야 하는지 보인다. [26장](chapter-26/index.html)은 명시적 전칭·존재 양화를 더하고, [29장](chapter-29/index.html)은 포섭을 2부 안전성 그림 속에 배치한다.
+*이어지는 내용.* [25장](chapter-25/index.html)은 $`\mathsf{Ref}\ T`가 왜 불변이어야 하는지 보인다. [26장](chapter-26/index.html)은 명시적 전칭·존재 양화를 더하고, [29장](chapter-29/index.html)은 포섭을 2부 안전성 그림 속에 배치한다.
 :::
 
 *Lean 4* · [Subtyping.lean](lean/Subtyping.html) (번호 붙은 보조정리·정리 8개 중 1개 Lean으로 검사됨: 정리 24.20 — 기본 타입, `Top`, 화살표, 서로 다른 레이블의 레코드에 대한 `SubA.refl`, `SubA.trans`, 선언적 서브타이핑과의 동치; [출처와 형식화](chapter-24/index.html#ch24-notes) 참조).

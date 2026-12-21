@@ -1026,6 +1026,16 @@ class ChapterBottomTests(unittest.TestCase):
              '<li><p><strong>토론 질문:</strong> 질문</p></li>', '세미나 전 준비 · 토론 질문'),
             ('seminar', False, '<p><strong>Proof · 20 minutes.</strong> Text</p>'
              '<p>Read for 10 minutes before the meeting.</p>', '20 min · Proof'),
+            ('seminar', False, '<p><span id="old" data-current-passage="new"></span>'
+             '<strong>Definitions · 10 minutes.</strong></p>'
+             '<p><strong>Joint proof · 30 minutes.</strong></p>'
+             '<p><span id="earlier" data-current-passage="current"></span>'
+             '<strong>Proof review · 20 minutes.</strong></p>', '60 min · Joint proof'),
+            ('seminar', True, '<p><span id="old" data-current-passage="new"></span>'
+             '<strong>정의 · 10분.</strong></p>'
+             '<p><strong>공동 증명 · 30분.</strong></p>'
+             '<p><span id="earlier" data-current-passage="current"></span>'
+             '<strong>증명 검토 · 20분.</strong></p>', '60분 · 공동 증명'),
             ('sources', True, '<p><a href="lean/Arithmetic.html">Lean</a>. 종이 증명만.</p>', '종이 증명'),
             ('sources', False, '<p><a href="lean/Arithmetic.html#eval">Lean</a></p>'
              '<p><a href="lean/Arithmetic.html#example">Lean</a></p>', 'Lean · Arithmetic'),

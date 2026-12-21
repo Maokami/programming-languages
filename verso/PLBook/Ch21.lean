@@ -353,9 +353,9 @@ tag := "ch21-seminar"
 number := false
 %%%
 
-* *Read carefully:* Definition 21.2 (T-Fix, E-Fix, E-FixBeta), Theorem 21.6 (especially the E-FixBeta preservation step), Definitions 21.8–21.9 (iso-recursive `fold`/`unfold`), Theorem 21.13, and §21.8 (why both `fix` and negative $`\mu` break termination).
-* *Before seminar:* work through Example 21.4 and Exercise 21.4 so you can see both ways non-termination enters—once via `fix` and once via negative $`\mu` alone.
-* *Discussion question:* Why do proof assistants such as Lean enforce strict positivity on inductive types while functional languages such as OCaml and Haskell allow arbitrary negative recursive types?
+* *Definitions · 10 minutes.* State Definition 21.2 (T-Fix, E-Fix, E-FixBeta) and Definitions 21.8–21.9 (iso-recursive `fold`/`unfold`). Trace Example 21.4.
+* *Joint proof · 30 minutes.* Prove the E-FixBeta preservation case of Theorem 21.6 and review the cases of Theorem 21.13 for `fold` and `unfold`.
+* *Proof review · 20 minutes.* Use Exercise 21.4 and §21.8 to compare non-termination via `fix` and via negative $`\mu`. Why do proof assistants such as Lean enforce strict positivity on inductive types while functional languages such as OCaml and Haskell allow arbitrary negative recursive types?
 
 # Solutions and Further Reading
 %%%

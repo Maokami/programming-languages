@@ -1,5 +1,5 @@
 -- English SHA-256: 105bb4c20aa974818bb193df727debed9809391814834169758789bcff104aae
--- Terminology SHA-256: 4b87c2eff332615941499da3c7e1d01b20bd9186169ac5e6f058207aac52682c
+-- Terminology SHA-256: 785405e6bdc853e512f930ffa5d615799e7437fc81d22ddd6fc9357da1012731
 import PLBook.Disclosure
 
 open Verso.Genre Manual

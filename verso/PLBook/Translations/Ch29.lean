@@ -1,5 +1,5 @@
 -- English SHA-256: 32b6b2fdc41741b25795341f9fa79298854197d0ab033820870db507a7b49188
--- Terminology SHA-256: 1702e808a5025adb764b4460c1d5c18a5292911a257ae39a1a4aff6fa24ec0d1
+-- Terminology SHA-256: fd32aa070a8a8c47ad658d6c9a2b89d1eeff86590277d1ee66b1c89ff3bbbf70
 import PLBook.Disclosure
 import PLBook.Lambda.Safety
 
@@ -17,7 +17,7 @@ file := "chapter-29"
 
 *이 장의 목표.* 2부 안전성 정리에 숨어 있던 전제를 모두 되살리고, 진행과 보존에서 다단계 안전성을 한 번 완전하게 유도하며([`Safety.lean`](lean/Safety.html)으로 검증), 타입이 있는 프로그램 하나를 두 정리에 단계별로 통과시키고 안전성이 보장하지 않는 것을 정확히 나열한다.
 
-*다음 장.* 안전성이 보장하지 않는 각 성질은 3부의 질문이 된다. 종료([30장](chapter-30/index.html)), 구현의 동치([31장](chapter-31/index.html)), 초기 대수와 접기([32장](chapter-32/index.html)), 영역과 PCF([33–34장](chapter-33/index.html)), 계산적 적절성과 완전 추상화([35–37장](chapter-35/index.html))가 그것이다.
+*이어지는 내용.* 안전성이 보장하지 않는 각 성질은 3부의 질문이 된다. 종료([30장](chapter-30/index.html)), 구현의 동치([31장](chapter-31/index.html)), 초기 대수와 접기([32장](chapter-32/index.html)), 영역과 PCF([33–34장](chapter-33/index.html)), 계산적 적절성과 완전 추상화([35–37장](chapter-35/index.html))가 그것이다.
 :::
 
 *Lean 4* · [Safety.lean](lean/Safety.html) (번호 붙은 정리 3개 중 1개 Lean으로 검사됨: 정리 29.4를 일반 `safety`와 `safety_nsteps`로 증명하고 17장과 19–20장에 인스턴스화; 저장소가 있는 재진술 정리 29.2–29.3은 종이 증명으로 남아 있음; [출처와 형식화](chapter-29/index.html#ch29-notes) 참고).
@@ -251,7 +251,7 @@ theorem PLBook.Lambda.Safety.safety
     (∃ st', le st st' ∧ typed st' c' T) ∧ (isFinal c' ∨ ∃ c'', step c' c'')
 ```
 
-`Safety.lean`은 반사·추이 폐포 판 `safety`와 위 1–8단계에 대응하는 경로 길이 판 `safety_nsteps`를 모두 증명하고, `safety`를 17장(`arith_safety_from_generic`)과 19–20장(`stlc_safety_from_generic`)에 직접 인스턴스화한다. [Safety.lean에서 전체 증명 보기](lean/Safety.html#safety)
+`Safety.lean`은 반사적·추이적 닫힘 판 `safety`와 위 1–8단계에 대응하는 경로 길이 판 `safety_nsteps`를 모두 증명하고, `safety`를 17장(`arith_safety_from_generic`)과 19–20장(`stlc_safety_from_generic`)에 직접 인스턴스화한다. [Safety.lean에서 전체 증명 보기](lean/Safety.html#safety)
 :::
 
 _각 전제가 숨어 있던 곳._ 위 증명은 네 전제를 쓴다. 각각은 앞의 어느 장 표기 속에서 보이지 않았다.
@@ -491,7 +491,7 @@ number := false
 
 *29.2.* 아니다. $`\mathsf{true}`는 $`\Sigma_1(l)=\mathsf{Nat}` 타입을 가지지 않는다. E-CaseInr가 $`\{{!}l,l\}\mid\mu`를 주고, E-DerefLoc로 얻은 전제에 E-Pair1을 적용하면 값인 $`\{\mathsf{true},l\}\mid\mu`를 얻는다. 실행은 막히지 않지만, T-Pair에 $`\mathsf{true}:\mathsf{Nat}`이 필요하므로 어떤 저장소 타입도 $`\{\mathsf{true},l\}`에 $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` 타입을 주지 못한다. 정리 29.4의 (a)가 끝에서 실패한다. 안전성에는 막힌 구성의 부재뿐 아니라 타입 결론을 위해서도 타입이 맞는 저장소가 필요하다.
 
-*29.3.* 5단계가 실패한다. 정리 29.3은 $`\Sigma_1` 자체가 아니라 어떤 $`\Sigma'\supseteq\Sigma_1`만 제공한다. 증거: 예 29.5의 2단계. 거기서 $`u'`의 타입을 매기려면 $`l`을 추가해야 한다.
+*29.3.* 5단계가 실패한다. 정리 29.3은 $`\Sigma_1` 자체가 아니라 어떤 $`\Sigma'\supseteq\Sigma_1`만 제공한다. 예 29.5의 2단계가 그 실패를 보이는 증인이다. 거기서 $`u'`의 타입을 매기려면 $`l`을 추가해야 한다.
 
 *29.4.* (b)는 다음과 같이 된다: $`t'`은 값이거나, 어떤 값 $`v`에 대해 $`t'=\mathsf{raise}\ v`이거나, $`t'\mid\mu'`이 한 걸음 간다. 진행의 결론을 쓰는 단계는 8단계뿐이므로 8단계만 바뀐다. 1–7단계는 꼴이 바뀌지 않은 보존을 쓴다([`Safety.lean`](lean/Safety.html#safety)에서는 `isFinal`을 값 또는 잡히지 않은 예외로 인스턴스화하는 것에 대응한다).
 

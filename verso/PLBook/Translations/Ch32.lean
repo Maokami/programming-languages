@@ -1,5 +1,5 @@
 -- English SHA-256: 6c8a17e583d4a109b26915e965ae01655aeb7acf776b722e89c2e47041f337fe
--- Terminology SHA-256: fedb3384ea35d0c8dd208c3bf44e1be285b5dd047325e7f8071ce67b865d9117
+-- Terminology SHA-256: 09ce70a3ed562a740815e222c732541d369d4b646c464f84cc911c4f31141d66
 import PLBook.Disclosure
 import PLBook.IMP.Fold
 import PLBook.Category.Algebra

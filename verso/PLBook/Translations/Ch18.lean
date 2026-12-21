@@ -1,5 +1,5 @@
 -- English SHA-256: 35d399738578d735e1fb6637101ddc0385bb9720a043005ac2cc78f2b3930d99
--- Terminology SHA-256: c88b4b1e41bb26809a5482e8a5bc842028320e943eae7fe0b68f71fc477a4e83
+-- Terminology SHA-256: 2ce991eacde8cb2a94853874a0ed02b2778fd2151a47b540bd96eed6dcb43eff
 import PLBook.Disclosure
 import PLBook.Lambda.STLC
 
@@ -39,7 +39,7 @@ tag := "ch18-s1"
 
 $$`E_2:\quad\frac{\dfrac{z{:}\mathsf{Bool}\in\Gamma_2}{\Gamma_2\vdash z:\mathsf{Bool}}\,\textsf{T-Var}\qquad\dfrac{x{:}\mathsf{Nat}\in\Gamma_2}{\Gamma_2\vdash x:\mathsf{Nat}}\,\textsf{T-Var}\qquad\dfrac{}{\Gamma_2\vdash 0:\mathsf{Nat}}\,\textsf{T-Zero}}{\Gamma_2\vdash\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0:\mathsf{Nat}}\;\textsf{T-If}`
 
-유도 $`E`는 $`E_2` 아래에 T-Abs 마디 하나를 더한다.
+유도 $`E`는 $`E_2` 아래에 T-Abs 노드 하나를 더한다.
 
 $$`E:\quad\frac{\Gamma_2\vdash\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0:\mathsf{Nat}}{n{:}\mathsf{Nat},x{:}\mathsf{Nat}\vdash\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0:\mathsf{Bool}\to\mathsf{Nat}}\;\textsf{T-Abs}`
 
@@ -51,7 +51,7 @@ $`E`를 뿌리에서 위로 읽어 보자. T-Abs는 바인딩 $`z{:}\mathsf{Bool
 * 바인딩의 *순서를 바꿔도* 모든 찾기가 그대로 유지된다. 이것이 순열이다(§18.2).
 * $`x{:}\mathsf{Nat}`를 *지우면* $`x`의 잎이 무너진다. 치환(§18.3)은 그 잎을 인자에 대한 유도로 바꿔 끼워야 한다.
 
-*정의 18.3 (타입 유도의 높이).* T-Var의 전제 $`x{:}T\in\Gamma`는 측면 조건이다(A.5). 유도하는 것이 아니라 확인하는 것이므로 T-Var 마디는 잎이다. 타입 유도 $`D`의 *높이* $`h(D)`는 마지막 규칙에 타입 전제가 없으면 $`0`이고, 그렇지 않으면 직속 부분 유도 $`D_i`들에 대해 $`1+\max_i h(D_i)`이다. (이는 [2장](chapter-02/index.html)의 높이를 타입 유도에 옮긴 것이다.) $`E_2`에서 세 잎의 높이는 0, 뿌리의 높이는 1이며, $`E`의 높이는 2다.
+*정의 18.3 (타입 유도의 높이).* T-Var의 전제 $`x{:}T\in\Gamma`는 측면 조건이다(A.5). 유도하는 것이 아니라 확인하는 것이므로 T-Var 노드는 잎이다. 타입 유도 $`D`의 *높이* $`h(D)`는 마지막 규칙에 타입 전제가 없으면 $`0`이고, 그렇지 않으면 직속 부분 유도 $`D_i`들에 대해 $`1+\max_i h(D_i)`이다. (이는 [2장](chapter-02/index.html)의 높이를 타입 유도에 옮긴 것이다.) $`E_2`에서 세 잎의 높이는 0, 뿌리의 높이는 1이며, $`E`의 높이는 2다.
 
 $`E`에서 본체의 자유 변수 $`z`, $`x`는 $`\mathrm{dom}(\Gamma_2)=\{n,x,z\}`에 속하고, 뿌리 항의 유일한 자유 변수 $`x`는 $`\{n,x\}`에 속한다. 우연이 아니다.
 
@@ -181,7 +181,7 @@ theorem PLBook.Lambda.STLC.exchange
 `STLC.lean`은 de Bruijn 인덱스(`Ctx := List Ty`)를 사용하므로, 바인딩 맞바꾸기(`exchange`), 순서 재배열, 약화를 포함한 모든 타입 보존 인덱스 사상 `ρ`가 새 변수 조건이나 높이 관리 없이 `rename_typing` 한 번으로 따라 나온다. [STLC.lean에서 전체 증명 보기](lean/STLC.html#rename_typing)
 :::
 
-약화는 유도의 모든 문맥에 바인딩 $`y{:}U`를 더한다. 그런데 매개변수가 $`y`인 T-Abs 마디에서는 이것이 실패한다. $`\vdash\lambda y{:}\mathsf{Nat}.\,y:\mathsf{Nat}\to\mathsf{Nat}`에 $`y{:}\mathsf{Bool}`을 더해 보자. 전제에는 $`y{:}\mathsf{Bool},y{:}\mathsf{Nat}`가 필요한데, 이 문맥은 만들 수 없다. 그러나 같은 항($`\alpha`-동치 기준, C.1)은 $`\lambda w{:}\mathsf{Nat}.\,w`이기도 하며, 그 유도의 전제는 $`y{:}\mathsf{Bool},w{:}\mathsf{Nat}\vdash w:\mathsf{Nat}`이다. 다음 보조정리는 이 이름 바꾸기를 임의의 유도 안에서 수행한다.
+약화는 유도의 모든 문맥에 바인딩 $`y{:}U`를 더한다. 그런데 매개변수가 $`y`인 T-Abs 노드에서는 이것이 실패한다. $`\vdash\lambda y{:}\mathsf{Nat}.\,y:\mathsf{Nat}\to\mathsf{Nat}`에 $`y{:}\mathsf{Bool}`을 더해 보자. 전제에는 $`y{:}\mathsf{Bool},y{:}\mathsf{Nat}`가 필요한데, 이 문맥은 만들 수 없다. 그러나 같은 항($`\alpha`-동치 기준, C.1)은 $`\lambda w{:}\mathsf{Nat}.\,w`이기도 하며, 그 유도의 전제는 $`y{:}\mathsf{Bool},w{:}\mathsf{Nat}\vdash w:\mathsf{Nat}`이다. 다음 보조정리는 이 이름 바꾸기를 임의의 유도 안에서 수행한다.
 
 *보조정리 18.8 (매개변수 이름 바꾸기).* $`D`가 $`\Gamma\vdash t:T`를 유도하고 T-Abs로 끝난다고 하자. $`V`가 변수의 유한 집합이면, $`\Gamma\vdash t:T`에는 높이가 $`h(D)`이고 T-Abs로 끝나며 매개변수가 $`V`에 속하지 않는 유도가 존재한다.
 
@@ -191,7 +191,7 @@ theorem PLBook.Lambda.STLC.exchange
 
 1. $`t=\lambda w{:}T_1.t_2`라 하고, $`D_2`가 $`\Gamma,w{:}T_1\vdash t_2:T_2`를 유도한다고 하자.
 2. $`D` 어디에도 나타나지 않는 $`z\notin V`를 고른다. $`D_2`의 모든 판단에서 $`w`의 모든 출현을 $`z`로 바꾼다.
-3. $`z`가 새 변수이므로 서로 다른 변수는 계속 서로 다르다. $`D_2`에 대한 귀납으로, 모든 측면 조건 $`x{:}T\in\Delta`와 모든 문맥 확장이 여전히 유효하고 각 마디가 같은 규칙의 사례임을 보인다. $`w\notin\mathrm{dom}(\Gamma)`이므로 $`\Gamma`는 바뀌지 않는다.
+3. $`z`가 새 변수이므로 서로 다른 변수는 계속 서로 다르다. $`D_2`에 대한 귀납으로, 모든 측면 조건 $`x{:}T\in\Delta`와 모든 문맥 확장이 여전히 유효하고 각 노드가 같은 규칙의 사례임을 보인다. $`w\notin\mathrm{dom}(\Gamma)`이므로 $`\Gamma`는 바뀌지 않는다.
 4. 결과는 높이 $`h(D_2)`인 $`\Gamma,z{:}T_1\vdash t_2':T_2`의 유도다. $`t_2` 안의 어떤 람다 추상도 매개변수가 $`w`가 아닌데, $`D_2`가 그 각각에 이미 $`w`를 묶은 문맥에서 타입을 주기 때문이다. 따라서 $`t_2'=[w\mapsto z]t_2`이다.
 5. $`\lambda z{:}T_1.t_2'`는 $`t`와 $`\alpha`-동치이므로 $`t`와 같다(C.1). T-Abs로 매개변수가 $`z\notin V`이고 높이가 $`h(D)`인 유도를 얻는다. $`\square`
 
@@ -351,7 +351,7 @@ number := false
 
 *18.1.* $`\Gamma=f{:}\mathsf{Nat}\to\mathsf{Bool}`이고 $`\Gamma\vdash s:\mathsf{Nat}`이라 하자. $`\Gamma,x{:}\mathsf{Nat}\vdash f\,x:\mathsf{Bool}`의 유도에 대해 정리 18.11의 증명을 따라가라. 두 귀납가정을 수식으로 쓰고, 어느 경우가 $`\Gamma\vdash s:\mathsf{Nat}`를 쓰는지 밝혀라.
 
-*18.2.* $`\Gamma=y{:}\mathsf{Nat}`이라 하자. $`\Gamma,x{:}\mathsf{Nat}\vdash\lambda y{:}\mathsf{Bool}.\,x:\mathsf{Bool}\to\mathsf{Nat}`를 유도하고, 그 T-Abs 마디가 써야 하는 매개변수를 말하라. 이 항에 $`[x\mapsto y]`를 계산하라. 이어서 $`\lambda y{:}\mathsf{Bool}.\,x`의 $`x`를 $`y`로 글자 그대로 바꾸고 결과에 타입을 주어라. 람다 추상 경우의 어느 단계가 둘째 결과를 배제하는가?
+*18.2.* $`\Gamma=y{:}\mathsf{Nat}`이라 하자. $`\Gamma,x{:}\mathsf{Nat}\vdash\lambda y{:}\mathsf{Bool}.\,x:\mathsf{Bool}\to\mathsf{Nat}`를 유도하고, 그 T-Abs 노드가 써야 하는 매개변수를 말하라. 이 항에 $`[x\mapsto y]`를 계산하라. 이어서 $`\lambda y{:}\mathsf{Bool}.\,x`의 $`x`를 $`y`로 글자 그대로 바꾸고 결과에 타입을 주어라. 람다 추상 경우의 어느 단계가 둘째 결과를 배제하는가?
 
 *18.3.* $`y\in\mathrm{dom}(\Gamma)`일 때도 $`\Gamma,y{:}U`를 허용하고 T-Var가 가장 오른쪽 바인딩을 쓴다고 하자. 보조정리 18.9의 반례를 들어라. 그 증명의 어느 경우가 실패하는가?
 
@@ -359,7 +359,7 @@ number := false
 
 *18.5 (구조 규칙, 28장 미리 보기).* §18.2의 대조표를 이용해, STLC에서 타입이 있으면서 유도가 한 가정을 두 번 쓰는 항과, 유도가 어떤 가정을 한 번도 쓰지 않는 항을 각각 찾아라. 선형 타입 체계는 어느 것을 거부하고, 아핀 타입 체계는 어느 것을 거부하는가?
 
-*추가 문제.* $`\Gamma=f{:}\mathsf{Nat}\to\mathsf{Bool}`, $`V=\lambda y{:}\mathsf{Nat}.\,f\,y`라 하자. $`(\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda f{:}\mathsf{Nat}.\,g\,f)\,V`를 생각하자. $`\Gamma`에서 이 항의 타입을 유도하고, E-AppAbs 걸음을 밟은 뒤, 남은 바인더를 지나며 정리 18.11의 람다 추상 경우를 따라가라. $`g`를 $`V`로 글자 그대로 바꾸면 무엇이 나오는가?
+*심화 문제.* $`\Gamma=f{:}\mathsf{Nat}\to\mathsf{Bool}`, $`V=\lambda y{:}\mathsf{Nat}.\,f\,y`라 하자. $`(\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda f{:}\mathsf{Nat}.\,g\,f)\,V`를 생각하자. $`\Gamma`에서 이 항의 타입을 유도하고, E-AppAbs 걸음을 밟은 뒤, 남은 바인더를 지나며 정리 18.11의 람다 추상 경우를 따라가라. $`g`를 $`V`로 글자 그대로 바꾸면 무엇이 나오는가?
 
 ::::proofExercise
 치환 보조정리(정리 18.11)의 람다 추상 경우를 증명하라. 귀납가정에 필요한 문맥을 쓰고, T-Abs를 적용하기 전에 문맥이 바뀔 때마다 그 근거를 밝혀라.
@@ -377,7 +377,7 @@ tag := "ch18-s6"
 number := false
 %%%
 
-*정의 · 10분.* $`E_2`와 $`E`(예 18.2)를 그리고, 모든 마디에 문맥을 적고, 높이를 계산하라(정의 18.3). 첫머리 예의 문맥으로 보조정리 18.7과 18.9를 진술하라. 구조 규칙 대조표를 훑으며 축약을 [28장](chapter-28/index.html)의 주제로 표시하라.
+*정의 · 10분.* $`E_2`와 $`E`(예 18.2)를 그리고, 모든 노드에 문맥을 적고, 높이를 계산하라(정의 18.3). 첫머리 예의 문맥으로 보조정리 18.7과 18.9를 진술하라. 구조 규칙 대조표를 훑으며 축약을 [28장](chapter-28/index.html)의 주제로 표시하라.
 
 *공동 증명 · 30분.* 칠판에서 $`P(D)`를 쓰고 정리 18.11의 변수 경우를 발표한 다음, 람다 추상 경우를 여섯 단계로 발표하라. 단계 5 직전에 $`s`가 어느 문맥에서 타입을 가져야 하는지, 왜 귀납가정을 $`D_2`에 바로 적용할 수 없는지 물어라. 보조정리 18.8과 18.9는 독학 읽기로 지정한다.
 
@@ -401,7 +401,7 @@ number := false
 
 *18.5.* $`\lambda x{:}\mathsf{Nat}.\,\mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ x\ \mathsf{else}\ \mathsf{pred}\ x`는 $`x`를 두 번 이상 찾는다(축약). 선형·아핀 체계 모두 거부한다. $`\lambda x{:}\mathsf{Nat}.\,0`은 $`x`를 한 번도 찾지 않는다(약화). 선형 체계는 거부하고 아핀 체계는 받아들인다. [28장](chapter-28/index.html)에서 이를 정확히 다룬다(조건식은 가법적으로 처리한다).
 
-*추가 문제.* $`f\in\mathrm{dom}(\Gamma)`이므로 유도는 $`\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda w{:}\mathsf{Nat}.\,g\,w`를 쓰고, 그 타입은 $`(\mathsf{Nat}\to\mathsf{Bool})\to(\mathsf{Nat}\to\mathsf{Bool})`이다. 또 $`\Gamma\vdash V:\mathsf{Nat}\to\mathsf{Bool}`이다. T-App으로 적용의 타입은 $`\mathsf{Nat}\to\mathsf{Bool}`이다. $`w\neq g`, $`w\notin\mathrm{FV}(V)=\{f\}`이므로 E-AppAbs는 $`[g\mapsto V](\lambda w{:}\mathsf{Nat}.\,g\,w)=\lambda w{:}\mathsf{Nat}.\,V\,w`를 준다. $`x=g`로 둔 정리 18.11에서 단계 4는 $`\Gamma,w{:}\mathsf{Nat}\vdash V:\mathsf{Nat}\to\mathsf{Bool}`을, 단계 5는 $`\Gamma,w{:}\mathsf{Nat}\vdash V\,w:\mathsf{Bool}`을 주고, T-Abs가 원래 타입을 되찾는다. $`\lambda f{:}\mathsf{Nat}.\,g\,f`에서 글자 그대로 바꾸면 $`\lambda f{:}\mathsf{Nat}.\,(\lambda y{:}\mathsf{Nat}.\,f\,y)\,f`가 된다. $`V`의 자유 변수 $`f`가 포획되어 $`f\,y`가 수를 함수처럼 적용하므로 결과에는 타입이 없다. 이 걸음은 비어 있지 않은 $`\Gamma`에서 일어나며, 모든 문맥에 대한 보존이 이를 허용한다.
+*심화 문제.* $`f\in\mathrm{dom}(\Gamma)`이므로 유도는 $`\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda w{:}\mathsf{Nat}.\,g\,w`를 쓰고, 그 타입은 $`(\mathsf{Nat}\to\mathsf{Bool})\to(\mathsf{Nat}\to\mathsf{Bool})`이다. 또 $`\Gamma\vdash V:\mathsf{Nat}\to\mathsf{Bool}`이다. T-App으로 적용의 타입은 $`\mathsf{Nat}\to\mathsf{Bool}`이다. $`w\neq g`, $`w\notin\mathrm{FV}(V)=\{f\}`이므로 E-AppAbs는 $`[g\mapsto V](\lambda w{:}\mathsf{Nat}.\,g\,w)=\lambda w{:}\mathsf{Nat}.\,V\,w`를 준다. $`x=g`로 둔 정리 18.11에서 단계 4는 $`\Gamma,w{:}\mathsf{Nat}\vdash V:\mathsf{Nat}\to\mathsf{Bool}`을, 단계 5는 $`\Gamma,w{:}\mathsf{Nat}\vdash V\,w:\mathsf{Bool}`을 주고, T-Abs가 원래 타입을 되찾는다. $`\lambda f{:}\mathsf{Nat}.\,g\,f`에서 글자 그대로 바꾸면 $`\lambda f{:}\mathsf{Nat}.\,(\lambda y{:}\mathsf{Nat}.\,f\,y)\,f`가 된다. $`V`의 자유 변수 $`f`가 포획되어 $`f\,y`가 수를 함수처럼 적용하므로 결과에는 타입이 없다. 이 걸음은 비어 있지 않은 $`\Gamma`에서 일어나며, 모든 문맥에 대한 보존이 이를 허용한다.
 
 *더 읽을거리 · 타입은 치환을 결정하지 않는다.* $`\Gamma=y{:}\mathsf{Bool}`로 두면 $`\Gamma,x{:}\mathsf{Bool}\vdash\lambda w{:}\mathsf{Bool}.\,x:\mathsf{Bool}\to\mathsf{Bool}`이다. 포획 회피 치환은 $`\lambda w{:}\mathsf{Bool}.\,y`를 주고, $`\lambda y{:}\mathsf{Bool}.\,x`에서 글자 그대로 바꾸면 $`\lambda y{:}\mathsf{Bool}.\,y`를 준다. 둘 다 타입이 $`\mathsf{Bool}\to\mathsf{Bool}`이므로 타입 검사로는 포획을 잡아낼 수 없다. 평가로는 잡아낼 수 있다. $`y`에 $`\mathsf{true}`를 치환하고 각각을 $`\mathsf{false}`에 적용하면 결과는 $`\mathsf{true}`와 $`\mathsf{false}`이다. 자유 변수로는 정적으로 잡아낼 수 있다: $`\{y\}` 대 $`\varnothing`.
 
