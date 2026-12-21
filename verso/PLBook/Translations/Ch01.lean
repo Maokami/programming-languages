@@ -1,5 +1,5 @@
--- English SHA-256: 4a045343f9bda01be452045dc76b12d6d28c48c60fc95499a3bdb2e6f8b3cfdd
--- Terminology SHA-256: 697ebfedec84409f75043851c0c19f2d0102fde36e9f7e7ce1c59f78590b7677
+-- English SHA-256: ff2f22c03c162ed5702e57ddbf28a513f588d696bada29b9a1ffbccc8eacd359
+-- Terminology SHA-256: 7017acc32875c04f8ad3263d9bf9222a623136afaf7830c86dc8d9b107f9afdf
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
 
@@ -31,6 +31,31 @@ file := "chapter-01"
 tag := "ch01-s1"
 %%%
 
+*기호 읽기 안내.* 본문에 들어가기 앞서, 이 장에서 자주 쓰는 표준 수학 기호의 읽는 법을 아래 표에 정리했다. 전체 문법과 규칙 요약은 [IMP 언어 카드](imp-card/index.html#imp-a1)에서 확인할 수 있다.
+
+:::table +header
+*
+  * 기호
+  * 읽는 법
+  * 이 장의 첫 예시
+*
+  * $`\forall`, $`\in`
+  * “모든 …에 대해”, “…에 속한다” (집합 소속)
+  * $`\forall e\in E,\ P(e)`: 집합 $`E`에 속하는 모든 식 $`e`에 대해 $`P(e)`가 성립한다
+*
+  * $`\to`, $`\times`
+  * 함수 화살표, 입력의 순서쌍
+  * $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`: 식 하나와 상태 하나를 받아 정수를 돌려준다
+*
+  * $`\mapsto`
+  * “…으로 대응한다” (함수 값 또는 상태 갱신)
+  * $`\sigma[x\mapsto n]`: $`x`에서만 값이 $`n`이고 나머지 이름에서는 $`\sigma`와 같은 상태
+*
+  * $`\vdash`, $`\Downarrow`
+  * “상태 … 아래에서”, “…으로 평가된다”
+  * $`\sigma\vdash e\Downarrow n`: 상태 $`\sigma`에서 식 $`e`는 정수 $`n`으로 평가된다
+:::
+
 *정의 1.1 (산술식).* $`x`는 변수 이름(문자열)을, $`n`은 수학적 정수를 나타낸다. 산술식은 유한한 트리다. 이 장에서 다루는 식은 모두 산술식이므로, 이제부터는 줄여서 ‘식’이라고 부른다. 정수나 변수 이름은 그 자체로 식이다. 트리에서 이들은 자식이 없는 노드이며, 이런 노드를 *잎*(leaf)이라고 한다. 두 식의 트리를 덧셈이나 뺄셈 기호 아래에 붙이면 더 큰 식이 된다.
 
 $$`e ::= n \mid x \mid (e_1+e_2) \mid (e_1-e_2).`
@@ -45,9 +70,15 @@ $$`\begin{matrix} & \operatorname{add} & \\ \swarrow & & \searrow \\ \operatorna
 
 괄호를 포함해 우리가 적는 문자들이 *구체 구문*(concrete syntax)이고, 이 문자들이 지정하는 트리가 *추상 구문*(abstract syntax)이다. `x+4`, `x + 4`, `(x+4)`는 공백이나 괄호가 다른 세 가지 구체 표기이며, 모두 위에 그린 트리를 가리킨다.
 
+:::ch01SyntaxFigure
+*그림 1.1 (구체 구문과 추상 구문 트리).* 위: `x+4`, `x + 4`, `(x+4)`는 공백과 바깥 괄호가 달라도 모두 같은 트리 $`\operatorname{add}(\operatorname{var}(x),\operatorname{lit}(4))`로 파싱된다. 아래: `(x - 4) + 1`과 `x - (4 + 1)`의 묶음 괄호는 트리의 계층 구조(뿌리가 $`\operatorname{add}`인가 $`\operatorname{sub}`인가)를 정한 뒤, 트리가 만들어지면 노드로는 남지 않는다.
+:::
+
 모든 식에서는 가장 바깥쪽 생성자가 하나로 정해진다. 이항 노드의 두 자식과 그 순서도 유일하다. 따라서 뿌리의 형태에 따라 정의하거나 증명할 때 각 식은 정확히 한 경우에 속한다. 문자열의 집합을 $`V=\mathrm{Name}`, 정수의 집합을 $`\mathbb Z`, 식 트리의 집합을 $`E`로 쓴다.
 
 이것은 *귀납적 정의*(inductive definition)다. 네 생성자를 유한 번 적용해 얻는 트리들이 정확히 모든 식을 이룬다. 달리 말하면 식의 집합은 이 생성자들에 대해 닫혀 있는 가장 작은 트리 집합이다. 귀납 원리는 이 구성 방식을 따른다.
+
+두 표현을 풀어 쓰면 뜻이 분명해진다. 어떤 트리 집합이 네 생성자에 대해 _닫혀 있다_는 것은, 모든 잎 $`\operatorname{lit}(n)`과 $`\operatorname{var}(x)`를 포함하고, 집합 안의 두 트리를 $`\operatorname{add}`나 $`\operatorname{sub}`로 이어도 그 결과가 여전히 집합 안에 남는다는 뜻이다. 그렇다면 왜 _가장 작은_ 집합일까? 잎에 닿지 않는 무한 사슬 $`\operatorname{add}(\operatorname{lit}(1),\operatorname{add}(\operatorname{lit}(1),\ldots))` 같은 무한 트리까지 _모두_ 포함한 유한·무한 트리 전체의 집합 $`T`도 모든 생성자에 대해 여전히 닫혀 있지만 가장 작은 집합은 아니다. 가장 작은 닫힌 집합을 택해야 무한 트리를 걸러 내고, 잎에서 유한 번 만에 조립한 유한 트리만 정확히 남는다.
 
 우리가 만들 수 있는 모든 식에서 어떤 성질이 성립한다는 것을 어떻게 보일 수 있을까? $`x+4`의 트리에는 잎이 $`x`와 $`4` 두 개이고, 덧셈은 한 번 나온다. $`(x+4)-1`에서는 잎이 세 개이고 연산은 두 번 나온다. 어떤 식을 만들더라도 잎의 수가 연산의 수보다 하나 더 많을까?
 
@@ -242,6 +273,8 @@ theorem PLBook.IMP.correspondence
 ```
 
 정방향은 유도 `Evaluates s e n`에 대한 귀납법으로 진행하며 `aeval`의 정의로 정리한다. 역방향은 `n = aeval s e`를 대입한 뒤 `e`에 대한 구조적 귀납법으로 대응하는 `Evaluates` 트리를 구성한다. [Arithmetic.lean에서 전체 증명 보기](lean/Arithmetic.html#correspondence)
+
+인자 순서에 유의하자. 본문은 식을 먼저 적어 $`\mathrm{eval}(e,\sigma)`로 쓰지만, Lean 코드의 `aeval s e`는 상태 `s`를 먼저, 식 `e`를 나중에 받는다.
 :::
 
 구문에 대한 귀납법이 만들어 주는 것은 계산한 정수에 대한 유도지만, 정리는 임의의 후보 정수 $`n`에 관한 명제다. 역방향 증명의 마지막 문장에서 가정 $`\mathrm{eval}(e,\sigma)=n`을 사용해 두 정수가 같음을 확인했다. $`x+4`에 이 구성을 적용하면 예 1.6의 트리가 다시 만들어진다.
