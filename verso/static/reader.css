@@ -1545,9 +1545,101 @@ main:not([data-reader-notes-ready]) .reader-note-close,
 
 @media (forced-colors: active) {
   .reader-note-target-active { outline: 2px solid Highlight; }
+  .syntax-figure {
+    border-color: CanvasText;
+    background: Canvas;
+    --syn-panel-bg: Canvas;
+    --syn-panel-border: CanvasText;
+    --syn-ink: CanvasText;
+    --syn-muted: CanvasText;
+    --syn-accent: Highlight;
+    --syn-pill-bg: Canvas;
+    --syn-pill-border: CanvasText;
+    --syn-op-bg: Canvas;
+    --syn-op-border: Highlight;
+    --syn-leaf-bg: Canvas;
+    --syn-leaf-border: CanvasText;
+    --syn-edge: CanvasText;
+    --syn-paren: Highlight;
+    --syn-divider: CanvasText;
+  }
+}
+
+.syntax-figure {
+  margin: 1.2rem 0 1.35rem;
+  padding: .85rem .95rem .78rem;
+  max-width: min(100%, 40rem);
+  box-sizing: border-box;
+  border: 1px solid #d9e3e0;
+  border-radius: 6px;
+  background: #fafcfb;
+  --syn-panel-bg: #ffffff;
+  --syn-panel-border: #d8e2e6;
+  --syn-ink: #1f2933;
+  --syn-muted: #4b5d6b;
+  --syn-accent: #1d5046;
+  --syn-pill-bg: #f5f8fa;
+  --syn-pill-border: #b6c6d0;
+  --syn-op-bg: #eaf3f0;
+  --syn-op-border: #20554a;
+  --syn-leaf-bg: #ffffff;
+  --syn-leaf-border: #8495a3;
+  --syn-edge: #6f8290;
+  --syn-paren: #b45309;
+  --syn-divider: #cbd6dc;
+}
+.syntax-figure svg.syntax-diagram {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+}
+.syntax-figure figcaption {
+  margin-top: .65rem;
+  font-size: .89rem;
+  line-height: 1.54;
+  color: #394b59;
+}
+html[lang=ko] .syntax-figure figcaption {
+  line-height: 1.62;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.syntax-figure figcaption strong {
+  color: #1d3640;
+  font-weight: 600;
+}
+@media screen and (max-width: 520px) {
+  .syntax-figure {
+    padding: .6rem .55rem .65rem;
+  }
 }
 
 @media screen and (prefers-color-scheme: dark) {
+  :where(html[data-textbook-dark]) .syntax-figure {
+    background: var(--textbook-surface, #202a32);
+    border-color: var(--textbook-border, #516471);
+    --syn-panel-bg: var(--textbook-raised, #293641);
+    --syn-panel-border: var(--textbook-border, #516471);
+    --syn-ink: var(--textbook-ink, #e6edf3);
+    --syn-muted: var(--textbook-muted, #abbac7);
+    --syn-accent: #9be3cb;
+    --syn-pill-bg: #172027;
+    --syn-pill-border: #5f7483;
+    --syn-op-bg: #1e3834;
+    --syn-op-border: #83b5a8;
+    --syn-leaf-bg: #202c35;
+    --syn-leaf-border: #7f95a4;
+    --syn-edge: #93a7b5;
+    --syn-paren: #f6c978;
+    --syn-divider: #4c5f6c;
+  }
+  :where(html[data-textbook-dark]) .syntax-figure figcaption {
+    color: var(--textbook-muted, #abbac7);
+  }
+  :where(html[data-textbook-dark]) .syntax-figure figcaption strong {
+    color: var(--textbook-ink, #e6edf3);
+  }
   :where(html[data-textbook-dark]) :is(.chapter-pager .pager-direction, .appendix-preview) {
     color: var(--textbook-muted);
   }
