@@ -1545,24 +1545,6 @@ main:not([data-reader-notes-ready]) .reader-note-close,
 
 @media (forced-colors: active) {
   .reader-note-target-active { outline: 2px solid Highlight; }
-  .syntax-figure {
-    border-color: CanvasText;
-    background: Canvas;
-    --syn-panel-bg: Canvas;
-    --syn-panel-border: CanvasText;
-    --syn-ink: CanvasText;
-    --syn-muted: CanvasText;
-    --syn-accent: Highlight;
-    --syn-pill-bg: Canvas;
-    --syn-pill-border: CanvasText;
-    --syn-op-bg: Canvas;
-    --syn-op-border: Highlight;
-    --syn-leaf-bg: Canvas;
-    --syn-leaf-border: CanvasText;
-    --syn-edge: CanvasText;
-    --syn-paren: Highlight;
-    --syn-divider: CanvasText;
-  }
 }
 
 .syntax-figure {
@@ -1570,6 +1552,7 @@ main:not([data-reader-notes-ready]) .reader-note-close,
   padding: .85rem .95rem .78rem;
   max-width: min(100%, 40rem);
   box-sizing: border-box;
+  break-inside: avoid;
   border: 1px solid #d9e3e0;
   border-radius: 6px;
   background: #fafcfb;
@@ -1704,6 +1687,31 @@ html[lang=ko] .syntax-figure figcaption {
   :where(html[data-textbook-dark]) .reader-note-target-active {
     background: rgba(237, 188, 72, .16);
     box-shadow: -5px 0 0 0 rgba(237, 188, 72, .55);
+  }
+}
+
+@media (forced-colors: active) {
+  .syntax-figure {
+    border-color: CanvasText;
+    background: Canvas;
+    --syn-panel-bg: Canvas;
+    --syn-panel-border: CanvasText;
+    --syn-ink: CanvasText;
+    --syn-muted: CanvasText;
+    --syn-accent: Highlight;
+    --syn-pill-bg: Canvas;
+    --syn-pill-border: CanvasText;
+    --syn-op-bg: Canvas;
+    --syn-op-border: Highlight;
+    --syn-leaf-bg: Canvas;
+    --syn-leaf-border: CanvasText;
+    --syn-edge: CanvasText;
+    --syn-paren: Highlight;
+    --syn-divider: CanvasText;
+  }
+  .syntax-figure figcaption,
+  .syntax-figure figcaption strong {
+    color: CanvasText;
   }
 }
 

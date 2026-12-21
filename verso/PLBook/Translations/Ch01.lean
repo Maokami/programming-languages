@@ -1,4 +1,4 @@
--- English SHA-256: 5c5ed94509673029d6fdc14af7b0ed94a8a52e8904c3777dad9366c57d340948
+-- English SHA-256: ff2f22c03c162ed5702e57ddbf28a513f588d696bada29b9a1ffbccc8eacd359
 -- Terminology SHA-256: 7017acc32875c04f8ad3263d9bf9222a623136afaf7830c86dc8d9b107f9afdf
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
@@ -31,7 +31,7 @@ file := "chapter-01"
 tag := "ch01-s1"
 %%%
 
-*기호 읽기 안내.* 본문에 들어가기 앞서, 이 장에서 자주 쓰는 표준 수학 기호의 읽기 법을 아래 표에 정리했다. 전체 문법과 규칙 요약은 [IMP 언어 카드](imp-card/index.html#imp-a1)에서 확인할 수 있다.
+*기호 읽기 안내.* 본문에 들어가기 앞서, 이 장에서 자주 쓰는 표준 수학 기호의 읽는 법을 아래 표에 정리했다. 전체 문법과 규칙 요약은 [IMP 언어 카드](imp-card/index.html#imp-a1)에서 확인할 수 있다.
 
 :::table +header
 *
@@ -78,7 +78,7 @@ $$`\begin{matrix} & \operatorname{add} & \\ \swarrow & & \searrow \\ \operatorna
 
 이것은 *귀납적 정의*(inductive definition)다. 네 생성자를 유한 번 적용해 얻는 트리들이 정확히 모든 식을 이룬다. 달리 말하면 식의 집합은 이 생성자들에 대해 닫혀 있는 가장 작은 트리 집합이다. 귀납 원리는 이 구성 방식을 따른다.
 
-두 표현을 풀어 쓰면 뜻이 분명해진다. 어떤 트리 집합이 네 생성자에 대해 _닫혀 있다_는 것은, 모든 잎 $`\operatorname{lit}(n)`과 $`\operatorname{var}(x)`를 포함하고, 집합 안의 두 트리를 $`\operatorname{add}`나 $`\operatorname{sub}`로 이어도 그 결과가 여전히 집합 안에 남는다는 뜻이다. 그렇다면 왜 _가장 작은_ 집합일까? 모든 유한 식 트리에 더해 잎에 닿지 않는 무한 사슬 $`\operatorname{add}(\operatorname{lit}(1),\operatorname{add}(\operatorname{lit}(1),\ldots))`까지 포함한 더 큰 집합 $`T`도 모든 생성자에 대해 여전히 닫혀 있지만 가장 작은 집합은 아니다. 가장 작은 닫힌 집합을 택해야 무한 트리를 걸러 내고, 잎에서 유한 번 만에 조립한 유한 트리만 정확히 남는다.
+두 표현을 풀어 쓰면 뜻이 분명해진다. 어떤 트리 집합이 네 생성자에 대해 _닫혀 있다_는 것은, 모든 잎 $`\operatorname{lit}(n)`과 $`\operatorname{var}(x)`를 포함하고, 집합 안의 두 트리를 $`\operatorname{add}`나 $`\operatorname{sub}`로 이어도 그 결과가 여전히 집합 안에 남는다는 뜻이다. 그렇다면 왜 _가장 작은_ 집합일까? 잎에 닿지 않는 무한 사슬 $`\operatorname{add}(\operatorname{lit}(1),\operatorname{add}(\operatorname{lit}(1),\ldots))` 같은 무한 트리까지 _모두_ 포함한 유한·무한 트리 전체의 집합 $`T`도 모든 생성자에 대해 여전히 닫혀 있지만 가장 작은 집합은 아니다. 가장 작은 닫힌 집합을 택해야 무한 트리를 걸러 내고, 잎에서 유한 번 만에 조립한 유한 트리만 정확히 남는다.
 
 우리가 만들 수 있는 모든 식에서 어떤 성질이 성립한다는 것을 어떻게 보일 수 있을까? $`x+4`의 트리에는 잎이 $`x`와 $`4` 두 개이고, 덧셈은 한 번 나온다. $`(x+4)-1`에서는 잎이 세 개이고 연산은 두 번 나온다. 어떤 식을 만들더라도 잎의 수가 연산의 수보다 하나 더 많을까?
 

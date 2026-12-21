@@ -83,7 +83,7 @@ private def ch01SyntaxSvg (ko : Bool) : String :=
   ".syn-panel{fill:var(--syn-panel-bg,#ffffff);stroke:var(--syn-panel-border,#d8e2e6);stroke-width:1.1}" ++
   ".syn-hdr{font:600 13.5px/1.2 var(--verso-structure-font-family,system-ui,-apple-system,sans-serif);fill:var(--syn-accent,#1d5046)}" ++
   ".syn-col{font:600 12px/1.2 var(--verso-structure-font-family,system-ui,-apple-system,sans-serif);fill:var(--syn-muted,#4b5d6b)}" ++
-  ".syn-muted{font:500 11.5px/1.2 var(--verso-structure-font-family,system-ui,-apple-system,sans-serif);fill:var(--syn-muted,#4b5d6b)}" ++
+  ".syn-muted{font:500 12.8px/1.2 var(--verso-structure-font-family,system-ui,-apple-system,sans-serif);fill:var(--syn-muted,#4b5d6b)}" ++
   ".syn-parse{font:600 12.5px/1.2 var(--verso-structure-font-family,system-ui,-apple-system,sans-serif);fill:var(--syn-accent,#1d5046)}" ++
   ".syn-pill{fill:var(--syn-pill-bg,#f5f8fa);stroke:var(--syn-pill-border,#b6c6d0);stroke-width:1.1}" ++
   ".syn-code{font:600 14.5px/1 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;fill:var(--syn-ink,#1f2933)}" ++
@@ -112,7 +112,7 @@ private def ch01SyntaxSvg (ko : Bool) : String :=
   "<path d=\"M 167 77.5 L 194 77.5 Q 204 77.5 204 87.5 L 204 111.5 M 167 145.5 L 194 145.5 Q 204 145.5 204 135.5 L 204 111.5 M 167 111.5 L 332 111.5\" class=\"syn-arrow\" marker-end=\"url(#ch01-syn-arrow)\"/>" ++
   "<text x=\"268\" y=\"99\" text-anchor=\"middle\" class=\"syn-parse\">" ++ parseLbl ++ "</text>" ++
   "<text x=\"268\" y=\"130\" text-anchor=\"middle\" class=\"syn-muted\">" ++ drop1 ++ "</text>" ++
-  "<text x=\"268\" y=\"145\" text-anchor=\"middle\" class=\"syn-muted\">" ++ drop2 ++ "</text>" ++
+  "<text x=\"268\" y=\"147\" text-anchor=\"middle\" class=\"syn-muted\">" ++ drop2 ++ "</text>" ++
   -- Panel A AST
   "<line x1=\"448\" y1=\"100\" x2=\"408\" y2=\"132\" class=\"syn-edge\"/>" ++
   "<line x1=\"476\" y1=\"100\" x2=\"516\" y2=\"132\" class=\"syn-edge\"/>" ++
@@ -144,7 +144,7 @@ private def ch01SyntaxSvg (ko : Bool) : String :=
   "<text x=\"62\" y=\"390\" text-anchor=\"middle\" class=\"syn-node-txt\">var(x)</text>" ++
   "<rect x=\"112\" y=\"372\" width=\"68\" height=\"26\" rx=\"6\" class=\"syn-leaf\"/>" ++
   "<text x=\"146\" y=\"390\" text-anchor=\"middle\" class=\"syn-node-txt\">lit(4)</text>" ++
-  "<text x=\"236\" y=\"390\" text-anchor=\"middle\" class=\"syn-muted\">" ++ vLeft ++ "</text>" ++
+  "<text x=\"240\" y=\"390\" text-anchor=\"middle\" class=\"syn-muted\">" ++ vLeft ++ "</text>" ++
   -- Panel B Right: x - (4 + 1)
   "<rect x=\"373\" y=\"228\" width=\"144\" height=\"28\" rx=\"6\" class=\"syn-pill\"/>" ++
   "<text x=\"445\" y=\"247\" text-anchor=\"middle\" class=\"syn-code\">x - <tspan class=\"syn-paren\">(</tspan>4 + 1<tspan class=\"syn-paren\">)</tspan></text>" ++
@@ -163,7 +163,7 @@ private def ch01SyntaxSvg (ko : Bool) : String :=
   "<text x=\"454\" y=\"390\" text-anchor=\"middle\" class=\"syn-node-txt\">lit(4)</text>" ++
   "<rect x=\"504\" y=\"372\" width=\"68\" height=\"26\" rx=\"6\" class=\"syn-leaf\"/>" ++
   "<text x=\"538\" y=\"390\" text-anchor=\"middle\" class=\"syn-node-txt\">lit(1)</text>" ++
-  "<text x=\"362\" y=\"390\" text-anchor=\"middle\" class=\"syn-muted\">" ++ vRight ++ "</text>" ++
+  "<text x=\"360\" y=\"390\" text-anchor=\"middle\" class=\"syn-muted\">" ++ vRight ++ "</text>" ++
   "</svg>"
 
 block_extension Block.ch01SyntaxFigure where

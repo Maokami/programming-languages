@@ -93,6 +93,11 @@ for u in ALL_UNITS:
     assert "docs/reader-guide.ko.md" in page
     if u == 1:
         assert 'ch01-s1-p-definition-1-2' in chapter.passages
+        assert '<figure class="syntax-figure">' in page, 'EN ch01 missing syntax figure'
+        assert ('role="img"' in page
+                and '<title id="ch01-syntax-fig-title">Concrete syntax strings and abstract syntax trees</title>' in page), (
+            'EN ch01 missing English syntax diagram title'
+        )
     assert len(chapter.panels) == 1 and chapter.panels[0]["data-session"] == session
     assert chapter.panels[0]["data-slug"] == slug
     for template in ("question.md", "correction.md"):
@@ -486,6 +491,12 @@ for u in ALL_UNITS:
         assert 'static/workbook.js' not in ko.scripts, (slug, 'legacy KO workbook.js')
         assert 'class="lab-start"' not in korean and 'class="lab-new-tab-btn"' not in korean, (slug, 'legacy KO lab buttons')
     assert en.passages == ko.passages, (slug, 'bilingual passage IDs')
+    if u == 1:
+        assert '<figure class="syntax-figure">' in korean, 'KO ch01 missing syntax figure'
+        assert ('role="img"' in korean
+                and '<title id="ch01-syntax-fig-title">구체 구문 문자열과 추상 구문 트리</title>' in korean), (
+            'KO ch01 missing Korean syntax diagram title'
+        )
     assert en.panels[0]['data-thread'] == ko.panels[0]['data-thread']
     assert en.panels[0]['data-revision'] == ko.panels[0]['data-revision']
     assert any(f'/PLBook/Translations/{module}.lean' in url for url in ko.links)
