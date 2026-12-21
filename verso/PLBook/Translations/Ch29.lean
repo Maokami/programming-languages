@@ -320,7 +320,7 @@ $`l`을 위치라 하고, $`\mu_1=(\varnothing,l\mapsto 0)`, $`\Sigma_1=(\varnot
 5. *걸음 2의 보존* (3행, E-CaseInr). T-Case와 T-Inr의 역전([20장, 보조정리 20.6(d), 이어서 20.6(c)](chapter-20/index.html#ch20-s2))을 $`\Sigma_1`과 함께 읽어 3단계에 적용하면 $`\varnothing\mid\Sigma_1\vdash l:\mathsf{Ref}\ \mathsf{Nat}`과 $`x{:}\mathsf{Ref}\ \mathsf{Nat}\mid\Sigma_1\vdash\{{!}x,x\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`을 얻는다. $`\Sigma_1`을 동반한 치환 보조정리([18장, 정리 18.11](chapter-18/index.html#ch18-s3))가 $`\varnothing\mid\Sigma_1\vdash\{{!}l,l\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`을 준다. 저장소가 바뀌지 않으므로 저장소 타입은 그대로 $`\Sigma_1`이다.
 6. *사용한 전제.* 빈 문맥: 1단계와 4단계(진행은 (i)에만 적용하고 (ii)나 (iii)에는 적용하지 않는다). 타입이 맞는 저장소: 2단계. 여기서 $`\mathrm{dom}(\mu_0)=\mathrm{dom}(\Sigma_0)` 덕분에 $`\Sigma_1`이 정의된다. 증가 $`\Sigma_0\subseteq\Sigma_1`과 저장소 약화: 2–3단계. $`\Sigma_1\ne\varnothing` 아래의 정준형: 4단계. 저장소 타입을 동반한 치환: 5단계.
 
-실행은 E-DerefLoc를 전제로 둔 E-Pair1에 의한 $`\{{!}l,l\}\mid\mu_1\to\{0,l\}\mid\mu_1`로 끝난다(연습문제 29.1). 그 지점의 진행에는 $`l`에 셀이 있어야 하는데, 타입이 맞는 저장소가 $`l\in\mathrm{dom}(\Sigma_1)=\mathrm{dom}(\mu_1)`을 보장한다.
+실행은 E-DerefLoc로 얻은 전제에 E-Pair1을 적용한 $`\{{!}l,l\}\mid\mu_1\to\{0,l\}\mid\mu_1`로 끝난다(연습문제 29.1). 그 지점의 진행에는 $`l`에 셀이 있어야 하는데, 타입이 맞는 저장소가 $`l\in\mathrm{dom}(\Sigma_1)=\mathrm{dom}(\mu_1)`을 보장한다.
 
 *예 29.6 (타입이 맞는 저장소를 뺄 때).* $`u'`을 빈 저장소에서 시작하자. 여전히 $`\varnothing\mid\Sigma_1\vdash u':\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`이지만, $`\mathrm{dom}(\varnothing)\ne\{l\}`이므로 $`\varnothing`는 $`\Sigma_1` 아래에서 타입이 맞지 않는다. E-CaseInr가 $`\{{!}l,l\}\mid\varnothing`을 준다. 이 구성은 값이 아니고 한 걸음도 갈 수 없다. E-Pair1에는 $`{!}l`의 걸음이 필요한데, E-DerefLoc는 $`l`에 셀이 있을 때에만 그것을 주고, E-Pair2에는 $`{!}l`이 값이어야 한다. 따라서 정리 29.2에서 저장소 전제 하나만 빼도 결론이 무너진다. 엔지니어링 용어로 말하면, 타입 검사기는 코드를 보증했지만 힙이 코드를 검사할 때 쓴 타입 환경과 맞지 않았다.
 
@@ -489,7 +489,7 @@ number := false
 
 *29.1.* 진행, 3행, T-Pair: 첫 성분 $`{!}l`은 값이 아니다. 7행, T-Deref: $`l`은 $`\Sigma_1` 아래에서 $`\mathsf{Ref}\ \mathsf{Nat}` 타입의 값이므로 $`\Sigma_1(l)=\mathsf{Nat}`인 위치이고, $`\mu_1`이 타입이 맞으므로 $`l\in\mathrm{dom}(\mu_1)`이다. E-DerefLoc가 $`{!}l\mid\mu_1\to 0\mid\mu_1`을 주고, E-Pair1이 이를 $`\{0,l\}\mid\mu_1`로 끌어올린다. 보존: E-DerefLoc는 $`\Sigma'=\Sigma_1`을 택하고, $`\mu_1`이 타입이 맞으므로 $`\mu_1(l)=0`은 $`\Sigma_1(l)=\mathsf{Nat}` 타입을 가진다. E-Pair1은 전제에서 $`\Sigma_1`을 받고 저장소 약화로 $`l`의 타입을 (자명하게) 다시 매긴다. T-Pair가 $`\varnothing\mid\Sigma_1\vdash\{0,l\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`을 준다. 이 값은 수 값(1행)과 $`\Sigma_1(l)=\mathsf{Nat}`인 위치(7행)로 이루어진 값의 쌍(3행)이다.
 
-*29.2.* 아니다. $`\mathsf{true}`는 $`\Sigma_1(l)=\mathsf{Nat}` 타입을 가지지 않는다. E-CaseInr가 $`\{{!}l,l\}\mid\mu`를 주고, E-DerefLoc를 전제로 둔 E-Pair1이 값인 $`\{\mathsf{true},l\}\mid\mu`를 준다. 실행은 막히지 않지만, T-Pair에 $`\mathsf{true}:\mathsf{Nat}`이 필요하므로 어떤 저장소 타입도 $`\{\mathsf{true},l\}`에 $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` 타입을 주지 못한다. 정리 29.4의 (a)가 끝에서 실패한다. 안전성에는 막힌 구성의 부재뿐 아니라 타입 결론을 위해서도 타입이 맞는 저장소가 필요하다.
+*29.2.* 아니다. $`\mathsf{true}`는 $`\Sigma_1(l)=\mathsf{Nat}` 타입을 가지지 않는다. E-CaseInr가 $`\{{!}l,l\}\mid\mu`를 주고, E-DerefLoc로 얻은 전제에 E-Pair1을 적용하면 값인 $`\{\mathsf{true},l\}\mid\mu`를 얻는다. 실행은 막히지 않지만, T-Pair에 $`\mathsf{true}:\mathsf{Nat}`이 필요하므로 어떤 저장소 타입도 $`\{\mathsf{true},l\}`에 $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` 타입을 주지 못한다. 정리 29.4의 (a)가 끝에서 실패한다. 안전성에는 막힌 구성의 부재뿐 아니라 타입 결론을 위해서도 타입이 맞는 저장소가 필요하다.
 
 *29.3.* 5단계가 실패한다. 정리 29.3은 $`\Sigma_1` 자체가 아니라 어떤 $`\Sigma'\supseteq\Sigma_1`만 제공한다. 증거: 예 29.5의 2단계. 거기서 $`u'`의 타입을 매기려면 $`l`을 추가해야 한다.
 

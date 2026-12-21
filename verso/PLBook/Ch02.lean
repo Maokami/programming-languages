@@ -135,7 +135,7 @@ In the loop iteration rule, executing the body supplies $`\sigma_1`. The recursi
 *
   * State changes?
   * no (reads $`\sigma` only)
-  * yes (assignments update $`\sigma`)
+  * may change (assignments update $`\sigma`; `skip` and `x := x` leave it unchanged)
 *
   * Always terminates?
   * yes (total function, [Corollary 1.8](chapter-01/index.html#ch01-s5))

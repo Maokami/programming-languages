@@ -1,4 +1,4 @@
--- English SHA-256: 0249ced929248c7ee677eec69c4305bc69788eda12b6c686963c02bbbedc3280
+-- English SHA-256: 9debce4713fd9ebdb21312d52a9a95336db2362312ba706bfb3e7fafdb400f10
 -- Terminology SHA-256: 470538c91e073e4ddd8224ebf1f5d21949e1b1b1ccb18c2dd743961389c0a62d
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
@@ -137,7 +137,7 @@ $$`\frac{B(b,\sigma)=\mathsf{false}}{\sigma\vdash W\Downarrow\sigma}\ \mathsf{(W
 *
   * 상태가 바뀌는가?
   * 아니오($`\sigma`를 읽기만 함)
-  * 예(대입이 $`\sigma`를 갱신함)
+  * 바뀔 수 있음(대입이 $`\sigma`를 갱신하며, `skip`과 `x := x`는 그대로 둠)
 *
   * 항상 종료하는가?
   * 예(전함수, [따름정리 1.8](chapter-01/index.html#ch01-s5))

@@ -114,7 +114,7 @@ $$`\frac{t_1\to_{\mathrm n}t_1'}{t_1\,t_2\to_{\mathrm n}t_1'\,t_2}\;\textsf{N-Ap
 
 정의 15.4–15.5의 모든 규칙은 결론의 왼쪽이 적용이므로, 변수와 람다 추상은 한 걸음도 갈 수 없다. 즉 두 전략 모두에서 _모든 값은 정규형_이다. 역은 성립하지 않는다. 열린 항 $`x\,\mathsf{id}`는 적용이지만 한 걸음도 갈 수 없으므로(연산자 $`x`는 값도 아니고 한 걸음 가지도 않는다), 값이 아닌 정규형이다.
 
-*예 15.7 (예 15.3에 두 전략 적용).* 값 호출에서는 항 전체에 E-AppAbs를 쓸 수 없다. 피연산자가 값이 아니라 적용이기 때문이다. E-App1을 쓰려면 연산자 $`\mathsf{id}`가 한 걸음 가야 하는데, 이는 값이다. 따라서 첫 걸음은 E-AppAbs _위의_ E-App2이다(맨 위 규칙이 E-App2이고, 그 전제를 E-AppAbs로 유도한다).
+*예 15.7 (예 15.3에 두 전략 적용).* 값 호출에서는 항 전체에 E-AppAbs를 쓸 수 없다. 피연산자가 값이 아니라 적용이기 때문이다. E-App1을 쓰려면 연산자 $`\mathsf{id}`가 한 걸음 가야 하는데, 이는 값이다. 따라서 첫 걸음은 E-AppAbs를 전제로 E-App2를 적용한 것이다(결론을 만드는 바깥 규칙이 E-App2이고, 그 전제를 E-AppAbs로 유도한다).
 
 $$`\mathsf{id}\,(\mathsf{id}\,(\lambda z.\mathsf{id}\,z))\to\mathsf{id}\,(\lambda z.\mathsf{id}\,z)\to\lambda z.\mathsf{id}\,z.`
 
@@ -175,10 +175,10 @@ $$`\frac{\dfrac{}{(\lambda y.\lambda z.z)\,\Omega\to_{\mathrm n}\lambda z.z}\;\t
 *증명.* $`u`는 $`((\lambda y.\lambda z.z)\,\Omega)\,\mathsf{id}`로 읽힌다.
 
 1. N-AppAbs로 $`(\lambda y.\lambda z.z)\,\Omega\to_{\mathrm n}[y\mapsto\Omega](\lambda z.z)=\lambda z.z`를 얻는다. 여기서 $`z\neq y`와 $`z\notin\mathrm{FV}(\Omega)=\varnothing`을 쓴다.
-2. 1단계 위에 N-App1을 쓰면 $`u\to_{\mathrm n}(\lambda z.z)\,\mathsf{id}`이다. $`\Omega`는 한 걸음도 가지 않고 버려진다.
+2. 1단계를 전제로 N-App1을 적용하면 $`u\to_{\mathrm n}(\lambda z.z)\,\mathsf{id}`이다. $`\Omega`는 한 걸음도 가지 않고 버려진다.
 3. N-AppAbs로 $`(\lambda z.z)\,\mathsf{id}\to_{\mathrm n}\mathsf{id}`를 얻고, 이는 값이다. 이로써 (a)가 증명된다.
 4. E-AppAbs로 $`\Omega\to\Omega`를 얻는다.
-5. 연산자 $`\lambda y.\lambda z.z`는 값이므로, 4단계 위에 E-App2, 그 위에 E-App1을 쓰면 $`u\to u`이다.
+5. 연산자 $`\lambda y.\lambda z.z`는 값이므로, 4단계를 전제로 E-App2, 이어서 E-App1을 적용하면 $`u\to u`이다.
 6. 정리 15.8에 의해 $`u\to s_1`인 모든 걸음은 $`s_1=u`이다.
 7. $`Q(k)\coloneqq\forall s,\ (u\to^k s)\Rightarrow s=u`로 두자. $`Q(0)`은 자명하다. $`u\to^{k+1}s`이면 이는 $`u\to s_1\to^k s`로 나뉜다. 6단계에 의해 $`s_1=u`이므로 $`Q(k)`로부터 $`s=u`이다.
 8. 따라서 $`u\to^*s`인 모든 $`s`는 $`u`이고, 5단계에 의해 정규형이 아니다. 그러므로 $`u`는 발산한다. 값은 정규형이므로 도달할 수 있는 값도 없다. $`\square`
@@ -299,7 +299,7 @@ $`\Rrightarrow`는 추이적이지 않다(연습문제 15.6). 증명 전략의 3
 
 $$`x^*=x\qquad(\lambda x.t)^*=\lambda x.t^*\qquad((\lambda x.t_{12})\,t_2)^*=[x\mapsto t_2^*]t_{12}^*\qquad(t_1\,t_2)^*=t_1^*\,t_2^*\ \text{ if }t_1\text{ is not an abstraction.}`
 
-*예 15.24.* 예 15.17의 $`t`에 대해 $`(\mathsf{id}\,\mathsf{id})^*=[x\mapsto\mathsf{id}]x=\mathsf{id}`이므로 $`t^*=[x\mapsto\mathsf{id}](x\,x)=\mathsf{id}\,\mathsf{id}`이다. 실제로 두 한 걸음 축약 결과 모두 병렬 걸음 한 번으로 여기에 도달한다. $`(\mathsf{id}\,\mathsf{id})(\mathsf{id}\,\mathsf{id})\Rrightarrow\mathsf{id}\,\mathsf{id}`(P-Beta 두 개 위의 P-App), $`(\lambda x.x\,x)\,\mathsf{id}\Rrightarrow\mathsf{id}\,\mathsf{id}`(P-Beta).
+*예 15.24.* 예 15.17의 $`t`에 대해 $`(\mathsf{id}\,\mathsf{id})^*=[x\mapsto\mathsf{id}]x=\mathsf{id}`이므로 $`t^*=[x\mapsto\mathsf{id}](x\,x)=\mathsf{id}\,\mathsf{id}`이다. 실제로 두 한 걸음 축약 결과 모두 병렬 걸음 한 번으로 여기에 도달한다. $`(\mathsf{id}\,\mathsf{id})(\mathsf{id}\,\mathsf{id})\Rrightarrow\mathsf{id}\,\mathsf{id}`(P-Beta 두 개를 전제로 둔 P-App), $`(\lambda x.x\,x)\,\mathsf{id}\Rrightarrow\mathsf{id}\,\mathsf{id}`(P-Beta).
 
 *보조정리 15.25 (삼각형).* $`t\Rrightarrow s`이면 $`s\Rrightarrow t^*`이다.
 
@@ -381,7 +381,7 @@ tag := "ch15-s9"
 number := false
 %%%
 
-규칙 이름을 적을 때에는 예 15.7처럼 각 걸음을 “전제 규칙 위의 맨 위 규칙”의 형태로 쓴다.
+규칙 이름을 적을 때에는 예 15.7처럼 각 걸음을 “전제 규칙을 바탕으로 결론을 만드는 바깥 규칙”의 관계가 드러나도록 쓴다.
 
 *15.1.* $`(\lambda x.x\,x)\,(\mathsf{id}\,\mathsf{id})`를 두 전략으로 평가하라. 각 걸음의 규칙 이름을 쓰고 걸음 수를 세어라. 이름 호출은 몇 번째 걸음에서 피연산자를 복사하는가?
 
@@ -427,11 +427,11 @@ tag := "ch15-s11"
 number := false
 %%%
 
-*15.1.* 값 호출, 3걸음: E-AppAbs 위의 E-App2로 $`(\lambda x.x\,x)\,\mathsf{id}`; E-AppAbs로 $`\mathsf{id}\,\mathsf{id}`; E-AppAbs로 $`\mathsf{id}`. 이름 호출, 4걸음: 1번째 걸음에서 N-AppAbs가 피연산자를 복사해 $`(\mathsf{id}\,\mathsf{id})(\mathsf{id}\,\mathsf{id})`가 되고, 이어서 N-AppAbs 위의 N-App1; N-AppAbs; N-AppAbs. 둘 다 $`\mathsf{id}`에 도달한다.
+*15.1.* 값 호출, 3걸음: E-AppAbs를 전제로 E-App2를 적용해 $`(\lambda x.x\,x)\,\mathsf{id}`; E-AppAbs로 $`\mathsf{id}\,\mathsf{id}`; E-AppAbs로 $`\mathsf{id}`. 이름 호출, 4걸음: 1번째 걸음에서 N-AppAbs가 피연산자를 복사해 $`(\mathsf{id}\,\mathsf{id})(\mathsf{id}\,\mathsf{id})`가 되고, 이어서 N-AppAbs를 전제로 N-App1을 적용; N-AppAbs; N-AppAbs. 둘 다 $`\mathsf{id}`에 도달한다.
 
 *15.2.* 값 호출: $`\to(\lambda x.\lambda y.x)\,\mathsf{id}\to\lambda y.\mathsf{id}`. 이름 호출: 한 걸음 만에 $`\to_{\mathrm n}\lambda y.\mathsf{id}\,\mathsf{id}`. 서로 다른 항이다. 예 15.31을 보라.
 
-*15.3.* 값 호출: $`\Omega\to\Omega` 위에 E-App2를 쓰면 $`\mathsf{id}\,\Omega\to\mathsf{id}\,\Omega`이고, 정리 15.11의 6–8단계가 그대로 적용된다. 이름 호출: $`\mathsf{id}\,\Omega\to_{\mathrm n}\Omega`이며, 정리 15.9에 의해 이것은 반복한다. $`\lambda z.\Omega`는 값이므로 0걸음에 정규형이다. (a) 모든 결론의 왼쪽이 적용이어서, $`\lambda` 안으로 들어가 한 걸음 가는 규칙이 없다. (b) 예를 들어 $`\dfrac{t\to t'}{\lambda x.t\to\lambda x.t'}`. 이 규칙이 있으면 $`\lambda z.\Omega`는 반복한다.
+*15.3.* 값 호출: $`\Omega\to\Omega`를 전제로 E-App2를 적용하면 $`\mathsf{id}\,\Omega\to\mathsf{id}\,\Omega`이고, 정리 15.11의 6–8단계가 그대로 적용된다. 이름 호출: $`\mathsf{id}\,\Omega\to_{\mathrm n}\Omega`이며, 정리 15.9에 의해 이것은 반복한다. $`\lambda z.\Omega`는 값이므로 0걸음에 정규형이다. (a) 모든 결론의 왼쪽이 적용이어서, $`\lambda` 안으로 들어가 한 걸음 가는 규칙이 없다. (b) 예를 들어 $`\dfrac{t\to t'}{\lambda x.t\to\lambda x.t'}`. 이 규칙이 있으면 $`\lambda z.\Omega`는 반복한다.
 
 *15.4.* 이름 호출: $`t\to_{\mathrm n}\lambda z.\Omega`이고 이는 값이다. $`t\,\mathsf{id}\to_{\mathrm n}(\lambda z.\Omega)\,\mathsf{id}\to_{\mathrm n}\Omega`이고, 이후 발산한다. 값 호출: $`t\to t`이고 $`t\,\mathsf{id}\to t\,\mathsf{id}`이므로 둘 다 발산한다. 값에 도달하는 것은 $`t`에 대한 이름 호출뿐이다.
 
