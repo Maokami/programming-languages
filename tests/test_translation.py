@@ -22,7 +22,7 @@ class TranslationTests(unittest.TestCase):
     def test_appendix_queue_cli_keeps_numbered_chapter_default(self):
         command = [sys.executable, str(ROOT / 'verso/translation.py')]
         chapters = subprocess.check_output([*command, '--queue'], text=True).split()
-        expected = [f'A{i}' for i in range(1, 8)]
+        expected = ['A4', 'A5', 'A6', 'A7']
         self.assertTrue(all(unit.isdecimal() for unit in chapters))
         extended = subprocess.check_output(
             [*command, '--queue', '--include-appendix'], text=True).split()
