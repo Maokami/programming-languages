@@ -48,6 +48,29 @@ SMOKE_OPEN_NOTES = [
 ]
 SIDE_NOTES_VARIANTS = ('one-note', 'multiple-notes', 'no-js', 'popover-fallback', 'table-note', 'unplaced-note')
 
+# Stand in for lean4web so the workbook smoke can drive the real parent protocol offline.
+MOCK_WORKBOOK_EDITOR = """<!doctype html><meta charset="utf-8"><textarea></textarea><script>
+const editor = document.querySelector('textarea');
+const params = new URLSearchParams(location.search);
+const origin = params.get('workbookParent');
+const project = new URLSearchParams(location.hash.slice(1)).get('project');
+const envelope = {workbook: 1, token: params.get('workbookToken'), instance: crypto.randomUUID()};
+const send = (type, payload) => parent.postMessage({...envelope, type, ...payload}, origin);
+addEventListener('message', ({origin: sender, source, data}) => {
+  if (sender !== origin || source !== parent || data.instance !== envelope.instance) return;
+  if (data.type === 'init' || data.type === 'replace') {
+    editor.value = data.source;
+    send('applied', {operation: data.operation, sequence: data.sequence});
+  } else if (data.type === 'ack') {
+    editor.dataset.savedSequence = data.sequence;
+  }
+});
+let sequence = 0;
+editor.oninput = () => send('dirty', {sequence: ++sequence});
+window.flushDraft = () => send('draft', {sequence, source: editor.value});
+send('ready', {project});
+</script>"""
+
 
 def add_note_fixture(page, query, ko):
     count = 2 if query == 'multiple-notes' else 1
@@ -80,6 +103,20 @@ class ChapterHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.path == '/__mock-workbook-editor/':
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.end_headers()
+            self.wfile.write(MOCK_WORKBOOK_EDITOR.encode())
+            return
+        if url.path == '/workbooks/session-01-ko.json':
+            descriptor = json.loads((SITE / url.path.lstrip('/')).read_text(encoding='utf-8'))
+            descriptor['editor'] = f'http://127.0.0.1:{self.server.server_port}/__mock-workbook-editor/'
+            self.send_response(200)
+            self.send_header('Content-Type', 'application/json')
+            self.end_headers()
+            self.wfile.write(json.dumps(descriptor).encode())
+            return
         if url.path in (CHAPTER, '/ko' + CHAPTER, SIDE_NOTES_CHAPTER, '/ko' + SIDE_NOTES_CHAPTER, NO_WORKBOOK_CHAPTER):
             script = (ROOT / 'tests/reader-smoke.js').read_text()
             page = (SITE / url.path.lstrip('/')).read_text()
@@ -225,6 +262,7 @@ def main():
                     # Chrome reads CDP on fd 3 and writes it on fd 4. Keep stdout logs off that pipe.
                     ['sh', '-c', 'exec 3<&0 4>&1 1>&2; exec "$@"', 'chrome-pipe', chrome,
                      '--headless', '--disable-gpu', '--disable-dev-shm-usage', '--hide-scrollbars',
+                     '--disable-popup-blocking',
                      '--remote-debugging-pipe', f'--user-data-dir={profile}/{i}', 'about:blank'],
                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
                 ) as browser:

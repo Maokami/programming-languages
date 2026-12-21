@@ -4,7 +4,7 @@ on:
     branches: [main]
   push:
     branches: [main]
-    paths: ['scripts/**', 'tests/**', '.github/**']
+    paths: ['scripts/**', 'tests/**', '.github/**', 'verso/study.py', 'verso/static/workbook.js', 'verso/workbooks/**']
 concurrency:
   group: textbook-verification-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -44,6 +44,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
       - run: python3 -c 'import yaml' || python3 -m pip install PyYAML==6.0.3
+      - name: Fetch pinned Workbook sources
+        env:
+          GIT_TERMINAL_PROMPT: '0'
+          # Keep in sync with verso/study.py's LAB_REVISION.
+          LAB_REVISION: d435b67527d49b5f9afb01ea7a48eca454ed5b4b
+        run: |
+          labs_dir="$(mktemp -d "$RUNNER_TEMP/workbook-labs.XXXXXX")"
+          git init --quiet "$labs_dir"
+          git -C "$labs_dir" -c credential.helper= fetch --no-tags --depth 1 \
+            https://github.com/Maokami/pl-semantics-labs.git "$LAB_REVISION"
+          printf 'PL_SEMANTICS_LABS_DIR=%s\nPL_WORKBOOK_REQUIRE_PINNED_LABS=1\n' "$labs_dir" >> "$GITHUB_ENV"
       - run: bash scripts/verify.sh --automation-only
         if: steps.scope.outputs.book == 'false'
       - run: bash scripts/verify.sh
