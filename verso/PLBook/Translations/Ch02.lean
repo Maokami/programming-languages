@@ -1,4 +1,4 @@
--- English SHA-256: 815a5ae2c5c81712791efb334dd12a2a8a315441537acfe10d54b63538eb2431
+-- English SHA-256: 7ecb0fc45200d5f70853fd4a21c651b56ccfc118483bf371ba29f382d99fd2db
 -- Terminology SHA-256: 94aef5aa263fddf8b2cc1fd8c755146f635d0eb339973f624e17677c53d36ea1
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
@@ -63,7 +63,7 @@ $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
 \mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\mid
 \mathsf{while}\ b\ \mathsf{do}\ c.`
 
-명령 문법에서 $`b`는 가드가 들어갈 자리다. 조건문의 각 가지($`c_1` 또는 $`c_2`)와 반복문의 본문($`c`)에는 다른 조건문이나 반복문을 포함한 명령 전체가 올 수 있다. 괄호는 중첩된 명령의 파싱을 정한다.
+명령 문법에서 $`(c_1;c_2)`는 *순차 실행*이다. $`c_1`을 실행한 뒤 $`c_2`를 실행한다(규칙은 2.2절). $`c_1`, $`c_2`는 여기서나 조건문에서나 임의의 두 명령을 가리키는 이름이다. $`b`는 가드가 들어갈 자리다. 조건문의 각 가지($`c_1` 또는 $`c_2`)와 반복문의 본문($`c`)에는 다른 조건문이나 반복문을 포함한 명령 전체가 올 수 있다. 괄호는 중첩된 명령의 파싱을 정한다.
 
 # 실행 관계
 %%%

@@ -61,7 +61,7 @@ $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
 \mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\mid
 \mathsf{while}\ b\ \mathsf{do}\ c.`
 
-In the command grammar, $`b` is the place for a guard. Each branch of the conditional ($`c_1` or $`c_2`) and the loop body ($`c`) can hold a whole command, including another conditional or loop. Parentheses fix the parse of nested commands.
+In the command grammar, $`(c_1;c_2)` is *sequencing*: run $`c_1`, then run $`c_2` (Section 2.2 gives its rule). The names $`c_1` and $`c_2` stand for any two commands, here and in the conditional. $`b` is the place for a guard. Each branch of the conditional ($`c_1` or $`c_2`) and the loop body ($`c`) can hold a whole command, including another conditional or loop. Parentheses fix the parse of nested commands.
 
 # The execution relation
 %%%
