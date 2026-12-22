@@ -1,4 +1,4 @@
--- English SHA-256: 9debce4713fd9ebdb21312d52a9a95336db2362312ba706bfb3e7fafdb400f10
+-- English SHA-256: ad712dd9a1c153fe800bd0e22d24c5e9a37ac8fc2c16d5815d602e0fa5d32eb5
 -- Terminology SHA-256: 44528958c0c1df845bcfb1c445cb39a38d8724a53bfa269b51637028497966a0
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
@@ -74,7 +74,7 @@ $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
 \mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2\mid
 \mathsf{while}\ b\ \mathsf{do}\ c.`
 
-명령 문법에서 $`b`는 가드가 들어갈 자리다. 조건문의 각 가지($`c_1` 또는 $`c_2`)와 반복문의 본문($`c`)에는 다른 조건문이나 반복문을 포함한 명령 전체가 올 수 있다. 괄호는 중첩된 명령의 파싱을 정한다.
+다섯 형태는 각각 맡은 역할이 있다. $`\mathsf{skip}`은 아무 일도 하지 않고 상태를 그대로 둔다. 대입 $`x:=e`는 현재 상태에서 $`e`를 계산해 그 값을 $`x`에 저장한다. 상태를 직접 바꾸는 형태는 이것뿐이다. $`(c_1;c_2)`는 *순차 합성*이다. $`c_1`을 실행한 뒤, $`c_1`이 만든 상태에서 $`c_2`를 실행한다(규칙은 2.2절). 조건문 $`\mathsf{if}\ b\ \mathsf{then}\ c_1\ \mathsf{else}\ c_2`는 가드 $`b`를 계산해 참이면 $`c_1`을, 아니면 $`c_2`를 실행한다. 반복문 $`\mathsf{while}\ b\ \mathsf{do}\ c`는 가드 $`b`가 성립하는 동안 본체 $`c`를 거듭 실행하고, 가드가 거짓이 되면 멈춘다. 반복문은 영영 멈추지 않을 수도 있다. $`c_1`, $`c_2`는 순차 합성에서나 조건문에서나 임의의 두 명령을 가리키는 이름이다. $`b`는 가드가 들어갈 자리다. 조건문의 각 가지와 반복문의 본체($`c`)에는 다른 조건문이나 반복문을 포함한 명령 전체가 올 수 있다. 괄호는 중첩된 명령의 파싱을 정한다.
 
 # 실행 관계
 %%%
