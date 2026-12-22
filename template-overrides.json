@@ -37,8 +37,8 @@
     },
     "verso/static/workbook-views.mjs": {
       "base_sha256": "94630fdaf3603cec1d22547854fd88b222dbf2eb925afb0ede433e2ad90656d2",
-      "local_sha256": "2436fba5517745903b9b5a62d8163995737197a56d0fee665d0fc136b63f836c",
-      "reason": "Render the PL chapter workbook actions together and surface compatible local drafts before opening the editor."
+      "local_sha256": "410bb020dbadc8e6a3e2ab92fc208cfb2eb0dfc74cccf7f477402c9e6cb31ba1",
+      "reason": "Render the PL chapter workbook actions together and surface compatible local drafts before opening the editor. Mention the official Playground on timeout only when its link is available."
     }
   },
   "schema_version": 1

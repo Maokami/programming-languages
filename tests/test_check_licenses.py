@@ -58,6 +58,11 @@ class StaticTreeTests(unittest.TestCase):
         (self.site / "lean/LICENSE.txt").write_text("LGPL-2.1\n")
         self.assertEqual(check_licenses.check(self.site), [])
 
+    def test_book_workbook_starters_use_the_repository_license(self):
+        (self.site / "workbooks").mkdir()
+        (self.site / "workbooks/chapter-07.lean").write_text("import PLBook.IMP.Denotation\n")
+        self.assertEqual(check_licenses.check(self.site), [])
+
 
 class FooterTests(unittest.TestCase):
     def check_page(self, name, footer, base=""):

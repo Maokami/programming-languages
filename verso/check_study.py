@@ -16,7 +16,7 @@ from editions import (
 )
 from passages import RETIRED_CHAPTER_REDIRECTS
 from translation import state
-from study import ReaderLocations
+from study import LAB_MAX_SESSION, ReaderLocations, has_lab_workbook, workbook_revision, workbook_stem
 from review_index import REPOSITORY, load_discussion_notes
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
@@ -108,7 +108,7 @@ for u in ALL_UNITS:
     composer = f"static/composer.js?rev={revision}"
     assert chapter.scripts.count(composer) == chapter.scripts.count(f"static/study.js?rev={revision}") == 1
     assert chapter.scripts.index("static/study-math.js") < chapter.scripts.index(composer)
-    is_lab_chapter = (not is_appendix(u)) and u <= 6
+    is_lab_chapter = has_lab_workbook(u)
     assert ("static/workbook-views.mjs" in chapter.scripts) == is_lab_chapter
     assert "static/workbook.js" not in chapter.scripts
     assert ('href="static/workbook-views.css"' in page) == is_lab_chapter
@@ -128,7 +128,7 @@ for u in ALL_UNITS:
     exercise = page.index('id="board-exercise"')
     assert 'Exercises<span' in page[page.rindex('<h2 ', 0, exercise):exercise], u
     assert exercise < page.index('class="reading-detail"', exercise) < page.index('</section>', exercise), u
-    assert (f'Exercises/Session{session}.lean' in page) == is_lab_chapter
+    assert (f'Exercises/Session{session}.lean' in page) == (is_lab_chapter and u <= LAB_MAX_SESSION)
     assert ('class="lean-lab"' in page) == is_lab_chapter
     assert [page.index(f'data-kind="{kind}"') for kind in ('exercises', 'solutions', 'seminar', 'sources')] == sorted(
         page.index(f'data-kind="{kind}"') for kind in ('exercises', 'solutions', 'seminar', 'sources')), u
@@ -139,7 +139,7 @@ for u in ALL_UNITS:
     assert 'Run in Playground ↗' not in page and 'Playground에서 실행 ↗' not in page, (u, 'legacy playground wording')
     if is_lab_chapter:
         assert exercise < page.index('class="lean-lab"') < page.index('data-kind="solutions"'), u
-        assert f'data-workbook-descriptor="../workbooks/session-{session}-en.json"' in page, (u, 'EN workbook descriptor')
+        assert f'data-workbook-descriptor="../workbooks/{workbook_stem(u)}-en.json"' in page, (u, 'EN workbook descriptor')
         assert 'class="lab-start"' not in page and 'class="lab-new-tab-btn"' not in page, (u, 'legacy lab buttons')
     thread = chapter.panels[0]["data-thread"]
     if thread:
@@ -185,6 +185,20 @@ for session_num in range(1, 7):
         assert desc["editor"].startswith("https://") and desc["editor"].endswith("/"), desc_path
         assert desc["project"] == "PLBook", desc_path
         assert desc["fallbackProject"] == "lean-v4.35.0", desc_path
+
+# The chapter starters require the book project and have no standalone fallback.
+for number in range(7, 13):
+    stem = f"chapter-{number:02}"
+    starter = ROOT / "workbooks" / f"{stem}.lean"
+    assert starter.read_bytes() == (Path(__file__).parent / "workbooks" / starter.name).read_bytes()
+    for edition in ("en", "ko"):
+        desc_path = starter.with_name(f"{stem}-{edition}.json")
+        desc = json.loads(desc_path.read_text(encoding="utf-8"))
+        assert desc["chapter"] == stem and desc["edition"] == edition, desc_path
+        assert desc["revision"] == workbook_revision(number), desc_path
+        assert desc["starter"] == f"./{starter.name}", desc_path
+        assert desc["editor"].startswith("https://") and desc["editor"].endswith("/"), desc_path
+        assert desc["project"] == "PLBook" and "fallbackProject" not in desc, desc_path
 
 # Reused chapters must load the historical redirect layer before reader.js, and retired chapters must serve redirect stubs.
 for u in ALL_UNITS:
@@ -485,8 +499,8 @@ for u in ALL_UNITS:
     assert english.count('class="reading-detail"') == korean.count('class="reading-detail"')
     assert english.count('data-detail-kind="lean"') == korean.count('data-detail-kind="lean"'), (slug, 'bilingual lean card parity')
     assert 'Playground에서 실행 ↗' not in korean and 'Run in Playground ↗' not in korean, (slug, 'legacy playground wording')
-    if (not is_appendix(u)) and u <= 6:
-        assert f'data-workbook-descriptor="../../workbooks/session-{unit_session(u)}-ko.json"' in korean, (slug, 'KO workbook descriptor')
+    if has_lab_workbook(u):
+        assert f'data-workbook-descriptor="../../workbooks/{workbook_stem(u)}-ko.json"' in korean, (slug, 'KO workbook descriptor')
         assert 'href="static/workbook-views.css"' in korean, (slug, 'KO workbook CSS')
         assert 'static/workbook-views.mjs' in ko.scripts, (slug, 'KO workbook module')
         assert 'static/workbook.js' not in ko.scripts, (slug, 'legacy KO workbook.js')

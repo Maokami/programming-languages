@@ -36,6 +36,7 @@ RULES = (
     ("lean/Language.html", "leroy-imp"),
     ("lean/LICENSE.txt", "leroy-imp"),
     ("workbooks/session-*.lean", "leroy-imp"),
+    ("workbooks/chapter-*.lean", OWN),
     ("static/THIRD-PARTY-NOTICES.txt", OWN),
     ("static/marked-LICENSE.md", "marked"),
     ("static/marked.min.js", "marked"),

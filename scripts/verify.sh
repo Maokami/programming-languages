@@ -16,6 +16,7 @@ if [[ "${1:-}" == "--automation-only" ]]; then
   exit 0
 fi
 python3 verso/build_site.py
+python3 scripts/check_book_workbooks.py
 python3 verso/check_study.py
 python3 scripts/check_section_refs.py --html-root verso/site/html-multi
 python3 verso/check_licenses.py
