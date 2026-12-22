@@ -20,10 +20,12 @@ ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'verso/site/html-multi'
 CHAPTER = '/chapter-01/index.html'
 NO_WORKBOOK_CHAPTER = '/ko/chapter-13/index.html'
-BOOK_WORKBOOK_CHAPTERS = ('/ko/chapter-07/index.html', '/ko/chapter-10/index.html')
+BOOK_WORKBOOK_NUMBERS = (7, 10, 16, 24)
+BOOK_WORKBOOK_CHAPTERS = tuple(f'/ko/chapter-{n:02}/index.html' for n in BOOK_WORKBOOK_NUMBERS)
 DRAFT_CHAPTERS = ('/ko' + CHAPTER, *BOOK_WORKBOOK_CHAPTERS)
 DRAFT_DESCRIPTORS = {
-    '/workbooks/session-01-ko.json', '/workbooks/chapter-07-ko.json', '/workbooks/chapter-10-ko.json',
+    '/workbooks/session-01-ko.json',
+    *(f'/workbooks/chapter-{n:02}-ko.json' for n in BOOK_WORKBOOK_NUMBERS),
 }
 SIDE_NOTES_CHAPTER = '/chapter-03/index.html'
 SIDE_NOTES_ANCHOR = 'ch03-inversion-p-31b8013042be'

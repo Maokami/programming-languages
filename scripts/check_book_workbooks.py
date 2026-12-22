@@ -7,8 +7,12 @@ import sys
 VERSO = Path(__file__).resolve().parents[1] / "verso"
 
 
+sys.path.insert(0, str(VERSO))
+from study import BOOK_WORKBOOK_CHAPTERS
+
+
 def main():
-    for chapter in range(7, 13):
+    for chapter in BOOK_WORKBOOK_CHAPTERS:
         starter = f"workbooks/chapter-{chapter:02}.lean"
         result = subprocess.run(
             ["lake", "env", "lean", "--json", starter],
