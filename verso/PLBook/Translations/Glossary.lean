@@ -532,7 +532,7 @@ number := false
 *
   * guard assertion
   * 가드 단언
-  * 주어진 상태에서 가드의 값이 참일 때 성립하는 단언 T\_b와, 거짓일 때 성립하는 단언 F\_b.
+  * 주어진 상태에서 단언 T\_b는 가드의 값이 참일 때 그리고 그때에만 성립한다. 단언 F\_b는 가드의 값이 거짓일 때 그리고 그때에만 성립한다.
   * 11장 · [§11.1](chapter-11/index.html#ch11-s1)
 *
   * Hoare proof system
@@ -632,7 +632,7 @@ number := false
 *
   * branch-free code
   * 분기 없는 코드
-  * push, load, plus, opp 네 명령으로 이루어진 코드.
+  * push, load, plus, opp 네 종류의 명령만 사용하는 코드.
   * 부록 A.1 · [§A.1.1](appendix-a1/index.html#app-a1-s1)
 *
   * bridge lemma
@@ -981,7 +981,7 @@ number := false
 *
   * call by value
   * 값 호출
-  * 피연산자가 값인 레덱스를 축약하는 전략
+  * 피연산자가 값일 때만 해당 레덱스를 축약하는 전략
   * 15장 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * computation rule / congruence rule
@@ -1306,7 +1306,7 @@ number := false
 *
   * type scheme
   * 타입 스킴
-  * `∀X1…Xn.T`. 문맥에 등장할 수 있다.
+  * `∀X1…Xn.T`. 문맥에만 등장한다.
   * 23장 · [§23.2](chapter-23/index.html#ch23-s2)
 *
   * algorithmic subtyping
