@@ -1110,6 +1110,12 @@ async function checkReaderTools(check) {
   const start = document.querySelector('.passage-launch');
   start.click();
   check(document.activeElement.closest('.passage-actions'), 'Keyboard action focus');
+  const outside = document.createElement('button');
+  document.body.append(outside);
+  outside.focus({preventScroll:true});
+  check(document.querySelector('.passage-actions').hidden, 'Passage actions remained after focus left');
+  outside.remove();
+  start.click();
   key('ArrowDown');
   key('Escape');
   check(document.activeElement.matches('[data-passage]'), 'Keyboard passage return');

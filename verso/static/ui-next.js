@@ -351,7 +351,7 @@
     });
     bar.onpointerenter = () => clearTimeout(timer);
     bar.onpointerleave = later;
-    bar.onfocusout = event => { if (!bar.contains(event.relatedTarget)) hide(); };
+    bar.addEventListener('focusout', event => { if (!bar.contains(event.relatedTarget)) hide(); });
     start.onclick = () => {
       const first = [...main.querySelectorAll('[data-passage]')].find(p => p.getClientRects().length &&
         p.getBoundingClientRect().bottom > 56);
