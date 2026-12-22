@@ -142,6 +142,8 @@ $$`P(c_1):\quad\forall X,\quad\mathrm{live}(c_1,X)\subseteq\mathrm{RV}(c_1)\cup 
 
 Let $`F` and $`D` be as in Definition A.6.3, so $`D=\mathrm{FV}(b)\cup\mathrm{RV}(c_1)\cup L` is exactly the right-hand side of the claim. By Lemma A.6.4(b) it suffices to show $`F(X)\subseteq D` for every $`X\subseteq D`. Fix such an $`X`. $`P(c_1)` at $`X` gives $`\mathrm{live}(c_1,X)\subseteq\mathrm{RV}(c_1)\cup X\subseteq D`. Also $`\mathrm{FV}(b)\subseteq D` and $`L\subseteq D`, so $`F(X)\subseteq D`. Here the hypothesis is used at $`X`, not at $`L`, which is why $`L` is quantified inside $`P(c)`. $`\square`
 
+Read this contract backward from observations. The guard needs the names it reads. On exit, keep the names that will be observed. On another iteration, keep the names that the body needs to establish agreement at the next loop head.
+
 *Theorem A.6.6 (Loop-head inclusions).* For every guard $`b`, command $`c` and set $`L` of names, let $`W=\mathsf{while}\ b\ \mathsf{do}\ c` and $`H=\mathrm{live}(W,L)`. Then
 
 $$`\text{(1)}\ \ \mathrm{FV}(b)\subseteq H,\qquad\text{(2)}\ \ L\subseteq H,\qquad\text{(3)}\ \ \mathrm{live}(c,H)\subseteq H.`

@@ -23,6 +23,8 @@ file := "chapter-33"
 tag := "ch33-s0"
 %%%
 
+Coming straight from loop approximations? Recall the [order on state transformers (§7.4)](chapter-07/index.html#ch07-s4) and [the loop approximation sequence (§8.2)](chapter-08/index.html#ch08-s2). An extra unfolding can supply an answer for another starting state. Here it can supply an answer for another argument. Chapter 32 gives a comparison with induction on syntax and can be read separately.
+
 Consider the recursive definition
 
 $$`z(0)=0,\qquad z(k+1)=z(k)\qquad(k\in\mathbb N).`
@@ -48,6 +50,8 @@ tag := "ch33-s1-intuition"
 %%%
 
 Before any general definition we compute the stages of $`z` by hand.
+
+Think of a grid with one row per function stage $`n` and one column per input $`i`. A whole row is one function approximation. Down a column, the input stays fixed while the answer becomes more defined. The printed table below transposes this grid: stages run across the top and its input $`k` runs down the left.
 
 *Example 33.1 (Countdown approximations).* Let $`\mathbb N_\bot=\mathbb N\cup\{\bot\}`. For each stage $`n` define $`z_n:\mathbb N_\bot\to\mathbb N_\bot` by $`z_n(\bot)=\bot` and, for $`k\in\mathbb N`,
 
@@ -212,6 +216,8 @@ tag := "ch33-s3"
 %%%
 
 Every entry of the table in Example 33.1 is $`0` or $`\bot`; in the order of $`\mathbb N_\bot` this says $`z_n(d)\sqsubseteq0` at every input $`d`. Here we could compute $`z` and read off $`z(d)\sqsubseteq0`. For most recursive definitions the approximations have no closed formula. We want to prove a property of the least fixed point by three checks that never compute the approximations: at $`\bot`, through one application of the operator, and through least upper bounds.
+
+Try the claim “some natural-number input still has no answer.” At every finite stage $`n`, input $`n` witnesses the claim. At the limit every natural-number input has an answer. $`\forall n\,\exists x` allows the unanswered input to move, whereas $`\exists x\,\forall n` would require one input to stay unanswered forever. A property that survives passage to the limit needs a separate check.
 
 *Definition 33.9 (Chain-closed and admissible properties).* Let $`D` be a domain and $`P` a property of elements of $`D`.
 

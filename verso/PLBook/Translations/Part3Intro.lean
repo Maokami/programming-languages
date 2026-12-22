@@ -1,5 +1,5 @@
--- English SHA-256: 39b0e5d2c2396e871b1759af749fbb6e561a379d5fb7b36bc070168334243b98
--- Terminology SHA-256: d028c2fd3fabe47067728ae239a2ff926e4f21f36acc3d58ba912dad448d9046
+-- English SHA-256: a7ddb17647b8818bfa8c965e000005795e57c9b0db40b367368fe288c31540f9
+-- Terminology SHA-256: 372caea95477a8dc8ecdf1dd06480d545c9c5e456cef74bcdeb79916f58c5984
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -14,7 +14,7 @@ number := false
 :::chapterGuide
 *이 부에서.* 3부([30–37장](chapter-30/index.html)): 단항·이항 논리 관계, 초기 대수와 식의 접기, Scott 영역과 고정점 귀납, PCF의 건전성·계산적 적절성·완전 추상화를 다룬다.
 
-*1부와 2부에서 이어서.* [1부](part-1/index.html)는 Kleene 최소 고정점으로 표시적 의미론을 세웠고([7–9장](chapter-07/index.html)), [2부](part-2/index.html)는 STLC·일반 재귀·존재 패키지의 구문적 타입 안전성을 증명했다([17–21장](chapter-17/index.html), [26장](chapter-26/index.html)).
+*1부와 2부에서 이어서.* [1부](part-1/index.html)는 Kleene 최소 고정점으로 표시적 의미론을 세웠고([7–9장](chapter-07/index.html)), [2부](part-2/index.html)에서는 구문적 방법으로 STLC·일반 재귀·존재 패키지의 타입 안전성을 증명했다([17–21장](chapter-17/index.html), [26장](chapter-26/index.html)).
 
 *이어지는 내용.* [30장](chapter-30/index.html)은 단항 논리 관계로 STLC 강정규화를 증명하고, [31장](chapter-31/index.html)은 이항 논리 관계로 표현 독립성을 증명하며([`CounterClients.lean`](lean/CounterClients.html), [`TypedCounter.lean`](lean/TypedCounter.html)), [32장](chapter-32/index.html)은 식의 접기를 초기 대수 및 Lambek 보조정리와 잇고([`Fold.lean`](lean/Fold.html), [`Algebra.lean`](lean/Algebra.html)), [33–37장](chapter-33/index.html)은 영역·PCF·적절성·완전 추상화를 전개한다.
 :::
@@ -25,7 +25,9 @@ tag := "part-3-s1"
 number := false
 %%%
 
-2부의 구문적 타입 안전성 정리는 타입이 있는 닫힌 프로그램이 결코 막히지 않음을 보장하지만, 엔지니어의 세 물음은 남겨 둔다. 최적화기는 축약이 언제 종료하는지 알아야 하고, 카운터의 내부 표현을 교체하는 라이브러리 관리자는 어떤 클라이언트도 차이를 알아챌 수 없다는 보장을 원하며, 재귀 언어의 검증된 컴파일러는 실행과 일치하는 재귀의 수학적 의미론을 필요로 한다. 타입 유도에 대한 구문적 귀납은 셋 모두에 너무 약하다. 3부는 성질을 _타입에 대한 재귀로_ 또는 _순서 집합의 최소 고정점으로_ 정의한 뒤 구문이 그 성질을 존중함을 증명하는 의미론적 방법을 도입한다. 3부는 세 질문에 답한다.
+궁금한 문제에 따라 읽을 줄기를 고르자. [30–31장](chapter-30/index.html)은 논리 관계로 종료와 표현 독립성을 다룬다. 30장이 정리를 증명하는 순수 STLC에는 변수, 람다 추상, 적용만 있다. 아래 예의 수 항는 더 풍부한 언어를 미리 보여 준다. 영역과 PCF를 다루는 [33–37장](chapter-33/index.html)은 [7–8장](chapter-07/index.html)의 반복문 근사에서 출발해 건전성, 적절성, 완전 추상화로 나아간다. 34장은 함수 언어에 수 항, 산술 연산, 조건문, 재귀를 더한다.
+
+2부의 구문적 타입 안전성 정리는 타입이 있는 닫힌 프로그램이 결코 막히지 않음을 보장한다. 엔지니어에게는 여전히 세 가지 물음이 있다. 최적화기는 축약이 언제 종료하는지 알아야 한다. 라이브러리 관리자는 카운터의 내부 표현을 바꾸어도 클라이언트가 차이를 알아채지 못하는지 묻는다. 재귀 언어의 컴파일러를 검증하려면 실행과 일치하는 재귀의 수학적 의미론이 필요하다. 타입 유도에 대한 구문적 귀납은 셋 모두에 너무 약하다. 3부는 성질을 _타입에 대한 재귀로_ 또는 _순서 집합의 최소 고정점으로_ 정의한 뒤 구문이 그 성질을 존중함을 증명하는 의미론적 방법을 도입한다. 3부는 세 질문에 답한다.
 
 1. *타입이 있는 STLC 프로그램은 모두 종료하는가, 그리고 타입 유도에 대한 직접 귀납은 왜 실패하는가?* ([30장](chapter-30/index.html), 단항 논리 관계와 강정규화.)
 2. *추상 타입의 두 구현은 언제 관찰상 구분되지 않는가?* ([31장](chapter-31/index.html), 이항 논리 관계와 표현 독립성.)

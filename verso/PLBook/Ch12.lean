@@ -235,6 +235,10 @@ Inducts on the `TotalHoare` derivation, constructing big-step derivations with `
 tag := "ch12-s6"
 %%%
 
+1. Set the postcondition to `false` and run `while true do skip`.
+2. The loop keeps running in every initial state. Look for a final state that violates the postcondition: there is no final state to test.
+3. The partial-correctness condition `wlp` holds vacuously in every initial state. The total-correctness condition `wp` fails in every initial state because it also requires termination.
+
 A derivation proves _some_ precondition. A verification tool needs the _best_ one: the precondition implied by every other. We already used the partial-correctness version $`\mathrm{wlp}` in [Chapter 10, §10.6](chapter-10/index.html#ch10-s6) and [Chapter 11, §11.5](chapter-11/index.html#ch11-s5); we now place it beside its total-correctness counterpart.
 
 *Definition 12.9 (Weakest precondition and weakest liberal precondition).* For a command $`c` and an assertion $`Q`, define the *weakest liberal precondition* $`\mathrm{wlp}(c,Q)` ([Chapter 10, Definition 10.14](chapter-10/index.html#ch10-s6)) and the *weakest precondition* $`\mathrm{wp}(c,Q)` by

@@ -124,6 +124,8 @@ The proof uses Appendix A.4, Theorem A.4.8: for every command $`c`, abstract sta
 
 $$`\bigl(\sigma\in\gamma(A)\land\sigma\vdash c\Downarrow\sigma'\bigr)\Rightarrow\sigma'\in\gamma(f^{\sharp}_{c}(A)).`
 
+Before substituting a constant, ask whether the fact holds at the point where it is used. A loop can change a variable that was constant on entry. Rewriting the guard needs facts that survive each return to the loop head.
+
 *Theorem A.5.4 (Preservation of terminating executions).* For every command $`c`, abstract state $`A` and states $`\sigma,\sigma'`, if $`\sigma\in\gamma(A)` and $`\sigma\vdash c\Downarrow\sigma'`, then $`\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'`.
 
 We prove $`P(c)` for every command $`c` by structural induction on $`c` (A.4), with the induction property

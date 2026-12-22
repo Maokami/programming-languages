@@ -133,7 +133,15 @@ $$`H=\lambda x{:}\mathsf{Nat}.\,H_x,\qquad H_u=\mathsf{if}\ \mathsf{iszero}\ u\ 
 
 For a closed term $`u`, $`[x\mapsto u]H_x=H_u`.
 
+Compare two accounts of $`K\ \overline{1}` before following the full derivation.
+
+* Big-step evaluation: the first guard inspects 1 and takes the recursive branch. The recursive call passes the predecessor expression. Its guard inspects the resulting 0 and returns 0.
+* Denotational approximations: $`g_0(1)=\bot,\quad g_1(1)=\bot,\quad g_2(1)=0`. The first unfolding supplies an answer at 0. The second uses that answer to supply one at 1. See [the meaning of the countdown](chapter-34/index.html#ch34-s3-countdown).
+
 *Example 34.6 (Evaluating $`K\ \overline{1}`).* The following thirteen judgments form a derivation of $`K\ \overline{1}\Downarrow 0`. Each line names its rule and the lines of its premises.
+
+:::disclosure
+Full derivation of Example 34.6 (thirteen judgments)
 
 1. $`G\Downarrow G` by B-Value.
 2. $`H\Downarrow H` by B-Value.
@@ -150,6 +158,7 @@ For a closed term $`u`, $`[x\mapsto u]H_x=H_u`.
 13. $`K\ \overline{1}\Downarrow 0` by B-App from 4 and 12.
 
 Line 4 is a premise twice, at lines 11 and 13. Drawn as a tree, the derivation contains two copies of lines 1–4, so B-Fix is used twice: once for the outer call and once for the recursive call. Neither copy assumes that a call of $`K` terminates, since lines 1–4 stop at the abstraction $`H`. Call by name passes $`\mathsf{pred}\ \overline{1}`, not $`0`, to the recursive call (line 11), and its value is computed only when the guard inspects it (line 7). The branch $`K\ (\mathsf{pred}\ (\mathsf{pred}\ \overline{1}))` is never evaluated, because B-IfTrue has no premise for it. For every $`n`, $`K\ \overline{n}\Downarrow 0` with $`n+1` uses of B-Fix (Exercise 34.2).
+:::
 
 # The meaning of a term
 %%%

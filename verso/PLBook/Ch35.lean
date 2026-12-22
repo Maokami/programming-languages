@@ -171,6 +171,14 @@ tag := "ch35-s2"
 tag := "ch35-s2-intuition"
 %%%
 
+Check the operands first. $`\sqsubseteq` compares how much information two elements of a semantic domain carry. $`\lhd_T` connects a semantic element on the left to a closed term of type $`T` on the right. Which line below requires a terminating evaluation?
+
+* $`5\lhd_{\mathsf{Nat}}\overline{5}`
+* $`\bot\lhd_{\mathsf{Nat}}\overline{5}`
+* $`\bot\lhd_{\mathsf{Nat}}\Omega`
+
+Only the first line requires one: the left-hand number promises the matching numeral. The last two lines make no promise, even though the numeral evaluates and the diverging term does not.
+
 At a ground type an element of the domain makes a promise about evaluation. The number 0 is the meaning of $`K\,\overline{1}` and promises $`K\,\overline{1}\Downarrow\overline{0}`. That derivation exists, so we will say that 0 formally approximates $`K\,\overline{1}`. The element $`\bot` promises nothing, so it formally approximates every closed term of type $`\mathsf{Nat}`, including $`\overline{5}`, whose meaning is 5. The number 3 does not formally approximate $`\overline{5}`, because $`\overline{5}` evaluates only to itself.
 
 At a function type a closed term evaluates to an abstraction, and the abstraction shows nothing about its results until it is applied. So we test a semantic function on arguments.
