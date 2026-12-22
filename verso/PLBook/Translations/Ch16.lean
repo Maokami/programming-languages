@@ -1,5 +1,5 @@
--- English SHA-256: a7de58b48019482c620059ffeab163e95c926c598417a7e07f2f7bce0a16da6d
--- Terminology SHA-256: 33b9e73857752db4e27bcffbbd0d7896e326c47463846a4f18746391f90af792
+-- English SHA-256: 3791cecf02864dc7379bde356784c3e8b7bc04b9b9b0c716fbba9f81d7bcfcc6
+-- Terminology SHA-256: 000cd564d616d9ec5672fad4095f3eabcec338fb1ed3f186bc0ed87cf6071e32
 import PLBook.Disclosure
 import PLBook.Lambda.CEK
 
@@ -21,6 +21,44 @@ file := "chapter-16"
 :::
 
 *Lean 4* · [CEK.lean](lean/CEK.html) (5개 정리: 결정성, 정형성 보존, 관리 걸음 측도, 진행, 예 16.13 추적; 펼쳐 읽기와 모의 증명은 종이 증명)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 뜻
+  * 위치
+*
+  * [환경](glossary/index.html#term-environment)
+  * $`\rho[x\mapsto w]`
+  * 변수마다 값을 기록하는 유한 사상이다.
+  * [§16.3](chapter-16/index.html#ch16-s3)
+*
+  * [클로저](glossary/index.html#term-closure)
+  * $`\langle\lambda x.t,\rho\rangle`
+  * 함수 코드와 정의 시점의 환경을 묶은 값이다.
+  * [§16.3](chapter-16/index.html#ch16-s3)
+*
+  * [평가 문맥](glossary/index.html#term-evaluation-context)
+  * $`E[\square]`
+  * 지금 평가하는 항의 자리를 비워 둔 나머지 식이다.
+  * [§16.4](chapter-16/index.html#ch16-s4)
+*
+  * [연속](glossary/index.html#term-continuation)
+  * $`\kappa`
+  * 안쪽부터 처리할 일을 쌓아 둔 스택이다.
+  * [§16.5](chapter-16/index.html#ch16-s5)
+*
+  * [프레임](glossary/index.html#term-frame)
+  * $`\mathsf{arg},\mathsf{fn}`
+  * 스택 한 칸에 담긴 할 일이다.
+  * [§16.5](chapter-16/index.html#ch16-s5)
+*
+  * [펼쳐 읽기](glossary/index.html#term-unloading)
+  * $`\lVert S\rVert`
+  * 미룬 치환을 수행하고 구멍을 채워 항을 복원한다.
+  * [§16.6](chapter-16/index.html#ch16-s6)
+:::
 
 # 동기: 치환이 감추는 것
 %%%
@@ -86,6 +124,8 @@ $$`w ::= \langle \lambda x.t,\ \rho\rangle \qquad \rho ::= \varnothing \mid \rho
 환경은 변수에서 클로저로 가는 유한 사상이다. $`\rho[x\mapsto w]`의 새 바인딩은 $`x`의 이전 바인딩을 모두 _가린다_. 환경이 묶는 변수의 집합을 $`\mathrm{dom}(\rho)`로, $`x`의 마지막 바인딩을 $`\rho(x)`로 쓴다.
 
 정의가 귀납적이므로 모든 클로저는 _유한한_ 트리이다. 정의 16.14의 구조적 재귀가 정초되는 것도 이 때문이다.
+
+예 16.1에서 $`\lambda y.x`의 코드만 보면 $`x`가 가리키는 값을 알 수 없다. 함수가 만들어질 때 환경을 함께 저장하면 호출할 때도 그 환경에서 $`x`를 찾을 수 있다. 그사이에 호출자가 같은 이름에 새 값을 묶어도 결과는 그대로다.
 
 *정의 16.4 (정형성).* 클로저와 환경의 정형성을 정의 16.3에 대한 귀납으로 동시에 정의한다.
 
@@ -182,10 +222,25 @@ $$`\begin{array}{lll}
 \langle\!\langle w_2,\mathsf{fn}(\langle\lambda x.t_{12},\rho'\rangle,\kappa)\rangle\!\rangle & \Rightarrow \langle t_{12},\rho'[x\mapsto w_2],\kappa\rangle & \textsf{M-Call}
 \end{array}`
 
+:::figureDiagram "ch16-cek-machine"
+반환 상태에서 맨 위 프레임을 따라가 보자. 아래의 `let`과 정수 덧셈은 유효 범위를 설명하기 위한 의사 코드다. 순수 람다 항으로 같은 차이를 보인 예가 16.1이다.
+:::
+
+:::annotatedFormula
+*`M-Call`에서 함수 본체로 들어가기*
+
+$$`\langle\!\langle w_2,\mathsf{fn}(\langle\lambda x.t_{12},\rho'\rangle,\kappa)\rangle\!\rangle \Rightarrow \langle t_{12},\rho'[x\mapsto w_2],\kappa\rangle`
+
+* $`w_2`는 방금 계산한 인자 값이다. 이 기계에서는 인자 값도 클로저다.
+* 프레임에서 꺼낸 함수 클로저 $`\langle\lambda x.t_{12},\rho'\rangle`는 정의 시점의 환경을 품고 있다.
+* $`\rho'[x\mapsto w_2]`에서 매개변수의 새 바인딩이 같은 이름의 이전 바인딩을 가린다.
+* $`\kappa`는 맨 위 프레임을 꺼내고 남은 연속이다. 본체의 결과를 여기로 돌려준다.
+:::
+
 이 규칙들에 대해 세 가지를 짚어 둔다.
 
 * *정적 유효 범위.* M-Call은 호출자의 환경이 아니라 클로저 _자신의_ 환경 $`\rho'`를 쓴다.
-* *새 변수 조건이 없다.* 어떤 규칙도 치환이나 이름 바꾸기를 하지 않으므로, 새 변수를 요구하는 측면 조건이 필요한 규칙도 없다. ([22장](chapter-22/index.html)의 제약 생성 규칙과 대조된다. 거기서 “새”는 _생성 과정 전체 어디에서도 쓰인 적 없음_을 뜻하고, 서로 다른 전제가 만드는 변수 집합은 쌍마다 서로소여야 한다. 이 규약은 제약 규칙 앞에 둘 내용이며 이 장에서는 필요하지 않다.)
+* *새 변수 조건이 없다.* 기계는 치환도 이름 바꾸기도 하지 않는다. 따라서 새 변수를 요구하는 측면 조건도 없다. ([22장](chapter-22/index.html)의 제약 생성 규칙과 대조된다. 거기서 “새”는 _생성 과정 전체 어디에서도 쓰인 적 없음_을 뜻한다. 서로 다른 전제가 만드는 변수 집합은 쌍마다 서로소여야 한다. 이 규약은 제약 규칙 앞에 둘 내용이며 이 장에서는 필요하지 않다.)
 * *구성상 결정적이다.* 각 상태에 적용되는 규칙은 많아야 하나이다. 왼쪽 변들이 겹치지 않기 때문이다.
 
 *보조정리 16.12 (CEK 결정성).* 모든 상태 $`S,S_1,S_2`에 대해 $`S\Rightarrow S_1`이고 $`S\Rightarrow S_2`이면 $`S_1=S_2`이다. 따라서 $`S\Rightarrow^*\langle\!\langle w_1,\mathsf{halt}\rangle\!\rangle`이고 $`S\Rightarrow^*\langle\!\langle w_2,\mathsf{halt}\rangle\!\rangle`이면 $`w_1=w_2`이다.
@@ -276,7 +331,7 @@ theorem PLBook.CEK.star_det_final :
   * 최종
 :::
 
-치환 의미론은 2걸음, 기계는 11걸음이 걸렸다. 기계의 걸음 가운데 정확히 두 걸음(5와 9)이 `M-Call`이며, E-AppAbs 한 걸음에 하나씩 대응한다. 나머지 걸음은 레덱스를 찾고 변수를 찾아보는 “관리” 걸음이다. 정리 16.17이 이 대응을 엄밀하게 만든다.
+치환 의미론은 2걸음, 기계는 11걸음이 걸렸다. 표의 5행과 9행에서 `M-Call`을 적용한다. 두 전이는 각각 E-AppAbs 한 걸음에 대응한다. 나머지 걸음은 레덱스를 찾고 변수를 찾아보는 “관리” 걸음이다. 정리 16.17이 이 대응을 엄밀하게 만든다.
 
 :::disclosure
 Lean 4 형식화 · `example_t0_trace`
@@ -293,12 +348,20 @@ theorem PLBook.CEK.example_t0_trace :
 이 증명은 표 16.B의 11개 생성자를 `tmT0`에서 `id`의 최종 클로저까지 그대로 따라간다. [CEK.lean에서 전체 증명 보기](lean/CEK.html#example_t0_trace)
 :::
 
+:::disclosure
+*직관 점검.* `M-Call`은 호출자의 환경과 클로저의 $`\rho'` 중 어느 쪽을 확장할까?
+
+클로저의 $`\rho'`를 확장한다. 표 16.B의 9행에서 10행으로 갈 때 $`\rho_1`에 $`y`를 바인딩하므로 본체에서 $`x`를 찾으면 여전히 $`c_{id}`가 나온다.
+:::
+
 # 정확성: 클로저의 해석
 %%%
 tag := "ch16-s6"
 %%%
 
 기계 상태를 항과 비교하려면, 미뤄 둔 치환을 모두 수행하여 클로저를 다시 항으로 읽어 내야 한다.
+
+표 16.B의 10행과 11행은 모양이 다르지만 펼쳐 읽으면 둘 다 $`\lambda z.z`다. 변수 조회는 환경에 이미 기록된 값을 드러낼 뿐이다. 이런 관리 걸음은 치환 의미론의 0걸음에 해당한다. 반면 9행에서 10행으로 가는 `M-Call`은 인자를 매개변수에 묶는다. 펼쳐 읽으면 함수 적용을 한 번 축약한 셈이다.
 
 *정의 16.14 (펼쳐 읽기).* 정의 16.3에 대한 동시 구조적 재귀로 정의한다.
 
