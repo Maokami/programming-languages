@@ -1,4 +1,4 @@
--- English SHA-256: f7986bb774522fcc2f30c6ffbf52f0dcfaf015af534f74d94fa5cca13e055736
+-- English SHA-256: d4d9d284afa558f0c0e272fa5aa4503c2faec8f596e59dcac58a10807ac8dfdc
 -- Terminology SHA-256: b8f21f432dce7864c72077ceacdf5fe42b93516731dbaecd127829c43410b01a
 import PLBook.Disclosure
 
@@ -23,12 +23,14 @@ file := "chapter-31"
 
 [26장](chapter-26/index.html#ch26-s2)에서는 카운터의 표현을 타입 $`\mathit{Counter}` 뒤에 숨겼다. 같은 타입의 두 번째 패키지는 카운트 $`n`을 수의 쌍으로 표현할 수 있다. 클라이언트는 어느 패키지를 열었는지 모른 채 패키지를 연다. [26장, 예 26.8](chapter-26/index.html#ch26-s2)의 클라이언트는 두 패키지 모두에서 $`\mathsf{succ}\ 0`으로 평가된다. 그렇다면 _모든_ 클라이언트가 두 패키지에서 같은 결과를 낼까?
 
-타입만으로는 답할 수 없다. 읽기 연산이 언제나 $`0`을 돌려주는 패키지도 타입 $`\mathit{Counter}`를 가지며, 같은 클라이언트는 이 패키지에서 $`0`을 낸다. 따라서 답은 두 패키지의 타입만이 아니라 동작에 달려 있다. 이 장은 두 표현 사이의 관계를 하나 고르고 연산마다 그 관계를 한 번씩 확인하는 방식으로 이 질문에 답한다. 도구는 *이항 논리 관계*(binary logical relation)로, [30장](chapter-30/index.html)의 단항 술어에 대응하는 두 인자짜리 형제다.
+타입만으로는 답할 수 없다. 읽기 연산이 항상 $`0`을 돌려주는 패키지도 타입은 $`\mathit{Counter}`다. 같은 클라이언트가 이 패키지에서는 $`0`을 얻는다. 따라서 두 패키지가 어떻게 동작하는지도 살펴야 한다. 두 표현 사이에 관계를 하나 정하고 각 연산이 이 관계를 지키는지 한 번씩 확인하자. 여기에 쓰는 *이항 논리 관계*(binary logical relation)는 [30장](chapter-30/index.html)의 단항 술어를 두 인자로 확장한 것이다.
 
 # 두 카운터와 하나의 관계
 %%%
 tag := "ch31-s1"
 %%%
+
+`Nat`의 3과 `Nat × Nat`의 (3, 0)을 한 번씩 증가시키면 4와 (4, 1)이 된다. 쌍에서는 첫 성분만 읽으니, 둘 다 4를 돌려준다.
 
 *동기: 한 타입의 두 패키지.* [26장, §26.2](chapter-26/index.html#ch26-s2)는 인터페이스와 첫 번째 패키지를 다음과 같이 정의했다.
 
@@ -100,7 +102,7 @@ $`(0,0)`에서 시작하는 쌍 카운터에서도 읽은 값이 $`0`이고, $`\
 
 그러면 모든 클라이언트 트리 $`k`와 $`d\mathrel{R}d'`인 모든 $`d\in A`, $`d'\in A'`에 대해 $`\mathrm{obs}(k,d)=\mathrm{obs}'(k,d')`이다.
 
-*증명 전략.* $`k`의 구조에 대해 귀납한다. 귀납 성질은 시작값만이 아니라 관계된 _모든_ 쌍에 대해 양화해야 한다. $`\mathsf{adv}\ k_1` 경우에 부분 트리는 새 쌍 $`(f(d),f'(d'))`에서 실행되기 때문이다. 쌍을 미리 고정해 두면 귀납가정이 엉뚱한 원소에 대한 진술이 된다.
+*증명 전략.* $`k`의 구조에 대해 귀납하자. 시작값에서만 관찰이 같다고 가정하면 어디서 막힐까? $`\mathsf{adv}\ k_1`을 만나면 새 쌍 $`(f(d),f'(d'))`에서 부분 트리를 실행한다. 시작값에만 적용할 수 있는 귀납가정으로는 이 쌍을 다룰 수 없다. 그래서 귀납 성질 안에서 관계된 _모든_ 쌍을 양화한다.
 
 *증명.* 다음 귀납 성질로 $`k`에 대한 구조적 귀납법을 쓴다.
 
@@ -111,6 +113,10 @@ $$`Q(k)\coloneqq\forall d\in A,\ \forall d'\in A',\ d\mathrel{R}d'\Rightarrow\ma
 3. *$`\mathsf{test}\ k_1\ k_2` 경우*, 귀납가정 $`Q(k_1)`과 $`Q(k_2)`. $`d\mathrel{R}d'`를 고정한다. (b)에 의해 $`g(d)=g'(d')`이므로, $`g(d)=0`일 때, 그리고 오직 그 때에만 $`g'(d')=0`이고, 양변은 같은 부분 트리 $`k_i`를 고른다. $`(d,d')`에 $`Q(k_i)`를 적용하면 주장을 얻는다. $`\square`
 
 두 카운터에 대해서는 $`R`로 $`\approx`를 잡고 $`0\approx(0,0)`에서 시작한다.
+
+32장에서는 $`k\mapsto(d\mapsto\mathrm{obs}(k,d))`를 접기로 본다.
+
+`induction k generalizing s t`는 증가 후의 두 상태에도 귀납가정을 쓰게 해 준다.
 
 :::disclosure
 Lean 4 형식화 · CounterClients.simulation
@@ -208,7 +214,7 @@ tag := "ch31-s3"
 
 두 집합 $`A,A'`와 관계 $`R\subseteq A\times A'`를 고정하자. 진행 중인 예에서는 $`A=\mathbb N`, $`A'=\mathbb N\times\mathbb N`이고 $`R`은 $`\approx`이다.
 
-*정의 31.7 (이항 논리 관계).* 조각의 각 타입 $`T`에 대해 관계 $`R_T\subseteq\llbracket T\rrbracket_A\times\llbracket T\rrbracket_{A'}`를 $`T`에 대한 재귀로 정의한다.
+*정의 31.7 (이항 논리 관계).* 클라이언트 조각의 각 타입 $`T`에 대해 관계 $`R_T\subseteq\llbracket T\rrbracket_A\times\llbracket T\rrbracket_{A'}`를 $`T`에 대한 재귀로 정의한다.
 
 $$`R_X=R,\qquad R_{\mathsf{Nat}}=\{(n,n)\mid n\in\mathbb N\},`
 
@@ -300,6 +306,8 @@ $$`P(D_2):\quad\forall\eta,\eta',\ \eta\mathrel{R_{\Gamma,x:T_1}}\eta'\Rightarro
 1. $`\rho\mathrel{R_\Gamma}\rho'`를 고정한다. 화살표 절에 의해 보여야 할 것은 다음이다: $`d\mathrel{R_{T_1}}d'`인 모든 $`d\in\llbracket T_1\rrbracket_A`와 $`d'\in\llbracket T_1\rrbracket_{A'}`에 대해 $`\llbracket t_2\rrbracket_A(\rho[x\mapsto d])\mathrel{R_{T_2}}\llbracket t_2\rrbracket_{A'}(\rho'[x\mapsto d'])`. 이런 $`d`와 $`d'`를 고정한다.
 2. 확장된 두 환경은 $`\Gamma,x{:}T_1`에서 관계된다. $`x`에서는 $`T_1`에서 관계된 $`d`와 $`d'`를 준다. $`\Gamma`의 각 바인딩 $`y{:}S`에서는 $`y\neq x`이므로 $`\rho(y)`와 $`\rho'(y)`를 주고, $`\rho\mathrel{R_\Gamma}\rho'`이므로 이들은 $`S`에서 관계된다.
 3. $`\eta=\rho[x\mapsto d]`, $`\eta'=\rho'[x\mapsto d']`로 $`P(D_2)`를 적용하면 1단계의 주장을 얻는다. $`\square`
+
+`TypedCounter.fundamental`의 `apply ih (extend ρ x) (extend η y)`가 T-Abs의 3단계다.
 
 :::disclosure
 Lean 4 형식화 · TypedCounter.fundamental
@@ -404,6 +412,8 @@ tag := "ch31-s4"
 *시작값 (i).* $`0=0`이므로 $`0\approx(0,0)`이다.
 
 *읽기 연산 (iii).* $`n\approx(a,b)`를 고정하면 $`n=a`이다. 그러면 $`\rho_{\mathrm N}(\mathit{get})(n)=n`이고 $`\rho_{\mathrm P}(\mathit{get})(a,b)=a`이며, 둘은 같다. $`\square`
+
+Nat에서, `repIndep`은 `fundamental`로 등식을 보인다.
 
 :::disclosure
 Lean 4 형식화 · TypedCounter.repIndep 및 natPair\_envRel

@@ -26,6 +26,10 @@ file := "chapter-32"
 tag := "ch32-s0"
 %%%
 
+What did we build at each node of a [client tree](chapter-31/index.html#ch31-s1)? Leave the counter state open and the result for $`k` is a function $`d\mapsto\mathrm{obs}(k,d)` in $`A\to\mathbb N`. The leaf $`\mathsf{done}` gives the read operation $`g`. If a child gives $`h`, then $`\mathsf{adv}` gives $`h\circ f`, since we increment before running the child. At $`\mathsf{test}`, apply the first child’s function to $`d` if $`g(d)=0` and the second child’s function to the same state otherwise.
+
+These three choices determine a unique fold. Once two candidates agree on the children, the rule for the parent forces them to agree there too. How much of that argument survives if we change both the tree and the result?
+
 Fix a state $`\sigma` with $`\sigma(x)=3`. The expression $`x+4` evaluates to seven. Its syntax tree has three nodes: a variable leaf, a literal leaf, and an addition at the root. Evaluation works from the leaves up. It looks up $`x`, reads the literal $`4`, and adds the two results at the root.
 
 A compiler engineer reads the same tree many other ways. A pretty-printer produces a string. A register allocator counts nodes. A dependency analysis collects free variables. A code generator emits a list of stack instructions ([Appendix A.1](appendix-a1/index.html#app-a1-s1)). Every one of these passes has the same shape. It chooses a result for each leaf, and it chooses how to combine two child results at each binary node.
@@ -131,6 +135,10 @@ Uniqueness. Fix $`g:E\to A` satisfying the equations. We prove $`\forall e\in E.
 7. Case $`e=\operatorname{sub}(e_1,e_2)`. With the same hypotheses, $`g(e)=M(g(e_1),g(e_2))=M(h(e_1),h(e_2))=h(e)`.
 
 Since $`g(e)=h(e)` for every $`e`, function extensionality gives $`g=h`. $`\square`
+
+For the compiler proof in [Appendix A.1](appendix-a1/index.html#app-a1-s2), Theorem 32.4 is the result you need. You can skip to [Table 32.2](chapter-32/index.html#ch32-s4-p-8b5532938985) to compare structural induction on finite trees with Scott induction, then go straight to the appendix or [Chapter 33](chapter-33/index.html). For the categorical generalization, read on through [$`F`-algebras and initiality](chapter-32/index.html#ch32-s4) to Lambek’s lemma (Lemma 32.13).
+
+Here the functor $`F` describes one layer of a tree. In [Definition 33.7](chapter-33/index.html#ch33-s2), the countdown operator $`F` takes a candidate function $`g` to its next approximation $`F(g)`.
 
 :::disclosure
 Lean 4 formalization · PLBook.IMP.uniqueFold

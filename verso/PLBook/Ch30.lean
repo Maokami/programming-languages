@@ -117,6 +117,12 @@ The definition is well founded because each clause on the right mentions only th
 tag := "ch30-s4"
 %%%
 
+Suppose $`t\in R_{S\to T}`. Can we rule out an infinite reduction of $`t` (CR1)? Every step would also be possible in $`t\,x`. We could then use strong normalization at the smaller type $`T`, but the arrow clause only gives $`t\,x\in R_T` once we have $`x\in R_S`.
+
+How can we get that first argument? Admit a neutral term whenever all its one-step reducts are reducible (CR3). A variable $`x` is neutral and has no steps to check.
+
+Now suppose $`n` is neutral and all its one-step reducts belong to $`R_{S\to T}`. To prove CR3 at this arrow type, test $`n\,u` with $`u\in R_S`. What if the argument moves first? A step $`u\leadsto u'` leaves us with $`n\,u'`. To repeat the argument we need $`u'\in R_S`. CR2 guarantees this.
+
 To use $`R_T` inside an induction on typing derivations, we need three structural properties of every set $`R_T`: every reducible term strongly normalizes, reducibility is preserved forward by reduction, and a neutral term is reducible whenever all of its one-step reducts are.
 
 *Lemma 30.9 (Reducibility properties, CR1–CR3).* For every type $`T`:
@@ -130,6 +136,8 @@ To use $`R_T` inside an induction on typing derivations, we need three structura
 *Proof.* A variable is neutral and has no one-step reducts, so the premise of CR3 holds vacuously. $`\square`
 
 *Proof strategy for Lemma 30.9.* All three properties are proved _together_ by structural induction on $`T`, with induction property $`P(T)\coloneqq\text{CR1}(T)\wedge\text{CR2}(T)\wedge\text{CR3}(T)`. Simultaneous induction is essential: the arrow case of CR1 needs a witness in $`R_{T_1}`, which comes from CR3 at $`T_1` (Corollary 30.10), while the arrow case of CR3 needs CR1 and CR2 at $`T_1`. No single property passes the arrow case alone. Inside the arrow case of CR3 there is a second, inner induction on $`\nu(u)`.
+
+Watch what gets smaller. The outer induction proves all three properties together and passes from an arrow type to its component types. In the inner induction for CR3 the type stays fixed, but $`\nu(u')<\nu(u)` lets us handle the argument step. Later, the fundamental lemma (Lemma 30.13) starts a separate induction on the typing derivation, passing from a rule to its premises.
 
 *Proof of Lemma 30.9.*
 
