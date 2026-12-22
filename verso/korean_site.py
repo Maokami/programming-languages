@@ -31,7 +31,7 @@ from translation import (
 
 BLOCK = re.compile(r'<(?P<tag>p|pre)\b(?P<attrs>[^>]*)>(?P<body>.*?)</(?P=tag)>', re.S)
 HEADING = re.compile(r'<h[123](?: id="[^"]*")?>\s*(.*?)<span class="permalink-widget', re.S)
-CARD_LINK = re.compile(r'href="(imp-card|machine-card|lambda-card)/')
+REFERENCE_LINK = re.compile(r'href="(' + '|'.join(re.escape(slug) for slug, *_ in REFERENCE_CARDS) + r')/')
 
 
 def manuscript(page):
@@ -59,7 +59,7 @@ def localize_appendix_links(page, available):
 
 
 def localize_card_links(page, available):
-    return CARD_LINK.sub(lambda m: f'href="ko/{m[1]}/' if m[1] in available else m[0], page)
+    return REFERENCE_LINK.sub(lambda m: f'href="ko/{m[1]}/' if m[1] in available else m[0], page)
 
 
 def localize_reference_pager(page, label_map):
@@ -168,13 +168,22 @@ def localized_reference_card(en, ko, slug, module, available):
     return _localized_supplement(en, ko, slug, module, available, prefix)
 
 
-def edition_link(page, target, label, lang):
+def edition_link(page, target, label, lang, *, preserve_fragment=False):
     current_lang, current_name = ('ko', '한국어') if lang == 'en' else ('en', 'English')
     current = f'<span lang="{current_lang}" aria-current="true">{current_name}</span>'
     alternate = f'<a class="edition-link" lang="{lang}" hreflang="{lang}" href="{target}">{label}</a>'
     choices = current + alternate if current_lang == 'en' else alternate + current
     name = '교재 언어' if current_lang == 'ko' else 'Reading language'
     switch = f'<nav class="edition-switch" aria-label="{name}">{choices}</nav>'
+    if preserve_fragment:
+        switch += (
+            "<script>(() => {"
+            "const alternate = document.currentScript.previousElementSibling.querySelector('.edition-link');"
+            "const syncFragment = () => { alternate.hash = location.hash; };"
+            "syncFragment();"
+            "window.addEventListener('hashchange', syncFragment);"
+            "})();</script>"
+        )
     start = page.index('<main')
     end = page.index('</h1>', start) + len('</h1>')
     return page[:end] + switch + page[end:]
@@ -316,8 +325,12 @@ def publish(site, work):
         korean = localized_reference_card(english, raw, slug, module, translated_nav)
         dest = site / 'ko' / slug / 'index.html'
         dest.parent.mkdir(parents=True, exist_ok=True)
-        reference_card_pages[slug] = (dest, edition_link(korean, f'{slug}/index.html', 'English', 'en'), ko_title)
-        path.write_text(edition_link(english, f'ko/{slug}/index.html', '한국어', 'ko'))
+        preserve_fragment = slug == 'glossary'
+        alternate = edition_link(korean, f'{slug}/index.html', 'English', 'en',
+                                 preserve_fragment=preserve_fragment)
+        reference_card_pages[slug] = (dest, alternate, ko_title)
+        path.write_text(edition_link(english, f'ko/{slug}/index.html', '한국어', 'ko',
+                                     preserve_fragment=preserve_fragment))
     groups = list(units())
     nav_order = reading_order(groups)
     for u, (dest, page) in chapters.items():
@@ -343,7 +356,6 @@ def publish(site, work):
                 if snippet:
                     search.append([ko_title, f'ko/{slug}/index.html#{anchor[1]}', snippet])
     pager_labels = {en_title: ko_title for _, _, en_title, ko_title in REFERENCE_CARDS}
-    pager_labels['Glossary'] = '영한 용어집'
     if 'A7' in available:
         a7_en = re.search(r'#doc \(Manual\) "([^"]+)"', chapter_paths('A7')[0].read_text())[1]
         pager_labels[a7_en] = names['A7']

@@ -7,6 +7,11 @@ window.addEventListener('load', async () => {
     const body = JSON.stringify({result, viewport: innerWidth, viewportHeight: innerHeight, ...details});
     void fetch('/__reader-smoke-result', {method: 'POST', body});
   }
+  if (location.search === '?glossary-fragment') {
+    const alternate = document.querySelector('main .edition-link');
+    report(alternate?.hash === '#glossary-part-2' ? 'passed' : 'Glossary edition link lost its fragment');
+    return;
+  }
   if (location.search === '?chapter-bottom') {
     try {
       report('passed', await checkChapterBottom(check));
