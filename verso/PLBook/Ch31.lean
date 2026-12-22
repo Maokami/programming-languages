@@ -28,7 +28,7 @@ Typing alone cannot answer. A package whose read operation always returns $`0` a
 tag := "ch31-s1"
 %%%
 
-Try two states by hand. A `Nat` counter holds $`3` and a `Nat × Nat` counter holds $`(3,0)`. Both read as three because the pair counter reads only its first component. Tick once. The states are now $`4` and $`(4,1)`, and both read as four. Did the second component ever affect the answer?
+Tick a `Nat` counter at 3 and a `Nat × Nat` counter at (3, 0). We get 4 and (4, 1). Both read 4. Only the first component matters.
 
 *Motivation: two packages of one type.* [Chapter 26, §26.2](chapter-26/index.html#ch26-s2) defined the interface and the first package:
 
@@ -73,7 +73,7 @@ Keep two columns in mind, one per implementation, with related elements on the s
 
 *Client trees: a first, term-free client language.* A client that only ticks and reads can be described without terms.
 
-*Definition 31.1 (Client trees and counter observation).* A *client tree* records, at each node, whether the client returns the current count, ticks the counter and continues, or tests whether the count is zero:
+*Definition 31.1.* A *client tree* node returns the count, ticks and continues, or tests for zero.
 
 $$`k ::= \mathsf{done}\mid\mathsf{adv}\ k\mid\mathsf{test}\ k\ k`
 
@@ -87,13 +87,13 @@ $$`\begin{aligned}
 
 For a second set $`A'` with $`f':A'\to A'` and $`g':A'\to\mathbb N`, write $`\mathrm{obs}'` for the observation built from $`f'` and $`g'`. An observation is a number the client can see, in the sense of program observation used for program equivalence in [Chapter 6](chapter-06/index.html#ch06-s1).
 
-*Example 31.2 (A testing client).* Take $`k=\mathsf{test}\ (\mathsf{adv}\ \mathsf{done})\ \mathsf{done}` and the natural counter from $`0`. The reading $`g(0)` is $`0`, so
+*Example 31.2.* Run $`k=\mathsf{test}\ (\mathsf{adv}\ \mathsf{done})\ \mathsf{done}` on the natural counter from $`0`. Since $`g(0)` is $`0`,
 
 $$`\mathrm{obs}(k,0)=\mathrm{obs}(\mathsf{adv}\ \mathsf{done},0)=\mathrm{obs}(\mathsf{done},1)=1.`
 
 For the pair counter from $`(0,0)`, the reading is $`0` as well, and $`\mathrm{obs}'(k,(0,0))=\mathrm{obs}'(\mathsf{adv}\ \mathsf{done},(0,0))=\mathrm{obs}'(\mathsf{done},(1,1))=1`.
 
-*Lemma 31.3 (Client trees agree on related elements).* Let $`A,f,g` and $`A',f',g'` be as in Definition 31.1, and let $`R\subseteq A\times A'`. Suppose
+*Lemma 31.3.* For $`A,f,g` and $`A',f',g'` as in Definition 31.1 and $`R\subseteq A\times A'`, suppose
 
 * (a) for all $`d\in A` and $`d'\in A'`, if $`d\mathrel{R}d'` then $`f(d)\mathrel{R}f'(d')`;
 * (b) for all $`d\in A` and $`d'\in A'`, if $`d\mathrel{R}d'` then $`g(d)=g'(d')`.
@@ -110,11 +110,9 @@ $$`Q(k)\coloneqq\forall d\in A,\ \forall d'\in A',\ d\mathrel{R}d'\Rightarrow\ma
 2. *Case $`\mathsf{adv}\ k_1`*, with induction hypothesis $`Q(k_1)`. Fix $`d\mathrel{R}d'`. By (a), $`f(d)\mathrel{R}f'(d')`. Applying $`Q(k_1)` to this new pair gives $`\mathrm{obs}(k_1,f(d))=\mathrm{obs}'(k_1,f'(d'))`, which by Definition 31.1 is the claim.
 3. *Case $`\mathsf{test}\ k_1\ k_2`*, with induction hypotheses $`Q(k_1)` and $`Q(k_2)`. Fix $`d\mathrel{R}d'`. By (b), $`g(d)=g'(d')`, so $`g(d)=0` exactly when $`g'(d')=0` and both sides select the same subtree $`k_i`. Applying $`Q(k_i)` to $`(d,d')` gives the claim. $`\square`
 
-For the two counters, take $`R` to be $`\approx` and start from $`0\approx(0,0)`.
+Chapter 32 treats $`k\mapsto(d\mapsto\mathrm{obs}(k,d))` as a fold.
 
-What if we choose the starting state later? Each tree $`k` now gives a function $`d\mapsto\mathrm{obs}(k,d)`. [Chapter 32](chapter-32/index.html#ch32-s0) calls this way of building a result from the children a fold.
-
-In the Lean proof of Lemma 31.3, look for `induction k generalizing s t`. The words `generalizing s t` let us apply the induction hypothesis to the two new states after a tick.
+`induction k generalizing s t` lets us use the hypothesis after a tick.
 
 :::disclosure
 Lean 4 formalization · CounterClients.simulation
@@ -156,6 +154,8 @@ The constructors `read`, `next`, `branchZero` correspond to $`\mathsf{done}`, $`
 [View full proof in CounterClients](lean/CounterClients.html#simulation)
 :::
 
+For the two counters, take $`R` to be $`\approx` and start from $`0\approx(0,0)`.
+
 # Meaning of types and terms
 %%%
 tag := "ch31-s2"
@@ -167,7 +167,7 @@ $$`t_{\mathrm h}=\mathit{get}\ (u\ \mathit{tick}),\qquad u=\lambda h{:}X\to X.\,
 
 The function $`u` receives an operation on the hidden type. Lemma 31.3 says nothing about it. To compare the results of such clients, we give each type a set and each typed term an element of that set.
 
-*Definition 31.4 (Client fragment).* The types and terms of the *client fragment* are
+*Definition 31.4.* The *client fragment* has these types and terms.
 
 $$`T ::= X\mid\mathsf{Nat}\mid T\to T\qquad\qquad t ::= x\mid\lambda x{:}T.t\mid t\ t`
 
@@ -181,7 +181,7 @@ A client $`\mathsf{let}\ \{X,c\}=p\ \mathsf{in}\ t_2` of [Chapter 26](chapter-26
 
 For example, $`\Gamma_{\mathrm{ctr}}\vdash t_{\mathrm h}:\mathsf{Nat}`. T-Var and T-App twice give $`\Gamma_{\mathrm{ctr}},h{:}X\to X\vdash h\ (h\ \mathit{start}):X`. T-Abs gives $`\Gamma_{\mathrm{ctr}}\vdash u:(X\to X)\to X`. T-App with $`\mathit{tick}:X\to X` gives $`u\ \mathit{tick}:X`, and T-App with $`\mathit{get}:X\to\mathsf{Nat}` gives Nat.
 
-*Definition 31.5 (Meaning of types and terms).* Let $`A` be a set, the meaning of $`X`. The *meaning* of a type is a set:
+*Definition 31.5.* Interpret $`X` by a set $`A`. A type’s *meaning* is a set.
 
 $$`\llbracket X\rrbracket_A=A,\qquad\llbracket\mathsf{Nat}\rrbracket_A=\mathbb N,\qquad\llbracket T_1\to T_2\rrbracket_A=\text{the set of all functions from }\llbracket T_1\rrbracket_A\text{ to }\llbracket T_2\rrbracket_A.`
 
@@ -195,7 +195,7 @@ $$`\begin{aligned}
 
 Each clause gives an element of the right set. At T-Var, the binding $`x{:}T` gives $`\rho(x)\in\llbracket T\rrbracket_A`. At T-Abs, $`\rho[x\mapsto d]` is an environment for $`\Gamma,x{:}T_1` for each $`d\in\llbracket T_1\rrbracket_A`, since $`x\notin\mathrm{dom}(\Gamma)` ([C.3](lambda-card/index.html#lambda-c3)), so the body has a meaning in $`\llbracket T_2\rrbracket_A`. At T-App, the operator means a function from $`\llbracket T_{11}\rrbracket_A` to $`\llbracket T_{12}\rrbracket_A` and the operand an element of $`\llbracket T_{11}\rrbracket_A`. Every function counts and the fragment has no recursion, so every typed term has a meaning. The meaning does not evaluate the term; it reads the term as a description of an element of a set—a small instance of denotational semantics in the sense of [Chapter 9](chapter-09/index.html#ch09).
 
-*Example 31.6 (Meaning of $`t_{\mathrm h}` in both counters).* The two counters give two environments for $`\Gamma_{\mathrm{ctr}}`, one at $`\mathbb N` and one at $`\mathbb N\times\mathbb N`:
+*Example 31.6.* To interpret $`t_{\mathrm h}`, use these $`\Gamma_{\mathrm{ctr}}` environments over $`\mathbb N` and $`\mathbb N\times\mathbb N`.
 
 $$`\rho_{\mathrm N}:\quad\mathit{start}\mapsto 0,\quad\mathit{tick}\mapsto(n\mapsto n+1),\quad\mathit{get}\mapsto(n\mapsto n),`
 
@@ -212,7 +212,7 @@ tag := "ch31-s3"
 
 Fix two sets $`A,A'` and a relation $`R\subseteq A\times A'`. In the running example, $`A=\mathbb N`, $`A'=\mathbb N\times\mathbb N` and $`R` is $`\approx`.
 
-*Definition 31.7 (Binary logical relation).* For each type $`T` of the fragment, a relation $`R_T\subseteq\llbracket T\rrbracket_A\times\llbracket T\rrbracket_{A'}` is defined by recursion on $`T`:
+*Definition 31.7.* Define $`R_T\subseteq\llbracket T\rrbracket_A\times\llbracket T\rrbracket_{A'}` by recursion on the type $`T`.
 
 $$`R_X=R,\qquad R_{\mathsf{Nat}}=\{(n,n)\mid n\in\mathbb N\},`
 
@@ -305,7 +305,7 @@ $$`P(D_2):\quad\forall\eta,\eta',\ \eta\mathrel{R_{\Gamma,x:T_1}}\eta'\Rightarro
 2. The extended environments are related at $`\Gamma,x{:}T_1`. At $`x` they give $`d` and $`d'`, related at $`T_1`. At each binding $`y{:}S` of $`\Gamma` they give $`\rho(y)` and $`\rho'(y)`, because $`y\neq x`, and these are related at $`S` because $`\rho\mathrel{R_\Gamma}\rho'`.
 3. Applying $`P(D_2)` with $`\eta=\rho[x\mapsto d]` and $`\eta'=\rho'[x\mapsto d']` gives the claim of step 1. $`\square`
 
-In `TypedCounter.fundamental`, the line `apply ih (extend ρ x) (extend η y)` is step 3 of the abstraction case of Theorem 31.8. The induction hypothesis for the body takes both extended environments.
+In `TypedCounter.fundamental`, `apply ih (extend ρ x) (extend η y)` is step 3 of T-Abs.
 
 :::disclosure
 Lean 4 formalization · TypedCounter.fundamental
@@ -381,7 +381,7 @@ tag := "ch31-s4"
 
 Two implementations of an abstract type enjoy *representation independence* when every client gives the same observable result with either of them. Here an implementation of the counter is an environment for $`\Gamma_{\mathrm{ctr}}`, and the observable result of a client body of type Nat is its meaning, a number.
 
-*Corollary 31.9 (Representation independence).* Let $`\rho` and $`\rho'` be environments for $`\Gamma_{\mathrm{ctr}}` at sets $`A` and $`A'`, and let $`R\subseteq A\times A'`. Suppose
+*Corollary 31.9.* For $`\Gamma_{\mathrm{ctr}}` environments $`\rho`, $`\rho'` over $`A`, $`A'` and $`R\subseteq A\times A'`, suppose
 
 * (i) $`\rho(\mathit{start})\mathrel{R}\rho'(\mathit{start})`;
 * (ii) for all $`d\in A` and $`d'\in A'` with $`d\mathrel{R}d'`: $`\rho(\mathit{tick})(d)\mathrel{R}\rho'(\mathit{tick})(d')`;
@@ -411,7 +411,7 @@ It remains to check (i)–(iii) for $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}` and
 
 *The read operation (iii).* Fix $`n\approx(a,b)`, so $`n=a`. Then $`\rho_{\mathrm N}(\mathit{get})(n)=n` and $`\rho_{\mathrm P}(\mathit{get})(a,b)=a`, which are equal. $`\square`
 
-Why does `repIndep` end with just `fundamental R e ρ η h`? In Corollary 31.9 the client returns a natural number, so the relation at the result type is already equality.
+In `repIndep`, `fundamental` yields Nat equality.
 
 :::disclosure
 Lean 4 formalization · TypedCounter.repIndep and natPair\_envRel

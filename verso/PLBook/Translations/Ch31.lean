@@ -1,5 +1,5 @@
--- English SHA-256: 6dc17a2c7764cf156f45f06b50a6897fdc489ccff8e6f3eccfcffcffc5c1ea6c
--- Terminology SHA-256: 4a9c3a5b1c48575ce2ee0665083e1886928ad28d0129503de6e90154fb77be47
+-- English SHA-256: 917b7152e4ef310883671a8e12d27d7906ec0b3fdd0d8b5ed9cee6e7217401bc
+-- Terminology SHA-256: b8f21f432dce7864c72077ceacdf5fe42b93516731dbaecd127829c43410b01a
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -30,7 +30,7 @@ file := "chapter-31"
 tag := "ch31-s1"
 %%%
 
-두 카운터를 손으로 한 번씩 돌려 보자. `Nat` 카운터에 $`3`이, `Nat × Nat` 카운터에 $`(3,0)`이 들어 있다고 하자. 쌍에서는 첫 성분만 읽으므로 둘 다 3을 돌려준다. 한 번씩 증가시키면 각각 $`4`와 $`(4,1)`이 된다. 이번에도 둘 다 4를 돌려준다. 둘째 성분이 답에 영향을 준 적이 있는가?
+`Nat`의 3과 `Nat × Nat`의 (3, 0)을 한 번씩 증가시키면 4와 (4, 1)이 된다. 쌍에서는 첫 성분만 읽으니, 둘 다 4를 돌려준다.
 
 *동기: 한 타입의 두 패키지.* [26장, §26.2](chapter-26/index.html#ch26-s2)는 인터페이스와 첫 번째 패키지를 다음과 같이 정의했다.
 
@@ -75,7 +75,7 @@ $$`n\approx(a,b)\iff n=a\qquad(n,a,b\in\mathbb N).`
 
 *클라이언트 트리: 항이 없는 첫 번째 클라이언트 언어.* 증가와 읽기만 하는 클라이언트는 항 없이 기술할 수 있다.
 
-*정의 31.1 (클라이언트 트리와 관찰값).* *클라이언트 트리*(client tree)는 각 노드에서 클라이언트가 현재 카운트를 돌려주는지, 카운터를 증가시키고 계속하는지, 카운트가 0인지 검사하는지를 기록한다.
+*정의 31.1.* *클라이언트 트리*의 각 노드는 현재 값을 돌려주거나, 한 번 증가시키고 계속하거나, 0인지 검사한다.
 
 $$`k ::= \mathsf{done}\mid\mathsf{adv}\ k\mid\mathsf{test}\ k\ k`
 
@@ -89,13 +89,13 @@ $$`\begin{aligned}
 
 $`f':A'\to A'`와 $`g':A'\to\mathbb N`를 갖춘 두 번째 집합 $`A'`에 대해서는, $`f'`와 $`g'`로 만든 관찰값을 $`\mathrm{obs}'`로 쓴다. 관찰값은 클라이언트가 볼 수 있는 수이며, [6장](chapter-06/index.html#ch06-s1)에서 프로그램 동치에 쓴 관찰과 같은 뜻이다.
 
-*예 31.2 (검사하는 클라이언트).* $`k=\mathsf{test}\ (\mathsf{adv}\ \mathsf{done})\ \mathsf{done}`과 $`0`에서 시작하는 자연수 카운터를 보자. 읽은 값 $`g(0)`이 $`0`이므로
+*예 31.2.* $`k=\mathsf{test}\ (\mathsf{adv}\ \mathsf{done})\ \mathsf{done}`를 자연수 카운터로 실행하자. $`0`에서 시작하면, $`g(0)`은 $`0`이므로
 
 $$`\mathrm{obs}(k,0)=\mathrm{obs}(\mathsf{adv}\ \mathsf{done},0)=\mathrm{obs}(\mathsf{done},1)=1.`
 
 $`(0,0)`에서 시작하는 쌍 카운터에서도 읽은 값이 $`0`이고, $`\mathrm{obs}'(k,(0,0))=\mathrm{obs}'(\mathsf{adv}\ \mathsf{done},(0,0))=\mathrm{obs}'(\mathsf{done},(1,1))=1`이다.
 
-*보조정리 31.3 (관계된 원소에서 클라이언트 트리의 일치).* $`A,f,g`와 $`A',f',g'`를 정의 31.1과 같이 두고, $`R\subseteq A\times A'`라 하자. 다음을 가정한다.
+*보조정리 31.3.* 정의 31.1의 $`A,f,g`, $`A',f',g'`와 $`R\subseteq A\times A'`에 대해 다음을 가정하자.
 
 * (a) 모든 $`d\in A`와 $`d'\in A'`에 대해, $`d\mathrel{R}d'`이면 $`f(d)\mathrel{R}f'(d')`이다.
 * (b) 모든 $`d\in A`와 $`d'\in A'`에 대해, $`d\mathrel{R}d'`이면 $`g(d)=g'(d')`이다.
@@ -112,11 +112,9 @@ $$`Q(k)\coloneqq\forall d\in A,\ \forall d'\in A',\ d\mathrel{R}d'\Rightarrow\ma
 2. *$`\mathsf{adv}\ k_1` 경우*, 귀납가정 $`Q(k_1)`. $`d\mathrel{R}d'`를 고정한다. (a)에 의해 $`f(d)\mathrel{R}f'(d')`이다. 이 새 쌍에 $`Q(k_1)`을 적용하면 $`\mathrm{obs}(k_1,f(d))=\mathrm{obs}'(k_1,f'(d'))`를 얻고, 정의 31.1에 의해 이것이 곧 주장이다.
 3. *$`\mathsf{test}\ k_1\ k_2` 경우*, 귀납가정 $`Q(k_1)`과 $`Q(k_2)`. $`d\mathrel{R}d'`를 고정한다. (b)에 의해 $`g(d)=g'(d')`이므로, $`g(d)=0`일 때, 그리고 오직 그 때에만 $`g'(d')=0`이고, 양변은 같은 부분 트리 $`k_i`를 고른다. $`(d,d')`에 $`Q(k_i)`를 적용하면 주장을 얻는다. $`\square`
 
-두 카운터에 대해서는 $`R`로 $`\approx`를 잡고 $`0\approx(0,0)`에서 시작한다.
+32장에서는 $`k\mapsto(d\mapsto\mathrm{obs}(k,d))`를 접기로 본다.
 
-시작 상태를 나중에 정하면 트리 $`k`마다 함수 $`d\mapsto\mathrm{obs}(k,d)`를 얻는다. [32장](chapter-32/index.html#ch32-s0)에서는 이렇게 자식의 결과로 부모의 결과를 만드는 방식을 접기(fold)라고 부른다.
-
-보조정리 31.3의 Lean 증명에서 `induction k generalizing s t`를 찾아보자. `generalizing s t` 덕분에 두 카운터를 한 번씩 증가시킨 뒤에도 귀납가정으로 관찰값을 비교할 수 있다.
+`induction k generalizing s t`는 증가 후의 두 상태에도 귀납가정을 쓰게 해 준다.
 
 :::disclosure
 Lean 4 형식화 · CounterClients.simulation
@@ -158,6 +156,8 @@ end CounterClients
 [CounterClients에서 전체 증명 보기](lean/CounterClients.html#simulation)
 :::
 
+두 카운터에 대해서는 $`R`로 $`\approx`를 잡고 $`0\approx(0,0)`에서 시작한다.
+
 # 타입과 항의 의미
 %%%
 tag := "ch31-s2"
@@ -169,7 +169,7 @@ $$`t_{\mathrm h}=\mathit{get}\ (u\ \mathit{tick}),\qquad u=\lambda h{:}X\to X.\,
 
 함수 $`u`는 숨겨진 타입 위의 연산을 받는다. 보조정리 31.3은 이에 대해 아무것도 말하지 않는다. 이런 클라이언트의 결과를 비교하기 위해 각 타입에는 집합을, 타입이 있는 각 항에는 그 집합의 원소를 대응시킨다.
 
-*정의 31.4 (클라이언트 조각).* *클라이언트 조각*(client fragment)의 타입과 항은 다음과 같다.
+*정의 31.4.* *클라이언트 조각*의 타입과 항은 다음과 같다.
 
 $$`T ::= X\mid\mathsf{Nat}\mid T\to T\qquad\qquad t ::= x\mid\lambda x{:}T.t\mid t\ t`
 
@@ -183,7 +183,7 @@ $$`\Gamma_{\mathrm{ctr}}=\mathit{start}{:}X,\ \mathit{tick}{:}X\to X,\ \mathit{g
 
 예를 들어 $`\Gamma_{\mathrm{ctr}}\vdash t_{\mathrm h}:\mathsf{Nat}`이다. T-Var와 T-App을 두 번 쓰면 $`\Gamma_{\mathrm{ctr}},h{:}X\to X\vdash h\ (h\ \mathit{start}):X`를 얻는다. T-Abs로 $`\Gamma_{\mathrm{ctr}}\vdash u:(X\to X)\to X`를 얻는다. $`\mathit{tick}:X\to X`와 T-App으로 $`u\ \mathit{tick}:X`를, $`\mathit{get}:X\to\mathsf{Nat}`과 T-App으로 Nat을 얻는다.
 
-*정의 31.5 (타입과 항의 의미).* $`X`의 의미가 될 집합 $`A`를 정하자. 타입의 *의미*(meaning)는 집합이다.
+*정의 31.5.* $`X`를 집합 $`A`로 해석하자. 타입의 *의미*는 집합이다.
 
 $$`\llbracket X\rrbracket_A=A,\qquad\llbracket\mathsf{Nat}\rrbracket_A=\mathbb N,\qquad\llbracket T_1\to T_2\rrbracket_A=\text{the set of all functions from }\llbracket T_1\rrbracket_A\text{ to }\llbracket T_2\rrbracket_A.`
 
@@ -197,7 +197,7 @@ $$`\begin{aligned}
 
 각 절은 올바른 집합의 원소를 준다. T-Var에서는 바인딩 $`x{:}T`로부터 $`\rho(x)\in\llbracket T\rrbracket_A`이다. T-Abs에서는 $`x\notin\mathrm{dom}(\Gamma)`([C.3](lambda-card/index.html#lambda-c3))이므로 각 $`d\in\llbracket T_1\rrbracket_A`에 대해 $`\rho[x\mapsto d]`가 $`\Gamma,x{:}T_1`에 대한 환경이고, 따라서 본체는 $`\llbracket T_2\rrbracket_A` 안에 의미를 가진다. T-App에서는 연산자가 $`\llbracket T_{11}\rrbracket_A`에서 $`\llbracket T_{12}\rrbracket_A`로 가는 함수를, 피연산자가 $`\llbracket T_{11}\rrbracket_A`의 원소를 뜻한다. 모든 함수를 허용하고 조각에 재귀가 없으므로, 타입이 있는 모든 항은 의미를 가진다. 의미는 항을 평가하지 않는다. 항을 집합 원소의 기술로 읽을 뿐이며, [9장](chapter-09/index.html#ch09)에서 말한 표시적 의미론의 작은 사례다.
 
-*예 31.6 (두 카운터에서 $`t_{\mathrm h}`의 의미).* 두 카운터는 $`\Gamma_{\mathrm{ctr}}`에 대한 두 환경을 준다. 하나는 $`\mathbb N`에서, 하나는 $`\mathbb N\times\mathbb N`에서의 환경이다.
+*예 31.6.* $`t_{\mathrm h}`를 해석할 때, $`\Gamma_{\mathrm{ctr}}`의 환경을 $`\mathbb N`과 $`\mathbb N\times\mathbb N`에서 다음처럼 잡는다.
 
 $$`\rho_{\mathrm N}:\quad\mathit{start}\mapsto 0,\quad\mathit{tick}\mapsto(n\mapsto n+1),\quad\mathit{get}\mapsto(n\mapsto n),`
 
@@ -214,7 +214,7 @@ tag := "ch31-s3"
 
 두 집합 $`A,A'`와 관계 $`R\subseteq A\times A'`를 고정하자. 진행 중인 예에서는 $`A=\mathbb N`, $`A'=\mathbb N\times\mathbb N`이고 $`R`은 $`\approx`이다.
 
-*정의 31.7 (이항 논리 관계).* 조각의 각 타입 $`T`에 대해 관계 $`R_T\subseteq\llbracket T\rrbracket_A\times\llbracket T\rrbracket_{A'}`를 $`T`에 대한 재귀로 정의한다.
+*정의 31.7.* 관계 $`R_T\subseteq\llbracket T\rrbracket_A\times\llbracket T\rrbracket_{A'}`를 클라이언트 타입 $`T`에 대한 재귀로 정의한다.
 
 $$`R_X=R,\qquad R_{\mathsf{Nat}}=\{(n,n)\mid n\in\mathbb N\},`
 
@@ -307,7 +307,7 @@ $$`P(D_2):\quad\forall\eta,\eta',\ \eta\mathrel{R_{\Gamma,x:T_1}}\eta'\Rightarro
 2. 확장된 두 환경은 $`\Gamma,x{:}T_1`에서 관계된다. $`x`에서는 $`T_1`에서 관계된 $`d`와 $`d'`를 준다. $`\Gamma`의 각 바인딩 $`y{:}S`에서는 $`y\neq x`이므로 $`\rho(y)`와 $`\rho'(y)`를 주고, $`\rho\mathrel{R_\Gamma}\rho'`이므로 이들은 $`S`에서 관계된다.
 3. $`\eta=\rho[x\mapsto d]`, $`\eta'=\rho'[x\mapsto d']`로 $`P(D_2)`를 적용하면 1단계의 주장을 얻는다. $`\square`
 
-`TypedCounter.fundamental`에서 `apply ih (extend ρ x) (extend η y)`가 정리 31.8의 람다 추상 경우 3단계다. 본문에 대한 귀납가정에 확장한 두 환경을 넘긴다.
+`TypedCounter.fundamental`의 `apply ih (extend ρ x) (extend η y)`가 T-Abs의 3단계다.
 
 :::disclosure
 Lean 4 형식화 · TypedCounter.fundamental
@@ -383,7 +383,7 @@ tag := "ch31-s4"
 
 추상 타입의 두 구현에서 모든 클라이언트가 같은 관찰 결과를 내면, 두 구현은 *표현 독립성*(representation independence)을 만족한다. 여기서 카운터의 구현은 $`\Gamma_{\mathrm{ctr}}`에 대한 환경이고, 타입 Nat인 클라이언트 본문의 관찰 결과는 그 의미, 곧 하나의 수다.
 
-*따름정리 31.9 (표현 독립성).* $`\rho`와 $`\rho'`를 각각 집합 $`A`와 $`A'`에서의 $`\Gamma_{\mathrm{ctr}}`에 대한 환경이라 하고, $`R\subseteq A\times A'`라 하자. 다음을 가정한다.
+*따름정리 31.9.* $`\Gamma_{\mathrm{ctr}}`의 환경 $`\rho`, $`\rho'`를 $`A`, $`A'`에서 잡자. $`R\subseteq A\times A'`에 대해 가정하자.
 
 * (i) $`\rho(\mathit{start})\mathrel{R}\rho'(\mathit{start})`;
 * (ii) $`d\mathrel{R}d'`인 모든 $`d\in A`와 $`d'\in A'`에 대해 $`\rho(\mathit{tick})(d)\mathrel{R}\rho'(\mathit{tick})(d')`;
@@ -413,7 +413,7 @@ tag := "ch31-s4"
 
 *읽기 연산 (iii).* $`n\approx(a,b)`를 고정하면 $`n=a`이다. 그러면 $`\rho_{\mathrm N}(\mathit{get})(n)=n`이고 $`\rho_{\mathrm P}(\mathit{get})(a,b)=a`이며, 둘은 같다. $`\square`
 
-`repIndep`의 증명이 왜 `fundamental R e ρ η h` 한 줄로 끝날까? 따름정리 31.9에서 클라이언트는 자연수를 돌려준다. 이 결과 타입에서는 두 값이 관계된다는 말이 곧 두 값이 같다는 뜻이다.
+Nat에서, `repIndep`은 `fundamental`로 등식을 보인다.
 
 :::disclosure
 Lean 4 형식화 · TypedCounter.repIndep 및 natPair\_envRel
