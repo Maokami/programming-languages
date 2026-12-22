@@ -1,5 +1,5 @@
--- English SHA-256: 470b9c65fb16c1aae5d9c7c67a5eeee8395e05bb66b6b15e101e7a6d202d5877
--- Terminology SHA-256: 99b97afdad5cb7c337c646635716f9bfa07da8418bffde0267f95b3192af4b50
+-- English SHA-256: a06f0ca210c820748e636ee5f3d88bdaf5ca6432ed70307bb33cbc39aec3652d
+-- Terminology SHA-256: 7a3e576fdfcfa6a4d6e808fb4dfe0737c70f5551d0572a9b7d099e5554868837
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
 
@@ -21,6 +21,39 @@ file := "chapter-03"
 :::
 
 *Lean 4* · [Determinacy.lean](lean/Determinacy.html) (9개 선언; 유도에 대한 귀납 원리는 Lean 내장)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 뜻
+  * 처음 나오는 곳
+*
+  * [역전](glossary/index.html#term-inversion)
+  * —
+  * 가능한 마지막 규칙에서 전제를 되짚는다.
+  * [1장](chapter-01/index.html#ch01-s4)
+*
+  * [유도에 대한 귀납법](glossary/index.html#term-induction-on-derivations)
+  * $`P(D)`
+  * 마지막 규칙 위의 더 작은 유도 트리를 이용한다.
+  * [1장](chapter-01/index.html#ch01-s5)
+*
+  * [결정성](glossary/index.html#term-command-determinacy)
+  * —
+  * 같은 상태에서 끝나는 두 실행의 결과 상태는 같다.
+  * [3장](chapter-03/index.html#ch03-s2)
+*
+  * [부분 함수와 그 그래프](glossary/index.html#term-partial-function-and-its-graph)
+  * —
+  * 입력 하나에 출력이 없거나 하나 있다.
+  * [3장](chapter-03/index.html#ch03-s3)
+*
+  * [전체성](glossary/index.html#term-totality)
+  * —
+  * 모든 입력에 출력이 있다.
+  * [1장](chapter-01/index.html#ch01-s5)
+:::
 
 # 다리: 1–2장에서 쌓은 것과 의미론 지도
 %%%
@@ -121,7 +154,17 @@ $$`E:\quad\frac{\dfrac{}{\sigma\vdash x:=1\Downarrow\sigma_2}\qquad\dfrac{}{\sig
 
 $`E`의 윗부분을 가리고 결론만 보자. 세미콜론을 가장 바깥에 둘 수 있는 규칙은 무엇인가? (Skip), (Asgn), (If)는 각자 자기 꼴의 명령을 결론으로 삼고, 두 반복 규칙은 while 명령을 결론으로 삼는다. 맞는 것은 (Seq)뿐이다. 그러므로 보지 않고도, $`E` 안에는 어떤 상태에서 이어 붙은 `x := 1`의 트리와 `x := 2`의 트리가 있다. 이제 왼쪽 부분 트리의 결론을 드러내자. 맞는 규칙은 (Asgn)뿐이므로 그 출력은 $`\sigma[x\mapsto1]`이다. 따라서 $`\sigma_1=\sigma_2=\sigma[x\mapsto1]`이고, 오른쪽 잎들에서 $`\sigma'=\sigma_1[x\mapsto2]=\sigma_2[x\mapsto2]=\sigma''`을 얻는다.
 
-이렇게 거꾸로 읽는 것을 *역전*이라 한다([1장 §1.3](chapter-01/index.html#ch01-s4)). 규칙을 적용하면 전제에서 결론으로 나아가고, 역전하면 유도 가능한 결론에서 그것을 낳았을 수밖에 없는 전제로 거슬러 간다. 1장에서는 역전으로 식의 각 부분이 어떻게 평가되었는지 복원했다. 여기서는 한 명령에서 다음 명령으로 넘어가는 상태를 복원한다.
+이렇게 거꾸로 읽는 것을 *역전*이라 한다([1장 §1.3](chapter-01/index.html#ch01-s4)). 규칙을 적용하면 전제에서 결론으로 나아간다. 역전은 유도 가능한 결론에서 출발한다. 그 결론을 얻는 데 필요했던 전제를 거슬러 찾는다. 1장에서는 역전으로 식의 각 부분이 어떻게 평가되었는지 복원했다. 여기서는 한 명령에서 다음 명령으로 넘어가는 상태를 복원한다.
+
+:::annotatedFormula
+*순차 명령의 역전 읽기*
+
+$$`\sigma\vdash(c_1;c_2)\Downarrow\sigma'\ \Longrightarrow\ \exists\sigma_1,\ \sigma\vdash c_1\Downarrow\sigma_1\ \land\ \sigma_1\vdash c_2\Downarrow\sigma'`
+
+* 왼쪽 판단의 유도에서 시작한다. 가장 바깥의 세미콜론을 보고 (Seq) 규칙을 고른다.
+* $`\sigma_1`은 마지막 규칙에서 찾은 증인이다. 첫 명령의 출력이자 둘째 명령의 입력이다.
+* 오른쪽의 두 판단은 각각 전제 유도 트리를 갖는다. 두 트리를 이으면 원래 트리와 같은 최종 상태 $`\sigma'`에 도달한다.
+:::
 
 *보조정리 3.3 (실행의 역전).* $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1`이라 하자.
 
@@ -237,6 +280,10 @@ $$`\frac{\begin{gathered}D_1:\sigma\vdash c_1\Downarrow\sigma_1\qquad D_2:\sigma
   * 결정성
   * 반복문에서 막힘
   * 성공 (정리 3.7)
+*
+  * 점검 사례
+  * 식 $`e_1+e_2`에서 $`e_1`과 $`e_2`의 귀납가정을 얻는다.
+  * (WhileT)의 재귀 전제에서 같은 루프 $`W`의 더 낮은 유도에 대한 귀납가정을 얻는다.
 :::
 
 # 결정성
@@ -347,6 +394,8 @@ theorem PLBook.IMP.omegaNoRun (s t : PLBook.IMP.store) :
 
 왜 한 성질은 성립하고 다른 성질은 깨질까? 결정성은 규칙의 모양에만 달려 있고, 전체성은 규칙을 유한 번 적용해 끝낼 수 있는지에 달려 있다.
 
+아무 상태 $`\sigma`에서 `skip`과 $`\Omega`를 비교해 보자. 전자의 유일한 최종 상태는 $`\sigma`다. 후자에 유한한 유도 트리가 있다고 가정하자. 마지막 규칙은 (WhileT)여야 하고 그 전제에는 같은 판단의 더 작은 트리가 있어야 하므로 가장 낮은 트리가 존재할 수 없다. 두 경우 모두 결과는 많아야 하나다. 실제 결과는 `skip`에만 있다.
+
 *표 3.D (결정성과 전체성).*
 
 :::table +header
@@ -385,7 +434,7 @@ tag := "ch03-next"
 2. 예 3.11이 남겨 둔 주장, 곧 종료하는 실행이 같은 입력에서의 무한 실행을 배제한다는 주장을 표현하지 못한다.
 3. 추론할 중간 상태를 제공하지 않는다. 뒤의 장들에서 동시성, 예외, 기계 수준 컴파일을 다루려면 중간 상태가 필요하다.
 
-그래서 [4장](chapter-04/index.html#ch04-s1)은 잔여 명령과 현재 상태의 쌍인 _구성_ $`\langle c,\sigma\rangle`과, 구성 사이의 한 걸음 _전이_ 관계를 도입한다. 실행은 전이로 이루어진 유한 또는 [무한 경로](chapter-04/index.html#ch04-s3)가 되고, 발산은 무한 경로가 존재한다는 긍정적 진술이 된다. 그 장은 [각 구성의 후속이 많아야 하나](chapter-04/index.html#ch04-progress)임을, 곧 정리 3.7의 작은걸음 판본을 증명하고, [5장](chapter-05/index.html#ch05-s1)은 두 운영적 의미론이 종료하는 실행에서 일치함을 증명한다.
+그래서 [4장](chapter-04/index.html#ch04-s1)은 잔여 명령과 현재 상태를 묶어 _구성_ $`\langle c,\sigma\rangle`을 만든다. 구성 사이의 한 걸음은 _전이_ 관계로 나타낸다. 실행은 전이로 이루어진 유한 또는 [무한 경로](chapter-04/index.html#ch04-s3)가 되고, 발산은 무한 경로가 존재한다는 긍정적 진술이 된다. 그 장은 [각 구성의 후속이 많아야 하나](chapter-04/index.html#ch04-progress)임을, 곧 정리 3.7의 작은걸음 판본을 증명하고, [5장](chapter-05/index.html#ch05-s1)은 두 운영적 의미론이 종료하는 실행에서 일치함을 증명한다.
 
 이 장의 증명 기법도 다시 등장한다. 이런 증명마다 세 가지를 물어보자. 역전은 두 번째 트리에서 어떤 전제를 복원하는가? 첫 번째 트리의 어떤 작은 트리들이 귀납가정을 주는가? 그 가정들은 어떤 상태를 고를 수 있게 해 주어야 하는가? 마지막 질문은 컴파일러 장들(부록 A)에서 다시 나온다. 그곳에서는 컴파일된 코드에 관한 증명이 귀납 성질 안에서 코드 위치와 점프 거리에 대해 한정한다.
 

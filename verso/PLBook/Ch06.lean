@@ -20,6 +20,39 @@ file := "chapter-06"
 
 *Lean 4* · [Equivalence.lean](lean/Equivalence.html) (8 theorems; Lemma 6.12, Theorem 6.18 and Corollary 6.19 are paper-only)
 
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * First use
+*
+  * [program equivalence](glossary/index.html#term-program-equivalence)
+  * $`c\equiv d`
+  * The same initial and final state pairs admit terminating runs.
+  * [Chapter 6](chapter-06/index.html#ch06-s1)
+*
+  * [loop unfolding](glossary/index.html#term-loop-unfolding)
+  * $`W, U`
+  * Expose one guard check and keep the original loop after the body.
+  * [Chapter 6](chapter-06/index.html#ch06-s2)
+*
+  * [command context](glossary/index.html#term-command-context)
+  * $`C[\ ]`
+  * A command with one hole in a command position.
+  * [Chapter 6](chapter-06/index.html#ch06-s4)
+*
+  * [congruence](glossary/index.html#term-congruence)
+  * —
+  * Replacing equivalent commands preserves equivalence in a context.
+  * [Chapter 6](chapter-06/index.html#ch06-s4)
+*
+  * [observation](glossary/index.html#term-observation)
+  * —
+  * The part of a run’s behavior used to compare programs.
+  * [Chapter 6](chapter-06/index.html#ch06-s1)
+:::
+
 # When are two programs the same?
 %%%
 tag := "ch06-s1"
@@ -103,6 +136,8 @@ The same two subderivations, joined by the sequence rule and the derived rule fo
 $$`\frac{B(x<1,\sigma)=\mathsf{true}\qquad\dfrac{\dfrac{}{\sigma\vdash x:=x+1\Downarrow\sigma_1}\qquad\dfrac{B(x<1,\sigma_1)=\mathsf{false}}{\sigma_1\vdash W\Downarrow\sigma_1}}{\sigma\vdash(x:=x+1;W)\Downarrow\sigma_1}}{\sigma\vdash U\Downarrow\sigma_1}`
 
 The leaves are the same; only the joining rules differ. The subderivation of $`\sigma_1\vdash W\Downarrow\sigma_1` appears unchanged in both trees. The general proof performs the same rearrangement.
+
+Check the false branch as well. Starting at $`x=1` in Example 6.5, $`W` exits and $`U` takes the skip branch. For an always-true guard and a skip body, unfolding still leaves the original divergent loop in the true branch. Replacing that branch with a single execution of skip instead would introduce a terminating run.
 
 For $`U`, the derived conditional rules of [Chapter 2, Lemma 2.4](chapter-02/index.html#ch02-s2) read
 
@@ -210,6 +245,16 @@ Lemma 6.9 replaces a command in one position: to the left of a semicolon. An opt
 $$`\mathsf{while}\ x<10\ \mathsf{do}\ (y:=y+0;\ x:=x+1).`
 
 Example 6.3 says $`y:=y+0\equiv\mathsf{skip}`. May we replace it inside the loop body? We need a general principle: _replacing a subcommand by an equivalent one gives an equivalent command._
+
+:::annotatedFormula
+*Filling a command hole*
+
+$$`C=\square;\,d\qquad C[c]=c;\,d`
+
+* $`\square` marks one place where a command can go.
+* $`d` is fixed by the context. It stays to the right of the semicolon after filling.
+* $`C[c]` is a complete command. With an equivalent replacement $`c'`, congruence gives $`C[c]\equiv C[c']`.
+:::
 
 *Definition 6.10 (Command contexts).* *Command contexts* are given by the grammar
 
@@ -378,6 +423,29 @@ In the example above, Example 6.3 and Theorem 6.16 give $`C[y:=y+0]\equiv C[\mat
 %%%
 tag := "ch06-s5"
 %%%
+
+A rewrite can change the syntax while preserving each observation. To test contextual equivalence here, fill the same command context with each candidate and compare the resulting commands by their terminating input–output pairs. Theorem 6.16 lets us use big-step equivalence in every context. The empty context recovers the original big-step test.
+
+*Table 6.1 (What stays the same after unfolding).*
+
+:::table +header
+*
+  * Comparison
+  * Test
+  * One unfolding of the loop
+*
+  * Syntactic identity
+  * Same constructor tree
+  * The loop and the conditional have different outer constructors.
+*
+  * Big-step equivalence
+  * Same terminating state pairs for every input
+  * The true branch runs the body and the original loop. The false branch leaves the state unchanged.
+*
+  * Contextual equivalence
+  * Same terminating state pairs in every command context
+  * Theorem 6.16 transports Theorem 6.7 through any surrounding command.
+:::
 
 *Table 6.C (Equivalence, congruence, observational equivalence).*
 

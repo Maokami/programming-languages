@@ -1,5 +1,5 @@
--- English SHA-256: c1371d807e0d3ad45f718058e201b30c2acebefe4511625d078f071b58945dfc
--- Terminology SHA-256: ff52e6c1a20ce413fa6ecd0d3234a5c27c19555ad74a80830d5c05b567cb8bc2
+-- English SHA-256: 48d7834e8a8ee19ace1f54bbc2c03815b1d18aeeb9f0a137b2bd9b4fda3302ff
+-- Terminology SHA-256: 4e182620d47e99bdb534eec3b1da213bdc9083138078e76cd796528c863c17f9
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
 
@@ -21,6 +21,34 @@ file := "chapter-09"
 :::
 
 *Lean 4* · [Correspondence.lean](lean/Correspondence.html), [Denotation.lean](lean/Denotation.html) (5개 선언)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 뜻
+  * 처음 나오는 곳
+*
+  * [관계 합성](glossary/index.html#term-relational-composition)
+  * $`R\mathbin{;}S`
+  * 공통 중간 상태에서 두 관계를 잇는다.
+  * [9장](chapter-09/index.html#ch09-s2)
+*
+  * [중첩 귀납법](glossary/index.html#term-nested-induction)
+  * $`Q_W(n)`
+  * 루프 경우 안에서 근사 단계를 따라 귀납한다.
+  * [9장](chapter-09/index.html#ch09-s3)
+*
+  * [부분 함수와 그 그래프](glossary/index.html#term-partial-function-and-its-graph)
+  * $`\mathrm{graph}(g)`
+  * 출력이 상태인 입력·출력 쌍을 모은다.
+  * [3장](chapter-03/index.html#ch03-s3)
+*
+  * [표시](glossary/index.html#term-denotation)
+  * $`f_c`
+  * 명령의 수학적 의미를 상태 변환기로 나타낸다.
+  * [1장](chapter-01/index.html#ch01-s9)
+:::
 
 # 동기: 한 루프에 대한 두 가지 설명
 %%%
@@ -61,6 +89,16 @@ $$`\mathrm{graph}(g)=\{(\sigma,\sigma')\in\Sigma\times\Sigma\mid g(\sigma)=\sigm
 두 설명이 만나는 자리는 순차 합성이다. $`c_1;c_2`의 순차 합성 규칙은 중간 상태를 요구하지만, 의미 $`f_{c_1;c_2}=f_{c_2}^\dagger\circ f_{c_1}`([7장 정의 7.6](chapter-07/index.html#ch07-s2))에서는 중간 상태가 엄격 확장 안에 숨어 있다.
 
 *예 9.3 (엄격 확장을 거치는 순차 합성).* $`x\ne y`이고 $`c_1=(x:=1)`, $`c_2=(y:=x+1)`이라 하자. $`f_{c_1}(\sigma)=\sigma[x\mapsto1]=:\sigma_1`은 상태이므로 $`f_{c_2}^\dagger(\sigma_1)=f_{c_2}(\sigma_1)=\sigma_1[y\mapsto2]`이다. 앞 명령이 $`\mathsf{while\ true\ do\ skip}`이었다면 그 의미는 모든 상태에서 $`\bot`이고(§9.6), 엄격 확장도 $`\bot`을 돌려주므로 중간 상태라는 것이 아예 없다.
+
+:::annotatedFormula
+*합성에서 두 실행을 잇는 상태*
+
+$$`h^\dagger(g(\sigma))=\sigma'\ \Longleftrightarrow\ \exists\sigma_1\in\Sigma,\ g(\sigma)=\sigma_1\ \land\ h(\sigma_1)=\sigma'`
+
+* $`g`는 $`\sigma`에서 첫 부분을 실행한다. 결과가 상태이면 그 상태가 증인 $`\sigma_1`이다.
+* $`h^\dagger`는 상태를 받으면 $`h`에 넘기고 $`\bot`을 받으면 그대로 돌려준다. 첫 부분이 발산하면 증인이 없다.
+* 유도가 주어지면 연결 지점에서 증인을 가져온다. 합성 결과 $`\sigma'`이 주어지면 증인을 찾아 두 전제의 유도를 만든다.
+:::
 
 *보조정리 9.4 (중간 상태).* 상태 변환기 $`g,h`와 상태 $`\sigma,\sigma'`에 대해
 
@@ -111,7 +149,7 @@ theorem PLBook.IMP.executionIffDenotation
     PLBook.IMP.cexec s c t ↔ PLBook.IMP.denote c s = some t
 ```
 
-`executionDenotes`(고정점 등식 `(loopLeastFixed _ _).1`을 쓰는 `cexec` 유도에 대한 귀납법)와 `denotesExecution`(`s`와 `t`를 일반화한 `c`에 대한 구조적 귀납법이며, `WHILE` 경우에서 `chainSup_some`으로 얻은 단계 `n`에 대해 중첩 귀납을 수행)을 짝짓는다. [Correspondence.lean에서 전체 증명 보기](lean/Correspondence.html#executionIffDenotation)
+정방향 `executionDenotes`는 고정점 등식 `(loopLeastFixed _ _).1`을 쓰고 `cexec` 유도를 따라 귀납한다. 역방향 `denotesExecution`은 `s`와 `t`를 일반화하고 `c`에 대해 구조적 귀납법을 쓴다. `WHILE`의 경우에는 `chainSup_some`으로 얻은 단계 `n`에 대해 중첩 귀납법을 쓴다. [Correspondence.lean에서 전체 증명 보기](lean/Correspondence.html#executionIffDenotation)
 :::
 
 *왜 귀납법이 두 가지인가?* ($`\Rightarrow`) 방향에서는 유도가 주어지므로 유도에 대한 귀납법을 쓸 수 있다. 이것이 루프 경우에 결정적이다. 둘째 전제가 _같은_ 명령 $`W`에 관한 것이어서 구문으로는 귀납가정을 얻을 수 없기 때문이다. ($`\Leftarrow`) 방향에서는 아직 유도가 없고 오히려 만들어야 하므로, 손에 쥔 유일한 유한 대상인 명령 $`c`에 대한 구조적 귀납법을 쓴다. 루프에서는 구조적 귀납가정이 본체에 대해서만 주어지고 루프 자체에 대해서는 주어지지 않으므로, 그 경우 안에서 근사 단계 $`n`에 대한 귀납을 한 번 더 한다. 바깥 귀납가정을 그대로 쓸 수 있는 채로 한 귀납법의 어느 경우 안에서 수행하는 귀납을 *중첩 귀납법*이라 한다.
@@ -151,6 +189,10 @@ theorem PLBook.IMP.executionIffDenotation
   * 만들어 내는 증인
   * 결과 등식
   * 유도 트리
+*
+  * 루프 경우에 작아지는 대상
+  * $`W`의 남은 실행을 나타내는 전제 유도의 높이가 낮다.
+  * 본체는 더 작은 명령이다. $`n+1` 단계에서 $`W`의 남은 실행에는 $`n` 단계를 쓴다.
 :::
 
 양화의 위치는 일부러 그렇게 정한 것이다. $`P(D)` 안에는 양화가 없다. 각 전제가 자기 상태를 고정하기 때문이다. $`Q(c)`에서는 상태를 안쪽에서 양화한다. 순차 합성 경우에 $`c_2`의 귀납가정을 $`\sigma`가 아니라 중간 상태에서 써야 하기 때문이며, [3장 결정성 증명](chapter-03/index.html#ch03-s2)에서 얻은 교훈과 같다.
@@ -210,7 +252,7 @@ tag := "ch09-s5"
 
 *루프.* $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1`, 귀납가정 $`Q(c_1)`, 가정 $`f_W(\sigma)=\sigma'`.
 
-1. *유한 단계로 환원.* 결과 $`w_0(\sigma)\sqsubseteq w_1(\sigma)\sqsubseteq\cdots`는 증가하고([8장 보조정리 8.8](chapter-08/index.html#ch08-s4)) $`f_W(\sigma)`는 그 최소 상계다([정의 8.9](chapter-08/index.html#ch08-s4)). [7장 보조정리 7.17](chapter-07/index.html#ch07-s5)에 따라 이런 열은 계속 $`\bot`이거나, 어느 상태에 도달한 뒤 그대로 머문다. $`f_W(\sigma)=\sigma'`이므로 $`w_n(\sigma)=\sigma'`인 단계 $`n`이 있다.
+1. *유한 단계로 환원.* 결과 $`w_0(\sigma)\sqsubseteq w_1(\sigma)\sqsubseteq\cdots`는 증가한다([8장 보조정리 8.8](chapter-08/index.html#ch08-s4)). $`f_W(\sigma)`는 그 최소 상계다([정의 8.9](chapter-08/index.html#ch08-s4)). [7장 보조정리 7.17](chapter-07/index.html#ch07-s5)에 따라 이런 열은 계속 $`\bot`이거나, 어느 상태에 도달한 뒤 그대로 머문다. $`f_W(\sigma)=\sigma'`이므로 $`w_n(\sigma)=\sigma'`인 단계 $`n`이 있다.
 2. *중첩 귀납.* 모든 자연수 $`n`에 대해 $`Q_W(n)`을 보인다. 여기서
 
 $$`Q_W(n)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ w_n(\sigma)=\sigma'\Rightarrow\sigma\vdash W\Downarrow\sigma'.`
@@ -221,6 +263,8 @@ $$`Q_W(n)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ w_n(\sigma)=\sigma'\Rightarro
 3. *결론.* 1단계에서 찾은 $`n`에 대해 $`Q_W(n)`을 $`(\sigma,\sigma')`에 적용한다.
 
 본체에 대한 가정은 더 작은 명령에서, 루프에 대한 가정은 더 작은 단계에서 온다. 이로써 정리 9.6의 증명이 끝난다. $`\square`
+
+예 9.1에서 단계 번호를 확인하자. $`x=0`에서 시작하면 본체를 두 번 실행한다. $`2` 단계에서 시작하면 두 번째 실행 뒤 탈출 검사를 $`0` 단계에 맡긴다. 그 결과는 $`\bot`이다. $`3` 단계에서 시작하면 탈출 검사가 $`1` 단계에서 최종 상태를 돌려준다. 본체 실행 횟수만 세면 결과가 나오는 단계를 하나 일찍 잡게 된다.
 
 # 적용 범위: 발산, 최소성, 동치
 %%%

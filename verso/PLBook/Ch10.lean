@@ -20,6 +20,39 @@ file := "chapter-10"
 
 *Lean 4* · [Hoare.lean](lean/Hoare.html) (14 declarations)
 
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * First use
+*
+  * [assertion](glossary/index.html#term-assertion)
+  * $`P,Q`
+  * A statement that can be tested at a state.
+  * [Chapter 10](chapter-10/index.html#ch10-s3)
+*
+  * [Hoare triple](glossary/index.html#term-hoare-triple)
+  * $`\{P\}\,c\,\{Q\}`
+  * \{P\} c \{Q\}: precondition, command, postcondition.
+  * [Chapter 10](chapter-10/index.html#ch10-s3)
+*
+  * [substituted assertion](glossary/index.html#term-substituted-assertion)
+  * $`Q[e/x]`
+  * Tests whether the assignment’s update would make the postcondition true.
+  * [Chapter 10](chapter-10/index.html#ch10-s4)
+*
+  * [partial correctness](glossary/index.html#term-partial-correctness)
+  * —
+  * Every terminating run from a state satisfying the precondition satisfies the postcondition.
+  * [Chapter 10](chapter-10/index.html#ch10-s3)
+*
+  * [weakest liberal precondition](glossary/index.html#term-weakest-liberal-precondition)
+  * $`\mathrm{wlp}(c,Q)`
+  * All starting states from which every terminating run satisfies the postcondition.
+  * [Chapter 10](chapter-10/index.html#ch10-s6)
+:::
+
 # Motivation: from results to requirements
 %%%
 tag := "ch10-s1"
@@ -125,6 +158,8 @@ In *axiomatic semantics* we describe a command by the triples that hold for it. 
   * only what the postcondition mentions
 :::
 
+Compare the questions in the table. The operational rows give evidence for one run from $`\sigma`. The denotational row defines an output for every input $`\rho`. The axiomatic row states a guarantee for all starts satisfying $`x=3`, conditional on termination. Changing the postcondition changes the guarantee we ask for while leaving the assignment itself fixed.
+
 The last row says nothing about $`y\neq x`. The assignment does preserve $`y`, but the postcondition $`x=4` does not record that fact. A specification records only what it chooses to state.
 
 An invalid triple has a _witness_: states $`\sigma,\sigma'` with $`P(\sigma)`, $`\sigma\vdash c\Downarrow\sigma'` and $`\neg Q(\sigma')`. The states $`x=y=0` and $`x=1,y=0` above witness that $`\{x\le y\}\,x:=x+1\,\{x\le y\}` is invalid.
@@ -168,6 +203,16 @@ Applies function extensionality on the state `s` and rewrites every argument wit
 
 Because Definition 10.8 does not depend on how $`Q` is written, every way of writing $`Q` gives the same $`Q[e/x]`. For example, $`(x\le y)[(x+1)/x]` is $`x+1\le y`, which over the integers says $`x<y`, as in §10.3.
 
+:::annotatedFormula
+*Reading the assignment axiom backwards*
+
+$$`\models\{Q[e/x]\}\,x:=e\,\{Q\}`
+
+* $`Q` is the goal tested in the final state. Start here when finding the precondition.
+* $`x:=e` evaluates $`e` in the initial state, then writes that value to $`x`.
+* $`Q[e/x]` tests the goal after the update using only the initial state. In an assertion written with expressions, replace each occurrence of $`x` in the goal by $`e` once.
+:::
+
 *Theorem 10.10 (Validity of assignment triples).* For every assertion $`Q`, name $`x` and expression $`e`,
 
 $$`\models\{Q[e/x]\}\,x:=e\,\{Q\}.`
@@ -206,6 +251,8 @@ theorem PLBook.IMP.writtenAssignmentValid {j : Nat}
 :::
 
 Substitution runs _against_ the direction of execution. For the postcondition $`x=y+1` and the command `y := x`, Lemma 10.9 gives $`x=x+1`, which holds at no state. This is correct: after `y := x` the two names hold equal values.
+
+Try `x := x + 1` with the desired postcondition $`x=2`. Reading backwards gives $`x+1=2`, so the initial value must be $`1`. Check forwards: from $`x=1` the assignment ends at $`x=2`. If you instead keep $`x=2` as the initial condition and move the substitution to the postcondition, the run ends at $`x=3` and the proposed postcondition $`x+1=2` fails there.
 
 *Lemma 10.11 (Preconditions of an assignment).* For all assertions $`P,Q`, every name $`x` and expression $`e`,
 
