@@ -190,6 +190,8 @@ The difference is one rule: N-AppAbs does not inspect its operand, E-AppAbs dema
 tag := "ch15-s5"
 %%%
 
+On a first reading, follow one question. In Theorem 15.11, CBN discards $`\Omega` and returns while CBV loops. If we allow every β-step, can two finite paths from the same term always meet again? Read Theorem 15.16, see why one step on each side fails in Example 15.17, then follow the proof map in [§15.6](chapter-15/index.html#ch15-s6) to the complete development $`t^*` in Example 15.24. You can then go straight to the [CEK machine in Chapter 16](chapter-16/index.html) and return for the inductions.
+
 Strategies forbid most redexes. Remove the restrictions and allow every redex, also under $`\lambda`. Determinacy is lost (Example 15.3), so the question becomes: _can two different choices lead to irreconcilable results?_
 
 *Definition 15.12 (Full β-reduction).* $`t\to_\beta t'` is the least relation closed under
@@ -248,6 +250,8 @@ The right term has exactly one successor, $`\mathsf{id}\,\mathsf{id}` (neither $
 tag := "ch15-s6"
 %%%
 
+Proof map (15.20 → 15.25 → 15.27 → 15.16). Keep the two copies in Example 15.17 in view. Parallel reduction can contract both together without changing which terms we can reach in finitely many steps. The triangle lemma gives every parallel successor the same target, $`t^*`. The strip argument joins one step with a whole path. Repeating it joins two paths, and translating back gives Church–Rosser.
+
 *Proof strategy.* We introduce a relation $`\Rrightarrow` that may contract any set of _existing_ redexes simultaneously, including all copies at once. Then:
 
 1. $`\to_\beta\subseteq{\Rrightarrow}\subseteq\to_\beta^*`, so $`{\Rrightarrow}^*={\to_\beta^*}` (Lemma 15.20).
@@ -279,11 +283,18 @@ Note that $`\Rrightarrow` is not transitive (Exercise 15.6), which is why step 3
 
 *Lemma 15.21 (Composition of substitutions).* If $`x\neq y` and $`y\notin\mathrm{FV}(s)`, then $`[x\mapsto s][y\mapsto w]t=[y\mapsto[x\mapsto s]w][x\mapsto s]t`.
 
+:::disclosure
+Second reading: detailed induction cases for substitution composition
+
 *Proof sketch.* Induction on $`\mathrm{size}(t)`. (1) $`t=x`: both sides equal $`s`; the right side uses $`[y\mapsto[x\mapsto s]w]s=s` by [Chapter 14, Lemma 14.9](chapter-14/index.html#ch14-s3) because $`y\notin\mathrm{FV}(s)`. (2) $`t=y`: both sides equal $`[x\mapsto s]w`. (3) $`t=z` with $`z\notin\{x,y\}`: both sides are $`z`. (4) Application: induction hypotheses on both parts. (5) $`t=\lambda z.t_1`: rename $`z` fresh for $`x,y,s,w` and $`t_1` (renaming preserves size by [Chapter 14, Lemma 14.5](chapter-14/index.html#ch14-s1)), push both substitutions under $`\lambda z` without further renaming, and apply the induction hypothesis to the renamed body. $`\square`
+:::
 
 *Lemma 15.22 (Parallel substitution).* If $`t\Rrightarrow t'` and $`s\Rrightarrow s'`, then $`[x\mapsto s]t\Rrightarrow[x\mapsto s']t'`.
 
 *Proof strategy.* Induction on derivations of $`t\Rrightarrow t'`, with $`s,s'` fixed; bound variables are chosen different from $`x` and outside $`\mathrm{FV}(s)\cup\mathrm{FV}(s')`, so substitution passes under them without renaming.
+
+:::disclosure
+Second reading: detailed induction cases for parallel substitution
 
 *Proof.*
 
@@ -292,6 +303,7 @@ Note that $`\Rrightarrow` is not transitive (Exercise 15.6), which is why step 3
 3. *P-Abs.* $`t=\lambda y.t_1`, $`t'=\lambda y.t_1'`. By the choice of $`y`, $`[x\mapsto s]t=\lambda y.[x\mapsto s]t_1` and similarly for $`t'`; the induction hypothesis and P-Abs finish.
 4. *P-App.* Induction hypotheses on both parts and P-App.
 5. *P-Beta.* $`t=(\lambda y.t_{12})\,t_2`, $`t'=[y\mapsto t_2']t_{12}'`. Then $`[x\mapsto s]t=(\lambda y.[x\mapsto s]t_{12})\,([x\mapsto s]t_2)`. The induction hypotheses give $`[x\mapsto s]t_{12}\Rrightarrow[x\mapsto s']t_{12}'` and $`[x\mapsto s]t_2\Rrightarrow[x\mapsto s']t_2'`, so P-Beta yields $`[x\mapsto s]t\Rrightarrow[y\mapsto[x\mapsto s']t_2'][x\mapsto s']t_{12}'`. By Lemma 15.21 ($`y\neq x`, $`y\notin\mathrm{FV}(s')`) this equals $`[x\mapsto s'][y\mapsto t_2']t_{12}'=[x\mapsto s']t'`. $`\square`
+:::
 
 *Definition 15.23 (Complete development).* Define $`t^*` by structural recursion, contracting every redex present in $`t`:
 
@@ -299,9 +311,14 @@ $$`x^*=x\qquad(\lambda x.t)^*=\lambda x.t^*\qquad((\lambda x.t_{12})\,t_2)^*=[x\
 
 *Example 15.24.* For $`t` of Example 15.17: $`(\mathsf{id}\,\mathsf{id})^*=[x\mapsto\mathsf{id}]x=\mathsf{id}`, so $`t^*=[x\mapsto\mathsf{id}](x\,x)=\mathsf{id}\,\mathsf{id}`. Indeed both one-step reducts reach it in one parallel step: $`(\mathsf{id}\,\mathsf{id})(\mathsf{id}\,\mathsf{id})\Rrightarrow\mathsf{id}\,\mathsf{id}` (P-App over two P-Beta) and $`(\lambda x.x\,x)\,\mathsf{id}\Rrightarrow\mathsf{id}\,\mathsf{id}` (P-Beta).
 
+Why stop at $`\mathsf{id}\,\mathsf{id}`? This application first becomes a redex when we put $`\mathsf{id}` in both positions of $`x\,x`. Complete development contracts the redexes of the original term. A new redex can remain at the meeting point.
+
 *Lemma 15.25 (Triangle).* If $`t\Rrightarrow s` then $`s\Rrightarrow t^*`.
 
 *Proof strategy.* Induction on derivations of $`t\Rrightarrow s`. The definition of $`t^*` distinguishes whether an application’s operator is an abstraction, so P-App splits into two cases.
+
+:::disclosure
+Second reading: detailed induction cases for the triangle lemma
 
 *Proof.*
 
@@ -310,6 +327,7 @@ $$`x^*=x\qquad(\lambda x.t)^*=\lambda x.t^*\qquad((\lambda x.t_{12})\,t_2)^*=[x\
 3. *P-App, $`t_1` not an abstraction.* $`t^*=t_1^*\,t_2^*`; induction hypotheses $`s_1\Rrightarrow t_1^*`, $`s_2\Rrightarrow t_2^*` and P-App.
 4. *P-App, $`t_1=\lambda x.t_{12}`.* By the inversion remark after Definition 15.18 (aligning the bound variable to $`x` by alpha-equivalence), $`s_1=\lambda x.s_{12}` with $`t_{12}\Rrightarrow s_{12}`. The induction hypothesis for $`t_1\Rrightarrow s_1` gives $`\lambda x.s_{12}\Rrightarrow(\lambda x.t_{12})^*=\lambda x.t_{12}^*`. Applying the same inversion remark again with bound name $`x` yields $`s_{12}\Rrightarrow t_{12}^*`. With $`s_2\Rrightarrow t_2^*`, P-Beta gives $`s=(\lambda x.s_{12})\,s_2\Rrightarrow[x\mapsto t_2^*]t_{12}^*=t^*`.
 5. *P-Beta.* $`t=(\lambda x.t_{12})\,t_2`, $`s=[x\mapsto s_2]s_{12}`. Induction hypotheses $`s_{12}\Rrightarrow t_{12}^*`, $`s_2\Rrightarrow t_2^*`; Lemma 15.22 gives $`s\Rrightarrow[x\mapsto t_2^*]t_{12}^*=t^*`. $`\square`
+:::
 
 *Corollary 15.26 (Diamond for $`\Rrightarrow`).* If $`t\Rrightarrow t_1` and $`t\Rrightarrow t_2` then $`t_1\Rrightarrow t^*` and $`t_2\Rrightarrow t^*`. $`\square`
 
@@ -317,10 +335,14 @@ $$`x^*=x\qquad(\lambda x.t)^*=\lambda x.t^*\qquad((\lambda x.t_{12})\,t_2)^*=[x\
 
 *Proof strategy.* First push one $`R`-step across an $`n`-step path (“strip”), then induct on the other path. As in Theorem 15.8, quantify the start term and the other path inside the induction property.
 
+:::disclosure
+Second reading: detailed induction cases for the strip and tiling arguments
+
 *Proof.*
 
 1. *Strip.* For all $`n`: if $`t\mathrel{R}s_1` and $`t\mathrel{R^n}s_2`, there is $`w` with $`s_1\mathrel{R^n}w` and $`s_2\mathrel{R}w`. Induction on $`n`: for $`0` take $`w=s_1`. For $`n+1` write $`t\mathrel{R^n}s_2'\mathrel{R}s_2`; the induction hypothesis gives $`w'` with $`s_1\mathrel{R^n}w'`, $`s_2'\mathrel{R}w'`; the diamond at $`s_2'` gives $`w` with $`w'\mathrel{R}w`, $`s_2\mathrel{R}w`.
 2. *Tiling.* Let $`T(m)\coloneqq\forall t,s_1,n,s_2,\ (t\mathrel{R^m}s_1\wedge t\mathrel{R^n}s_2)\Rightarrow\exists w,\ s_1\mathrel{R^n}w\wedge s_2\mathrel{R^m}w`. $`T(0)`: take $`w=s_2`. For $`m+1` write $`t\mathrel{R}s_1'\mathrel{R^m}s_1`. Step 1 gives $`w'` with $`s_1'\mathrel{R^n}w'`, $`s_2\mathrel{R}w'`. $`T(m)` at start $`s_1'` gives $`w` with $`s_1\mathrel{R^n}w`, $`w'\mathrel{R^m}w`, so $`s_2\mathrel{R^{m+1}}w`. $`\square`
+:::
 
 *Proof of Theorem 15.16.* Let $`t\to_\beta^*t_1` and $`t\to_\beta^*t_2`. By Lemma 15.20, $`t\Rrightarrow^*t_1` and $`t\Rrightarrow^*t_2`. By Corollary 15.26 and Lemma 15.27 there is $`u` with $`t_1\Rrightarrow^*u`, $`t_2\Rrightarrow^*u`, and Lemma 15.20 turns these into $`\to_\beta^*`. $`\square`
 
@@ -372,6 +394,8 @@ Both strategies locate the next redex by descending through congruence rules. Th
 $$`\text{CBN: }\mathcal E::=\square\mid\mathcal E\,t\qquad\text{CBV: }\mathcal E::=\square\mid\mathcal E\,t\mid v\,\mathcal E.`
 
 A step decomposes a term as $`\mathcal E[r]` with $`r` a redex the strategy may contract, and contracts $`r` in place; determinacy says this decomposition is unique. [Chapter 16](chapter-16/index.html) makes this precise, and replaces copying substitution (whose cost Example 15.17 and Exercise 15.5 expose) by environments and closures, yielding the CEK machine. Call by need is the sharing version of call by name; it requires a store and is outside this chapter.
+
+Here “unique” needs a separate argument. Determinacy alone tells us only that the next term is unique if it exists. Two different redex positions could in principle yield the same term. For a closed CBV application the context grammar forces us to look first in the operator, then in the operand once the operator is a value, and finally at the root when both are values. [Definition 16.6 and Lemma 16.8](chapter-16/index.html#ch16-s4) give the context rule and prove unique decomposition, respectively.
 
 # Exercises
 %%%

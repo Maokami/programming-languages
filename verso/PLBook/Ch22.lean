@@ -116,6 +116,8 @@ where $`(\ddagger)` is: for all $`i\neq j`, $`\mathcal X_i\cap\mathcal X_j=\varn
 
 A traversal with a shared supply satisfies $`(\dagger)` and $`(\ddagger)` automatically: names issued in one premise are never issued again, and they cannot occur in a sibling's output because that sibling's output mentions only $`\mathrm{FV}(\Gamma)` and its own issued names. The declarative conditions are what the proof of Theorem 22.9(b) uses.
 
+This is the boundary between generation and solving. In the warm-up, generation draws $`X` and $`Y` from the shared supply and records two equations in $`C_s`. From here on, track the remaining equations and the substitutions to compose on return. Solving $`X=\mathsf{Nat}` rewrites the other equation to $`\mathsf{Nat}\to\mathsf{Nat}=\mathsf{Nat}\to Y` without drawing another name.
+
 *Definition 22.5 (Substitutions, generality, and unify).*
 
 * (a) A substitution leaves Bool, Nat unchanged and acts on $`S\to T` componentwise; $`(\sigma\circ\gamma)T=\sigma(\gamma T)`, so the right factor acts first. Two substitutions are _equal_ if they agree on every type; by structural induction on types it suffices that they agree on every type variable. A substitution $`\sigma` _unifies_ $`C` if $`\sigma S=\sigma T` for every $`S=T\in C`.
@@ -401,6 +403,24 @@ _What the results do not say._
 * *No polymorphism.* $`\mathsf{let}\ id=\lambda x.x\ \mathsf{in}\ (id\ 0,\ id\ \mathsf{true})` fails here: the single variable for $`id`'s parameter must equal both Nat and Bool. This is a genuine limitation, unlike Example 22.3: the two uses _share_ one binding.
 
 _Bridge._ [Chapter 23](chapter-23/index.html) lets each use of a `let`-bound name receive its own fresh copy of the inferred type. Rule CT-LetGen runs $`\mathrm{unify}` on the right-hand side's constraints (Theorem 22.8), applies the result, and quantifies the variables not free in the context; instantiation draws fresh variables from the same shared supply of Definition 22.4.
+
+## Bidirectional Type Checking
+%%%
+tag := "ch22-s5-bidirectional"
+%%%
+
+If a function expects an argument of type $`\mathsf{Nat}\to\mathsf{Nat}`, what can we learn about the argument $`\lambda x.x` before inspecting its body? We already know the type of $`x`. Rust, TypeScript and Lean all use information from the surrounding context. An expected type can guide a local decision and pinpoint a mismatch without waiting for a global system of equations. This idea works alongside unification.
+
+Try a small calculus of variables, unannotated abstractions and applications. In synthesis $`\Gamma\vdash t\Rightarrow T`, the type flows up from the term. In checking $`\Gamma\vdash t\Leftarrow T`, the expected type flows down from the context. Use just four rules with known simple types.
+
+1. Variable. If $`x{:}A\in\Gamma`, synthesize $`\Gamma\vdash x\Rightarrow A`.
+2. Abstraction. To check $`\Gamma\vdash\lambda x.t\Leftarrow A\to B`, check the body $`\Gamma,x{:}A\vdash t\Leftarrow B`.
+3. Application. To synthesize a type for $`f\,u`, first synthesize $`\Gamma\vdash f\Rightarrow A\to B`. Check $`\Gamma\vdash u\Leftarrow A`, then conclude $`\Gamma\vdash f\,u\Rightarrow B`.
+4. Switch. If $`\Gamma\vdash t\Rightarrow A` and $`A=B` syntactically, accept $`\Gamma\vdash t\Leftarrow B`.
+
+Now check $`\lambda x.x` against $`\mathsf{Nat}\to\mathsf{Nat}`. The abstraction rule gives $`x{:}\mathsf{Nat}`. The variable rule synthesizes $`\mathsf{Nat}` for the body, so the switch succeeds. Ask instead for $`\varnothing\vdash\lambda x.x\Rightarrow T`. No synthesis rule starts with an abstraction. The constraint algorithm earlier in this chapter can still infer $`X\to X`.
+
+Take the switch rule to the companion text on dependent types. If two types contain computations, how can we tell whether they agree when they look different on the page?
 
 # Exercises
 %%%

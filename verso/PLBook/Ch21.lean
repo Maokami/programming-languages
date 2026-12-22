@@ -321,6 +321,19 @@ tag := "ch21-s8"
 4. *What survives.* Type safety survives: Theorems 21.6 and 21.13 hold. Determinacy of a step survives too, since each new form has disjoint rules. What fails is _normalization_. [Chapter 30](chapter-30/index.html) proves that pure STLC without $`\mathsf{fix}` and $`\mu` is strongly normalizing, and its logical-relation proof fails precisely at T-Fix and at negative $`\mu`.
 5. *Bridge to Chapter 34.* If programs can diverge, a semantics must assign them a meaning. [Chapter 34](chapter-34/index.html) interprets $`\mathsf{fix}\,t` as the least fixed point $`\bigsqcup_n f^n(\bot)` in a domain, and $`\Omega_{\mathsf{Nat}}` as $`\bot`. [Chapters 35–36](chapter-35/index.html) prove that this meaning agrees with evaluation.
 
+## Pattern Exhaustiveness and Redundancy
+%%%
+tag := "ch21-s8-patterns"
+%%%
+
+Suppose we want the first element of a list, with zero as the default. For the lists of Example 21.10, the two rows of `match l with Nil ⇒ 0 | Cons(n, xs) ⇒ n` form a small decision tree. Unfold the list once and inspect the sum tag. On the right, the head is the first field of the pair.
+
+$$`\mathsf{case}\ \mathsf{unfold}\,[\mathsf{NL}]\,l\ \mathsf{of}\ \mathsf{inl}\ u\Rightarrow 0\mid\mathsf{inr}\ p\Rightarrow p.1`
+
+Erase the `Cons` row. Which input has no branch? The `Nil` row covers only the left injection. To build a witness for the missing right injection, choose `0` for the natural number and `Nil` for the tail. This gives `Cons(0, Nil)`. An exhaustiveness check can reject the incomplete match before it gets stuck or raises a match failure at run time.
+
+Now put `_ ⇒ 0` first. The wildcard `_` accepts both tags. With the first matching row winning, neither later row can ever run. Exhaustiveness asks whether any input is left over after the last row. Redundancy asks whether a particular row accepts any input still left when we reach it.
+
 # Exercises
 %%%
 tag := "ch21-exercises"
