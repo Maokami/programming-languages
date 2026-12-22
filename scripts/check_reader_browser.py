@@ -19,7 +19,12 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'verso/site/html-multi'
 CHAPTER = '/chapter-01/index.html'
-NO_WORKBOOK_CHAPTER = '/ko/chapter-07/index.html'
+NO_WORKBOOK_CHAPTER = '/ko/chapter-13/index.html'
+BOOK_WORKBOOK_CHAPTERS = ('/ko/chapter-07/index.html', '/ko/chapter-10/index.html')
+DRAFT_CHAPTERS = ('/ko' + CHAPTER, *BOOK_WORKBOOK_CHAPTERS)
+DRAFT_DESCRIPTORS = {
+    '/workbooks/session-01-ko.json', '/workbooks/chapter-07-ko.json', '/workbooks/chapter-10-ko.json',
+}
 SIDE_NOTES_CHAPTER = '/chapter-03/index.html'
 SIDE_NOTES_ANCHOR = 'ch03-inversion-p-31b8013042be'
 TABLE_NOTE_ANCHOR = 'ch03-bridge-p-e300c57fcadb'
@@ -109,7 +114,7 @@ class ChapterHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(MOCK_WORKBOOK_EDITOR.encode())
             return
-        if url.path == '/workbooks/session-01-ko.json':
+        if url.path in DRAFT_DESCRIPTORS:
             descriptor = json.loads((SITE / url.path.lstrip('/')).read_text(encoding='utf-8'))
             descriptor['editor'] = f'http://127.0.0.1:{self.server.server_port}/__mock-workbook-editor/'
             self.send_response(200)
@@ -117,7 +122,7 @@ class ChapterHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(json.dumps(descriptor).encode())
             return
-        if url.path in (CHAPTER, '/ko' + CHAPTER, SIDE_NOTES_CHAPTER, '/ko' + SIDE_NOTES_CHAPTER, NO_WORKBOOK_CHAPTER):
+        if url.path in (CHAPTER, '/ko' + CHAPTER, SIDE_NOTES_CHAPTER, '/ko' + SIDE_NOTES_CHAPTER, NO_WORKBOOK_CHAPTER, *BOOK_WORKBOOK_CHAPTERS):
             script = (ROOT / 'tests/reader-smoke.js').read_text()
             page = (SITE / url.path.lstrip('/')).read_text()
             page = page.replace('</head>', '<link rel="icon" href="data:,"></head>')
@@ -238,8 +243,10 @@ def main():
                           for page in pages for width in (320, 390, 1440)]
             checks.insert(0, (f'http://127.0.0.1:{server.server_port}{NO_WORKBOOK_CHAPTER}?chapter-bottom',
                               '1440,900'))
-            if len(pages) > 1:
-                checks.append((pages[1].split('#', 1)[0] + '?workbook-draft', '390,900'))
+            for path in DRAFT_CHAPTERS:
+                checks.append((f'http://127.0.0.1:{server.server_port}{path}?workbook-draft', '390,900'))
+            checks.append((f'http://127.0.0.1:{server.server_port}{BOOK_WORKBOOK_CHAPTERS[0]}?chapter-bottom',
+                           '390,900'))
             for prefix in ('/ko', ''):
                 if not (SITE / (prefix + SIDE_NOTES_CHAPTER).lstrip('/')).is_file():
                     raise SystemExit(f'Build both editions before running the reader smoke: {prefix + SIDE_NOTES_CHAPTER}')

@@ -645,7 +645,9 @@ async function checkSideNotes(check) {
 async function checkChapterBottom(check) {
   const ko = document.documentElement.lang === 'ko';
   const lab = document.querySelector('.lean-lab');
-  const hasLab = location.pathname.includes('/chapter-01/');
+  const chapterOne = location.pathname.includes('/chapter-01/');
+  const chapterSeven = location.pathname.includes('/chapter-07/');
+  const hasLab = chapterOne || chapterSeven;
   check(Boolean(lab) === hasLab, 'Incorrect workbook availability');
   const appendix = ['solutions', 'seminar', 'sources'].map(kind =>
     document.querySelector(`.chapter-appendix[data-kind="${kind}"]`));
@@ -672,12 +674,12 @@ async function checkChapterBottom(check) {
   }
 
   const previewText = appendix.map(details => details.querySelector('.appendix-preview')?.textContent);
-  if (hasLab) {
+  if (chapterOne) {
     check(JSON.stringify(previewText) === JSON.stringify(ko
       ? ['해답 4개 · 더 읽을거리', '60분 · 공동 증명', '참고 문헌 · Lean · Arithmetic']
       : ['4 solutions · Further reading', '60 min · Joint proof', 'References · Lean · Arithmetic']),
     'Chapter 1 previews differ from the manuscript');
-  } else {
+  } else if (chapterSeven) {
     const expected = ['해답 6개 · 더 읽을거리', '60분 · 공동 증명', '참고 문헌 · Lean · Denotation'];
     check(previewText.every((value, index) => value === expected[index]),
       'Chapter 7 previews differ from the manuscript');
@@ -778,6 +780,11 @@ async function checkWorkbookDraft(check) {
   const status = root.querySelector('[role="status"]');
   const descriptor = await (await fetch(descriptorUrl)).json();
   const starter = await (await fetch(new URL(descriptor.starter, descriptorUrl))).text();
+  if (descriptor.chapter.startsWith('chapter-')) {
+    const source = [...root.querySelectorAll('.workbook-launch a')].find(link => link.href.endsWith('.lean'));
+    check(source?.href === new URL(descriptor.starter, descriptorUrl).href,
+      'Workbook source link does not resolve to the published starter');
+  }
   const draft = starter + '\n-- reader smoke draft';
   const savedLabel = '이 브라우저에 저장됨';
   const autosaveLabel = '자동 저장 사용 중';

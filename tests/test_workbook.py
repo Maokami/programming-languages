@@ -143,15 +143,15 @@ class StudyWorkbookTests(unittest.TestCase):
     def test_pinned_lab_revision_and_range(self):
         self.assertEqual(study.LAB_REVISION, EXPECTED_LAB_REVISION)
         self.assertEqual(study.LAB_MAX_SESSION, 6)
-        for u in range(1, 7):
+        for u in range(1, 13):
             self.assertTrue(study.has_lab_workbook(u), u)
-        for u in (-1, 0, 7, 13, 36, "A1", "A7"):
+        for u in (-1, 0, 13, 36, "A1", "A7"):
             self.assertFalse(study.has_lab_workbook(u), u)
 
     def test_practice_and_chapter_tools_across_all_units(self):
         rev = "a" * 40
         for u in editions.ALL_UNITS:
-            expected_lab = (not editions.is_appendix(u)) and 1 <= u <= 6
+            expected_lab = (not editions.is_appendix(u)) and 1 <= u <= 12
             for ko in (False, True):
                 with self.subTest(unit=u, ko=ko):
                     widget = study.practice(u, ko)
@@ -161,15 +161,15 @@ class StudyWorkbookTests(unittest.TestCase):
                         edition = "ko" if ko else "en"
                         prefix = "../../" if ko else "../"
                         self.assertIn(f'class="lean-lab" data-session="{session}"', widget)
-                        self.assertIn(f'data-revision="{EXPECTED_LAB_REVISION}"', widget)
-                        self.assertIn(
-                            f'data-workbook-descriptor="{prefix}workbooks/session-{session}-{edition}.json"',
-                            widget,
-                        )
-                        self.assertIn(
-                            f"{study.LAB_REPO}/blob/{EXPECTED_LAB_REVISION}/Exercises/Session{session}.lean",
-                            widget,
-                        )
+                        stem = f"session-{session}" if u <= 6 else f"chapter-{session}"
+                        revision = EXPECTED_LAB_REVISION if u <= 6 else "1"
+                        self.assertIn(f'data-revision="{revision}"', widget)
+                        self.assertIn(f'data-workbook-descriptor="{prefix}workbooks/{stem}-{edition}.json"', widget)
+                        if u <= 6:
+                            self.assertIn(
+                                f"{study.LAB_REPO}/blob/{EXPECTED_LAB_REVISION}/Exercises/Session{session}.lean",
+                                widget,
+                            )
                         self.assertNotIn("https://codespaces.new/Maokami/pl-semantics-labs?quickstart=1", widget)
                         self.assertIn("Lean 실습" if ko else "Lean practice", widget)
                         self.assertNotIn('class="lab-start"', widget)
@@ -183,6 +183,36 @@ class StudyWorkbookTests(unittest.TestCase):
                         self.assertNotIn("static/workbook.js", tools)
                         self.assertNotIn("static/workbook-views.mjs", tools)
                         self.assertNotIn("static/workbook-views.css", tools)
+
+    def test_book_workbooks_publish_imports_and_descriptors(self):
+        imports = (
+            ("Denotation",), ("Denotation",), ("Correspondence", "Denotation"),
+            ("Hoare",), ("Hoare",), ("Hoare",),
+        )
+        with TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            study.write_workbooks(site)
+            for number, modules in enumerate(imports, 7):
+                name = f"chapter-{number:02}"
+                starter = site / "workbooks" / f"{name}.lean"
+                with self.subTest(chapter=number):
+                    self.assertTrue(starter.is_file(), starter)
+                    self.assertEqual(starter.read_bytes(), (ROOT / "verso/workbooks" / starter.name).read_bytes())
+                    text = starter.read_text(encoding="utf-8")
+                    self.assertEqual(re.findall(r"(?m)^import (.+)$", text),
+                                     [f"PLBook.IMP.{module}" for module in modules])
+                    for edition, prefix in (("en", "../"), ("ko", "../../")):
+                        descriptor = f"workbooks/{name}-{edition}.json"
+                        panel = study.practice(number, edition == "ko")
+                        self.assertIn(f'data-workbook-descriptor="{prefix}{descriptor}"', panel)
+                        self.assertIn(f'href="workbooks/{name}.lean"', panel)
+                        self.assertIn('class="workbook-intro"', panel)
+                        self.assertEqual(json.loads((site / descriptor).read_text()), {
+                            "book": "programming-languages", "edition": edition,
+                            "chapter": name, "exercise": "workbook", "revision": "1",
+                            "starter": f"./{name}.lean", "editor": "https://plbook-lean.duckdns.org/",
+                            "project": "PLBook",
+                        })
 
     def test_practice_rejects_nonpositive_chapter_numbers(self):
         for bad in (-5, 0):
@@ -216,7 +246,7 @@ class StudyWorkbookTests(unittest.TestCase):
         self.assertEqual(ko_desc["chapter"], "session-06")
         self.assertEqual(ko_desc["starter"], "./session-06.lean")
         with self.assertRaises(ValueError):
-            study.workbook_descriptor(7, False)
+            study.workbook_descriptor(13, False)
         with self.assertRaises(ValueError):
             study.workbook_descriptor(0, False)
         with self.assertRaises(ValueError):
@@ -305,8 +335,8 @@ class StudyWorkbookTests(unittest.TestCase):
             ):
                 study.workbook_descriptor(1, False)
 
-    def test_reading_materials_places_lab_in_exercises_for_sessions_1_to_6_only(self):
-        for u in (1, 4, 6):
+    def test_reading_materials_places_workbooks_in_supported_chapters(self):
+        for u in (1, 4, 6, 7, 10, 12):
             for ko in (False, True):
                 rendered = study.reading_materials(sample_chapter_page(ko), u, ko)
                 self.assertIn(f'class="lean-lab" data-session="{u:02}"', rendered)
@@ -318,7 +348,7 @@ class StudyWorkbookTests(unittest.TestCase):
                     rendered.index('class="lean-lab"'),
                     rendered.index('data-kind="solutions"'),
                 )
-        for u in (7, "A1"):
+        for u in (13, "A1"):
             for ko in (False, True):
                 rendered = study.reading_materials(sample_chapter_page(ko), u, ko)
                 self.assertNotIn('class="lean-lab"', rendered)
@@ -1007,12 +1037,12 @@ class WorkbookLeanElaborationTests(unittest.TestCase):
 
 
 class WorkbookDocsTests(unittest.TestCase):
-    def test_reader_guide_and_readme_reflect_sessions_1_to_6(self):
+    def test_reader_guide_and_readme_reflect_workbook_support(self):
         guide = (ROOT / "docs/reader-guide.ko.md").read_text(encoding="utf-8")
-        self.assertIn("1–6회에는 **연습문제 → 여기서 실습 시작**", guide)
+        self.assertIn("1–12장에서는 **연습문제 → 여기서 실습 시작**", guide)
 
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("Sessions 1–6 also include a **Lean workbook**.", readme)
+        self.assertIn("Chapters 1–12 also include a **Lean workbook**.", readme)
         self.assertNotIn("Sessions 1–3 also include a **Lean workbook**.", readme)
 
 

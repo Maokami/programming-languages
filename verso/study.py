@@ -17,6 +17,8 @@ ROOT = Path(__file__).resolve().parent
 THREADS = json.loads((ROOT / "static/study-threads.json").read_text())
 LAB_REVISION = "d435b67527d49b5f9afb01ea7a48eca454ed5b4b"
 LAB_MAX_SESSION = 6
+# Bump the chapter workbook revision when changing a published starter.
+BOOK_WORKBOOK_REVISION = "1"
 LAB_REPO = "https://github.com/Maokami/pl-semantics-labs"
 REPO = "https://github.com/Maokami/programming-languages"
 WORKBOOK_BOOK = "programming-languages"
@@ -38,6 +40,18 @@ WORKBOOK_GOALS = (
      '대단계와 소단계 의미론이 일치함을 증명한다.'),
     ('Prove program equivalences and lift them through command contexts.',
      '프로그램의 동치를 증명하고 명령 문맥으로 확장한다.'),
+    ('Compute command meanings and prove monotonicity of sequencing.',
+     '명령의 표시를 계산하고 순차 합성의 단조성을 증명한다.'),
+    ('Compute finite loop approximations and use continuity and leastness.',
+     '반복문의 유한 근사열을 계산하고 연속성과 최소성을 적용한다.'),
+    ('Translate between big-step executions and denotational results.',
+     '대단계 실행과 표시 의미론의 결과를 서로 변환한다.'),
+    ('Build Hoare derivations using assignment, sequencing, conditionals, and consequence.',
+     '대입·순차·조건·귀결 규칙으로 호어 삼중항을 유도한다.'),
+    ('Generate and discharge verification conditions using a loop invariant.',
+     '반복문 불변식으로 검증 조건을 생성하고 증명한다.'),
+    ('Use a decreasing variant to prove termination and total correctness.',
+     '감소하는 변형량으로 종료성과 전체 정당성을 증명한다.'),
 )
 
 
@@ -69,7 +83,16 @@ def unit_discussion_tag(unit):
 
 
 def has_lab_workbook(unit):
-    return not is_appendix(unit) and 1 <= unit <= LAB_MAX_SESSION
+    return not is_appendix(unit) and 1 <= unit <= len(WORKBOOK_GOALS)
+
+
+def workbook_stem(number):
+    prefix = 'session' if number <= LAB_MAX_SESSION else 'chapter'
+    return f'{prefix}-{number:02}'
+
+
+def workbook_revision(number):
+    return LAB_REVISION if number <= LAB_MAX_SESSION else BOOK_WORKBOOK_REVISION
 
 
 def workbook_descriptor(number, ko, *, editor=None, project=None):
@@ -81,17 +104,17 @@ def workbook_descriptor(number, ko, *, editor=None, project=None):
     resolved_project = raw_project.strip() if (raw_project and raw_project.strip()) else WORKBOOK_PROJECT
     if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,127}', resolved_project):
         raise ValueError(f'Invalid workbook project name: {resolved_project!r}')
-    session = f'{number:02}'
+    stem = workbook_stem(number)
     return {
         'book': WORKBOOK_BOOK,
         'edition': 'ko' if ko else 'en',
-        'chapter': f'session-{session}',
+        'chapter': stem,
         'exercise': WORKBOOK_EXERCISE,
-        'revision': LAB_REVISION,
-        'starter': f'./session-{session}.lean',
+        'revision': workbook_revision(number),
+        'starter': f'./{stem}.lean',
         'editor': normalized_editor + '/',
         'project': resolved_project,
-        'fallbackProject': WORKBOOK_FALLBACK_PROJECT,
+        **({'fallbackProject': WORKBOOK_FALLBACK_PROJECT} if number <= LAB_MAX_SESSION else {}),
     }
 
 
@@ -99,9 +122,9 @@ def write_workbooks(site, *, source_dir=None, editor=None, project=None):
     src = Path(source_dir) if source_dir is not None else WORKBOOK_SOURCE_DIR
     dest = Path(site) / 'workbooks'
     dest.mkdir(parents=True, exist_ok=True)
-    for number in range(1, LAB_MAX_SESSION + 1):
-        session = f'{number:02}'
-        starter_name = f'session-{session}.lean'
+    for number in range(1, len(WORKBOOK_GOALS) + 1):
+        stem = workbook_stem(number)
+        starter_name = f'{stem}.lean'
         starter_src = src / starter_name
         if not starter_src.is_file():
             raise FileNotFoundError(f'Missing workbook starter file: {starter_src}')
@@ -109,7 +132,7 @@ def write_workbooks(site, *, source_dir=None, editor=None, project=None):
         for ko in (False, True):
             edition = 'ko' if ko else 'en'
             descriptor = workbook_descriptor(number, ko, editor=editor, project=project)
-            (dest / f'session-{session}-{edition}.json').write_text(
+            (dest / f'{stem}-{edition}.json').write_text(
                 json.dumps(descriptor, indent=2) + '\n', encoding='utf-8'
             )
 
@@ -120,15 +143,19 @@ def practice(number, ko):
     session = f'{number:02}'
     edition = 'ko' if ko else 'en'
     prefix = '../../' if ko else '../'
-    descriptor = f'{prefix}workbooks/session-{session}-{edition}.json'
-    sheet = f'Exercises/Session{session}.lean'
+    stem = workbook_stem(number)
+    descriptor = f'{prefix}workbooks/{stem}-{edition}.json'
+    source = (
+        f'{LAB_REPO}/blob/{LAB_REVISION}/Exercises/Session{session}.lean'
+        if number <= LAB_MAX_SESSION else f'workbooks/{stem}.lean'
+    )
     goal = WORKBOOK_GOALS[number - 1][ko]
-    return f"""<div class="lean-lab" data-session="{session}" data-revision="{LAB_REVISION}">
+    return f"""<div class="lean-lab" data-session="{session}" data-revision="{workbook_revision(number)}">
 <div data-workbook-descriptor="{descriptor}">
 <div class="workbook-intro"><div>
 <h3>{'Lean 실습' if ko else 'Lean practice'}</h3>
 <p>{goal}</p></div>
-<div class="workbook-launch"><a href="{LAB_REPO}/blob/{LAB_REVISION}/{sheet}" target="_blank" rel="noopener noreferrer">{'원본 보기 ↗' if ko else 'View source ↗'}</a></div>
+<div class="workbook-launch"><a href="{source}" target="_blank" rel="noopener noreferrer">{'원본 보기 ↗' if ko else 'View source ↗'}</a></div>
 </div></div></div>"""
 
 
