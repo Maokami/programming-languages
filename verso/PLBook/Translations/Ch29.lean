@@ -1,5 +1,5 @@
--- English SHA-256: 32b6b2fdc41741b25795341f9fa79298854197d0ab033820870db507a7b49188
--- Terminology SHA-256: fd32aa070a8a8c47ad658d6c9a2b89d1eeff86590277d1ee66b1c89ff3bbbf70
+-- English SHA-256: 564efafb403f0b91857beb0502597a35433f5da282e57874e6741615aed46ce5
+-- Terminology SHA-256: 0ed2ef9d31d99bbbe81e3c83b91b130d2d7144768d67ba1f81a255a13b6bd49a
 import PLBook.Disclosure
 import PLBook.Lambda.Safety
 
@@ -20,6 +20,8 @@ file := "chapter-29"
 *이어지는 내용.* 안전성이 보장하지 않는 각 성질은 3부의 질문이 된다. 종료([30장](chapter-30/index.html)), 구현의 동치([31장](chapter-31/index.html)), 초기 대수와 접기([32장](chapter-32/index.html)), 영역과 PCF([33–34장](chapter-33/index.html)), 계산적 적절성과 완전 추상화([35–37장](chapter-35/index.html))가 그것이다.
 :::
 
+작업 예는 곱과 합이 포함된 25장의 구문 주도 저장소 언어에서 계산한다. 경로 안전성의 공통 증명을 제시하고 전제를 표로 모은다. 포섭, 예외 결과, 자원 사용은 각기 다른 조건을 요구하므로 행마다 전제가 달라진다. 번호 붙은 정리 세 개 중 공통 경로 정리와 그 17·19–20장 사례를 Lean 4로 검증한다. 저장소 결과는 종이로 다룬다.
+
 *Lean 4* · [Safety.lean](lean/Safety.html) (번호 붙은 정리 3개 중 1개 Lean으로 검사됨: 정리 29.4를 일반 `safety`와 `safety_nsteps`로 증명하고 17장과 19–20장에 인스턴스화; 저장소가 있는 재진술 정리 29.2–29.3은 종이 증명으로 남아 있음; [출처와 형식화](chapter-29/index.html#ch29-notes) 참고).
 
 # 동기: 프로그램 하나, 숨은 전제 여럿
@@ -32,6 +34,8 @@ tag := "ch29-s0"
 $$`u=\mathsf{case}\ (\mathsf{inr}\ (\mathsf{ref}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat})\ \mathsf{of}\ \mathsf{inl}\ y\Rightarrow\{y,\mathsf{ref}\ y\}\mid\mathsf{inr}\ x\Rightarrow\{{!}x,x\}`
 
 이 프로그램의 타입은 $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`이다. 빈 저장소에서 시작하면 셀 하나를 할당하고, 오른쪽 가지를 고르고, 셀을 읽은 뒤 쌍에서 멈춘다. 타입 안전성은 이런 실행이 막히지 않는다고 말한다.
+
+빈 저장소에서 출발하자. 첫 걸음은 `ref 0`을 새 위치 $`\ell`로 바꾼다. 저장소에는 $`\ell\mapsto 0`을, 저장소 타입에는 $`\ell{:}\mathsf{Nat}`을 추가한다. 표를 읽으며 어느 행이 이 확장을 뒷받침하는지, 각 행이 어떤 최종 상태를 허용하는지 찾아보자. 이 실행의 최종 쌍은 수 0과 위치 자체를 담는다.
 
 이 한 문장 뒤에는 많은 것이 숨어 있다. 그 근거인 안전성 표의 행들은 [17장](chapter-17/index.html), [19장](chapter-19/index.html), [20장](chapter-20/index.html), [23장](chapter-23/index.html), [25장](chapter-25/index.html)에서 증명했는데, 각 행은 저마다의 언어에 대한 것이고 저마다 표기 속에 전제를 숨기고 있다. 17장은 변수가 없는 언어에서 $`\vdash t:T`라고 썼다. 19장과 20장은 같은 표기로 “빈 문맥에서”를 뜻했다. 2부 전체에서 $`\vdash t:T`는 $`\varnothing\mid\varnothing\vdash t:T`의 줄임이다([람다 카드, 판단](lambda-card/index.html#lambda-judgments)). 25장부터는 저장소 타입이 비어 있지 않을 수 있고, 그때 진행에는 타입이 맞는 저장소라는 전제가 추가로 필요하다. [21장](chapter-21/index.html), [24장](chapter-24/index.html), [27장](chapter-27/index.html), [28장](chapter-28/index.html)은 정리의 꼴 자체를 바꾸었다. 새 값 형태, 포섭 규칙, 세 번째 결과 `raise v`, 자원 규율이 그것이다.
 
@@ -216,7 +220,7 @@ $$`\varnothing\mid\Sigma\vdash t:T\quad\text{and}\quad\varnothing\mid\Sigma\vdas
 
 프로그램은 $`\Sigma=\varnothing`, $`\mu=\varnothing`에서 시작하고, $`\vdash t:T`이면 이 시작 구성은 타입이 있다. 따라서 타입 있는 프로그램의 모든 유한 실행은 막힌 구성을 피한다.
 
-*증명 전략.* 타입 유도가 아니라 경로의 길이 $`n`에 대해 귀납한다. 유도는 걸음마다 바뀌지만, 자라나는 대상은 경로이기 때문이다. $`\Sigma`를 고정하는 단순한 귀납은 실패한다. 할당하는 걸음(E-RefV)에는 엄격히 더 큰 저장소 타입이 필요하기 때문이다. 그래서 결론 안에서 저장소 타입을 _존재_ 양화해야 한다. _마지막_ 걸음을 떼어 내고 시작을 고정하므로 $`P(n)` 안에서 $`t',\mu'`을 양화하는 것으로 충분하다. 그러면 (b)는 (a)와 진행에서 단번에 나온다.
+*증명 전략.* 타입 유도가 아니라 경로의 길이 $`n`에 대해 귀납한다. 유도는 걸음마다 바뀌지만, 자라나는 대상은 경로이기 때문이다. $`\Sigma`를 고정하는 단순한 귀납은 실패한다. 예를 들어 앞에서 본 할당 걸음(E-RefV)은 새 위치를 포함하는 더 큰 저장소 타입을 요구한다. 그래서 결론에는 실행에 맞는 저장소 타입이 있음을 _존재_ 양화로 나타낸다. _마지막_ 걸음을 떼어 내고 시작을 고정하므로 $`P(n)` 안에서 $`t',\mu'`을 양화하는 것으로 충분하다. 그러면 (b)는 (a)와 진행에서 단번에 나온다.
 
 *증명.* $`t\mid\mu`가 $`\Sigma` 아래에서 $`T`로 타입이 있는 $`T`, $`\Sigma`, $`t`, $`\mu`를 고정한다. $`n`에 대한 귀납 성질을 다음과 같이 정의한다.
 

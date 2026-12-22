@@ -18,6 +18,8 @@ file := "chapter-17"
 *Next.* [Chapter 18](chapter-18/index.html) proves the weakening and substitution lemmas needed for functions, and [Chapter 19](chapter-19/index.html) extends progress and preservation to the simply typed lambda calculus by adding Row 2 to the safety table started here.
 :::
 
+This chapter sets aside functions and the CEK machine and starts with the variable-free Bool/Nat arithmetic language of C.2. Typing lets us isolate progress and preservation on this small language (Row 1). Lean 4 checks all five results listed below, which the text also proves on paper.
+
 *Lean 4* · [ArithSafety.lean](lean/ArithSafety.html) (5 results: inversion, canonical forms, progress, preservation, and type safety)
 
 # Motivation: determinism is not enough

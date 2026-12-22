@@ -1,4 +1,4 @@
--- English SHA-256: 9141c8b409958f8fa5fe95a0c449ff4439fb9054cd1db106ea6a34fc40a11b3a
+-- English SHA-256: 6342979e6567a62785434030531c506758a1f21960351cda2199f0563416b2a9
 -- Terminology SHA-256: 88100254a379a3275000c9fa505d34f74b1759011f7e68c3d6b78710ccda3c6e
 import PLBook.Disclosure
 
@@ -17,6 +17,8 @@ file := "chapter-25"
 
 *이어지는 내용.* [26장](chapter-26/index.html)은 암묵적 `let` 일반화를 System F의 명시적 양화사로 바꾼다. 이어서 [27장](chapter-27/index.html)은 비국소 제어를 더하고, [28장](chapter-28/index.html)은 선형·소유권 타입으로 명시적 해제 문제를 다룬다.
 :::
+
+1–5행의 구문 주도 언어에 가변 위치, 저장소 $`\mu`, 저장소 타입 $`\Sigma`를 더한다(C.6, 7행). 안전성 증명에는 T-Sub를 넣지 않는다. 값 제한 반례에서는 별도로 참조와 let 일반화를 결합한다. 아래 여덟 결과는 종이로 다루며 Lean 4 검증 항목은 없다. 값 제한을 적용한 전체 추론 언어의 안전성은 이 결과들의 범위 밖이다.
 
 *Lean 4* · 종이 증명만 (보조정리·정리·따름정리 8개: 보조정리 25.5–25.8, 정리 25.9–25.10, 따름정리 25.11, 정리 25.12; [출처와 형식화](chapter-25/index.html#ch25-notes) 참조).
 
@@ -183,7 +185,7 @@ $`\Sigma_1=(\varnothing,l{:}\mathsf{Nat})`라 하자. 그러면 $`\varnothing\mi
 
 *정리 25.9 (진행).* 모든 항 $`t`, 타입 $`T`, 저장소 타입 $`\Sigma`에 대해, $`\varnothing\mid\Sigma\vdash t:T`이면 $`t`가 값이거나, 아니면 $`\varnothing\mid\Sigma\vdash\mu`인 모든 저장소 $`\mu`에 대해 $`t\mid\mu\to t'\mid\mu'`인 $`t'`과 $`\mu'`이 존재한다.
 
-*증명 전략.* [19장의 진행](chapter-19/index.html#ch19-s3)에서처럼 타입 유도에 대해 귀납한다. 귀납은 임의의 문맥을 갖는 유도 위에서 돌므로, 귀납 성질에 $`\Gamma=\varnothing`이라는 가드를 단다. 새로 생기는 의무는 두 가지다. 새 위치가 존재한다는 것은 유한성에서 나오고, 읽거나 쓰는 위치가 $`\mathrm{dom}(\mu)`에 있다는 것은 저장소의 타입이 맞다는 데서 나온다.
+*증명 전략.* [19장의 진행](chapter-19/index.html#ch19-s3)에서처럼 타입 유도에 대해 귀납한다. 귀납은 문맥이 임의의 형태인 타입 유도를 대상으로 한다. 진행의 결론을 이끌 때는 문맥이 비었다는 조건 $`\Gamma=\varnothing`을 가정한다. 저장소가 유한하므로 새 위치를 고를 수 있다. 읽거나 쓸 위치가 저장소의 정의역 $`\mathrm{dom}(\mu)`에 속함은 저장소의 타입이 맞다는 전제에서 얻는다.
 
 *증명.* $`\Sigma`를 고정한다. $`D:\Gamma\mid\Sigma\vdash t:T`에 대해 다음과 같이 정의하자.
 
@@ -307,6 +309,27 @@ $$`u=\mathsf{let}\ r=\mathsf{ref}\ (\lambda x.x)\ \mathsf{in}\ (r\mathrel{:=}(\l
 단조성은 여기서 깨진다. 6단계 뒤의 항은 $`l\mathrel{:=}\lambda x.\mathsf{succ}\ x`와 $`({!}l)\ \mathsf{true}`를 모두 품는다. 보조정리 25.5에 따라 앞의 것은 $`\Sigma''(l)=\mathsf{Nat}\to\mathsf{Nat}`을, 뒤의 것은 $`\Sigma''(l)=\mathsf{Bool}\to T'`을 요구한다. 저장소 타입은 $`l`에 타입을 하나만 주므로, 정리 25.10 꼴의 보존 진술은 어느 것도 성립할 수 없다. 23장의 일반화 조건도 도움이 되지 않는다. 그 조건이 지키는 것은 $`\Gamma`의 타입 변수인데, 여기서는 $`\Gamma`가 비어 있다.
 
 T-LetGen은 묶인 변수의 출현마다 오른쪽 항의 사본을 따로 갖는 것처럼 let에 타입을 준다. 값 $`v_1`에 대해서는 이것이 정확하다. E-LetV가 $`v_1` 자체를 치환하기 때문이다. 그러나 아직 실행해야 하는 오른쪽 항은 한 번만 실행되고, 그것이 할당한 셀은 공유된다.
+
+일반화가 실패하는 과정을 세 장면으로 추적하자. 항 열에는 현재 계산하는 식이나 남은 연산을 적었다. 두 곳의 `r`은 같은 위치 $`\ell`을 가리킨다. 마지막 열에는 이 위치의 저장소 타입에 필요한 조건을 적었다.
+
+:::table +header
+*
+  * 항 $`t`
+  * 저장소 $`\mu`
+  * 저장소 타입 $`\Sigma`
+*
+  * `let r = ref (λx. x)`로 할당
+  * $`\ell\mapsto\lambda x.x`
+  * 위치 $`\ell`에 내용물 타입 $`A\to A` 하나를 부여
+*
+  * Nat 인스턴스로 `λn. succ n`을 저장
+  * $`\ell\mapsto\lambda n.\mathsf{succ}\ n`
+  * 쓰려면 $`A=\mathsf{Nat}`이어야 함
+*
+  * Bool 인스턴스로 `(!r) true`를 호출하면 `succ true`에서 멈춤
+  * $`\ell\mapsto\lambda n.\mathsf{succ}\ n`
+  * 같은 위치에서 읽으려면 $`A=\mathsf{Bool}`이어야 함
+:::
 
 *정의 25.13 (값 제한).* T-LetGen과 CT-LetGen은 오른쪽 항이 구문적 값일 때에만 타입 변수를 양화할 수 있다. 그렇지 않으면 묶인 변수는 단형 스킴($`n=0`)을 받는다.
 

@@ -18,6 +18,8 @@ file := "chapter-24"
 *Next.* [Chapter 25](chapter-25/index.html) shows why $`\mathsf{Ref}\ T` must be invariant; [Chapter 26](chapter-26/index.html) adds explicit universal and existential quantification; [Chapter 29](chapter-29/index.html) places subsumption in the Part 2 safety picture.
 :::
 
+We return to C.2–C.3 without products or sums and add records, Top, and T-Sub as a standalone extension (C.5′, Row 6). Let-generalization and mutable stores are outside this calculus; references appear as a preview of variance. Lean 4 checks one of eight results, algorithmic subtyping equivalence. The term safety argument stays on paper.
+
 *Lean 4* · [Subtyping.lean](lean/Subtyping.html) (1 of 8 numbered lemmas/theorems checked in Lean: Theorem 24.20, including `SubA.refl`, `SubA.trans`, and equivalence with declarative subtyping for base types, `Top`, arrows, and distinct-label records; see [Sources and Formalization](chapter-24/index.html#ch24-notes)).
 
 # Motivation: typing is stricter than evaluation
@@ -150,6 +152,8 @@ The rule of thumb: positions that produce values are covariant, positions that c
 %%%
 tag := "ch24-s4"
 %%%
+
+Type `{x = 0, y = true}` directly with T-Rcd to obtain `{x: Nat, y: Bool}`. A second layer, T-Sub with record width subtyping, gives the same term type `{x: Nat}`. To recover the field typings, follow the derivation through the subsumption layer to the rule that actually typed the record.
 
 *Proof strategy.* In Chapters 17–20 each term form was the conclusion of exactly one typing rule, so inversion was a one-line case split. T-Sub breaks this: its conclusion has _any_ term form. Likewise S-Refl and S-Trans conclude any pair of types. Inversion must therefore be proved by induction on derivations, and the transitivity case is the heart of each proof. As in [Chapter 3](chapter-03/index.html), the induction property must quantify over the parts we do not know yet (here $`T_1,T_2`), because in the S-Trans case the hypothesis is applied to the _intermediate_ type $`U`, about which nothing is known in advance.
 
@@ -306,12 +310,18 @@ Every premise compares strictly smaller types, so reading the rules as a recursi
 
 *Theorem 24.20 (Soundness and completeness of algorithmic subtyping).* For types whose records have pairwise distinct labels, $`S<:T` if and only if $`\vdash_{\mathrm a}S<:T`.
 
+For a first pass through the proof, follow transitivity through one matching record field. Its intermediate type is smaller than the middle record type, so the induction hypothesis composes the two field comparisons. The same reasoning recurs across fields and in the arrow case, where the argument comparisons run in reverse order. From declarative to algorithmic subtyping, algorithmic transitivity handles S-Trans, and in the reverse direction record permutation, width, and depth reconstruct SA-Rcd.
+
+:::disclosure
+Further reading · Cases for algorithmic subtyping equivalence
+
 *Proof.*
 
 1. ($`\Leftarrow`) Induction on the algorithmic derivation. SA-Top, SA-Base, SA-Arrow are instances of S-Top, S-Refl, S-Arrow. For SA-Rcd, since labels of $`\{k_j{:}S_j\}` and $`\{\ell_i{:}T_i\}` are pairwise distinct and every $`\ell_i` occurs among the $`k_j`, apply S-RcdPerm to pull the matching fields $`\ell_1,\ldots,\ell_n` to the front in order, S-RcdWidth to drop the trailing fields, and S-RcdDepth to refine each $`S_j` to $`T_i`, glued by S-Trans.
 2. ($`\Rightarrow`) Induction on the declarative derivation. Each rule except S-Refl and S-Trans is an instance of SA-Rcd, SA-Arrow or SA-Top, given the hypotheses (for S-RcdWidth and S-RcdPerm, each field uses reflexivity from step 3).
 3. _Reflexivity:_ $`\vdash_{\mathrm a}S<:S` for every $`S`, by structural induction on $`S` (Exercise 24.4).
 4. _Transitivity (the hard step):_ if $`\vdash_{\mathrm a}S<:U` and $`\vdash_{\mathrm a}U<:T` then $`\vdash_{\mathrm a}S<:T`. Induct on the size of the middle type $`U` (strong induction) and split on $`T` and $`U`: if $`T=\mathsf{Top}`, conclude by SA-Top; otherwise $`U` and $`T` have the same outer shape and so do $`S` and $`U`. The arrow case uses the hypothesis at $`U_1` on $`T_1<:U_1<:S_1` (_in reversed order_) and at $`U_2` on $`S_2<:U_2<:T_2`; the record case composes label inclusions and applies the hypothesis to each intermediate field type (Exercise 24.5). $`\square`
+:::
 
 :::disclosure
 Lean 4 · `Subtyping.lean`

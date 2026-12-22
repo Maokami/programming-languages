@@ -16,6 +16,8 @@ file := "chapter-26"
 *Next.* [Chapter 27](chapter-27/index.html) adds non-local control (exceptions and CPS), [Chapter 28](chapter-28/index.html) restricts structural rules for linear and ownership types, [Chapter 29](chapter-29/index.html) closes Part 2, and [Chapter 31](chapter-31/index.html) proves by logical relations that no client can distinguish two packages of the same existential type.
 :::
 
+The base is C.2–C.4, the let of C.5, and the store language of C.6. Here we add explicit type abstraction and application and existential packages (C.7, Row 8). Top, records, and subsumption are outside this extension. All four results below are on paper, with zero results verified in Lean 4. Preservation uses an empty context because store types are closed; the full extended safety result is stated with key cases explained.
+
 *Lean 4* · Paper proof only (4 lemmas and theorems: Theorem 26.9, Lemma 26.10, Lemma 26.11, Theorem 26.12; the representation-independence results that build on this chapter are checked in [Chapter 31](chapter-31/index.html); see [Sources and Formalization](chapter-26/index.html#ch26-notes)).
 
 # Motivation: one parameter type is not enough
@@ -124,6 +126,8 @@ tag := "ch26-s2-intuition"
 %%%
 
 A universal type lets the caller choose a type. An existential type lets the implementer choose it and hide it. A _package_ $`\{{*}U,t_2\}\ \mathsf{as}\ \{\exists X,T_2\}` pairs a type $`U`, its _representation type_, with a term $`t_2` of type $`[X\mapsto U]T_2`. The pair $`\{0,\mathsf{succ}\ 0\}` has type $`\mathsf{Nat}\times\mathsf{Nat}`, which equals $`[X\mapsto\mathsf{Nat}](X\times\mathsf{Nat})`, $`[X\mapsto\mathsf{Nat}](\mathsf{Nat}\times X)` and $`[X\mapsto\mathsf{Nat}](X\times X)`. So the same pair yields three packages. A client of the first may use the second component as a number but the first only as an $`X`; a client of the third learns only that both components have the same type.
+
+Try opening the counter package below as a hidden type $`X` and a payload `c`. Returning `c.1` would give the whole unpack expression type $`X`, now unbound outside the body. Returning `c.2.2 c.1` instead applies the public observation function to the hidden state and yields `Nat`. T-Unpack allows that result because its type satisfies $`X\notin\mathrm{FV}(T_2)`.
 
 *Definition 26.6 (Rules for existential types).* _Unpacking_ $`\mathsf{let}\ \{X,x\}=t_1\ \mathsf{in}\ t_2` evaluates $`t_1` to a package and binds its type part to $`X` and its term part to $`x` in $`t_2`. A term that unpacks a package is a _client_. Inside $`t_2`, $`X` is the _abstract type_. The premise $`X\notin\mathrm{FV}(T_2)` of T-Unpack is the _escape condition_.
 

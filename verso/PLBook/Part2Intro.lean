@@ -17,6 +17,8 @@ number := false
 *Next.* Begin in [Chapter 14](chapter-14/index.html) with binding and substitution, then follow the chapter map below (Table II.4, with six Lean 4 modules from [`CEK.lean`](lean/CEK.html) through [`Safety.lean`](lean/Safety.html)). [Chapter 29](chapter-29/index.html) closes Part 2 and hands over to [Part 3](part-3/index.html).
 :::
 
+The starting language is the call-by-value lambda calculus. The arithmetic model isolates safety, then functions and data add new typing and evaluation rules. Each later chapter states its own base and exclusions: the safety matrix compares proof obligations across languages, including standalone subtyping and linear calculi. The Lean 4 modules check selected results such as CEK properties, core type safety, unification, and subtyping equivalence. The chapter map marks where the argument continues on paper.
+
 # II.1 Why a new language and the three central questions
 %%%
 tag := "part-2-s1"

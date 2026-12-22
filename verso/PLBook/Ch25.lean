@@ -16,6 +16,8 @@ file := "chapter-25"
 *Next.* [Chapter 26](chapter-26/index.html) replaces implicit `let`-generalization with explicit System F quantifiers; [Chapter 27](chapter-27/index.html) adds non-local control and [Chapter 28](chapter-28/index.html) addresses explicit deallocation with linear and ownership types.
 :::
 
+Starting with the syntax-directed language behind Rows 1–5, we add mutable locations, a store $`\mu`, and its typing $`\Sigma` (C.6, Row 7). The safety proof excludes T-Sub. The value-restriction counterexample separately combines references with let-generalization. The eight results below are on paper, with zero results verified in Lean 4; safety of full inference with the value restriction is outside their scope.
+
 *Lean 4* · Paper proof only (8 lemmas, theorems and corollaries: Lemmas 25.5–25.8, Theorems 25.9–25.10, Corollary 25.11, Theorem 25.12; see [Sources and Formalization](chapter-25/index.html#ch25-notes)).
 
 Every binding in Chapters 14–24 is _immutable_. Once $`\mathsf{let}\ x=v` substitutes $`v` for $`x`, nothing can change what $`x` denotes. Real languages also have cells whose contents change: C pointers, Java fields, OCaml `ref`s, and Rust `&mut`. In such a language two variables can name one cell. In the program
@@ -305,6 +307,27 @@ Next the evaluation from $`\varnothing`.
 Here is where monotonicity breaks. The term after step 6 contains both $`l\mathrel{:=}\lambda x.\mathsf{succ}\ x` and $`({!}l)\ \mathsf{true}`. By Lemma 25.5, the first requires $`\Sigma''(l)=\mathsf{Nat}\to\mathsf{Nat}` and the second requires $`\Sigma''(l)=\mathsf{Bool}\to T'`. A store typing gives $`l` one type, so no preservation statement in the form of Theorem 25.10 can hold. The generalization condition of Chapter 23 does not help: it protects the type variables of $`\Gamma`, and here $`\Gamma` is empty.
 
 T-LetGen types a let as if each occurrence of the bound variable held its own copy of the right-hand side. For a value $`v_1` this is exact, because E-LetV substitutes $`v_1` itself. A right-hand side that still has to run, runs once, and the cells it allocates are shared.
+
+Track the failed generalization in three snapshots. The term column shows the active expression or the remaining operations. Each occurrence of `r` denotes the same location $`\ell`. The last column records the requirements on its store typing.
+
+:::table +header
+*
+  * Term $`t`
+  * Store $`\mu`
+  * Store typing $`\Sigma`
+*
+  * Allocate with `let r = ref (λx. x)`
+  * $`\ell\mapsto\lambda x.x`
+  * Give $`\ell` one content type $`A\to A`
+*
+  * Write `λn. succ n` at the Nat instance
+  * $`\ell\mapsto\lambda n.\mathsf{succ}\ n`
+  * The write requires $`A=\mathsf{Nat}`
+*
+  * Call `(!r) true` at the Bool instance; `succ true` is stuck
+  * $`\ell\mapsto\lambda n.\mathsf{succ}\ n`
+  * The read requires $`A=\mathsf{Bool}` at the same location
+:::
 
 *Definition 25.13 (Value restriction).* T-LetGen and CT-LetGen may quantify type variables only when the right-hand side is a syntactic value. Otherwise the bound variable receives a monomorphic scheme ($`n=0`).
 

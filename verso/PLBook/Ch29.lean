@@ -18,6 +18,8 @@ file := "chapter-29"
 *Next.* Each guarantee missing from safety becomes a question of Part 3: termination ([Chapter 30](chapter-30/index.html)), equivalence of implementations ([Chapter 31](chapter-31/index.html)), initial algebras and folds ([Chapter 32](chapter-32/index.html)), domains and PCF ([Chapters 33–34](chapter-33/index.html)), and computational adequacy and full abstraction ([Chapters 35–37](chapter-35/index.html)).
 :::
 
+The worked example uses the syntax-directed store language of Chapter 25 with products and sums. This chapter adds a common proof of path safety and a matrix of its premises. The rows compare separate contracts: subsumption, exceptional outcomes, and resource accounting each have their own conditions. Lean 4 checks one of three numbered theorems, the generic path result with instances for Chapters 17 and 19–20; the store results are on paper.
+
 *Lean 4* · [Safety.lean](lean/Safety.html) (1 of 3 numbered theorems checked in Lean: Theorem 29.4 via generic `safety` and `safety_nsteps`, with instantiations for Chapters 17 and 19–20; restated Theorems 29.2–29.3 with stores remain paper proofs; see [Sources and Formalization](chapter-29/index.html#ch29-notes)).
 
 # Motivation: one program, many hidden premises
@@ -30,6 +32,8 @@ Consider the program
 $$`u=\mathsf{case}\ (\mathsf{inr}\ (\mathsf{ref}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat})\ \mathsf{of}\ \mathsf{inl}\ y\Rightarrow\{y,\mathsf{ref}\ y\}\mid\mathsf{inr}\ x\Rightarrow\{{!}x,x\}`
 
 It has type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. Started in the empty store, it allocates a cell, selects the right branch, reads the cell and ends at a pair. Type safety says that no such run gets stuck.
+
+Start with an empty store. The first step replaces `ref 0` with a fresh location $`\ell`, adds $`\ell\mapsto 0` to the store, and adds $`\ell{:}\mathsf{Nat}` to its typing. As you read the matrix, ask which rows justify that growth and what each row allows as a final state. In this run the final pair contains the number zero and the location itself.
 
 That sentence hides a great deal. The rows of the safety table behind it were proved in [Chapters 17](chapter-17/index.html), [19](chapter-19/index.html), [20](chapter-20/index.html), [23](chapter-23/index.html) and [25](chapter-25/index.html), each for its own language and each with premises hidden in its notation. Chapter 17 wrote $`\vdash t:T` for a language without variables. Chapters 19 and 20 used the same notation to mean “in the empty context”. Throughout Part 2, $`\vdash t:T` abbreviates $`\varnothing\mid\varnothing\vdash t:T` ([Lambda card, Judgments](lambda-card/index.html#lambda-judgments)). From Chapter 25 the store typing may be nonempty, and progress then also needs a well-typed store. [Chapters 21](chapter-21/index.html), [24](chapter-24/index.html), [27](chapter-27/index.html) and [28](chapter-28/index.html) changed the shape of the theorems themselves: a new value form, a subsumption rule, a third outcome `raise v`, and a resource discipline.
 
