@@ -35,6 +35,10 @@ the redex is $`\mathsf{pred}\ (\mathsf{succ}\ 0)`. The surrounding $`\mathsf{suc
 2. *Evaluation contexts* (§27.3). One rule describes how an exception propagates through every construct. Without it we need one rule per construct.
 3. *Continuations and CPS* (§27.5–§27.6). A program transformation passes the rest of the computation as an explicit function argument $`k`. We prove that this transformation preserves typing.
 
+Keep track of the input language as you read. In §27.2–§27.4 we add `raise` and `try` to the simply typed CBV language of Booleans, naturals, functions and Unit. A closed, well-typed term can step or is already a value or an uncaught exception $`\mathsf{raise}\ v` (Corollary 27.12). The last two are final outcomes.
+
+In §27.5 the CPS proof starts over with variables, constants, abstractions, applications and conditionals. There are no exceptions here, and `succ` in Example 27.14 previews an extension. We prove type preservation (27.18) and only state simulation (27.20). In §27.6 we add `call/cc` as a CPS clause and examine its type. We give no source reduction rules for it.
+
 # Exceptions: syntax, examples and rules
 %%%
 tag := "ch27-s2"
@@ -370,6 +374,28 @@ tag := "ch27-s7"
 * *CPS is defined here only for the exception-free CBV fragment.* Call-by-name CPS uses different clauses.
 * *Bridge to Chapter 28.* In $`\mathcal C[t]`, each continuation variable $`k` is used exactly once on every branch (in the if clause, once in each branch). `callcc` duplicates $`k`. [Chapter 28](chapter-28/index.html) turns “used exactly once” into a typing discipline, and the linearity of continuations is one of its motivating examples.
 * *Bridge to Chapter 29.* Corollary 27.12 changes the slogan “well-typed programs do not go wrong”: they may now also end with an uncaught exception. [Chapter 29](chapter-29/index.html) collects which outcomes and premises each extension of Part 2 adds.
+
+## Composing State and Exceptions
+%%%
+tag := "ch27-s7-effects"
+%%%
+
+Suppose a reference cell `r` initially holds `0`. Combine the references of [Chapter 25](chapter-25/index.html) with exceptions for a thought experiment. What does the handler read in this pseudocode?
+
+```
+try   r := 1
+      raise 7
+with  λe. !r
+```
+
+Recall sequencing in [Chapter 7](chapter-07/index.html#ch07-s2). If the first computation diverges, $`\bot` propagates and the next computation never starts. With exceptions, too, only a normal return passes its value and state to the next computation. An exception skips ahead to a handler. Which state goes with it?
+
+Let $`S` be the set of states, $`A` the set of return values and $`E` the set of exceptions. For terminating computations, compare two state transformers. To include divergence, add $`\bot` to each entire output type.
+
+* $`S\to (A+E)\times S`. Either outcome carries a state. For a state consisting of this one cell, the body returns $`(\mathsf{inr}\ 7,1)`. The handler reads `1`, as it would with ordinary mutable references.
+* $`S\to (A\times S)+E`. Only success carries a state. The body returns $`\mathsf{inr}\ 7`. A transactional handler saves the entry state and resumes there on failure, so it reads `0`. The exception alone cannot restore the cell.
+
+Moving the state across the sum changes what the handler can observe. This is one question to bring to [Chapter 37](chapter-37/index.html#ch37-s7), where handlers give meaning to effectful operations.
 
 # Exercises
 %%%
