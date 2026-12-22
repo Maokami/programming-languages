@@ -1,5 +1,5 @@
--- English SHA-256: 7682b3ab2eed672f8ec8141970eeed27156d0f978f3b0c61a5f04a7a4206cfaa
--- Terminology SHA-256: af8e6d186b415c240e3702fd6847fd631662e45deeed8e52f10555d8f4ba5baf
+-- English SHA-256: f237eb413186517c814234123ab301d0857ec6ae3d15843651f56cceb6ea3f70
+-- Terminology SHA-256: 839fac1d990a661939d159f3f0e0d2a742ed042688298f28e4f5f926730000b0
 import PLBook.Disclosure
 import PLBook.IMP.Denotation
 
@@ -121,11 +121,11 @@ f_{c;d}&=f_d^{\dagger}\circ f_c, & f_{\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{
 
 각 절은 직접 부분들의 의미만 쓴다. 이것이 합성성, 곧 요구 (R2)다. [8장](chapter-08/index.html#ch08-s4)은 루프에 대한 절을 하나 더하고 이 네 절은 그대로 둔다. 루프 없는 명령은 결코 $`\bot`을 돌려주지 않는다(연습문제 7.5). $`\bot`은 루프를 통해서만 들어오며, 그래서 이 장의 예들은 예 7.3의 $`\ell`을 빌려 쓴다.
 
-*예 7.7 (두 대입의 순차 합성과 부분 앞부분).* [2장 §2.3](chapter-02/index.html#ch02-s3)의 `x := 1; y := x + 3`을 $`x\ne y`로 두고 살펴보자. $`\sigma_1=\sigma[x\mapsto1]`로 놓으면
+*예 7.7 (두 대입을 잇는 경우와 앞 명령이 끝나지 않는 경우).* [2장 §2.3](chapter-02/index.html#ch02-s3)의 `x := 1; y := x + 3`을 $`x\ne y`로 두고 살펴보자. $`\sigma_1=\sigma[x\mapsto1]`로 놓으면
 
 $$`f_{x:=1;\,y:=x+3}(\sigma)=f_{y:=x+3}^{\dagger}(\sigma_1)=f_{y:=x+3}(\sigma_1)=\sigma_1[y\mapsto4].`
 
-가운데 단계에서는 $`\sigma_1`이 상태이므로 정의 7.5의 둘째 등식을 썼다. 결과는 2장 유도의 최종 상태와 같다. 이번에는 앞부분을 $`\ell`로, $`g`를 `y := 7`의 의미로 두자(역시 $`x\ne y`). 순차 합성 $`g^{\dagger}\circ\ell`은 $`\sigma(x)\le0`이면 $`\sigma[y\mapsto7]`을 돌려준다. $`\sigma(x)>0`이면 $`g^{\dagger}(\bot)=\bot`을 돌려주고, $`g`는 한 번도 적용되지 않는다.
+가운데 단계에서는 $`\sigma_1`이 상태이므로 정의 7.5의 둘째 등식을 썼다. 결과는 2장 유도의 최종 상태와 같다. 이번에는 앞 명령의 의미를 $`\ell`로, $`g`를 `y := 7`의 의미로 두자(역시 $`x\ne y`). 순차 합성 $`g^{\dagger}\circ\ell`은 $`\sigma(x)\le0`이면 $`\sigma[y\mapsto7]`을 돌려준다. $`\sigma(x)>0`이면 $`g^{\dagger}(\bot)=\bot`을 돌려준다. 이때는 $`g`를 적용하지 않는다.
 
 # 순차 합성의 결합법칙
 %%%
@@ -222,18 +222,39 @@ theorem PLBook.IMP.commandSequencingAssoc
   * 불필요 ($`f(\sigma)`로 경우 나누기)
 :::
 
+예 7.3의 루프 `while 0 < x do skip`의 의미는 $`\ell`이다. 뒤에 `y := x + 3`을 붙이면 무엇이 달라질까? 대입의 의미를 $`g`라 하고 $`f=g^\dagger\circ\ell`로 놓자. $`x\ne y`라 하고 두 입력을 $`\sigma_i=\sigma[x\mapsto i]`로 나타내자.
+
+:::table +header
+*
+  * $`\sigma_i(x)`
+  * $`\ell(\sigma_i)`
+  * $`f(\sigma_i)`
+*
+  * $`0`
+  * $`\sigma_0`
+  * $`\sigma_0[y\mapsto3]`
+*
+  * $`1`
+  * $`\bot`
+  * $`\bot`
+:::
+
+한 칸에는 결과 하나가 들어 있다. $`x=0`이면 루프를 바로 빠져나와 대입으로 $`y=3`을 얻는다. $`x=1`이면 루프가 끝나지 않는다. 마지막 열을 모든 입력에 걸쳐 읽으면 $`f`가 나타내는 부분 함수가 보인다. 그 그래프에는 $`(\sigma_0,\sigma_0[y\mapsto3])`이 들어간다. $`\sigma_1`으로 시작하는 쌍은 없다.
+
+처음 읽을 때는 이 쌍을 따라 보조정리 7.12와 정리 7.19를 읽자. 근사를 개선해도 이미 찾은 쌍은 모두 남아야 한다. 증가하는 함수열의 최소 상계는 어느 한 단계에서라도 나타난 쌍을 모두 모아 얻는다. 두 번째로 읽을 때는 한 번 나타난 쌍이 왜 계속 남는지 보조정리 7.17로 설명해 보자.
+
 # 정보 순서
 %%%
 tag := "ch07-s4"
 %%%
 
-*직관.* $`\sigma(x)=0`이면 $`f(\sigma)=\sigma`, 아니면 $`f(\sigma)=\bot`이라 하자. $`\sigma(x)\in\{0,1\}`이면 $`f'(\sigma)=\sigma`, 아니면 $`f'(\sigma)=\bot`이라 하자. $`f`가 상태를 돌려주는 곳에서는 $`f'`도 같은 상태를 돌려주고, $`f'`는 더 많은 입력에서 상태를 돌려준다. 이때 $`f'`가 $`f`보다 _더 정의되어 있다_고 한다. 반면 $`\sigma(x)=0`인 상태에서 $`\sigma[y\mapsto\sigma(y)+1]`을 돌려주는 상태 변환기는 $`f`가 이미 내놓은 결과를 바꾸므로, $`f`보다 더 정의된 것도 덜 정의된 것도 아니다.
+*직관.* $`\sigma(x)=0`이면 $`f(\sigma)=\sigma`, 아니면 $`f(\sigma)=\bot`이라 하자. $`\sigma(x)\in\{0,1\}`이면 $`f'(\sigma)=\sigma`, 아니면 $`f'(\sigma)=\bot`이라 하자. $`f`가 상태를 돌려주는 곳에서는 $`f'`도 같은 상태를 돌려주고, $`f'`는 더 많은 입력에서 상태를 돌려준다. 이때 $`f'`가 $`f`보다 _더 정의되어 있다_고 한다. 반면 $`\sigma(x)=0`인 상태에서 $`\sigma[y\mapsto\sigma(y)+1]`을 돌려주는 상태 변환기는 $`f`가 이미 내놓은 결과를 바꾼다. 따라서 이 변환기와 $`f`는 비교할 수 없다.
 
 *정의 7.10 (정보 순서).* 결과 $`r,r'`에 대해
 
 $$`r\sqsubseteq r'\quad:\Longleftrightarrow\quad r=\bot\ \text{or}\ r=r'.`
 
-$`r\sqsubseteq r'`은 “$`r`은 $`r'`보다 덜 정의되어 있거나 같다”로 읽는다. 상태 변환기에 대해서는 모든 상태 $`\sigma`에서 $`f(\sigma)\sqsubseteq f'(\sigma)`일 때 $`f\sqsubseteq f'`로 정한다(_점별_ 순서). 가장 작은 결과는 $`\bot`이고, 서로 다른 두 상태는 비교할 수 없으며, 가장 작은 상태 변환기는 어디서나 $`\bot`을 돌려준다.
+$`r\sqsubseteq r'`은 “$`r`은 $`r'`보다 덜 정의되어 있거나 같다”로 읽는다. 상태 변환기에 대해서는 모든 상태 $`\sigma`에서 $`f(\sigma)\sqsubseteq f'(\sigma)`일 때 $`f\sqsubseteq f'`로 정한다(_점별_ 순서). 가장 작은 결과는 $`\bot`이다. 서로 다른 두 상태는 비교할 수 없다. 가장 작은 상태 변환기는 어디서나 $`\bot`을 돌려준다.
 
 *보조정리 7.11 (부분 순서).* $`\sqsubseteq`은 결과 위에서 반사적·반대칭적·추이적이며, 따라서 상태 변환기 위에서도 그렇다.
 
@@ -323,12 +344,16 @@ theorem PLBook.IMP.intermediateStore
 
 *증명 전략.* 보조정리 7.12에 따라 그래프의 쌍을 옮기는 것으로 충분하고, 보조정리 7.13은 순차 합성의 쌍 하나를 각 부분의 쌍 하나씩으로 줄인다.
 
+:::disclosure
+심화 읽기 · 순차 합성의 그래프에서 쌍 옮기기
+
 *증명.*
 
 1. $`(\sigma,\sigma')\in\mathrm{graph}(g^{\dagger}\circ f)`라 하자. 보조정리 7.13으로 $`f(\sigma)=\sigma_1`이고 $`g(\sigma_1)=\sigma'`인 $`\sigma_1`이 있다.
 2. 보조정리 7.12와 $`f\sqsubseteq f'`로 $`f'(\sigma)=\sigma_1`이고, $`g\sqsubseteq g'`로 $`g'(\sigma_1)=\sigma'`이다.
 3. 보조정리 7.13으로 $`(\sigma,\sigma')\in\mathrm{graph}({g'}^{\dagger}\circ f')`이다.
 4. 보조정리 7.12로 포함 관계를 다시 $`\sqsubseteq`로 바꾼다. $`\square`
+:::
 
 :::disclosure
 Lean 4 형식화 · sequencingMono
@@ -400,6 +425,9 @@ tag := "ch07-s5"
 
 *증명 전략.* 이 순서에서 증가하는 열은 많아야 한 번, $`\bot`에서 상태로 바뀔 수 있다. 처음 나타나는 상태를 최소 첨자 논증으로 찾고, $`n\ge k`에 대한 귀납으로 그 상태가 유지됨을 보인다.
 
+:::disclosure
+심화 읽기 · 처음으로 상태를 돌려주는 단계 찾기
+
 *증명.*
 
 1. 모든 $`r_n`이 $`\bot`이면 $`\bot`은 상계이고 모든 결과보다 아래에 있으므로 최소 상계다.
@@ -407,6 +435,7 @@ tag := "ch07-s5"
 3. $`n\ge k`에 대해 $`P(n)\coloneqq(r_n=\sigma')`을 $`k`부터의 귀납으로 증명한다. $`P(k)`는 선택에 의해 성립한다. $`P(n)`이면 $`\sigma'=r_n\sqsubseteq r_{n+1}`이고 $`\sigma'\ne\bot`이므로 $`r_{n+1}=\sigma'`이다.
 4. 모든 $`r_n`은 $`\bot`이거나 $`\sigma'`이므로 $`\sigma'`은 상계다.
 5. 임의의 상계 $`r'`은 $`\sigma'=r_k\sqsubseteq r'`을 만족한다. 따라서 $`\sigma'`이 최소다. $`\square`
+:::
 
 :::disclosure
 Lean 4 형식화 · outcomeChainCases
@@ -423,7 +452,7 @@ theorem PLBook.IMP.outcomeChainCases
 모든 `r n`이 `none`인지 고전 논리로 나누고, 정의된 항이 있는 경우 강귀납으로 최초 반환 첨자 `k`를 찾은 뒤 단조성으로 모든 `n ≥ k`에서 `r n = some t`가 유지됨을 보인다. [Denotation.lean에서 전체 증명 보기](lean/Denotation.html#outcomeChainCases)
 :::
 
-*예 7.18 (상태에 따라 달라지는 첨자).* 상태 변환기에서는 첨자 $`k`가 상태에 따라 달라질 수 있다. $`\lvert\sigma(x)\rvert<n`이면 $`g_n(\sigma)=\sigma`, 아니면 $`g_n(\sigma)=\bot`으로 두자. 그러면 $`g_0`은 가장 작은 상태 변환기이고 $`g_n\sqsubseteq g_{n+1}`이다. 한 상태를 고정하면 $`n\le\lvert\sigma(x)\rvert`일 때 $`g_n(\sigma)=\bot`이고 $`n=\lvert\sigma(x)\rvert+1`부터는 $`g_n(\sigma)=\sigma`이므로, 보조정리 7.17에 의해 그곳의 최소 상계는 $`\sigma`이다. 상태마다 보면 최소 상계는 항등 함수이지만, 어떤 $`g_n` 하나도 그것과 같지 않다. $`\sigma(x)=n`인 상태에서 $`g_n`은 여전히 $`\bot`을 돌려주기 때문이다.
+*예 7.18 (상태에 따라 달라지는 첨자).* 상태 변환기에서는 첨자 $`k`가 상태에 따라 달라질 수 있다. $`\lvert\sigma(x)\rvert<n`이면 $`g_n(\sigma)=\sigma`, 아니면 $`g_n(\sigma)=\bot`으로 두자. 그러면 $`g_0`은 가장 작은 상태 변환기이고 $`g_n\sqsubseteq g_{n+1}`이다. 한 상태를 고정하자. $`n\le\lvert\sigma(x)\rvert`일 때 $`g_n(\sigma)=\bot`이고 $`n=\lvert\sigma(x)\rvert+1`부터는 $`g_n(\sigma)=\sigma`이다. 보조정리 7.17에 따르면 이 상태에서 최소 상계는 $`\sigma`이다. 따라서 함수열의 최소 상계는 항등 함수다. 하지만 어떤 $`g_n` 하나도 그것과 같지 않다. $`\sigma(x)=n`인 상태에서 $`g_n`은 여전히 $`\bot`을 돌려주기 때문이다.
 
 *정리 7.19 (상태 변환기의 최소 상계).* 상태 변환기의 증가하는 열 $`g_0\sqsubseteq g_1\sqsubseteq\cdots`은 모두 최소 상계를 가지며, 그것은 상태마다 계산된다.
 

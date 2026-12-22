@@ -1,4 +1,4 @@
--- English SHA-256: d6134dd0b56959f1af5d80e1a782d6276c692e5c640cfb4c8a2befe5b1989a8c
+-- English SHA-256: dc5f499490ac7b3d35de00f8e753eebc79565c16a4974ae8c1a5a40ce575f5d2
 -- Terminology SHA-256: 75a39f6d23188c348b56b906e3a6a1c744168719b9318b2ad5fdd63e77bfad01
 import PLBook.Disclosure
 import PLBook.IMP.Denotation
@@ -240,13 +240,13 @@ tag := "ch08-s5"
 
 $$`F(h)(\sigma)=\begin{cases} \sigma & \text{if } \sigma(x)\le0,\\ h(\sigma) & \text{if } \sigma(x)>0.\end{cases}`
 
-$`F(g)=g`가 요구하는 것은 $`\sigma(x)\le0`일 때 $`g(\sigma)=\sigma`라는 것뿐이다. 항등 함수도 고정점이고, [7장 예 7.3](chapter-07/index.html#ch07-s1)의 $`\ell`도 고정점이다. 즉 $`\sigma(x)\le0`이면 $`\ell(\sigma)=\sigma`, 그렇지 않으면 $`\ell(\sigma)=\bot`이다. 항등 함수는 $`\sigma(x)=1`에서 종료한다고 잘못 주장한다. 근사는 $`\ell`을 고른다. $`w_1=F(w_0)=\ell`이고 $`F(\ell)=\ell`이므로 $`n\ge1`이면 $`w_n=\ell`이고 $`f_W=\ell`이다. 더욱이 모든 고정점 $`g`에 대해 $`\ell\sqsubseteq g`이다. 둘 다 $`\sigma(x)\le0`이면 $`\sigma`를 돌려주고, 그 밖에서는 $`\ell(\sigma)=\bot`이기 때문이다. 따라서 $`\ell`이 최소 고정점이다. $`\sqsubseteq`는 같은 상태에서 두 결과를 비교할 뿐이며, $`x`의 크기로 상태끼리 비교하는 것이 결코 아님에 유의하라.
+$`F(g)=g`가 요구하는 것은 $`\sigma(x)\le0`일 때 $`g(\sigma)=\sigma`라는 것뿐이다. 항등 함수도 고정점이고, [7장 예 7.3](chapter-07/index.html#ch07-s1)의 $`\ell`도 고정점이다. 즉 $`\sigma(x)\le0`이면 $`\ell(\sigma)=\sigma`, 그렇지 않으면 $`\ell(\sigma)=\bot`이다. 항등 함수는 $`\sigma(x)=1`에서 종료한다고 잘못 주장한다. 근사는 $`\ell`을 고른다. $`w_1=F(w_0)=\ell`이고 $`F(\ell)=\ell`이므로 $`n\ge1`이면 $`w_n=\ell`이고 $`f_W=\ell`이다. 더욱이 모든 고정점 $`g`에 대해 $`\ell\sqsubseteq g`이다. 둘 다 $`\sigma(x)\le0`이면 $`\sigma`를 돌려주고, 그 밖에서는 $`\ell(\sigma)=\bot`이기 때문이다. 따라서 $`\ell`이 최소 고정점이다. $`\sqsubseteq`로 비교하는 대상은 같은 입력에서 얻은 두 결과다. $`x`의 크기로 상태끼리 비교하지 않는다.
 
 *정리 8.13 (최소 고정점).* $`W=\mathsf{while}\ b\ \mathsf{do}\ c`의 펼침 연산자를 $`F`, 근사를 $`w_n`이라 하고 $`f_W=\bigsqcup_n w_n`(정의 8.9)이라 하자. 그러면 (a) $`F(f_W)=f_W`이고, (b) $`F(g)=g`인 모든 상태 변환기 $`g`에 대해 $`f_W\sqsubseteq g`이다.
 
 (a)는 $`f_W`가 루프 등식의 해라는 뜻이고, (b)는 그것이 최소 해, 곧 정당화할 수 없는 결과는 하나도 주장하지 않는 해라는 뜻이다.
 
-*증명 전략.* (a)는 함수의 등식이므로 상태 $`\sigma`를 고정하고 두 결과를 비교한다. 보조정리 8.2로 $`\sigma`에서 경우를 나누면, 경우 1과 2는 $`h`와 무관한 상수이다. 경우 3에서 증명의 핵심은 _밀기_ $`w_{n+1}(\sigma)=w_n(\sigma_1)`이다. $`\sigma`에서의 열은 $`\sigma_1`에서의 열을 한 단계 늦춘 것이다. (b)에서 $`g`에 대해 아는 것은 $`F(g)=g`뿐이며, 이 정보는 $`w_{n+1}=F(w_n)`과 맞물린다. 그래서 $`n`에 대한 귀납법으로 모든 단계가 $`g` 아래에 있음을 보이고, 최소 상계가 모든 상계 아래에 있다는 사실을 쓴다.
+*증명 전략.* (a)는 함수의 등식이므로 상태 $`\sigma`를 고정하고 두 결과를 비교한다. 보조정리 8.2로 $`\sigma`에서 경우를 나누면, 경우 1과 2는 $`h`와 무관한 상수이다. 경우 3에서 증명의 핵심은 _밀기_ $`w_{n+1}(\sigma)=w_n(\sigma_1)`이다. $`\sigma`에서의 열은 $`\sigma_1`에서의 열을 한 단계 늦춘 것이다. (b)에서 $`g`에 대해 아는 것은 $`F(g)=g`뿐이다. 이 등식을 $`w_{n+1}=F(w_n)`과 함께 쓰자. $`n`에 대한 귀납법으로 모든 단계가 $`g` 아래에 있음을 보인다. 마지막으로 최소 상계가 모든 상계 아래에 있다는 사실을 쓴다.
 
 *(a)의 증명.* $`\sigma`를 고정하고 $`\sigma`에서 보조정리 8.2로 경우를 나눈다.
 
@@ -301,12 +301,16 @@ theorem PLBook.IMP.whileDenotationLeastFixed
 `loopLeastFixed`에서 (a)는 `chainSup_some`으로 결과를 비교하며 `true` 가지에서 `intermediateStore`를 통해 단계 증인 `n`을 `n + 1`로 민다. (b)는 `chainSup_isLub`와 `unfoldMono`를 쓴 `n`에 대한 귀납법이다. `whileDenotationLeastFixed`는 `loopLeastFixed`를 `denote c`에 특수화한다. [loopLeastFixed](lean/Denotation.html#loopLeastFixed) · [whileDenotationLeastFixed](lean/Denotation.html#whileDenotationLeastFixed)
 :::
 
+처음 읽을 때는 여기서 멈추고 정리 8.13을 예 8.12에 적용해 보자. 항등 함수도 방정식의 해인데 왜 최소해는 $`x=1`에서 $`\bot`을 돌려줄까? 근사 단계 $`w_n`으로 답할 수 있으면 바로 [9장](chapter-09/index.html)으로 넘어가 근사와 실행을 비교해도 좋다.
+
+두 번째로 읽을 때는 증명의 어느 부분을 다른 연산자에도 쓸 수 있는지 살펴보자. 단조성은 단계 사이의 순서를 지킨다. 연산자를 먼저 적용해도 최소 상계를 먼저 구해도 결과가 같다는 결론에는 연속성을 쓴다.
+
 # 단조성, 연속성, Kleene 반복
 %%%
 tag := "ch08-s6"
 %%%
 
-(b)에는 보조정리 8.7만 쓰였다. (a)에는 그 이상이 쓰였다. 경우 3에서 $`F(h)(\sigma)`는 단 하나의 결과 $`h(\sigma_1)`을 통해서만 $`h`에 의존한다는 사실이다. 이 추가 성질을 일반적으로 연속성이라 부른다.
+(b)는 보조정리 8.7만으로 증명했다. (a)의 경우 3에서는 사실 하나를 더 썼다. $`F(h)(\sigma)`를 구할 때 $`h`에서 읽는 값은 $`h(\sigma_1)` 하나뿐이다. 이 성질 덕분에 연속성이 성립한다.
 
 *정의 8.14 (단조 연산자와 연속 연산자).* 상태 변환기 위의 연산자 $`\Phi`가 $`h\sqsubseteq h'`일 때마다 $`\Phi(h)\sqsubseteq\Phi(h')`이면 _단조_라 한다. 단조인 $`\Phi`가 모든 증가하는 열 $`h_0\sqsubseteq h_1\sqsubseteq\cdots`에 대해 $`\Phi(\bigsqcup_n h_n)=\bigsqcup_n\Phi(h_n)`을 만족하면 *연속 연산자*라 한다. 여기서 두 최소 상계는 모두 상태별로 취한다([정리 7.19](chapter-07/index.html#ch07-s5)). 단조성 덕분에 $`\Phi(h_n)`이 증가하므로 우변이 존재한다.
 
@@ -314,11 +318,17 @@ tag := "ch08-s6"
 
 *정리 8.15 (펼침 연산자는 연속이다).* 상태 변환기의 모든 증가하는 열 $`h_n`에 대해 $`F(\bigsqcup_n h_n)=\bigsqcup_n F(h_n)`이다.
 
+입력 하나를 고정하면 처음 두 경우의 결과는 가드와 본체가 결정한다. 남은 경우에는 함수열에서 한 행만 읽으면 된다. 본체 실행 직후의 상태에 해당하는 행이다.
+
+:::disclosure
+심화 읽기 · 세 경우로 나누어 연속성 증명하기
+
 *증명.* $`\sigma`를 고정하고 보조정리 8.2를 쓴다.
 
 1. 경우 1: 양변이 모두 $`\sigma`이다(우변은 상수열 $`\sigma`의 최소 상계이다).
 2. 경우 2: 양변이 모두 $`\bot`이다.
 3. 경우 3: 상태 변환기의 최소 상계를 상태별로 취한다는 사실([정리 7.19](chapter-07/index.html#ch07-s5))을 쓰면 $`F(\bigsqcup_n h_n)(\sigma)=(\bigsqcup_n h_n)(\sigma_1)=\bigsqcup_n h_n(\sigma_1)=\bigsqcup_n F(h_n)(\sigma)`이다. $`\square`
+:::
 
 :::disclosure
 Lean 4 형식화 · unfoldContinuous
@@ -336,7 +346,9 @@ theorem PLBook.IMP.unfoldContinuous
 
 이로써 정리 8.13(a)의 두 번째 증명을 얻는다. $`F(f_W)=\bigsqcup_n F(w_n)=\bigsqcup_n w_{n+1}`이다. 각 상태에서 $`w_0(\sigma)=\bot`은 모든 결과의 아래에 있으므로, 두 열 $`(w_{n+1}(\sigma))_n`과 $`(w_n(\sigma))_n`은 상계가 같고 따라서 최소 상계도 같다(연습문제 8.8). 이것이 모든 상태에서 성립하므로 두 상태별 최소 상계는 같은 상태 변환기이다. 즉 $`\bigsqcup_n w_{n+1}=f_W`이다.
 
-*예 8.16 (단조이지만 연속이 아닌 연산자).* 모든 $`\sigma`에서 $`h(\sigma)\ne\bot`이면 $`h`를 _전체적_이라 하자. $`h`가 전체적이면 $`\Phi(h)=\mathrm{id}`, 그렇지 않으면 $`\Phi(h)`를 상수 $`\bot` 상태 변환기로 정의한다. $`\Phi`는 단조이다. $`h\sqsubseteq h'`이고 $`h`가 전체적이면, 상태의 아래에는 자기 자신만 있으므로 $`h'=h`이다. $`h`가 전체적이 아니면 $`\Phi(h)`는 어디서나 바닥이다. 이제 $`|\sigma(x)|\le n`이면 $`h_n(\sigma)=\sigma`, 그렇지 않으면 $`\bot`로 두자. 각 $`h_n`은 전체적이 아니지만 $`\bigsqcup_n h_n=\mathrm{id}`는 전체적이다. 따라서 $`\Phi(\bigsqcup_n h_n)=\mathrm{id}`인 반면 $`\bigsqcup_n\Phi(h_n)`은 어디서나 바닥이다. $`\Phi`는 어느 유한 단계에도 없는 극한의 성질을 알아차린다.
+*예 8.16 (단조이지만 연속이 아닌 연산자).* 모든 $`\sigma`에서 $`h(\sigma)\ne\bot`이면 $`h`를 _전체적_이라 하자. $`h`가 전체적이면 $`\Phi(h)=\mathrm{id}`, 그렇지 않으면 $`\Phi(h)`를 상수 $`\bot` 상태 변환기로 정의한다. $`\Phi`는 단조이다. $`h\sqsubseteq h'`이고 $`h`가 전체적이라고 하자. 정보 순서에서 각 상태 위에는 그 상태 자신밖에 없다. 따라서 $`h'=h`이다. $`h`가 전체적이 아니면 $`\Phi(h)`는 어디서나 바닥이다. 이제 $`|\sigma(x)|\le n`이면 $`h_n(\sigma)=\sigma`, 그렇지 않으면 $`\bot`으로 두자. 각 $`h_n`은 전체적이 아니지만 $`\bigsqcup_n h_n=\mathrm{id}`는 전체적이다. 따라서 $`\Phi(\bigsqcup_n h_n)=\mathrm{id}`인 반면 $`\bigsqcup_n\Phi(h_n)`은 어디서나 바닥이다. $`\Phi`는 어느 유한 단계에도 없는 극한의 성질을 알아차린다.
+
+두 성질의 차이는 모든 입력을 처리하는 단계 하나를 찾아보면 드러난다. 단계 $`n`에서 $`\sigma(x)=n+1`인 입력을 골라 보자. 이 입력이 빠지므로 매 단계에서 $`\Phi(h_n)=\bot`이다. 여기서 $`\bot`은 어디서도 정의되지 않은 함수를 뜻한다. 반대로 입력을 먼저 고정하면 언젠가는 그 입력도 나타난다. 그래서 $`\Phi(\bigsqcup_n h_n)=\mathrm{id}`이다.
 
 *표 8.B (단조 대 연속).*
 
