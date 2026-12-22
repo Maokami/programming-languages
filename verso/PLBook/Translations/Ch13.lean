@@ -1,4 +1,4 @@
--- English SHA-256: 95f52745a921567cc8f3854daafc589661b02d7a61759ed0011b1d08ab6db430
+-- English SHA-256: 5eafa63f55ab92cf19d0685e3666eba6d46a9f1c50ab5bebca339c30475b2974
 -- Terminology SHA-256: e106984622c85a2ef5a95a64fa544ba342f696af16cbf960361b774b38322dfa
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
@@ -259,9 +259,11 @@ tag := "ch13-s4"
 tag := "ch13-s5"
 %%%
 
-[부록 A](appendix-a1/index.html)는 IMP를 스택 기계로 컴파일하는 문제와 정적 분석을 다루는 일곱 장(A.1–A.7)을 보존하며, 모든 정리를 그곳에서 증명한다. 여기서는 각 장마다 한 문단과 핵심 정리 하나만 둔다. 더 깊은 기계 검증 컴파일러 패스와 최적화는 연계 교재 `lean4-compiler-verification`으로 이어진다. 부록의 장 A.1–A.7과 구별하기 위해, 이 절에서는 언어 카드를 _카드 A.n_(IMP)과 _카드 B.n_(기계)으로 적는다.
+[부록 A](appendix-a1/index.html)의 일곱 장(A.1–A.7)은 IMP를 스택 기계로 컴파일하는 방법과 정적 분석을 다룬다. 각 정리의 증명은 부록에 있다. 여기서는 각 장마다 한 문단과 핵심 정리 하나만 둔다. 더 깊은 기계 검증 컴파일러 패스와 최적화는 연계 교재 `lean4-compiler-verification`으로 이어진다. 부록의 장 A.1–A.7과 구별하기 위해, 이 절에서는 언어 카드를 _카드 A.n_(IMP)과 _카드 B.n_(기계)으로 적는다.
 
-*접기 (A.1의 선수 정리; [32장](chapter-32/index.html)).* 식 트리 위의 함수는 생성자마다 연산 하나를 정해 주는 방식으로 명세할 수 있다. 고정된 상태에서의 평가, 노드 세기, 식 컴파일러가 모두 이런 꼴이다. [32장](chapter-32/index.html#ch32-s2)(3부의 함수 영역 앞에 배치)은 이런 선택이 언제나 함수를 정확히 하나 결정한다는 사실을 증명하며, 부록 A.1이 이 유일성을 직접 사용한다.
+`y := x + 1; x := 0`으로 돌아가자. 마지막에 $`y`만 관찰한다면 어떤 입력에서든 지워도 되는 대입은 어느 쪽일까? $`x`도 관찰하면 답이 달라질까? 먼저 예측해 보자. 표 13.D에서 관찰 대상을 비교하고 예 13.17에서 답을 확인하자.
+
+*접기 (A.1의 선수 정리; [32장](chapter-32/index.html)).* 생성자마다 연산 하나를 정하면 식 트리 위의 함수를 명세할 수 있다. 고정된 상태에서의 평가, 노드 세기, 식 컴파일러가 모두 이런 꼴이다. [32장](chapter-32/index.html#ch32-s2)은 3부에서 함수 영역을 다루기 전에 이 연산들이 함수를 정확히 하나 결정한다는 사실을 증명한다. 부록 A.1에서는 이 유일성을 직접 쓴다.
 
 *정리 13.8 (접기의 존재와 유일성; [32장 정리 32.4](chapter-32/index.html#ch32-s2)).* 모든 집합 $`A`와 연산 $`L:\mathbb Z\to A`, $`V_A:V\to A`, $`P,M:A\times A\to A`에 대해, $`h(n)=L(n)`, $`h(x)=V_A(x)`, $`h(e_1+e_2)=P(h(e_1),h(e_2))`, $`h(e_1-e_2)=M(h(e_1),h(e_2))`를 만족하는 $`h:E\to A`가 정확히 하나 존재한다.
 
@@ -290,7 +292,7 @@ theorem PLBook.IMP.uniqueFold
 
 *정리 13.11 (컴파일된 명령은 계약을 지킨다; [부록 A.3 정리 A.3.2](appendix-a3/index.html#app-a3-s2)).* $`\sigma\vdash c\Downarrow\sigma'`이면, $`\mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))`인 모든 $`C,\mathit{pc},S`에 대해 $`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,S,\sigma'\rangle`이다.
 
-*따름정리 13.12 (프로그램 전체; [부록 A.3 따름정리 A.3.3](appendix-a3/index.html#app-a3-s4)).* $`C=\mathrm{ccom}(c)\mathbin{+\!\!+}[\mathsf{halt}]`, $`\mathit{pc}=0`, $`S=[\,]`이면, 컴파일된 프로그램은 최종 상태 $`\sigma'`으로 정상 종료한다([카드 B.9](machine-card/index.html#machine-b9)).
+*따름정리 13.12 (프로그램 전체; [부록 A.3 따름정리 A.3.3](appendix-a3/index.html#app-a3-s4)).* $`\sigma\vdash c\Downarrow\sigma'`라고 가정하자. $`C=\mathrm{ccom}(c)\mathbin{+\!\!+}[\mathsf{halt}]`, $`\mathit{pc}=0`, $`S=[\,]`이면, 컴파일된 프로그램은 최종 상태 $`\sigma'`으로 정상 종료한다([카드 B.9](machine-card/index.html#machine-b9)).
 
 *[부록 A.4](appendix-a4/index.html) · 추상 해석.* 추상 상태는 유한 개 이름에 대해 알려진 정수 값을 기록한다. 그 구체화 $`\gamma(A)`는 추상 상태가 기술하는 상태들의 집합이다. 추상 전이 $`f^\sharp_c`는 분기의 결과를 이름별로 이음한다.
 
@@ -343,6 +345,11 @@ $$`\langle0,[\,],\sigma\rangle\to\langle1,[4],\sigma\rangle\to\langle2,[1,4],\si
 
 *정리 13.14.* $`A=\{x\mapsto4\}`로 두면 $`\sigma\in\gamma(A)`이고 $`\mathrm{cp}(A,c)=(y:=5;\ x:=0)`이다. 정리에 의해 $`\sigma\vdash(y:=5;\ x:=0)\Downarrow\sigma'`이다. [6장](chapter-06/index.html)에서처럼 관찰 대상은 최종 상태 전체이다.
 
+$`L=\{y\}`이면 `x := 0`을 지워도 된다. 첫 대입이 이미 $`x`의 이전 값을 읽어 $`y`에 $`5`를 저장했다. $`x`까지 관찰하면 $`4`와 $`0`의 차이가 드러난다.
+
+:::disclosure
+심화 읽기 · 생존 집합과 두 실행 확인하기
+
 *정리 13.16 ($`L=\{y\}`, 일곱 단계로).*
 
 1. 끝에서부터 생존 집합을 구한다. $`x\notin\{y\}`이므로 $`\mathrm{live}(x:=0,\{y\})=\{y\}`이다. $`y\in\{y\}`이므로 $`\mathrm{live}(y:=x+1,\{y\})=(\{y\}\smallsetminus\{y\})\cup\mathrm{FV}(x+1)=\{x\}`이다. 따라서 $`\mathrm{live}(c,\{y\})=\{x\}`이다.
@@ -352,12 +359,13 @@ $$`\langle0,[\,],\sigma\rangle\to\langle1,[4],\sigma\rangle\to\langle2,[1,4],\si
 5. 결론: 규칙에 의해 $`\sigma'''=\sigma''[y\mapsto5]`이고 $`\sigma'(y)=5=\sigma'''(y)`이다.
 6. 생략: $`\sigma'(x)=0`이지만 $`\sigma'''(x)=4`이다. $`\sigma''=\sigma`로 잡아도 $`\sigma'''=\sigma_1\neq\sigma'`이다. 정리로부터 $`\sigma'''=\sigma'`을 결론지을 수는 없다.
 7. 표의 행: 전제는 실행과 $`\sigma(x)=\sigma''(x)`이다. 관찰은 $`y`의 최종 값이다. 생략은 $`x`의 최종 값이다.
+:::
 
 이것이 동기에서 던진 질문의 답이다. 두 프로그램은 정확히 정리 13.16의 관찰이라는 뜻에서 “일치”한다.
 
 *공통의 한계.* 부록의 세 정리는 모두 $`\sigma\vdash c\Downarrow\sigma'`에서 출발한다. 예 13.7의 $`W`에 대해서는 아무것도 말하지 않는다. 코드 $`\mathrm{ccom}(W)=[\mathsf{branch}(-1)]`이 실제로 영원히 실행되기는 하지만([부록 A.3 §A.3.4](appendix-a3/index.html#app-a3-s4)), 이는 한 프로그램에 대한 계산일 뿐 정리 13.11의 귀결이 아니다. 어느 정리도 목표 실행을 원시 실행으로 바꾸어 주지 않는다. 역방향 결과는 더 읽을거리에 정리해 두었다.
 
-*예 13.18 (실패하는 연산의 추가).* IMP에는 실패하는 실행이 없다([4장 보조정리 4.12](chapter-04/index.html#ch04-progress)). 위의 정리들은 IMP에 대해서만 진술되고 증명되었다. 0으로 나누기처럼 실패할 수 있는 연산을 언어에 추가한다고 하자. 그러면 모든 정리를 확장된 언어에 대해 다시 증명해야 한다. 같은 꼴로 다시 증명한 정리라도 종료하는 원시 실행을 가정하므로, 실패하는 실행에 대해서는 아무것도 보장하지 않는다. 실제로 죽은 대입 $`z:=x/0`을 지우면 실패하는 실행이 종료하는 실행으로 바뀐다([부록 A.7 해답 A.7.4](appendix-a7/index.html#app-a7-s6)). 실패하는 프로그램을 컴파일한 코드는 오류로 멈출 수도 있고 아무 상태에서나 끝날 수도 있다([부록 A.3 §A.3.4](appendix-a3/index.html#app-a3-s4)).
+*예 13.18 (실패하는 연산의 추가).* IMP에는 실패하는 실행이 없다([4장 보조정리 4.12](chapter-04/index.html#ch04-progress)). 위의 정리들은 IMP에 대해서만 진술되고 증명되었다. 0으로 나누기처럼 실패할 수 있는 연산을 언어에 추가한다고 하자. 그러면 모든 정리를 확장된 언어에 대해 다시 증명해야 한다. 같은 꼴로 정리를 다시 증명해도 원시 프로그램이 종료한다는 전제는 남는다. 따라서 실패하는 실행에 대해서는 아무것도 보장하지 않는다. 실제로 죽은 대입 $`z:=x/0`을 지우면 실패하는 실행이 종료하는 실행으로 바뀐다([부록 A.7 해답 A.7.4](appendix-a7/index.html#app-a7-s6)). 실패하는 프로그램을 컴파일한 코드는 오류로 멈출 수도 있고 아무 상태에서나 끝날 수도 있다([부록 A.3 §A.3.4](appendix-a3/index.html#app-a3-s4)).
 
 *부록 A를 읽는 법.* 세 갈래의 경로가 있다. 모두 [2–5장](chapter-02/index.html)을 전제로 한다.
 
@@ -379,6 +387,8 @@ $$`\langle0,[\,],\sigma\rangle\to\langle1,[4],\sigma\rangle\to\langle2,[1,4],\si
   * [A.6](appendix-a6/index.html) → [A.7](appendix-a7/index.html)
   * [6장](chapter-06/index.html) (관찰)
 :::
+
+[부록 A.1](appendix-a1/index.html)을 시작할 때는 정리 13.8의 접기 등식과 유일성을 쓰면 된다. 증명까지 읽으려면 네 생성자에 대응하는 연산을 따라 [32장 §32.3](chapter-32/index.html#ch32-s2)의 정리 32.4를 확인하자. 그런 다음 식 컴파일러로 돌아오자.
 
 # 2부로 가는 다리: 명령에서 함수로
 %%%

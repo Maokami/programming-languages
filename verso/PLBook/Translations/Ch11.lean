@@ -1,4 +1,4 @@
--- English SHA-256: 2af1f0b0c5992add4456eac8c25f6b17fc6e0af4a90771afac07cb65f1294e7c
+-- English SHA-256: 39fda4458054dff124306a7ecb19a10cd9f9d5f7de37f6893fe8c3aabfcb4bf0
 -- Terminology SHA-256: 33e39b9a43aeb5e04584582c23cef987318f20af8207adcff8fb983aebebf833
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
@@ -31,7 +31,15 @@ tag := "ch11-s1"
 
 $$`i:=0;\ \bigl(a:=0;\ W\bigr),\qquad W=\mathsf{while}\ i<n\ \mathsf{do}\ c,\qquad c=\bigl(i:=i+1;\ a:=a+i\bigr).`
 
-$`n=3`으로 실행하면 루프 검사에 네 번 도달하고, 각 검사 시점의 $`(i,a)`는 차례로 $`(0,0)`, $`(1,1)`, $`(2,3)`, $`(3,6)`이다. 네 쌍 모두 $`2a=i(i+1)`을 만족한다. 마지막 검사는 실패하며, 그때 $`i=n`이다. 그렇지만 $`n`의 값을 하나씩 확인하는 방식으로는 검증이 끝나지 않는다.
+$`n=3`으로 실행하면 가드를 네 번 검사한다. 각 검사 시점의 $`(i,a)`는 차례로 $`(0,0)`, $`(1,1)`, $`(2,3)`, $`(3,6)`이다. 네 쌍 모두 $`2a=i(i+1)`을 만족한다. 마지막 검사는 실패하며, 그때 $`i=n`이다. 그렇지만 $`n`의 값을 하나씩 확인하는 방식으로는 검증이 끝나지 않는다.
+
+등식 $`2a=i(i+1)`만 불변식으로 삼아 보자. $`n=3`일 때 루프를 빠져나가면 $`a=6`이라고 결론 내릴 수 있을까? $`i=4,\ a=10`을 대입해 보자.
+
+1. $`2\cdot10=4\cdot5`이므로 등식이 성립한다.
+2. $`\neg(4<3)`이므로 가드는 거짓이다.
+3. 그런데 $`10\ne6`이다. 탈출 조건에서 목표를 이끌어 내지 못한다.
+
+실제 실행은 이 상태에 이르지 않지만 등식만으로는 이 상태를 배제할 수 없다. $`i\le n`을 추가하자. 가드가 거짓이면 $`n\le i`이므로 이제 $`i=n`을 얻는다. 이 값을 등식에 대입하면 된다.
 
 [10장](chapter-10/index.html)에서는 대입 $`x:=e`가 사후 조건 $`Q`를 만족하는지 $`Q[e/x]`를 계산하여 확인했다. 이 방법은 대입과 분기로 이루어진 _고정된_ 명령열에도 그대로 쓸 수 있다. 하지만 루프는 펼칠 횟수가 초기 상태에 따라 달라지므로 이 방식으로 펼칠 수 없다. 따라서 다음 세 성질을 갖춘 단언 하나가 필요하다.
 
@@ -45,6 +53,8 @@ $`n=3`으로 실행하면 루프 검사에 네 번 도달하고, 각 검사 시�
 * $`\mathrm{wlp}(\mathsf{while}\ldots)`가 닫힌 형태가 없는 고정점임을 설명한다. 불변식이 필요한 이유가 바로 여기에 있다(§11.5).
 * 프로그래머가 불변식만 적어 주면 증명의 나머지를 *검증 조건 생성기*(VCG)로 기계적으로 계산할 수 있음을 보인다(§11.6).
 * VCG의 건전성을 증명하고(§11.6), 불변식 후보를 찾는 발견법을 정리한다(§11.7).
+
+처음 읽을 때는 예 11.3에서 경계를 확인하자. 진입·보존·탈출을 [§11.6](chapter-11/index.html#ch11-s6) 예 11.12의 검증 조건과 하나씩 짝지어 보자. [§11.7](chapter-11/index.html#ch11-s7)에서는 직접 후보를 찾아본다. 두 번째로 읽을 때는 [§11.5](chapter-11/index.html#ch11-s5)에서 $`\mathrm{wlp}`가 왜 최대 고정점인지 살펴보자. 이어서 정리 11.11에서 생성한 검증 조건만으로 왜 충분한지 확인하자.
 
 [10장 정의 10.4, 10.5, 10.8](chapter-10/index.html#ch10-s3)을 떠올리자. *단언*은 상태에 대한 술어이며, Hoare 삼중항 $`\{P\}\,c\,\{Q\}`가 다음을 만족할 때 타당하다고 하고 $`\models\{P\}\,c\,\{Q\}`로 쓴다.
 
@@ -216,12 +226,16 @@ $$`I(\sigma)\iff\bigl(\mathrm{T}_b(\sigma)\Rightarrow\mathrm{wlp}(c,I)(\sigma)\b
 
 *증명 전략.* 루프 펼침 $`W\equiv\mathsf{if}\ b\ \mathsf{then}\ (c;W)\ \mathsf{else}\ \mathsf{skip}`([6장 정리 6.7](chapter-06/index.html#ch06-s2))을 떠올리자. 두 큰걸음 루프 규칙과 역전에서 직접 양변이 정확히 같은 최종 상태들을 양화함을 확인한다.
 
+:::disclosure
+심화 읽기 · 루프 규칙에서 두 함의 이끌어 내기
+
 *증명.*
 
 1. [A.5](imp-card/index.html#imp-a5)의 두 루프 규칙과 역전([3장 보조정리 3.3](chapter-03/index.html#ch03-inversion))에 의해, $`\sigma\vdash W\Downarrow\sigma'`는 $`B(b,\sigma)=\mathsf{false}`이고 $`\sigma'=\sigma`이거나, $`B(b,\sigma)=\mathsf{true}`이고 $`\sigma\vdash c\Downarrow\sigma_1`, $`\sigma_1\vdash W\Downarrow\sigma'`인 $`\sigma_1`이 있는 것과 동치이다.
 2. $`\mathrm{F}_b(\sigma)`라 하자. 최종 상태는 $`\sigma` 하나뿐이므로 $`I(\sigma)\iff Q(\sigma)`이다.
 3. $`\mathrm{T}_b(\sigma)`라 하자. $`\sigma`에서 출발한 $`W`의 최종 상태는 $`c`로 도달하는 상태 $`\sigma_1`들에서 출발한 $`W`의 최종 상태와 정확히 같다. 따라서 $`I(\sigma)\iff\forall\sigma_1,\ \sigma\vdash c\Downarrow\sigma_1\Rightarrow I(\sigma_1)`이고, 우변은 $`\mathrm{wlp}(c,I)(\sigma)`이다.
 4. 가드가 가질 수 있는 두 값에 대해 2단계와 3단계를 합치면 주장이 나온다. $`\square`
+:::
 
 :::disclosure
 Lean 4 형식화 · wlpWhile
@@ -244,6 +258,8 @@ theorem PLBook.IMP.wlpWhile
 $$`\Phi(X)\coloneqq(\mathrm{T}_b\Rightarrow\mathrm{wlp}(c,X))\wedge(\mathrm{F}_b\Rightarrow Q).`
 
 보조정리 11.7은 $`\mathrm{wlp}(W,Q)`가 $`\Phi`의 고정점이라는 말이다. 실제로는 함의 순서에서 *최대 고정점*이다. 모든 후고정점이 그 아래에 놓인다. 루프 없는 구문적 계산으로는 이 고정점을 직접 만들 수 없다. 펼칠 때마다 $`\Phi(\top),\Phi^2(\top),\dots`처럼 층이 하나씩 늘어날 뿐이기 때문이다. [8장 정리 8.13](chapter-08/index.html#ch08-s5)의 최소 고정점 의미론을 술어의 관점에서 쌍대로 본 것이다. 일반적으로 이 고정점을 표현하는 유한한 식을 프로그램 텍스트만으로는 만들 수 없다.
+
+왜 최대일까? 어떤 상태에서 출발해 종료하는 모든 실행이 $`Q`를 만족하면 그 상태는 $`\mathrm{wlp}(W,Q)`에 속한다. `while true do skip`은 검사할 종료 실행이 하나도 없다. 그래서 모든 상태가 조건을 만족한다. 다음 따름정리는 일반적인 루프에서도 두 함의를 만족하는 후보가 고르는 상태들이 모두 이 집합에 속함을 보인다.
 
 *따름정리 11.8 (불변식은 후고정점이다).* 모든 상태에서 $`J\Rightarrow\Phi(J)`가 성립하면—곧 모든 상태에서 $`J\wedge\mathrm{T}_b\Rightarrow\mathrm{wlp}(c,J)`(보존)와 $`J\wedge\mathrm{F}_b\Rightarrow Q`(탈출)가 성립하면—모든 상태에서 $`J\Rightarrow\mathrm{wlp}(W,Q)`이며, 같은 말로 $`\models\{J\}\,W\,\{Q\}`이다.
 
@@ -309,7 +325,7 @@ $$`C::=\mathsf{skip}\mid x:=e\mid C_1;C_2\mid \mathsf{if}\ b\ \mathsf{then}\ C_1
   * $`\bigl(\forall\sigma,\ (I\wedge\mathrm{T}_b)(\sigma)\Rightarrow\mathrm{pre}(C,I)(\sigma)\bigr)\land\bigl(\forall\sigma,\ (I\wedge\mathrm{F}_b)(\sigma)\Rightarrow Q(\sigma)\bigr)\land\mathrm{vc}(C,I)`
 :::
 
-$`\mathrm{pre}`는 “각 루프를 그 주석으로 바꾼 $`\mathrm{wlp}`”로 읽으면 된다. $`\mathrm{vc}`는 그렇게 바꾸면서 진 빚—정확히 따름정리 11.8의 두 부분—을 모은 것이다. $`\{P\}\,C\,\{Q\}`에 대한 검증 과제 전체는 다음과 같다.
+$`\mathrm{pre}`는 “각 루프를 그 주석으로 바꾼 $`\mathrm{wlp}`”로 읽으면 된다. $`\mathrm{vc}`는 이때 증명해야 할 조건을 모은다. 루프마다 따름정리 11.8의 두 조건을 확인한다. $`\{P\}\,C\,\{Q\}`에 대한 검증 과제 전체는 다음과 같다.
 
 $$`\mathrm{VC}(P,C,Q)\coloneqq\bigl(\forall\sigma,\ P(\sigma)\Rightarrow\mathrm{pre}(C,Q)(\sigma)\bigr)\land\mathrm{vc}(C,Q).`
 
@@ -319,7 +335,12 @@ $$`\mathrm{VC}(P,C,Q)\coloneqq\bigl(\forall\sigma,\ P(\sigma)\Rightarrow\mathrm{
 
 $$`S(C)\coloneqq\forall Q,\ \mathrm{vc}(C,Q)\Longrightarrow\ \vdash_{\mathrm H}\{\mathrm{pre}(C,Q)\}\,|C|\,\{Q\}.`
 
-양화사를 안에 두어야 하는 이유는 순차 합성 경우에서는 $`C_1`에 대한 귀납가정을 사후 조건 $`\mathrm{pre}(C_2,Q)`에서, 반복문 경우에서는 $`I`에서 써야 하기 때문이다. [3장 정리 3.7](chapter-03/index.html#ch03-s2)의 결정성 증명에서 얻은 교훈과 같다. 여기서는(유도에 대한 귀납법 없이) 구조적 귀납법만으로 충분하다. $`\mathrm{pre}`와 $`\mathrm{vc}`는 구문에 대해 재귀하고 루프는 주석에서 끊기기 때문이다.
+순차 합성에서는 $`C_1`의 귀납가정에 사후 조건 $`\mathrm{pre}(C_2,Q)`를 넣는다. 반복문에서는 $`I`를 넣는다. 이렇게 사후 조건을 바꿔 쓰려면 양화사를 귀납 명제 안에 두어야 한다. [3장 정리 3.7](chapter-03/index.html#ch03-s2)의 결정성 증명에서 얻은 교훈과 같다. 여기서는(유도에 대한 귀납법 없이) 구조적 귀납법만으로 충분하다. $`\mathrm{pre}`와 $`\mathrm{vc}`는 구문에 대해 재귀하고 루프는 주석에서 끊기기 때문이다.
+
+루프의 경우에는 귀납가정을 써서 본체 실행 뒤에 주석이 다시 성립함을 보인다. 보존 조건은 본체를 시작할 때 필요한 전제를 준다. 가드가 거짓이면 탈출 조건으로 $`Q`를 얻는다.
+
+:::disclosure
+심화 읽기 · 명령의 형태별로 VCG 건전성 증명하기
 
 *증명.*
 
@@ -328,6 +349,7 @@ $$`S(C)\coloneqq\forall Q,\ \mathrm{vc}(C,Q)\Longrightarrow\ \vdash_{\mathrm H}\
 3. *조건문.* $`\mathrm{pre}(\mathsf{if}\ b\ \mathsf{then}\ C_1\ \mathsf{else}\ C_2,\,Q)`를 $`p`라 쓰자. $`S(C_1)`에서 $`\vdash_{\mathrm H}\{\mathrm{pre}(C_1,Q)\}\,|C_1|\,\{Q\}`를 얻는다. 모든 상태에서 $`p\wedge\mathrm{T}_b\Rightarrow\mathrm{pre}(C_1,Q)`이므로 H-cons로 $`\vdash_{\mathrm H}\{p\wedge\mathrm{T}_b\}\,|C_1|\,\{Q\}`를 얻는다. else 가지도 대칭적이다. 이제 H-if를 적용한다.
 4. *반복문 $`\{I\}\ \mathsf{while}\ b\ \mathsf{do}\ C_1`.* 사후 조건 $`I`에서의 $`S(C_1)`과 $`\mathrm{vc}(C_1,I)`로 $`\vdash_{\mathrm H}\{\mathrm{pre}(C_1,I)\}\,|C_1|\,\{I\}`를 얻는다. $`\mathrm{vc}`의 첫째 연언항과 H-cons로 $`\vdash_{\mathrm H}\{I\wedge\mathrm{T}_b\}\,|C_1|\,\{I\}`를, H-while로 $`\vdash_{\mathrm H}\{I\}\,W\,\{I\wedge\mathrm{F}_b\}`를 얻는다. $`\mathrm{vc}`의 둘째 연언항과 H-cons로 $`\vdash_{\mathrm H}\{I\}\,W\,\{Q\}`를 얻으며, $`I=\mathrm{pre}(\{I\}\,W,Q)`이다.
 5. *귀결.* $`\mathrm{VC}(P,C,Q)`가 주어지면 $`P\Rightarrow\mathrm{pre}(C,Q)`로 H-cons를 적용해 $`\vdash_{\mathrm H}\{P\}\,|C|\,\{Q\}`를 얻고, 정리 11.6을 적용한다. $`\square`
+:::
 
 :::disclosure
 Lean 4 형식화 · vcSound & vcSoundValid
@@ -417,7 +439,8 @@ tag := "ch11-s8"
 %%%
 
 * VCG가 확립하는 것은 _부분_ 정확성뿐이다. $`W_0=\mathsf{while\ true\ do\ skip}`에 $`\top`을 주석으로 달면 모든 검증 조건이 자명해진다.
-* 루프 없는 코드에서 $`\mathrm{pre}`는 $`\mathrm{wlp}`와 일치한다. 루프에서는 주석을 쓰며, 따름정리 11.8에 의해 이는 건전한 아래 근사이다.
+* 루프 없는 코드에서 $`\mathrm{pre}`는 $`\mathrm{wlp}`와 일치한다. 루프에서는 주석을 쓴다. 따름정리 11.8의 전제가 성립하면 이 주석은 건전한 아래 근사다.
+* 따름정리 11.8을 적용하려면 검증 조건이 성립해야 한다. 본체 안의 검증 조건까지 포함해 보존과 탈출을 증명하면 $`I\Rightarrow\mathrm{wlp}(W,Q)`를 얻는다. 예를 들어 `while false do skip`에 $`I=\top`을 붙이고 $`Q=\mathsf{false}`을 요구하면 탈출 조건은 $`\top\Rightarrow\mathsf{false}`이다. 루프는 즉시 끝난다. 모든 상태에서 주석은 참이지만 사후 조건은 어느 상태에서도 성립하지 않는다.
 * [12장](chapter-12/index.html)은 반복문 규칙에 변량 $`\mu:\Sigma\to\mathbb N`을 더해 종료를 보장하고, $`\mathrm{wlp}`를 전체 정확성의 최약 사전 조건 $`\mathrm{wp}`와 나란히 놓는다.
 
 # 연습문제

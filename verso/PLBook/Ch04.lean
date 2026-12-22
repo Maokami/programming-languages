@@ -319,6 +319,34 @@ Unfolding this recursion for $`S=\{p,p'\}` yields exactly the even/odd function 
 
 *Scope and bridge.* Step 4 uses determinacy essentially: in a nondeterministic language an infinite path can coexist with a terminating run from the same input. Step 2 uses progress essentially: with an `abort` command, failure to reach skip can mean a finite stuck run (Further problem). [Chapter 5](chapter-05/index.html) connects Definition 4.8 to the big-step semantics; by Theorem 4.21, absence of a big-step derivation for IMP will then mean exactly divergence.
 
+## Nondeterminism and Concurrent Interleaving
+%%%
+tag := "ch04-interleaving"
+%%%
+
+Which assignment wins in `(x := 1) ∥ (x := 2)`? For this subsection only, extend IMP with $`c_1\parallel c_2`. Both commands share one state. At each step choose a side that can move. The other command stays in place and sees the updated state on its next turn.
+
+$$`\frac{\langle c_1,\sigma\rangle\to\langle c'_1,\sigma'\rangle}{\langle c_1\parallel c_2,\sigma\rangle\to\langle c'_1\parallel c_2,\sigma'\rangle}`
+
+$$`\frac{\langle c_2,\sigma\rangle\to\langle c'_2,\sigma'\rangle}{\langle c_1\parallel c_2,\sigma\rangle\to\langle c_1\parallel c'_2,\sigma'\rangle}`
+
+Write $`s=\mathsf{skip}`. When both sides finish, take one final step $`\langle s\parallel s,\sigma\rangle\to\langle s,\sigma\rangle`. Let $`a` be `x := 1`, $`b` be `x := 2` and $`\sigma_i=\sigma[x\mapsto i]`. Start with $`x=0` and try each first step.
+
+$$`\begin{aligned}
+\langle a\parallel b,\sigma_0\rangle &\to\langle s\parallel b,\sigma_1\rangle\to\langle s\parallel s,\sigma_2\rangle\to\langle s,\sigma_2\rangle,\\
+\langle a\parallel b,\sigma_0\rangle &\to\langle a\parallel s,\sigma_2\rangle\to\langle s\parallel s,\sigma_1\rangle\to\langle s,\sigma_1\rangle.
+\end{aligned}`
+
+The first successors differ, so Lemma 4.13 fails for this extension. Even the final values differ. The last writer leaves $`x=2` on the first path and $`x=1` on the second.
+
+Can `(x := x + 1) ∥ (x := x + 1)` lose an increment? The assignment rule of Definition 4.3 combines the read and the write in one atomic step. Either order gives $`0\to1\to2` for the value of $`x`. To model threads that load and store separately, use distinct temporary variables in `(u := x; x := u + 1) ∥ (v := x; x := v + 1)`. Track just the assignments.
+
+1. Both sides load before either writes. `u := x` and `v := x` give $`u=v=0`.
+2. The left side executes `x := u + 1` and writes $`x=1`.
+3. The right side executes `x := v + 1` using its saved zero and writes $`x=1` again.
+
+Running either side to completion before starting the other would give $`x=2`. The big-step judgment of Chapter 2 gives the final state of each run. To let the other side step between a load and a store, we also need to know which command remains at that point.
+
 # Exercises
 %%%
 tag := "ch04-s4"

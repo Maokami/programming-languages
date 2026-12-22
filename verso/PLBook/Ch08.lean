@@ -299,6 +299,10 @@ theorem PLBook.IMP.whileDenotationLeastFixed
 In `loopLeastFixed`, part (a) compares outcomes using `chainSup_some` and shifts the stage witness `n` to `n + 1` via `intermediateStore` in the `true` branch; part (b) uses `chainSup_isLub` and induction on `n` with `unfoldMono`. `whileDenotationLeastFixed` specializes `loopLeastFixed` to `denote c`. [loopLeastFixed](lean/Denotation.html#loopLeastFixed) · [whileDenotationLeastFixed](lean/Denotation.html#whileDenotationLeastFixed)
 :::
 
+On a first reading, stop here and test Theorem 8.13 on Example 8.12. At $`x=1`, why does the identity solve the equation while the least solution returns $`\bot`? Once you can answer from the stages $`w_n`, go straight to [Chapter 9](chapter-09/index.html) to compare them with executions.
+
+On a second reading, ask which parts of the proof work for other operators. Monotonicity keeps the stages in order. To conclude that applying the operator commutes with taking their least upper bound, we use continuity.
+
 # Monotonicity, continuity and Kleene iteration
 %%%
 tag := "ch08-s6"
@@ -312,11 +316,17 @@ Informally: combine the approximations and then apply $`\Phi`, or apply $`\Phi` 
 
 *Theorem 8.15 (The unfolding operator is continuous).* For every increasing sequence $`h_n` of state transformers, $`F(\bigsqcup_n h_n)=\bigsqcup_n F(h_n)`.
 
+For a fixed input, the guard and the body already settle the first two cases. In the remaining case we need only one row of the sequence, the row for the state after the body.
+
+:::disclosure
+Second reading · Continuity in the three cases
+
 *Proof.* Fix $`\sigma` and use Lemma 8.2.
 
 1. Case 1: both sides are $`\sigma` (the right side is the least upper bound of the constant sequence $`\sigma`).
 2. Case 2: both sides are $`\bot`.
 3. Case 3: $`F(\bigsqcup_n h_n)(\sigma)=(\bigsqcup_n h_n)(\sigma_1)=\bigsqcup_n h_n(\sigma_1)=\bigsqcup_n F(h_n)(\sigma)`, using that least upper bounds of state transformers are taken state by state ([Theorem 7.19](chapter-07/index.html#ch07-s5)). $`\square`
+:::
 
 :::disclosure
 Lean 4 formalization · unfoldContinuous
@@ -335,6 +345,8 @@ Builds monotonicity of `fun n ↦ unfoldLoop b body (h n)` via `unfoldMono`, the
 This gives a second proof of Theorem 8.13(a): $`F(f_W)=\bigsqcup_n F(w_n)=\bigsqcup_n w_{n+1}`. At each state, $`w_0(\sigma)=\bot` lies below every outcome, so the sequences $`(w_{n+1}(\sigma))_n` and $`(w_n(\sigma))_n` have the same upper bounds and hence the same least upper bound (Exercise 8.8). Since this holds at every state, the two pointwise least upper bounds are the same state transformer: $`\bigsqcup_n w_{n+1}=f_W`.
 
 *Example 8.16 (A monotone operator that is not continuous).* Call $`h` _total_ if $`h(\sigma)\ne\bot` for every $`\sigma`. Let $`\Phi(h)=\mathrm{id}` if $`h` is total and $`\Phi(h)` be the constantly-$`\bot` state transformer otherwise. $`\Phi` is monotone: if $`h\sqsubseteq h'` and $`h` is total, then $`h'=h`, because a state lies below only itself; if $`h` is not total, $`\Phi(h)` is bottom everywhere. Now let $`h_n(\sigma)=\sigma` if $`|\sigma(x)|\le n` and $`\bot` otherwise. Each $`h_n` is not total, but $`\bigsqcup_n h_n=\mathrm{id}` is. So $`\Phi(\bigsqcup_n h_n)=\mathrm{id}` while $`\bigsqcup_n\Phi(h_n)` is bottom everywhere. $`\Phi` notices a property of the limit that no finite stage has.
+
+To see the gap, try to find a single stage that works for every input. At stage $`n`, choose $`\sigma(x)=n+1`. That missing input makes $`\Phi(h_n)=\bot` at every stage, where $`\bot` here denotes the everywhere-undefined function. Fix the input first, though, and it eventually appears. Hence $`\Phi(\bigsqcup_n h_n)=\mathrm{id}`.
 
 *Table 8.B (Monotone versus continuous).*
 

@@ -220,6 +220,27 @@ The proof uses only the sequencing clause, so once [Chapter 8](chapter-08/index.
   * no (case split on $`f(\sigma)`)
 :::
 
+Keep the loop `while 0 < x do skip` of Example 7.3, with meaning $`\ell`. What does appending `y := x + 3` change? Let $`g` be the meaning of the assignment, $`f=g^\dagger\circ\ell` and $`\sigma_i=\sigma[x\mapsto i]`, with $`x\ne y`.
+
+:::table +header
+*
+  * $`\sigma_i(x)`
+  * $`\ell(\sigma_i)`
+  * $`f(\sigma_i)`
+*
+  * $`0`
+  * $`\sigma_0`
+  * $`\sigma_0[y\mapsto3]`
+*
+  * $`1`
+  * $`\bot`
+  * $`\bot`
+:::
+
+Each result cell gives one outcome. At $`x=0` the loop exits immediately and the assignment sets $`y=3`. At $`x=1` the loop never exits. Read the last column over all inputs for the partial function represented by $`f`. Its graph contains $`(\sigma_0,\sigma_0[y\mapsto3])` and no pair starting at $`\sigma_1`.
+
+On a first reading, follow this pair through Lemma 7.12 and Theorem 7.19. Each better approximation must keep every pair already found. The least upper bound of an increasing sequence collects exactly the pairs that appear at some stage. On a second reading, use Lemma 7.17 to explain why a pair, once found, persists.
+
 # The information order
 %%%
 tag := "ch07-s4"
@@ -321,12 +342,16 @@ This has the shape of the sequence rule of [A.5](imp-card/index.html#imp-a5): an
 
 *Proof strategy.* By Lemma 7.12 it suffices to transport graph pairs, and Lemma 7.13 reduces a pair of a sequencing to one pair of each part.
 
+:::disclosure
+Second reading · Transporting a pair through a sequence
+
 *Proof.*
 
 1. Let $`(\sigma,\sigma')\in\mathrm{graph}(g^{\dagger}\circ f)`. By Lemma 7.13 there is $`\sigma_1` with $`f(\sigma)=\sigma_1` and $`g(\sigma_1)=\sigma'`.
 2. By Lemma 7.12 and $`f\sqsubseteq f'`, $`f'(\sigma)=\sigma_1`; by $`g\sqsubseteq g'`, $`g'(\sigma_1)=\sigma'`.
 3. By Lemma 7.13, $`(\sigma,\sigma')\in\mathrm{graph}({g'}^{\dagger}\circ f')`.
 4. Lemma 7.12 converts the inclusion back to $`\sqsubseteq`. $`\square`
+:::
 
 :::disclosure
 Lean 4 formalization · sequencingMono
@@ -398,6 +423,9 @@ tag := "ch07-s5"
 
 *Proof strategy.* An increasing sequence in this order can change at most once, from $`\bot` to a state. We locate the first state with a least-index argument, then show by induction on $`n\ge k` that the state persists.
 
+:::disclosure
+Second reading · Finding the first stage that returns a state
+
 *Proof.*
 
 1. If every $`r_n` is $`\bot`, then $`\bot` is an upper bound and lies below every outcome, so it is the least upper bound.
@@ -405,6 +433,7 @@ tag := "ch07-s5"
 3. For $`n\ge k` prove $`P(n)\coloneqq(r_n=\sigma')` by induction from $`k`. $`P(k)` holds by choice. If $`P(n)`, then $`\sigma'=r_n\sqsubseteq r_{n+1}` and $`\sigma'\ne\bot` give $`r_{n+1}=\sigma'`.
 4. Every $`r_n` is $`\bot` or $`\sigma'`, so $`\sigma'` is an upper bound.
 5. Any upper bound $`r'` satisfies $`\sigma'=r_k\sqsubseteq r'`. Hence $`\sigma'` is least. $`\square`
+:::
 
 :::disclosure
 Lean 4 formalization · outcomeChainCases

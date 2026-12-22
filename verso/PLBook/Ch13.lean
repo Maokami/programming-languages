@@ -259,6 +259,8 @@ tag := "ch13-s5"
 
 [Appendix A](appendix-a1/index.html) preserves seven chapters (A.1–A.7) on compiling IMP to a stack machine and on static analyses, with every theorem proved there. Here each chapter gets one paragraph and one key theorem; deeper machine-checked compiler passes and optimizations continue in the companion textbook `lean4-compiler-verification`. In this section the language cards are written _card A.n_ (IMP) and _card B.n_ (machine), to keep them apart from the appendix chapters A.1–A.7.
 
+Return to `y := x + 1; x := 0`. If we observe only the final value of $`y`, which assignment can we erase for every input? Would your answer change if we also observed $`x`? Make a prediction, then compare the observations in Table 13.D and check your answer in Example 13.17.
+
 *Folds (prerequisite for A.1; [Chapter 32](chapter-32/index.html)).* A function on expression trees can be specified by choosing one operation for each constructor. Evaluation in a fixed state, node counting and the expression compiler are all of this form. [Chapter 32](chapter-32/index.html#ch32-s2) (placed in Part 3 ahead of function domains) proves that such a choice always determines exactly one function; Appendix A.1 uses this uniqueness directly.
 
 *Theorem 13.8 (Existence and uniqueness of folds; [Chapter 32, Theorem 32.4](chapter-32/index.html#ch32-s2)).* For every set $`A` and operations $`L:\mathbb Z\to A`, $`V_A:V\to A`, $`P,M:A\times A\to A`, there is exactly one $`h:E\to A` with $`h(n)=L(n)`, $`h(x)=V_A(x)`, $`h(e_1+e_2)=P(h(e_1),h(e_2))` and $`h(e_1-e_2)=M(h(e_1),h(e_2))`.
@@ -288,7 +290,7 @@ Constructs `fold ops` by structural recursion and proves uniqueness by structura
 
 *Theorem 13.11 (Compiled commands meet the contract; [Appendix A.3, Theorem A.3.2](appendix-a3/index.html#app-a3-s2)).* If $`\sigma\vdash c\Downarrow\sigma'`, then for all $`C,\mathit{pc},S` with $`\mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))`: $`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,S,\sigma'\rangle`.
 
-*Corollary 13.12 (Whole programs; [Appendix A.3, Corollary A.3.3](appendix-a3/index.html#app-a3-s4)).* With $`C=\mathrm{ccom}(c)\mathbin{+\!\!+}[\mathsf{halt}]`, $`\mathit{pc}=0` and $`S=[\,]`, the compiled program terminates with final state $`\sigma'` ([card B.9](machine-card/index.html#machine-b9)).
+*Corollary 13.12 (Whole programs; [Appendix A.3, Corollary A.3.3](appendix-a3/index.html#app-a3-s4)).* Assume $`\sigma\vdash c\Downarrow\sigma'`. With $`C=\mathrm{ccom}(c)\mathbin{+\!\!+}[\mathsf{halt}]`, $`\mathit{pc}=0` and $`S=[\,]`, the compiled program terminates with final state $`\sigma'` ([card B.9](machine-card/index.html#machine-b9)).
 
 *[Appendix A.4](appendix-a4/index.html) · Abstract interpretation.* An abstract state records known integer values of finitely many names. Its concretization $`\gamma(A)` is the set of states it describes. The abstract transfer $`f^\sharp_c` joins branches name by name.
 
@@ -341,6 +343,11 @@ and $`C(6)=\mathsf{halt}`. The theorem predicts only the last configuration. The
 
 *Theorem 13.14.* With $`A=\{x\mapsto4\}` we have $`\sigma\in\gamma(A)` and $`\mathrm{cp}(A,c)=(y:=5;\ x:=0)`. The theorem gives $`\sigma\vdash(y:=5;\ x:=0)\Downarrow\sigma'`. This is the whole final state, as in [Chapter 6](chapter-06/index.html).
 
+For $`L=\{y\}` we can erase `x := 0`. The first assignment has already read the old value of $`x` and stored $`5` in $`y`. Observing $`x` as well would expose the difference between $`4` and $`0`.
+
+:::disclosure
+Second reading · Checking the live sets and both runs
+
 *Theorem 13.16 with $`L=\{y\}`, in seven steps.*
 
 1. Live sets from the end: $`x\notin\{y\}`, so $`\mathrm{live}(x:=0,\{y\})=\{y\}`. Since $`y\in\{y\}`, $`\mathrm{live}(y:=x+1,\{y\})=(\{y\}\smallsetminus\{y\})\cup\mathrm{FV}(x+1)=\{x\}`. Hence $`\mathrm{live}(c,\{y\})=\{x\}`.
@@ -350,6 +357,7 @@ and $`C(6)=\mathsf{halt}`. The theorem predicts only the last configuration. The
 5. Conclusion: the rules give $`\sigma'''=\sigma''[y\mapsto5]`, and $`\sigma'(y)=5=\sigma'''(y)`.
 6. Omission: $`\sigma'(x)=0` but $`\sigma'''(x)=4`. Even with $`\sigma''=\sigma` we get $`\sigma'''=\sigma_1\neq\sigma'`. The theorem cannot conclude $`\sigma'''=\sigma'`.
 7. The row: the premises are the run and $`\sigma(x)=\sigma''(x)`. The observation is the final value of $`y`. The omission is the final value of $`x`.
+:::
 
 This answers the question of the motivation. The two programs “agree” in exactly the sense of the observation of Theorem 13.16.
 
@@ -377,6 +385,8 @@ This answers the question of the motivation. The two programs “agree” in exa
   * [A.6](appendix-a6/index.html) → [A.7](appendix-a7/index.html)
   * [Chapter 6](chapter-06/index.html) (observation)
 :::
+
+To start [Appendix A.1](appendix-a1/index.html), take the fold equations and uniqueness from Theorem 13.8. For the proof, follow the four constructor operations to Theorem 32.4 in [Chapter 32, §32.3](chapter-32/index.html#ch32-s2), then return to the expression compiler.
 
 # Bridge to Part 2: from commands to functions
 %%%

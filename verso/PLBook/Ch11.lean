@@ -31,6 +31,14 @@ $$`i:=0;\ \bigl(a:=0;\ W\bigr),\qquad W=\mathsf{while}\ i<n\ \mathsf{do}\ c,\qqu
 
 Run it with $`n=3`. The loop test is reached four times. At those tests $`(i,a)` is $`(0,0)`, $`(1,1)`, $`(2,3)` and $`(3,6)`. Each pair satisfies $`2a=i(i+1)`. The last test fails, and at that point $`i=n`. Checking one value of $`n` at a time never ends.
 
+Try $`2a=i(i+1)` alone as the invariant. Can you deduce $`a=6` at exit when $`n=3`? Test the claim at $`i=4,\ a=10`.
+
+1. The equation holds since $`2\cdot10=4\cdot5`.
+2. The guard is false since $`\neg(4<3)`.
+3. Yet $`10\ne6`. The exit implication fails.
+
+The run never visits this state, but the proposed invariant admits it. Add $`i\le n`. The failed test gives $`n\le i`, so now we have $`i=n` and can substitute in the equation.
+
 [Chapter 10](chapter-10/index.html) checked an assignment $`x:=e` against a postcondition $`Q` by computing $`Q[e/x]`. That method also handles any _fixed_ sequence of assignments and branches. It cannot unfold a loop, because the number of unfoldings depends on the initial state. We need one assertion with three properties:
 
 1. it holds the first time the loop test is reached;
@@ -43,6 +51,8 @@ This chapter does four things:
 * It explains why $`\mathrm{wlp}(\mathsf{while}\ldots)` is a fixed point that has no closed form—the reason invariants are needed (§11.5).
 * It shows that once a programmer supplies the invariants, the rest of the proof is computed mechanically by a *verification-condition generator* (VCG) (§11.6).
 * It proves that VCG is sound (§11.6) and collects heuristics for finding invariant candidates (§11.7).
+
+On a first reading, match entry, preservation and exit in Example 11.3 to the three conditions in Example 11.12 of [§11.6](chapter-11/index.html#ch11-s6). Try finding a candidate yourself in [§11.7](chapter-11/index.html#ch11-s7). On a second reading, use [§11.5](chapter-11/index.html#ch11-s5) to see why $`\mathrm{wlp}` is the greatest fixed point and Theorem 11.11 to see why the generated conditions suffice.
 
 Recall from [Chapter 10, Definitions 10.4, 10.5 and 10.8](chapter-10/index.html#ch10-s3) that an *assertion* is a predicate on states, and that a Hoare triple $`\{P\}\,c\,\{Q\}` is valid, written $`\models\{P\}\,c\,\{Q\}`, when
 
@@ -214,12 +224,16 @@ $$`I(\sigma)\iff\bigl(\mathrm{T}_b(\sigma)\Rightarrow\mathrm{wlp}(c,I)(\sigma)\b
 
 *Proof strategy.* By loop unfolding, $`W\equiv\mathsf{if}\ b\ \mathsf{then}\ (c;W)\ \mathsf{else}\ \mathsf{skip}` ([Chapter 6, Theorem 6.7](chapter-06/index.html#ch06-s2)). Directly from the two big-step loop rules and inversion, the two sides quantify over the exact same final states.
 
+:::disclosure
+Second reading · Recovering both implications from the loop rules
+
 *Proof.*
 
 1. By the two loop rules of [A.5](imp-card/index.html#imp-a5) and inversion ([Chapter 3, Lemma 3.3](chapter-03/index.html#ch03-inversion)), $`\sigma\vdash W\Downarrow\sigma'` holds iff either $`B(b,\sigma)=\mathsf{false}` and $`\sigma'=\sigma`, or $`B(b,\sigma)=\mathsf{true}` and there is $`\sigma_1` with $`\sigma\vdash c\Downarrow\sigma_1` and $`\sigma_1\vdash W\Downarrow\sigma'`.
 2. Suppose $`\mathrm{F}_b(\sigma)`. The only final state is $`\sigma` itself, so $`I(\sigma)\iff Q(\sigma)`.
 3. Suppose $`\mathrm{T}_b(\sigma)`. The final states of $`W` from $`\sigma` are exactly the final states of $`W` from the states $`\sigma_1` reached by $`c`. Hence $`I(\sigma)\iff\forall\sigma_1,\ \sigma\vdash c\Downarrow\sigma_1\Rightarrow I(\sigma_1)`, which is $`\mathrm{wlp}(c,I)(\sigma)`.
 4. Combining steps 2 and 3 for the two possible guard values gives the claim. $`\square`
+:::
 
 :::disclosure
 Lean 4 formalization · wlpWhile
@@ -242,6 +256,8 @@ The equation defines $`I` in terms of itself. Define the operator
 $$`\Phi(X)\coloneqq(\mathrm{T}_b\Rightarrow\mathrm{wlp}(c,X))\wedge(\mathrm{F}_b\Rightarrow Q).`
 
 Lemma 11.7 says that $`\mathrm{wlp}(W,Q)` is a fixed point of $`\Phi`. In fact it is the *greatest fixed point* under implication: every post-fixed point lies below it. A loop-free syntactic calculation can never produce it directly, because each unfolding adds one more layer: $`\Phi(\top),\Phi^2(\top),\dots`. This is the dual of the least-fixed-point semantics of loops in [Chapter 8, Theorem 8.13](chapter-08/index.html#ch08-s5), viewed through predicates. In general no finite formula over the program text expresses this fixed point.
+
+Why greatest? A state belongs to $`\mathrm{wlp}(W,Q)` if every terminating run from it meets $`Q`. For `while true do skip` there are no such runs to check, so every state qualifies. For a general loop, the next corollary shows that every candidate satisfying the two implications picks a subset of those states.
 
 *Corollary 11.8 (Invariants are post-fixed points).* If $`J\Rightarrow\Phi(J)` holds at every state—that is, $`J\wedge\mathrm{T}_b\Rightarrow\mathrm{wlp}(c,J)` (preservation) and $`J\wedge\mathrm{F}_b\Rightarrow Q` (exit) hold at every state—then $`J\Rightarrow\mathrm{wlp}(W,Q)` at every state, equivalently $`\models\{J\}\,W\,\{Q\}`.
 
@@ -319,6 +335,11 @@ $$`S(C)\coloneqq\forall Q,\ \mathrm{vc}(C,Q)\Longrightarrow\ \vdash_{\mathrm H}\
 
 The quantifier must be inside because the sequence case uses the induction hypothesis for $`C_1` at the postcondition $`\mathrm{pre}(C_2,Q)`, and the while case uses it at $`I`—the same lesson as the determinacy proof of [Chapter 3, Theorem 3.7](chapter-03/index.html#ch03-s2). Structural induction is enough here (no derivation induction) because $`\mathrm{pre}` and $`\mathrm{vc}` recurse on syntax and loops are cut by annotations.
 
+In the loop case, use the induction hypothesis to get back to the annotation after the body. The preservation condition lets us start the body. The exit condition lets us conclude $`Q` when the guard fails.
+
+:::disclosure
+Second reading · Proof of VCG soundness by command form
+
 *Proof.*
 
 1. *Skip and assignment.* Apply H-skip and H-assign directly.
@@ -326,6 +347,7 @@ The quantifier must be inside because the sequence case uses the induction hypot
 3. *Conditional.* Write $`p` for $`\mathrm{pre}(\mathsf{if}\ b\ \mathsf{then}\ C_1\ \mathsf{else}\ C_2,\,Q)`. $`S(C_1)` gives $`\vdash_{\mathrm H}\{\mathrm{pre}(C_1,Q)\}\,|C_1|\,\{Q\}`. Since $`p\wedge\mathrm{T}_b\Rightarrow\mathrm{pre}(C_1,Q)` holds at every state, H-cons gives $`\vdash_{\mathrm H}\{p\wedge\mathrm{T}_b\}\,|C_1|\,\{Q\}`. The else branch is symmetric. Apply H-if.
 4. *While $`\{I\}\ \mathsf{while}\ b\ \mathsf{do}\ C_1`.* $`S(C_1)` at postcondition $`I`, using $`\mathrm{vc}(C_1,I)`, gives $`\vdash_{\mathrm H}\{\mathrm{pre}(C_1,I)\}\,|C_1|\,\{I\}`. The first conjunct of $`\mathrm{vc}` and H-cons give $`\vdash_{\mathrm H}\{I\wedge\mathrm{T}_b\}\,|C_1|\,\{I\}`. H-while gives $`\vdash_{\mathrm H}\{I\}\,W\,\{I\wedge\mathrm{F}_b\}`. The second conjunct of $`\mathrm{vc}` and H-cons give $`\vdash_{\mathrm H}\{I\}\,W\,\{Q\}`, and $`I=\mathrm{pre}(\{I\}\,W,Q)`.
 5. *Consequence.* Given $`\mathrm{VC}(P,C,Q)`, apply H-cons with $`P\Rightarrow\mathrm{pre}(C,Q)` to obtain $`\vdash_{\mathrm H}\{P\}\,|C|\,\{Q\}`, and apply Theorem 11.6. $`\square`
+:::
 
 :::disclosure
 Lean 4 formalization · vcSound & vcSoundValid
@@ -416,6 +438,7 @@ tag := "ch11-s8"
 
 * VCG establishes _partial_ correctness only: annotating $`W_0=\mathsf{while\ true\ do\ skip}` with $`\top` makes every verification condition trivial.
 * $`\mathrm{pre}` coincides with $`\mathrm{wlp}` on loop-free code. On loops it uses the annotation, which is a sound under-approximation by Corollary 11.8.
+* This use of Corollary 11.8 requires the verification conditions to hold. Prove preservation and exit, including any obligations inside the body, before concluding $`I\Rightarrow\mathrm{wlp}(W,Q)`. For `while false do skip` with $`I=\top` and $`Q=\mathsf{false}`, exit would require $`\top\Rightarrow\mathsf{false}`. The loop exits immediately, so the annotation holds everywhere and the required postcondition holds nowhere.
 * [Chapter 12](chapter-12/index.html) adds a variant $`\mu:\Sigma\to\mathbb N` to the while rule so that proofs guarantee termination, and pairs $`\mathrm{wlp}` with the total-correctness weakest precondition $`\mathrm{wp}`.
 
 # Exercises

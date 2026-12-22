@@ -1,4 +1,4 @@
--- English SHA-256: 2bf3a35d007aca1e93a5d9cbffdf1098faa2243237fd8ca384ea7ffdca8838c7
+-- English SHA-256: e262946ca34075be98c1872fdb50d61ff98f5332bdfa658f1c546c540a52b0b4
 -- Terminology SHA-256: 280bc23099543b8a746c315e27d967ebebb612ce52965056365de2b047c0d06e
 import PLBook.Disclosure
 import PLBook.IMP.Paths
@@ -320,6 +320,34 @@ $`S=\{p,p'\}`에 대해 이 재귀를 펼치면 예 4.16의 짝수·홀수 함�
 5. 그러면 $`f(n)=\langle\mathsf{skip},\sigma'\rangle\to f(n+1)`인데 이를 허용하는 규칙은 없다. $`\square`
 
 *범위와 다리.* 4단계는 결정성을 본질적으로 쓴다. 비결정적 언어에서는 같은 입력에서 무한 경로와 종료하는 실행이 공존할 수 있다. 2단계는 진행을 본질적으로 쓴다. `abort` 명령이 있으면 skip에 이르지 못한다는 것이 유한한 막힌 실행을 뜻할 수도 있다(심화 문제). [5장](chapter-05/index.html)에서는 정의 4.8을 큰걸음 의미론과 연결한다. 그러면 정리 4.21에 의해 IMP에서 큰걸음 유도가 없다는 것은 정확히 발산을 뜻하게 된다.
+
+## 비결정성과 동시 교차 실행
+%%%
+tag := "ch04-interleaving"
+%%%
+
+`(x := 1) ∥ (x := 2)`에서 어느 대입이 마지막 값을 정할까? 이 소절에서만 IMP에 $`c_1\parallel c_2`를 추가한다. 두 명령은 상태 하나를 공유한다. 매번 움직일 수 있는 쪽을 하나 골라 한 걸음 실행한다. 다른 쪽 명령은 그대로 남아 다음 차례에 갱신된 상태를 읽는다.
+
+$$`\frac{\langle c_1,\sigma\rangle\to\langle c'_1,\sigma'\rangle}{\langle c_1\parallel c_2,\sigma\rangle\to\langle c'_1\parallel c_2,\sigma'\rangle}`
+
+$$`\frac{\langle c_2,\sigma\rangle\to\langle c'_2,\sigma'\rangle}{\langle c_1\parallel c_2,\sigma\rangle\to\langle c_1\parallel c'_2,\sigma'\rangle}`
+
+$`s=\mathsf{skip}`으로 쓰자. 양쪽이 모두 끝나면 마지막으로 $`\langle s\parallel s,\sigma\rangle\to\langle s,\sigma\rangle` 한 걸음을 밟는다. $`a`는 `x := 1`, $`b`는 `x := 2`로 두고 $`\sigma_i=\sigma[x\mapsto i]`라 하자. $`x=0`에서 시작해 왼쪽부터 실행한 경로와 오른쪽부터 실행한 경로를 비교해 보자.
+
+$$`\begin{aligned}
+\langle a\parallel b,\sigma_0\rangle &\to\langle s\parallel b,\sigma_1\rangle\to\langle s\parallel s,\sigma_2\rangle\to\langle s,\sigma_2\rangle,\\
+\langle a\parallel b,\sigma_0\rangle &\to\langle a\parallel s,\sigma_2\rangle\to\langle s\parallel s,\sigma_1\rangle\to\langle s,\sigma_1\rangle.
+\end{aligned}`
+
+첫걸음부터 후속자가 둘이다. 따라서 이 확장에서는 보조정리 4.13의 결정성이 깨진다. 최종 값도 다르다. 마지막 대입에 따라 첫 경로에서는 $`x=2`, 둘째 경로에서는 $`x=1`이 된다.
+
+`(x := x + 1) ∥ (x := x + 1)`에서도 갱신 하나가 사라질까? 정의 4.3에서 대입은 읽기와 쓰기를 원자적으로 한 걸음에 끝낸다. 어느 쪽이 먼저든 $`x`의 값은 $`0\to1\to2`로 바뀐다. 스레드가 읽기와 쓰기를 따로 수행하는 경우를 모형화해 보자. 서로 다른 임시 변수를 써서 `(u := x; x := u + 1) ∥ (v := x; x := v + 1)`로 나누고 대입만 추적한다.
+
+1. 어느 쪽도 쓰기 전에 양쪽이 먼저 읽는다. `u := x`와 `v := x`를 실행하면 $`u=v=0`이다.
+2. 왼쪽이 `x := u + 1`을 실행해 $`x=1`을 쓴다.
+3. 오른쪽이 저장해 둔 0으로 `x := v + 1`을 실행해 다시 $`x=1`을 쓴다.
+
+한쪽을 끝까지 실행한 뒤 다른 쪽을 시작하면 어느 순서로도 $`x=2`가 된다. 2장의 큰걸음 판단은 각 실행의 최종 상태를 알려 준다. 읽기와 쓰기 사이에 다른 쪽이 끼어들려면 그 시점에 어떤 명령이 남았는지도 알아야 한다.
 
 # 연습문제
 %%%
