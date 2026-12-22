@@ -16,7 +16,7 @@ CHAPTER_RANGE = range(1, 38)
 APPENDIX_UNITS = tuple(f'A{i}' for i in range(1, 8))
 ALL_UNITS = (*CHAPTER_RANGE, *APPENDIX_UNITS)
 PART_INTROS = ('Part1Intro', 'Part2Intro', 'Part3Intro')
-REFERENCE_CARDS = ('LanguageCard', 'MachineCard', 'LambdaCard')
+REFERENCE_CARDS = ('LanguageCard', 'MachineCard', 'LambdaCard', 'Glossary')
 ROW = re.compile(r'^\*\n  \* (.+)\n  \* (.+)\n  \* (.+)\n  \* (.+)$', re.M)
 PROTECTED = re.compile(r'```[^\n]*\n.*?\n```|\$+`[^`]+`|`[^`]+`|\]\([^ )]+\)', re.S)
 TEX_TOKEN = re.compile(r'\\text\{|\\(?:[A-Za-z]+|[\s\S])|[{}]')
@@ -258,14 +258,34 @@ def verify(n):
     check_pair(en.read_text(), HEADER.sub('', ko.read_text(), count=1))
 
 
+def glossary_prose(english, korean):
+    """Check the bilingual headword columns before comparing the translated prose."""
+    original = ROW.findall(english)
+    translated = ROW.findall(korean)
+    english_header = ('English', 'Korean', 'Meaning', 'First use')
+    korean_header = ('영어', '한국어', '뜻', '첫 사용')
+    expected = [korean_header if row == english_header else row[:2] for row in original]
+    actual = [row if row == korean_header else row[:2] for row in translated]
+    if expected != actual:
+        raise ValueError('Glossary: changed table header, English headword, Korean equivalent, or row order')
+
+    # Both headword columns are data verified above. Compare the prose columns separately.
+    pattern = r'*\n  * 표제어\n  * 대응어\n  * \3\n  * \4'
+    return ROW.sub(pattern, english), ROW.sub(pattern, korean)
+
+
 def verify_supplement(module):
     en, ko = BOOK / f'{module}.lean', KOREAN / f'{module}.lean'
     if not ko.exists():
         raise ValueError(f'{module}: missing Korean translation')
-    header = HEADER.match(ko.read_text())
-    if not header or header.groups() != stamps(en.read_text()):
+    english, korean = en.read_text(), ko.read_text()
+    header = HEADER.match(korean)
+    if not header or header.groups() != stamps(english):
         raise ValueError(f'{module}: out of date English or terminology fingerprint')
-    check_pair(en.read_text(), HEADER.sub('', ko.read_text(), count=1))
+    korean = HEADER.sub('', korean, count=1)
+    if module == 'Glossary':
+        english, korean = glossary_prose(english, korean)
+    check_pair(english, korean)
 
 
 def verify_part_intro(module):

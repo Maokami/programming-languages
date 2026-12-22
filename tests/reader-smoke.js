@@ -16,6 +16,11 @@ window.addEventListener('load', async () => {
     }
     return;
   }
+  if (location.search === '?glossary-fragment') {
+    const alternate = document.querySelector('main .edition-link');
+    report(alternate?.hash === '#glossary-part-2' ? 'passed' : 'Glossary edition link lost its fragment');
+    return;
+  }
   if (location.search === '?chapter-bottom') {
     try {
       report('passed', await checkChapterBottom(check));

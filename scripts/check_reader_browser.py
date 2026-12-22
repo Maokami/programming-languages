@@ -19,6 +19,7 @@ from urllib.parse import urlsplit
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'verso/site/html-multi'
 CHAPTER = '/chapter-01/index.html'
+GLOSSARY_PAGES = ('/glossary/index.html', '/ko/glossary/index.html')
 NO_WORKBOOK_CHAPTER = '/ko/chapter-13/index.html'
 BOOK_WORKBOOK_NUMBERS = (7, 10, 16, 24)
 BOOK_WORKBOOK_CHAPTERS = tuple(f'/ko/chapter-{n:02}/index.html' for n in BOOK_WORKBOOK_NUMBERS)
@@ -124,7 +125,7 @@ class ChapterHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(json.dumps(descriptor).encode())
             return
-        if url.path in (CHAPTER, '/ko' + CHAPTER, SIDE_NOTES_CHAPTER, '/ko' + SIDE_NOTES_CHAPTER, NO_WORKBOOK_CHAPTER, *BOOK_WORKBOOK_CHAPTERS):
+        if url.path in (CHAPTER, '/ko' + CHAPTER, SIDE_NOTES_CHAPTER, '/ko' + SIDE_NOTES_CHAPTER, NO_WORKBOOK_CHAPTER, *BOOK_WORKBOOK_CHAPTERS, *GLOSSARY_PAGES):
             script = (ROOT / 'tests/reader-smoke.js').read_text()
             page = (SITE / url.path.lstrip('/')).read_text()
             page = page.replace('</head>', '<link rel="icon" href="data:,"></head>')
@@ -272,6 +273,11 @@ def main():
             checks += [(legacy + '67#chapter-discussion', f'{width},900')
                        for width in (390, 768, 1024, 1120, 1280, 1440, 1920)]
             checks.append((legacy + '68#chapter-discussion', '1440,900'))
+            checks[:0] = [
+                (f'http://127.0.0.1:{server.server_port}{path}?glossary-fragment#glossary-part-2',
+                 '1280,900')
+                for path in GLOSSARY_PAGES
+            ]
             for i, (page, width) in enumerate(checks):
                 viewport = [int(size) for size in width.split(',')]
                 with TemporaryFile() as errors, subprocess.Popen(
