@@ -139,11 +139,29 @@ def sample_chapter_page(ko):
     return "<main>" + "".join(sections) + "</main>"
 
 
+EXPECTED_BOOK_IMPORTS = {
+    7: ("IMP.Denotation",),
+    8: ("IMP.Denotation",),
+    9: ("IMP.Correspondence", "IMP.Denotation"),
+    10: ("IMP.Hoare",),
+    11: ("IMP.Hoare",),
+    12: ("IMP.Hoare",),
+    16: ("Lambda.CEK",),
+    17: ("Lambda.ArithSafety",),
+    18: ("Lambda.STLC",),
+    19: ("Lambda.STLC",),
+    20: ("Lambda.STLC",),
+    22: ("Lambda.Unify",),
+    24: ("Lambda.Subtyping",),
+    29: ("Lambda.Safety",),
+}
+
+
 class StudyWorkbookTests(unittest.TestCase):
     def test_pinned_lab_revision_and_range(self):
         self.assertEqual(study.LAB_REVISION, EXPECTED_LAB_REVISION)
         self.assertEqual(study.LAB_MAX_SESSION, 6)
-        for u in range(1, 13):
+        for u in (*range(1, 7), *EXPECTED_BOOK_IMPORTS):
             self.assertTrue(study.has_lab_workbook(u), u)
         for u in (-1, 0, 13, 36, "A1", "A7"):
             self.assertFalse(study.has_lab_workbook(u), u)
@@ -151,7 +169,7 @@ class StudyWorkbookTests(unittest.TestCase):
     def test_practice_and_chapter_tools_across_all_units(self):
         rev = "a" * 40
         for u in editions.ALL_UNITS:
-            expected_lab = (not editions.is_appendix(u)) and 1 <= u <= 12
+            expected_lab = u in range(1, 7) or u in EXPECTED_BOOK_IMPORTS
             for ko in (False, True):
                 with self.subTest(unit=u, ko=ko):
                     widget = study.practice(u, ko)
@@ -185,14 +203,10 @@ class StudyWorkbookTests(unittest.TestCase):
                         self.assertNotIn("static/workbook-views.css", tools)
 
     def test_book_workbooks_publish_imports_and_descriptors(self):
-        imports = (
-            ("Denotation",), ("Denotation",), ("Correspondence", "Denotation"),
-            ("Hoare",), ("Hoare",), ("Hoare",),
-        )
         with TemporaryDirectory() as tmp:
             site = Path(tmp)
             study.write_workbooks(site)
-            for number, modules in enumerate(imports, 7):
+            for number, modules in EXPECTED_BOOK_IMPORTS.items():
                 name = f"chapter-{number:02}"
                 starter = site / "workbooks" / f"{name}.lean"
                 with self.subTest(chapter=number):
@@ -200,7 +214,9 @@ class StudyWorkbookTests(unittest.TestCase):
                     self.assertEqual(starter.read_bytes(), (ROOT / "verso/workbooks" / starter.name).read_bytes())
                     text = starter.read_text(encoding="utf-8")
                     self.assertEqual(re.findall(r"(?m)^import (.+)$", text),
-                                     [f"PLBook.IMP.{module}" for module in modules])
+                                     [f"PLBook.{module}" for module in modules])
+                    if modules[0].startswith("Lambda."):
+                        self.assertIn(len(re.findall(r"(?m)^  sorry$", text)), range(2, 5))
                     for edition, prefix in (("en", "../"), ("ko", "../../")):
                         descriptor = f"workbooks/{name}-{edition}.json"
                         panel = study.practice(number, edition == "ko")
@@ -219,6 +235,14 @@ class StudyWorkbookTests(unittest.TestCase):
             10: ("Hoare 삼중항", "최약 자유 사전 조건"),
             11: ("루프 불변식",),
             12: ("변량", "종료", "전체 정확성"),
+            16: ("클로저", "연속", "결정성"),
+            17: ("타입 판단의 역전", "정준형", "타입 안전성"),
+            18: ("타입 문맥", "약화", "타입 보존 항 치환 보조정리"),
+            19: ("정준형", "진행", "보존"),
+            20: ("곱 타입", "합 타입", "정준형", "사영", "case 항", "가지"),
+            22: ("출현 검사", "단일화", "단일화자"),
+            24: ("반변", "공변", "알고리즘적 서브타이핑"),
+            29: ("저장소 타입", "타입 안전성", "진행", "보존"),
         }
         for number, terms in goals.items():
             panel = study.practice(number, True)
@@ -1051,10 +1075,10 @@ class WorkbookLeanElaborationTests(unittest.TestCase):
 class WorkbookDocsTests(unittest.TestCase):
     def test_reader_guide_and_readme_reflect_workbook_support(self):
         guide = (ROOT / "docs/reader-guide.ko.md").read_text(encoding="utf-8")
-        self.assertIn("1–12장에서는 **연습문제 → 여기서 실습 시작**", guide)
+        self.assertIn("1–12장, 16–20장, 22장, 24장, 29장에서는 **연습문제 → 여기서 실습 시작**", guide)
 
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
-        self.assertIn("Chapters 1–12 also include a **Lean workbook**.", readme)
+        self.assertIn("Chapters 1–12, 16–20, 22, 24, and 29 also include a **Lean workbook**.", readme)
         self.assertNotIn("Sessions 1–3 also include a **Lean workbook**.", readme)
 
 

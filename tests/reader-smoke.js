@@ -779,6 +779,14 @@ async function checkWorkbookDraft(check) {
   }
   const status = root.querySelector('[role="status"]');
   const descriptor = await (await fetch(descriptorUrl)).json();
+  const pinnedLab = location.pathname === '/ko/chapter-01/index.html';
+  check(descriptor.fallbackProject === (pinnedLab ? 'lean-v4.35.0' : undefined),
+    'Unexpected official Playground project for this chapter');
+  if (!pinnedLab) check(descriptor.revision === '1', 'Unexpected book workbook revision');
+  const checkOfficialLinks = container => {
+    const links = container.querySelectorAll('a[href^="https://live.lean-lang.org/"]');
+    check(links.length === (pinnedLab ? 1 : 0), 'Unexpected official Playground link count');
+  };
   const starter = await (await fetch(new URL(descriptor.starter, descriptorUrl))).text();
   if (descriptor.chapter.startsWith('chapter-')) {
     const source = [...root.querySelectorAll('.workbook-launch a')].find(link => link.href.endsWith('.lean'));
@@ -798,9 +806,7 @@ async function checkWorkbookDraft(check) {
   if (!sessionStorage.getItem('workbook-draft-smoke')) {
     start.click();
     await until(() => status.textContent === autosaveLabel, 'Workbook editor did not initialize');
-    const officialLinks = root.querySelectorAll('a[href^="https://live.lean-lang.org/"]');
-    check(officialLinks.length === (descriptor.fallbackProject ? 1 : 0),
-      'Official Playground link does not match the workbook descriptor');
+    checkOfficialLinks(root);
     const input = editor(document);
     check(input.value === starter, 'Editor did not receive the committed starter');
     input.value = draft;
@@ -829,6 +835,7 @@ async function checkWorkbookDraft(check) {
     const fullscreenStatus = () => fullscreen.document.querySelector('[role="status"]')?.textContent;
     await until(() => fullscreenStatus() === savedLabel && editor(fullscreen.document)?.value === draft,
       'Standalone workbook did not restore the inline draft');
+    checkOfficialLinks(fullscreen.document);
     const reset = fullscreen.document.querySelector('.workbook-actions button');
     check(reset.textContent === '초기 코드로 되돌리기' && !reset.disabled, 'Reset is unavailable');
     fullscreen.confirm = () => true;

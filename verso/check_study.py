@@ -16,7 +16,10 @@ from editions import (
 )
 from passages import RETIRED_CHAPTER_REDIRECTS
 from translation import state
-from study import LAB_MAX_SESSION, ReaderLocations, has_lab_workbook, workbook_revision, workbook_stem
+from study import (
+    BOOK_WORKBOOK_CHAPTERS, LAB_MAX_SESSION, ReaderLocations, has_lab_workbook,
+    workbook_revision, workbook_stem,
+)
 from review_index import REPOSITORY, load_discussion_notes
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
@@ -187,7 +190,7 @@ for session_num in range(1, 7):
         assert desc["fallbackProject"] == "lean-v4.35.0", desc_path
 
 # The chapter starters require the book project and have no standalone fallback.
-for number in range(7, 13):
+for number in BOOK_WORKBOOK_CHAPTERS:
     stem = f"chapter-{number:02}"
     starter = ROOT / "workbooks" / f"{stem}.lean"
     assert starter.read_bytes() == (Path(__file__).parent / "workbooks" / starter.name).read_bytes()
