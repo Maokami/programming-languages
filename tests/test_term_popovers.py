@@ -55,6 +55,17 @@ class TermTests(unittest.TestCase):
         self.assertIn(f'<tr id="term-closure"><td>{first}</td>', page)
         self.assertIn(f'<tr id="term-closure-of-a-relation"><td>{second}</td>', page)
 
+    def test_prepended_homonym_keeps_original_address(self):
+        original, added = "closure (of a function)", "closure (of a relation)"
+        rows = terms()
+        rows = {added: {**rows[original], "meaning": "A relation."}, **rows}
+        with patch("term_popovers.terms", return_value=rows):
+            after = glossary_index()["terms"]
+        self.assertEqual(after["closure"], self.terms["closure"])
+        self.assertEqual(after["closure-of-a-relation"]["en"], added)
+        page = anchor_rows("".join(f"<tr><td>{name}</td></tr>" for name in rows), after)
+        self.assertIn(f'<tr id="term-closure"><td>{original}</td>', page)
+
     def test_stage(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -143,6 +154,13 @@ class TermTests(unittest.TestCase):
                     end = f'</{second}></{parent}></section></main>'
                     marked = '<dfn class="term-ref term-ref--new" data-term-id="command">command</dfn>'
                     self.assertEqual(annotate_page(start + "command" + end, self.terms, 2, False), start + marked + end)
+
+    def test_svg_paragraph_preserves_outer_exclusion(self):
+        start = ('<main><section><p class="study"><svg><foreignObject><p>command</p>'
+                 '</foreignObject></svg> command</p><p>')
+        end = '</p></section></main>'
+        marked = '<dfn class="term-ref term-ref--new" data-term-id="command">command</dfn>'
+        self.assertEqual(annotate_page(start + 'command' + end, self.terms, 2, False), start + marked + end)
 
     def test_nested_lists_preserve_excluded_parent(self):
         for parent, item in (("ul", "li"), ("ol", "li"), ("dl", "dd")):

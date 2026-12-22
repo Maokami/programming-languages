@@ -21,10 +21,49 @@ def term_slug(name):
     return slugify(forms(name)[0])
 
 
-# These senses already used qualified addresses in the first index.
-QUALIFIED_TERMS = {
-    "domain (of a function type)", "progress (of a typed term)",
-    "substitution lemma (IMP expressions)", "substitution lemma (typing)",
+# Only these existing rows use shortened fragments. New senses use their
+# full names so inserting or reordering rows cannot transfer an address.
+SHORT_ADDRESS_OWNERS = {
+    "Scott induction (fixed-point induction)",
+    "abstract syntax / concrete syntax",
+    "algebra / homomorphism (for expressions)",
+    "approximation (of a loop)",
+    "case term / branch",
+    "client (of a package)",
+    "client body / counter context",
+    "closure (of a function)",
+    "codomain (of a function type)",
+    "completeness (evaluation rules)",
+    "computation rule / congruence rule",
+    "continuation-passing style (CPS)",
+    "contract (a redex)",
+    "degree (of a constraint set)",
+    "denotation / denotational semantics",
+    "describes (an abstract state describes a state)",
+    "diverge / divergence",
+    "entry (of an abstract state)",
+    "fundamental theorem (of a logical relation)",
+    "initial algebra / catamorphism",
+    "instance (of a scheme)",
+    "invariance (of Ref)",
+    "iso-recursive / equi-recursive",
+    "left / right summand",
+    "meaning (of a type, of a term)",
+    "object language / metalanguage",
+    "operator / operand",
+    "ownership / borrowing",
+    "pair / component",
+    "permutation (of a context)",
+    "relative completeness (Hoare logic)",
+    "size (of a type)",
+    "static / dynamic scoping",
+    "static semantics / dynamic semantics",
+    "store (of a running term)",
+    "terminates / diverges / goes wrong (machine)",
+    "test (of a conditional or loop)",
+    "total correctness (valid for total correctness)",
+    "true exit / false exit",
+    "weak / strong normalization",
 }
 
 
@@ -34,10 +73,7 @@ def glossary_index(translation=KOREAN / "Glossary.lean"):
         translated = {en: meaning for en, _, meaning, _ in ROW.findall(translation.read_text())}
     entries = {}
     for name, row in terms().items():
-        slug = term_slug(name)
-        # Appending a new sense must never rename a previously listed one.
-        if slug in entries or name in QUALIFIED_TERMS:
-            slug = slugify(name)
+        slug = term_slug(name) if name in SHORT_ADDRESS_OWNERS else slugify(name)
         if not slug or slug in entries:
             raise ValueError(f"Ambiguous glossary slug: {name}")
         first = row["first_use"]
@@ -157,7 +193,7 @@ class FirstTerms(HTMLParser):
 
     def handle_starttag(self, tag, attrs):
         if tag in P_CLOSERS:
-            self.close_in_scope({"p"}, {"button", "table", "td", "th"})
+            self.close_in_scope({"p"}, {"button", "table", "td", "th", "svg", "foreignobject"})
         if tag == "li":
             self.close_in_scope({"li"}, {"ol", "ul", "menu"})
         if tag in {"dt", "dd"}:
