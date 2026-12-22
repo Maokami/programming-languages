@@ -1,19 +1,19 @@
 """Serve the built chapter and run its DOM regression checks in the runner's Chrome."""
 import argparse
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
-from pathlib import Path
-from queue import Empty, Queue
 import re
-from select import select
 import shutil
 import subprocess
 import sys
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from queue import Empty, Queue
+from select import select
 from tempfile import TemporaryDirectory, TemporaryFile
 from threading import Thread
-from time import monotonic
+from time import monotonic, sleep
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -130,7 +130,7 @@ class ChapterHandler(SimpleHTTPRequestHandler):
             page = (SITE / url.path.lstrip('/')).read_text()
             page = page.replace('</head>', '<link rel="icon" href="data:,"></head>')
             side_notes = url.query in SIDE_NOTES_VARIANTS
-            if url.query.startswith('terms'):
+            if url.query.startswith('terms') and url.path.endswith(SIDE_NOTES_CHAPTER):
                 page = add_note_fixture(page, 'one-note', ko=url.path.startswith('/ko/'))
             if side_notes:
                 page = add_note_fixture(page, url.query, ko=url.path.startswith('/ko/'))
@@ -176,6 +176,10 @@ class ChapterHandler(SimpleHTTPRequestHandler):
         pass
 
 
+class DevToolsTimeout(RuntimeError):
+    """Chrome did not answer a CDP command before its deadline."""
+
+
 class DevToolsPipe:
     """Send null-delimited CDP messages over Chrome's anonymous pipe."""
 
@@ -203,14 +207,21 @@ class DevToolsPipe:
                         raise RuntimeError(f'{method}: {response["error"]}')
                     return response['result']
             if not select([output], [], [], max(0, deadline - monotonic()))[0]:
-                raise RuntimeError(f'Chrome did not respond to {method}')
+                raise DevToolsTimeout(f'Chrome did not respond to {method}')
             chunk = os.read(output, 4096)
             if not chunk:
                 raise RuntimeError(f'Chrome closed the DevTools pipe during {method}')
             self.pending += chunk
 
     def open_page(self, url, width, height):
-        target = self.request('Target.createTarget', {'url': 'about:blank'})
+        try:
+            target = self.request('Target.createTarget', {'url': 'about:blank'})
+        except DevToolsTimeout as error:
+            # A late reply has the old command ID. Only the new target navigates,
+            # and the per-check browser exits with any unused blank tab.
+            print(f'{error}. Retrying once.', file=sys.stderr)
+            sleep(0.5)
+            target = self.request('Target.createTarget', {'url': 'about:blank'})
         session_id = self.request('Target.attachToTarget', {**target, 'flatten': True})['sessionId']
         # Override the viewport before navigation. Headless Chrome can clamp window bounds.
         self.request('Emulation.setDeviceMetricsOverride', {
@@ -278,6 +289,8 @@ def main():
                  '1280,900')
                 for path in GLOSSARY_PAGES
             ]
+            checks.append((f'http://127.0.0.1:{server.server_port}/ko/chapter-10/index.html?terms-glossary',
+                           '1280,900'))
             for i, (page, width) in enumerate(checks):
                 viewport = [int(size) for size in width.split(',')]
                 with TemporaryFile() as errors, subprocess.Popen(

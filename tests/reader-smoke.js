@@ -878,7 +878,9 @@ async function checkWorkbookDraft(check) {
 
 async function checkTerms(check) {
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
-  const ref = document.querySelector('.term-ref--recall');
+  // The Hoare triple has escaped braces in the Verso source.
+  const glossaryCheck = location.search === '?terms-glossary';
+  const ref = document.querySelector(glossaryCheck ? '.term-ref[data-term-id="hoare-triple"]' : '.term-ref--recall');
   check(ref && document.querySelector('.term-ref--new'), 'Missing first-use terms');
   for (let i = 0; i < 100 && !ref.hasAttribute('role'); i++) await wait(30);
   check(ref.tabIndex === 0 && ref.getAttribute('role') === 'button' &&
@@ -897,8 +899,19 @@ async function checkTerms(check) {
     return;
   }
   const korean = document.documentElement.lang === 'ko';
-  check(dialog.querySelector('a[href$="#term-' + ref.dataset.termId + '"]') &&
+  const glossaryLink = dialog.querySelector('a[href$="#term-' + ref.dataset.termId + '"]');
+  const target = (korean ? 'ko/' : '') + 'glossary/index.html#term-' + ref.dataset.termId;
+  check(glossaryLink?.getAttribute('href') === target &&
     dialog.textContent.includes(korean ? '용어집' : 'Glossary'), 'Missing localized term links');
+  if (glossaryCheck) {
+    check(korean, 'Expected a Korean chapter');
+    const page = await (await fetch(glossaryLink.href)).text();
+    const glossary = new DOMParser().parseFromString(page, 'text/html');
+    const row = glossary.getElementById(glossaryLink.hash.slice(1));
+    check(row?.cells[2].textContent.trim() === dialog.querySelector('div').textContent.trim(),
+      'Korean definition differs from the linked glossary row');
+    return;
+  }
   if (location.search === '?terms-dark') {
     const light = getComputedStyle(dialog).backgroundColor;
     document.documentElement.setAttribute('data-textbook-dark', '');

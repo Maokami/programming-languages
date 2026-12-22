@@ -57,8 +57,12 @@
       window.studyMath.typeset(symbol, entry.symbol);
       title.append(' ', symbol);
     }
-    const meaning = (ko && (ref.dataset.gloss || entry.meaning_ko)) || entry.meaning_en;
-    const text = meaning.replace(/\$`([^`]+)`/g, '$$$1$$').replaceAll('`', '')
+    const meaning = (ko && entry.meaning_ko) || entry.meaning_en;
+    // Card glosses already came from HTML. In Verso source, unescape prose
+    // punctuation without changing literal code or TeX commands.
+    const text = (ko && ref.dataset.gloss) || meaning
+      .replace(/\$`([^`]+)`|`([^`]+)`|\\([_{}[\]])/g,
+        (_, tex, code, literal) => tex ? '$' + tex + '$' : code ?? literal)
       .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1');
     if (window.studyMath) window.studyMath.render(definition, text);
     else definition.textContent = text;
