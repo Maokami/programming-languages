@@ -1,4 +1,4 @@
--- English SHA-256: 917b7152e4ef310883671a8e12d27d7906ec0b3fdd0d8b5ed9cee6e7217401bc
+-- English SHA-256: d4d9d284afa558f0c0e272fa5aa4503c2faec8f596e59dcac58a10807ac8dfdc
 -- Terminology SHA-256: b8f21f432dce7864c72077ceacdf5fe42b93516731dbaecd127829c43410b01a
 import PLBook.Disclosure
 
@@ -75,7 +75,7 @@ $$`n\approx(a,b)\iff n=a\qquad(n,a,b\in\mathbb N).`
 
 *클라이언트 트리: 항이 없는 첫 번째 클라이언트 언어.* 증가와 읽기만 하는 클라이언트는 항 없이 기술할 수 있다.
 
-*정의 31.1.* *클라이언트 트리*의 각 노드는 현재 값을 돌려주거나, 한 번 증가시키고 계속하거나, 0인지 검사한다.
+*정의 31.1 (클라이언트 트리와 관찰값).* *클라이언트 트리*(client tree)는 각 노드에서 클라이언트가 현재 카운트를 돌려주는지, 카운터를 증가시키고 계속하는지, 카운트가 0인지 검사하는지를 기록한다.
 
 $$`k ::= \mathsf{done}\mid\mathsf{adv}\ k\mid\mathsf{test}\ k\ k`
 
@@ -89,13 +89,13 @@ $$`\begin{aligned}
 
 $`f':A'\to A'`와 $`g':A'\to\mathbb N`를 갖춘 두 번째 집합 $`A'`에 대해서는, $`f'`와 $`g'`로 만든 관찰값을 $`\mathrm{obs}'`로 쓴다. 관찰값은 클라이언트가 볼 수 있는 수이며, [6장](chapter-06/index.html#ch06-s1)에서 프로그램 동치에 쓴 관찰과 같은 뜻이다.
 
-*예 31.2.* $`k=\mathsf{test}\ (\mathsf{adv}\ \mathsf{done})\ \mathsf{done}`를 자연수 카운터로 실행하자. $`0`에서 시작하면, $`g(0)`은 $`0`이므로
+*예 31.2 (검사하는 클라이언트).* $`k=\mathsf{test}\ (\mathsf{adv}\ \mathsf{done})\ \mathsf{done}`과 $`0`에서 시작하는 자연수 카운터를 보자. 읽은 값 $`g(0)`이 $`0`이므로
 
 $$`\mathrm{obs}(k,0)=\mathrm{obs}(\mathsf{adv}\ \mathsf{done},0)=\mathrm{obs}(\mathsf{done},1)=1.`
 
 $`(0,0)`에서 시작하는 쌍 카운터에서도 읽은 값이 $`0`이고, $`\mathrm{obs}'(k,(0,0))=\mathrm{obs}'(\mathsf{adv}\ \mathsf{done},(0,0))=\mathrm{obs}'(\mathsf{done},(1,1))=1`이다.
 
-*보조정리 31.3.* 정의 31.1의 $`A,f,g`, $`A',f',g'`와 $`R\subseteq A\times A'`에 대해 다음을 가정하자.
+*보조정리 31.3 (관계된 원소에서 클라이언트 트리의 일치).* $`A,f,g`와 $`A',f',g'`를 정의 31.1과 같이 두고, $`R\subseteq A\times A'`라 하자. 다음을 가정한다.
 
 * (a) 모든 $`d\in A`와 $`d'\in A'`에 대해, $`d\mathrel{R}d'`이면 $`f(d)\mathrel{R}f'(d')`이다.
 * (b) 모든 $`d\in A`와 $`d'\in A'`에 대해, $`d\mathrel{R}d'`이면 $`g(d)=g'(d')`이다.
@@ -111,6 +111,8 @@ $$`Q(k)\coloneqq\forall d\in A,\ \forall d'\in A',\ d\mathrel{R}d'\Rightarrow\ma
 1. *$`\mathsf{done}` 경우.* $`d\mathrel{R}d'`를 고정한다. 양변은 $`g(d)`와 $`g'(d')`이고, (b)에 의해 같다.
 2. *$`\mathsf{adv}\ k_1` 경우*, 귀납가정 $`Q(k_1)`. $`d\mathrel{R}d'`를 고정한다. (a)에 의해 $`f(d)\mathrel{R}f'(d')`이다. 이 새 쌍에 $`Q(k_1)`을 적용하면 $`\mathrm{obs}(k_1,f(d))=\mathrm{obs}'(k_1,f'(d'))`를 얻고, 정의 31.1에 의해 이것이 곧 주장이다.
 3. *$`\mathsf{test}\ k_1\ k_2` 경우*, 귀납가정 $`Q(k_1)`과 $`Q(k_2)`. $`d\mathrel{R}d'`를 고정한다. (b)에 의해 $`g(d)=g'(d')`이므로, $`g(d)=0`일 때, 그리고 오직 그 때에만 $`g'(d')=0`이고, 양변은 같은 부분 트리 $`k_i`를 고른다. $`(d,d')`에 $`Q(k_i)`를 적용하면 주장을 얻는다. $`\square`
+
+두 카운터에 대해서는 $`R`로 $`\approx`를 잡고 $`0\approx(0,0)`에서 시작한다.
 
 32장에서는 $`k\mapsto(d\mapsto\mathrm{obs}(k,d))`를 접기로 본다.
 
@@ -156,8 +158,6 @@ end CounterClients
 [CounterClients에서 전체 증명 보기](lean/CounterClients.html#simulation)
 :::
 
-두 카운터에 대해서는 $`R`로 $`\approx`를 잡고 $`0\approx(0,0)`에서 시작한다.
-
 # 타입과 항의 의미
 %%%
 tag := "ch31-s2"
@@ -169,7 +169,7 @@ $$`t_{\mathrm h}=\mathit{get}\ (u\ \mathit{tick}),\qquad u=\lambda h{:}X\to X.\,
 
 함수 $`u`는 숨겨진 타입 위의 연산을 받는다. 보조정리 31.3은 이에 대해 아무것도 말하지 않는다. 이런 클라이언트의 결과를 비교하기 위해 각 타입에는 집합을, 타입이 있는 각 항에는 그 집합의 원소를 대응시킨다.
 
-*정의 31.4.* *클라이언트 조각*의 타입과 항은 다음과 같다.
+*정의 31.4 (클라이언트 조각).* *클라이언트 조각*(client fragment)의 타입과 항은 다음과 같다.
 
 $$`T ::= X\mid\mathsf{Nat}\mid T\to T\qquad\qquad t ::= x\mid\lambda x{:}T.t\mid t\ t`
 
@@ -183,7 +183,7 @@ $$`\Gamma_{\mathrm{ctr}}=\mathit{start}{:}X,\ \mathit{tick}{:}X\to X,\ \mathit{g
 
 예를 들어 $`\Gamma_{\mathrm{ctr}}\vdash t_{\mathrm h}:\mathsf{Nat}`이다. T-Var와 T-App을 두 번 쓰면 $`\Gamma_{\mathrm{ctr}},h{:}X\to X\vdash h\ (h\ \mathit{start}):X`를 얻는다. T-Abs로 $`\Gamma_{\mathrm{ctr}}\vdash u:(X\to X)\to X`를 얻는다. $`\mathit{tick}:X\to X`와 T-App으로 $`u\ \mathit{tick}:X`를, $`\mathit{get}:X\to\mathsf{Nat}`과 T-App으로 Nat을 얻는다.
 
-*정의 31.5.* $`X`를 집합 $`A`로 해석하자. 타입의 *의미*는 집합이다.
+*정의 31.5 (타입과 항의 의미).* $`X`의 의미가 될 집합 $`A`를 정하자. 타입의 *의미*(meaning)는 집합이다.
 
 $$`\llbracket X\rrbracket_A=A,\qquad\llbracket\mathsf{Nat}\rrbracket_A=\mathbb N,\qquad\llbracket T_1\to T_2\rrbracket_A=\text{the set of all functions from }\llbracket T_1\rrbracket_A\text{ to }\llbracket T_2\rrbracket_A.`
 
@@ -197,7 +197,7 @@ $$`\begin{aligned}
 
 각 절은 올바른 집합의 원소를 준다. T-Var에서는 바인딩 $`x{:}T`로부터 $`\rho(x)\in\llbracket T\rrbracket_A`이다. T-Abs에서는 $`x\notin\mathrm{dom}(\Gamma)`([C.3](lambda-card/index.html#lambda-c3))이므로 각 $`d\in\llbracket T_1\rrbracket_A`에 대해 $`\rho[x\mapsto d]`가 $`\Gamma,x{:}T_1`에 대한 환경이고, 따라서 본체는 $`\llbracket T_2\rrbracket_A` 안에 의미를 가진다. T-App에서는 연산자가 $`\llbracket T_{11}\rrbracket_A`에서 $`\llbracket T_{12}\rrbracket_A`로 가는 함수를, 피연산자가 $`\llbracket T_{11}\rrbracket_A`의 원소를 뜻한다. 모든 함수를 허용하고 조각에 재귀가 없으므로, 타입이 있는 모든 항은 의미를 가진다. 의미는 항을 평가하지 않는다. 항을 집합 원소의 기술로 읽을 뿐이며, [9장](chapter-09/index.html#ch09)에서 말한 표시적 의미론의 작은 사례다.
 
-*예 31.6.* $`t_{\mathrm h}`를 해석할 때, $`\Gamma_{\mathrm{ctr}}`의 환경을 $`\mathbb N`과 $`\mathbb N\times\mathbb N`에서 다음처럼 잡는다.
+*예 31.6 (두 카운터에서 $`t_{\mathrm h}`의 의미).* 두 카운터는 $`\Gamma_{\mathrm{ctr}}`에 대한 두 환경을 준다. 하나는 $`\mathbb N`에서, 하나는 $`\mathbb N\times\mathbb N`에서의 환경이다.
 
 $$`\rho_{\mathrm N}:\quad\mathit{start}\mapsto 0,\quad\mathit{tick}\mapsto(n\mapsto n+1),\quad\mathit{get}\mapsto(n\mapsto n),`
 
@@ -214,7 +214,7 @@ tag := "ch31-s3"
 
 두 집합 $`A,A'`와 관계 $`R\subseteq A\times A'`를 고정하자. 진행 중인 예에서는 $`A=\mathbb N`, $`A'=\mathbb N\times\mathbb N`이고 $`R`은 $`\approx`이다.
 
-*정의 31.7.* 관계 $`R_T\subseteq\llbracket T\rrbracket_A\times\llbracket T\rrbracket_{A'}`를 클라이언트 타입 $`T`에 대한 재귀로 정의한다.
+*정의 31.7 (이항 논리 관계).* 클라이언트 조각의 각 타입 $`T`에 대해 관계 $`R_T\subseteq\llbracket T\rrbracket_A\times\llbracket T\rrbracket_{A'}`를 $`T`에 대한 재귀로 정의한다.
 
 $$`R_X=R,\qquad R_{\mathsf{Nat}}=\{(n,n)\mid n\in\mathbb N\},`
 
@@ -383,7 +383,7 @@ tag := "ch31-s4"
 
 추상 타입의 두 구현에서 모든 클라이언트가 같은 관찰 결과를 내면, 두 구현은 *표현 독립성*(representation independence)을 만족한다. 여기서 카운터의 구현은 $`\Gamma_{\mathrm{ctr}}`에 대한 환경이고, 타입 Nat인 클라이언트 본문의 관찰 결과는 그 의미, 곧 하나의 수다.
 
-*따름정리 31.9.* $`\Gamma_{\mathrm{ctr}}`의 환경 $`\rho`, $`\rho'`를 $`A`, $`A'`에서 잡자. $`R\subseteq A\times A'`에 대해 가정하자.
+*따름정리 31.9 (표현 독립성).* $`\rho`와 $`\rho'`를 각각 집합 $`A`와 $`A'`에서의 $`\Gamma_{\mathrm{ctr}}`에 대한 환경이라 하고, $`R\subseteq A\times A'`라 하자. 다음을 가정한다.
 
 * (i) $`\rho(\mathit{start})\mathrel{R}\rho'(\mathit{start})`;
 * (ii) $`d\mathrel{R}d'`인 모든 $`d\in A`와 $`d'\in A'`에 대해 $`\rho(\mathit{tick})(d)\mathrel{R}\rho'(\mathit{tick})(d')`;
