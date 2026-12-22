@@ -106,12 +106,18 @@ if (location.protocol === 'file:') {
     const url = new URL(a.href);
     if (url.pathname === location.pathname && url.origin === location.origin && url.hash === location.hash) reveal(url.hash);
   });
-  let closed = [];
+  let closed;
   window.addEventListener('beforeprint', () => {
-    closed = disclosures.filter(d => !d.open);
+    if (closed || !document.querySelector('.print-expand:checked')) return;
+    document.documentElement.dataset.printExpand = 'all';
+    closed = [...document.querySelectorAll('details:not([open])')];
     closed.forEach(d => { d.open = true; });
   });
-  window.addEventListener('afterprint', () => closed.forEach(d => { d.open = false; }));
+  window.addEventListener('afterprint', () => {
+    closed?.forEach(d => { d.open = false; });
+    closed = null;
+    delete document.documentElement.dataset.printExpand;
+  });
 })();
 
 // Reader question markers and their shared desktop overlay and mobile sheet.
@@ -179,8 +185,10 @@ if (location.protocol === 'file:') {
     if (restoreFocus) marker.focus();
   }
 
+  document.addEventListener('reader-dismiss', () => { if (active) closeCard(); });
+
   function openCard(entry) {
-    if (active) closeCard();
+    document.dispatchEvent(new Event('reader-dismiss'));
     const {marker, card, target, close} = entry;
     active = entry;
     card.hidden = false;
@@ -263,7 +271,8 @@ if (location.protocol === 'file:') {
 
   function layout() {
     const occupied = [];
-    const viewportRight = document.documentElement.clientWidth;
+    const lane = main.querySelector('.context-lane')?.getBoundingClientRect();
+    const viewportRight = lane?.width ? lane.left : document.documentElement.clientWidth;
     const code = desktop.matches ? [...main.querySelectorAll('pre, .hl.lean.block, .math.display')] : [];
     for (const entry of entries) {
       const {block, target} = entry;
@@ -278,11 +287,11 @@ if (location.protocol === 'file:') {
       const targetRect = target.getBoundingClientRect();
       const rect = block.getBoundingClientRect();
       const width = marker.offsetWidth;
-      const right = targetRect.right + width <= viewportRight - 4 ? viewportRight - 4 : viewportRight;
-      const left = right - width;
+      const left = targetRect.right + markerGap;
+      const right = left + width;
       const top = targetRect.top;
       const area = {left, right, top, bottom: top + marker.offsetHeight};
-      const fits = targetRect.width && left >= targetRect.right &&
+      const fits = targetRect.width && right <= viewportRight &&
         !occupied.some(other => overlaps(area, other)) &&
         !code.some(element => overlaps(area, element.getBoundingClientRect()));
       block.classList.toggle('is-side', Boolean(fits));

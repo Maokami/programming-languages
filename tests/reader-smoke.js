@@ -7,6 +7,14 @@ window.addEventListener('load', async () => {
     const body = JSON.stringify({result, viewport: innerWidth, viewportHeight: innerHeight, ...details});
     void fetch('/__reader-smoke-result', {method: 'POST', body});
   }
+  if (location.search.startsWith('?ui')) {
+    try {
+      report('passed', await checkReaderTools(check));
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
   if (location.search.startsWith('?terms')) {
     try {
       await checkTerms(check);
@@ -599,6 +607,9 @@ async function checkSideNotes(check) {
     await nextFrame();
     check(toc.getBoundingClientRect().width > tocWidth, 'TOC width did not change');
     checkWidth();
+    // With a capped prose measure even a wide TOC can leave room. Force a full row.
+    target.style.maxWidth = '100%';
+    await nextFrame();
     check(!block.classList.contains('is-side'), 'Marker did not fall back when the gutter was too narrow');
     for (const element of [root, controlRoot]) element.style.removeProperty('--verso-toc-user-width');
 
@@ -978,4 +989,142 @@ async function checkTerms(check) {
   ref.addEventListener('keydown', event => event.preventDefault(), {capture: true, once: true});
   key('Enter');
   check(dialog.hidden, 'A canceled keydown must not activate the term');
+}
+
+async function checkReaderTools(check) {
+  const root = document.documentElement;
+  const passage = document.querySelector('main section > p[data-passage]:not(.lean-meta)');
+  const width = passage.getBoundingClientRect().width;
+  if (location.search === '?ui-print') {
+    document.querySelector('.reader-theme').click();
+    document.querySelector('.reader-theme').click();
+    check(root.hasAttribute('data-textbook-dark') && matchMedia('print').matches &&
+      getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)' &&
+      getComputedStyle(document.body).colorScheme === 'light',
+      'Missing light print palette');
+    for (const selector of ['header', '#toc', '.reader-tools', '.context-lane', '.study', '.chapter-pager']) {
+      check(getComputedStyle(document.querySelector(selector)).display === 'none', 'Print shows ' + selector);
+    }
+    return;
+  }
+  if (innerWidth === 1440) check(width >= 520 && width <= 760, 'Prose width ' + width);
+  check(root.scrollWidth <= innerWidth, 'Page overflow ' + (root.scrollWidth - innerWidth));
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const key = (key, mods = {}) => document.activeElement.dispatchEvent(
+    new KeyboardEvent('keydown', {key, bubbles:true, cancelable:true, ...mods}));
+  const ko = root.lang === 'ko';
+  const lane = document.querySelector('.context-lane');
+  check(!!lane.offsetWidth === (innerWidth === 1440), 'Unexpected rail visibility');
+  if (innerWidth === 390) check(Math.abs(width - 360) < 1, 'Mobile inset changed');
+  const theme = document.querySelector('.reader-theme');
+  for (const dark of [false, true, matchMedia('(prefers-color-scheme: dark)').matches]) {
+    theme.click();
+    check(root.hasAttribute('data-textbook-dark') === dark, 'Theme cycle');
+  }
+  const details = [...document.querySelectorAll('details')];
+  const initial = details.map(d => d.open);
+  const restored = () => details.every((d, i) => d.open === initial[i]);
+  check(initial.includes(false) && initial.includes(true), 'Need mixed print fixture');
+  window.dispatchEvent(new Event('beforeprint'));
+  check(restored(), 'Default print disclosed answers');
+  window.dispatchEvent(new Event('afterprint'));
+  document.querySelector('.print-expand').checked = true;
+  window.dispatchEvent(new Event('beforeprint'));
+  window.dispatchEvent(new Event('beforeprint'));
+  check(details.every(d => d.open), 'Missing expanded content');
+  window.dispatchEvent(new Event('afterprint'));
+  check(restored(), 'Print did not restore disclosures');
+
+  const prior = history.length;
+  const heading = document.querySelectorAll('main h2[id]')[1];
+  heading.scrollIntoView();
+  await wait(150);
+  const current = lane.querySelectorAll('[aria-current=location]');
+  check(current.length === 1 && current[0].hash === '#' + heading.id && history.length === prior,
+    'Scroll position or history changed');
+  check(JSON.parse(localStorage.getItem('pl-reader:recent:' + root.lang)).sectionId === heading.id,
+    'Reading location missing');
+
+  if (location.pathname.includes('chapter-04')) {
+    const link = document.querySelector('[data-passage] a[href$="chapter-02/index.html#ch02-s1"]');
+    const card = document.querySelector('.xref-preview');
+    const term = document.querySelector('.term-ref[role=button]');
+    link.focus();
+    for (let i = 0; i < 60 && card.hidden; i++) await wait(40);
+    check(!card.hidden && card.textContent.includes('2.2') && !card.querySelector('[id]'),
+      'Incorrect result in a section with two definitions');
+    term.click();
+    check(card.hidden && !document.querySelector('.term-popover').hidden, 'Term must dismiss result');
+    link.dispatchEvent(new MouseEvent('mouseover', {bubbles:true}));
+    await wait(270);
+    check(!card.hidden && document.querySelector('.term-popover').hidden, 'Result must dismiss term');
+    key('Escape');
+    check(card.hidden, 'Escape left result open');
+    document.querySelector('.passage-picker').click();
+    link.dispatchEvent(new MouseEvent('mouseover', {bubbles:true}));
+    link.click();
+    await wait(270);
+    check(card.hidden && !document.querySelector('.study-selection').hidden, 'Picker lost to result');
+    key('Escape');
+  }
+  if (location.pathname.includes('chapter-02')) {
+    const palette = document.querySelector('.command-palette');
+    const input = palette.querySelector('input');
+    const results = palette.querySelector('[role=listbox]');
+    theme.focus();
+    key('k', {ctrlKey:true, isComposing:true});
+    check(!palette.open, 'IME shortcut');
+    key('k', {metaKey:true});
+    check(palette.open && document.activeElement === input, 'Meta-K focus');
+    key('Escape');
+    await wait(80);
+    check(!palette.open && document.activeElement === theme, 'Palette focus restoration');
+    key('k', {ctrlKey:true});
+    check(palette.open, 'Ctrl-K');
+    for (let i = 0; i < 60 && !results.children.length; i++) await wait(40);
+    const prefix = ko ? 'ko/' : '';
+    const lemma = prefix + 'chapter-02/index.html#ch02-s3-p-lemma-2-6';
+    for (const [query, expected] of [
+      ['sequenceExecution', 'lean/Determinacy.html#sequenceExecution'],
+      [ko ? 'abstract syntax' : '추상 구문', prefix + 'glossary/index.html#term-abstract-syntax'],
+      [ko ? 'sequence inversion' : '순차 역전', lemma], ['2.6', lemma],
+    ]) {
+      input.value = query;
+      input.dispatchEvent(new Event('input'));
+      check(results.firstChild?.getAttribute('href') === expected, 'Wrong destination for ' + query);
+    }
+    key('ArrowDown');
+    check(results.children[1]?.getAttribute('aria-selected') === 'true', 'ArrowDown');
+    key('ArrowUp');
+    let destination;
+    results.addEventListener('click', event => {
+      event.preventDefault();
+      destination = event.target.getAttribute('href');
+    }, {once:true});
+    key('Enter');
+    check(!palette.open && destination === lemma, 'Enter destination');
+    await wait(80);
+  }
+  passage.scrollIntoView({block:'center'});
+  const before = passage.textContent;
+  const start = document.querySelector('.passage-launch');
+  start.click();
+  check(document.activeElement.closest('.passage-actions'), 'Keyboard action focus');
+  key('ArrowDown');
+  key('Escape');
+  check(document.activeElement.matches('[data-passage]'), 'Keyboard passage return');
+  passage.scrollIntoView({block:'center'});
+  const bar = document.querySelector('.passage-actions');
+  passage.dispatchEvent(new PointerEvent('pointerover', {bubbles:true}));
+  await wait(380);
+  check(!bar.hidden && !bar.closest('[data-passage]') && before === passage.textContent, 'Passage bar');
+  bar.querySelector('[aria-pressed]').click();
+  check(bar.querySelector('[aria-pressed=true]') && bar.querySelector('[role=status]').textContent,
+    'Missing local hint');
+  bar.querySelector('button').click();
+  const menu = document.querySelector('.study-selection');
+  check(!menu.hidden && menu.querySelector('a').hash === '#' + passage.id, 'Wrong selected passage');
+  menu.querySelector('button').click();
+  check(document.querySelector('.reader-composer[open] blockquote:not([hidden])'), 'Composer missing quote');
+  return {width};
 }
