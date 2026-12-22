@@ -1,4 +1,4 @@
--- English SHA-256: d780bf962152e4aef3982d316699a7e6ab5bb7bacc86ac329e102091f961d3f1
+-- English SHA-256: ad373a37e98eb634866cd1bcf6db1a0b451289c66c24e04c61e1d4db3ffc1362
 -- Terminology SHA-256: 04b08ed3a883e4bb3fd7103b96f740a9d87b84e7d7448ccd0881496eda069132
 
 import PLBook.Disclosure
@@ -20,7 +20,7 @@ number := false
 *이어지는 내용.* [13장](chapter-13/index.html)은 1부와 부록 A의 모든 정리의 전제와 관찰을 비교하며, 기계로 검사하는 컴파일러와 최적화 트랙은 `lean4-compiler-verification`에서 이어진다.
 :::
 
-`y := x + 1; z := y + 2; x := w`를 실행한 뒤 $`z`만 읽는다고 하자. 마지막 대입은 $`z`를 바꿀 수 없으므로 컴파일러는 이를 skip으로 바꾸어도 된다. 그러면 두 프로그램은 서로 다른 상태에서 끝난다. 원래 프로그램 뒤에는 $`x`가 $`w`의 초기 값을 갖는다. 변환된 프로그램 뒤에는 $`x`가 자신의 초기 값을 유지한다. 정확성 정리는 끝에서 어느 이름들을 비교하는지 밝혀야 한다. 증명 역시 시작할 때 두 실행이 어느 이름들 위에서 일치하는지 밝혀야 하며, 그 집합은 프로그램 지점마다 달라진다.
+`y := x + 1; z := y + 2; x := w`를 실행한 뒤 $`z`만 읽는다고 하자. 마지막 대입은 $`z`의 값을 그대로 둔다. 따라서 컴파일러는 그 대입을 skip으로 바꿔도 된다. 그러면 두 프로그램은 서로 다른 상태에서 끝난다. 원래 프로그램 뒤에는 $`x`가 $`w`의 초기 값을 갖는다. 변환된 프로그램 뒤에는 $`x`가 자신의 초기 값을 유지한다. 정확성 정리는 끝에서 어느 이름들을 비교하는지 밝혀야 한다. 증명 역시 시작할 때 두 실행이 어느 이름들 위에서 일치하는지 밝혀야 하며, 그 집합은 프로그램 지점마다 달라진다.
 
 # A.7.1 관찰과 변환
 %%%
@@ -84,6 +84,8 @@ number := false
 $$`Q(b)\coloneqq\forall\sigma,\sigma'',\quad\sigma|_{\mathrm{FV}(b)}=\sigma''|_{\mathrm{FV}(b)}\Rightarrow B(b,\sigma)=B(b,\sigma'').`
 
 상수 $`\mathsf{true}`와 $`\mathsf{false}`는 상태를 읽지 않는다. $`e_1=e_2`와 $`e_1\le e_2`에서는 각 $`\mathrm{FV}(e_i)`가 $`\mathrm{FV}(b)`의 부분집합이므로 보조정리 1.10이 $`i=1,2`에 대해 $`\mathrm{eval}(e_i,\sigma)=\mathrm{eval}(e_i,\sigma'')`을 주고, 비교식은 같은 피연산자들을 받는다. $`\neg b_1`에서는 집합 $`\mathrm{FV}(\neg b_1)`이 $`\mathrm{FV}(b_1)`과 같고 $`Q(b_1)`이 부정 앞의 값이 같음을 준다. $`b_1\land b_2`에서는 각 $`\mathrm{FV}(b_i)`가 $`\mathrm{FV}(b)`의 부분집합이며 $`Q(b_1)`과 $`Q(b_2)`가 두 피연산자 모두 같은 값을 가짐을 준다. $`\square`
+
+분석에서 필요하다고 한 이름을 골라 두 실행 결과를 비교하자. 지울 대입의 왼쪽 변수는 이후에 필요한 집합에 없다. 따라서 그 변수에 값을 쓰지 않아도 필요한 이름의 값은 계속 일치한다. 반복문에서는 A.6의 세 포함 관계를 써서 한 번 반복한 뒤에도 같은 비교를 할 수 있다.
 
 *정리 A.7.2 (죽은 대입 제거의 정확성).* 모든 명령 $`c`, 유한 이름 집합 $`L`, 상태 $`\sigma,\sigma',\sigma''`에 대해, $`\sigma\vdash c\Downarrow\sigma'`이고 $`\sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}`이면 $`\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma'''`과 $`\sigma'|_L=\sigma'''|_L`을 만족하는 상태 $`\sigma'''`이 존재한다.
 

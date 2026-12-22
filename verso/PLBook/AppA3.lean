@@ -89,6 +89,8 @@ $$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K|,\,S,\,\s
 
 The contract has four parts. The run starts at the first position of $`K` and reaches the position just after its last instruction. The state changes from $`\sigma` to $`\sigma'`, as in the execution of $`c`. The stack is $`S` again. The code around $`K` is arbitrary, so $`K` may be placed anywhere in any program. In the example, $`\mathrm{ccom}(W)` is at position $`2`, and paths (2)–(8) go from $`\langle2,S,\sigma_0\rangle` to $`\langle2+8,S,\sigma_2\rangle`.
 
+A loop can revisit the same code address with a different state. At each return to the head, the remaining source derivation tells us what the rest of the machine run must accomplish. In the conclusion, look for the exit address, the restored stack and the new state.
+
 *Theorem A.3.2 (Compiled commands meet the contract).* For every command $`c` and states $`\sigma,\sigma'`, if $`\sigma\vdash c\Downarrow\sigma'`, then for every code $`C`, position $`\mathit{pc}` and stack $`S` with $`\mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))`,
 
 $$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,\,S,\,\sigma'\rangle.`

@@ -1,4 +1,4 @@
--- English SHA-256: 5319f22fa0b2b42b447d723eaae4b8da8e86309e65828355369390a2e6a38258
+-- English SHA-256: 2d2fd08d1dd176a977209524a53cfe0536060be3396fdf0edcc5055e8b5163f3
 -- Terminology SHA-256: 4a7f60cdb5bf721115e618f53f3181fcea436b6b20c35f3d79cf47cfb5f2f8d0
 import PLBook.Disclosure
 
@@ -108,7 +108,7 @@ tag := "ch35-s1-statement"
 2. ($`\Leftarrow`) $`\llbracket t\rrbracket=n`이면 정리 35.2(1)에서 $`t\Downarrow\overline{n}`을 얻는다.
 3. 둘째 주장: $`t\Downarrow v`이면 어떤 $`m`에 대해 $`v=\overline{m}`이고(정의 34.4에 의해 $`v`의 타입은 $`\mathsf{Nat}`이며, 타입 $`\mathsf{Nat}`의 닫힌 값은 수 항이다), 단계 1에서 $`\llbracket t\rrbracket=m\neq\bot`이다. 거꾸로 $`\llbracket t\rrbracket=m\neq\bot`이면 단계 2에서 값이 존재한다. 두 방향을 각각 대우로 바꾸면 주장을 얻는다. $`\square`
 
-특히 예 35.1의 계산 $`\llbracket K\,\overline{1}\rrbracket =0`만으로도 $`K\,\overline{1}\Downarrow\overline{0}`의 유도가 존재함이 보장된다.
+예 35.1에서는 $`\llbracket K\,\overline{1}\rrbracket =0`을 계산했다. 이 결과만으로도 $`K\,\overline{1}\Downarrow\overline{0}`의 유도가 있음을 알 수 있다.
 
 ## 건전성 대 적절성
 %%%
@@ -172,6 +172,14 @@ tag := "ch35-s2"
 %%%
 tag := "ch35-s2-intuition"
 %%%
+
+기호 양쪽에 무엇이 오는지 먼저 보자. $`\sqsubseteq`는 의미 영역의 두 원소에 담긴 정보를 비교한다. $`\lhd_T`는 왼쪽의 의미 원소와 오른쪽의 타입 $`T`인 닫힌 항을 잇는다. 다음 세 줄 중 어느 줄이 평가의 종료를 요구하는가?
+
+* $`5\lhd_{\mathsf{Nat}}\overline{5}`
+* $`\bot\lhd_{\mathsf{Nat}}\overline{5}`
+* $`\bot\lhd_{\mathsf{Nat}}\Omega`
+
+첫 줄만 종료를 요구한다. 왼쪽에 수가 있으면 오른쪽 항이 그 수에 해당하는 수 항으로 평가되어야 한다. 나머지 두 줄은 결과를 약속하지 않는다. 수 항은 평가가 끝나지만 발산하는 항은 끝나지 않는다.
 
 기저 타입에서 영역의 원소는 평가에 대한 약속을 한다. 수 0은 $`K\,\overline{1}`의 의미이고 $`K\,\overline{1}\Downarrow\overline{0}`을 약속한다. 그 유도가 존재하므로 0은 $`K\,\overline{1}`을 형식적으로 근사한다고 말하겠다. 원소 $`\bot`은 아무것도 약속하지 않으므로, 의미가 5인 $`\overline{5}`를 포함해 타입 $`\mathsf{Nat}`의 모든 닫힌 항을 형식적으로 근사한다. 수 3은 $`\overline{5}`를 형식적으로 근사하지 않는다. $`\overline{5}`는 자기 자신으로만 평가되기 때문이다.
 

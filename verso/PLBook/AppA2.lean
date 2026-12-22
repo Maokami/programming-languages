@@ -73,6 +73,8 @@ The positions $`\mathit{pc}+|K|+d_1` and $`\mathit{pc}+|K|+d_0` are the *true ex
 
 The contract has four parts. The run ends at one of two positions. The value $`B(b,\sigma)` decides which. The stack is $`S` again. The state is $`\sigma` again. In the example, $`\mathrm{sel}(B(b,\sigma),0,5)` is $`0` when $`\sigma(x)\le1` and $`\sigma(y)\ne0`, and $`5` otherwise.
 
+At the point where the machine leaves the guard, check three things. It must reach the position for the chosen branch, and both the stack and the state must match their starting values. Keep the position just after the guard code as the reference point when adding either branch offset.
+
 *Theorem A.2.2 (Compiled Boolean expressions meet the contract).* For every code $`C`, state $`\sigma`, stack $`S`, Boolean expression $`b`, integers $`d_1,d_0` and position $`\mathit{pc}`, let $`K=\mathrm{cbexp}(b,d_1,d_0)`. If $`\mathrm{at}(C,\mathit{pc},K)`, then
 
 $$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K|+\mathrm{sel}(B(b,\sigma),d_1,d_0),\,S,\,\sigma\rangle.`

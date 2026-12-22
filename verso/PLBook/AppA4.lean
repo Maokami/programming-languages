@@ -45,6 +45,8 @@ Read $`A\sqsubseteq A'` as “$`A` is at least as precise as $`A'`”. The small
 
 In the opening example the two branches end with $`\{x\mapsto7,\ z\mapsto0\}` and $`\{x\mapsto7,\ z\mapsto1\}`. Their join is $`\{x\mapsto7\}`. It lies above both. Any abstract state above both can contain only common entries, so it lies above the join. The join describes every state that either branch result describes, and more: a state with 7 at $`x` and 5 at $`z` is described by the join but by neither branch result.
 
+When you move up in $`\sqsubseteq`, you lose concrete information. Joining a branch where x is 7 and z is 0 with one where x is 7 and z is 1 drops the fact about z. The result even describes states with z equal to 99. A description can allow a state that neither branch actually reaches.
+
 *Lemma A.4.3 (Order, join and concretization).* For all abstract states $`A,A'`: (a) if $`A\sqsubseteq A'` then $`\gamma(A)\subseteq\gamma(A')`; (b) $`A\sqsubseteq A\sqcup A'` and $`A'\sqsubseteq A\sqcup A'`; (c) $`A\sqsubseteq\{\}`.
 
 *Proof.* (a) Let $`\sigma\in\gamma(A)` and let $`x\mapsto n` be an entry of $`A'`. It is an entry of $`A`, so $`\sigma(x)=n`. (b) Every entry of $`A\sqcup A'` is an entry of $`A` and of $`A'`. (c) $`\{\}` has no entries. $`\square`

@@ -23,6 +23,8 @@ tag := "part-3-s1"
 number := false
 %%%
 
+Choose a thread by the question you want to answer. [Chapters 30–31](chapter-30/index.html) use logical relations for termination and representation independence. Chapter 30 proves its result for pure STLC, whose terms are variables, abstractions and applications. The numeral in the worked example below previews the richer language. [Chapters 33–37](chapter-33/index.html) follow the domain and PCF thread from loop approximations in [Chapters 7–8](chapter-07/index.html) to soundness, adequacy and full abstraction. Chapter 34 adds numerals, arithmetic operations, conditionals and recursion to the function language.
+
 Part 2’s syntactic type-safety theorem guarantees that a closed well-typed program never gets stuck, yet it leaves three engineering questions unanswered: an optimizer needs to know when reduction terminates, a library maintainer swapping a counter’s internal representation wants a guarantee that no client can tell, and a verified compiler for a recursive language needs a mathematical semantics of recursion that matches execution. Syntactic induction on typing derivations is too weak for all three. Part 3 introduces semantic methods that define properties _by recursion on types_ or _as least fixed points in ordered sets_, and then proves that syntax respects them. Part 3 answers three questions:
 
 1. *Do all well-typed STLC programs terminate, and why does direct induction on typing derivations fail?* ([Chapter 30](chapter-30/index.html), unary logical relations and strong normalization.)

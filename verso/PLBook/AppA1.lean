@@ -86,6 +86,8 @@ $$`g(e)=\mathrm{run}_\sigma(\mathrm{cexp}(e)),\qquad h(e)=\bigl(S\mapsto\mathrm{
 
 The function $`g` runs the compiled code. The function $`h` pushes the value.
 
+Read [§32.3, Theorem 32.4](chapter-32/index.html#ch32-s2) as a test for two translations of an expression tree into stack functions. One compiles and runs the tree. The other evaluates it in the source language and pushes the answer. Check that both use the same operation for each constructor. The uniqueness of the homomorphism from the initial algebra then identifies the two translations on every expression tree.
+
 *Theorem A.1.2 (Compiled code pushes the value).* For every expression $`e`, state $`\sigma` and stack $`S`, $`\mathrm{run}_\sigma(\mathrm{cexp}(e))(S)` is defined and
 
 $$`\mathrm{run}_\sigma(\mathrm{cexp}(e))(S)=\mathrm{eval}(e,\sigma)::S.`
