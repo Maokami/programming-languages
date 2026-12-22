@@ -28,6 +28,8 @@ Typing alone cannot answer. A package whose read operation always returns $`0` a
 tag := "ch31-s1"
 %%%
 
+Try two states by hand. A `Nat` counter holds $`3` and a `Nat × Nat` counter holds $`(3,0)`. Both read as three because the pair counter reads only its first component. Tick once. The states are now $`4` and $`(4,1)`, and both read as four. Did the second component ever affect the answer?
+
 *Motivation: two packages of one type.* [Chapter 26, §26.2](chapter-26/index.html#ch26-s2) defined the interface and the first package:
 
 $$`T_{\mathrm c}=X\times((X\to X)\times(X\to\mathsf{Nat})),\qquad\mathit{Counter}=\{\exists X,T_{\mathrm c}\},\qquad\mathit{counter}=\{{*}\mathsf{Nat},v_0\}\ \mathsf{as}\ \mathit{Counter},`
@@ -109,6 +111,10 @@ $$`Q(k)\coloneqq\forall d\in A,\ \forall d'\in A',\ d\mathrel{R}d'\Rightarrow\ma
 3. *Case $`\mathsf{test}\ k_1\ k_2`*, with induction hypotheses $`Q(k_1)` and $`Q(k_2)`. Fix $`d\mathrel{R}d'`. By (b), $`g(d)=g'(d')`, so $`g(d)=0` exactly when $`g'(d')=0` and both sides select the same subtree $`k_i`. Applying $`Q(k_i)` to $`(d,d')` gives the claim. $`\square`
 
 For the two counters, take $`R` to be $`\approx` and start from $`0\approx(0,0)`.
+
+What if we choose the starting state later? Each tree $`k` now gives a function $`d\mapsto\mathrm{obs}(k,d)`. [Chapter 32](chapter-32/index.html#ch32-s0) calls this way of building a result from the children a fold.
+
+In the Lean proof of Lemma 31.3, look for `induction k generalizing s t`. The words `generalizing s t` let us apply the induction hypothesis to the two new states after a tick.
 
 :::disclosure
 Lean 4 formalization · CounterClients.simulation
@@ -299,6 +305,8 @@ $$`P(D_2):\quad\forall\eta,\eta',\ \eta\mathrel{R_{\Gamma,x:T_1}}\eta'\Rightarro
 2. The extended environments are related at $`\Gamma,x{:}T_1`. At $`x` they give $`d` and $`d'`, related at $`T_1`. At each binding $`y{:}S` of $`\Gamma` they give $`\rho(y)` and $`\rho'(y)`, because $`y\neq x`, and these are related at $`S` because $`\rho\mathrel{R_\Gamma}\rho'`.
 3. Applying $`P(D_2)` with $`\eta=\rho[x\mapsto d]` and $`\eta'=\rho'[x\mapsto d']` gives the claim of step 1. $`\square`
 
+In `TypedCounter.fundamental`, the line `apply ih (extend ρ x) (extend η y)` is step 3 of the abstraction case of Theorem 31.8. The induction hypothesis for the body takes both extended environments.
+
 :::disclosure
 Lean 4 formalization · TypedCounter.fundamental
 
@@ -402,6 +410,8 @@ It remains to check (i)–(iii) for $`\rho_{\mathrm N}`, $`\rho_{\mathrm P}` and
 *The start value (i).* $`0\approx(0,0)` holds because $`0=0`.
 
 *The read operation (iii).* Fix $`n\approx(a,b)`, so $`n=a`. Then $`\rho_{\mathrm N}(\mathit{get})(n)=n` and $`\rho_{\mathrm P}(\mathit{get})(a,b)=a`, which are equal. $`\square`
+
+Why does `repIndep` end with just `fundamental R e ρ η h`? In Corollary 31.9 the client returns a natural number, so the relation at the result type is already equality.
 
 :::disclosure
 Lean 4 formalization · TypedCounter.repIndep and natPair\_envRel

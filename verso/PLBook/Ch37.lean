@@ -199,6 +199,33 @@ $$`\mathrm{por}(\mathrm{tt})(e)=\mathrm{tt},\quad \mathrm{por}(d)(\mathrm{tt})=\
 
 This function is monotone and continuous, so it lives in the domain. Intuitively, it runs both arguments “in parallel” and answers $`\mathrm{tt}` as soon as either one does.
 
+:::table +header
+*
+  * Inputs
+  * Left-first OR
+  * Right-first OR
+  * Constant true
+  * Parallel $`\mathrm{por}`
+*
+  * $`(\mathrm{tt},\bot)`
+  * $`\mathrm{tt}`
+  * $`\bot`
+  * $`\mathrm{tt}`
+  * $`\mathrm{tt}`
+*
+  * $`(\bot,\mathrm{tt})`
+  * $`\bot`
+  * $`\mathrm{tt}`
+  * $`\mathrm{tt}`
+  * $`\mathrm{tt}`
+*
+  * $`(\mathrm{ff},\mathrm{ff})`
+  * $`\mathrm{ff}`
+  * $`\mathrm{ff}`
+  * $`\mathrm{tt}`
+  * $`\mathrm{ff}`
+:::
+
 *Theorem 37.11 (Plotkin 1977: PCF’s model is not fully abstract).*
 
 1. No closed PCF term denotes $`\mathrm{por}`.

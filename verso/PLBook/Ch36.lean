@@ -143,6 +143,13 @@ tag := "ch36-s3"
 
 In each case fix $`\rho` and $`\vec{u}` with $`\rho\lhd_\Gamma\vec{u}`. For any term $`t'` write $`t'^{*}` for $`[\vec{x}\mapsto\vec{u}]t'`. The clauses of $`\llbracket\cdot\rrbracket ` are those of Definition 34.8 and the evaluation rules those of Definition 34.4.
 
+For a first reading of Theorem 36.6, track the two sides of the relation. In T-Abs, choose $`d\lhd_S u` for the new variable $`y`. Extend the environment to $`\rho[y\mapsto d]` and the substitution to $`(\vec{u},u)`. They are still related, so the induction hypothesis applies to the body.
+
+In [T-Fix](chapter-36/index.html#ch36-s4), let $`f` be the meaning of the operand and $`h` its closed instance. Keep $`w=\mathsf{fix}\ h` fixed on the right as the left climbs from $`\bot`. Given $`d\lhd_T w`, the arrow clause gives $`f(d)\lhd_T h\,w`. Since every value of $`h\,w` is a value of $`w` by B-Fix, Lemma 35.9 gives $`f(d)\lhd_T w` again. By admissibility (Lemma 36.4), Scott induction now gives $`\mathrm{lfp}(f)\lhd_T w`.
+
+:::disclosure
+Second reading: remaining non-recursive cases of Theorem 36.6 (variables through conditionals)
+
 *Variable.* $`t=x_i`, $`T=T_i`.
 
 1. $`\llbracket x_i\rrbracket \rho=\rho(x_i)` and $`x_i^{*}=u_i`.
@@ -175,6 +182,8 @@ The zero test is Exercise 36.2.
 5. The case $`\mathrm{ff}` is symmetric, using B-IfFalse and $`t_3`.
 
 Because $`T` may be a function type, the clause of Definition 35.6 cannot be checked directly in step 4; Lemma 35.9 does it uniformly at every type.
+
+:::
 
 *Application.* $`t=t_1\,t_2`, premises $`\Gamma\vdash t_1:S\to T`, $`\Gamma\vdash t_2:S`.
 

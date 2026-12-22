@@ -1,4 +1,4 @@
--- English SHA-256: c6aad1dd03a2075170fb6d632c9193ddbce97c6f7face1f50d108cc0de15a34f
+-- English SHA-256: 85746cc5c090e5a8e1375a1d50ab0d5db0c27a0a0952dc58544554978534f35a
 -- Terminology SHA-256: 6daaf91f13b6572f976de438af23f5187a0ef05c727b79285e3c0593d797d23b
 import PLBook.Disclosure
 
@@ -199,16 +199,43 @@ tag := "ch37-s5"
 
 $$`\mathrm{por}(\mathrm{tt})(e)=\mathrm{tt},\quad \mathrm{por}(d)(\mathrm{tt})=\mathrm{tt},\quad \mathrm{por}(\mathrm{ff})(\mathrm{ff})=\mathrm{ff},\quad\text{and } \bot \text{ otherwise}.`
 
-이 함수는 단조이고 연속이므로 영역에 속한다. 직관적으로는 두 인자를 “병렬로” 실행해, 어느 하나라도 참을 내면 곧바로 $`\mathrm{tt}`로 답한다.
+둘 중 하나라도 참이면 결과는 참이고 둘 다 거짓이면 거짓이다. 나머지 경우에는 모두 바닥 원소가 나온다. 이 함수는 단조이고 연속이므로 영역에 속한다. 두 인자를 병렬로 실행한다고 생각해 보자. 어느 쪽이든 참을 내는 순간 $`\mathrm{tt}`를 돌려준다.
+
+:::table +header
+*
+  * 입력
+  * 왼쪽 우선 논리합
+  * 오른쪽 우선 논리합
+  * 상수 참 함수
+  * 병렬 $`\mathrm{por}`
+*
+  * $`(\mathrm{tt},\bot)`
+  * $`\mathrm{tt}`
+  * $`\bot`
+  * $`\mathrm{tt}`
+  * $`\mathrm{tt}`
+*
+  * $`(\bot,\mathrm{tt})`
+  * $`\bot`
+  * $`\mathrm{tt}`
+  * $`\mathrm{tt}`
+  * $`\mathrm{tt}`
+*
+  * $`(\mathrm{ff},\mathrm{ff})`
+  * $`\mathrm{ff}`
+  * $`\mathrm{ff}`
+  * $`\mathrm{tt}`
+  * $`\mathrm{ff}`
+:::
 
 *정리 37.11 (Plotkin 1977: PCF의 모델은 완전 추상적이지 않다).*
 
 1. $`\mathrm{por}`를 표시하는 닫힌 PCF 항은 존재하지 않는다.
 2. $`T_0\cong T_1`이면서 $`\llbracket T_0\rrbracket\neq\llbracket T_1\rrbracket`인 닫힌 항 $`T_0,T_1:(\mathsf{Bool}\to\mathsf{Bool}\to\mathsf{Bool})\to\mathsf{Nat}`가 존재한다.
 
-*증명 전략.* 1부: PCF 평가는 _순차적_이다. $`f\ b_1\ b_2`의 의미를 쓰려면 평가는 먼저 한 인자를 골라야 한다. 입력 $`(\bot,\mathrm{tt})`에서 $`\mathrm{por}`는 둘째 인자가 필요하고, $`(\mathrm{tt},\bot)`에서는 첫째 인자가 필요하다. Plotkin은 레덱스의 활성(activity)에 관한 논증으로 증명한 순차성 보조정리로 이를 엄밀히 만든다.
+*증명 전략.* 첫째 주장에는 PCF 평가의 _순차성_을 쓴다. $`f\ b_1\ b_2`를 평가할 때 인자를 검사하려면 어느 쪽을 먼저 볼지 정해야 한다. 입력이 $`(\bot,\mathrm{tt})`이면 $`\mathrm{por}`는 둘째 인자를 봐야 한다. $`(\mathrm{tt},\bot)`이면 첫째 인자를 봐야 한다. Plotkin은 레덱스의 활성(activity)을 분석해 이 직관을 순차성 보조정리로 증명한다.
 
-2부: 각 $`T_i\ f`가 $`f`를 $`(\mathrm{tt},\bot)`, $`(\bot,\mathrm{tt})`, $`(\mathrm{ff},\mathrm{ff})`에서 시험해, 세 시험을 모두 통과하면 $`i`를 돌려주고 아니면 발산하게 하자. 두 항의 의미는 _정의 가능한_ 모든 $`f`에서 일치한다(이 경우에는 모두 발산한다). 따라서 1부와 정의 가능성 논증으로 $`T_0\cong T_1`을 얻는다. 두 의미는 $`\mathrm{por}`에서 다르다.
+둘째 주장을 보자. $`T_i\ f`는 $`f`를 세 입력 $`(\mathrm{tt},\bot)`, $`(\bot,\mathrm{tt})`, $`(\mathrm{ff},\mathrm{ff})`에서 시험한다. 세 시험을 모두 통과하면 $`i`를 돌려주고, 그렇지 않으면 발산한다. _정의 가능한_ 모든 $`f`에서 두 항은 모두 발산하므로 의미가 같다. 첫째 주장과 정의 가능성 논증을 쓰면 $`T_0\cong T_1`을 얻는다. 그러나 $`\mathrm{por}`를 넣으면 두 의미가 달라진다.
 
 *증명.* 두 부분 모두 순차성 보조정리가 필요하다. 이 책이 논증을 의도적으로 재현하지 않는 유일한 곳이며, 이는 Plotkin 원 논문의 주제다. 결과는 인용 정리로 기록한다(종이 증명만, 외부). 반면 _개념_은 여기서 빠짐없이 진술했다. $`\square`
 
