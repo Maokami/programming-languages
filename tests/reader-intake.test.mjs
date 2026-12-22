@@ -414,6 +414,27 @@ test('each book accepts only its own chapters and anchors, and unknown books are
   assert.equal(issues.length, 0);
 });
 
+test('the deep book accepts the 43 published chapter IDs and rejects other IDs', async () => {
+  const {post, issues, calls} = setup({book: 'pl-deep-book', verify: {success: false}});
+  const groups = [['w0', 8], ['m2-', 4], ['m3-', 6], ['m4-', 5], ['m5-', 6],
+    ['m6-', 3], ['m7-', 3], ['m8-', 2], ['tb-', 6]];
+  const {session: _session, ...payload} = submission({anchor: 'w01'});
+  for (const [prefix, last] of groups) {
+    for (let number = 0; number <= last + 1; number++) {
+      const chapter = prefix + number;
+      const before = calls.length;
+      const response = await post({...payload, book: 'pl-deep-book', chapter});
+      const allowed = number >= 1 && number <= last;
+      assert.equal(response.status, allowed ? 403 : 400, chapter);
+      assert.deepEqual(calls.slice(before), allowed ? ['/turnstile/v0/siteverify'] : [], chapter);
+    }
+  }
+  for (const chapter of ['01', 'W01', 'm1-1', 'guide', 'tb-6\n']) {
+    assert.equal((await post({...payload, book: 'pl-deep-book', chapter})).status, 400, chapter);
+  }
+  assert.equal(issues.length, 0);
+});
+
 test('the compiler verification book accepts exactly the two-digit chapters 00 to 10', async () => {
   const {post, issues, calls} = setup({
     book: 'lean4-compiler-verification', verify: {success: false},
