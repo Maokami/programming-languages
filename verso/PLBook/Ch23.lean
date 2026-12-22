@@ -16,7 +16,7 @@ file := "chapter-23"
 *Next.* [Chapter 24](chapter-24/index.html) relates types by subtyping instead of instantiation. [Chapter 25](chapter-25/index.html) shows that with mutable references the generalization condition is not enough and introduces the value restriction.
 :::
 
-We start from the simply typed core and Chapter 22’s constraint language (C.5). The annotated monomorphic let has its own safety proof (Row 5); the separate unannotated inference rules add schemes, generalization, and fresh instantiation. Recursive types, sums, and mutable references are outside these arguments. All five results listed below are on paper, with zero results verified in Lean 4.
+Section 23.1 adds monomorphic let to the explicitly typed language of Chapters 17–20, including sums, and proves safety (Theorem 23.3, Row 5). Sections 23.2–23.4 use the separate unannotated C.5 inference language with schemes, generalization, and fresh instantiation. That inference language excludes sums, recursive types, and mutable references. All five results listed below are on paper, with zero results verified in Lean 4.
 
 *Lean 4* · Paper proof only (5 results: Theorem 23.3, Lemma 23.8, Theorem 23.9, Theorem 23.10, Example 23.12; see [Sources and Formalization](chapter-23/index.html#ch23-notes)).
 

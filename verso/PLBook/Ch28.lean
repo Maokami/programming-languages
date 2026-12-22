@@ -150,7 +150,7 @@ $$`\frac{\Delta;\Gamma_1\vdash t_1:T_1\quad\Delta;\Gamma_2\vdash t_2:T_2}{\Delta
 $$`\frac{\Delta;\varnothing\vdash t:T}{\Delta;\varnothing\vdash\ !t:\ !T}\;\textsf{L-Bang}\qquad
 \frac{\Delta;\Gamma_1\vdash t_1:\ !T_1\quad \Delta,x{:}T_1;\Gamma_2\vdash t_2:T}{\Delta;\Gamma_1\uplus\Gamma_2\vdash\mathsf{let}\ !x=t_1\ \mathsf{in}\ t_2:T}\;\textsf{L-LetBang}`
 
-In a conditional, evaluate the guard first and then run exactly one branch. Reserve $`\Gamma_1` for the guard and a disjoint share $`\Gamma_2` for whichever branch runs. L-If checks each branch with the same $`\Gamma_2`. Thus a linear variable reserved for the branches must be used once in each branch’s derivation and is used once along the chosen run.
+In a conditional, the guard uses $`\Gamma_1` and L-If checks both branches with the same disjoint share $`\Gamma_2`. With a linear `x:Unit` in $`\Gamma_2`, `if true then x else x` is accepted: the selected branch uses `x` once. In `if true then x else unit`, the else branch would discard `x`, so the rule rejects the term even though that branch would not run. Likewise, substitution follows the share containing the binding: it applies to both branch premises if the binding belongs to their common share.
 
 Read the rules against card C.3:
 

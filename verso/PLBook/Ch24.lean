@@ -310,7 +310,7 @@ Every premise compares strictly smaller types, so reading the rules as a recursi
 
 *Theorem 24.20 (Soundness and completeness of algorithmic subtyping).* For types whose records have pairwise distinct labels, $`S<:T` if and only if $`\vdash_{\mathrm a}S<:T`.
 
-For a first pass through the proof, follow transitivity through one matching record field. Its intermediate type is smaller than the middle record type, so the induction hypothesis composes the two field comparisons. The same reasoning recurs across fields and in the arrow case, where the argument comparisons run in reverse order.
+For a first pass through the proof, follow transitivity through one matching record field. Its intermediate type is smaller than the middle record type, so the induction hypothesis composes the two field comparisons. The same reasoning recurs across fields and in the arrow case, where the argument comparisons run in reverse order. From declarative to algorithmic subtyping, algorithmic transitivity handles S-Trans, and in the reverse direction record permutation, width, and depth reconstruct SA-Rcd.
 
 :::disclosure
 Further reading · Cases for algorithmic subtyping equivalence

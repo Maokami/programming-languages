@@ -1,4 +1,4 @@
--- English SHA-256: 6a7c4122044a7a567bcf14f813cc1166d2d9f91d802afe58dc0d5c3b5746d535
+-- English SHA-256: 12a76ca2f9a8603ef14fed85538117f5972f98c266c8a3ea9a62caa1365346b7
 -- Terminology SHA-256: cd6d2036241c48343985c3220f673b0b0b64d6e27a746329db1b459045314aeb
 import PLBook.Disclosure
 
@@ -152,7 +152,7 @@ $$`\frac{\Delta;\Gamma_1\vdash t_1:T_1\quad\Delta;\Gamma_2\vdash t_2:T_2}{\Delta
 $$`\frac{\Delta;\varnothing\vdash t:T}{\Delta;\varnothing\vdash\ !t:\ !T}\;\textsf{L-Bang}\qquad
 \frac{\Delta;\Gamma_1\vdash t_1:\ !T_1\quad \Delta,x{:}T_1;\Gamma_2\vdash t_2:T}{\Delta;\Gamma_1\uplus\Gamma_2\vdash\mathsf{let}\ !x=t_1\ \mathsf{in}\ t_2:T}\;\textsf{L-LetBang}`
 
-조건문은 가드를 먼저 평가하고 두 가지 중 하나만 실행한다. 가드에 $`\Gamma_1`을 배정하고 실행될 가지에 그와 서로소인 몫 $`\Gamma_2`를 남겨 둔다. L-If는 두 가지 모두를 같은 몫 $`\Gamma_2`로 검사한다. 따라서 가지 몫에 속한 선형 변수는 각 가지의 유도에서 한 번씩 쓰이고, 실제 실행에서는 선택된 가지에서 한 번 쓰인다.
+조건문의 가드는 $`\Gamma_1`을 사용한다. L-If는 그와 서로소인 몫 $`\Gamma_2`로 두 가지를 모두 검사한다. 몫 $`\Gamma_2`에 선형 바인딩 `x:Unit`이 있으면 `if true then x else x`는 허용된다. 실행되는 가지에서 `x`를 한 번 쓰기 때문이다. `if true then x else unit`은 실행되지 않을 else 가지가 `x`를 버리므로 기각된다. 치환도 바인딩이 속한 몫을 따라간다. 두 가지의 공통 몫에 바인딩이 있으면 두 가지 전제 모두에 치환한다.
 
 카드 C.3과 견주어 규칙을 읽어 보자.
 
