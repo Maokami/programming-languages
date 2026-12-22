@@ -15,7 +15,7 @@ from editions import (
 )
 from passages import RETIRED_CHAPTER_REDIRECTS
 from translation import state
-from study import LAB_MAX_SESSION, ReaderLocations, has_lab_workbook, workbook_stem
+from study import LAB_MAX_SESSION, ReaderLocations, has_lab_workbook, workbook_revision, workbook_stem
 from review_index import REPOSITORY, load_discussion_notes
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
@@ -194,6 +194,7 @@ for number in range(7, 13):
         desc_path = starter.with_name(f"{stem}-{edition}.json")
         desc = json.loads(desc_path.read_text(encoding="utf-8"))
         assert desc["chapter"] == stem and desc["edition"] == edition, desc_path
+        assert desc["revision"] == workbook_revision(number), desc_path
         assert desc["starter"] == f"./{starter.name}", desc_path
         assert desc["editor"].startswith("https://") and desc["editor"].endswith("/"), desc_path
         assert desc["project"] == "PLBook" and "fallbackProject" not in desc, desc_path

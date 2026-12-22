@@ -2,25 +2,39 @@ import PLBook.IMP.Hoare
 
 open PLBook.IMP
 
-def xIsThree10 : Assertion := fun s => s "x" = 3
+def x10 : ident := "x"
+def y10 : ident := "y"
 
--- 1. Read the assignment rule backwards: the precondition checks the updated store.
-#check Hoare.assign
-example : Hoare (substAssertion xIsThree10 "x" (.CONST 3))
-    (.ASSIGN "x" (.CONST 3)) xIsThree10 :=
-  .assign
+-- 1. Substitution: replace x by 3 in x + 1, then evaluate.
+def zeroStore10 : store := fun _ => 0
+#eval aeval zeroStore10 (substExpr x10 (.CONST 3) (.PLUS (.VAR x10) (.CONST 1)))
 
--- 2. Use consequence to start with True.
--- Hint: unfold substAssertion and show the updated x equals 3.
-theorem setThree10 : Hoare (fun _ => True) (.ASSIGN "x" (.CONST 3)) xIsThree10 := by
+-- evalSubst gives the same result by updating the store before evaluating.
+example (s : store) :
+    aeval s (substExpr x10 (.CONST 3) (.PLUS (.VAR x10) (.CONST 1))) =
+      aeval (update x10 3 s) (.PLUS (.VAR x10) (.CONST 1)) :=
+  evalSubst _ _ _ _
+
+def xIsThree10 : Assertion := fun s => s x10 = 3
+def yIsThree10 : Assertion := fun s => s y10 = 3
+
+-- 2. Read the assignment triple backwards: substitute into its postcondition.
+example : Valid (substAssertion yIsThree10 y10 (.VAR x10))
+    (.ASSIGN y10 (.VAR x10)) yIsThree10 :=
+  assignmentValid _ _ _
+
+-- 3. Prove that setting x and then copying it to y establishes y = 3.
+-- Hint: use validSequence with intermediate assertion xIsThree10.
+-- For each assignment, adapt assignmentValid with validConsequence.
+-- Unfolding the substituted assertions shows what each precondition must prove.
+example : Valid (fun _ => True)
+    (.SEQ (.ASSIGN x10 (.CONST 3)) (.ASSIGN y10 (.VAR x10))) yIsThree10 := by
   sorry
 
--- 3. Sequence the assignment with skip. The intermediate assertion is xIsThree10.
-example : Hoare (fun _ => True) (.SEQ (.ASSIGN "x" (.CONST 3)) .SKIP) xIsThree10 :=
-  .seq setThree10 .skip
-
--- 4. Both branches establish the same result. Each has an extra guard hypothesis.
--- Hint: use Hoare.cond and strengthen the precondition of setThree10 in each branch.
-example (b : bexp) : Hoare (fun _ => True)
-    (.IFTHENELSE b (.ASSIGN "x" (.CONST 3)) (.ASSIGN "x" (.CONST 3))) xIsThree10 := by
+-- 4. Work backwards from y = 3 to calculate the sequence's wlp.
+-- Hint: rewrite with wlpSeq, then apply wlpAssign to each assignment.
+-- Unfolding the resulting assertions shows that every initial state suffices.
+#check validIffWlp
+example : wlp (.SEQ (.ASSIGN x10 (.CONST 3)) (.ASSIGN y10 (.VAR x10))) yIsThree10 =
+    (fun _ => True) := by
   sorry

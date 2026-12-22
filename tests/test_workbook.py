@@ -214,6 +214,18 @@ class StudyWorkbookTests(unittest.TestCase):
                             "project": "PLBook",
                         })
 
+    def test_korean_workbook_goals_use_glossary_terms(self):
+        goals = {
+            10: ("Hoare 삼중항", "최약 자유 사전 조건"),
+            11: ("루프 불변식",),
+            12: ("변량", "종료", "전체 정확성"),
+        }
+        for number, terms in goals.items():
+            panel = study.practice(number, True)
+            for term in terms:
+                with self.subTest(chapter=number, term=term):
+                    self.assertIn(term, panel)
+
     def test_practice_rejects_nonpositive_chapter_numbers(self):
         for bad in (-5, 0):
             for ko in (False, True):

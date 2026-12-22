@@ -46,12 +46,12 @@ WORKBOOK_GOALS = (
      '반복문의 유한 근사열을 계산하고 연속성과 최소성을 적용한다.'),
     ('Translate between big-step executions and denotational results.',
      '대단계 실행과 표시 의미론의 결과를 서로 변환한다.'),
-    ('Build Hoare derivations using assignment, sequencing, conditionals, and consequence.',
-     '대입·순차·조건·귀결 규칙으로 호어 삼중항을 유도한다.'),
+    ('Prove validity of Hoare triples and calculate weakest liberal preconditions for assignments and sequences.',
+     '대입과 순차 합성의 Hoare 삼중항이 타당함을 증명하고 최약 자유 사전 조건을 계산한다.'),
     ('Generate and discharge verification conditions using a loop invariant.',
-     '반복문 불변식으로 검증 조건을 생성하고 증명한다.'),
+     '루프 불변식으로 검증 조건을 생성하고 증명한다.'),
     ('Use a decreasing variant to prove termination and total correctness.',
-     '감소하는 변형량으로 종료성과 전체 정당성을 증명한다.'),
+     '감소하는 변량으로 종료와 전체 정확성을 증명한다.'),
 )
 
 

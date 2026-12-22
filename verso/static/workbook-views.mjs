@@ -159,7 +159,8 @@ function show(root, descriptorURL, standalone) {
           alternative.textContent = t('Official starter unavailable.', '공식 Playground 시작 코드를 불러오지 못했습니다.');
         }
       }
-      await mount({ key, project, initial, url, panel, status, title, t });
+      const hasFallback = alternative?.tagName === 'A';
+      await mount({ key, project, initial, url, panel, status, title, t, hasFallback });
       if (alternative) panel.prepend(alternative);
       panel.hidden = false;
       open.hidden = standalone;
@@ -173,7 +174,7 @@ function show(root, descriptorURL, standalone) {
   }
 }
 
-async function mount({ key, project, initial, url, panel, status, title, t }) {
+async function mount({ key, project, initial, url, panel, status, title, t, hasFallback }) {
   const starterHash = await starterFingerprint(initial);
   let storage;
   let current;
@@ -417,7 +418,9 @@ async function mount({ key, project, initial, url, panel, status, title, t }) {
   }
   const timeout = setTimeout(() => {
     if (applied) return;
-    status.textContent = t('Could not connect. Reload or open the official Playground.', '연결할 수 없습니다. 다시 로드하거나 공식 Playground를 여세요.');
+    status.textContent = hasFallback
+      ? t('Could not connect. Reload or open the official Playground.', '연결할 수 없습니다. 다시 로드하거나 공식 Playground를 여세요.')
+      : t('Could not connect. Reload the page.', '연결할 수 없습니다. 페이지를 다시 로드하세요.');
   }, 25000);
   window.addEventListener('message', event => {
     if (event.origin !== url.origin || event.source !== frame.contentWindow) return;

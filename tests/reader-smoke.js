@@ -798,6 +798,9 @@ async function checkWorkbookDraft(check) {
   if (!sessionStorage.getItem('workbook-draft-smoke')) {
     start.click();
     await until(() => status.textContent === autosaveLabel, 'Workbook editor did not initialize');
+    const officialLinks = root.querySelectorAll('a[href^="https://live.lean-lang.org/"]');
+    check(officialLinks.length === (descriptor.fallbackProject ? 1 : 0),
+      'Official Playground link does not match the workbook descriptor');
     const input = editor(document);
     check(input.value === starter, 'Editor did not receive the committed starter');
     input.value = draft;
