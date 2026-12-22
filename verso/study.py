@@ -27,32 +27,49 @@ WORKBOOK_EDITOR = "https://plbook-lean.duckdns.org/"
 WORKBOOK_PROJECT = "PLBook"
 WORKBOOK_FALLBACK_PROJECT = "lean-v4.35.0"
 WORKBOOK_SOURCE_DIR = ROOT / "workbooks"
-WORKBOOK_GOALS = (
-    ('Build evaluation derivations for arithmetic expressions.',
-     '산술식의 평가 유도 트리를 만든다.'),
-    ('Find and justify the intermediate state between two assignments.',
-     '두 대입 사이의 중간 상태를 찾고 실행을 증명한다.'),
-    ('Prove why two terminating executions agree.',
-     '종료하는 두 실행의 최종 상태가 같은 이유를 증명한다.'),
-    ('Construct small-step paths and reason about divergence.',
-     '소단계 실행 경로를 구성하고 발산을 증명한다.'),
-    ('Prove agreement between big-step and small-step semantics.',
-     '대단계와 소단계 의미론이 일치함을 증명한다.'),
-    ('Prove program equivalences and lift them through command contexts.',
-     '프로그램의 동치를 증명하고 명령 문맥으로 확장한다.'),
-    ('Compute command meanings and prove monotonicity of sequencing.',
-     '명령의 표시를 계산하고 순차 합성의 단조성을 증명한다.'),
-    ('Compute finite loop approximations and use continuity and leastness.',
-     '반복문의 유한 근사열을 계산하고 연속성과 최소성을 적용한다.'),
-    ('Translate between big-step executions and denotational results.',
-     '대단계 실행과 표시 의미론의 결과를 서로 변환한다.'),
-    ('Prove validity of Hoare triples and calculate weakest liberal preconditions for assignments and sequences.',
-     '대입과 순차 합성의 Hoare 삼중항이 타당함을 증명하고 최약 자유 사전 조건을 계산한다.'),
-    ('Generate and discharge verification conditions using a loop invariant.',
-     '루프 불변식으로 검증 조건을 생성하고 증명한다.'),
-    ('Use a decreasing variant to prove termination and total correctness.',
-     '감소하는 변량으로 종료와 전체 정확성을 증명한다.'),
-)
+WORKBOOK_GOALS = {
+    1: ('Build evaluation derivations for arithmetic expressions.',
+        '산술식의 평가 유도 트리를 만든다.'),
+    2: ('Find and justify the intermediate state between two assignments.',
+        '두 대입 사이의 중간 상태를 찾고 실행을 증명한다.'),
+    3: ('Prove why two terminating executions agree.',
+        '종료하는 두 실행의 최종 상태가 같은 이유를 증명한다.'),
+    4: ('Construct small-step paths and reason about divergence.',
+        '소단계 실행 경로를 구성하고 발산을 증명한다.'),
+    5: ('Prove agreement between big-step and small-step semantics.',
+        '대단계와 소단계 의미론이 일치함을 증명한다.'),
+    6: ('Prove program equivalences and lift them through command contexts.',
+        '프로그램의 동치를 증명하고 명령 문맥으로 확장한다.'),
+    7: ('Compute command meanings and prove monotonicity of sequencing.',
+        '명령의 표시를 계산하고 순차 합성의 단조성을 증명한다.'),
+    8: ('Compute finite loop approximations and use continuity and leastness.',
+        '반복문의 유한 근사열을 계산하고 연속성과 최소성을 적용한다.'),
+    9: ('Translate between big-step executions and denotational results.',
+        '대단계 실행과 표시 의미론의 결과를 서로 변환한다.'),
+    10: ('Prove validity of Hoare triples and calculate weakest liberal preconditions for assignments and sequences.',
+         '대입과 순차 합성의 Hoare 삼중항이 타당함을 증명하고 최약 자유 사전 조건을 계산한다.'),
+    11: ('Generate and discharge verification conditions using a loop invariant.',
+         '루프 불변식으로 검증 조건을 생성하고 증명한다.'),
+    12: ('Use a decreasing variant to prove termination and total correctness.',
+         '감소하는 변량으로 종료와 전체 정확성을 증명한다.'),
+    16: ('Follow CEK transitions with closures and continuations, then use determinacy.',
+         '클로저와 연속을 사용하는 CEK 기계의 전이를 구성하고 결정성을 적용한다.'),
+    17: ('Use inversion of typing and canonical forms, then apply type safety to a path.',
+         '타입 판단의 역전과 정준형을 사용하고 실행 경로에 타입 안전성을 적용한다.'),
+    18: ('Extend a typing context by weakening and use the substitution lemma for closed terms.',
+         '약화로 타입 문맥을 확장하고 타입 보존 항 치환 보조정리를 닫힌 항에 적용한다.'),
+    19: ('Use the canonical form of a function value to justify progress, then combine preservation and progress.',
+         '함수 값의 정준형으로 진행을 보이고 보존과 진행을 결합한다.'),
+    20: ('Use canonical forms for product and sum types to justify projection and case steps, then type a substituted branch.',
+         '곱 타입의 사영과 합 타입의 case 항 평가를 정준형으로 보이고 치환한 가지의 타입을 증명한다.'),
+    22: ('Run an occurs check, validate a unifier, and use soundness and completeness of unification.',
+         '출현 검사를 하고 단일화자를 확인한 뒤 단일화의 건전성과 완전성을 적용한다.'),
+    24: ('Use contravariant domains and covariant codomains, then compose algorithmic subtyping judgments.',
+         '반변인 정의역과 공변인 공역의 규칙을 적용하고 알고리즘적 서브타이핑 판단을 합성한다.'),
+    29: ('Use a store typing invariant to combine multi-step preservation and progress into type safety.',
+         '저장소 타입 불변식으로 여러 걸음에 걸친 보존과 진행을 결합해 타입 안전성을 보인다.'),
+}
+BOOK_WORKBOOK_CHAPTERS = tuple(number for number in WORKBOOK_GOALS if number > LAB_MAX_SESSION)
 
 
 def reader_intake_config():
@@ -83,7 +100,7 @@ def unit_discussion_tag(unit):
 
 
 def has_lab_workbook(unit):
-    return not is_appendix(unit) and 1 <= unit <= len(WORKBOOK_GOALS)
+    return unit in WORKBOOK_GOALS
 
 
 def workbook_stem(number):
@@ -122,7 +139,7 @@ def write_workbooks(site, *, source_dir=None, editor=None, project=None):
     src = Path(source_dir) if source_dir is not None else WORKBOOK_SOURCE_DIR
     dest = Path(site) / 'workbooks'
     dest.mkdir(parents=True, exist_ok=True)
-    for number in range(1, len(WORKBOOK_GOALS) + 1):
+    for number in WORKBOOK_GOALS:
         stem = workbook_stem(number)
         starter_name = f'{stem}.lean'
         starter_src = src / starter_name
@@ -149,7 +166,7 @@ def practice(number, ko):
         f'{LAB_REPO}/blob/{LAB_REVISION}/Exercises/Session{session}.lean'
         if number <= LAB_MAX_SESSION else f'workbooks/{stem}.lean'
     )
-    goal = WORKBOOK_GOALS[number - 1][ko]
+    goal = WORKBOOK_GOALS[number][ko]
     return f"""<div class="lean-lab" data-session="{session}" data-revision="{workbook_revision(number)}">
 <div data-workbook-descriptor="{descriptor}">
 <div class="workbook-intro"><div>
