@@ -665,8 +665,17 @@ for card_slug, _, _, _ in REFERENCE_CARDS:
     ko_pagers = re.findall(r'<nav class="prev-next-buttons">.*?</nav>', ko_page, re.S)
     assert ko_pagers, (card_slug, 'missing Korean card pager')
     for ko_pager in ko_pagers:
-        for english_card_title in ('IMP Language Card', 'Stack Machine Card', 'Lambda Language Card', 'Glossary'):
+        for _, _, english_card_title, _ in REFERENCE_CARDS:
             assert f'>{english_card_title}<' not in ko_pager, (card_slug, f'unlocalized pager label {english_card_title}')
+for slug, direction, target in (
+    ('lambda-card', 'next', 'glossary'),
+    ('glossary', 'prev', 'lambda-card'),
+):
+    page = (ROOT / 'ko' / slug / 'index.html').read_text()
+    for pager in re.findall(r'<nav class="prev-next-buttons">.*?</nav>', page, re.S):
+        assert re.search(rf'<a\b[^>]*href="ko/{target}/#{target}"[^>]*rel="{direction}"', pager), (
+            slug, direction, target
+        )
 for ko_file in sorted((ROOT / 'ko').rglob('index.html')):
     ko_rel = ko_file.relative_to(ROOT).as_posix()
     ko_text = ko_file.read_text()
@@ -676,7 +685,7 @@ for ko_file in sorted((ROOT / 'ko').rglob('index.html')):
     stripped = re.sub(r'<nav class="edition-switch".*?</nav>', '', ko_text, count=1, flags=re.S)
     for card_slug, _, _, _ in REFERENCE_CARDS:
         assert f'href="{card_slug}/' not in stripped, (ko_rel, f'unlocalized {card_slug} link')
-print('Bilingual reference cards, anchor/paragraph ID parity, and Korean card links checked.')
+print('Bilingual references, anchor/paragraph ID parity, and Korean reference links checked.')
 for n in range(1, 38):
     for edition in ('', 'ko'):
         page = (ROOT / edition / f'chapter-{n:02}/index.html').read_text()

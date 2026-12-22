@@ -145,6 +145,13 @@ class TranslationTests(unittest.TestCase):
             self.assertIn('ko/index.html#ch02', (site / 'chapter-02/index.html').read_text())
             self.assertIn('ko/index.html#app-a1', (site / 'appendix-a1/index.html').read_text())
 
+    def test_glossary_rejects_changed_headword_or_equivalent(self):
+        original = (translation.BOOK / 'Glossary.lean').read_text()
+        korean = (translation.KOREAN / 'Glossary.lean').read_text()
+        for old, new in [('metavariable', 'metavariables'), ('메타변수', '메타 변수')]:
+            with self.subTest(old=old), self.assertRaisesRegex(ValueError, 'headword'):
+                translation.glossary_prose(original, korean.replace(f'  * {old}\n', f'  * {new}\n', 1))
+
     def test_korean_preface_links_to_available_appendix(self):
         english = '<main><div class="titlepage"><h1>Book</h1><p>Preface</p></div></main>'
         target = '<a href="appendix-a1/index.html">부록 A</a>'
@@ -202,7 +209,7 @@ class TranslationTests(unittest.TestCase):
     def test_reference_cards_are_verified_without_changing_queue_contract(self):
         self.assertEqual(
             translation.REFERENCE_CARDS,
-            ('LanguageCard', 'MachineCard', 'LambdaCard'),
+            ('LanguageCard', 'MachineCard', 'LambdaCard', 'Glossary'),
         )
         for module in translation.REFERENCE_CARDS:
             with self.subTest(module=module):
@@ -215,18 +222,25 @@ class TranslationTests(unittest.TestCase):
             fake_book = Path(tmp) / 'PLBook'
             fake_ko = fake_book / 'Translations'
             fake_ko.mkdir(parents=True)
-            en_text = 'import VersoManual\n\n#doc (Manual) "Card" =>\n\nHello world.\n'
-            (fake_book / 'LanguageCard.lean').write_text(en_text)
-            with patch.object(translation, 'BOOK', fake_book), patch.object(translation, 'KOREAN', fake_ko):
+            en_text = 'import VersoManual\n\n#doc (Manual) "Glossary" =>\n\nHello world.\n'
+            (fake_book / 'Glossary.lean').write_text(en_text)
+            with (
+                patch.object(translation, 'BOOK', fake_book),
+                patch.object(translation, 'KOREAN', fake_ko),
+                patch.object(translation, 'terms', return_value={}),
+            ):
                 with self.assertRaisesRegex(ValueError, 'missing Korean translation'):
-                    translation.verify_reference_card('LanguageCard')
-                (fake_ko / 'LanguageCard.lean').write_text(
-                    '-- English SHA-256: ' + '0' * 64 + '\n'
-                    '-- Terminology SHA-256: ' + '0' * 64 + '\n'
-                    'import VersoManual\n\n#doc (Manual) "카드" =>\n\n안녕.\n'
-                )
-                with self.assertRaisesRegex(ValueError, 'out of date'):
-                    translation.verify_reference_card('LanguageCard')
+                    translation.verify_reference_card('Glossary')
+                korean = 'import VersoManual\n\n#doc (Manual) "영한 용어집" =>\n\n안녕.\n'
+                for index in range(2):
+                    fingerprints = list(translation.stamps(en_text))
+                    fingerprints[index] = '0' * 64
+                    with self.subTest(index=index), self.assertRaisesRegex(ValueError, 'out of date'):
+                        (fake_ko / 'Glossary.lean').write_text(
+                            f'-- English SHA-256: {fingerprints[0]}\n'
+                            f'-- Terminology SHA-256: {fingerprints[1]}\n' + korean
+                        )
+                        translation.verify_reference_card('Glossary')
 
     def test_korean_preface_and_pages_localize_available_card_links(self):
         english_home = '<main><div class="titlepage"><h1>Book</h1><p>Preface</p></div></main>'
@@ -390,7 +404,8 @@ class TranslationTests(unittest.TestCase):
                         '<main><section><h1 id="ch01">1. Arithmetic'
                         '<span class="permalink-widget"></span></h1>'
                         '<p id="ch01-p-1" data-passage="1">See '
-                        '<a href="imp-card/index.html#imp-a1">A.1</a>.</p>'
+                        '<a href="imp-card/index.html#imp-a1">A.1</a> '
+                        '<a href="glossary/index.html#glossary-part-1">Glossary</a>.</p>'
                         '</section></main></body></html>'
                     )
                 else:
@@ -415,6 +430,11 @@ class TranslationTests(unittest.TestCase):
             (site / 'imp-card').mkdir()
             (site / 'imp-card/index.html').write_text(card_en)
 
+            glossary_en = card_en.replace('IMP Language Card', 'Glossary').replace(
+                'imp-card', 'glossary').replace('imp-a1', 'glossary-part-1')
+            (site / 'glossary').mkdir()
+            (site / 'glossary/index.html').write_text(glossary_en)
+
             def fake_run(cmd, **kwargs):
                 if '--output' in cmd:
                     ch1_out = Path(cmd[-1]) / 'html-multi' / 'chapter-01'
@@ -422,7 +442,8 @@ class TranslationTests(unittest.TestCase):
                     (ch1_out / 'index.html').write_text(
                         '<html><body><main><section><h1>1. 산술식'
                         '<span class="permalink-widget"></span></h1>'
-                        '<p><a href="imp-card/index.html#imp-a1">A.1</a>을 보라.</p>'
+                        '<p><a href="imp-card/index.html#imp-a1">A.1</a>과 '
+                        '<a href="glossary/index.html#glossary-part-1">용어집</a>을 보라.</p>'
                         '</section></main></body></html>'
                     )
                     out = Path(cmd[-1]) / 'html-multi' / 'imp-card'
@@ -435,6 +456,13 @@ class TranslationTests(unittest.TestCase):
                         '<p>규칙.</p></section></main></body></html>'
                     )
 
+                    glossary_out = out.with_name('glossary')
+                    glossary_out.mkdir()
+                    (glossary_out / 'index.html').write_text(
+                        (out / 'index.html').read_text().replace('IMP 언어 카드', '영한 용어집')
+                        .replace('imp-card', 'glossary').replace('imp-a1', 'glossary-part-1')
+                    )
+
             with (
                 patch.object(korean_site, 'state', lambda u: 'current' if u == 1 else 'missing'),
                 patch.object(korean_site, 'verify') as verify_unit,
@@ -445,10 +473,19 @@ class TranslationTests(unittest.TestCase):
                 korean_site.publish(site, work)
 
             verify_unit.assert_called_once_with(1)
-            verify_card.assert_called_once_with('LanguageCard')
+            self.assertEqual([entry.args for entry in verify_card.call_args_list],
+                             [('LanguageCard',), ('Glossary',)])
             ko_ch1 = (site / 'ko/chapter-01/index.html').read_text()
             self.assertIn('href="ko/imp-card/index.html#imp-a1"', ko_ch1)
             self.assertNotIn('href="imp-card/index.html#imp-a1"', ko_ch1)
+            self.assertIn('href="ko/glossary/index.html#glossary-part-1"', ko_ch1)
+            en_glossary = (site / 'glossary/index.html').read_text()
+            ko_glossary = (site / 'ko/glossary/index.html').read_text()
+            self.assertIn('href="ko/glossary/index.html">한국어</a>', en_glossary)
+            self.assertIn('href="glossary/index.html">English</a>', ko_glossary)
+            self.assertIn('href="ko/glossary/index.html#glossary-part-1"', ko_glossary)
+            for glossary_page in (en_glossary, ko_glossary):
+                self.assertIn("addEventListener('hashchange', syncFragment)", glossary_page)
             ko_card = (site / 'ko/imp-card/index.html').read_text()
             en_card = (site / 'imp-card/index.html').read_text()
             self.assertIn('href="ko/imp-card/index.html">한국어</a>', en_card)
@@ -470,7 +507,7 @@ class TranslationTests(unittest.TestCase):
         self.assertIn('aria-current="page" href="ko/imp-card/index.html"', nav)
         self.assertIn('href="ko/machine-card/index.html"', nav)
         self.assertIn('href="ko/lambda-card/index.html"', nav)
-        self.assertIn('href="glossary/index.html"', nav)
+        self.assertIn('href="ko/glossary/index.html"', nav)
         self.assertIn('href="ko/contributions/index.html"', nav)
         en_nav = editions.course_nav(groups, names, None, True, reference='imp-card')
         self.assertIn('aria-current="page" href="imp-card/index.html"', en_nav)

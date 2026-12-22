@@ -29,6 +29,7 @@ REFERENCE_CARDS = (
     ("imp-card", "LanguageCard", "IMP Language Card", "IMP 언어 카드"),
     ("machine-card", "MachineCard", "Stack Machine Card", "스택 기계 카드"),
     ("lambda-card", "LambdaCard", "Lambda Language Card", "람다 언어 카드"),
+    ("glossary", "Glossary", "Glossary", "영한 용어집"),
 )
 REFERENCE_CARD_BY_SLUG = {
     slug: (module, en_title, ko_title)
@@ -198,9 +199,8 @@ def course_nav(groups, names, current, sidebar, reference=None, korean_rows=None
         else:
             blocks.append(f'<section><h3>{label}</h3>{listing}</section>')
     ref_title = '참조 자료' if korean_rows is not None else 'Reference materials'
-    korean_refs = {'imp-card': 'IMP 언어 카드', 'machine-card': '스택 기계 카드',
-                   'lambda-card': '람다 언어 카드', 'glossary': '영한 용어집',
-                   'contributions': '독자 기여'}
+    korean_refs = {slug: ko_title for slug, _, _, ko_title in REFERENCE_CARDS}
+    korean_refs['contributions'] = '독자 기여'
     links = []
     for slug, label in REFERENCES:
         href = f'{slug}/index.html'
