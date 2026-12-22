@@ -186,7 +186,7 @@ Can an unfinished IMP command get stuck? Can it have two different next steps? T
 
 *Lemma 4.12 (Progress of commands).* For every command $`c` and state $`\sigma`, either $`c=\mathsf{skip}` or there are $`d,\sigma'` with $`\langle c,\sigma\rangle\to\langle d,\sigma'\rangle`. Hence no IMP configuration is stuck.
 
-*Proof strategy.* Only the lift rule has a step as a premise, and that premise concerns the left child. So structural induction on $`c` suffices, with the state universally quantified inside the induction property:
+*Proof strategy.* Among the six step rules, only the lift rule needs another step as a premise (above the line), and that is a step of the left child $`c_1`. So structural induction on $`c` suffices. The _induction property_ ([Chapter 1, §1.1](chapter-01/index.html#ch01-s1)) is the statement $`P(c)` that we prove for every command $`c`. The $`P(c)` below contains "for every state $`\sigma`" ($`\forall\sigma`) as part of the statement; we say the state is _universally quantified inside_ the induction property. No particular $`\sigma` is fixed before the induction, so the induction hypothesis $`P(c_1)` also speaks about every state, and we pick the state when we use it (case 5 below picks the current $`\sigma`):
 
 $$`P(c)\coloneqq\forall\sigma,\ c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ \langle c,\sigma\rangle\to\langle d,\sigma'\rangle.`
 

@@ -1,0 +1,17 @@
+{
+  "key": "529d3b83a0ee6af758226ba2535347c3d0c4508d835f8b8f31c367ff6ae1d71d",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/192",
+  "contributor": "kunwoobot",
+  "disposition": "change",
+  "reason_ko": "보조정리 4.12의 증명 전략이 ‘귀납 성질’과 ‘전칭 양화’를 그 자리에서 설명하지 않고 한 문장에 겹쳐 써서 증명 입문자가 읽기 어렵다는 지적을 받아들였다. 영어 정본에도 같은 설명이 없어 영어를 먼저 고치고 한국어 문단을 같은 뜻으로 갱신했다. 귀납 성질의 뜻(1장 §1.1 링크), ∀σ를 P(c) 안에 둔다는 뜻, 귀납가정을 쓸 때 상태를 고른다는 점과 5번 경우에서 고르는 상태를 적었다. 정리 진술, 증명 단계, Lean 코드는 바꾸지 않았다.",
+  "target": "ko/chapter-04/#ch04-progress",
+  "sections": [
+    "Session 04 §4.3 진행과 한 걸음의 결정성, 보조정리 4.12 증명 전략 (verso/PLBook/Ch04.lean, verso/PLBook/Translations/Ch04.lean)"
+  ],
+  "validation": [
+    "접수 스냅샷의 Issue #192 본문과 4장 §4.3의 영어·한국어 문단 대조",
+    "올리기 규칙만 걸음을 전제로 갖는다는 문장과 5번 경우가 같은 σ에서 P(c1)을 쓴다는 설명을 정의 4.3의 규칙 및 증명 단계와 수동 대조",
+    "python3 verso/translation.py --chapter 04의 해시로 헤더를 갱신한 뒤 python3 verso/translation.py --check 04 통과",
+    "Lean/Verso 빌드와 렌더링은 실행하지 않음"
+  ]
+}

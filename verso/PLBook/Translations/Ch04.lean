@@ -1,4 +1,4 @@
--- English SHA-256: 2bf3a35d007aca1e93a5d9cbffdf1098faa2243237fd8ca384ea7ffdca8838c7
+-- English SHA-256: 173ce668aa8073cb50401e5d584c087a6301b950c2c483b72cdd543e6bbe518c
 -- Terminology SHA-256: 280bc23099543b8a746c315e27d967ebebb612ce52965056365de2b047c0d06e
 import PLBook.Disclosure
 import PLBook.IMP.Paths
@@ -188,7 +188,7 @@ tag := "ch04-progress"
 
 *보조정리 4.12 (명령의 진행).* 모든 명령 $`c`와 상태 $`\sigma`에 대해, $`c=\mathsf{skip}`이거나 $`\langle c,\sigma\rangle\to\langle d,\sigma'\rangle`인 $`d,\sigma'`이 존재한다. 따라서 막힌 IMP 구성은 없다.
 
-*증명 전략.* 걸음을 전제로 갖는 규칙은 올리기뿐이고, 그 전제는 왼쪽 자식에 관한 것이다. 따라서 상태를 귀납 성질 안에서 전칭 양화한 채 $`c`에 대한 구조적 귀납법을 쓰면 충분하다.
+*증명 전략.* 여섯 단계 규칙 가운데 전제(가로줄 위)에 또 다른 걸음이 필요한 것은 올리기 규칙뿐이고, 그것은 왼쪽 자식 $`c_1`의 걸음이다. 따라서 $`c`에 대한 구조적 귀납법이면 충분하다. _귀납 성질_([1장 §1.1](chapter-01/index.html#ch01-s1))은 모든 명령 $`c`에 대해 증명하려는 명제 $`P(c)`이다. 아래의 $`P(c)`는 “모든 상태 $`\sigma`에 대해”($`\forall\sigma`)를 명제의 일부로 담고 있다. 이를 상태를 귀납 성질 _안에서 전칭 양화한다_(universally quantify)고 말한다. 귀납을 시작하기 전에 특정한 $`\sigma`를 고정하지 않으므로 귀납가정 $`P(c_1)`도 모든 상태에 대한 명제이고, 상태는 가정을 쓸 때 고른다(아래 5번 경우에서는 지금의 $`\sigma`를 고른다).
 
 $$`P(c)\coloneqq\forall\sigma,\ c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ \langle c,\sigma\rangle\to\langle d,\sigma'\rangle.`
 
