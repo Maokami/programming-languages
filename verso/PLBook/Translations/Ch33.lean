@@ -1,5 +1,5 @@
 -- English SHA-256: 21712c1e18eda69f660382ee3710210f4f188ea2074b21c5723a98daf0a361ab
--- Terminology SHA-256: 8d4a06675a7f26fb5b64363ccfe8229b8704b8f8c8ee1c9c03a28695882a027c
+-- Terminology SHA-256: 469f5556beefdb46c186f8797c604ab6820c661485b51ea4b86bce0b105e0374
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -300,7 +300,7 @@ tag := "ch33-s4"
 
 *예 33.12 (가정이 없으면 무엇이 실패하는가).*
 
-1. _사슬 닫힘은 뺄 수 없다._ $`U(g)\coloneqq\exists k\in\mathbb N,\ g(k)=\bot`라 하자. $`U(\bot)`이 성립하고 $`F`는 $`U`를 보존한다. $`g(k)=\bot`이면 $`F(g)(k+1)=g(k)=\bot`이기 때문이다. 그런데 모든 $`k`에 대해 $`z(k)=0`이므로 $`U(z)`는 거짓이다. 정리 33.10에 의해 $`U`는 사슬 닫혀 있지 않다. $`U(z_n)`의 증거는 $`k=n`이며, $`n`이 커짐에 따라 움직인다. $`\forall n\,\exists k,\ z_n(k)=\bot`은 참이지만 $`\exists k\,\forall n,\ z_n(k)=\bot`은 거짓이다. 사슬 닫힘은 바로 이 양화사 교환을 확인하게 만드는 가정이다.
+1. _사슬 닫힘은 뺄 수 없다._ $`U(g)\coloneqq\exists k\in\mathbb N,\ g(k)=\bot`라 하자. $`U(\bot)`이 성립하고 $`F`는 $`U`를 보존한다. $`g(k)=\bot`이면 $`F(g)(k+1)=g(k)=\bot`이기 때문이다. 그런데 모든 $`k`에 대해 $`z(k)=0`이므로 $`U(z)`는 거짓이다. 정리 33.10에 의해 $`U`는 사슬 닫혀 있지 않다. $`U(z_n)`의 증인은 $`k=n`이며, $`n`이 커짐에 따라 움직인다. $`\forall n\,\exists k,\ z_n(k)=\bot`은 참이지만 $`\exists k\,\forall n,\ z_n(k)=\bot`은 거짓이다. 사슬 닫힘은 바로 이 양화사 교환을 확인하게 만드는 가정이다.
 2. _부정은 사슬 닫힘을 깬다._ “$`z\sqsubseteq g`가 아니다”는 모든 $`z_n`에서 참이고 $`z`에서 거짓이다.
 3. _단조는 연속이 아니다._ $`\mathbb N_\omega`를 보통 순서의 $`\mathbb N`에 꼭대기 $`\omega`를 더한 것이라 하자. 이것은 영역이다. $`u(k)=\bot`, $`u(\omega)=\mathrm{tt}`인 $`u:\mathbb N_\omega\to\mathbb B_\bot`을 잡자. $`u`는 단조이지만 $`u(\bigsqcup_k k)=\mathrm{tt}\ne\bot=\bigsqcup_k u(k)`이다. $`g_n`의 연속성이 없으면 정리 33.6의 단계 6이 실패하고, $`f`의 연속성이 없으면 정리 33.5(b)가 실패한다. $`\omega` 위에 $`\omega+1`을 더하고 $`f(k)=k+1`, $`f(\omega)=f(\omega+1)=\omega+1`로 두면, $`\bigsqcup_n f^n(0)=\omega`이지만 $`f(\omega)=\omega+1`이다.
 4. _함수 영역을 벗어난다._ 첫 절을 $`F'(g)(\bot)=0`으로 바꾸자. 그러면 $`F'(\bot)(\bot)=0`이지만 $`F'(\bot)(1)=\bot`이므로 $`F'(\bot)`은 단조가 아니다. 보조정리 33.8(a)가 바로 이를 배제하는 확인이다.

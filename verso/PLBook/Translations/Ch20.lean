@@ -1,5 +1,5 @@
 -- English SHA-256: f3b0be452c860c112c4701aa32716c3dfeda6463fa024895b4de3bc118b07c93
--- Terminology SHA-256: 3d853319a56f28768bb2377b14119c92de6763aff8e34378fb0e6a17b89efcbd
+-- Terminology SHA-256: c26db189fcf7ef48ccd3a43a22cd148a296d4e6a9bc427f2bd38115096ec376d
 import PLBook.Disclosure
 import PLBook.Lambda.STLC
 
@@ -54,7 +54,7 @@ $$`\mathit{pick}=\mathsf{case}\ (\mathsf{inl}\ 0\ \mathsf{as}\ \mathsf{Nat}+\mat
 
 1. $`\mathit{main}\to\mathit{pick}.2`. 걸음 $`\mathsf{pred}\ (\mathsf{succ}\ 0)\to 0`은 E-PredSucc이고, E-Inl이 이를 주입 안으로, E-Case가 case 항 안으로, E-Proj2가 사영 안으로 끌어올린다.
 2. E-Proj2에 의해 $`\mathit{pick}.2\to\{0,\mathsf{iszero}\ 0\}.2`이다. 그 전제 $`\mathit{pick}\to[x\mapsto 0]\{x,\mathsf{iszero}\ x\}=\{0,\mathsf{iszero}\ 0\}`는 $`0`이 값이므로 E-CaseInl의 한 사례이다.
-3. E-IszeroZero 위에 E-Pair2, 그 위에 E-Proj2를 써서 $`\{0,\mathsf{iszero}\ 0\}.2\to\{0,\mathsf{true}\}.2`이다. 첫째 성분 $`0`이 값이므로 E-Pair2를 쓸 수 있다.
+3. E-IszeroZero를 전제로 E-Pair2, 이어서 E-Proj2를 적용해 $`\{0,\mathsf{iszero}\ 0\}.2\to\{0,\mathsf{true}\}.2`이다. 첫째 성분 $`0`이 값이므로 E-Pair2를 쓸 수 있다.
 4. E-PairBeta2에 의해 $`\{0,\mathsf{true}\}.2\to\mathsf{true}`이다.
 
 다섯 항은 모두 빈 문맥에서 타입 Bool을 가진다. 부분항 $`\mathit{pick}`의 타입은 $`\mathsf{Nat}\times\mathsf{Bool}`이다.
@@ -580,7 +580,7 @@ tag := "ch20-s8"
 number := false
 %%%
 
-*20.1.* 세 걸음이다. (1) E-IszeroZero로 $`\mathsf{iszero}\ 0\to\mathsf{true}`이고, E-Inr에 이어 E-Case가 이를 끌어올린다. (2) E-CaseInr로 $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`을 얻는다. (3) E-IfTrue로 $`0`을 얻는다. 모든 항의 타입은 Nat이다. 첫 항의 타입은 T-Zero 위의 T-IsZero 위의 T-Inr, 그리고 $`x{:}\mathsf{Nat}\vdash x:\mathsf{Nat}`와 $`y{:}\mathsf{Bool}\vdash\mathsf{if}\ y\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0:\mathsf{Nat}`로부터 T-Case로 얻는다.
+*20.1.* 세 걸음이다. (1) E-IszeroZero로 $`\mathsf{iszero}\ 0\to\mathsf{true}`이고, E-Inr에 이어 E-Case가 이를 끌어올린다. (2) E-CaseInr로 $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0`을 얻는다. (3) E-IfTrue로 $`0`을 얻는다. 모든 항의 타입은 Nat이다. 첫 항의 타입은 T-Zero를 전제로 T-IsZero, 이어서 T-Inr을 적용해 얻은 유도와 $`x{:}\mathsf{Nat}\vdash x:\mathsf{Nat}`, $`y{:}\mathsf{Bool}\vdash\mathsf{if}\ y\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{succ}\ 0:\mathsf{Nat}`로부터 T-Case로 얻는다.
 
 *20.2.* $`t=\mathsf{case}\ (\mathsf{inr}\ v_0\ \mathsf{as}\ T_0)\ \mathsf{of}\ \cdots`, $`t'=[x_2\mapsto v_0]t_2`이다. $`x_1,x_2\notin\mathrm{dom}(\Gamma)`가 되도록 이름을 바꾼다.
 

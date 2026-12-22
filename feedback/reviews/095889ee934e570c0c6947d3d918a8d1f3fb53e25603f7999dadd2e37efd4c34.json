@@ -3,16 +3,18 @@
   "source_url": "https://github.com/Maokami/programming-languages/issues/183",
   "contributor": null,
   "disposition": "change",
-  "reason_ko": "문법의 (c₁;c₂) 형태가 무엇인지 본문이 설명하지 않는다는 질문을 받아들였다. 정의 2.2 바로 뒤 문단에서 (c₁;c₂)만이 아니라 skip, x:=e, (c₁;c₂), if-then-else, while 다섯 명령 각각의 의미와 역할을 설명하고, c₁·c₂가 순차와 조건문에서 모두 임의의 두 명령을 가리키는 이름임을 밝혔다. 영어 정본을 먼저 고치고 한국어 문단을 같은 뜻으로 갱신했다. 수학적 내용은 바꾸지 않았다. 대상은 절(ko/chapter-02/#ch02-s1)로 기록했고, 절 앵커에는 문단 별칭을 붙일 수 없어 previous_anchors는 비웠다.",
-  "target": "ko/chapter-02/#ch02-s1",
+  "reason_ko": "문법의 (c₁;c₂) 형태가 무엇인지 본문이 설명하지 않는다는 질문을 받아들였다. 정의 2.2 바로 뒤 문단에서 (c₁;c₂)만이 아니라 skip, x:=e, (c₁;c₂), if-then-else, while 다섯 명령 각각의 의미와 역할을 설명하고, c₁·c₂가 순차와 조건문에서 모두 임의의 두 명령을 가리키는 이름임을 밝혔다. 영어 정본을 먼저 고치고 한국어 문단을 용어집 기준(순차 합성, 본체)에 맞춰 같은 뜻으로 갱신했다. 수학적 내용은 바꾸지 않았다. 대상은 개정된 문단(ko/chapter-02/#ch02-s1-p-748909535305)으로 기록하고 기존 공개 문단 앵커 ch02-s1-p-cc5c0ba45647을 previous_anchors에 보존했다.",
+  "target": "ko/chapter-02/#ch02-s1-p-748909535305",
   "sections": [
     "Session 02 §1 정의 2.2 직후 명령 문법 문단 (verso/PLBook/Ch02.lean, verso/PLBook/Translations/Ch02.lean)"
   ],
-  "previous_anchors": [],
+  "previous_anchors": [
+    "ch02-s1-p-cc5c0ba45647"
+  ],
   "validation": [
-    "Issue #183 본문과 댓글(없음)을 공급된 접수 자료로 확인하고 영어·한국어 문단 대조",
-    "다섯 명령의 설명이 같은 장 정의 2.3의 실행 규칙 서술에 부합함을 수동 확인",
-    "python3 verso/translation.py --chapter 02로 영어 해시 헤더를 갱신하고 python3 verso/translation.py --check 02 통과 확인",
-    "previous_anchors를 비워 'Passage alias requires an addressable paragraph' 오류 원인을 제거; Lean/Verso 빌드와 렌더링은 이 환경에서 실행하지 않음"
+    "Issue #183 본문을 확인하고 영어 정본과 한국어 문단(용어집 SSOT: 순차 합성, 본체)을 대조",
+    "다섯 명령의 설명이 2장 정의 2.3 실행 규칙 및 origin/main의 PR-3 개정 내용과 일관됨을 확인",
+    "python3 verso/translation.py --chapter 02로 지문 헤더를 갱신하고 --check 02 및 전체 translation.py 검증 통과",
+    "로컬 격리 빌드(scripts/verify.sh, check_template_drift.py --strict, check_reader_browser.py)로 새 문단 ID ch02-s1-p-748909535305, 기존 앵커 ch02-s1-p-cc5c0ba45647 보존, 독자 기여 표시 위치를 확인"
   ]
 }

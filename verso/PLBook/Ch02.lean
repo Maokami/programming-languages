@@ -18,7 +18,7 @@ file := "chapter-02"
 *Next.* [Chapter 3](chapter-03/index.html) proves that this big-step relation is deterministic by induction on derivations and places it on the map of semantics.
 :::
 
-*Lean 4* · [Determinacy.lean](lean/Determinacy.html) (3 declarations)
+*Lean 4* · [Determinacy.lean](lean/Determinacy.html) (4 declarations)
 
 In Chapter 1 we designed a small language of arithmetic expressions for a calculator. Suppose `x` holds 8. Ask the calculator for the value of `x + 3` twice. It answers 11 both times. An expression such as `(x + 4) - (y + 1)` can read several values from the state, but evaluating it leaves each value where it was.
 
@@ -54,6 +54,17 @@ In the conditional, `x = 0` decides which branch to run. In the loop, `x < 2` de
 $$`b ::= \mathsf{true}\mid\mathsf{false}\mid(e_1=e_2)\mid(e_1\le e_2)\mid\neg b\mid(b_1\land b_2).`
 
 Its value $`B(b,\sigma)` is a Boolean. Inside a guard, $`\mathsf{true}` and $`\mathsf{false}` are constant expressions, and $`=, \le, \neg, \land` are symbols of the language. Evaluating the constants gives $`B(\mathsf{true},\sigma)=\mathsf{true}` and $`B(\mathsf{false},\sigma)=\mathsf{false}`. On the right of these equalities and of every side condition $`B(b,\sigma)=\ldots` below, the names $`\mathsf{true}` and $`\mathsf{false}` denote the two meta-level Boolean values. For example, $`B(x\le2,\sigma)=\mathsf{true}` exactly when the integers $`\sigma(x)` and 2 satisfy $`\sigma(x)\le2`. Comparisons test the integer values of both operands in $`\sigma`. Negation exchanges true and false. Conjunction returns true exactly when both operands return true. In programs, $`e_1<e_2` abbreviates $`\neg(e_2\le e_1)`, $`e_1\ne e_2` abbreviates $`\neg(e_1=e_2)`, and $`b_1\lor b_2` abbreviates $`\neg(\neg b_1\land\neg b_2)`.
+
+Written as six equations by structural recursion on $`b` (formalized in Lean as `beval s b`):
+
+$$`\begin{aligned}
+B(\mathsf{true},\sigma)&=\mathsf{true}\\
+B(\mathsf{false},\sigma)&=\mathsf{false}\\
+B(e_1=e_2,\sigma)&=\bigl(\mathrm{eval}(e_1,\sigma)=\mathrm{eval}(e_2,\sigma)\bigr)\\
+B(e_1\le e_2,\sigma)&=\bigl(\mathrm{eval}(e_1,\sigma)\le\mathrm{eval}(e_2,\sigma)\bigr)\\
+B(\neg b,\sigma)&=\neg B(b,\sigma)\\
+B(b_1\land b_2,\sigma)&=B(b_1,\sigma)\land B(b_2,\sigma).
+\end{aligned}`
 
 *Definition 2.2 (Commands).* A command is a finite tree built by the following five forms:
 
@@ -102,6 +113,43 @@ Start the loop from §2.1 at `x` equal to 0. Which rule applies after the first 
 
 In the loop iteration rule, executing the body supplies $`\sigma_1`. The recursive premise tests the guard anew in $`\sigma_1`. The command in that premise is syntactically identical to the command at the root. A finite derivation may therefore have several nodes labelled with the same command.
 
+*Table 2.A (Expression evaluation versus big-step command execution).*
+
+:::table +header
+*
+  * Aspect
+  * Expression evaluation ([Chapter 1](chapter-01/index.html))
+  * Command execution (this chapter)
+*
+  * Form
+  * function $`\mathrm{eval}(e,\sigma)` / judgment $`\sigma\vdash e\Downarrow n`
+  * inductive judgment $`\sigma\vdash c\Downarrow\sigma'`
+*
+  * Input
+  * expression $`e` and state $`\sigma`
+  * command $`c` and initial state $`\sigma`
+*
+  * Result
+  * integer $`n\in\mathbb Z`
+  * final state $`\sigma'\in\Sigma`
+*
+  * State changes?
+  * no (reads $`\sigma` only)
+  * may change (assignments update $`\sigma`; `skip` and `x := x` leave it unchanged)
+*
+  * Always terminates?
+  * yes (total function, [Corollary 1.8](chapter-01/index.html#ch01-s5))
+  * no (loops may diverge, Proposition 2.9)
+*
+  * Subderivations
+  * strictly smaller expression trees
+  * loop premise repeats the same command $`W`
+*
+  * Lean 4 counterpart
+  * `aeval s e` ([`Arithmetic.lean`](lean/Arithmetic.html))
+  * `cexec s c t` ([`Determinacy.lean`](lean/Determinacy.html))
+:::
+
 *Lemma 2.4 (Derived conditional rules).* Fixing the value of $`B(b,\sigma)` as true or as false gives two *derived rules*. Each instance follows by one application of the single conditional rule. Both derived rules keep the guard $`b` in the command and record its value as a side condition.
 
 $$`\frac{B(b,\sigma)=\mathsf{true}\quad \sigma\vdash c\Downarrow\sigma'}{\sigma\vdash I\Downarrow\sigma'}
@@ -132,7 +180,7 @@ theorem PLBook.IMP.ifFalse
 Each proof simplifies the `if beval s b then c else d` branch using the guard hypothesis and applies the single constructor `cexec.cexec_ifthenelse`. [View ifTrue](lean/Determinacy.html#ifTrue) · [View ifFalse](lean/Determinacy.html#ifFalse)
 :::
 
-A rule can be read as a method for checking a proposed result. Consider `if x < y then x := y else y := x` in a state with $`(\sigma(x),\sigma(y))=(2,5)` for distinct names $`x,y`. By A.4 the guard $`x<y` abbreviates $`\neg(y\le x)`. Since $`5\le2` is false, the guard is true, so $`k` is `x := y` and the single conditional rule requires a derivation of $`\sigma\vdash x:=y\Downarrow\sigma'`. Its final state is forced by the assignment rule, with coordinates `(5,5)` and all other names preserved. This reasoning eliminates an incorrect candidate such as `(5,2)` even though that candidate contains the two original integers.
+A rule can be read as a method for checking a proposed result. Consider `if x < y then x := y else y := x` in a state with $`(\sigma(x),\sigma(y))=(2,5)` for distinct names $`x,y`. By [A.4](imp-card/index.html#imp-a4) the guard $`x<y` abbreviates $`\neg(y\le x)`. Since $`5\le2` is false, the guard is true, so $`k` is `x := y` and the single conditional rule requires a derivation of $`\sigma\vdash x:=y\Downarrow\sigma'`. Its final state is forced by the assignment rule, with coordinates `(5,5)` and all other names preserved. This reasoning eliminates an incorrect candidate such as `(5,2)` even though that candidate contains the two original integers.
 
 # Sequencing
 %%%
@@ -196,7 +244,11 @@ Building the loop tree above took one iteration. What makes that search stop? To
 
 What would the tree look like for `while true do skip`? Checking the guard says to enter the body. Executing `skip` brings us back to exactly the state where we checked it. Draw one more level and the same unfinished loop appears again. In the tree just above, reaching 1 made `x < 1` false and justified an exit leaf. Here the guard always says to continue. To turn this observation into a proof, imagine someone hands us a finished tree and look at the part that claims to finish the remaining loop.
 
-The relation gives information about terminating executions. Write $`\Omega=\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`. No finite tree has a conclusion of the form $`\sigma\vdash\Omega\Downarrow\sigma'`. Suppose there were such a tree, and choose one of least height for those endpoints $`\sigma,\sigma'`. Only the loop exit rule and the loop iteration rule conclude a loop judgment. The loop exit rule needs $`B(\mathsf{true},\sigma)=\mathsf{false}`, but the constant has value true, so the last rule is the loop iteration rule. Its body premise is $`\sigma\vdash\mathsf{skip}\Downarrow\sigma_1` for some state $`\sigma_1`. Only the skip rule concludes a skip judgment, so inversion gives $`\sigma_1=\sigma`. Its loop premise is therefore $`\sigma\vdash\Omega\Downarrow\sigma'`, the very same judgment, and by Definition 2.8 its subderivation has smaller height. This contradicts the choice of a tree of least height.
+The relation gives information about terminating executions.
+
+*Proposition 2.9 (Nontermination of $`\Omega`).* Write $`\Omega=\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`. For all states $`\sigma,\sigma'\in\Sigma`, no finite derivation has conclusion $`\sigma\vdash\Omega\Downarrow\sigma'`.
+
+*Proof.* Suppose there were such a derivation, and choose one of least height for those endpoints $`\sigma,\sigma'`. Only the loop exit rule and the loop iteration rule conclude a loop judgment. The loop exit rule needs $`B(\mathsf{true},\sigma)=\mathsf{false}`, but the constant has value true, so the last rule is the loop iteration rule. Its body premise is $`\sigma\vdash\mathsf{skip}\Downarrow\sigma_1` for some state $`\sigma_1`. Only the skip rule concludes a skip judgment, so inversion gives $`\sigma_1=\sigma`. Its loop premise is therefore $`\sigma\vdash\Omega\Downarrow\sigma'`, the very same judgment, and by Definition 2.8 its subderivation has smaller height. This contradicts the choice of a derivation of least height. $`\square` (Formalized in Lean as [`omegaNoRun`](lean/Determinacy.html#omegaNoRun), proved directly by induction on derivations in [Chapter 3, Example 3.10](chapter-03/index.html#ch03-s3).)
 
 *Scope, limits, and bridge.* Big-step semantics captures every _terminating_ run concisely: a judgment $`\sigma\vdash c\Downarrow\sigma'` summarizes the whole computation from initial state to final state, and Lemma 2.6 lets us recover the intermediate state of a finished sequence. Its limit is equally clear: a diverging command such as `while true do skip` has no finite derivation at all, so big-step judgments cannot represent what happens during a nonterminating run, nor expose intermediate states along a computation. Two questions therefore lead directly out of this chapter. First, taking up the other half of [Chapter 1, Corollary 1.8](chapter-01/index.html#ch01-s5), if a command _does_ have a finite derivation from $`\sigma`, is its final state unique? [Chapter 3](chapter-03/index.html) proves determinacy by induction on derivations. Second, to follow a run step by step—including runs that never finish—[Chapter 4](chapter-04/index.html#ch04-s1) introduces one-step transitions and infinite paths.
 
@@ -276,7 +328,7 @@ For the sequence, the first assignment produces `σ₁ = σ[x ↦ σ(y)]`. The s
 
 State updates give a short calculation for detecting when two writes can be reordered. Fix distinct names `x` and `y`, and fix integers `a` and `b`. Compare the states obtained by writing `a` at `x` and `b` at `y` in opposite orders. To prove equality of the resulting functions, choose any name `z`. If it is `x`, both functions return `a`. If it is `y`, both return `b`. Every other lookup reaches the original state in either function. This establishes commutation for writes of *already determined integers* at distinct coordinates.
 
-The corresponding claim about commands requires more. Run `x := 1; y := x` from a state where `x` holds zero. The writes address distinct names, yet the second right-hand side obtains its integer from the first updated state. In the reverse order `y` receives zero. A proof of commutation for command syntax therefore has to justify that each right-hand side yields the same integer after the other write. The coincidence lemma (Chapter 1, Lemma 1.10) supplies this fact when neither command writes a free variable of the other expression. This separates two questions that are easy to collapse: which coordinate receives an update, and which coordinates determine the integer to be written.
+The corresponding claim about commands requires more. Run `x := 1; y := x` from a state where `x` holds zero. The writes address distinct names, yet the second right-hand side obtains its integer from the first updated state. In the reverse order `y` receives zero. A proof of commutation for command syntax therefore has to justify that each right-hand side yields the same integer after the other write. The coincidence lemma ([Chapter 1, Lemma 1.10](chapter-01/index.html#ch01-s3)) supplies this fact when neither command writes a free variable of the other expression. This separates two questions that are easy to collapse: which coordinate receives an update, and which coordinates determine the integer to be written.
 
 Lemma 2.6 permits a short proof of reassociation. Invert a derivation of `(c₁; c₂); c₃` twice to expose states `σ₁` and `σ₂` such that `c₁` runs from the initial state to `σ₁`, `c₂` runs from `σ₁` to `σ₂`, and `c₃` runs from `σ₂` to the final state. Assemble the last two derivations first, producing a derivation of `c₂; c₃` from `σ₁`. Combine that with the first derivation to obtain an execution of `c₁; (c₂; c₃)`. The converse reassembles the same three pieces in the opposite grouping. This argument changes the internal tree shape while preserving its intermediate *states* and the order of the constituent computations.
 
@@ -286,11 +338,11 @@ Writing $`(a,b)` for the two initial values, the calculation is $`(a,b)\mapsto(a
 
 *Further reading · Assignment rules.*
 
-Theorem 1.7 also allows an assignment rule with an explicit expression premise.
+[Theorem 1.7](chapter-01/index.html#ch01-s5) also allows an assignment rule with an explicit expression premise.
 
 $$`\frac{\sigma \vdash e \Downarrow n}{\sigma \vdash x \mathrel{:=} e \Downarrow \sigma[x\mapsto n]}`
 
-For example, if $`\sigma(x)=3`, the premise for `x := x + 4` yields $`n=7`. The conclusion updates the old state only after obtaining that integer. Either form derives the same final states. Given an expression derivation, Theorem 1.7 identifies its result with the value in the assignment rule. Conversely, the theorem supplies a derivation for that computed value. The assignment rule displayed in Definition 2.3 is the one used to count command derivations in Chapter 3. Recording the expression premise adds a subtree to the full derivation.
+For example, if $`\sigma(x)=3`, the premise for `x := x + 4` yields $`n=7`. The conclusion updates the old state only after obtaining that integer. Either form derives the same final states. Given an expression derivation, Theorem 1.7 identifies its result with the value in the assignment rule. Conversely, the theorem supplies a derivation for that computed value. The assignment rule displayed in Definition 2.3 is the one used to count command derivations in [Chapter 3](chapter-03/index.html). Recording the expression premise adds a subtree to the full derivation.
 
 Winskel obtains the value of the right-hand side from an expression premise in his assignment rule (p. 20). Nipkow and Klein write $`(c,s)\Rightarrow t` for command execution and use their evaluator `aval a s` directly in the conclusion of the assignment rule (p. 78). [Winskel, §2.4](https://doi.org/10.7551/mitpress/3054.001.0001) · [Concrete Semantics, §7.2.1, Fig. 7.1](https://concrete-semantics.org/concrete-semantics.pdf#page=88)
 
@@ -300,7 +352,7 @@ For the incrementing loop above, one can count the necessary rule uses without f
 
 For initial values larger than one, the guard is also false and the final value is the initial one. Thus the postcondition `x = 1` needs an input hypothesis even though the loop terminates for every integer. The result for arbitrary inputs is `x = max(j,1)` with the unchanged coordinates inherited from the original state. A single worked trace would not reveal the distinction between those two specifications.
 
-For the source presentation of the single conditional rule, see the [IMP language card](imp-card/index.html#imp-sources). For exercises using a different arithmetic model, see _The Hitchhiker’s Guide to Logical Verification_, §9.3. [Course materials](https://github.com/lean-forward/logical_verification_2026/tree/460f6be0846eefc3d9441e4e48d75753fcfe1709)
+For the source presentation of the single conditional rule, see the [IMP language card](imp-card/index.html#imp-sources). For exercises using a different arithmetic model, see [_The Hitchhiker’s Guide to Logical Verification_, §9.3](https://github.com/lean-forward/logical_verification_2026/tree/460f6be0846eefc3d9441e4e48d75753fcfe1709).
 
 # Sources and Formalization
 %%%
@@ -308,7 +360,8 @@ tag := "ch02-notes"
 number := false
 %%%
 
-The guards, commands and six execution rules follow Leroy’s IMP. Nipkow and Klein derive the sequence equivalence for their execution relation. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, pp. 81–82](https://concrete-semantics.org/concrete-semantics.pdf)
+The guards, commands and six execution rules follow Leroy’s IMP. Nipkow and Klein derive the sequence equivalence for their execution relation. [Source and proof references](imp-card/index.html#imp-sources) · [Concrete Semantics, pp. 81–82](https://concrete-semantics.org/concrete-semantics.pdf#page=91)
 
 * *Lemma 2.4.* Formulated in this book. Corresponds to CS IfTrue, IfFalse. Lean: [`ifTrue`](lean/Determinacy.html#ifTrue), [`ifFalse`](lean/Determinacy.html#ifFalse) · [IMP card references](imp-card/index.html#imp-sources).
 * *Lemma 2.6.* Formulated in this book. Corresponds to CS §7.2.3. Lean: [`sequenceExecution`](lean/Determinacy.html#sequenceExecution) · [IMP card references](imp-card/index.html#imp-sources).
+* *Proposition 2.9.* Formulated in this book. Lean: [`omegaNoRun`](lean/Determinacy.html#omegaNoRun) (also discussed in [Chapter 3, Example 3.10](chapter-03/index.html#ch03-s3)) · [IMP card references](imp-card/index.html#imp-sources).

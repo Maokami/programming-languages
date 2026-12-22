@@ -1,5 +1,5 @@
--- English SHA-256: ff49f8510c02fe3eb2c6e621209e0933a77c5ddc1bc12841a02002552edf7fbd
--- Terminology SHA-256: c61e2cce882e2188b1494ac8424fdd833b8a1e17a4bda5ce61523e69b43344b9
+-- English SHA-256: c6aad1dd03a2075170fb6d632c9193ddbce97c6f7face1f50d108cc0de15a34f
+-- Terminology SHA-256: 6daaf91f13b6572f976de438af23f5187a0ef05c727b79285e3c0593d797d23b
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -214,7 +214,7 @@ $$`\mathrm{por}(\mathrm{tt})(e)=\mathrm{tt},\quad \mathrm{por}(d)(\mathrm{tt})=\
 
 *범위, 반례, 그리고 보완.*
 
-* 정리 37.9는 PCF에서 성립한다. 그 역은 성립하지 않으며, *병렬 논리합*이 그 증거다.
+* 정리 37.9는 PCF에서 성립한다. 그 역은 성립하지 않으며, *병렬 논리합*이 이를 보이는 증인이다.
 * Plotkin은 PCF에 병렬 조건식을 더하면 같은 모델이 완전 추상적이 됨도 보였다. 이 보완에서는 언어가 모델에 맞게 커진다.
 * 다른 보완은 모델을 언어에 맞게 줄인다. 게임 의미론(Abramsky–Jagadeesan–Malacaria; Hyland–Ong, 1990년대)은 순차적 PCF의 완전 추상적 모델을 준다. Milner는 완전 추상적인 순서 외연적(order-extensional) 모델이 유일함을 보였지만, 그 실효적 표현에는 문제가 있다. Loader는 유한 PCF의 관찰 동치가 결정 불가능함을 증명했다.
 
@@ -329,7 +329,7 @@ number := false
 
 *37.4.* $`Q(n)\coloneqq\forall u,\ u\Downarrow\overline{n}\Rightarrow A\ u\ \overline{0}\Downarrow\overline{n}`을 쓰고, 귀납 단계에서 B-Fix, B-IszeroSucc, B-PredSucc, B-Succ를 쓴다. 의미 쪽에서는 $`\llbracket A\ u\ \overline{0}\rrbracket=\llbracket u\rrbracket`이고, 따름정리 37.5가 두 방향을 한꺼번에 준다.
 
-*더 읽을거리.* G. D. Plotkin, “LCF considered as a programming language”, _Theoretical Computer Science_ 5 (1977). Cambridge 강의 노트의 완전 추상화 장. Pierce, _Types and Programming Languages_, §12.1.
+*더 읽을거리.* G. D. Plotkin, “LCF considered as a programming language”, _Theoretical Computer Science_ 5 (1977). Cambridge _Denotational Semantics_ 강의 노트 6장(PCF의 표시 의미론과 건전성) 및 7–8장(계산적 적절성과 완전 추상화). Glynn Winskel, _The Formal Semantics of Programming Languages_, 11장(고차 타입 언어; 일반 영역 이론은 8장); Thomas Streicher, _Domain-Theoretic Foundations of Functional Programming_ (World Scientific, 2006), 4–6장(4장 계산적 적절성, 5장 Milner의 문맥 보조정리, 6장 PCF의 완전 추상화 문제).
 
 # 출처와 형식화
 %%%

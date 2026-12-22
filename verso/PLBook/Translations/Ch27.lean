@@ -1,5 +1,5 @@
 -- English SHA-256: 6cdb957a1b7950dd4c834d9ab4642ce046a676ba230417c7c33b103414c125ad
--- Terminology SHA-256: ce7fc627299303b7fb6e6e29efa1f7cade63fbe9e933f9d174c78e2fc8c85cc8
+-- Terminology SHA-256: fe0d05b80f30d2fb785a1a1ba16b7b2780d3f5bb462c327eba88019f674195ef
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -15,7 +15,7 @@ file := "chapter-27"
 
 *17–26장의 한계.* 지금까지 타입이 있는 실행은 값을 돌려주거나 발산할 뿐이고, 효과라고는 [25장](chapter-25/index.html)의 가변 저장소뿐이었다. 프로그램은 남은 계산을 포기할 수 없으며, 그 남은 계산 곧 _연속_은 합동 규칙 속에 암묵적으로만 존재한다.
 
-*다음 장.* [28장](chapter-28/index.html)은 CPS 연속의 1회 사용 규율을 선형·소유권 타입으로 바꾼다. [29장](chapter-29/index.html)은 잡히지 않은 예외도 허용된 결과가 될 때 2부 전체의 안전성 결과를 통합한다.
+*이어지는 내용.* [28장](chapter-28/index.html)은 CPS 연속의 1회 사용 규율을 선형·소유권 타입으로 바꾼다. [29장](chapter-29/index.html)은 잡히지 않은 예외도 허용된 결과가 될 때 2부 전체의 안전성 결과를 통합한다.
 :::
 
 *Lean 4* · 종이 증명만 (번호 붙은 보조정리·정리·따름정리 9개: 보조정리 27.7–27.9, 정리 27.10–27.11, 따름정리 27.12, 보조정리 27.17, 정리 27.18, 그리고 증명 없이 진술한 정리 27.20; [출처와 형식화](chapter-27/index.html#ch27-notes) 참고).
@@ -342,7 +342,7 @@ $$`\begin{aligned}
 *
   * 타입
   * T-Raise: 결과 타입이 임의이다
-  * 퍼스의 법칙 $`((A\to B)\to A)\to A`
+  * Peirce 법칙 $`((A\to B)\to A)\to A`
 *
   * CPS 상
   * 두 번째(처리기) 연속
@@ -358,7 +358,7 @@ CPS에서 $`k`는 평범한 변수이므로 프로그램이 이를 저장할 수
 
 $$`\mathcal C[\mathsf{callcc}\ t]=\lambda k{:}\overline{A}\to\mathsf{Ans}.\ \mathcal C[t]\,(\lambda f{:}\overline{(A\to B)\to A}.\ f\,(\lambda a{:}\overline{A}.\lambda k'{:}\overline{B}\to\mathsf{Ans}.\,k\,a)\,k)`
 
-구체화된 연속 $`\lambda a{:}\overline{A}.\lambda k'{:}\overline{B}\to\mathsf{Ans}.\,k\,a`는 자기 연속 $`k'`을 무시하고 $`k`로 되돌아간다. $`\overline{\Gamma},k{:}\overline{A}\to\mathsf{Ans},a{:}\overline{A},k'{:}\overline{B}\to\mathsf{Ans}` 아래에서 T-App이 $`k\,a:\mathsf{Ans}`를 주므로, T-Abs를 두 번 적용하면 이 구체화된 연속은 _모든_ $`B`에 대해 타입 $`\overline{A}\to(\overline{B}\to\mathsf{Ans})\to\mathsf{Ans}=\overline{A\to B}`를 가진다. 정리 27.18의 5단계를 따라가면, $`\Gamma\vdash t:(A\to B)\to A`일 때 변환된 항 $`\mathcal C[\mathsf{callcc}\ t]`는 $`(\overline{A}\to\mathsf{Ans})\to\mathsf{Ans}` 타입을 가지며, 이는 $`\Gamma\vdash\mathsf{callcc}\ t:A`에 대응한다. 커리–하워드 대응([20장](chapter-20/index.html#ch20-s4))으로 읽으면 이 타입 $`((A\to B)\to A)\to A`는 퍼스의 법칙이며, 이는 직관주의적으로 증명할 수 없다. 즉 제어 연산자는 고전 논리에 대응한다(Griffin 1990). 여기서 멈춘다. 평가 문맥 위의 `callcc` 축약 규칙과, 그것이 타입 및 상태와 상호작용하는 방식은 이 책의 범위를 넘는다.
+구체화된 연속 $`\lambda a{:}\overline{A}.\lambda k'{:}\overline{B}\to\mathsf{Ans}.\,k\,a`는 자기 연속 $`k'`을 무시하고 $`k`로 되돌아간다. $`\overline{\Gamma},k{:}\overline{A}\to\mathsf{Ans},a{:}\overline{A},k'{:}\overline{B}\to\mathsf{Ans}` 아래에서 T-App이 $`k\,a:\mathsf{Ans}`를 주므로, T-Abs를 두 번 적용하면 이 구체화된 연속은 _모든_ $`B`에 대해 타입 $`\overline{A}\to(\overline{B}\to\mathsf{Ans})\to\mathsf{Ans}=\overline{A\to B}`를 가진다. 정리 27.18의 5단계를 따라가면, $`\Gamma\vdash t:(A\to B)\to A`일 때 변환된 항 $`\mathcal C[\mathsf{callcc}\ t]`는 $`(\overline{A}\to\mathsf{Ans})\to\mathsf{Ans}` 타입을 가지며, 이는 $`\Gamma\vdash\mathsf{callcc}\ t:A`에 대응한다. 커리–하워드 대응([20장](chapter-20/index.html#ch20-s4))으로 읽으면 이 타입 $`((A\to B)\to A)\to A`는 Peirce 법칙이며, 이는 직관주의적으로 증명할 수 없다. 즉 제어 연산자는 고전 논리에 대응한다(Griffin 1990). 여기서 멈춘다. 평가 문맥 위의 `callcc` 축약 규칙과, 그것이 타입 및 상태와 상호작용하는 방식은 이 책의 범위를 넘는다.
 
 # 범위, 반례, 다음으로 가는 다리
 %%%

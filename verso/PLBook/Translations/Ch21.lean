@@ -1,5 +1,5 @@
--- English SHA-256: 4bd347a0717bcddd901f20b63ce824491a4649e95d94f0705c0071e818f67b13
--- Terminology SHA-256: a43bfc9a90240b6f75d01852f682433270c2865cd37b58b120cec6d32cbc62b9
+-- English SHA-256: b90fb83b0d6e5d07fe651454e1a446f7bf022394fed4827dd67a5e538731b6ac
+-- Terminology SHA-256: 52985ddbfc3c5cbdff307405e3788f1c686a624a5b7fdd65c727f7d54a005e76
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -297,7 +297,7 @@ $$`T=\mu X.\ S_1'+(S_2'+\cdots+S_n'),\qquad S_i'=S_i[T\mapsto X],`
 *
   * 논리적 해석(커리–하워드)
   * 무모순(귀납법에 의한 증명)
-  * 모순($`\Omega_T`가 모든 $`T`에 거주)
+  * 모순($`\Omega_T`가 모든 $`T`의 원소)
 *
   * 강제하는 곳
   * Lean, Coq, Agda 종료 검사기
@@ -355,9 +355,9 @@ tag := "ch21-seminar"
 number := false
 %%%
 
-* *꼼꼼히 읽을 곳:* 정의 21.2(T-Fix, E-Fix, E-FixBeta), 정리 21.6(특히 E-FixBeta 보존 단계), 정의 21.8–21.9(동형 재귀 `fold`/`unfold`), 정리 21.13, 그리고 §21.8(`fix`와 음의 $`\mu`가 모두 종료성을 깨는 이유).
-* *세미나 전 준비:* 예 21.4와 연습문제 21.4를 직접 풀어, 비종료가 들어오는 두 경로(`fix`를 통한 경로와 음의 $`\mu`만의 경로)를 모두 눈으로 확인한다.
-* *토론 질문:* Lean 같은 증명 보조기는 귀납 타입에 엄격한 양의 출현을 강제하는 반면, OCaml이나 Haskell 같은 함수형 언어는 임의의 음의 재귀 타입을 허용하는 이유는 무엇인가?
+* *정의 · 10분.* 정의 21.2(T-Fix, E-Fix, E-FixBeta)와 정의 21.8–21.9(동형 재귀 `fold`/`unfold`)를 진술하고, 예 21.4를 추적한다.
+* *공동 증명 · 30분.* 정리 21.6의 E-FixBeta 보존 경우를 증명하고, 정리 21.13에서 `fold`와 `unfold`의 경우를 검토한다.
+* *증명 검토 · 20분.* 연습문제 21.4와 §21.8을 보고 `fix`와 음의 $`\mu`가 각각 어떻게 비종료를 일으키는지 비교한다. Lean 같은 증명 보조기는 귀납 타입에 엄격한 양의 출현을 강제하는 반면, OCaml이나 Haskell 같은 함수형 언어는 임의의 음의 재귀 타입을 허용하는 이유는 무엇인가?
 
 # 해답과 더 읽을거리
 %%%
@@ -365,10 +365,14 @@ tag := "ch21-solutions"
 number := false
 %%%
 
+* *연습문제 21.1:* $`\Gamma=f{:}\mathsf{Nat}\to\mathsf{Nat},\,x{:}\mathsf{Nat}`로 두자. T-Var로 $`\Gamma\vdash x:\mathsf{Nat}`을 얻고, 따라서 T-IsZero로 $`\Gamma\vdash\mathsf{iszero}\ x:\mathsf{Bool}`, T-Pred로 $`\Gamma\vdash\mathsf{pred}\ x:\mathsf{Nat}`을 얻는다. T-Var로 $`\Gamma\vdash f:\mathsf{Nat}\to\mathsf{Nat}`이므로 T-App이 $`\Gamma\vdash f\,(\mathsf{pred}\ x):\mathsf{Nat}`을 준다. 여기에 T-Zero($`\Gamma\vdash 0:\mathsf{Nat}`)를 더해 T-If를 적용하면 $`\Gamma\vdash\mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ 0\ \mathsf{else}\ f\,(\mathsf{pred}\ x):\mathsf{Nat}`이다. $`x`에 T-Abs를 적용해 $`f{:}\mathsf{Nat}\to\mathsf{Nat}\vdash\lambda x{:}\mathsf{Nat}.\ldots:\mathsf{Nat}\to\mathsf{Nat}`을 얻고, $`f`에 T-Abs를 한 번 더 적용해 $`\vdash G:(\mathsf{Nat}\to\mathsf{Nat})\to(\mathsf{Nat}\to\mathsf{Nat})`을 얻은 뒤, 뿌리에 T-Fix를 적용하면 $`\vdash K:\mathsf{Nat}\to\mathsf{Nat}`이다.
 * *연습문제 21.2:* $`\mathsf{plus}=\mathsf{fix}\,(\lambda p{:}\mathsf{Nat}\to\mathsf{Nat}\to\mathsf{Nat}.\,\lambda m{:}\mathsf{Nat}.\,\lambda n{:}\mathsf{Nat}.\,\mathsf{if}\ \mathsf{iszero}\ m\ \mathsf{then}\ n\ \mathsf{else}\ \mathsf{succ}\ (p\,(\mathsf{pred}\ m)\,n))`.
+* *연습문제 21.3:* $`\Gamma,x{:}T_1\vdash t_1:T_1`과 $`\Gamma,x{:}T_1\vdash t_2:T_2`를 가정한다(필요하면 $`x\notin\mathrm{dom}(\Gamma)`이 되도록 이름을 바꾼다. $`t_2`가 $`\Gamma`만으로 타입이 매겨졌다면 [18장](chapter-18/index.html)의 약화로 $`x{:}T_1`을 더한다). 첫째 전제에 T-Abs를 적용하면 $`\Gamma\vdash\lambda x{:}T_1.t_1:T_1\to T_1`이고, T-Fix로 $`\Gamma\vdash\mathsf{fix}\,(\lambda x{:}T_1.t_1):T_1`을 얻는다. 이것과 $`\Gamma,x{:}T_1\vdash t_2:T_2`에 T-Let을 적용하면 $`\Gamma\vdash\mathsf{let}\ x=\mathsf{fix}\,(\lambda x{:}T_1.t_1)\ \mathsf{in}\ t_2:T_2`이다. `let`이 없으면 T-Abs로 $`\Gamma\vdash\lambda x{:}T_1.t_2:T_1\to T_2`를 얻고 T-App으로 $`\Gamma\vdash(\lambda x{:}T_1.t_2)\,(\mathsf{fix}\,(\lambda x{:}T_1.t_1)):T_2`를 얻는다.
 * *연습문제 21.4:* $`x{:}D` 아래에서 T-Unfold로 $`\mathsf{unfold}\,[D]\,x:D\to T`를 얻고, T-App으로 $`(\mathsf{unfold}\,[D]\,x)\,x:T`, T-Abs로 $`\vdash\omega:D\to T`를 얻는다. $`[X\mapsto D](X\to T)=D\to T`이므로 T-Fold로 $`\vdash\mathsf{fold}\,[D]\,\omega:D`이고 T-App으로 $`\vdash\Omega':T`이다. E-AppAbs 한 걸음으로 $`(\mathsf{unfold}\,[D]\,(\mathsf{fold}\,[D]\,\omega))\,(\mathsf{fold}\,[D]\,\omega)`가 되고, E-UnfldFld 위의 E-App1으로 $`\omega\,(\mathsf{fold}\,[D]\,\omega)=\Omega'`로 돌아온다.
+* *연습문제 21.5:* 치환 보조정리([정리 18.11](chapter-18/index.html#ch18-s3))—$`x\notin\mathrm{dom}(\Gamma)`일 때 $`\Gamma,x{:}S\vdash u:T`와 $`\Gamma\vdash s:S`이면 $`\Gamma\vdash[x\mapsto s]u:T`—에서 두 형태 모두 항 변수를 묶지 않고 $`U=\mu X.T_1`은 닫힌 타입이므로 $`[x\mapsto s](\mathsf{fold}\,[U]\,t_1)=\mathsf{fold}\,[U]\,([x\mapsto s]t_1)`과 $`[x\mapsto s](\mathsf{unfold}\,[U]\,t_1)=\mathsf{unfold}\,[U]\,([x\mapsto s]t_1)`이 성립한다. T-Fold 경우에서는 $`T=U`이고 전제가 $`\Gamma,x{:}S\vdash t_1:[X\mapsto U]T_1`이므로, 귀납가정으로 $`\Gamma\vdash[x\mapsto s]t_1:[X\mapsto U]T_1`을 얻고 T-Fold로 $`\Gamma\vdash\mathsf{fold}\,[U]\,([x\mapsto s]t_1):U`를 얻는다. T-Unfold 경우에서는 $`T=[X\mapsto U]T_1`이고 전제가 $`\Gamma,x{:}S\vdash t_1:U`이므로, 귀납가정으로 $`\Gamma\vdash[x\mapsto s]t_1:U`를 얻고 T-Unfold로 $`\Gamma\vdash\mathsf{unfold}\,[U]\,([x\mapsto s]t_1):[X\mapsto U]T_1`을 얻는다.
 * *연습문제 21.6:* 이름 호출에서는 B-App이 $`\Omega_{\mathsf{Nat}}`을 평가하지 않은 채 $`0`에 대입하므로 $`(\lambda y{:}\mathsf{Nat}.0)\,\Omega_{\mathsf{Nat}}\Downarrow 0`이다. 값 호출에서는 E-App2가 먼저 $`\Omega_{\mathsf{Nat}}`을 축약해야 하므로 E-FixBeta로 영원히 돈다.
 * *연습문제 21.7:* $`F=T_1\to T_2`, $`D=\mu X.\,X\to F`, $`h=\lambda x{:}D.\,g\,(\lambda y{:}T_1.\,(\mathsf{unfold}\,[D]\,x)\,x\,y):D\to F`로 두면 $`Z_{T_1,T_2}=\lambda g{:}F\to F.\,h\,(\mathsf{fold}\,[D]\,h)`가 타입을 가진다. 값 호출에서 $`Z_{T_1,T_2}`를 생성기 값 $`g`에 적용하면 $`g\,(\lambda y{:}T_1.\,(\mathsf{unfold}\,[D]\,(\mathsf{fold}\,[D]\,h))\,(\mathsf{fold}\,[D]\,h)\,y)`로 진행하며, 인자가 람다 값이므로 값 $`v:T_1`로 호출될 때까지 다시 펼쳐지지 않는다. $`(\mathsf{unfold}\,[D]\,x)\,x`를 η-확장하지 않으면 E-App2가 $`g`를 호출하기 전에 곧바로 $`(\mathsf{unfold}\,[D]\,(\mathsf{fold}\,[D]\,h))\,(\mathsf{fold}\,[D]\,h)`를 강제 평가해 무한 루프에 빠진다.
+* *연습문제 21.8:* $`U=\mu X.\,\mathsf{Nat}\to X`로 두면 그 펼침은 $`\mathsf{Nat}\to U\equiv U`를 만족한다. 람다 추상 값 $`v=\lambda n{:}\mathsf{Nat}.\,\Omega_U`(예 21.5의 $`\Omega_U=\mathsf{fix}\,(\lambda y{:}U.y):U` 사용)를 택하자. T-Abs가 $`\vdash v:\mathsf{Nat}\to U`를 주고, 이어서 T-Eq가 $`\vdash v:U`를 준다. 즉 람다 추상이 $`\mu`-타입의 원소가 되며, 이는 동형 재귀 체계에서는 보조정리 21.12(c)가 금지하는 일이다. T-Eq는 _어느_ 항 형태의 유도 끝에나 올 수 있으므로($`\vdash v:\mathsf{Nat}\to U`조차 T-Abs만으로 유도할 수도, T-Abs 뒤에 $`U`를 거치는 T-Eq 두 번으로 유도할 수도 있다), 마지막 규칙이 더 이상 항의 맨 바깥 생성자로 고정되지 않아 구문 주도적 역전이 실패하고 $`\equiv`를 법으로 한 역전으로 대체해야 한다.
 * *더 읽을거리:* Pierce, _Types and Programming Languages_, §11.11(`fix`와 `letrec`), 20장(동형 재귀와 동치 재귀 타입), 21장(공귀납법을 통한 동치 재귀 타입의 메타이론); Harper, _Practical Foundations for Programming Languages_, IV·VI부(일반 재귀와 재귀 타입).
 
 # 출처와 형식화

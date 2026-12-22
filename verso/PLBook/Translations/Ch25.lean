@@ -1,5 +1,5 @@
 -- English SHA-256: 9141c8b409958f8fa5fe95a0c449ff4439fb9054cd1db106ea6a34fc40a11b3a
--- Terminology SHA-256: 1c05279ef021c222c5dbe62af080dc650d6aa8d79fef36dfd65eebfa8e37bf92
+-- Terminology SHA-256: 88100254a379a3275000c9fa505d34f74b1759011f7e68c3d6b78710ccda3c6e
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -15,7 +15,7 @@ file := "chapter-25"
 
 *17–24장의 한계.* 14–24장의 바인딩은 모두 불가변(immutable)이며, 어떤 타입 규칙도 할당으로 생기는 실행 시점 저장소 위치에 타입을 줄 수 없다.
 
-*다음 장.* [26장](chapter-26/index.html)은 암묵적 `let` 일반화를 System F의 명시적 양화사로 바꾼다. 이어서 [27장](chapter-27/index.html)은 비국소 제어를 더하고, [28장](chapter-28/index.html)은 선형·소유권 타입으로 명시적 해제 문제를 다룬다.
+*이어지는 내용.* [26장](chapter-26/index.html)은 암묵적 `let` 일반화를 System F의 명시적 양화사로 바꾼다. 이어서 [27장](chapter-27/index.html)은 비국소 제어를 더하고, [28장](chapter-28/index.html)은 선형·소유권 타입으로 명시적 해제 문제를 다룬다.
 :::
 
 *Lean 4* · 종이 증명만 (보조정리·정리·따름정리 8개: 보조정리 25.5–25.8, 정리 25.9–25.10, 따름정리 25.11, 정리 25.12; [출처와 형식화](chapter-25/index.html#ch25-notes) 참조).
@@ -212,7 +212,7 @@ _E-RefV인 경우._ $`t=\mathsf{ref}\ v_1`, $`t'=l`, $`\mu'=(\mu,l\mapsto v_1)`�
 
 1. $`\Sigma`와 $`T`를 고정한다. $`D:\Gamma\mid\Sigma\vdash\mathsf{ref}\ v_1:T`와 $`\Gamma\mid\Sigma\vdash\mu`를 가정한다.
 2. $`D`에 보조정리 25.5(b)를 적용하면 $`T=\mathsf{Ref}\ T_1`이고 $`\Gamma\mid\Sigma\vdash v_1:T_1`인 타입 $`T_1`을 얻는다.
-3. _(신선성.)_ 저장소의 타입이 맞으므로 $`\mathrm{dom}(\mu)=\mathrm{dom}(\Sigma)`이고, 따라서 $`l\notin\mathrm{dom}(\Sigma)`이다. 그러므로 $`\Sigma'\coloneqq(\Sigma,l{:}T_1)`이 정의되고 $`\Sigma\subseteq\Sigma'`이다.
+3. _(새 위치 조건.)_ 저장소의 타입이 맞으므로 $`\mathrm{dom}(\mu)=\mathrm{dom}(\Sigma)`이고, 따라서 $`l\notin\mathrm{dom}(\Sigma)`이다. 그러므로 $`\Sigma'\coloneqq(\Sigma,l{:}T_1)`이 정의되고 $`\Sigma\subseteq\Sigma'`이다.
 4. $`\Sigma'(l)=T_1`이므로 T-Loc으로 $`\Gamma\mid\Sigma'\vdash l:\mathsf{Ref}\ T_1`, 곧 $`\Gamma\mid\Sigma'\vdash t':T`를 얻는다.
 5. 정의역이 일치한다: $`\mathrm{dom}(\mu')=\mathrm{dom}(\mu)\cup\{l\}=\mathrm{dom}(\Sigma)\cup\{l\}=\mathrm{dom}(\Sigma')`.
 6. _(새 셀.)_ $`\mu'(l)=v_1`이고 $`\Sigma'(l)=T_1`이다. 2단계와 3단계에 보조정리 25.6을 적용하면 $`\Gamma\mid\Sigma'\vdash v_1:T_1`을 얻는다.
@@ -259,7 +259,7 @@ $$`R(\pi)\coloneqq\forall\Sigma,\ (\varnothing\mid\Sigma\vdash t:T\land\varnothi
 [C.8](lambda-card/index.html#lambda-c8)의 *7행 · 참조 · 25장*:
 
 * _정준형:_ 보조정리 25.8.
-* _진행:_ 유한성에서 나오는 위치의 신선성, 그리고 $`l\in\mathrm{dom}(\Sigma)=\mathrm{dom}(\mu)`.
+* _진행:_ 유한성이 보장하는 새 위치의 존재와 $`l\in\mathrm{dom}(\Sigma)=\mathrm{dom}(\mu)`.
 * _보존:_ E-RefV는 $`\Sigma`를 확장한다. E-Assign은 보조정리 25.7을 쓴다. 합동 규칙은 보조정리 25.6을 쓴다.
 
 이 장부터 1–5행은 저장소 꼴로 다시 진술한다. `Top`과 T-Sub가 들어간 서브타이핑([24장](chapter-24/index.html))은 독립 확장으로 다루고 25–26장은 구문 주도 체계로 돌아오므로, 여기서는 6행을 건너뛴다.
@@ -372,7 +372,7 @@ tag := "ch25-s4-comparison"
 tag := "ch25-s4-scope"
 %%%
 
-정리 25.9–25.10은 종료를 약속하지 않는다. §25.1의 순환 셀로부터 영원히 멈추지 않는 타입이 있는 프로그램을 얻는다(해답 참고). 이것이 저장소를 통한 재귀다. 이 정리들은 저장소가 저장소 타입을 결정한다고 말하지도 않는다(연습문제 25.3). 해제에 대해서는 아무것도 말하지 않는다. 명시적 `free`가 있으면 위치가 $`\Sigma`에는 남은 채 $`\mathrm{dom}(\mu)`를 떠날 수 있고, 그러면 보조정리 25.8은 더 이상 정의된 셀을 보장하지 못한다. [28장](chapter-28/index.html)이 선형·소유권 타입으로 이 문제에 돌아온다. 신선성은 필수다. $`l\notin\mathrm{dom}(\mu)`를 빼면 E-RefV 경우의 3단계가 무너진다(연습문제 25.2). 마지막으로, 값 제한은 암묵적 일반화를 위한 처방이다. [26장](chapter-26/index.html)은 System F에서 양화를 명시적으로 만드는데, 거기서는 $`\Lambda X.t` 자체가 값이며 같은 긴장이 더 깔끔한 꼴로 다시 나타난다.
+정리 25.9–25.10은 종료를 약속하지 않는다. §25.1의 순환 셀로부터 영원히 멈추지 않는 타입이 있는 프로그램을 얻는다(해답 참고). 이것이 저장소를 통한 재귀다. 이 정리들은 저장소가 저장소 타입을 결정한다고 말하지도 않는다(연습문제 25.3). 해제에 대해서는 아무것도 말하지 않는다. 명시적 `free`가 있으면 위치가 $`\Sigma`에는 남은 채 $`\mathrm{dom}(\mu)`를 떠날 수 있고, 그러면 보조정리 25.8은 더 이상 정의된 셀을 보장하지 못한다. [28장](chapter-28/index.html)이 선형·소유권 타입으로 이 문제에 돌아온다. 새 위치 조건은 필수다. $`l\notin\mathrm{dom}(\mu)`를 빼면 E-RefV 경우의 3단계가 무너진다(연습문제 25.2). 마지막으로, 값 제한은 암묵적 일반화를 위한 처방이다. [26장](chapter-26/index.html)은 System F에서 양화를 명시적으로 만드는데, 거기서는 $`\Lambda X.t` 자체가 값이며 같은 긴장이 더 깔끔한 꼴로 다시 나타난다.
 
 # 연습문제
 %%%
@@ -390,7 +390,7 @@ number := false
 
 *25.5.* $`\mathsf{Ref}`의 반변성도 건전하지 않음을 보여라. 예 25.14를 고쳐서 $`\mathsf{Ref}\ T<:\mathsf{Ref}\ S`가 막힌 사영으로 이어지게 하라.
 
-*추가 문제.* E-RefV에서 새 위치를 두 가지로 고른 결과는 타입 판단을 보존하는 위치 이름 바꾸기만큼만 다름을 보여라.
+*심화 문제.* E-RefV에서 새 위치를 두 가지로 고른 결과는 타입 판단을 보존하는 위치 이름 바꾸기만큼만 다름을 보여라.
 
 ::::proofExercise
 E-RefV에 의한 할당에 대해 보존을 증명하라. 확장된 저장소 타입을 제시하고, 새 위치에 타입을 주고, 새 저장소의 모든 셀의 타입을 정당화하라.
@@ -410,7 +410,7 @@ number := false
 
 *정의 · 10분.* 위치마다 한 행, 걸음마다 한 열을 두고 예 25.2를 따라가며, 각 열 아래에 저장소 타입을 적는다. 순환 셀에 T-Loc으로 타입을 준다.
 
-*공동 증명 · 30분.* 칠판에서 정리 25.10의 E-RefV 경우를 여덟 단계로 발표한다. 신선성(3단계)과 보조정리 25.6의 두 번 사용(6–7단계)을 표시한다. 이어서 E-Assign1을 발표하고 $`T`를 $`Q` 안에서 양화하는 이유를 설명한다.
+*공동 증명 · 30분.* 칠판에서 정리 25.10의 E-RefV 경우를 여덟 단계로 발표한다. 새 위치 조건(3단계)과 보조정리 25.6의 두 번 사용(6–7단계)을 표시한다. 이어서 E-Assign1을 발표하고 $`T`를 $`Q` 안에서 양화하는 이유를 설명한다.
 
 *검토 · 20분.* 정리 25.12(타입 유도와 실행)와 예 25.14를 발표한다. 칠판에 비교표를 채운다. 연습문제 25.2로 할당 경우를 점검한다.
 
@@ -443,7 +443,7 @@ number := false
 
 *25.5.* $`p:\mathsf{Ref}\ T`가 $`\{x=0\}`을 담고 있고, 이것을 $`\mathsf{Ref}\ S`가 기대되는 자리에서 쓴다고 하자. 그러면 $`({!}p).y`는 $`S`에서 타입 검사를 통과하지만, 셀에는 필드 $`y`가 없다.
 
-*추가 문제.* 항, 저장소, 저장소 타입 전체에서 $`l_1`과 $`l_2`를 맞바꾼다. 타입이 있는 항이나 타입이 맞는 저장소에 있는 모든 위치는 $`\mathrm{dom}(\Sigma)`에 속하므로, 두 위치 모두 $`\mathsf{ref}\ v`, $`\mu`, $`\Sigma`에 나타나지 않는다. 따라서 맞바꿈은 처음 구성을 고정하고, 한 결과를 그 저장소 타입과 함께 다른 결과로 보낸다.
+*심화 문제.* 항, 저장소, 저장소 타입 전체에서 $`l_1`과 $`l_2`를 맞바꾼다. 타입이 있는 항이나 타입이 맞는 저장소에 있는 모든 위치는 $`\mathrm{dom}(\Sigma)`에 속하므로, 두 위치 모두 $`\mathsf{ref}\ v`, $`\mu`, $`\Sigma`에 나타나지 않는다. 따라서 맞바꿈은 처음 구성을 고정하고, 한 결과를 그 저장소 타입과 함께 다른 결과로 보낸다.
 
 *더 읽을거리 · 저장소를 통한 재귀.* 프로그램 $`\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ (r\mathrel{:=}(\lambda y{:}\mathsf{Unit}.({!}r)\,y);\ ({!}r)\ \mathsf{unit})`는 타입이 Unit이고 영원히 돈다. 이것이 "Landin의 매듭"이다. 경로 위의 모든 항이 타입을 갖고 걸음을 내딛으므로 안전성은 여전히 성립한다.
 
@@ -455,7 +455,7 @@ tag := "ch25-notes"
 number := false
 %%%
 
-Pierce, _Types and Programming Languages_ (TAPL), §§13.1–13.5 (참조, 저장소 타입, 진행과 보존), §15.5 (참조의 서브타이핑), §22.7 (값 제한). [출처 절](lambda-card/index.html#lambda-sources)
+Pierce, _Types and Programming Languages_ (TAPL), §§13.1–13.5 (참조, 저장소 타입, 진행과 보존), §15.5 (참조의 서브타이핑), §22.7 (값 제한). [원전 절](lambda-card/index.html#lambda-sources)
 
 * *보조정리 25.5.* 자체 진술. 종이 증명만 ([§25.2](chapter-25/index.html#ch25-s2)).
 * *보조정리 25.6.* TAPL §13.5에 대응. 종이 증명만 ([§25.2](chapter-25/index.html#ch25-s2)).

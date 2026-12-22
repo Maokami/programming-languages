@@ -29,6 +29,31 @@ Take the second expression with $`x=3` and $`y=1`. The sum on the left is $`7` a
 tag := "ch01-s1"
 %%%
 
+*Reading the notation.* Before we begin, the short table below explains the standard mathematical symbols used throughout this chapter; the [IMP language card](imp-card/index.html#imp-a1) collects the full grammar and rule summary for reference.
+
+:::table +header
+*
+  * Symbol
+  * Read as
+  * First example in this chapter
+*
+  * $`\forall`, $`\in`
+  * “for every”, “is in” (set membership)
+  * $`\forall e\in E,\ P(e)`: for every expression $`e` in the set $`E`, $`P(e)` holds
+*
+  * $`\to`, $`\times`
+  * function arrow, pair of inputs
+  * $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`: takes an expression and a state, returns an integer
+*
+  * $`\mapsto`
+  * “maps to” (function value or state update)
+  * $`\sigma[x\mapsto n]`: state agreeing with $`\sigma` everywhere except $`x`, where its value is $`n`
+*
+  * $`\vdash`, $`\Downarrow`
+  * “under state …”, “evaluates to”
+  * $`\sigma\vdash e\Downarrow n`: in state $`\sigma`, expression $`e` evaluates to integer $`n`
+:::
+
 *Definition 1.1 (Arithmetic expressions).* Let $`x` range over variable names (strings) and $`n` over mathematical integers. An arithmetic expression is a finite tree. Every expression in this chapter is arithmetic, so from here on we write “expression” for “arithmetic expression”. An integer or a variable name stands on its own. In the tree it is a *leaf*, a node with no children. To make a larger tree, join two expression trees under a plus or minus sign:
 
 $$`e ::= n \mid x \mid (e_1+e_2) \mid (e_1-e_2).`
@@ -43,9 +68,15 @@ $$`\begin{matrix} & \operatorname{add} & \\ \swarrow & & \searrow \\ \operatorna
 
 The characters we write, including parentheses, are *concrete syntax*. The tree they specify is *abstract syntax*. The three different concrete spellings `x+4`, `x + 4` and `(x+4)` vary in spacing or parentheses and all specify the tree drawn above.
 
+:::ch01SyntaxFigure
+*Figure 1.1 (Concrete syntax and abstract syntax trees).* Top: `x+4`, `x + 4` and `(x+4)` differ in spacing or outer parentheses yet parse to the same tree $`\operatorname{add}(\operatorname{var}(x),\operatorname{lit}(4))`. Bottom: grouping parentheses in `(x - 4) + 1` and `x - (4 + 1)` determine the tree hierarchy (roots $`\operatorname{add}` versus $`\operatorname{sub}`), then disappear once the tree is built.
+:::
+
 Every expression has exactly one outermost constructor, and the children of a binary node are uniquely determined and ordered. So in a definition or proof by cases on the root, each expression falls under exactly one case. Write $`V=\mathrm{Name}` for the set of strings, $`\mathbb Z` for the set of integers and $`E` for the set of expression trees.
 
 This is an *inductive definition*: expressions are exactly the trees obtained by finitely many applications of the four constructors. Equivalently, they form the smallest set of trees closed under these constructors. The induction principle follows this construction.
+
+Unpacking those two phrases makes the definition concrete. Saying a set of trees is _closed_ under the four constructors means it contains every leaf $`\operatorname{lit}(n)` and $`\operatorname{var}(x)`, and whenever two trees lie in the set, joining them with $`\operatorname{add}` or $`\operatorname{sub}` keeps the result inside the set. Why _smallest_? The set $`T` of _all_ finite and infinite trees—including endless chains such as $`\operatorname{add}(\operatorname{lit}(1),\operatorname{add}(\operatorname{lit}(1),\ldots))`—is still closed under every constructor, yet it is not the smallest; taking the smallest closed set discards infinite trees and leaves exactly the finite trees built from leaves in finitely many steps.
 
 How can we show that something holds for every expression we can build? In the tree for $`x+4`, there are two leaves, $`x` and $`4`, and one addition. Try $`(x+4)-1`: now there are three leaves and two operations. Does every expression have one more leaf than it has operations?
 
@@ -240,6 +271,8 @@ theorem PLBook.IMP.correspondence
 ```
 
 The forward direction runs induction on the derivation `Evaluates s e n` and rewrites with `aeval`. The reverse direction substitutes `n = aeval s e` and runs structural induction on `e` to build the matching `Evaluates` tree. [View full proof in Arithmetic.lean](lean/Arithmetic.html#correspondence)
+
+Note the argument order: the prose writes $`\mathrm{eval}(e,\sigma)` (expression first, state second), whereas Lean defines `aeval s e` with the state `s` first and the expression `e` second.
 :::
 
 The induction on syntax builds a derivation of the computed integer, but the theorem speaks of any candidate integer $`n`. The final sentence of the reverse proof uses the assumption $`\mathrm{eval}(e,\sigma)=n` to identify the two. For $`x+4` the construction rebuilds the tree of Example 1.6.

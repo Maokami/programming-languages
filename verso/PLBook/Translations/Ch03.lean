@@ -1,5 +1,5 @@
 -- English SHA-256: 470b9c65fb16c1aae5d9c7c67a5eeee8395e05bb66b6b15e101e7a6d202d5877
--- Terminology SHA-256: a0a2dd3e1467925a351e628e95a2505d67696ec9212f12e3e822aafb1fda6c73
+-- Terminology SHA-256: 99b97afdad5cb7c337c646635716f9bfa07da8418bffde0267f95b3192af4b50
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
 
@@ -204,7 +204,7 @@ tag := "ch03-s1"
 
 $$`\frac{\begin{gathered}D_1:\sigma\vdash c_1\Downarrow\sigma_1\qquad D_2:\sigma_1\vdash W\Downarrow\sigma'\\P(D_1)\qquad P(D_2)\end{gathered}}{P(D)}\qquad(D:\sigma\vdash W\Downarrow\sigma').`
 
-*예 3.6 (명령에 대한 구조적 귀납법이 막히는 곳).* 결정성을 $`c`에 대한 구조적 귀납법으로 증명해 보자. $`c=W=\mathsf{while}\ b\ \mathsf{do}\ c_1`인 경우 직접 하위 명령은 $`c_1`뿐이므로 본문에 관한 귀납가정만 얻는다. 그런데 한 번 반복한 뒤 남은 실행은 새 상태 $`\sigma_1`에서 시작하는 $`W`의 실행이다. $`W`는 $`W`보다 작지 않으므로, 구조적 귀납법은 $`W` 자신에 관한 귀납가정을 주지 않는다. 유도에 대한 귀납법은 이 귀납가정을 준다. $`D_2`는 같은 명령 $`W`를 실행하지만, 그 트리는 $`D`보다 엄격히 낮다.
+*예 3.6 (명령에 대한 구조적 귀납법이 막히는 곳).* 결정성을 $`c`에 대한 구조적 귀납법으로 증명해 보자. $`c=W=\mathsf{while}\ b\ \mathsf{do}\ c_1`인 경우 직접 하위 명령은 $`c_1`뿐이므로 본체에 관한 귀납가정만 얻는다. 그런데 한 번 반복한 뒤 남은 실행은 새 상태 $`\sigma_1`에서 시작하는 $`W`의 실행이다. $`W`는 $`W`보다 작지 않으므로, 구조적 귀납법은 $`W` 자신에 관한 귀납가정을 주지 않는다. 유도에 대한 귀납법은 이 귀납가정을 준다. $`D_2`는 같은 명령 $`W`를 실행하지만, 그 트리는 $`D`보다 엄격히 낮다.
 
 *표 3.C (구조적 귀납법과 유도에 대한 귀납법).*
 
@@ -231,8 +231,8 @@ $$`\frac{\begin{gathered}D_1:\sigma\vdash c_1\Downarrow\sigma_1\qquad D_2:\sigma
   * 유도의 높이
 *
   * 반복문의 경우
-  * 본문에 대한 귀납가정만
-  * 본문 실행과 남은 반복 실행 모두에 대한 귀납가정
+  * 본체에 대한 귀납가정만
+  * 본체 실행과 남은 반복 실행 모두에 대한 귀납가정
 *
   * 결정성
   * 반복문에서 막힘
@@ -403,7 +403,7 @@ number := false
 
 *3.4.* $`\sigma\vdash\mathsf{while}\ b\ \mathsf{do}\ c\Downarrow\sigma'`이면 $`B(b,\sigma')=\mathsf{false}`임을 증명하라. 어떤 귀납이 필요하며, (WhileT) 경우에서는 어떤 귀납가정을 쓰는가?
 
-*3.5.* 정리 3.7에서 귀납 전에 $`\sigma''`을 고정하고(예 3.8처럼) (WhileT) 경우를 증명하려 한다고 하자. 본문 실행에 대한 더 약한 귀납가정 $`P_{\sigma''}(D_1)`을 적고, $`E_1`이 그 전제를 제공할 수 없는 구체적인 반복문 $`W`와 초기 상태 $`\sigma`를 제시하라.
+*3.5.* 정리 3.7에서 귀납 전에 $`\sigma''`을 고정하고(예 3.8처럼) (WhileT) 경우를 증명하려 한다고 하자. 본체 실행에 대한 더 약한 귀납가정 $`P_{\sigma''}(D_1)`을 적고, $`E_1`이 그 전제를 제공할 수 없는 구체적인 반복문 $`W`와 초기 상태 $`\sigma`를 제시하라.
 
 *심화 문제.* 정의 3.1에 따르면 명령이 결정적이라는 것은 _모든_ 초기 상태에서 최종 상태가 많아야 하나라는 뜻이다. 조건문 `if b then c else d`에 다음 규칙을 더하자. $`B(b,\sigma)=\mathsf{false}`이면 $`\sigma\vdash\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d\Downarrow\sigma`이다. $`c`와 $`d`가 결정적이 되도록 $`b,c,d`를 고정하자. 확장된 조건문이 모든 초기 상태에서 결정적이기 위한 $`d`에 대한 정확한 조건을 제시하라. $`d`에 종료하는 실행이 없는 상태도 함께 확인하라.
 
@@ -476,7 +476,7 @@ theorem PLBook.IMP.whileExitGuard
 `generalize hc : com.WHILE b c = w at h`로 반복 명령을 일반화한 뒤 `h`에 대해 귀납하여, `cexec_while_done`은 가드 가정으로 곧바로 닫고 `cexec_while_loop`에서는 `ihLoop`를 통해 성질을 전파한다. [Determinacy.lean에서 전체 증명 보기](lean/Determinacy.html#whileExitGuard)
 :::
 
-*3.5.* 더 약한 귀납가정은 $`P_{\sigma''}(D_1):(\sigma\vdash c_1\Downarrow\sigma'')\Rightarrow\sigma_1=\sigma''`이다. $`\sigma(x)=0`에서 시작하는 $`W=\mathsf{while}\ (x\le 1)\ \mathsf{do}\ (x:=x+1)`을 잡자. 반복문 전체는 $`\sigma''=\sigma[x\mapsto2]`에서 끝나지만, 첫 본문 실행 $`E_1`은 $`\sigma_2=\sigma[x\mapsto1]`에서 끝난다. $`\sigma_2(x)=1\neq2=\sigma''(x)`이므로 $`E_1`은 전제 $`\sigma\vdash c_1\Downarrow\sigma''`을 제공할 수 없다.
+*3.5.* 더 약한 귀납가정은 $`P_{\sigma''}(D_1):(\sigma\vdash c_1\Downarrow\sigma'')\Rightarrow\sigma_1=\sigma''`이다. $`\sigma(x)=0`에서 시작하는 $`W=\mathsf{while}\ (x\le 1)\ \mathsf{do}\ (x:=x+1)`을 잡자. 반복문 전체는 $`\sigma''=\sigma[x\mapsto2]`에서 끝나지만, 첫 본체 실행 $`E_1`은 $`\sigma_2=\sigma[x\mapsto1]`에서 끝난다. $`\sigma_2(x)=1\neq2=\sigma''(x)`이므로 $`E_1`은 전제 $`\sigma\vdash c_1\Downarrow\sigma''`을 제공할 수 없다.
 
 *심화 문제.* 반례: 가드가 거짓이고 $`d`가 `x := 1`이며 $`\sigma(x)=0`이다. 일반 규칙은 $`\sigma[x\mapsto1]`을, 새 규칙은 $`\sigma`를 준다. 정확한 조건: $`B(b,\sigma)=\mathsf{false}`인 모든 $`\sigma`와 모든 $`\sigma'`에 대해, $`\sigma\vdash d\Downarrow\sigma'`이면 $`\sigma'=\sigma`이다. 필요성: 두 결과 모두 유도 가능하므로 결정성이 둘을 같게 만든다. 충분성: 가드가 참이면 두 유도 모두 참 가지 $`c`를 쓴다. 가드가 거짓이면 모든 결과는 새 규칙에서든 조건에 의해서든 $`\sigma`이다. $`d`가 발산하는 곳에서는 새 규칙이 유일한 종료 결과를 주므로 추가로 따질 것이 없다.
 

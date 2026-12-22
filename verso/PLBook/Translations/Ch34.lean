@@ -1,5 +1,5 @@
 -- English SHA-256: 3bc75aaa40319059eb7542db0106093aa184a174a4e94a1e46922e30610b9e41
--- Terminology SHA-256: 0fd2fc1ea77e08f430fa2bc5ee3a4a668e049ee73a6d9288ffef4b45e7f9ec49
+-- Terminology SHA-256: d6ecedb7fbdf52ffda21e8ff9e2a544fb174b08581d9c307286dafaa025b8241
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -160,7 +160,7 @@ tag := "ch34-s3"
 
 *정의 34.7 (영역과 환경).* $`\mathbb{N}_\bot`은 자연수의 평탄 영역이다([33장, §33.2](chapter-33/index.html#ch33-s1)). 곧 집합 $`\mathbb{N}`에 새 최소 원소 $`\bot`을 더하고, 서로 다른 수끼리는 비교할 수 없게 한 것이다. $`\mathbb{B}_\bot`은 $`\mathbb{B}=\{\mathrm{tt},\mathrm{ff}\}` 위의 평탄 영역이다. 각 타입 $`T`는 영역 $`\llbracket T\rrbracket`를 정한다.
 
-$$`\llbracket\mathsf{Nat}\rrbracket=\mathbb{N}_\bot,\qquad\llbracket\mathsf{Bool}\rrbracket=\mathbb{B}_\bot,\qquad\llbracket T_1\to T_2\rrbracket=\text{the continuous functions from }\llbracket T_1\rrbracket\text{ to }\llbracket T_2\rrbracket\text{, ordered pointwise.}`
+$$`\llbracket\mathsf{Nat}\rrbracket=\mathbb{N}_\bot,\qquad\llbracket\mathsf{Bool}\rrbracket=\mathbb{B}_\bot,\qquad\llbracket T_1\to T_2\rrbracket=\text{연속 함수들의 집합, 정의역 }\llbracket T_1\rrbracket\text{ 에서 공역 }\llbracket T_2\rrbracket\text{로, 점별 순서.}`
 
 곧 화살표 타입의 영역은 정의역 영역에서 공역 영역으로 가는 연속 함수들을 점별로 순서 지은 것이다. [31장](chapter-31/index.html#ch31-s2)의 타입 있는 의미에서처럼, 문맥 $`\Gamma`에 대한 환경은 $`\mathrm{dom}(\Gamma)` 위의 함수 $`\rho`로서, $`\Gamma`의 모든 바인딩 $`x{:}T`에 대해 $`\rho(x)\in\llbracket T\rrbracket`인 것이다. 빈 문맥의 환경은 빈 함수 $`\rho_\varnothing` 하나뿐이다. 환경 $`\rho[x\mapsto d]`는 $`x`를 $`d`로 보내고 다른 모든 변수에서는 $`\rho`와 일치한다. 이것은 환경의 갱신이고, $`[x\mapsto s]t`는 항 안의 치환이다. 진릿값 $`\mathrm{tt},\mathrm{ff}`는 항 $`\mathsf{true},\mathsf{false}`와 다르고, 수 $`n`은 수 항 $`\overline{n}`과 다르다.
 

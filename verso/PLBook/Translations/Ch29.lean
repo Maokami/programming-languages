@@ -1,5 +1,5 @@
 -- English SHA-256: 32b6b2fdc41741b25795341f9fa79298854197d0ab033820870db507a7b49188
--- Terminology SHA-256: 1702e808a5025adb764b4460c1d5c18a5292911a257ae39a1a4aff6fa24ec0d1
+-- Terminology SHA-256: fd32aa070a8a8c47ad658d6c9a2b89d1eeff86590277d1ee66b1c89ff3bbbf70
 import PLBook.Disclosure
 import PLBook.Lambda.Safety
 
@@ -17,7 +17,7 @@ file := "chapter-29"
 
 *이 장의 목표.* 2부 안전성 정리에 숨어 있던 전제를 모두 되살리고, 진행과 보존에서 다단계 안전성을 한 번 완전하게 유도하며([`Safety.lean`](lean/Safety.html)으로 검증), 타입이 있는 프로그램 하나를 두 정리에 단계별로 통과시키고 안전성이 보장하지 않는 것을 정확히 나열한다.
 
-*다음 장.* 안전성이 보장하지 않는 각 성질은 3부의 질문이 된다. 종료([30장](chapter-30/index.html)), 구현의 동치([31장](chapter-31/index.html)), 초기 대수와 접기([32장](chapter-32/index.html)), 영역과 PCF([33–34장](chapter-33/index.html)), 계산적 적절성과 완전 추상화([35–37장](chapter-35/index.html))가 그것이다.
+*이어지는 내용.* 안전성이 보장하지 않는 각 성질은 3부의 질문이 된다. 종료([30장](chapter-30/index.html)), 구현의 동치([31장](chapter-31/index.html)), 초기 대수와 접기([32장](chapter-32/index.html)), 영역과 PCF([33–34장](chapter-33/index.html)), 계산적 적절성과 완전 추상화([35–37장](chapter-35/index.html))가 그것이다.
 :::
 
 *Lean 4* · [Safety.lean](lean/Safety.html) (번호 붙은 정리 3개 중 1개 Lean으로 검사됨: 정리 29.4를 일반 `safety`와 `safety_nsteps`로 증명하고 17장과 19–20장에 인스턴스화; 저장소가 있는 재진술 정리 29.2–29.3은 종이 증명으로 남아 있음; [출처와 형식화](chapter-29/index.html#ch29-notes) 참고).
@@ -251,7 +251,7 @@ theorem PLBook.Lambda.Safety.safety
     (∃ st', le st st' ∧ typed st' c' T) ∧ (isFinal c' ∨ ∃ c'', step c' c'')
 ```
 
-`Safety.lean`은 반사·추이 폐포 판 `safety`와 위 1–8단계에 대응하는 경로 길이 판 `safety_nsteps`를 모두 증명하고, `safety`를 17장(`arith_safety_from_generic`)과 19–20장(`stlc_safety_from_generic`)에 직접 인스턴스화한다. [Safety.lean에서 전체 증명 보기](lean/Safety.html#safety)
+`Safety.lean`은 반사적·추이적 닫힘 판 `safety`와 위 1–8단계에 대응하는 경로 길이 판 `safety_nsteps`를 모두 증명하고, `safety`를 17장(`arith_safety_from_generic`)과 19–20장(`stlc_safety_from_generic`)에 직접 인스턴스화한다. [Safety.lean에서 전체 증명 보기](lean/Safety.html#safety)
 :::
 
 _각 전제가 숨어 있던 곳._ 위 증명은 네 전제를 쓴다. 각각은 앞의 어느 장 표기 속에서 보이지 않았다.
@@ -276,7 +276,7 @@ tag := "ch29-s3"
 
 이제 $`u`를 손으로 두 정리에 통과시킨다. $`\varnothing\mid\varnothing\vdash u:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`의 타입 유도 $`D_0`는 T-Case로 끝난다. 그 전제는 다음과 같다.
 
-* (i) $`\varnothing\mid\varnothing\vdash\mathsf{inr}\ (\mathsf{ref}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}:\mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}`, T-Zero 위의 T-Ref 위의 T-Inr로 얻는다.
+* (i) $`\varnothing\mid\varnothing\vdash\mathsf{inr}\ (\mathsf{ref}\ 0)\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}:\mathsf{Nat}+\mathsf{Ref}\ \mathsf{Nat}`, T-Zero를 전제로 T-Ref, 이어서 T-Inr을 적용해 얻는다.
 * (ii) $`y{:}\mathsf{Nat}\mid\varnothing\vdash\{y,\mathsf{ref}\ y\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, T-Var와 T-Ref에서 T-Pair로 얻는다.
 * (iii) $`x{:}\mathsf{Ref}\ \mathsf{Nat}\mid\varnothing\vdash\{{!}x,x\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, T-Deref와 T-Var에서 T-Pair로 얻는다.
 
@@ -320,7 +320,7 @@ $`l`을 위치라 하고, $`\mu_1=(\varnothing,l\mapsto 0)`, $`\Sigma_1=(\varnot
 5. *걸음 2의 보존* (3행, E-CaseInr). T-Case와 T-Inr의 역전([20장, 보조정리 20.6(d), 이어서 20.6(c)](chapter-20/index.html#ch20-s2))을 $`\Sigma_1`과 함께 읽어 3단계에 적용하면 $`\varnothing\mid\Sigma_1\vdash l:\mathsf{Ref}\ \mathsf{Nat}`과 $`x{:}\mathsf{Ref}\ \mathsf{Nat}\mid\Sigma_1\vdash\{{!}x,x\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`을 얻는다. $`\Sigma_1`을 동반한 치환 보조정리([18장, 정리 18.11](chapter-18/index.html#ch18-s3))가 $`\varnothing\mid\Sigma_1\vdash\{{!}l,l\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`을 준다. 저장소가 바뀌지 않으므로 저장소 타입은 그대로 $`\Sigma_1`이다.
 6. *사용한 전제.* 빈 문맥: 1단계와 4단계(진행은 (i)에만 적용하고 (ii)나 (iii)에는 적용하지 않는다). 타입이 맞는 저장소: 2단계. 여기서 $`\mathrm{dom}(\mu_0)=\mathrm{dom}(\Sigma_0)` 덕분에 $`\Sigma_1`이 정의된다. 증가 $`\Sigma_0\subseteq\Sigma_1`과 저장소 약화: 2–3단계. $`\Sigma_1\ne\varnothing` 아래의 정준형: 4단계. 저장소 타입을 동반한 치환: 5단계.
 
-실행은 E-DerefLoc 위의 E-Pair1에 의한 $`\{{!}l,l\}\mid\mu_1\to\{0,l\}\mid\mu_1`로 끝난다(연습문제 29.1). 그 지점의 진행에는 $`l`에 셀이 있어야 하는데, 타입이 맞는 저장소가 $`l\in\mathrm{dom}(\Sigma_1)=\mathrm{dom}(\mu_1)`을 보장한다.
+실행은 E-DerefLoc로 얻은 전제에 E-Pair1을 적용한 $`\{{!}l,l\}\mid\mu_1\to\{0,l\}\mid\mu_1`로 끝난다(연습문제 29.1). 그 지점의 진행에는 $`l`에 셀이 있어야 하는데, 타입이 맞는 저장소가 $`l\in\mathrm{dom}(\Sigma_1)=\mathrm{dom}(\mu_1)`을 보장한다.
 
 *예 29.6 (타입이 맞는 저장소를 뺄 때).* $`u'`을 빈 저장소에서 시작하자. 여전히 $`\varnothing\mid\Sigma_1\vdash u':\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`이지만, $`\mathrm{dom}(\varnothing)\ne\{l\}`이므로 $`\varnothing`는 $`\Sigma_1` 아래에서 타입이 맞지 않는다. E-CaseInr가 $`\{{!}l,l\}\mid\varnothing`을 준다. 이 구성은 값이 아니고 한 걸음도 갈 수 없다. E-Pair1에는 $`{!}l`의 걸음이 필요한데, E-DerefLoc는 $`l`에 셀이 있을 때에만 그것을 주고, E-Pair2에는 $`{!}l`이 값이어야 한다. 따라서 정리 29.2에서 저장소 전제 하나만 빼도 결론이 무너진다. 엔지니어링 용어로 말하면, 타입 검사기는 코드를 보증했지만 힙이 코드를 검사할 때 쓴 타입 환경과 맞지 않았다.
 
@@ -489,13 +489,13 @@ number := false
 
 *29.1.* 진행, 3행, T-Pair: 첫 성분 $`{!}l`은 값이 아니다. 7행, T-Deref: $`l`은 $`\Sigma_1` 아래에서 $`\mathsf{Ref}\ \mathsf{Nat}` 타입의 값이므로 $`\Sigma_1(l)=\mathsf{Nat}`인 위치이고, $`\mu_1`이 타입이 맞으므로 $`l\in\mathrm{dom}(\mu_1)`이다. E-DerefLoc가 $`{!}l\mid\mu_1\to 0\mid\mu_1`을 주고, E-Pair1이 이를 $`\{0,l\}\mid\mu_1`로 끌어올린다. 보존: E-DerefLoc는 $`\Sigma'=\Sigma_1`을 택하고, $`\mu_1`이 타입이 맞으므로 $`\mu_1(l)=0`은 $`\Sigma_1(l)=\mathsf{Nat}` 타입을 가진다. E-Pair1은 전제에서 $`\Sigma_1`을 받고 저장소 약화로 $`l`의 타입을 (자명하게) 다시 매긴다. T-Pair가 $`\varnothing\mid\Sigma_1\vdash\{0,l\}:\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`을 준다. 이 값은 수 값(1행)과 $`\Sigma_1(l)=\mathsf{Nat}`인 위치(7행)로 이루어진 값의 쌍(3행)이다.
 
-*29.2.* 아니다. $`\mathsf{true}`는 $`\Sigma_1(l)=\mathsf{Nat}` 타입을 가지지 않는다. E-CaseInr가 $`\{{!}l,l\}\mid\mu`를 주고, E-DerefLoc 위의 E-Pair1이 값인 $`\{\mathsf{true},l\}\mid\mu`를 준다. 실행은 막히지 않지만, T-Pair에 $`\mathsf{true}:\mathsf{Nat}`이 필요하므로 어떤 저장소 타입도 $`\{\mathsf{true},l\}`에 $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` 타입을 주지 못한다. 정리 29.4의 (a)가 끝에서 실패한다. 안전성에는 막힌 구성의 부재뿐 아니라 타입 결론을 위해서도 타입이 맞는 저장소가 필요하다.
+*29.2.* 아니다. $`\mathsf{true}`는 $`\Sigma_1(l)=\mathsf{Nat}` 타입을 가지지 않는다. E-CaseInr가 $`\{{!}l,l\}\mid\mu`를 주고, E-DerefLoc로 얻은 전제에 E-Pair1을 적용하면 값인 $`\{\mathsf{true},l\}\mid\mu`를 얻는다. 실행은 막히지 않지만, T-Pair에 $`\mathsf{true}:\mathsf{Nat}`이 필요하므로 어떤 저장소 타입도 $`\{\mathsf{true},l\}`에 $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}` 타입을 주지 못한다. 정리 29.4의 (a)가 끝에서 실패한다. 안전성에는 막힌 구성의 부재뿐 아니라 타입 결론을 위해서도 타입이 맞는 저장소가 필요하다.
 
-*29.3.* 5단계가 실패한다. 정리 29.3은 $`\Sigma_1` 자체가 아니라 어떤 $`\Sigma'\supseteq\Sigma_1`만 제공한다. 증거: 예 29.5의 2단계. 거기서 $`u'`의 타입을 매기려면 $`l`을 추가해야 한다.
+*29.3.* 5단계가 실패한다. 정리 29.3은 $`\Sigma_1` 자체가 아니라 어떤 $`\Sigma'\supseteq\Sigma_1`만 제공한다. 예 29.5의 2단계가 그 실패를 보이는 증인이다. 거기서 $`u'`의 타입을 매기려면 $`l`을 추가해야 한다.
 
 *29.4.* (b)는 다음과 같이 된다: $`t'`은 값이거나, 어떤 값 $`v`에 대해 $`t'=\mathsf{raise}\ v`이거나, $`t'\mid\mu'`이 한 걸음 간다. 진행의 결론을 쓰는 단계는 8단계뿐이므로 8단계만 바뀐다. 1–7단계는 꼴이 바뀌지 않은 보존을 쓴다([`Safety.lean`](lean/Safety.html#safety)에서는 `isFinal`을 값 또는 잡히지 않은 예외로 인스턴스화하는 것에 대응한다).
 
-*심화 문제.* $`\Sigma_p=(\varnothing,l{:}\mathsf{Unit}\to\mathsf{Unit})`로 두자. T-Abs와 T-Ref가 $`\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y):\mathsf{Ref}\ (\mathsf{Unit}\to\mathsf{Unit})`를 준다. 문맥에 그 타입의 $`r`이 있을 때 T-Assign, T-Deref, T-App과 순차 합성이 본체 타입 Unit을 주고, T-Let이 $`\vdash p:\mathsf{Unit}`을 준다. 걸음: E-Let 아래의 E-RefV가 $`l`을 할당한다. E-LetV가 $`r`에 $`l`을 치환한다. ([C.3](lambda-card/index.html#lambda-c3)의 순차 합성 탈당에 따라) E-App2 아래의 E-Assign이 $`l`에 $`\lambda y{:}\mathsf{Unit}.({!}l)\,y`를 저장한다. E-AppAbs가 $`\mathsf{unit}`을 버리고 $`({!}l)\ \mathsf{unit}`을 남긴다. E-App1 아래의 E-DerefLoc가 $`(\lambda y{:}\mathsf{Unit}.({!}l)\,y)\ \mathsf{unit}`을 준다. E-AppAbs가 같은 저장소와 함께 다시 $`({!}l)\ \mathsf{unit}`을 준다. 마지막 두 걸음이 영원히 반복된다. 첫 걸음 뒤의 모든 구성은 $`\Sigma_p` 아래에서 타입이 있다([25장, §25.1](chapter-25/index.html#ch25-s1)이 저장된 람다 추상의 타입을 매긴다). 안전성은 유한 경로 위의 각 구성이 타입이 있고 값이거나 한 걸음 가기만을 요구하며, 각 구성은 실제로 한 걸음 간다.
+*심화 문제.* $`\Sigma_p=(\varnothing,l{:}\mathsf{Unit}\to\mathsf{Unit})`로 두자. T-Abs와 T-Ref가 $`\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y):\mathsf{Ref}\ (\mathsf{Unit}\to\mathsf{Unit})`를 준다. 문맥에 그 타입의 $`r`이 있을 때 T-Assign, T-Deref, T-App과 순차 합성이 본체 타입 Unit을 주고, T-Let이 $`\vdash p:\mathsf{Unit}`을 준다. 걸음: E-Let의 전제에서 E-RefV가 $`l`을 할당한다. E-LetV가 $`r`에 $`l`을 치환한다. ([C.3](lambda-card/index.html#lambda-c3)의 순차 합성 탈당에 따라) E-App2의 전제에서 E-Assign이 $`l`에 $`\lambda y{:}\mathsf{Unit}.({!}l)\,y`를 저장한다. E-AppAbs가 $`\mathsf{unit}`을 버리고 $`({!}l)\ \mathsf{unit}`을 남긴다. E-App1의 전제에서 E-DerefLoc가 $`(\lambda y{:}\mathsf{Unit}.({!}l)\,y)\ \mathsf{unit}`을 준다. E-AppAbs가 같은 저장소와 함께 다시 $`({!}l)\ \mathsf{unit}`을 준다. 마지막 두 걸음이 영원히 반복된다. 첫 걸음 뒤의 모든 구성은 $`\Sigma_p` 아래에서 타입이 있다([25장, §25.1](chapter-25/index.html#ch25-s1)이 저장된 람다 추상의 타입을 매긴다). 안전성은 유한 경로 위의 각 구성이 타입이 있고 값이거나 한 걸음 가기만을 요구하며, 각 구성은 실제로 한 걸음 간다.
 
 *더 읽을거리.* Robin Milner는 “A Theory of Type Polymorphism in Programming”, _Journal of Computer and System Sciences_ 17(3), 1978에서 “타입이 맞는 프로그램은 잘못될 수 없다”는 표어를 제시했다. Andrew Wright와 Matthias Felleisen은 “A Syntactic Approach to Type Soundness”, _Information and Computation_ 115(1), 1994에서 한 걸음 축약에 대한 사실들로부터 타입 건전성을 구문적으로 증명했다. 진행과 보존은 그 방법의 한 형태다. TAPL §8.3은 안전성을 진행과 보존의 결합으로 제시하고, §13.5는 이를 참조로 확장하며, §12.1은 함수에 대한 정규화를 증명한다. [TAPL 목차](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 

@@ -25,7 +25,7 @@ Look up a term in the part where you encountered it. Each row gives the English 
 * *Externally checked* (외부에서 검사됨). The statement matches a checked declaration in the cited development. The linked card gives the repository, revision and declaration.
 * *Paper proof only* (종이 증명만). The note points to the section of this book that gives the proof and identifies any sketch. When the book omits the proof, the note names the source and says “no proof in this book.”
 
-*Numbering.* Appendix A (A.1–A.7) numbers definitions and results with separate counters, so that for example Definition A.1.1 and Lemma A.1.1 both exist. Chapters 1–37 all number their items with one unified counter.
+*Numbering.* Appendices A.1, A.5 and A.7 use separate counters for definitions and results. For example, Definition A.1.1 and Lemma A.1.1 both exist. Appendices A.2, A.3, A.4 and A.6 use a single counter within each appendix, as does each of Chapters 1–37.
 
 *Order conventions.* In [§7.4](chapter-07/index.html#ch07-s4) and [§33.2](chapter-33/index.html#ch33-s1), moving upward in the information order can make an undefined result defined. In [§A.4.1](appendix-a4/index.html#app-a4-s1), moving upward in the precision order can replace a known integer by the unknown abstract value. For type substitutions in [C.5](lambda-card/index.html#lambda-c5), the more general substitution is on the left: the right substitution factors through it.
 
@@ -866,6 +866,26 @@ number := false
   * 죽은 대입 제거
   * The transformation `elim(c, L)` that replaces dead assignments by skip (Definition A.7.1)
   * Appendix A.7 · [§A.7.1](appendix-a7/index.html#app-a7-s1)
+*
+  * total function
+  * 전체 함수
+  * A function defined at every element of its domain.
+  * Chapter 1 · [§1.1](chapter-01/index.html#ch01-s1)
+*
+  * witness
+  * 증인
+  * An object that establishes an existence claim, for example the states exhibiting an invalid Hoare triple.
+  * Chapter 10 · [§10.3](chapter-10/index.html#ch10-s3)
+*
+  * node
+  * 노드
+  * A position in a tree or graph, such as an application of a rule in a derivation tree.
+  * Chapter 4 · [Exercises](chapter-04/index.html#ch04-s4)
+*
+  * oracle
+  * 오라클
+  * An assumed procedure that answers queries, such as validity of implications between assertions.
+  * Chapter 12 · [§12.7](chapter-12/index.html#ch12-s7)
 :::
 
 # Part 2 · Functions and Types
@@ -908,7 +928,7 @@ number := false
 *
   * body
   * 본체
-  * The term within the scope of the parameter of an abstraction.
+  * The term within the scope of an abstraction’s parameter, or the command run on each iteration of a loop.
   * Chapter 14 · [C.1](lambda-card/index.html#lambda-c1)
 *
   * bound occurrence
@@ -1032,7 +1052,7 @@ number := false
   * Chapter 16 · [§16.5](chapter-16/index.html#ch16-s5)
 *
   * frame
-  * 틀
+  * 프레임
   * One elementary pending layer of an evaluation context or continuation stack.
   * Chapter 16 · [§16.5](chapter-16/index.html#ch16-s5)
 *
@@ -1525,6 +1545,46 @@ number := false
   * 소유권 / 빌림
   * Single-owner move semantics (affine typing) paired with temporary scoped shared or exclusive references (`&T`, `&mut T`)
   * Chapter 28 · [§28.8](chapter-28/index.html#ch28-s8)
+*
+  * freshness
+  * 새 변수 조건
+  * A requirement that a newly introduced variable avoid specified names. For fresh store locations the corresponding requirement concerns allocated locations instead.
+  * Chapter 14 · [§14.2](chapter-14/index.html#ch14-s2)
+*
+  * Further problem
+  * 심화 문제
+  * An additional exercise that extends the chapter’s main results or techniques.
+  * Chapter 14 · [Exercises](chapter-14/index.html#ch14-s5)
+*
+  * Next.
+  * 이어지는 내용.
+  * The guide near a chapter’s opening that previews how later chapters use its results.
+  * Chapter 14 · [Chapter 14](chapter-14/index.html#ch14)
+*
+  * Source sections
+  * 원전 절
+  * The link to the card listing sections of the cited source.
+  * Chapter 14 · [Sources and Formalization](chapter-14/index.html#ch14-notes)
+*
+  * well-typed
+  * 타입이 있는
+  * Having a type according to the typing rules.
+  * Chapter 17 · [§17.3](chapter-17/index.html#ch17-s2)
+*
+  * Peirce’s law
+  * Peirce 법칙
+  * The classical principle `((A → B) → A) → A`.
+  * Chapter 20 · [§20.6](chapter-20/index.html#ch20-s5)
+*
+  * reflexive–transitive closure
+  * 반사적·추이적 닫힘
+  * The relation obtained by taking zero or more steps of a given relation.
+  * Chapter 15 · [§15.5](chapter-15/index.html#ch15-s5)
+*
+  * inhabits
+  * 원소
+  * A term inhabits a type when it has that type.
+  * Chapter 21 · [§21.7](chapter-21/index.html#ch21-s7)
 :::
 
 # Part 3 · Logical Relations and PCF
@@ -1749,4 +1809,9 @@ number := false
   * 병렬 논리합
   * A Boolean function that returns true when either argument is true, even if the other is undefined.
   * Chapter 37 · [§37.5](chapter-37/index.html#ch37-s5)
+*
+  * simulation
+  * 모의
+  * A relation or proof that matches the behavior of one system in another.
+  * Chapter 31 · [§31.1](chapter-31/index.html#ch31-s1)
 :::

@@ -200,5 +200,207 @@
     "source_aliases": [
       "state"
     ]
+  },
+  "total function": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "§1.1",
+        "url": "https://maokami.github.io/programming-languages/chapter-01/index.html#ch01-s1"
+      }
+    ],
+    "forbidden": [
+      "전함수"
+    ]
+  },
+  "witness": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "§10.3",
+        "url": "https://maokami.github.io/programming-languages/chapter-10/index.html#ch10-s3"
+      }
+    ]
+  },
+  "node": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "Exercises",
+        "url": "https://maokami.github.io/programming-languages/chapter-04/index.html#ch04-s4"
+      }
+    ]
+  },
+  "oracle": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "§12.7",
+        "url": "https://maokami.github.io/programming-languages/chapter-12/index.html#ch12-s7"
+      }
+    ],
+    "forbidden": [
+      "신탁"
+    ]
+  },
+  "freshness": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "§14.2",
+        "url": "https://maokami.github.io/programming-languages/chapter-14/index.html#ch14-s2"
+      }
+    ],
+    "forbidden": [
+      "신선성"
+    ]
+  },
+  "Further problem": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "Exercises",
+        "url": "https://maokami.github.io/programming-languages/chapter-14/index.html#ch14-s5"
+      }
+    ],
+    "forbidden": [
+      "*추가 문제.*"
+    ]
+  },
+  "Next.": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "Chapter 14",
+        "url": "https://maokami.github.io/programming-languages/chapter-14/index.html#ch14"
+      }
+    ],
+    "forbidden": [
+      "*다음 장.*"
+    ]
+  },
+  "Source sections": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "Sources and Formalization",
+        "url": "https://maokami.github.io/programming-languages/chapter-14/index.html#ch14-notes"
+      }
+    ],
+    "forbidden": [
+      "[출처 절]"
+    ]
+  },
+  "well-typed": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "§17.3",
+        "url": "https://maokami.github.io/programming-languages/chapter-17/index.html#ch17-s2"
+      }
+    ],
+    "forbidden": [
+      "잘 타입된"
+    ]
+  },
+  "Peirce’s law": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "§20.6",
+        "url": "https://maokami.github.io/programming-languages/chapter-20/index.html#ch20-s5"
+      }
+    ],
+    "forbidden": [
+      "퍼스의 법칙"
+    ],
+    "source_aliases": [
+      "Peirce's law"
+    ]
+  },
+  "reflexive–transitive closure": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "§15.5",
+        "url": "https://maokami.github.io/programming-languages/chapter-15/index.html#ch15-s5"
+      }
+    ],
+    "forbidden": [
+      "반사–추이 폐포"
+    ],
+    "source_aliases": [
+      "reflexive-transitive closure",
+      "reflexive and transitive closure"
+    ]
+  },
+  "inhabits": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "§21.7",
+        "url": "https://maokami.github.io/programming-languages/chapter-21/index.html#ch21-s7"
+      }
+    ],
+    "source_aliases": [
+      "inhabit",
+      "inhabited",
+      "uninhabited"
+    ]
+  },
+  "simulation": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "§31.1",
+        "url": "https://maokami.github.io/programming-languages/chapter-31/index.html#ch31-s1"
+      }
+    ]
+  },
+  "body": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "C.1",
+        "url": "https://maokami.github.io/programming-languages/lambda-card/index.html#lambda-c1"
+      }
+    ]
+  },
+  "frame": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "Chapter 16",
+        "url": "https://maokami.github.io/programming-languages/chapter-16/index.html#ch16-s5"
+      }
+    ]
+  },
+  "uncaught exception": {
+    "evidence": [
+      {
+        "kind": "book-usage",
+        "source": "Programming Languages",
+        "locator": "Chapter 27",
+        "url": "https://maokami.github.io/programming-languages/chapter-27/index.html#ch27-s3"
+      }
+    ],
+    "forbidden": [
+      "미포착 예외"
+    ]
   }
 }

@@ -1,5 +1,5 @@
 -- English SHA-256: 6dba5d1f5e993bf6a5030ffb805e665cd3171d280fdbf8b4abd1875baaa81521
--- Terminology SHA-256: 991084f9eabe37195b54e447486b78aa6854307faada930b6134412fcfa21e61
+-- Terminology SHA-256: b0a937eea6f8509b02c1ae3ebd3a46250a694c7a3e6d153138ce7ceb51bb79fb
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -15,7 +15,7 @@ file := "chapter-26"
 
 *23–25장의 한계.* `let` 다형성은 추론 도중 `let`으로 묶인 이름만 일반화할 수 있고, 일반 람다 추상은 여전히 매개변수 타입 하나만 고정하며 추상 인터페이스 뒤에 표현 타입을 숨길 수 없다.
 
-*다음 장.* [27장](chapter-27/index.html)이 비국소 제어(예외, CPS)를 더하고, [28장](chapter-28/index.html)이 선형·소유권 타입을 위해 구조 규칙을 제한하며, [29장](chapter-29/index.html)이 2부를 마무리한다. 이어서 [31장](chapter-31/index.html)이 논리 관계로 같은 존재 타입을 가진 두 패키지를 어떤 클라이언트도 구분할 수 없음을 증명한다.
+*이어지는 내용.* [27장](chapter-27/index.html)이 비국소 제어(예외, CPS)를 더하고, [28장](chapter-28/index.html)이 선형·소유권 타입을 위해 구조 규칙을 제한하며, [29장](chapter-29/index.html)이 2부를 마무리한다. 이어서 [31장](chapter-31/index.html)이 논리 관계로 같은 존재 타입을 가진 두 패키지를 어떤 클라이언트도 구분할 수 없음을 증명한다.
 :::
 
 *Lean 4* · 종이 증명만 (보조정리·정리 4개: 정리 26.9, 보조정리 26.10, 보조정리 26.11, 정리 26.12; 이 장 위에 세운 표현 독립성 결과는 [31장](chapter-31/index.html)에서 검사됨; [출처와 형식화](chapter-26/index.html#ch26-notes) 참조).
@@ -145,7 +145,7 @@ T-Pack은 표현 타입 $`U`를 $`\Gamma`에서, 주석의 본체 $`T_2`를 $`X`
 2. 존재 타입의 묶인 변수 이름을 그에 맞게 바꾼다. 예를 들어 $`\{\exists X,T_{\mathrm c}\}`와 $`\{\exists Y,[X\mapsto Y]T_{\mathrm c}\}`는 같은 타입이다.
 3. 그런 뒤에야 $`T_{12}`를 읽어 내고 본체 문맥 $`\Gamma,Y,x{:}T_{12}`를 만든다.
 
-*E-UnpackPack의 치환 규약.* 두 치환은 모두 포획 회피 치환이다(정의 26.3, 14장). 둘은 $`t_2` 안의 자유로운 $`X`와 $`x`만 바꾸며, 바인더는 $`T_{11}`과 $`v_{12}`의 자유 변수에 대해 새롭게 고른다. 이 신선성 아래에서 $`[X\mapsto T_{11}][x\mapsto v_{12}]t_2`는 항을 먼저 치환하든 타입을 먼저 치환하든 같다. $`X\notin\mathrm{FV}(v_{12})`이므로 $`[X\mapsto T_{11}]v_{12}=v_{12}`이기 때문이다. 이 장의 예에서는 모든 프로그램이 닫혀 있으므로 이 규약 때문에 이름을 바꿀 일은 없다. 그러나 $`t_2`에 또 다른 $`\lambda X`나 중첩된 패키지 열기가 들어 있으면 곧바로 중요해진다.
+*E-UnpackPack의 치환 규약.* 두 치환은 모두 포획 회피 치환이다(정의 26.3, 14장). 둘은 $`t_2` 안의 자유로운 $`X`와 $`x`만 바꾸며, 바인더는 $`T_{11}`과 $`v_{12}`의 자유 변수에 대해 새롭게 고른다. 이 새 변수 조건 아래에서 $`[X\mapsto T_{11}][x\mapsto v_{12}]t_2`는 항을 먼저 치환하든 타입을 먼저 치환하든 같다. $`X\notin\mathrm{FV}(v_{12})`이므로 $`[X\mapsto T_{11}]v_{12}=v_{12}`이기 때문이다. 이 장의 예에서는 모든 프로그램이 닫혀 있으므로 이 규약 때문에 이름을 바꿀 일은 없다. 그러나 $`t_2`에 또 다른 $`\lambda X`나 중첩된 패키지 열기가 들어 있으면 곧바로 중요해진다.
 
 ## 이어지는 예
 %%%
@@ -315,7 +315,7 @@ tag := "ch26-s4"
 이 장의 결과는 겉보기보다 적은 것을 말한다.
 
 * *타입 판단은 안전성에 대해 불완전하다.* $`\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \mathsf{let}\ \{Y,d\}=\mathit{counter}\ \mathsf{in}\ d.2.2\ (c.2.1\ d.1)`은 안전하게 실행되어 $`\mathsf{succ}\ 0`에 이르지만 거부된다(연습문제 26.5). _같은_ 패키지를 두 번 열면 서로 무관한 추상 타입 둘이 생긴다.
-* *카운터를 돌려주는 것은 허용된다.* 탈출 조건이 금지하는 것은 $`X`를 언급하는 결과 타입이지, 표현을 담은 결과가 아니다. 닫힌 타입 $`\mathit{Counter}`로 다시 포장하는 것은 괜찮다(추가 문제).
+* *카운터를 돌려주는 것은 허용된다.* 탈출 조건이 금지하는 것은 $`X`를 언급하는 결과 타입이지, 표현을 담은 결과가 아니다. 닫힌 타입 $`\mathit{Counter}`로 다시 포장하는 것은 괜찮다(심화 문제).
 * *서브타이핑과 `Top` (정리 26.9의 범위).* 정리 26.9는 [24장](chapter-24/index.html)의 포섭 규칙 T-Sub와 `Top`을 제외한다는 전제에 기댄다. System F와 서브타이핑을 결합한 체계($`F_{<:}`)에서는 T-Proj1이 $`\Gamma_{\mathrm c}\vdash c.1:X`를 주고, S-Top과 T-Sub가 이를 $`\Gamma_{\mathrm c}\vdash c.1:\mathsf{Top}`으로 올린 뒤, $`X\notin\mathrm{FV}(\mathsf{Top})`이므로 T-Unpack이 $`\vdash\mathit{leak}:\mathsf{Top}`을 유도할 수 있다. 그러나 그 경우에도 `Top`은 어떤 제거 연산도 허용하지 않으므로 숨겨진 표현 $`X`는 여전히 노출되지 않는다.
 * *안전성은 추상화가 아니다(정리 26.12).* 안전성은 타입이 있는 클라이언트가 막히지 않는다는 것만 말한다. 표현이 다른 두 패키지를 클라이언트가 구분할 수 없다는 것까지는 말하지 않는다. 그 더 강한 주장에는 두 실행 사이의 관계가 필요하다.
 * *추론은 없다.* 23장과 달리 모든 타입 인자가 명시적이다. System F의 완전한 타입 추론은 결정 불가능하다(Wells 1999; 더 읽을거리 참조).
@@ -342,7 +342,7 @@ number := false
 
 *26.7 (두 변형).* $`\mathsf{let}\ \{X,d\}=p_{\mathsf B}\ \mathsf{in}\ (\mathsf{let}\ \{Y,c\}=p_{\mathsf N}\ \mathsf{in}\ d.2\ c.1)`을 생각하자. (a) T-Unpack′ 아래에서 타입을 갖는가? (b) 원래의 T-Unpack 아래에서 처음 실패하는 전제를 찾아라. (c) 평가는 막히는가? §26.3의 막힌 항과 비교하라.
 
-*추가 문제.* $`\mathit{next}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \{{*}X,\{c.2.1\ c.1,\ c.2\}\}\ \mathsf{as}\ \mathit{Counter}`라 두자. 표현 타입 $`X`는 $`\Gamma_{\mathrm c}`에서, 결과 타입 $`\mathit{Counter}`는 빈 문맥에서 검사하면서 $`\vdash\mathit{next}:\mathit{Counter}`를 보여라. $`\mathit{next}`를 평가하고, $`\mathsf{let}\ \{X,c\}=\mathit{next}\ \mathsf{in}\ c.2.2\ c.1`이 무엇으로 평가되는지 말하라.
+*심화 문제.* $`\mathit{next}=\mathsf{let}\ \{X,c\}=\mathit{counter}\ \mathsf{in}\ \{{*}X,\{c.2.1\ c.1,\ c.2\}\}\ \mathsf{as}\ \mathit{Counter}`라 두자. 표현 타입 $`X`는 $`\Gamma_{\mathrm c}`에서, 결과 타입 $`\mathit{Counter}`는 빈 문맥에서 검사하면서 $`\vdash\mathit{next}:\mathit{Counter}`를 보여라. $`\mathit{next}`를 평가하고, $`\mathsf{let}\ \{X,c\}=\mathit{next}\ \mathsf{in}\ c.2.2\ c.1`이 무엇으로 평가되는지 말하라.
 
 ::::proofExercise
 세 가지 계산. (1) $`\mathit{twice}`의 타입을 유도하고, 정형성 전제와 함께 T-TApp으로 Nat에서 인스턴스화한 뒤 E-TappTabs 걸음을 밟아라(예 26.5). (2) 두 정형성 전제와 함께 T-Pack으로 카운터의 타입을 매기고, $`\Gamma_{\mathrm c}` 아래에서 클라이언트 본체의 타입을 매긴 뒤 T-Unpack으로 마무리하고 E-UnpackPack 걸음을 밟아라(예 26.8). (3) 역전으로 본체 $`c.1`의 타입이 $`X`임을 보여 탈출 조건이 실패함을 보이고, 이름 바꾸기 절차를 써서 바인더 $`Y`로 반복하라(정리 26.9).
@@ -370,7 +370,7 @@ number := false
 
 *공동 증명 · 30분.* 칠판에서 예 26.8(b)와 정리 26.9를 다룬다. 한 번 증가시키고 읽는 클라이언트의 타입을 매긴 뒤, 본체를 시작값으로 바꾸어 보라. 각 유도에서 결과 타입에 동그라미를 치고 탈출 조건을 적용하라. 이어서 세 단계 이름 바꾸기를 명시적으로 적으며 바인더 $`Y`로 정리 26.9를 다시 증명하라. 시간이 남으면 보조정리 26.10을 진술하라.
 
-*증명 검토 · 20분.* 성공한 클라이언트의 E-UnpackPack 걸음을 "항 치환 다음 타입 치환" 순서로 재구성하고, 신선성이 쓰이는 곳을 표시하라. T-Unpack′ 반례를 토론하라. 각 변형 체계에서 어떤 전제가 이를 거부하는가? 보조정리 26.11과 정리 26.12는 독학 읽기로 지정한다.
+*증명 검토 · 20분.* 성공한 클라이언트의 E-UnpackPack 걸음을 "항 치환 다음 타입 치환" 순서로 재구성하고, 새 변수 조건이 쓰이는 곳을 표시하라. T-Unpack′ 반례를 토론하라. 각 변형 체계에서 어떤 전제가 이를 거부하는가? 보조정리 26.11과 정리 26.12는 독학 읽기로 지정한다.
 
 *진행자 힌트.* 칠판에 두 열을 유지하라. 구현자가 고른 타입(Nat)과 클라이언트가 가정할 수 있는 타입($`X`)이다. 타입 적용은 호출자가 고르게 하고, 패키지는 구현자가 고르게 한다.
 
@@ -395,7 +395,7 @@ number := false
 
 *26.7.* (a)–(b) 두 변형 모두에서 본체 $`d.2\ c.1`이 T-App에서 실패한다. $`d.2:X\to X`, $`c.1:Y`, $`X\neq Y`이다. 실패 원인이 탈출 조건이 아니므로 두 답이 일치한다. (c) 이 항은 끝내 타입을 갖지 않지만, 실행하면 막힌다. 두 번의 E-UnpackPack 걸음 뒤 쌍 사영으로 $`\mathit{not}\ 0`을 얻고, E-AppAbs로 막힌 조건식을 얻는다. 여기서는 두 추상 타입의 이름이 달라 T-App이 이미 둘을 갈라놓는다. §26.3에서는 이름이 같았으므로 오직 탈출 조건만이 둘을 갈라놓을 수 있었다.
 
-*추가 문제.* 예 26.8의 10행과 8행, 그리고 T-Pair로 $`\Gamma_{\mathrm c}\vdash\{c.2.1\ c.1,\ c.2\}:T_{\mathrm c}`를 얻는다. $`\mathit{Counter}`를 $`\{\exists Y,[X\mapsto Y]T_{\mathrm c}\}`로 이름을 바꾸면 $`[Y\mapsto X]([X\mapsto Y]T_{\mathrm c})=T_{\mathrm c}`이다. $`\Gamma_{\mathrm c}\vdash X\ \mathsf{wf}`와 $`\Gamma_{\mathrm c},Y\vdash[X\mapsto Y]T_{\mathrm c}\ \mathsf{wf}`를 갖춘 T-Pack이 패키지에 타입 $`\mathit{Counter}`를 준다. T-Unpack으로 $`\vdash\mathit{next}:\mathit{Counter}`를 얻으며, $`\mathit{Counter}`는 닫혀 있으므로 탈출 조건이 성립한다. E-UnpackPack은 표현 타입 $`X`를 Nat으로 바꾸고, 다섯 번의 E-Pack 걸음으로 $`\{{*}\mathsf{Nat},\{\mathsf{succ}\ 0,w\}\}\ \mathsf{as}\ \mathit{Counter}`를 얻는다. 이를 읽으면 $`\mathsf{succ}\ 0`이 나온다.
+*심화 문제.* 예 26.8의 10행과 8행, 그리고 T-Pair로 $`\Gamma_{\mathrm c}\vdash\{c.2.1\ c.1,\ c.2\}:T_{\mathrm c}`를 얻는다. $`\mathit{Counter}`를 $`\{\exists Y,[X\mapsto Y]T_{\mathrm c}\}`로 이름을 바꾸면 $`[Y\mapsto X]([X\mapsto Y]T_{\mathrm c})=T_{\mathrm c}`이다. $`\Gamma_{\mathrm c}\vdash X\ \mathsf{wf}`와 $`\Gamma_{\mathrm c},Y\vdash[X\mapsto Y]T_{\mathrm c}\ \mathsf{wf}`를 갖춘 T-Pack이 패키지에 타입 $`\mathit{Counter}`를 준다. T-Unpack으로 $`\vdash\mathit{next}:\mathit{Counter}`를 얻으며, $`\mathit{Counter}`는 닫혀 있으므로 탈출 조건이 성립한다. E-UnpackPack은 표현 타입 $`X`를 Nat으로 바꾸고, 다섯 번의 E-Pack 걸음으로 $`\{{*}\mathsf{Nat},\{\mathsf{succ}\ 0,w\}\}\ \mathsf{as}\ \mathit{Counter}`를 얻는다. 이를 읽으면 $`\mathsf{succ}\ 0`이 나온다.
 
 *더 읽을거리 · Church 인코딩.* System F는 함수만으로 불리언과 수를 정의한다(TAPL §23.4). 타입 $`\forall X.(X\to X)\to X\to X`는 수를 인코딩하며, $`\mathit{twice}`는 2이다.
 
@@ -407,7 +407,7 @@ tag := "ch26-notes"
 number := false
 %%%
 
-Benjamin C. Pierce, _Types and Programming Languages_ (TAPL). 전칭 타입은 System F(§23.3)를 따르며, 진행과 보존은 §23.5에 있다. 존재 타입은 §24.1을 따른다. §24.2는 레코드로 카운터를 추상 데이터 타입으로 만들지만, 이 책은 쌍을 쓴다. $`\mathit{twice}`는 §23.4에 double로 나온다. TAPL은 탈출 조건을 $`X`의 유효 범위에서 얻지만, 이 책은 이를 T-Unpack의 전제로 적고 T-TApp과 T-Pack에 명시적 정형성 전제를 더한다(C.7과 일치). [출처 절](lambda-card/index.html#lambda-sources) · [TAPL 목차](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
+Benjamin C. Pierce, _Types and Programming Languages_ (TAPL). 전칭 타입은 System F(§23.3)를 따르며, 진행과 보존은 §23.5에 있다. 존재 타입은 §24.1을 따른다. §24.2는 레코드로 카운터를 추상 데이터 타입으로 만들지만, 이 책은 쌍을 쓴다. $`\mathit{twice}`는 §23.4에 double로 나온다. TAPL은 탈출 조건을 $`X`의 유효 범위에서 얻지만, 이 책은 이를 T-Unpack의 전제로 적고 T-TApp과 T-Pack에 명시적 정형성 전제를 더한다(C.7과 일치). [원전 절](lambda-card/index.html#lambda-sources) · [TAPL 목차](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
 이 장을 다루는 Lean 모듈은 없다. 이 장 위에 세운 클라이언트 동치 결과는 [31장](chapter-31/index.html)에서 검사된다.
 

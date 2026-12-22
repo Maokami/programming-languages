@@ -1,5 +1,5 @@
--- English SHA-256: f55496fbd344c8b2b0022a2a61cfe3aadcd3b0c5aea80042877825a115fdf155
--- Terminology SHA-256: c138237e52781beb99a626cdce48cd630b67b298c52444747943acfdc117d371
+-- English SHA-256: ae9f302e6bcc618974a4b8daf04b70134ada2faca2afb5d3461cd620dd4c15ea
+-- Terminology SHA-256: 2e6570cd511014def69c398eadfe4d8666f25b3ec45b53cbd9af2cdd831cbb0e
 import PLBook.Disclosure
 import PLBook.Lambda.Subtyping
 
@@ -17,7 +17,7 @@ file := "chapter-24"
 
 *17–23장의 한계.* 17–23장에서는 항의 타입이 항의 모양으로 정해지고 `T-App`이 두 타입이 _같기_를 요구한다. 그래서 필드 $`x`만 읽는 함수도 필드 $`y`를 함께 가진 레코드는 받지 못한다.
 
-*다음 장.* [25장](chapter-25/index.html)은 $`\mathsf{Ref}\ T`가 왜 불변이어야 하는지 보인다. [26장](chapter-26/index.html)은 명시적 전칭·존재 양화를 더하고, [29장](chapter-29/index.html)은 포섭을 2부 안전성 그림 속에 배치한다.
+*이어지는 내용.* [25장](chapter-25/index.html)은 $`\mathsf{Ref}\ T`가 왜 불변이어야 하는지 보인다. [26장](chapter-26/index.html)은 명시적 전칭·존재 양화를 더하고, [29장](chapter-29/index.html)은 포섭을 2부 안전성 그림 속에 배치한다.
 :::
 
 *Lean 4* · [Subtyping.lean](lean/Subtyping.html) (번호 붙은 보조정리·정리 8개 중 1개 Lean으로 검사됨: 정리 24.20 — 기본 타입, `Top`, 화살표, 서로 다른 레이블의 레코드에 대한 `SubA.refl`, `SubA.trans`, 선언적 서브타이핑과의 동치; [출처와 형식화](chapter-24/index.html#ch24-notes) 참조).
@@ -412,7 +412,7 @@ number := false
 
 *24.1.* (★) $`\{x{:}\mathsf{Nat}\}\to\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}<:\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}\to\{x{:}\mathsf{Nat}\}`을 유도하라. _힌트:_ S-Arrow 한 번, 각 전제에서 S-RcdWidth 한 번.
 
-*24.2.* (★) $`\{x{:}\mathsf{Nat}\}`과 $`\{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}`에 대한 $`\mathsf{Source}`, $`\mathsf{Sink}`, $`\mathsf{Ref}` 사이에서 정의 24.18과 S-Trans로 관계되는 여섯 쌍을 모두 나열하라. _힌트:_ 먼저 표 24.A를 확인하라.
+*24.2.* (★) $`\{x{:}\mathsf{Nat}\}`과 $`\{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}`에 대한 $`\mathsf{Source}`, $`\mathsf{Sink}`, $`\mathsf{Ref}` 사이에서 정의 24.18과 S-Trans로 관계되는 비반사 여덟 쌍을 모두 나열하라. _힌트:_ 먼저 표 24.A를 확인하라.
 
 *24.3.* (★★) 카드 C.6의 규칙을 써서 예 24.16의 걸음 전체를 저장소와 함께 적고, 처음으로 막히는 항을 찾아라. _힌트:_ 순차 합성 $`t_1;t_2`는 적용의 약어이다(C.3).
 
@@ -456,7 +456,7 @@ number := false
 
 *24.1.* $`R_2=\{x{:}\mathsf{Nat},y{:}\mathsf{Bool}\}`, $`R_1=\{x{:}\mathsf{Nat}\}`라 쓰자. S-RcdWidth로 $`R_2<:R_1`을 얻고, 반변 정의역과 공변 공역 양쪽에 $`R_2<:R_1`을 넣어 S-Arrow를 적용하면 $`R_1\to R_2<:R_2\to R_1`이다.
 
-*24.2.* $`R_2=\{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}`, $`R_1=\{x{:}\mathsf{Nat}\}`라 쓰면 $`R_2<:R_1`이다. 자명하지 않은 여섯 쌍은 $`\mathsf{Source}\ R_2<:\mathsf{Source}\ R_1`, $`\mathsf{Sink}\ R_1<:\mathsf{Sink}\ R_2`, $`\mathsf{Ref}\ R_2<:\mathsf{Source}\ R_2`, $`\mathsf{Ref}\ R_2<:\mathsf{Source}\ R_1`, $`\mathsf{Ref}\ R_1<:\mathsf{Sink}\ R_1`, $`\mathsf{Ref}\ R_1<:\mathsf{Sink}\ R_2`이다(같은 타입의 직접 주입까지 세면 $`\mathsf{Ref}\ R_1<:\mathsf{Source}\ R_1`과 $`\mathsf{Ref}\ R_2<:\mathsf{Sink}\ R_2`도 있다).
+*24.2.* $`R_2=\{x{:}\mathsf{Nat},y{:}\mathsf{Nat}\}`, $`R_1=\{x{:}\mathsf{Nat}\}`라 쓰면 $`R_2<:R_1`이다. 비반사 여덟 쌍은 변성 두 쌍 $`\mathsf{Source}\ R_2<:\mathsf{Source}\ R_1`과 $`\mathsf{Sink}\ R_1<:\mathsf{Sink}\ R_2`, 직접 권한 주입 네 쌍 $`\mathsf{Ref}\ R_1<:\mathsf{Source}\ R_1`, $`\mathsf{Ref}\ R_2<:\mathsf{Source}\ R_2`, $`\mathsf{Ref}\ R_1<:\mathsf{Sink}\ R_1`, $`\mathsf{Ref}\ R_2<:\mathsf{Sink}\ R_2`, 그리고 추이적 두 쌍 $`\mathsf{Ref}\ R_2<:\mathsf{Source}\ R_1`과 $`\mathsf{Ref}\ R_1<:\mathsf{Sink}\ R_2`이다.
 
 *24.3.* 빈 저장소 $`\varnothing`에서 시작해 `ref {x=0, y=0}`이 새 위치 $`l`을 할당하여 $`\mu_1=(l\mapsto\{x{=}0,y{=}0\})`가 된다. β-축약이 $`r`에 $`l`을 치환하고, $`w\ l`이 $`l`을 $`\mu_2=(l\mapsto\{x{=}0\})`로 갱신하고 `unit`을 돌려준다. 순차 합성이 `unit`을 버리고, $`(!l).y`가 $`\mu_2`에서 $`l`을 역참조하여 막힌 항 $`\{x{=}0\}.y`에 이른다.
 

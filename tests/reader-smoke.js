@@ -768,32 +768,78 @@ async function checkWorkbookDraft(check) {
   const tab = new URL(root.querySelector('.workbook-launch a').href);
   const descriptorUrl = new URL(root.dataset.workbookDescriptor, location.href);
   check(tab.searchParams.get('exercise') === descriptorUrl.pathname, 'New tab points to a different descriptor');
-  if (!sessionStorage.getItem('workbook-draft-smoke')) {
-    const {openDrafts} = await import(new URL('static/workbook-drafts.mjs', document.baseURI).href);
-    const descriptor = await (await fetch(descriptorUrl)).json();
-    const starter = await (await fetch(new URL(descriptor.starter, descriptorUrl))).text();
-    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(starter));
-    const fingerprint = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
-    const {book, edition, chapter, exercise, revision} = descriptor;
-    await (await openDrafts()).write([book, edition, chapter, exercise, revision], null, fingerprint,
-      starter + '\n-- reader smoke draft');
-    sessionStorage.setItem('workbook-draft-smoke', 'seeded');
-    location.reload();
-    return false;
-  }
   async function until(predicate, message) {
-    const deadline = performance.now() + 3000;
+    const deadline = performance.now() + 5000;
     while (!predicate() && performance.now() < deadline) {
-      await new Promise(resolve => requestAnimationFrame(resolve));
+      await new Promise(resolve => setTimeout(resolve, 25));
     }
     check(predicate(), message);
   }
+  const status = root.querySelector('[role="status"]');
+  const descriptor = await (await fetch(descriptorUrl)).json();
+  const starter = await (await fetch(new URL(descriptor.starter, descriptorUrl))).text();
+  const draft = starter + '\n-- reader smoke draft';
+  const savedLabel = '이 브라우저에 저장됨';
+  const autosaveLabel = '자동 저장 사용 중';
+  const editor = doc => doc?.querySelector('.workbook-frame')?.contentDocument?.querySelector('textarea');
+  const warns = () => {
+    const event = new Event('beforeunload', {cancelable: true});
+    window.dispatchEvent(event);
+    return event.defaultPrevented;
+  };
+
+  if (!sessionStorage.getItem('workbook-draft-smoke')) {
+    start.click();
+    await until(() => status.textContent === autosaveLabel, 'Workbook editor did not initialize');
+    const input = editor(document);
+    check(input.value === starter, 'Editor did not receive the committed starter');
+    input.value = draft;
+    input.dispatchEvent(new Event('input'));
+    await until(() => status.textContent === '저장 중…', 'Dirty edit was not tracked');
+    check(warns(), 'Unsaved edit did not register an exit warning');
+    input.ownerDocument.defaultView.flushDraft();
+    await until(() => input.dataset.savedSequence === '1' && status.textContent === savedLabel,
+      'Autosave did not acknowledge the edited source');
+    check(!warns(), 'Saved edit kept the exit warning');
+    sessionStorage.setItem('workbook-draft-smoke', 'saved');
+    location.reload();
+    return false;
+  }
+
   await until(() => start.textContent === '이어서 열기', 'Compatible draft did not offer resume');
   start.click();
-  await until(() => start.getAttribute('aria-expanded') === 'true', 'Workbook did not mount');
+  await until(() => status.textContent === savedLabel && editor(document)?.value === draft,
+    'Reopened inline editor did not receive the saved source');
   const frame = root.querySelector('.workbook-frame');
-  const status = root.querySelector('[role="status"]');
-  check(frame?.getClientRects().length && status.getClientRects().length, 'Open editor or status missing');
+  check(frame.getClientRects().length && status.getClientRects().length, 'Open editor or status missing');
+
+  const fullscreen = window.open(tab.href, '_blank');
+  check(fullscreen, 'Could not open the standalone workbook tab');
+  try {
+    const fullscreenStatus = () => fullscreen.document.querySelector('[role="status"]')?.textContent;
+    await until(() => fullscreenStatus() === savedLabel && editor(fullscreen.document)?.value === draft,
+      'Standalone workbook did not restore the inline draft');
+    const reset = fullscreen.document.querySelector('.workbook-actions button');
+    check(reset.textContent === '초기 코드로 되돌리기' && !reset.disabled, 'Reset is unavailable');
+    fullscreen.confirm = () => true;
+    reset.click();
+    await until(() => fullscreenStatus() === autosaveLabel && editor(fullscreen.document)?.value === starter,
+      'Reset did not restore the starter in the standalone tab');
+    await until(() => status.textContent === autosaveLabel && editor(document)?.value === starter,
+      'Reset did not propagate to the inline editor');
+  } finally {
+    fullscreen.close();
+  }
+
+  // Reopening after reset exercises storage again, rather than only the live editor state.
+  const reopened = window.open(tab.href, '_blank');
+  check(reopened, 'Could not reopen the standalone workbook tab');
+  try {
+    await until(() => reopened.document.querySelector('[role="status"]')?.textContent === autosaveLabel &&
+      editor(reopened.document)?.value === starter, 'Reopening after reset restored an old draft');
+  } finally {
+    reopened.close();
+  }
   start.click();
   check(!frame.getClientRects().length && !status.getClientRects().length, 'Collapsed editor leaves its status visible');
   return true;

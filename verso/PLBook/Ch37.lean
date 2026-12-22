@@ -327,7 +327,7 @@ number := false
 
 *37.4.* Use $`Q(n)\coloneqq\forall u,\ u\Downarrow\overline{n}\Rightarrow A\ u\ \overline{0}\Downarrow\overline{n}`, with B-Fix, B-IszeroSucc, B-PredSucc, and B-Succ in the step. Semantically, $`\llbracket A\ u\ \overline{0}\rrbracket=\llbracket u\rrbracket`, and Corollary 37.5 gives both directions at once.
 
-*Further reading.* G. D. Plotkin, “LCF considered as a programming language”, _Theoretical Computer Science_ 5 (1977). The Cambridge notes, chapter on full abstraction. Pierce, _Types and Programming Languages_, §12.1.
+*Further reading.* G. D. Plotkin, “LCF considered as a programming language”, _Theoretical Computer Science_ 5 (1977). The Cambridge _Denotational Semantics_ notes, Chapter 6 (denotational semantics and soundness for PCF) and Chapters 7–8 (computational adequacy and full abstraction). Glynn Winskel, _The Formal Semantics of Programming Languages_, Chapter 11 (higher-order typed languages; general domain theory is in Chapter 8); Thomas Streicher, _Domain-Theoretic Foundations of Functional Programming_ (World Scientific, 2006), Chapters 4–6 (Chapter 4 on computational adequacy, Chapter 5 on Milner’s context lemma, and Chapter 6 on the full abstraction problem for PCF).
 
 # Sources and Formalization
 %%%

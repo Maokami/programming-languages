@@ -1,5 +1,5 @@
 -- English SHA-256: 89aa7928ee4a701cbbb03c09dcfe5b134503f91f263f2190b051996fadd9121f
--- Terminology SHA-256: df1902e525a6ae2d88b8bbbc3b5b949004e99fd8930381914ed5e7205e494a8a
+-- Terminology SHA-256: 8cf45b3512a5b1b78da7973093f61af2ce0db7708da86d63c95506c6ffc725dc
 import PLBook.Disclosure
 import PLBook.IMP.Equivalence
 

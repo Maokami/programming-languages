@@ -1,5 +1,5 @@
 -- English SHA-256: 21e3f681e24b077575f8180ee54987a575f4683c587126484666f8e5455452f8
--- Terminology SHA-256: 88ed56cfa364ae5fcd42c190c43004cdfd1a5eaa153232c01d030cac9f55c6ef
+-- Terminology SHA-256: 9e65ed7b9364fe0a80b971fbf931ab66c3c252800a6f358cc05def260736aad2
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -296,7 +296,7 @@ number := false
 
 *14.7.* $`\lambda x.x`, $`(\lambda x.x)\,x`, $`\lambda x.\lambda y.y\,z`가 닫힌 항인지 판정하라. 따름정리 14.12의 가정을 두 개의 집합 등식으로 다시 써라.
 
-*추가 문제.* $`x,y,z`가 서로 다를 때 $`p=\lambda z.(x\,z)\,y`라 하자. $`[y\mapsto z]([x\mapsto y]p)`와 $`[x\mapsto y]([y\mapsto z]p)`를 계산하라. 각 치환 뒤의 자유 변수를 나열하고, 두 최종 항이 알파 동치인지 판정하라.
+*심화 문제.* $`x,y,z`가 서로 다를 때 $`p=\lambda z.(x\,z)\,y`라 하자. $`[y\mapsto z]([x\mapsto y]p)`와 $`[x\mapsto y]([y\mapsto z]p)`를 계산하라. 각 치환 뒤의 자유 변수를 나열하고, 두 최종 항이 알파 동치인지 판정하라.
 
 ::::proofExercise
 $`y\in\mathrm{FV}(s)`일 때 $`t=\lambda y.t_1`에 대해 정리 14.10을 증명하라. 새 이름을 고르고, 그것이 $`y`와 다른 이유를 설명하고, 이름 바꾼 본체에 귀납가정을 적용할 수 있는 근거를 대라.
@@ -342,7 +342,7 @@ number := false
 
 *14.7.* 닫힌 항; 닫힌 항이 아님($`\{x\}`); 닫힌 항이 아님($`\{z\}`). 가정: $`\mathrm{FV}(t)\setminus\{x\}=\varnothing`이고 $`\mathrm{FV}(s)=\varnothing`.
 
-*추가 문제.* 첫째 순서: $`[x\mapsto y]p=\lambda z.(y\,z)\,y`, 이어서 $`z\to w`로 이름을 바꾸어 $`\lambda w.(z\,w)\,z`, $`\mathrm{FV}=\{z\}`. 둘째 순서: $`[y\mapsto z]p=\lambda w.(x\,w)\,z`, 이어서 $`\lambda w.(y\,w)\,z`, $`\mathrm{FV}=\{y,z\}`. 자유 변수가 다르므로 알파 동치가 아니다(보조정리 14.5).
+*심화 문제.* 첫째 순서: $`[x\mapsto y]p=\lambda z.(y\,z)\,y`, 이어서 $`z\to w`로 이름을 바꾸어 $`\lambda w.(z\,w)\,z`, $`\mathrm{FV}=\{z\}`. 둘째 순서: $`[y\mapsto z]p=\lambda w.(x\,w)\,z`, 이어서 $`\lambda w.(y\,w)\,z`, $`\mathrm{FV}=\{y,z\}`. 자유 변수가 다르므로 알파 동치가 아니다(보조정리 14.5).
 
 *더 읽을거리 · 치환의 순서.* 바인더가 없어도 $`[y\mapsto z]([x\mapsto y]x)=z`이지만 $`[x\mapsto y]([y\mapsto z]x)=y`이다. 바인더가 있으면 나중 치환이 앞선 치환이 삽입한 내용에도 작용할 수 있고, 이름 바꾸기는 각 람다 추상이 그 내용을 포획하지 못하게 한다.
 

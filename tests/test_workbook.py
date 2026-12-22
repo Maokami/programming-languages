@@ -99,21 +99,23 @@ def find_lean_command():
     return None, env
 
 
-def find_local_labs_repo(revision):
+def find_local_labs_repo(revision, *, explicit_only=False):
     candidates = []
     if os.environ.get("PL_SEMANTICS_LABS_DIR"):
         candidates.append(Path(os.environ["PL_SEMANTICS_LABS_DIR"]))
-    direct_sibling = ROOT.parent / "pl-semantics-labs"
-    if direct_sibling.is_dir():
-        candidates.append(direct_sibling)
-    sibling_dir = ROOT.parent.parent / "pl-semantics-labs"
-    if sibling_dir.is_dir():
-        candidates.extend(sorted(p for p in sibling_dir.iterdir() if p.is_dir()))
+    if not explicit_only:
+        direct_sibling = ROOT.parent / "pl-semantics-labs"
+        if direct_sibling.is_dir():
+            candidates.append(direct_sibling)
+        sibling_dir = ROOT.parent.parent / "pl-semantics-labs"
+        if sibling_dir.is_dir():
+            candidates.extend(sorted(p for p in sibling_dir.iterdir() if p.is_dir()))
     for candidate in candidates:
         if not (candidate / ".git").exists():
             continue
         check = subprocess.run(
             ["git", "-C", str(candidate), "cat-file", "-e", f"{revision}^{{commit}}"],
+            check=False,
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
@@ -222,16 +224,7 @@ class StudyWorkbookTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             study.workbook_descriptor(1, False, project="../bad")
 
-        with patch.dict(
-            os.environ,
-            {"LEAN_PLAYGROUND_URL": "https://plbook-lean.duckdns.org", "LEAN_PLAYGROUND_PROJECT": "PLBook"},
-            clear=False,
-        ):
-            normalized = study.workbook_descriptor(2, False)
-        self.assertEqual(normalized["editor"], "https://plbook-lean.duckdns.org/")
-        self.assertEqual(normalized["project"], "PLBook")
-
-        with TemporaryDirectory() as tmp:
+        with patch.dict(os.environ, {}, clear=True), TemporaryDirectory() as tmp:
             site = Path(tmp)
             study.write_workbooks(site)
             wb_dir = site / "workbooks"
@@ -260,6 +253,57 @@ class StudyWorkbookTests(unittest.TestCase):
 
         with TemporaryDirectory() as empty_src, TemporaryDirectory() as tmp, self.assertRaises(FileNotFoundError):
             study.write_workbooks(Path(tmp), source_dir=Path(empty_src))
+
+    def test_workbook_env_reaches_the_chapter_descriptors(self):
+        env = {
+            "LEAN_PLAYGROUND_URL": " https://editor.example/lean/ ",
+            "LEAN_PLAYGROUND_PROJECT": " Course.v2-IMP_1 ",
+        }
+        with patch.dict(os.environ, env, clear=True), TemporaryDirectory() as tmp:
+            site = Path(tmp)
+            study.write_workbooks(site)
+            for ko, edition, prefix in ((False, "en", "../"), (True, "ko", "../../")):
+                with self.subTest(edition=edition):
+                    page = study.practice(2, ko)
+                    href = f"workbooks/session-02-{edition}.json"
+                    self.assertIn(f'data-workbook-descriptor="{prefix}{href}"', page)
+                    descriptor = json.loads((site / href).read_text(encoding="utf-8"))
+                    self.assertEqual(descriptor["editor"], "https://editor.example/lean/")
+                    self.assertEqual(descriptor["project"], "Course.v2-IMP_1")
+                    self.assertEqual(descriptor["edition"], edition)
+                    self.assertEqual(descriptor["chapter"], "session-02")
+                    self.assertEqual(descriptor["revision"], EXPECTED_LAB_REVISION)
+                    self.assertEqual(descriptor["starter"], "./session-02.lean")
+
+    def test_workbook_env_blank_values_and_loopback_editor(self):
+        for raw in ("", " \t "):
+            with self.subTest(raw=raw), patch.dict(os.environ, {
+                "LEAN_PLAYGROUND_URL": raw, "LEAN_PLAYGROUND_PROJECT": raw,
+            }, clear=True):
+                descriptor = study.workbook_descriptor(1, False)
+                self.assertEqual(descriptor["editor"], "https://plbook-lean.duckdns.org/")
+                self.assertEqual(descriptor["project"], "PLBook")
+        with patch.dict(os.environ, {"LEAN_PLAYGROUND_URL": "http://127.0.0.1:8000/editor"}, clear=True):
+            descriptor = study.workbook_descriptor(1, False)
+            self.assertEqual(descriptor["editor"], "http://127.0.0.1:8000/editor/")
+            self.assertEqual(descriptor["project"], "PLBook")
+
+    def test_workbook_env_rejects_invalid_editor_urls_and_projects(self):
+        for url in ("http://editor.example/", "//editor.example/", "https:///path",
+                    "https://editor.example/?project=PLBook", "https://editor.example/#PLBook"):
+            with (
+                self.subTest(url=url),
+                patch.dict(os.environ, {"LEAN_PLAYGROUND_URL": url}, clear=True),
+                self.assertRaisesRegex(ValueError, "Invalid LEAN_PLAYGROUND_URL"),
+            ):
+                study.workbook_descriptor(1, False)
+        for project in ("../PLBook", "PL Book", "a" * 129):
+            with (
+                self.subTest(project=project),
+                patch.dict(os.environ, {"LEAN_PLAYGROUND_PROJECT": project}, clear=True),
+                self.assertRaisesRegex(ValueError, "Invalid workbook project name"),
+            ):
+                study.workbook_descriptor(1, False)
 
     def test_reading_materials_places_lab_in_exercises_for_sessions_1_to_6_only(self):
         for u in (1, 4, 6):
@@ -882,12 +926,15 @@ class WorkbookLeanElaborationTests(unittest.TestCase):
                 self.assertNotRegex(source, r"(?m)^import\s+")
                 self._check_lean_source(lean_cmd, env, source, f"stub-session-{session}")
 
-    def test_real_pl_semantics_labs_sessions_01_to_06_typecheck_with_lean(self):
+    def test_real_pl_semantics_labs_sessions_01_to_06_match_starters(self):
         lean_cmd, env = find_lean_command()
-        if not lean_cmd:
-            self.skipTest("Lean toolchain not available in PATH")
 
-        lab_repo = find_local_labs_repo(study.LAB_REVISION)
+        required = os.environ.get("PL_WORKBOOK_REQUIRE_PINNED_LABS") == "1"
+        lab_repo = find_local_labs_repo(study.LAB_REVISION, explicit_only=required)
+        if required:
+            self.assertIsNotNone(
+                lab_repo, f"PL_SEMANTICS_LABS_DIR must contain commit {study.LAB_REVISION}"
+            )
         if lab_repo is None and os.environ.get("PL_WORKBOOK_FETCH") != "1":
             self.skipTest(
                 f"Local pl-semantics-labs checkout with {study.LAB_REVISION[:8]} not found "
@@ -935,9 +982,10 @@ class WorkbookLeanElaborationTests(unittest.TestCase):
                 )
                 self.assertRegex(source, rf"(?m)^theorem {re.escape(expected['firstTheorem'])}\b")
                 self.assertNotRegex(source, r"(?m)^import\s+")
-                self._check_lean_source(lean_cmd, env, source, f"real-session-{session}")
                 committed = (ROOT / "verso/workbooks" / f"session-{session}.lean").read_text(encoding="utf-8")
                 self.assertEqual(committed, source, f"verso/workbooks/session-{session}.lean drifted from pl-semantics-labs")
+                if lean_cmd:
+                    self._check_lean_source(lean_cmd, env, source, f"real-session-{session}")
 
     def test_committed_workbook_starters_typecheck_with_lean(self):
         lean_cmd, env = find_lean_command()
@@ -961,8 +1009,7 @@ class WorkbookLeanElaborationTests(unittest.TestCase):
 class WorkbookDocsTests(unittest.TestCase):
     def test_reader_guide_and_readme_reflect_sessions_1_to_6(self):
         guide = (ROOT / "docs/reader-guide.ko.md").read_text(encoding="utf-8")
-        self.assertIn("1–6회에는 **Exercises → Open Lean editor**가 있습니다.", guide)
-        self.assertNotIn("1–3회에는 **Exercises → Open Lean editor**", guide)
+        self.assertIn("1–6회에는 **연습문제 → 여기서 실습 시작**", guide)
 
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("Sessions 1–6 also include a **Lean workbook**.", readme)
@@ -979,6 +1026,17 @@ class ChapterBottomTests(unittest.TestCase):
              '<li><p><strong>토론 질문:</strong> 질문</p></li>', '세미나 전 준비 · 토론 질문'),
             ('seminar', False, '<p><strong>Proof · 20 minutes.</strong> Text</p>'
              '<p>Read for 10 minutes before the meeting.</p>', '20 min · Proof'),
+            ('seminar', False, '<p><span id="old" data-current-passage="new"></span>'
+             '<span id="older" data-current-passage="new"></span>'
+             '<strong>Definitions · 10 minutes.</strong></p>'
+             '<p><strong>Joint proof · 30 minutes.</strong></p>'
+             '<p><span id="earlier" data-current-passage="current"></span>'
+             '<strong>Proof review · 20 minutes.</strong></p>', '60 min · Joint proof'),
+            ('seminar', True, '<p><span id="old" data-current-passage="new"></span>'
+             '<strong>정의 · 10분.</strong></p>'
+             '<p><strong>공동 증명 · 30분.</strong></p>'
+             '<p><span id="earlier" data-current-passage="current"></span>'
+             '<strong>증명 검토 · 20분.</strong></p>', '60분 · 공동 증명'),
             ('sources', True, '<p><a href="lean/Arithmetic.html">Lean</a>. 종이 증명만.</p>', '종이 증명'),
             ('sources', False, '<p><a href="lean/Arithmetic.html#eval">Lean</a></p>'
              '<p><a href="lean/Arithmetic.html#example">Lean</a></p>', 'Lean · Arithmetic'),
