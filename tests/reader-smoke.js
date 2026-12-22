@@ -966,4 +966,16 @@ async function checkTerms(check) {
   check(!dialog.hidden && marker.getAttribute('aria-expanded') === 'false', 'Term must dismiss note');
   dialog.querySelector('button').click();
   check(dialog.hidden && document.activeElement === ref, 'Term close button must return focus');
+
+  document.querySelector('.passage-picker').click();
+  ref.dispatchEvent(new MouseEvent('mouseenter'));
+  ref.click();
+  await wait(320);
+  const copy = document.querySelector('.study-selection:not([hidden]) a');
+  check(dialog.hidden && document.activeElement === copy && copy.hash === '#' + ref.closest('[data-passage]').id,
+    'Term must leave the selected passage and focus on its copy link');
+  ref.focus();
+  ref.addEventListener('keydown', event => event.preventDefault(), {capture: true, once: true});
+  key('Enter');
+  check(dialog.hidden, 'A canceled keydown must not activate the term');
 }

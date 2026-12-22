@@ -89,11 +89,15 @@
       ref.setAttribute('aria-haspopup', 'dialog');
       ref.setAttribute('aria-controls', dialog.id);
       ref.setAttribute('aria-expanded', 'false');
-      ref.addEventListener('click', () => {
+      ref.addEventListener('click', event => {
+        // A passage pick can consume the click before the hover preview fires.
+        clearTimeout(timer);
+        if (event.defaultPrevented) return;
         if (active === ref && pinned) close(true);
         else open(ref, entry, true);
       });
       ref.addEventListener('keydown', event => {
+        if (event.defaultPrevented) return;
         if (event.key === 'Enter' || event.key === ' ') {
           event.preventDefault();
           ref.click();
