@@ -582,7 +582,7 @@ number := false
 *
   * total while rule
   * 전체 정확성 반복문 규칙
-  * 모든 j ∈ ℕ에 대해 ⊢\_tot \{P ∧ T\_b ∧ (μ=j)\} c \{P ∧ (μ<j)\}가 성립하면 ⊢\_tot \{P\} c \{F\_b ∧ P\}를 유도한다.
+  * 모든 j ∈ ℕ에 대해 ⊢\_tot \{P ∧ T\_b ∧ (μ=j)\} c \{P ∧ (μ<j)\}가 성립하면 ⊢\_tot \{P\} while b do c \{P ∧ F\_b\}를 유도한다.
   * 12장 · [§12.3](chapter-12/index.html#ch12-s3)
 *
   * total-correctness proof system
