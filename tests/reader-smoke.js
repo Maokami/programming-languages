@@ -7,6 +7,15 @@ window.addEventListener('load', async () => {
     const body = JSON.stringify({result, viewport: innerWidth, viewportHeight: innerHeight, ...details});
     void fetch('/__reader-smoke-result', {method: 'POST', body});
   }
+  if (location.search.startsWith('?terms')) {
+    try {
+      await checkTerms(check);
+      report('passed');
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
   if (location.search === '?glossary-fragment') {
     const alternate = document.querySelector('main .edition-link');
     report(alternate?.hash === '#glossary-part-2' ? 'passed' : 'Glossary edition link lost its fragment');
@@ -865,4 +874,108 @@ async function checkWorkbookDraft(check) {
   start.click();
   check(!frame.getClientRects().length && !status.getClientRects().length, 'Collapsed editor leaves its status visible');
   return true;
+}
+
+async function checkTerms(check) {
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  // The Hoare triple has escaped braces in the Verso source.
+  const glossaryCheck = location.search === '?terms-glossary';
+  const ref = document.querySelector(glossaryCheck ? '.term-ref[data-term-id="hoare-triple"]' : '.term-ref--recall');
+  check(ref && document.querySelector('.term-ref--new'), 'Missing first-use terms');
+  for (let i = 0; i < 100 && !ref.hasAttribute('role'); i++) await wait(30);
+  check(ref.tabIndex === 0 && ref.getAttribute('role') === 'button' &&
+    ref.getAttribute('aria-haspopup') === 'dialog', 'Missing term keyboard controls');
+  const dialog = document.querySelector('#term-popover');
+  const key = key => document.activeElement.dispatchEvent(
+    new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true}));
+  ref.scrollIntoView({block: 'center'});
+  ref.focus();
+  key('Enter');
+  check(!dialog.hidden && ref.getAttribute('aria-expanded') === 'true', 'Term did not open');
+  if (location.search === '?terms-print') {
+    check(matchMedia('print').matches && getComputedStyle(dialog).display === 'none' &&
+      ref.getClientRects().length && getComputedStyle(ref).textDecorationLine === 'none',
+      'Printed term or popover visibility');
+    return;
+  }
+  const korean = document.documentElement.lang === 'ko';
+  const glossaryLink = dialog.querySelector('a[href$="#term-' + ref.dataset.termId + '"]');
+  const target = (korean ? 'ko/' : '') + 'glossary/index.html#term-' + ref.dataset.termId;
+  check(glossaryLink?.getAttribute('href') === target &&
+    dialog.textContent.includes(korean ? '용어집' : 'Glossary'), 'Missing localized term links');
+  if (glossaryCheck) {
+    check(korean, 'Expected a Korean chapter');
+    const page = await (await fetch(glossaryLink.href)).text();
+    const glossary = new DOMParser().parseFromString(page, 'text/html');
+    const row = glossary.getElementById(glossaryLink.hash.slice(1));
+    check(row?.cells[2].textContent.trim() === dialog.querySelector('div').textContent.trim(),
+      'Korean definition differs from the linked glossary row');
+    return;
+  }
+  if (location.search === '?terms-dark') {
+    const light = getComputedStyle(dialog).backgroundColor;
+    document.documentElement.setAttribute('data-textbook-dark', '');
+    check(getComputedStyle(dialog).backgroundColor !== light, 'Missing dark popover style');
+  }
+  const box = dialog.getBoundingClientRect();
+  check(box.width > 0 && box.left >= 0 && box.right <= innerWidth && box.top >= 0 &&
+    box.bottom <= innerHeight, 'Term dialog overflows viewport');
+  if (innerWidth <= 768) {
+    const close = dialog.querySelector('button').getBoundingClientRect();
+    check(close.width >= 44 && close.height >= 44 && box.bottom === innerHeight, 'Term sheet layout');
+  }
+  key('Escape');
+  check(dialog.hidden && document.activeElement === ref && ref.getAttribute('aria-expanded') === 'false',
+    'Escape must close term and return focus');
+  if (innerWidth > 768) {
+    ref.dispatchEvent(new MouseEvent('mouseenter'));
+    await wait(320);
+    check(!dialog.hidden, 'Missing term preview');
+    ref.dispatchEvent(new MouseEvent('mouseleave'));
+    dialog.dispatchEvent(new MouseEvent('mouseenter'));
+    await wait(320);
+    check(!dialog.hidden, 'Term preview disappeared under pointer');
+    key('Escape');
+  }
+  key(' ');
+  check(!dialog.hidden, 'Space must open term');
+  // A placeholder anchor without href is ordinary background, not a link.
+  const background = document.createElement('a');
+  document.body.append(background);
+  background.click();
+  check(dialog.hidden && document.activeElement === ref, 'Background must return term focus');
+  background.remove();
+  for (const tag of ['button', 'a']) {
+    const outside = document.createElement(tag);
+    if (tag === 'a') outside.href = '#';
+    outside.addEventListener('click', event => event.preventDefault());
+    document.body.append(outside);
+    ref.click();
+    outside.focus();
+    outside.click();
+    check(dialog.hidden && document.activeElement === outside, 'Term stole focus from ' + tag);
+    outside.remove();
+  }
+  ref.click();
+  const marker = document.querySelector('.reader-note-marker');
+  marker.click();
+  check(dialog.hidden && marker.getAttribute('aria-expanded') === 'true', 'Note must dismiss term');
+  check(document.activeElement === document.querySelector('.reader-note-card:not([hidden]) .reader-note-close'),
+    'Term stole focus from reader note');
+  ref.click();
+  check(!dialog.hidden && marker.getAttribute('aria-expanded') === 'false', 'Term must dismiss note');
+  dialog.querySelector('button').click();
+  check(dialog.hidden && document.activeElement === ref, 'Term close button must return focus');
+
+  document.querySelector('.passage-picker').click();
+  ref.dispatchEvent(new MouseEvent('mouseenter'));
+  ref.click();
+  await wait(320);
+  const copy = document.querySelector('.study-selection:not([hidden]) a');
+  check(dialog.hidden && document.activeElement === copy && copy.hash === '#' + ref.closest('[data-passage]').id,
+    'Term must leave the selected passage and focus on its copy link');
+  ref.focus();
+  ref.addEventListener('keydown', event => event.preventDefault(), {capture: true, once: true});
+  key('Enter');
+  check(dialog.hidden, 'A canceled keydown must not activate the term');
 }

@@ -21,6 +21,7 @@ from passages import (
 from polish import polish_page
 from review_index import write_contributions, write_open_notes_snapshot, write_reader_notes_snapshot
 from study import finish_chapters
+from term_popovers import annotate_first_terms
 
 ROOT = Path(__file__).resolve().parent
 LICENSE_URL = ("https://github.com/Maokami/programming-languages/blob/main/"
@@ -205,6 +206,7 @@ def build():
         published = publish(stage, out)
         chapter_titles = titles()
         finish_chapters(stage, chapter_titles)
+        annotate_first_terms(stage)
         if published is not None:
             ko_names, ko_rows, available = published
             write_contributions(stage, chapter_titles, ko_names, ko_rows, available)

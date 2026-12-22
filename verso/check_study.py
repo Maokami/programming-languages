@@ -3,8 +3,8 @@ import json
 import re
 from urllib.parse import urlsplit
 from pathlib import Path
-from html.parser import HTMLParser
 
+from diagram_ids import DiagramParser
 from editions import (
     ALL_UNITS,
     REFERENCE_CARDS,
@@ -15,7 +15,7 @@ from editions import (
     unit_tag,
 )
 from passages import RETIRED_CHAPTER_REDIRECTS
-from translation import state
+from translation import state, terms
 from study import (
     BOOK_WORKBOOK_CHAPTERS, LAB_MAX_SESSION, ReaderLocations, has_lab_workbook,
     workbook_revision, workbook_stem,
@@ -55,7 +55,28 @@ def preview_facts(preview, ko):
             tuple(labels[ko] in preview for labels in PREVIEW_LABELS))
 
 
-class Chapter(HTMLParser):
+index = json.loads((ROOT / 'static/glossary-index.json').read_text())
+assert index['schema_version'] == 1
+entries = index['terms']
+assert len(entries) == len(terms()) and {v['en'] for v in entries.values()} == set(terms())
+for slug, entry in entries.items():
+    assert re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', slug), slug
+    assert entry['first_chapter'] in ALL_UNITS
+    assert entry['symbol'] is None or isinstance(entry['symbol'], str)
+    assert entry['glossary_href'] == f'glossary/index.html#term-{slug}'
+    for field in ('en', 'ko', 'meaning_en', 'first_href'):
+        assert isinstance(entry[field], str) and entry[field], (slug, field)
+    for field in ('aliases_en', 'aliases_ko'):
+        assert isinstance(entry[field], list) and entry[field]
+        assert all(isinstance(alias, str) and alias for alias in entry[field])
+    if entry['meaning_ko'] is None:
+        assert entry['glossary_href_ko'] is None
+    else:
+        assert isinstance(entry['meaning_ko'], str) and entry['meaning_ko']
+        assert entry['glossary_href_ko'] == 'ko/' + entry['glossary_href']
+
+
+class Chapter(DiagramParser):
     def __init__(self):
         super().__init__()
         self.passages = []
@@ -63,9 +84,27 @@ class Chapter(HTMLParser):
         self.panels = []
         self.links = []
         self.scripts = []
+        self.term_refs = []
+        self.in_card = False
+
+    def handle_endtag(self, tag):
+        super().handle_endtag(tag)
+        if tag == 'aside':
+            self.in_card = False
 
     def handle_starttag(self, tag, attrs):
+        super().handle_starttag(tag, attrs)
         a = dict(attrs)
+        classes = a.get('class', '').split()
+        if tag == 'aside' and 'key-terms' in classes:
+            self.in_card = True
+        if tag == 'a' and self.in_card and 'glossary/' in a['href']:
+            href = a['href'].removeprefix('ko/')
+            if href != 'glossary/index.html':
+                assert href in {e['glossary_href'] for e in entries.values()}, href
+        if 'term-ref' in classes:
+            assert a['data-term-id'] in entries, a
+            self.term_refs.append(a['data-term-id'])
         if "id" in a and a["id"]:
             self.ids.append(a["id"])
         if "data-passage" in a:
@@ -97,7 +136,7 @@ for u in ALL_UNITS:
     assert "docs/reader-guide.ko.md" in page
     if u == 1:
         assert 'ch01-s1-p-definition-1-2' in chapter.passages
-        assert '<figure class="syntax-figure">' in page, 'EN ch01 missing syntax figure'
+        assert 'class="pl-figure syntax-figure"' in page, 'EN ch01 missing syntax figure'
         assert ('role="img"' in page
                 and '<title id="ch01-syntax-fig-title">Concrete syntax strings and abstract syntax trees</title>' in page), (
             'EN ch01 missing English syntax diagram title'
@@ -510,7 +549,7 @@ for u in ALL_UNITS:
         assert 'class="lab-start"' not in korean and 'class="lab-new-tab-btn"' not in korean, (slug, 'legacy KO lab buttons')
     assert en.passages == ko.passages, (slug, 'bilingual passage IDs')
     if u == 1:
-        assert '<figure class="syntax-figure">' in korean, 'KO ch01 missing syntax figure'
+        assert 'class="pl-figure syntax-figure"' in korean, 'KO ch01 missing syntax figure'
         assert ('role="img"' in korean
                 and '<title id="ch01-syntax-fig-title">구체 구문 문자열과 추상 구문 트리</title>' in korean), (
             'KO ch01 missing Korean syntax diagram title'
@@ -543,6 +582,19 @@ for html_file in sorted(ROOT.rglob('index.html')):
     parser = Chapter()
     parser.feed(text)
     page_ids[html_file.resolve()] = set(parser.ids)
+    if parser.passages and html_file.parent.name.startswith(('chapter-', 'appendix-')):
+        assert parser.term_refs and len(parser.term_refs) == len(set(parser.term_refs)), html_file
+        assert text.count('class="term-ref term-ref--recall"') <= 12, html_file
+        assert parser.scripts.count('static/term-popover.js') == 1, html_file
+    if html_file.parent.name == 'glossary':
+        targets = re.findall(r'<tr id="term-([^"]+)">', text)
+        assert len(targets) == len(entries) and set(targets) == set(entries), html_file
+
+for entry in entries.values():
+    for field in ('glossary_href', 'glossary_href_ko', 'first_href'):
+        if entry[field]:
+            dest = urlsplit(entry[field])
+            assert dest.fragment in page_ids[ROOT / dest.path], (field, entry[field])
 
 for html_file in sorted(ROOT.rglob('index.html')):
     rel = html_file.relative_to(ROOT).as_posix()

@@ -1715,7 +1715,160 @@ html[lang=ko] .syntax-figure figcaption {
   }
 }
 
+/* Shared chapter cards, diagram palette and glossary definitions. */
+.pl-figure, .key-terms, .annotated-formula, .term-popover {
+  --fig-surface: #f5f8fa;
+  --fig-panel: #fff;
+  --fig-ink: #1f2933;
+  --fig-muted: #4b5d6b;
+  --fig-accent: #1d5046;
+  --fig-alt: #2b4c7e;
+  --fig-warn: #974506;
+  --fig-border: #c9d8d3;
+  box-sizing: border-box;
+  max-width: 100%;
+  color: var(--fig-ink);
+}
+.pl-figure {
+  --syn-ink: var(--fig-ink);
+  --syn-accent: var(--fig-accent);
+  --syn-muted: var(--fig-muted);
+  --syn-paren: var(--fig-warn);
+  --syn-panel-bg: var(--fig-panel);
+}
+.pl-figure svg { display: block; width: 100%; height: auto; }
+.key-terms, .annotated-formula {
+  margin: 1.5rem 0;
+  padding: 1rem;
+  border: 1px solid var(--fig-border);
+  border-radius: .65rem;
+  background: var(--fig-surface);
+}
+.key-terms-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: .5rem;
+  margin-bottom: .75rem;
+}
+.key-terms-title, .annotated-formula .af-title, #term-popover-title {
+  font-weight: 700;
+  color: var(--fig-accent);
+}
+.key-terms .table-scroll, .af-math, .af-body { min-width: 0; max-width: 100%; overflow-x: auto; }
+.key-terms-table { width: 100%; border-collapse: collapse; background: var(--fig-panel); }
+.key-terms-table :is(th, td) {
+  padding: .5rem;
+  text-align: start;
+  vertical-align: top;
+  border-bottom: 1px solid var(--fig-border);
+}
+.af-math { text-align: center; margin: .75rem 0; }
+.annotated-formula .af-callouts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  gap: .75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.af-callouts li {
+  display: flex;
+  gap: .6rem;
+  background: var(--fig-panel);
+  padding: .75rem;
+  border-inline-start: 3px solid var(--fig-alt);
+}
+.af-badge {
+  flex: none;
+  text-align: center;
+  width: 1.6em;
+  height: 1.6em;
+  line-height: 1.6;
+  border-radius: 50%;
+  background: var(--fig-alt);
+  color: var(--fig-panel);
+}
+.term-ref { font-style: normal; text-underline-offset: .2em; }
+.term-ref[role=button] { cursor: pointer; }
+.term-ref:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.term-ref--new { background: rgb(32 85 74 / 7%); text-decoration: underline dotted #1f5c4e 2px; }
+.term-ref--recall { text-decoration: underline dotted #6c808e 1px; }
+.term-popover {
+  position: fixed;
+  left: var(--term-left);
+  top: var(--term-top);
+  z-index: 1000;
+  width: min(22rem, 100vw - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  background: var(--fig-panel);
+  border: 1px solid var(--fig-border);
+  box-shadow: 0 .5rem 2rem rgb(0 0 0 / 16%);
+  border-radius: .75rem;
+  padding: 1rem;
+  font-size: 1rem;
+  line-height: 1.55;
+}
+.term-popover button {
+  float: right;
+  margin: -.5rem -.5rem 0 .5rem;
+  color: inherit;
+  background: transparent;
+  border: 0;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.5rem;
+  cursor: pointer;
+}
+.term-popover div { margin-block: .7rem; }
+.term-popover a { color: var(--fig-accent); text-decoration: underline; }
+.term-popover a + a { margin-left: 1rem; }
+@media screen {
+  html[data-textbook-dark] :is(.pl-figure, .key-terms, .annotated-formula, .term-popover) {
+    --fig-surface: #172027;
+    --fig-panel: var(--textbook-raised, #293641);
+    --fig-ink: var(--textbook-ink, #e6edf3);
+    --fig-muted: var(--textbook-muted, #abbac7);
+    --fig-accent: var(--textbook-link, #9be3cb);
+    --fig-alt: #9ec5fe;
+    --fig-warn: #f6c978;
+    --fig-border: var(--textbook-border, #516471);
+  }
+  html[data-textbook-dark] .term-ref { text-decoration-color: var(--textbook-link, #9be3cb); }
+  html[data-textbook-dark] .term-ref--new { background: rgb(155 227 203 / 10%); }
+}
+@media (max-width: 768px) {
+  .term-popover {
+    inset: auto 8px 0;
+    width: auto;
+    padding-bottom: calc(1rem + env(safe-area-inset-bottom));
+    border-radius: .9rem .9rem 0 0;
+  }
+  .annotated-formula .af-callouts { grid-template-columns: minmax(0, 1fr); }
+  .key-terms, .annotated-formula { padding: .65rem; }
+}
+@media (forced-colors: active) {
+  html :is(.pl-figure, .key-terms, .annotated-formula, .term-popover) {
+    --fig-surface: Canvas !important;
+    --fig-panel: Canvas !important;
+    --fig-ink: CanvasText !important;
+    --fig-muted: CanvasText !important;
+    --fig-accent: Highlight !important;
+    --fig-alt: CanvasText !important;
+    --fig-warn: CanvasText !important;
+    border: 2px solid CanvasText;
+  }
+  .term-ref { text-decoration-color: CanvasText; }
+  .term-ref:focus-visible { outline: 2px solid Highlight; }
+}
 @media print {
-  .reader-notes { display: none !important; }
+  .reader-notes, .term-popover { display: none !important; }
   .reader-note-target-active { background: none !important; box-shadow: none !important; outline: none !important; }
+  .term-ref { background: none !important; text-decoration: none !important; border: none !important; }
+  .term-ref--new { font-weight: 600; }
+  .key-terms, .annotated-formula, .pl-figure { break-inside: avoid; }
+  .af-badge { background: white; border: 1pt solid #18202b; color: #18202b; }
 }
