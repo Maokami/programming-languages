@@ -7,6 +7,15 @@ window.addEventListener('load', async () => {
     const body = JSON.stringify({result, viewport: innerWidth, viewportHeight: innerHeight, ...details});
     void fetch('/__reader-smoke-result', {method: 'POST', body});
   }
+  if (location.search.startsWith('?terms')) {
+    try {
+      await checkTerms(check);
+      report('passed');
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
   if (location.search === '?chapter-bottom') {
     try {
       report('passed', await checkChapterBottom(check));
@@ -853,4 +862,63 @@ async function checkWorkbookDraft(check) {
   start.click();
   check(!frame.getClientRects().length && !status.getClientRects().length, 'Collapsed editor leaves its status visible');
   return true;
+}
+
+async function checkTerms(check) {
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const ref = document.querySelector('.term-ref--recall');
+  check(ref && document.querySelector('.term-ref--new'), 'Missing first-use terms');
+  for (let i = 0; i < 100 && !ref.hasAttribute('role'); i++) await wait(30);
+  check(ref.tabIndex === 0 && ref.getAttribute('role') === 'button' &&
+    ref.getAttribute('aria-haspopup') === 'dialog', 'Missing term keyboard controls');
+  const dialog = document.querySelector('#term-popover');
+  const key = key => document.activeElement.dispatchEvent(
+    new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true}));
+  ref.scrollIntoView({block: 'center'});
+  ref.focus();
+  key('Enter');
+  check(!dialog.hidden && ref.getAttribute('aria-expanded') === 'true', 'Term did not open');
+  if (location.search === '?terms-print') {
+    check(matchMedia('print').matches && getComputedStyle(dialog).display === 'none' &&
+      ref.getClientRects().length && getComputedStyle(ref).textDecorationLine === 'none',
+      'Printed term or popover visibility');
+    return;
+  }
+  const korean = document.documentElement.lang === 'ko';
+  check(dialog.querySelector('a[href$="#term-' + ref.dataset.termId + '"]') &&
+    dialog.textContent.includes(korean ? '용어집' : 'Glossary'), 'Missing localized term links');
+  if (location.search === '?terms-dark') {
+    const light = getComputedStyle(dialog).backgroundColor;
+    document.documentElement.setAttribute('data-textbook-dark', '');
+    check(getComputedStyle(dialog).backgroundColor !== light, 'Missing dark popover style');
+  }
+  const box = dialog.getBoundingClientRect();
+  check(box.width > 0 && box.left >= 0 && box.right <= innerWidth && box.top >= 0 &&
+    box.bottom <= innerHeight, 'Term dialog overflows viewport');
+  if (innerWidth <= 768) {
+    const close = dialog.querySelector('button').getBoundingClientRect();
+    check(close.width >= 44 && close.height >= 44 && box.bottom === innerHeight, 'Term sheet layout');
+  }
+  key('Escape');
+  check(dialog.hidden && document.activeElement === ref && ref.getAttribute('aria-expanded') === 'false',
+    'Escape must close term and return focus');
+  if (innerWidth > 768) {
+    ref.dispatchEvent(new MouseEvent('mouseenter'));
+    await wait(320);
+    check(!dialog.hidden, 'Missing term preview');
+    ref.dispatchEvent(new MouseEvent('mouseleave'));
+    dialog.dispatchEvent(new MouseEvent('mouseenter'));
+    await wait(320);
+    check(!dialog.hidden, 'Term preview disappeared under pointer');
+    key('Escape');
+  }
+  key(' ');
+  check(!dialog.hidden, 'Space must open term');
+  const marker = document.querySelector('.reader-note-marker');
+  marker.click();
+  check(dialog.hidden && marker.getAttribute('aria-expanded') === 'true', 'Note must dismiss term');
+  ref.click();
+  check(!dialog.hidden && marker.getAttribute('aria-expanded') === 'false', 'Term must dismiss note');
+  dialog.querySelector('button').click();
+  check(dialog.hidden && document.activeElement === ref, 'Term close button must return focus');
 }

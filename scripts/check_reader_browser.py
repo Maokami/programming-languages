@@ -127,6 +127,8 @@ class ChapterHandler(SimpleHTTPRequestHandler):
             page = (SITE / url.path.lstrip('/')).read_text()
             page = page.replace('</head>', '<link rel="icon" href="data:,"></head>')
             side_notes = url.query in SIDE_NOTES_VARIANTS
+            if url.query.startswith('terms'):
+                page = add_note_fixture(page, 'one-note', ko=url.path.startswith('/ko/'))
             if side_notes:
                 page = add_note_fixture(page, url.query, ko=url.path.startswith('/ko/'))
             if url.query == 'inline' or (side_notes and url.query != 'no-js'):
@@ -211,6 +213,8 @@ class DevToolsPipe:
         self.request('Emulation.setDeviceMetricsOverride', {
             'width': width, 'height': height, 'deviceScaleFactor': 1, 'mobile': False,
         }, session_id)
+        if url.endswith('?terms-print'):
+            self.request('Emulation.setEmulatedMedia', {'media': 'print'}, session_id)
         navigation = self.request('Page.navigate', {'url': url}, session_id)
         if navigation.get('errorText'):
             raise RuntimeError(navigation['errorText'])
@@ -238,6 +242,9 @@ def main():
             if alternate.is_file() and 'class="study"' in alternate.read_text():
                 pages.append(url.replace(CHAPTER, '/ko' + CHAPTER))
             checks = [(page, '1280,900') for page in pages]
+            checks[:0] = [(f'http://127.0.0.1:{server.server_port}{prefix}{SIDE_NOTES_CHAPTER}?{mode}', width)
+                          for prefix in ('', '/ko') for mode, width in (
+                              ('terms', '1280,900'), ('terms-dark', '390,844'), ('terms-print', '1280,900'))]
             checks += [(page.replace('#', '?inline#'), width) for page in pages for width in ('390,844', '1280,900')]
             checks[:0] = [(page.split('#', 1)[0] + '?chapter-bottom', f'{width},900')
                           for page in pages for width in (320, 390, 1440)]
