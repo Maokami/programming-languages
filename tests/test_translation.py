@@ -381,7 +381,20 @@ class TranslationTests(unittest.TestCase):
                 slug = editions.unit_slug(u)
                 dest = site / slug / 'index.html'
                 dest.parent.mkdir(parents=True)
-                dest.write_text('<main><h1>Chapter</h1></main>')
+                if u == 1:
+                    dest.write_text(
+                        '<!doctype html><html lang="en"><head><base href="./../">'
+                        '<title>1. Arithmetic</title></head><body><header></header>'
+                        '<div class="course-toc"></div>'
+                        '<nav class="prev-next-buttons"></nav>'
+                        '<main><section><h1 id="ch01">1. Arithmetic'
+                        '<span class="permalink-widget"></span></h1>'
+                        '<p id="ch01-p-1" data-passage="1">See '
+                        '<a href="imp-card/index.html#imp-a1">A.1</a>.</p>'
+                        '</section></main></body></html>'
+                    )
+                else:
+                    dest.write_text('<main><h1>Chapter</h1></main>')
             card_en = (
                 '<!doctype html><html lang="en"><head><base href="./../">'
                 '<title>IMP Language Card</title></head><body><header></header>'
@@ -404,6 +417,14 @@ class TranslationTests(unittest.TestCase):
 
             def fake_run(cmd, **kwargs):
                 if '--output' in cmd:
+                    ch1_out = Path(cmd[-1]) / 'html-multi' / 'chapter-01'
+                    ch1_out.mkdir(parents=True, exist_ok=True)
+                    (ch1_out / 'index.html').write_text(
+                        '<html><body><main><section><h1>1. 산술식'
+                        '<span class="permalink-widget"></span></h1>'
+                        '<p><a href="imp-card/index.html#imp-a1">A.1</a>을 보라.</p>'
+                        '</section></main></body></html>'
+                    )
                     out = Path(cmd[-1]) / 'html-multi' / 'imp-card'
                     out.mkdir(parents=True, exist_ok=True)
                     (out / 'index.html').write_text(
@@ -415,14 +436,19 @@ class TranslationTests(unittest.TestCase):
                     )
 
             with (
-                patch.object(korean_site, 'state', lambda _u: 'missing'),
+                patch.object(korean_site, 'state', lambda u: 'current' if u == 1 else 'missing'),
+                patch.object(korean_site, 'verify') as verify_unit,
                 patch.object(korean_site, 'verify_reference_card') as verify_card,
                 patch.object(korean_site.subprocess, 'run', side_effect=fake_run),
                 patch.object(korean_site.subprocess, 'check_output', return_value=''),
             ):
                 korean_site.publish(site, work)
 
+            verify_unit.assert_called_once_with(1)
             verify_card.assert_called_once_with('LanguageCard')
+            ko_ch1 = (site / 'ko/chapter-01/index.html').read_text()
+            self.assertIn('href="ko/imp-card/index.html#imp-a1"', ko_ch1)
+            self.assertNotIn('href="imp-card/index.html#imp-a1"', ko_ch1)
             ko_card = (site / 'ko/imp-card/index.html').read_text()
             en_card = (site / 'imp-card/index.html').read_text()
             self.assertIn('href="ko/imp-card/index.html">한국어</a>', en_card)
