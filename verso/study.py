@@ -68,6 +68,10 @@ WORKBOOK_GOALS = {
          '반변인 정의역과 공변인 공역의 규칙을 적용하고 알고리즘적 서브타이핑 판단을 합성한다.'),
     29: ('Use a store typing invariant to combine multi-step preservation and progress into type safety.',
          '저장소 타입 불변식으로 여러 걸음에 걸친 보존과 진행을 결합해 타입 안전성을 보인다.'),
+    31: ('Relate two counter implementations and prove representation independence for typed clients.',
+         '논리 관계로 두 카운터 구현을 연결하고 타입이 있는 클라이언트의 표현 독립성을 증명한다.'),
+    32: ('Prove fold uniqueness and fusion, then use uniqueness of homomorphisms from an initial algebra.',
+         '접기의 유일성과 접기 융합을 증명한 뒤 초기 대수에서 나가는 준동형의 유일성을 적용한다.'),
 }
 BOOK_WORKBOOK_CHAPTERS = tuple(number for number in WORKBOOK_GOALS if number > LAB_MAX_SESSION)
 
