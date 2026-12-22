@@ -438,7 +438,7 @@ tag := "ch11-s8"
 
 * VCG establishes _partial_ correctness only: annotating $`W_0=\mathsf{while\ true\ do\ skip}` with $`\top` makes every verification condition trivial.
 * $`\mathrm{pre}` coincides with $`\mathrm{wlp}` on loop-free code. On loops it uses the annotation, which is a sound under-approximation by Corollary 11.8.
-* This use of Corollary 11.8 requires the verification conditions to hold. Prove preservation and exit, including any obligations inside the body, before concluding $`I\Rightarrow\mathrm{wlp}(W,Q)`. For `while false do skip` with $`I=\top` and $`Q=\mathsf{false}`, exit would require $`\top\Rightarrow\mathsf{false}`. The loop exits immediately, so the annotation holds everywhere and the required postcondition holds nowhere.
+* Corollary 11.8 gives $`I\Rightarrow\mathrm{wlp}(W,Q)` when the two semantic implications for preservation and exit hold at every state. By Theorem 11.11, the syntactic verification conditions in Table 11.3, including those for the body, suffice to establish both implications. For `while false do skip` with $`I=\top` and $`Q=\mathsf{false}`, exit would require $`\top\Rightarrow\mathsf{false}`. The loop exits immediately, so the annotation holds everywhere and the required postcondition holds nowhere.
 * [Chapter 12](chapter-12/index.html) adds a variant $`\mu:\Sigma\to\mathbb N` to the while rule so that proofs guarantee termination, and pairs $`\mathrm{wlp}` with the total-correctness weakest precondition $`\mathrm{wp}`.
 
 # Exercises

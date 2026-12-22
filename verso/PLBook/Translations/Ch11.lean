@@ -1,4 +1,4 @@
--- English SHA-256: 39fda4458054dff124306a7ecb19a10cd9f9d5f7de37f6893fe8c3aabfcb4bf0
+-- English SHA-256: 927f7fe198731e6531bc5ca5c3f1b49cfc03dd3433dfc2aa6a456467855b7a56
 -- Terminology SHA-256: 33e39b9a43aeb5e04584582c23cef987318f20af8207adcff8fb983aebebf833
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
@@ -440,7 +440,7 @@ tag := "ch11-s8"
 
 * VCG가 확립하는 것은 _부분_ 정확성뿐이다. $`W_0=\mathsf{while\ true\ do\ skip}`에 $`\top`을 주석으로 달면 모든 검증 조건이 자명해진다.
 * 루프 없는 코드에서 $`\mathrm{pre}`는 $`\mathrm{wlp}`와 일치한다. 루프에서는 주석을 쓴다. 따름정리 11.8의 전제가 성립하면 이 주석은 건전한 아래 근사다.
-* 따름정리 11.8을 적용하려면 검증 조건이 성립해야 한다. 본체 안의 검증 조건까지 포함해 보존과 탈출을 증명하면 $`I\Rightarrow\mathrm{wlp}(W,Q)`를 얻는다. 예를 들어 `while false do skip`에 $`I=\top`을 붙이고 $`Q=\mathsf{false}`을 요구하면 탈출 조건은 $`\top\Rightarrow\mathsf{false}`이다. 루프는 즉시 끝난다. 모든 상태에서 주석은 참이지만 사후 조건은 어느 상태에서도 성립하지 않는다.
+* 모든 상태에서 보존과 탈출을 나타내는 두 의미적 함의가 성립하면 따름정리 11.8로 $`I\Rightarrow\mathrm{wlp}(W,Q)`를 얻는다. 표 11.3의 구문적 검증 조건은 이 두 함의를 보이기에 충분하다(정리 11.11). 여기에는 본체 내부의 검증 조건도 포함된다. 예를 들어 `while false do skip`에 $`I=\top`을 붙이고 사후 조건을 $`Q=\mathsf{false}`로 두면 탈출 조건은 $`\top\Rightarrow\mathsf{false}`이다. 루프는 즉시 끝난다. 모든 상태에서 주석은 참이지만 사후 조건은 어느 상태에서도 성립하지 않는다.
 * [12장](chapter-12/index.html)은 반복문 규칙에 변량 $`\mu:\Sigma\to\mathbb N`을 더해 종료를 보장하고, $`\mathrm{wlp}`를 전체 정확성의 최약 사전 조건 $`\mathrm{wp}`와 나란히 놓는다.
 
 # 연습문제

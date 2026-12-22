@@ -345,7 +345,7 @@ Can `(x := x + 1) ∥ (x := x + 1)` lose an increment? The assignment rule of De
 2. The left side executes `x := u + 1` and writes $`x=1`.
 3. The right side executes `x := v + 1` using its saved zero and writes $`x=1` again.
 
-Running either side to completion before starting the other would give $`x=2`. The big-step judgment of Chapter 2 gives the final state of each run. To let the other side step between a load and a store, we also need to know which command remains at that point.
+Running either side to completion before starting the other would give $`x=2`. Chapter 2 has no `∥` in its grammar. Its big-step judgment gives the final state of either thread run alone or of a fixed sequence of assignments. The small-step rules above generate the interleavings of the parallel command by choosing which thread steps next.
 
 # Exercises
 %%%
