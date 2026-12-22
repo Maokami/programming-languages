@@ -112,14 +112,21 @@ class FirstTerms(HTMLParser):
     def handle_starttag(self, tag, attrs):
         if tag not in VOID:
             classes = dict(attrs).get("class", "").split()
-            self.stack.append(None if tag in SKIP_TAGS or SKIP_CLASSES.intersection(classes) else tag)
+            self.stack.append((tag, tag in SKIP_TAGS or not SKIP_CLASSES.isdisjoint(classes)))
 
     def handle_endtag(self, tag):
-        if tag not in VOID and self.stack:
-            self.stack.pop()
+        # HTML allows omitted </td> and </tr>. Unwind to the matching parent
+        # so a navigation table cannot suppress the rest of the chapter.
+        for i in reversed(range(len(self.stack))):
+            if self.stack[i][0] == tag:
+                del self.stack[i:]
+                break
 
     def handle_data(self, data):
-        if None in self.stack or "main" not in self.stack or "section" not in self.stack:
+        if not data.strip():
+            return
+        tags = [tag for tag, _ in self.stack]
+        if "main" not in tags or "section" not in tags or any(skip for _, skip in self.stack):
             return
         for match in self.pattern.finditer(data):
             slug = self.lookup[match[1].lower()]

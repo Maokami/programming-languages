@@ -81,6 +81,7 @@ class Chapter(HTMLParser):
         self.panels = []
         self.links = []
         self.scripts = []
+        self.term_refs = []
         self.diagram = None
         self.in_card = False
 
@@ -106,6 +107,7 @@ class Chapter(HTMLParser):
                 assert href in {e['glossary_href'] for e in entries.values()}, href
         if 'term-ref' in classes:
             assert a['data-term-id'] in entries, a
+            self.term_refs.append(a['data-term-id'])
         if "id" in a and a["id"]:
             self.ids.append(a["id"])
         if "data-passage" in a:
@@ -583,6 +585,10 @@ for html_file in sorted(ROOT.rglob('index.html')):
     parser = Chapter()
     parser.feed(text)
     page_ids[html_file.resolve()] = set(parser.ids)
+    if parser.passages and html_file.parent.name.startswith(('chapter-', 'appendix-')):
+        assert parser.term_refs and len(parser.term_refs) == len(set(parser.term_refs)), html_file
+        assert text.count('class="term-ref term-ref--recall"') <= 12, html_file
+        assert parser.scripts.count('static/term-popover.js') == 1, html_file
     if html_file.parent.name == 'glossary':
         targets = re.findall(r'<tr id="term-([^"]+)">', text)
         assert len(targets) == len(entries) and set(targets) == set(entries), html_file

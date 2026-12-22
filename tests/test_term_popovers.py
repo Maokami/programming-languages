@@ -51,7 +51,10 @@ class TermTests(unittest.TestCase):
                 '<head></head><main><section><aside class="key-terms"><table>'
                 '<tr><td><a href="glossary/index.html#term-command">command</a></td>'
                 '<td><code class="math inline">c</code></td><td>Instruction</td><td>2</td>'
-                '</tr></table></aside><p id="keep">command</p></section></main>'
+                '</tr><tr><td>Unlinked notation</td></tr>'
+                '<tr><td><a href="glossary/index.html#term-imp-state">state</a></td>'
+                '<td>S</td><td>Earlier term</td><td>1</td></tr>'
+                '</table></aside><p id="keep">command</p></section></main>'
             )
             annotate_first_terms(root)
             self.assertIn('<tr id="term-command"><td>command', glossary.read_text())
@@ -86,6 +89,14 @@ class TermTests(unittest.TestCase):
         self.assertEqual(out.count("term-ref--new"), 1)
         self.assertNotIn('data-term-id="word12"', out)
         self.assertEqual(re.sub(r'</?(?:span|dfn)\b[^>]*>', '', out), body)
+
+    def test_omitted_table_cell_end_tag(self):
+        # Verso's split TOC uses optional </td> before an unnumbered section.
+        table = '<table><tr><td class="num"><td>command</td></tr></table>'
+        page = table + '<main><section>' + table + '<br/><p>command</p></section></main>'
+        result = annotate_page(page, self.terms, 2, False)
+        self.assertEqual(result.count(table), 2)
+        self.assertIn('<p><dfn class="term-ref term-ref--new"', result)
 
     def test_local_gloss(self):
         card = ('<aside class="key-terms"><table><tr><td><a href="glossary/index.html#term-command">'
