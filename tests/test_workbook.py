@@ -154,6 +154,8 @@ EXPECTED_BOOK_IMPORTS = {
     22: ("Lambda.Unify",),
     24: ("Lambda.Subtyping",),
     29: ("Lambda.Safety",),
+    31: (),
+    32: ("IMP.Fold", "Category.Algebra"),
 }
 
 
@@ -163,7 +165,7 @@ class StudyWorkbookTests(unittest.TestCase):
         self.assertEqual(study.LAB_MAX_SESSION, 6)
         for u in (*range(1, 7), *EXPECTED_BOOK_IMPORTS):
             self.assertTrue(study.has_lab_workbook(u), u)
-        for u in (-1, 0, 13, 36, "A1", "A7"):
+        for u in (-1, 0, 13, 30, *range(33, 38), "A1", "A7"):
             self.assertFalse(study.has_lab_workbook(u), u)
 
     def test_practice_and_chapter_tools_across_all_units(self):
@@ -215,7 +217,9 @@ class StudyWorkbookTests(unittest.TestCase):
                     text = starter.read_text(encoding="utf-8")
                     self.assertEqual(re.findall(r"(?m)^import (.+)$", text),
                                      [f"PLBook.{module}" for module in modules])
-                    if modules[0].startswith("Lambda."):
+                    if number in (31, 32):
+                        self.assertEqual(len(re.findall(r"(?m)^  sorry$", text)), 3)
+                    elif modules and modules[0].startswith("Lambda."):
                         self.assertIn(len(re.findall(r"(?m)^  sorry$", text)), range(2, 5))
                     for edition, prefix in (("en", "../"), ("ko", "../../")):
                         descriptor = f"workbooks/{name}-{edition}.json"
@@ -243,6 +247,8 @@ class StudyWorkbookTests(unittest.TestCase):
             22: ("출현 검사", "단일화", "단일화자"),
             24: ("반변", "공변", "알고리즘적 서브타이핑"),
             29: ("저장소 타입", "타입 안전성", "진행", "보존"),
+            31: ("논리 관계", "표현 독립성"),
+            32: ("초기 대수", "접기", "접기 융합"),
         }
         for number, terms in goals.items():
             panel = study.practice(number, True)
@@ -1075,7 +1081,7 @@ class WorkbookLeanElaborationTests(unittest.TestCase):
 class WorkbookDocsTests(unittest.TestCase):
     def test_reader_guide_and_readme_reflect_workbook_support(self):
         guide = (ROOT / "docs/reader-guide.ko.md").read_text(encoding="utf-8")
-        self.assertIn("1–12장, 16–20장, 22장, 24장, 29장에서는 **연습문제 → 여기서 실습 시작**", guide)
+        self.assertIn("1–12장, 16–20장, 22장, 24장, 29장, 31–32장에서는 **연습문제 → 여기서 실습 시작**", guide)
 
         readme = (ROOT / "README.md").read_text(encoding="utf-8")
         self.assertIn("Chapters 1–12, 16–20, 22, 24, and 29 also include a **Lean workbook**.", readme)
