@@ -18,6 +18,8 @@ file := "chapter-20"
 *Next.* [Chapter 21](chapter-21/index.html) adds general recursion (`fix`) and recursive types, turning products and sums into algebraic data types while breaking the logical reading developed here.
 :::
 
+We extend the simply typed functions, arithmetic, and Unit of C.2–C.3 with products, sums, and Empty (C.4, Row 3). Unit is already in the base. Recursion and stores are outside this chapter. The paper proof gives the named cases explicitly; Lean 4 checks five of the six results with de Bruijn indices and handles syntax-directed inversion by pattern matching.
+
 *Lean 4* · [STLC.lean](lean/STLC.html) (5 of 6 results: product/sum canonical forms, extended substitution, progress and preservation, type safety, and Empty safety in de Bruijn representation; syntax-directed inversion is handled directly by pattern matching)
 
 # Motivation: two ways to get stuck
@@ -197,6 +199,9 @@ $$`\text{if}\quad\Gamma,x{:}S\vdash u:T\quad\text{and}\quad\Gamma\vdash s:S,\qua
 
 *Proof strategy.* Each of Lemmas 18.4 and 18.7–18.9 and Theorem 18.11 is proved by induction on a typing derivation (or its height) with one case per rule. Old cases are unchanged; we add the C.4 cases. Non-binding forms behave like T-App; T-Case behaves like T-Abs, twice.
 
+:::disclosure
+Further reading · Context and substitution cases
+
 *Proof.*
 
 1. *T-Pair, T-Proj1, T-Proj2, T-Inl, T-Inr.* These bind no variable and every premise has the conclusion’s context. Apply the induction hypothesis to each premise and reapply the same rule, exactly as for T-App.
@@ -205,6 +210,7 @@ $$`\text{if}\quad\Gamma,x{:}S\vdash u:T\quad\text{and}\quad\Gamma\vdash s:S,\qua
 4. *Renaming (Lemma 18.8).* For a derivation ending in T-Case, rename $`x_1` in the premise for $`t_1` and $`x_2` in the premise for $`t_2`, each to a variable outside the avoided set $`V` that occurs nowhere in the derivation. No binder inside a renamed premise binds the renamed variable, because T-Abs and T-Case extend a context only by a variable it does not bind.
 5. *Weakening (Lemma 18.9).* First rename both bound variables away from the new variable by step 4, then apply the induction hypotheses.
 6. *Substitution (Theorem 18.11).* The branch contexts are well formed, so $`x_1,x_2\notin\mathrm{dom}(\Gamma)\cup\{x\}`; Lemma 18.4 gives $`x_1,x_2\notin\mathrm{FV}(s)`, so Definition 20.5 applies without renaming. Permutation, weakening and the induction hypotheses give $`\Gamma,x_1{:}T_1\vdash[x\mapsto s]t_1:T` and $`\Gamma,x_2{:}T_2\vdash[x\mapsto s]t_2:T`. With $`\Gamma\vdash[x\mapsto s]t_0:T_1+T_2`, T-Case closes the case. $`\square`
+:::
 
 :::disclosure
 Lean 4 formalization · `subst_preserves_typing` (including `pair`, `inl`/`inr`, `case`, `abort`)
@@ -262,6 +268,8 @@ The two halves play different roles, which the following table records (the Prog
   * well-typedness survives every step, so progress applies _again_
 :::
 
+For the first pass, follow the sum from T-Case to E-CaseInl: progress finds the chosen branch, and preservation checks the type after substituting its payload. For Empty elimination, a closed operand of type Empty cannot be a value, so progress must give a step of the operand. The later Empty safety proof makes this case explicit.
+
 *Proof of (a).* Prove $`P(D)` for every derivation $`D:\Gamma\vdash t:T` by induction on $`D`, where
 
 $$`P(D)\coloneqq(\Gamma=\varnothing)\Rightarrow\bigl(t\text{ is a value}\ \vee\ \exists t',\ t\to t'\bigr).`
@@ -280,6 +288,9 @@ Assume $`\Gamma=\varnothing`. No value is a case term, so we must find a step.
 
 The branch premises have non-empty contexts $`\Gamma,x_i{:}T_i`; their hypotheses are vacuous and unused.
 
+:::disclosure
+Further reading · Remaining progress cases
+
 *T-Proj1.* $`t=t_1.1`, premise $`D_1:\Gamma\vdash t_1:T_{11}\times T_{12}`. Assume $`\Gamma=\varnothing`.
 
 1. If $`t_1\to t_1'`, E-Proj1 gives $`t\to t_1'.1`.
@@ -294,6 +305,7 @@ T-Proj2 is identical with E-Proj2 and E-PairBeta2.
 3. Otherwise $`t_2` is a value by $`P(D_2)`, and $`\{t_1,t_2\}` is a value.
 
 *T-Inl, T-Inr.* $`t=\mathsf{inl}\ t_1\ \mathsf{as}\ T_1+T_2`, premise $`D_1`. If $`t_1` steps, E-Inl applies; otherwise $`t_1` is a value by $`P(D_1)` and so is $`t`. T-Inr likewise with E-Inr. $`\square`
+:::
 
 *Proof of (b).* Prove $`Q(E)` for every derivation $`E:t\to t'` by induction on $`E`, where
 
@@ -312,6 +324,9 @@ $$`Q(E_i):\quad\forall\Gamma'\,\forall S,\ (\Gamma'\vdash t_i:S)\Rightarrow(\Gam
 
 The result type $`T` comes from premise (ii). What must be matched is the type of the injected value; steps 2–3 obtain it from T-Inl through the annotation that evaluation ignores but typing fixes. Premise (iii) is unused, and step 4 does not use that $`v_0` is a value. On step 2 of Example 20.1: $`\Gamma=\varnothing`, $`T_0=\mathsf{Nat}+\mathsf{Bool}`, $`v_0=0`, $`T_1=\mathsf{Nat}`, $`T=\mathsf{Nat}\times\mathsf{Bool}`, and step 4 yields the right-hand derivation displayed above Lemma 20.9.
 
+:::disclosure
+Further reading · Remaining preservation cases
+
 *E-CaseInr.* Symmetric, using the second part of Lemma 20.6(c), right summands and premise (iii) (Exercise 20.2).
 
 *E-PairBeta1.* $`t=\{v_1,v_2\}.1`, $`t'=v_1`. Lemma 20.6(b) gives $`U` with $`\Gamma\vdash\{v_1,v_2\}:T\times U`; Lemma 20.6(a) gives $`T\times U=T_1\times T_2` with $`\Gamma\vdash v_1:T_1`; first components give $`T_1=T`. E-PairBeta2 likewise.
@@ -325,6 +340,7 @@ The result type $`T` comes from premise (ii). What must be matched is the type o
 *E-Case.* Rename as for E-CaseInl; Lemma 20.6(d) gives the scrutinee and branch typings; $`Q(E_0)` at $`T_1+T_2` and T-Case close the case.
 
 *Rules of C.2 and C.3.* As in [Theorem 19.8(b)](chapter-19/index.html#ch19-s4); in E-AppAbs the substitution lemma is now Lemma 20.9, since body and argument may contain the new forms. $`\square`
+:::
 
 :::disclosure
 Lean 4 formalization · `progress` / `preservation` (products, sums, and `Empty`)

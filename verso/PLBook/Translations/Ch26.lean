@@ -1,5 +1,5 @@
--- English SHA-256: 6dba5d1f5e993bf6a5030ffb805e665cd3171d280fdbf8b4abd1875baaa81521
--- Terminology SHA-256: b0a937eea6f8509b02c1ae3ebd3a46250a694c7a3e6d153138ce7ceb51bb79fb
+-- English SHA-256: 5c3d5d9a980d98e21e890e9107196ff1321f0047444f2bc410d26f06dcbe0c65
+-- Terminology SHA-256: 0901ea4a075799b1163cc0d03d320429c2cb7ffae48eb99c50e49a658e88897d
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -17,6 +17,8 @@ file := "chapter-26"
 
 *이어지는 내용.* [27장](chapter-27/index.html)이 비국소 제어(예외, CPS)를 더하고, [28장](chapter-28/index.html)이 선형·소유권 타입을 위해 구조 규칙을 제한하며, [29장](chapter-29/index.html)이 2부를 마무리한다. 이어서 [31장](chapter-31/index.html)이 논리 관계로 같은 존재 타입을 가진 두 패키지를 어떤 클라이언트도 구분할 수 없음을 증명한다.
 :::
+
+기반은 C.2–C.4, C.5의 let, C.6의 저장소 언어다. 명시적 타입 추상화와 적용, 존재 패키지를 더한다(C.7, 8행). Top, 레코드, 포섭은 이 확장에서 제외한다. 아래 네 결과는 종이로 다루며 Lean 4 검증 항목은 없다. 저장소 타입이 닫혀 있으므로 보존은 빈 문맥에서 다룬다. 확장 전체의 안전성은 진술과 핵심 경우를 제시한다.
 
 *Lean 4* · 종이 증명만 (보조정리·정리 4개: 정리 26.9, 보조정리 26.10, 보조정리 26.11, 정리 26.12; 이 장 위에 세운 표현 독립성 결과는 [31장](chapter-31/index.html)에서 검사됨; [출처와 형식화](chapter-26/index.html#ch26-notes) 참조).
 
@@ -91,7 +93,7 @@ tag := "ch26-s1-example"
 * (b) $`\vdash\mathit{twice}\ [\mathsf{Nat}]:(\mathsf{Nat}\to\mathsf{Nat})\to\mathsf{Nat}\to\mathsf{Nat}`.
 * (c) $`\mathit{twice}\ [\mathsf{Nat}]\to\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\lambda x{:}\mathsf{Nat}.f\ (f\ x)`이고, 그 결과는 (b)의 타입을 가진다.
 
-*증명 전략.* 각 주장은 항의 가장 바깥 꼴에서 안쪽으로 짓는 유한한 유도이다. 미묘한 점은 순서 하나뿐이다. $`f`와 $`x`를 해소한 뒤 T-TAbs를 마지막에 적용하는데, 그 바인딩들이 $`X`를 언급하므로 그 오른쪽에 놓여야 하기 때문이다.
+*증명 전략.* 각 타입 판단에서 항의 바깥 형태를 먼저 본다. 그 형태에 맞는 규칙을 적용한 뒤 안쪽 항에 필요한 전제를 차례로 구한다. 미묘한 점은 순서 하나뿐이다. $`f`와 $`x`를 해소한 뒤 T-TAbs를 마지막에 적용하는데, 그 바인딩들이 $`X`를 언급하므로 그 오른쪽에 놓여야 하기 때문이다.
 
 *증명.* 화살표는 오른쪽 결합이다. $`\Gamma_{\mathrm{tw}}=X,\ f{:}X\to X,\ x{:}X`라 두자. 이 문맥은 정형이다. $`X\vdash X\to X\ \mathsf{wf}`이고 $`X,f{:}X\to X\vdash X\ \mathsf{wf}`이기 때문이다.
 
@@ -126,6 +128,8 @@ tag := "ch26-s2-intuition"
 %%%
 
 전칭 타입은 호출자가 타입을 고르게 하고, 존재 타입은 구현자가 타입을 골라 숨기게 한다. _패키지_ $`\{{*}U,t_2\}\ \mathsf{as}\ \{\exists X,T_2\}`는 타입 $`U`(_표현 타입_)와 타입이 $`[X\mapsto U]T_2`인 항 $`t_2`를 짝지은 것이다. 쌍 $`\{0,\mathsf{succ}\ 0\}`의 타입은 $`\mathsf{Nat}\times\mathsf{Nat}`이고, 이것은 $`[X\mapsto\mathsf{Nat}](X\times\mathsf{Nat})`, $`[X\mapsto\mathsf{Nat}](\mathsf{Nat}\times X)`, $`[X\mapsto\mathsf{Nat}](X\times X)`와 모두 같다. 따라서 같은 쌍에서 패키지 세 개가 나온다. 첫째 패키지의 클라이언트는 둘째 성분을 수로 쓸 수 있지만 첫째 성분은 $`X`로만 쓸 수 있다. 셋째 패키지의 클라이언트는 두 성분의 타입이 같다는 사실만 안다.
+
+아래 카운터 패키지를 열어 숨은 타입 $`X`와 내용물 `c`를 얻었다고 하자. `c.1`을 그대로 돌려주면 열기 전체의 타입이 $`X`가 되는데, 본체 밖에는 그 타입 이름을 묶는 곳이 없다. `c.2.2 c.1`을 돌려주면 공개 관찰 함수를 숨은 상태에 적용해 `Nat`을 얻는다. 이 결과 타입은 $`X\notin\mathrm{FV}(T_2)`를 만족하므로 T-Unpack을 적용할 수 있다.
 
 *정의 26.6 (존재 타입의 규칙).* _패키지 열기_ $`\mathsf{let}\ \{X,x\}=t_1\ \mathsf{in}\ t_2`는 $`t_1`을 패키지로 평가하고, $`t_2` 안에서 그 타입 부분을 $`X`에, 항 부분을 $`x`에 묶는다. 패키지를 여는 항을 _클라이언트_라 한다. $`t_2` 안에서 $`X`는 _추상 타입_이다. T-Unpack의 전제 $`X\notin\mathrm{FV}(T_2)`를 _탈출 조건_이라 한다.
 

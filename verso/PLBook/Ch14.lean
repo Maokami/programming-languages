@@ -169,6 +169,8 @@ tag := "ch14-s3"
 
 Compare free variables before and after Example 14.7: $`\mathrm{FV}(\lambda y.x\,y)=\{x\}`, $`\mathrm{FV}(y)=\{y\}`, and $`\mathrm{FV}(\lambda z.y\,z)=\{y\}`. The variable $`x` has gone, and the free variables of the inserted term have come in: $`\{y\}=(\{x\}\setminus\{x\})\cup\{y\}`. Example 14.8 behaves the same way. If $`x` is not free in $`t`, nothing comes in. For example, $`[x\mapsto y](\lambda x.x)=\lambda x.x` has no free variable, although $`\mathrm{FV}(y)=\{y\}`. The two situations give two statements.
 
+Is there a free occurrence of $`x` to replace? If there is none, Lemma 14.9 tracks why substitution leaves the term unchanged up to alpha-equivalence. If there is one, Theorem 14.10 tracks which free variables disappear and which arrive with the replacement. Both size inductions must cover recursion into a renamed body.
+
 *Lemma 14.9 (Absent variable).* For all terms $`t,s` and every variable $`x`, if $`x\notin\mathrm{FV}(t)` then $`[x\mapsto s]t=t`.
 
 *Proof strategy.* Structural induction fails in the renaming case, where the recursion continues on the renamed body $`t_1'`, which is not a subterm. So we induct on $`\mathrm{size}(t)`. This is the strong induction principle of [Chapter 3](chapter-03/index.html#ch03-s1) with size in place of height. $`x` and $`s` stay fixed throughout, so no quantifier needs to move inside the induction predicate.

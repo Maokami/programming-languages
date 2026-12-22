@@ -1,5 +1,5 @@
--- English SHA-256: ae399d53d4c1da0ad204b4249eda8a45114768504a2116e2eaaad676c8cff811
--- Terminology SHA-256: c9d778948e44b792f7ad77516827ee1e5a7a960ca89a571aaa3743ffd2db04c7
+-- English SHA-256: b2a319e1982faaa907157b46e974cd662cfc2dc4d0a4a039e477467e661bee53
+-- Terminology SHA-256: 68fb05987ceda6c9b4d14f5f31c1a6a0d259e26efec5ce0d531b060ae9de6475
 import PLBook.Disclosure
 import PLBook.Lambda.STLC
 
@@ -19,6 +19,8 @@ file := "chapter-19"
 
 *이어지는 내용.* [20장](chapter-20/index.html)은 곱·합과 커리–하워드 대응을 안전성 표의 3행으로 덧붙이고, [21장](chapter-21/index.html)은 `fix`와 재귀 타입을 더해 안전성은 유지하면서 종료성을 잃는 전환을 다룬다. `fix`가 없는 강정규화는 [30장](chapter-30/index.html)에서 단항 논리 관계로 증명한다.
 :::
+
+C.2 산술과 18장의 C.3 문맥 보조정리에서 출발한다. Bool, Nat, Unit을 갖춘 언어에서 함수 평가의 안전성 증명을 완성한다(2행). 곱과 합, 저장소는 이 증명의 범위 밖이다. 본문에서는 역전으로 전제를 복원해 진행과 보존을 증명한다. Lean 4는 역전을 패턴 매칭으로 처리하고 네 결과 중 세 가지를 de Bruijn 표현으로 검증한다.
 
 *Lean 4* · [STLC.lean](lean/STLC.html) (4개 중 3개 결과: 정준형, 진행과 보존, 타입 안전성을 de Bruijn 표현으로 검증; 구문 주도 역전은 패턴 매칭으로 직접 처리)
 
@@ -298,7 +300,7 @@ tag := "ch19-s5"
 
 *따름정리 19.10 (타입 안전성).* 모든 항 $`t,t'`와 모든 타입 $`T`에 대해, $`\vdash t:T`이고 $`t\to^*t'`이면 $`\vdash t':T`이고, $`t'`는 값이거나 $`t'\to t''`인 $`t''`가 존재한다.
 
-*증명 전략.* 이제 걸음 관계를 반복하므로 걸음 수 $`n`에 대해 귀납한다. 보존이 실행을 따라 타입을 실어 나르고, 진행은 마지막 항에서 한 번만 적용한다.
+*증명 전략.* 이제 걸음 관계를 반복하므로 걸음 수 $`n`에 대해 귀납한다. 각 걸음에 보존을 적용해 같은 타입을 유지한다. 진행은 마지막 항에 한 번만 적용한다.
 
 *증명.* $`T`를 고정한다. $`n\in\mathbb{N}`에 대한 귀납으로 다음 명제를 증명한다.
 

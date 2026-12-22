@@ -18,6 +18,8 @@ file := "chapter-19"
 *Next.* [Chapter 20](chapter-20/index.html) adds products, sums, and the Curry–Howard correspondence as Row 3 of the safety table, and [Chapter 21](chapter-21/index.html) adds `fix` and recursive types (keeping safety while losing termination). [Chapter 30](chapter-30/index.html) proves strong normalization without `fix` using unary logical relations.
 :::
 
+The base is C.2 arithmetic and the structural lemmas for C.3 from Chapter 18. Here we assemble the safety proof for function evaluation with Bool, Nat, and Unit (Row 2). Products, sums, and stores are outside this proof. In the text we recover premises by inversion and prove progress and preservation; Lean 4 uses pattern matching for inversion and checks three of the four results in de Bruijn representation.
+
 *Lean 4* · [STLC.lean](lean/STLC.html) (3 of 4 results: canonical forms, progress and preservation, and type safety in de Bruijn representation; syntax-directed inversion is handled directly by pattern matching)
 
 # Motivation and a Worked Run

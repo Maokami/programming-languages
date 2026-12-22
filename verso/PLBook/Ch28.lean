@@ -16,6 +16,8 @@ file := "chapter-28"
 *Next.* [Chapter 29](chapter-29/index.html) collects what type safety does and does not guarantee; this chapter supplies a second guarantee, _resource safety_, proved with the same progress-and-preservation pattern.
 :::
 
+We start from a small typed function calculus and build a standalone substructural calculus (C.9, Row 10). Separate unrestricted and linear contexts track exact use; the affine variant permits discarding a resource. The stores and control operators of earlier chapters are outside these rules. All six results are on paper, with zero results verified in Lean 4; resource safety concerns this calculus.
+
 *Lean 4* · Paper proof only (6 numbered lemmas, theorems and corollaries: Lemmas 28.11–28.14, Theorem 28.15, Corollary 28.17; see [Sources and Formalization](chapter-28/index.html#ch28-notes)).
 
 # Motivation: resources that must be used exactly once
@@ -147,6 +149,8 @@ $$`\frac{\Delta;\Gamma_1\vdash t_1:T_1\quad\Delta;\Gamma_2\vdash t_2:T_2}{\Delta
 
 $$`\frac{\Delta;\varnothing\vdash t:T}{\Delta;\varnothing\vdash\ !t:\ !T}\;\textsf{L-Bang}\qquad
 \frac{\Delta;\Gamma_1\vdash t_1:\ !T_1\quad \Delta,x{:}T_1;\Gamma_2\vdash t_2:T}{\Delta;\Gamma_1\uplus\Gamma_2\vdash\mathsf{let}\ !x=t_1\ \mathsf{in}\ t_2:T}\;\textsf{L-LetBang}`
+
+In a conditional, evaluate the guard first and then run exactly one branch. Reserve $`\Gamma_1` for the guard and a disjoint share $`\Gamma_2` for whichever branch runs. L-If checks each branch with the same $`\Gamma_2`. Thus a linear variable reserved for the branches must be used once in each branch’s derivation and is used once along the chosen run.
 
 Read the rules against card C.3:
 

@@ -16,6 +16,8 @@ file := "chapter-23"
 *Next.* [Chapter 24](chapter-24/index.html) relates types by subtyping instead of instantiation. [Chapter 25](chapter-25/index.html) shows that with mutable references the generalization condition is not enough and introduces the value restriction.
 :::
 
+We start from the simply typed core and Chapter 22’s constraint language (C.5). The annotated monomorphic let has its own safety proof (Row 5); the separate unannotated inference rules add schemes, generalization, and fresh instantiation. Recursive types, sums, and mutable references are outside these arguments. All five results listed below are on paper, with zero results verified in Lean 4.
+
 *Lean 4* · Paper proof only (5 results: Theorem 23.3, Lemma 23.8, Theorem 23.9, Theorem 23.10, Example 23.12; see [Sources and Formalization](chapter-23/index.html#ch23-notes)).
 
 # Motivation: one identity, two types
@@ -214,6 +216,8 @@ tag := "ch23-s4"
 _Goal._ Run T-LetGen as an algorithm: compute by hand the type, fresh variables and constraints of a let in the judgment form $`\Gamma\vdash t:S\mid_{\mathcal X}C` of [Chapter 22](chapter-22/index.html).
 
 In Chapter 22 a let was typed monomorphically, so constraint typing collected all equations and solved them once at the end; a single type for $`x` is the same type whether or not we know its solution yet. Generalization breaks this postponement. T-LetGen must decide _at the let_ which variables to quantify, and the condition asks which variables are free in the context. Before unification the context may mention a variable $`F` whose solution is $`X\to Z`: a variable that seems absent from the context may be tied to it by an unsolved equation. Hence CT-LetGen solves first, generalizes against the solved context, and then moves on.
+
+What would an enclosing application forget if the let reported only its body’s constraints? An equation in $`C_1` may still constrain an outer parameter. Solve $`C_1` locally to see which variables remain free in the solved context $`\sigma\Gamma`, generalize only variables outside it, and return $`C_1` along with the body’s constraints so the enclosing application must honor the same equations.
 
 *Definition 23.11 (CT-VarInst and CT-LetGen).* CT-VarInst types an occurrence of $`x{:}\forall Y_1\ldots Y_n.S` at $`[Y_i\mapsto Y_i']S\mid_{\{Y_1',\ldots,Y_n'\}}\varnothing` with fresh $`Y_i'`. CT-LetGen types $`\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2` under $`\Gamma` in four steps and one conclusion:
 

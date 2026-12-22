@@ -1,4 +1,4 @@
--- English SHA-256: 9a2455cb8ce74a00920b53c9ea34ad7083db125c1d1ce10fe3906cea3933ddc2
+-- English SHA-256: 647d7192e08eb12717d9c1f09abf39ae1f3ffb4a316aadf022677804e70f31bb
 -- Terminology SHA-256: f28ec9dceff19f7074609fd7857494a7615767002c278d3358f89afe370f1c6e
 import PLBook.Disclosure
 import PLBook.Lambda.ArithSafety
@@ -19,6 +19,8 @@ file := "chapter-17"
 
 *이어지는 내용.* [18장](chapter-18/index.html)에서 함수에 필요한 약화와 치환 보조정리를 증명하고, [19장](chapter-19/index.html)에서 여기서 시작한 안전성 표에 2행을 더해 단순 타입 람다 계산으로 진행과 보존을 확장한다.
 :::
+
+이 장은 함수와 CEK 기계를 잠시 내려놓고 C.2의 변수 없는 Bool/Nat 산술 언어에서 시작한다. 이 작은 언어에 타입을 주어 진행과 보존을 따로 살핀다(1행). 아래 다섯 결과를 본문에서 증명하며 Lean 4로도 검증한다.
 
 *Lean 4* · [ArithSafety.lean](lean/ArithSafety.html) (5개 결과: 역전, 정준형, 진행, 보존, 타입 안전성)
 
@@ -219,7 +221,7 @@ tag := "ch17-s3"
 
 *정리 17.7 (진행).* 모든 항 $`t`와 모든 타입 $`T`에 대해, $`\vdash t:T`이면 $`t`는 값이거나 $`t\to t'`인 항 $`t'`가 존재한다.
 
-*증명 전략.* $`\vdash t:T`의 타입 유도 $`D`에 대한 귀납을 한다([1장, §1.4](chapter-01/index.html#ch01-s5)). 마지막 타입 규칙이 $`t`의 꼴을, 따라서 어떤 평가 규칙이 적용될 수 있는지를 알려 주고, 그 전제들이 부분항의 타입을 준다. 부분항에 대한 귀납가정은 _선언_이다. 이를 경우로 나누고, 값인 경우에만 정준형을 쓴다. $`D:\ \vdash t:T`에 대한 귀납 성질은 다음과 같다.
+*증명 전략.* $`\vdash t:T`의 타입 유도 $`D`에 대한 귀납을 한다([1장, §1.4](chapter-01/index.html#ch01-s5)). 마지막 타입 규칙에서 $`t`의 꼴과 적용 가능한 평가 규칙을 찾는다. 그 규칙의 전제는 부분항의 타입을 준다. 부분항에 대한 귀납가정은 두 경우의 _논리합_이다. 부분항이 값인 경우에만 정준형을 쓴다. $`D:\ \vdash t:T`에 대한 귀납 성질은 다음과 같다.
 
 $$`P(D)\coloneqq t\ \text{is a value}\ \lor\ \exists t',\ t\to t'.`
 

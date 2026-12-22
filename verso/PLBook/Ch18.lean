@@ -18,6 +18,8 @@ file := "chapter-18"
 *Next.* [Chapter 19](chapter-19/index.html) applies the substitution lemma (Theorem 18.11) to E-AppAbs to prove preservation and type safety for the simply typed lambda calculus. Later, [Chapter 28](chapter-28/index.html) (linear and ownership types) revisits the structural rules compared here and restricts contraction and weakening.
 :::
 
+We add variables and typed functions (C.3) to the arithmetic of C.2 and work with open typing derivations. Read the lemmas in order: permute the assumptions, rename a parameter away from a name that would clash, weaken by adding a fresh assumption, then use these tools to substitute a typed term. Evaluation safety comes in Chapter 19. The paper proofs use names; Lean 4 checks six of the seven results using de Bruijn indices, where a variable identifies its binder by position. Named parameter renaming stays on paper.
+
 *Lean 4* · [STLC.lean](lean/STLC.html) (6 of 7 results: context scoping, closedness, exchange, weakening, substitution lemma, and closed substitution in de Bruijn representation; named parameter renaming is paper-only)
 
 To check a term with free variables, we record the type assumed for each one. This record is its typing context. Start with the context $`\Gamma` containing just $`n{:}\mathsf{Nat}`. Under the extra binding $`x{:}\mathsf{Nat}`, the term $`\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ x\ \mathsf{else}\ 0` has type $`\mathsf{Bool}\to\mathsf{Nat}`. Under $`\Gamma` alone, $`\mathsf{succ}\ n` has type $`\mathsf{Nat}`. Now replace $`x` by $`\mathsf{succ}\ n`. Does $`\lambda z{:}\mathsf{Bool}.\,\mathsf{if}\ z\ \mathsf{then}\ \mathsf{succ}\ n\ \mathsf{else}\ 0` have type $`\mathsf{Bool}\to\mathsf{Nat}` under $`\Gamma`?

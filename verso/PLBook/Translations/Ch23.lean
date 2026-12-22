@@ -1,5 +1,5 @@
--- English SHA-256: aa50ca93f13730b25a7dc9d2c0a8994ce23dfb97cd3eb198a3d09bb9fb836d2b
--- Terminology SHA-256: 04189949531757b891569320673753c7c60b8f8b5502681e569dabd4580584bc
+-- English SHA-256: 82997d6b628e6cef6013473e884c2fc49d9b8038bb21fbf95ae37dff20180a21
+-- Terminology SHA-256: 6cdc0054397c20f95ce3531750f5b9dfdea71072be3273deefc9b2460ff56d8c
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -17,6 +17,8 @@ file := "chapter-23"
 
 *이어지는 내용.* [24장](chapter-24/index.html)은 인스턴스화 대신 서브타이핑으로 타입 사이의 관계를 맺는다. [25장](chapter-25/index.html)은 가변 참조가 있으면 일반화 조건만으로는 부족함을 보이고 값 제한을 도입한다.
 :::
+
+단순 타입 핵심 언어와 22장의 제약 언어(C.5)에서 출발한다. 주석이 있는 단형 let의 안전성을 먼저 증명한다(5행). 주석 없는 추론 규칙에는 별도로 스킴, 일반화, 새 변수로 인스턴스화하는 과정이 들어간다. 재귀 타입과 합, 가변 참조는 여기서 다루는 증명의 범위 밖이다. 아래 다섯 결과는 모두 종이로 다루며 Lean 4 검증 항목은 없다.
 
 *Lean 4* · 종이 증명만 (결과 5개: 정리 23.3, 보조정리 23.8, 정리 23.9, 정리 23.10, 예 23.12; [출처와 형식화](chapter-23/index.html#ch23-notes) 참조).
 
@@ -161,7 +163,7 @@ _사실._ $`\mathrm{dom}(\sigma)`의 어떤 변수도 $`\Gamma`에 자유롭지 
 
 *보조정리 23.8 (타입 치환 아래의 타입 판단).* 모든 문맥 $`\Gamma`, 항 $`t`, 타입 $`T`, 타입 치환 $`\sigma`에 대해, $`\Gamma\vdash t:T`이면 $`\sigma\Gamma\vdash t:\sigma T`이다.
 
-*증명 전략.* 타입 유도 $`D`에 대한 귀납이다. [3장](chapter-03/index.html)에서 최종 상태를 그랬듯, 치환은 귀납 성질 _안에서_ 양화해야 한다. T-LetGen 경우에 첫째 전제의 귀납가정을 $`\sigma`가 아니라 이름을 바꾼 치환 $`\sigma\circ\rho`에서 쓰기 때문이다. 일반화 조건은 정확히 한 번, 이름 바꾸기 $`\rho`가 $`\Gamma`를 바꾸지 않음을 보일 때 쓴다.
+*증명 전략.* 타입 유도 $`D`에 대한 귀납이다. [3장](chapter-03/index.html)에서 최종 상태를 그랬듯, 치환은 귀납 성질 _안에서_ 양화해야 한다. T-LetGen의 첫째 전제에서는 치환 $`\sigma`를 그대로 쓰면 바인더 이름이 맞지 않는다. 이름을 바꾼 치환 $`\sigma\circ\rho`에 귀납가정을 적용한다. 일반화 조건은 정확히 한 번, 이름 바꾸기 $`\rho`가 $`\Gamma`를 바꾸지 않음을 보일 때 쓴다.
 
 *증명.* $`D:\Gamma\vdash t:T`에 대해 $`P(D)\coloneqq\forall\sigma,\ \sigma\Gamma\vdash t:\sigma T`라 하자.
 
@@ -216,6 +218,8 @@ tag := "ch23-s4"
 _목표._ T-LetGen을 알고리즘으로 실행한다. [22장](chapter-22/index.html)의 판단 꼴 $`\Gamma\vdash t:S\mid_{\mathcal X}C`로 let의 타입, 새 변수, 제약을 손으로 계산한다.
 
 22장에서는 let을 단형으로 타입 판단했으므로, 제약 타입 판단은 모든 등식을 모아 마지막에 한 번 풀었다. $`x`의 타입이 하나라면, 그 해를 아직 알든 모르든 같은 타입이다. 일반화는 이 미루기를 깨뜨린다. T-LetGen은 어떤 변수를 양화할지 _let에서_ 결정해야 하고, 조건은 어떤 변수가 문맥에 자유로운지를 묻는다. 단일화 전에는 문맥이 해가 $`X\to Z`인 변수 $`F`를 언급할 수 있다. 문맥에 없는 듯한 변수도 풀리지 않은 등식으로 문맥에 묶여 있을 수 있다. 그래서 CT-LetGen은 먼저 풀고, 풀린 문맥에 대해 일반화한 다음 넘어간다.
+
+let이 본체의 제약만 돌려주면 바깥 적용에서 어떤 정보를 잃을까? 제약 $`C_1`에 바깥 매개변수의 타입을 결정하는 식이 들어 있을 수 있다. 먼저 제약 $`C_1`을 풀고 해결된 문맥 $`\sigma\Gamma`에 자유롭게 나타나지 않는 변수만 일반화한다. 바깥 적용에서도 같은 식을 만족하도록 본체의 제약과 함께 $`C_1`도 돌려준다.
 
 *정의 23.11 (CT-VarInst와 CT-LetGen).* CT-VarInst는 $`x{:}\forall Y_1\ldots Y_n.S`의 출현을 새 변수 $`Y_i'`로 $`[Y_i\mapsto Y_i']S\mid_{\{Y_1',\ldots,Y_n'\}}\varnothing`라고 타입 판단한다. CT-LetGen은 $`\Gamma` 아래에서 $`\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2`를 네 단계와 하나의 결론으로 타입 판단한다.
 
