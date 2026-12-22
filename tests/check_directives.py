@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1] / "verso"
 sys.path.insert(0, str(ROOT))
+from diagram_ids import DiagramParser
 from term_popovers import card_terms
 from translation import check_pair
 
@@ -36,6 +37,10 @@ $$`\sigma \vdash c \Downarrow \sigma'`
 
 * $`c` is a command.
 * $`\sigma` is the input.
+:::
+
+:::figureDiagram "ch01-syntax"
+Syntax
 :::
 
 :::figureDiagram "ch01-syntax"
@@ -72,7 +77,7 @@ with TemporaryDirectory() as tmp:
                        cwd=ROOT, env=env, check=True)
         page = (out / "html-multi/index.html").read_text()
         blocks = re.findall(r'<(?:aside|figure) class="(?:key-terms|annotated-formula|pl-figure)[^"]*".*?</(?:aside|figure)>', page, re.DOTALL)
-        assert len(blocks) == 3 and not re.search(r"<(?:p|pre)\b", "".join(blocks))
+        assert len(blocks) == 4 and not re.search(r"<(?:p|pre)\b", "".join(blocks))
         assert ("전체 용어집" if ko else "Full glossary") in blocks[0] and "<td>" in blocks[0]
         assert card_terms(page)["command"] == ("c", "상태를 바꾼다" if ko else "Changes a state")
         for block in blocks[:2]:
@@ -80,3 +85,14 @@ with TemporaryDirectory() as tmp:
             assert block.count(f'id="{heading}"') == 1
         assert blocks[1].count('class="af-badge"') == 2 and "math display" in blocks[1]
         assert ("추상 구문 트리" if ko else "abstract syntax trees") in blocks[2]
+        ids = re.findall(r' id="([^"]+)"', "".join(blocks))
+        assert len(ids) == len(set(ids)), ids
+        assert 'id="ch01-syn-arrow"' in blocks[2].split("<svg")[0]
+        assert 'id="ch01-syn-arrow"' not in blocks[3]
+        DiagramParser().feed("".join(blocks[2:]))
+        for diagram in blocks[2:]:
+            svg = diagram.split("<svg")[1].split("</svg>")[0]
+            labels = re.findall(r'aria-labelledby="([^"]+)"', svg)[0].split()
+            targets = re.findall(r'url\(#([^)]+)\)', svg)
+            assert len(labels) == 2 and targets
+            assert all(f'id="{target}"' in svg for target in labels + targets)

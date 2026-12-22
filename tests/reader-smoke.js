@@ -914,9 +914,29 @@ async function checkTerms(check) {
   }
   key(' ');
   check(!dialog.hidden, 'Space must open term');
+  // A placeholder anchor without href is ordinary background, not a link.
+  const background = document.createElement('a');
+  document.body.append(background);
+  background.click();
+  check(dialog.hidden && document.activeElement === ref, 'Background must return term focus');
+  background.remove();
+  for (const tag of ['button', 'a']) {
+    const outside = document.createElement(tag);
+    if (tag === 'a') outside.href = '#';
+    outside.addEventListener('click', event => event.preventDefault());
+    document.body.append(outside);
+    ref.click();
+    outside.focus();
+    outside.click();
+    check(dialog.hidden && document.activeElement === outside, 'Term stole focus from ' + tag);
+    outside.remove();
+  }
+  ref.click();
   const marker = document.querySelector('.reader-note-marker');
   marker.click();
   check(dialog.hidden && marker.getAttribute('aria-expanded') === 'true', 'Note must dismiss term');
+  check(document.activeElement === document.querySelector('.reader-note-card:not([hidden]) .reader-note-close'),
+    'Term stole focus from reader note');
   ref.click();
   check(!dialog.hidden && marker.getAttribute('aria-expanded') === 'false', 'Term must dismiss note');
   dialog.querySelector('button').click();

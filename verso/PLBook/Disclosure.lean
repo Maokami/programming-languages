@@ -115,19 +115,33 @@ meta def annotatedFormula : DirectiveExpanderOf Unit
     let args ← blocks.mapM elabBlock
     ``(Verso.Doc.Block.other Block.annotatedFormula #[$[$args],*])
 
+-- Keep the first occurrence's published fragments on each page. Verso may
+-- traverse a block repeatedly, so remember the block ID instead of counting visits.
+private def firstDiagrams (st : TraverseState) :
+    Array (Verso.Multi.Path × String × Verso.Multi.InternalId) :=
+  ((st.get? `PLBook.firstDiagrams).bind Except.toOption).getD #[]
+
 block_extension Block.figureDiagram (name : String) where
   data := Lean.toJson name
-  traverse _ _ _ := pure none
+  traverse id data _ := do
+    let .str name := data | pure none
+    let path := (← read).path
+    let first := firstDiagrams (← get)
+    unless first.any (fun (p, n, _) => p == path && n == name) do
+      modify (·.set `PLBook.firstDiagrams (first.push (path, name, id)))
+    pure none
   toTeX := some fun _ render _ _ blocks => blocks.mapM render
-  toHtml := some fun render _ _ data blocks => do
+  toHtml := some fun render _ id data blocks => do
     let .str name := data | pure .empty
     let #[.para caption] := blocks | pure .empty
     let captionHtml ← caption.mapM render
-    let some svg := renderDiagram name (hasHangulHtml (.seq captionHtml)) | pure .empty
+    let first := (firstDiagrams (← Doc.Html.HtmlT.state)).any (fun (_, _, i) => i == id)
+    let scope := if first then name else name ++ "-" ++ (Lean.toJson id).compress
+    let some svg := renderDiagram name (hasHangulHtml (.seq captionHtml)) scope | pure .empty
     let classes := if name == "ch01-syntax" then "pl-figure syntax-figure" else "pl-figure"
     -- Keep the old marker fragment outside the newly namespaced SVG.
-    let legacy := if name == "ch01-syntax" then {{<span id="ch01-syn-arrow"></span>}} else Html.empty
-    pure {{<figure class={{classes}} data-diagram={{name}}>{{legacy}}{{Html.text false svg}}
+    let legacy := if first && name == "ch01-syntax" then {{<span id="ch01-syn-arrow"></span>}} else Html.empty
+    pure {{<figure class={{classes}} data-diagram={{scope}}>{{legacy}}{{Html.text false svg}}
       <figcaption>{{captionHtml}}</figcaption></figure>}}
 
 structure DiagramArgs where

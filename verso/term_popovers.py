@@ -1,8 +1,8 @@
 """Add glossary targets and mark terms after passage addressing and KO alignment."""
 import json
 import re
-from collections import Counter
 from html import escape, unescape
+from html.entities import html5
 from html.parser import HTMLParser
 
 from editions import ALL_UNITS, unit_slug
@@ -21,16 +21,22 @@ def term_slug(name):
     return slugify(forms(name)[0])
 
 
+# These senses already used qualified addresses in the first index.
+QUALIFIED_TERMS = {
+    "domain (of a function type)", "progress (of a typed term)",
+    "substitution lemma (IMP expressions)", "substitution lemma (typing)",
+}
+
+
 def glossary_index(translation=KOREAN / "Glossary.lean"):
     translated = {}
     if translation.is_file():
         translated = {en: meaning for en, _, meaning, _ in ROW.findall(translation.read_text())}
-    # Qualify homonyms with their original scope, independently of table order.
-    counts = Counter(map(term_slug, terms()))
     entries = {}
     for name, row in terms().items():
         slug = term_slug(name)
-        if counts[slug] > 1:
+        # Appending a new sense must never rename a previously listed one.
+        if slug in entries or name in QUALIFIED_TERMS:
             slug = slugify(name)
         if not slug or slug in entries:
             raise ValueError(f"Ambiguous glossary slug: {name}")
@@ -84,11 +90,39 @@ KO_END = r"(?=(?:들)?(?:은|는|이|가|을|를|에|에서|의|로|으로|와|�
 SKIP_TAGS = {"h1", "h2", "h3", "h4", "h5", "h6", "a", "button", "code", "pre", "figure", "summary", "table", "script", "style", "svg", "textarea"}
 SKIP_CLASSES = {"chapter-guide", "key-terms", "chapter-appendix", "study", "katex", "math", "term-ref", "reader-notes", "lean-meta"}
 VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr"}
+P_CLOSERS = {
+    "address", "article", "aside", "blockquote", "details", "dialog", "div", "dl", "dt", "dd",
+    "fieldset", "figcaption", "figure", "footer", "form", "h1", "h2", "h3", "h4", "h5", "h6",
+    "header", "hgroup", "hr", "li", "main", "menu", "nav", "ol", "p", "pre", "search", "section",
+    "table", "ul",
+}
+
+# HTMLParser decodes references as part of the surrounding text. Map the
+# decoded boundaries back to the original spelling without reserializing it.
+REFERENCE = re.compile(r"&(?:#[xX][0-9a-fA-F]+;?|#[0-9]+;?|" + "|".join(sorted(html5, key=len, reverse=True)) + ")")
+
+
+def source_offsets(raw):
+    offsets: list[int | None] = [0]
+    cursor = 0
+    for ref in REFERENCE.finditer(raw):
+        offsets.extend(range(cursor + 1, ref.start() + 1))
+        # A named reference can expand to two characters. Never split it.
+        width = len(unescape(ref[0]))
+        if width:
+            offsets.extend([None] * (width - 1))
+            offsets.append(ref.end())
+        else:
+            offsets[-1] = ref.end()
+        cursor = ref.end()
+    offsets.extend(range(cursor + 1, len(raw) + 1))
+    return offsets
 
 
 class FirstTerms(HTMLParser):
     def __init__(self, entries, unit, ko, page):
-        super().__init__(convert_charrefs=False)
+        super().__init__()
+        self.page = page
         # Prefer the most recent applicable sense, then the longest phrase.
         self.lookup = {}
         self.new = set()
@@ -100,8 +134,11 @@ class FirstTerms(HTMLParser):
             for alias in row["aliases_ko" if ko else "aliases_en"]:
                 self.lookup[alias.lower()] = slug
         phrases = sorted(self.lookup, key=len, reverse=True)
-        end = KO_END if ko else r"(?:es|s)?(?!\w)"
-        self.pattern = re.compile(r"(?<!\w)(" + "|".join(map(re.escape, phrases)) + ")" + end, re.IGNORECASE)
+        end = KO_END if ko else r"(?ai:es|s)?(?!\w)"
+        # Restrict case-insensitive matching to ASCII letters, while keeping
+        # Unicode word boundaries (including adjacent Hangul) outside the group.
+        alternatives = "|".join(map(re.escape, phrases))
+        self.pattern = re.compile(r"(?<!\w)((?ai:" + alternatives + "))" + end)
         self.cards = card_terms(page) if ko else {}
         self.seen = set()
         self.recalls = 0
@@ -109,7 +146,22 @@ class FirstTerms(HTMLParser):
         self.lines = [0] + [m.end() for m in re.finditer("\n", page)]
         self.edits = []
 
+    def close_in_scope(self, targets, boundaries):
+        for i in reversed(range(len(self.stack))):
+            tag = self.stack[i][0]
+            if tag in boundaries:
+                break
+            if tag in targets:
+                del self.stack[i:]
+                break
+
     def handle_starttag(self, tag, attrs):
+        if tag in P_CLOSERS:
+            self.close_in_scope({"p"}, {"button", "table", "td", "th"})
+        if tag == "li":
+            self.close_in_scope({"li"}, {"ol", "ul", "menu"})
+        if tag in {"dt", "dd"}:
+            self.close_in_scope({"dt", "dd"}, {"dl"})
         if tag not in VOID:
             classes = dict(attrs).get("class", "").split()
             self.stack.append((tag, tag in SKIP_TAGS or not SKIP_CLASSES.isdisjoint(classes)))
@@ -117,10 +169,7 @@ class FirstTerms(HTMLParser):
     def handle_endtag(self, tag):
         # HTML allows omitted </td> and </tr>. Unwind to the matching parent
         # so a navigation table cannot suppress the rest of the chapter.
-        for i in reversed(range(len(self.stack))):
-            if self.stack[i][0] == tag:
-                del self.stack[i:]
-                break
+        self.close_in_scope({tag}, ())
 
     def handle_data(self, data):
         if not data.strip():
@@ -128,7 +177,20 @@ class FirstTerms(HTMLParser):
         tags = [tag for tag, _ in self.stack]
         if "main" not in tags or "section" not in tags or any(skip for _, skip in self.stack):
             return
+        line, col = self.getpos()
+        offset = self.lines[line - 1] + col
+        offsets = None
+        if not self.page.startswith(data, offset):
+            end = self.page.find("<", offset)
+            offsets = source_offsets(self.page[offset:end if end >= 0 else None])
         for match in self.pattern.finditer(data):
+            start, end = match.span()
+            if offsets is not None:
+                start, end = offsets[start], offsets[end]
+                if start is None or end is None:
+                    continue
+            start += offset
+            end += offset
             slug = self.lookup[match[1].lower()]
             new = slug in self.new
             if slug in self.seen or (not new and self.recalls >= 12):
@@ -140,10 +202,8 @@ class FirstTerms(HTMLParser):
             _, gloss = self.cards.get(slug, (None, None))
             extra = f' data-gloss="{escape(gloss)}"' if gloss else ""
             markup = (f'<{tag} class="term-ref term-ref--{kind}" data-term-id="{slug}"{extra}>'
-                      f'{match[0]}</{tag}>')
-            line, col = self.getpos()
-            offset = self.lines[line - 1] + col
-            self.edits.append((offset + match.start(), offset + match.end(), markup))
+                      f'{self.page[start:end]}</{tag}>')
+            self.edits.append((start, end, markup))
 
 
 def annotate_page(page, entries, unit, ko):

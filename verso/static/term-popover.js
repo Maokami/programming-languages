@@ -107,12 +107,16 @@
     document.addEventListener('keydown', event => {
       if (event.key === 'Escape' && active && !event.defaultPrevented) {
         event.preventDefault();
-        close(pinned);
+        close(true);
       }
     });
     document.addEventListener('click', event => {
       if (!dialog.contains(event.target) && !event.target.closest('.term-ref')) {
-        close(pinned && !event.target.closest('a, button, input, select, textarea, [tabindex]'));
+        // focusin already dismissed us if focus moved to another control.
+        // Preserve that destination even on platforms that don't focus on click.
+        const control = event.target.closest(
+          'a[href], button, input, select, textarea, summary, [tabindex], [contenteditable="true"]');
+        close(!control);
       }
     });
     document.addEventListener('focusin', event => {

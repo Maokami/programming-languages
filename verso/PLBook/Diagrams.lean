@@ -1,6 +1,6 @@
 namespace Verso.Genre.Manual
 
-private def ch01SyntaxSvg (ko : Bool) : String :=
+private def ch01SyntaxSvg (scope : String) (ko : Bool) : String :=
   let titleText := if ko then "구체 구문 문자열과 추상 구문 트리" else "Concrete syntax strings and abstract syntax trees"
   let descText :=
     if ko then
@@ -16,10 +16,10 @@ private def ch01SyntaxSvg (ko : Bool) : String :=
   let h2 := if ko then "2. 묶음을 정하는 괄호는 서로 다른 트리와 값을 고른다" else "2. Grouping parentheses choose different trees (and values)"
   let vLeft := if ko then "x = 3일 때 0" else "at x = 3: 0"
   let vRight := if ko then "x = 3일 때 −2" else "at x = 3: −2"
-  "<svg class=\"syntax-diagram\" viewBox=\"0 0 600 420\" role=\"img\" aria-labelledby=\"ch01-syntax-fig-title ch01-syntax-fig-desc\" xmlns=\"http://www.w3.org/2000/svg\">" ++
-  "<title id=\"ch01-syntax-fig-title\">" ++ titleText ++ "</title>" ++
-  "<desc id=\"ch01-syntax-fig-desc\">" ++ descText ++ "</desc>" ++
-  "<defs><marker id=\"ch01-syntax-arrow\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">" ++
+  "<svg class=\"syntax-diagram\" viewBox=\"0 0 600 420\" role=\"img\" aria-labelledby=\"" ++ scope ++ "-fig-title " ++ scope ++ "-fig-desc\" xmlns=\"http://www.w3.org/2000/svg\">" ++
+  "<title id=\"" ++ scope ++ "-fig-title\">" ++ titleText ++ "</title>" ++
+  "<desc id=\"" ++ scope ++ "-fig-desc\">" ++ descText ++ "</desc>" ++
+  "<defs><marker id=\"" ++ scope ++ "-arrow\" viewBox=\"0 0 10 10\" refX=\"8\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto-start-reverse\">" ++
   "<path d=\"M 0 1 L 10 5 L 0 9 z\" class=\"syn-arrow-head\"/></marker></defs>" ++
   "<style>" ++
   ".syn-panel{fill:var(--syn-panel-bg,#ffffff);stroke:var(--syn-panel-border,#d8e2e6);stroke-width:1.1}" ++
@@ -51,7 +51,7 @@ private def ch01SyntaxSvg (ko : Bool) : String :=
   "<rect x=\"43\" y=\"132\" width=\"124\" height=\"27\" rx=\"6\" class=\"syn-pill\"/>" ++
   "<text x=\"105\" y=\"150\" text-anchor=\"middle\" class=\"syn-code\"><tspan class=\"syn-paren\">(</tspan>x+4<tspan class=\"syn-paren\">)</tspan></text>" ++
   -- Converging parse arrow
-  "<path d=\"M 167 77.5 L 194 77.5 Q 204 77.5 204 87.5 L 204 111.5 M 167 145.5 L 194 145.5 Q 204 145.5 204 135.5 L 204 111.5 M 167 111.5 L 332 111.5\" class=\"syn-arrow\" marker-end=\"url(#ch01-syntax-arrow)\"/>" ++
+  "<path d=\"M 167 77.5 L 194 77.5 Q 204 77.5 204 87.5 L 204 111.5 M 167 145.5 L 194 145.5 Q 204 145.5 204 135.5 L 204 111.5 M 167 111.5 L 332 111.5\" class=\"syn-arrow\" marker-end=\"url(#" ++ scope ++ "-arrow)\"/>" ++
   "<text x=\"268\" y=\"99\" text-anchor=\"middle\" class=\"syn-parse\">" ++ parseLbl ++ "</text>" ++
   "<text x=\"268\" y=\"130\" text-anchor=\"middle\" class=\"syn-muted\">" ++ drop1 ++ "</text>" ++
   "<text x=\"268\" y=\"147\" text-anchor=\"middle\" class=\"syn-muted\">" ++ drop2 ++ "</text>" ++
@@ -71,7 +71,7 @@ private def ch01SyntaxSvg (ko : Bool) : String :=
   -- Panel B Left: (x - 4) + 1
   "<rect x=\"83\" y=\"228\" width=\"144\" height=\"28\" rx=\"6\" class=\"syn-pill\"/>" ++
   "<text x=\"155\" y=\"247\" text-anchor=\"middle\" class=\"syn-code\"><tspan class=\"syn-paren\">(</tspan>x - 4<tspan class=\"syn-paren\">)</tspan> + 1</text>" ++
-  "<line x1=\"155\" y1=\"256\" x2=\"155\" y2=\"271\" class=\"syn-arrow\" marker-end=\"url(#ch01-syntax-arrow)\"/>" ++
+  "<line x1=\"155\" y1=\"256\" x2=\"155\" y2=\"271\" class=\"syn-arrow\" marker-end=\"url(#" ++ scope ++ "-arrow)\"/>" ++
   "<line x1=\"140\" y1=\"302\" x2=\"108\" y2=\"326\" class=\"syn-edge\"/>" ++
   "<line x1=\"170\" y1=\"302\" x2=\"210\" y2=\"326\" class=\"syn-edge\"/>" ++
   "<line x1=\"90\" y1=\"352\" x2=\"66\" y2=\"372\" class=\"syn-edge\"/>" ++
@@ -90,7 +90,7 @@ private def ch01SyntaxSvg (ko : Bool) : String :=
   -- Panel B Right: x - (4 + 1)
   "<rect x=\"373\" y=\"228\" width=\"144\" height=\"28\" rx=\"6\" class=\"syn-pill\"/>" ++
   "<text x=\"445\" y=\"247\" text-anchor=\"middle\" class=\"syn-code\">x - <tspan class=\"syn-paren\">(</tspan>4 + 1<tspan class=\"syn-paren\">)</tspan></text>" ++
-  "<line x1=\"445\" y1=\"256\" x2=\"445\" y2=\"271\" class=\"syn-arrow\" marker-end=\"url(#ch01-syntax-arrow)\"/>" ++
+  "<line x1=\"445\" y1=\"256\" x2=\"445\" y2=\"271\" class=\"syn-arrow\" marker-end=\"url(#" ++ scope ++ "-arrow)\"/>" ++
   "<line x1=\"430\" y1=\"302\" x2=\"386\" y2=\"326\" class=\"syn-edge\"/>" ++
   "<line x1=\"460\" y1=\"302\" x2=\"492\" y2=\"326\" class=\"syn-edge\"/>" ++
   "<line x1=\"482\" y1=\"352\" x2=\"458\" y2=\"372\" class=\"syn-edge\"/>" ++
@@ -108,9 +108,9 @@ private def ch01SyntaxSvg (ko : Bool) : String :=
   "<text x=\"360\" y=\"390\" text-anchor=\"middle\" class=\"syn-muted\">" ++ vRight ++ "</text>" ++
   "</svg>"
 
-def renderDiagram (id : String) (ko : Bool) : Option String :=
+def renderDiagram (id : String) (ko : Bool) (scope : String := id) : Option String :=
   match id with
-  | "ch01-syntax" => some (ch01SyntaxSvg ko)
+  | "ch01-syntax" => some (ch01SyntaxSvg scope ko)
   | _ => none
 
 end Verso.Genre.Manual

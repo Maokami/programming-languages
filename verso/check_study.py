@@ -3,8 +3,8 @@ import json
 import re
 from urllib.parse import urlsplit
 from pathlib import Path
-from html.parser import HTMLParser
 
+from diagram_ids import DiagramParser
 from editions import (
     ALL_UNITS,
     REFERENCE_CARDS,
@@ -73,7 +73,7 @@ for slug, entry in entries.items():
         assert entry['glossary_href_ko'] == 'ko/' + entry['glossary_href']
 
 
-class Chapter(HTMLParser):
+class Chapter(DiagramParser):
     def __init__(self):
         super().__init__()
         self.passages = []
@@ -82,23 +82,17 @@ class Chapter(HTMLParser):
         self.links = []
         self.scripts = []
         self.term_refs = []
-        self.diagram = None
         self.in_card = False
 
     def handle_endtag(self, tag):
-        if tag == 'figure':
-            self.diagram = None
+        super().handle_endtag(tag)
         if tag == 'aside':
             self.in_card = False
 
     def handle_starttag(self, tag, attrs):
+        super().handle_starttag(tag, attrs)
         a = dict(attrs)
         classes = a.get('class', '').split()
-        if tag == 'figure' and 'pl-figure' in classes:
-            self.diagram = a['data-diagram']
-            assert re.fullmatch('[a-z0-9-]+', self.diagram)
-        if self.diagram and ('id' in a or tag in ('title', 'desc', 'marker')) and tag != 'span':
-            assert a.get('id', '').startswith(self.diagram + '-'), (self.diagram, a)
         if tag == 'aside' and 'key-terms' in classes:
             self.in_card = True
         if tag == 'a' and self.in_card and 'glossary/' in a['href']:

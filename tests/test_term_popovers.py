@@ -14,6 +14,7 @@ from term_popovers import (
     glossary_index,
     term_slug,
 )
+from translation import terms
 
 
 class TermTests(unittest.TestCase):
@@ -25,7 +26,10 @@ class TermTests(unittest.TestCase):
         self.assertEqual(term_slug("abstract syntax / concrete syntax"), "abstract-syntax")
         self.assertIn("state", self.terms["imp-state"]["aliases_en"])
         self.assertEqual(self.terms["command"]["first_chapter"], 2)
-        self.assertEqual(sum(k.startswith("substitution-lemma") for k in self.terms), 2)
+        self.assertEqual(self.terms["domain"]["en"], "domain")
+        self.assertEqual(self.terms["domain-of-a-function-type"]["en"], "domain (of a function type)")
+        self.assertIn("substitution-lemma-imp-expressions", self.terms)
+        self.assertIn("substitution-lemma-typing", self.terms)
         for slug in self.terms:
             self.assertRegex(slug, "^[a-z0-9]+(-[a-z0-9]+)*$")
 
@@ -37,6 +41,19 @@ class TermTests(unittest.TestCase):
             term = glossary_index(path)["terms"]["command"]
             self.assertEqual(term["meaning_ko"], "명령의 뜻")
             self.assertEqual(term["glossary_href_ko"], "ko/glossary/index.html#term-command")
+
+    def test_appended_homonym_keeps_original_address(self):
+        first, second = "closure (of a function)", "closure (of a relation)"
+        rows = {first: terms()[first]}
+        with patch("term_popovers.terms", return_value=rows):
+            before = glossary_index()["terms"]
+            rows[second] = {**rows[first], "meaning": "A relation."}
+            after = glossary_index()["terms"]
+        self.assertEqual(after["closure"], before["closure"])
+        self.assertEqual(after["closure-of-a-relation"]["en"], second)
+        page = anchor_rows(f"<tr><td>{second}</td></tr><tr><td>{first}</td></tr>", after)
+        self.assertIn(f'<tr id="term-closure"><td>{first}</td>', page)
+        self.assertIn(f'<tr id="term-closure-of-a-relation"><td>{second}</td>', page)
 
     def test_stage(self):
         with TemporaryDirectory() as tmp:
@@ -79,6 +96,59 @@ class TermTests(unittest.TestCase):
         source = prefix + "<strong>commands" + suffix
         expected = prefix + '<strong><dfn class="term-ref term-ref--new" data-term-id="command">commands</dfn>' + suffix
         self.assertEqual(annotate_page(source, self.terms, 2, False), expected)
+
+    def test_unicode_case_variants(self):
+        source = "<main><section>ſtate ımp stateſ 한state State</section></main>"
+        self.assertEqual(annotate_page(source, self.terms, 2, False), source.replace(
+            "State", '<span class="term-ref term-ref--recall" data-term-id="imp-state">State</span>'))
+
+    def test_emphasis(self):
+        source = "<main><section><p><em>command</em></p></section></main>"
+        expected = '<dfn class="term-ref term-ref--new" data-term-id="command">command</dfn>'
+        self.assertEqual(annotate_page(source, self.terms, 2, False), source.replace("command", expected))
+
+    def test_character_references(self):
+        for prefix, word in [
+            ("commander ", "command"), ("command&#101;r ", "command"),
+            ("&#x61;command ", "com&#109;and"), ("&amp; ", "co&#x6D;mand"),
+            ("command&eacute; ", "command"), ("&quot; &lt; ", "command"),
+        ]:
+            with self.subTest(prefix=prefix, word=word):
+                start = f'<main><section><p>{prefix}<em>'
+                end = '</em> command</p></section></main>'
+                marked = f'<dfn class="term-ref term-ref--new" data-term-id="command">{word}</dfn>'
+                self.assertEqual(annotate_page(start + word + end, self.terms, 2, False), start + marked + end)
+
+    def test_reference_inside_same_text_run(self):
+        for spelling in ("commander", "command&#101;r", "command&#x65;r", "command&eacute;", "&fjlig;", "&#1;"):
+            with self.subTest(spelling=spelling):
+                start = f'<main><section><p id="same">{spelling} '
+                end = ' command</p></section></main>'
+                marked = '<dfn class="term-ref term-ref--new" data-term-id="command">command</dfn>'
+                self.assertEqual(annotate_page(start + "command" + end, self.terms, 2, False), start + marked + end)
+
+    def test_never_split_a_two_character_entity(self):
+        source = "<main><section>&nvlt;</section></main>"
+        rows = {"less": {"first_chapter": 1, "aliases_en": ["<"]}}
+        self.assertEqual(annotate_page(source, rows, 1, False), source)
+
+    def test_implicit_siblings(self):
+        for parent, first, second in [
+            ("div", "p", "p"), ("div", "p", "div"), ("ol", "li", "li"),
+            ("dl", "dt", "dd"), ("dl", "dd", "dt"), ("dl", "dd", "dd"),
+        ]:
+            for close in ("", f"</{first}>"):
+                with self.subTest(parent=parent, first=first, second=second, close=close):
+                    start = f'<main><section><{parent}><{first} class="study">command{close}<{second}>'
+                    end = f'</{second}></{parent}></section></main>'
+                    marked = '<dfn class="term-ref term-ref--new" data-term-id="command">command</dfn>'
+                    self.assertEqual(annotate_page(start + "command" + end, self.terms, 2, False), start + marked + end)
+
+    def test_nested_lists_preserve_excluded_parent(self):
+        for parent, item in (("ul", "li"), ("ol", "li"), ("dl", "dd")):
+            page = (f'<main><section><{parent}><{item} class="study"><{parent}>'
+                    f'<{item}>command</{item}></{parent}>command</{item}></{parent}></section></main>')
+            self.assertEqual(annotate_page(page, self.terms, 2, False), page)
 
     def test_limit(self):
         old = " ".join(f"word{i}" for i in range(13))
