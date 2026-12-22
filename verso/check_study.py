@@ -7,6 +7,7 @@ from html.parser import HTMLParser
 
 from editions import (
     ALL_UNITS,
+    REFERENCE_CARDS,
     is_appendix,
     unit_module,
     unit_session,
@@ -628,6 +629,40 @@ for part_slug, prev_href, next_href in (
         assert f'rel="next" href="{expected_next}"' in page, (edition, part_slug, expected_next)
         alt = f'{part_slug}/index.html' if edition == 'ko' else f'ko/{part_slug}/index.html'
         assert f'href="{alt}"' in page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], (edition, part_slug)
+for card_slug, _, _, _ in REFERENCE_CARDS:
+    en_path = ROOT / card_slug / 'index.html'
+    ko_path = ROOT / 'ko' / card_slug / 'index.html'
+    assert en_path.is_file() and ko_path.is_file(), (en_path, ko_path)
+    en_page, ko_page = en_path.read_text(), ko_path.read_text()
+    assert '<html lang="ko">' in ko_page and '<base href="../../">' in ko_page, card_slug
+    assert f'href="ko/{card_slug}/index.html"' in en_page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], card_slug
+    assert f'href="{card_slug}/index.html"' in ko_page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], card_slug
+    en_parser, ko_parser = Chapter(), Chapter()
+    en_parser.feed(en_page)
+    ko_parser.feed(ko_page)
+    assert len(en_parser.ids) == len(set(en_parser.ids)), (card_slug, 'duplicate EN HTML IDs')
+    assert len(ko_parser.ids) == len(set(ko_parser.ids)), (card_slug, 'duplicate KO HTML IDs')
+    en_main_parser, ko_main_parser = Chapter(), Chapter()
+    en_main_parser.feed(en_page[en_page.index('<main>'):en_page.index('</main>')])
+    ko_main_parser.feed(ko_page[ko_page.index('<main>'):ko_page.index('</main>')])
+    assert en_main_parser.ids == ko_main_parser.ids, (card_slug, 'bilingual card anchor/paragraph ID parity')
+    assert any(anchor.startswith(f'{card_slug}-p-') for anchor in ko_main_parser.ids), card_slug
+    assert any(href.startswith(f'ko/{card_slug}/index.html#') for _, href, _ in search), (card_slug, 'missing in Korean search')
+    ko_pagers = re.findall(r'<nav class="prev-next-buttons">.*?</nav>', ko_page, re.S)
+    assert ko_pagers, (card_slug, 'missing Korean card pager')
+    for ko_pager in ko_pagers:
+        for english_card_title in ('IMP Language Card', 'Stack Machine Card', 'Lambda Language Card', 'Glossary'):
+            assert f'>{english_card_title}<' not in ko_pager, (card_slug, f'unlocalized pager label {english_card_title}')
+for ko_file in sorted((ROOT / 'ko').rglob('index.html')):
+    ko_rel = ko_file.relative_to(ROOT).as_posix()
+    ko_text = ko_file.read_text()
+    if '<main>' not in ko_text:
+        continue
+    # Strip the English edition-switch link before checking that card links stay inside ko/.
+    stripped = re.sub(r'<nav class="edition-switch".*?</nav>', '', ko_text, count=1, flags=re.S)
+    for card_slug, _, _, _ in REFERENCE_CARDS:
+        assert f'href="{card_slug}/' not in stripped, (ko_rel, f'unlocalized {card_slug} link')
+print('Bilingual reference cards, anchor/paragraph ID parity, and Korean card links checked.')
 for n in range(1, 38):
     for edition in ('', 'ko'):
         page = (ROOT / edition / f'chapter-{n:02}/index.html').read_text()

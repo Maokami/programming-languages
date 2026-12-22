@@ -8,6 +8,7 @@ from editions import (
     ALL_UNITS,
     CHAPTER_RANGE,
     PART_INTROS,
+    REFERENCE_CARDS,
     course_nav,
     is_appendix,
     reader_buttons,
@@ -18,10 +19,19 @@ from editions import (
     unit_tag,
     units,
 )
-from translation import ROOT, chapter_paths, state, terms, verify, verify_part_intro
+from translation import (
+    ROOT,
+    chapter_paths,
+    state,
+    terms,
+    verify,
+    verify_part_intro,
+    verify_reference_card,
+)
 
 BLOCK = re.compile(r'<(?P<tag>p|pre)\b(?P<attrs>[^>]*)>(?P<body>.*?)</(?P=tag)>', re.S)
 HEADING = re.compile(r'<h[123](?: id="[^"]*")?>\s*(.*?)<span class="permalink-widget', re.S)
+CARD_LINK = re.compile(r'href="(imp-card|machine-card|lambda-card)/')
 
 
 def manuscript(page):
@@ -46,6 +56,23 @@ def korean_shell(page, previous_base, new_base):
 def localize_appendix_links(page, available):
     return re.sub(r'href="appendix-(a[1-7])/', lambda m: f'href="ko/appendix-{m[1]}/'
                   if m[1].upper() in available else m[0], page)
+
+
+def localize_card_links(page, available):
+    return CARD_LINK.sub(lambda m: f'href="ko/{m[1]}/' if m[1] in available else m[0], page)
+
+
+def localize_reference_pager(page, label_map):
+    def replace_nav(match):
+        nav = match[0]
+        for en_title, ko_title in label_map.items():
+            en_esc, ko_esc = escape(en_title, quote=True), escape(ko_title, quote=True)
+            nav = nav.replace(f'title="{en_esc}"', f'title="{ko_esc}"')
+            nav = nav.replace(f'<span class="where">{escape(en_title)}</span>',
+                              f'<span class="where">{escape(ko_title)}</span>')
+        return nav
+
+    return re.sub(r'<nav class="prev-next-buttons">.*?</nav>', replace_nav, page, flags=re.S)
 
 
 def localized_page(en, ko, number, available):
@@ -83,10 +110,11 @@ def localized_page(en, ko, number, available):
     page = re.sub(r'href="chapter-(\d\d)/', lambda m: f'href="ko/chapter-{m[1]}/'
                   if int(m[1]) in available else m[0], page)
     page = localize_appendix_links(page, available)
+    page = localize_card_links(page, available)
     return re.sub(r'href="(part-[123])/', lambda m: f'href="ko/{m[1]}/', page)
 
 
-def localized_part_intro(en, ko, slug, module, available):
+def _localized_supplement(en, ko, slug, module, available, tag_pattern):
     start, end = manuscript(en)
     left, right = manuscript(ko)
     original, translated = en[start:end], ko[left:right]
@@ -117,12 +145,27 @@ def localized_part_intro(en, ko, slug, module, available):
         shell = shell.replace('>' + a + '<', '>' + b + '<')
     page = shell.replace('⟪intro⟫', translated)
     page = korean_shell(page, './../', '../../')
-    page = re.sub(r'href="find/\?domain=Verso.Genre.Manual.section&amp;name=((?:ch\d+|app-a\d+|part-[123])[-\w]*)"',
-                  lambda m: f'href="{slug}/#{m[1]}"', page)
+    page = re.sub(
+        rf'href="find/\?domain=Verso\.Genre\.Manual\.section&amp;name=({tag_pattern}[-\w]*)"',
+        lambda m: f'href="{slug}/#{m[1]}"',
+        page,
+    )
     page = re.sub(r'href="chapter-(\d\d)/', lambda m: f'href="ko/chapter-{m[1]}/'
                   if int(m[1]) in available else m[0], page)
     page = localize_appendix_links(page, available)
+    page = localize_card_links(page, available)
     return re.sub(r'href="(part-[123])/', lambda m: f'href="ko/{m[1]}/', page)
+
+
+def localized_part_intro(en, ko, slug, module, available):
+    return _localized_supplement(
+        en, ko, slug, module, available, r'(?:ch\d+|app-a\d+|part-[123])'
+    )
+
+
+def localized_reference_card(en, ko, slug, module, available):
+    prefix = re.escape(slug.split('-', 1)[0])
+    return _localized_supplement(en, ko, slug, module, available, prefix)
 
 
 def edition_link(page, target, label, lang):
@@ -146,7 +189,8 @@ def localized_home(english, names, rows, available):
     preface = (ROOT / 'PLBook/Translations/home.html').read_text()
     paragraphs = iter(range(1, len(re.findall(r'<p>', preface)) + 1))
     preface = re.sub(r'<p>', lambda _: f'<p id="preface-{next(paragraphs)}">', preface)
-    page = page[:start] + localize_appendix_links(preface, available) + page[end:]
+    preface = localize_card_links(localize_appendix_links(preface, available), available)
+    page = page[:start] + preface + page[end:]
     note = '<h2>차례</h2><p class="toc-note">영어 원문과 대조를 마친 장은 한국어로, 번역 대기 중인 장은 영어로 열린다.</p>'
     page = re.sub(r'<h2>\s*Contents</h2>', note, page, count=1)
     groups = list(units())
@@ -163,13 +207,17 @@ def publish(site, work):
     available = {u for u in states if states[u] == 'current'}
     available_ordered = [u for u in ALL_UNITS if u in available]
     part_intros_present = [entry for entry in PART_INTROS if (site / entry[1] / 'index.html').is_file()]
+    reference_cards_present = [entry for entry in REFERENCE_CARDS if (site / entry[0] / 'index.html').is_file()]
     for u in available_ordered:
         verify(u)
     for _, _, module, _, _ in part_intros_present:
         verify_part_intro(module)
-    if available_ordered or part_intros_present:
+    for _, module, _, _ in reference_cards_present:
+        verify_reference_card(module)
+    if available_ordered or part_intros_present or reference_cards_present:
         modules = [f'PLBook.Translations.{unit_module(u)}' for u in available_ordered]
         modules += [f'PLBook.Translations.{module}' for _, _, module, _, _ in part_intros_present]
+        modules += [f'PLBook.Translations.{module}' for _, module, _, _ in reference_cards_present]
         subprocess.run(['lake', 'build', *('+' + name for name in modules)], cwd=ROOT, check=True)
         # Include all chapter slots up to the highest translated chapter to retain original numbering.
         available_chapters = [u for u in available_ordered if not is_appendix(u)]
@@ -188,6 +236,10 @@ def publish(site, work):
             f'{{include 1 PLBook.Translations.{module}}}'
             for _, _, module, _, _ in part_intros_present
         ]
+        slots += [
+            f'{{include 1 PLBook.Translations.{module}}}'
+            for _, module, _, _ in reference_cards_present
+        ]
         driver = work / 'KoreanEdition.lean'
         driver.write_text('\n'.join('import ' + name for name in modules) +
                           '\nopen Verso Verso.Genre Verso.Genre.Manual\n#doc (Manual) "프로그래밍 언어" =>\n' +
@@ -203,12 +255,17 @@ def publish(site, work):
                         '--output', str(work / 'translated')], cwd=ROOT, check=True)
     chapters = {}
     part_intro_pages = {}
+    reference_card_pages = {}
     search = []
     rows = {}
     names = {}
     for _, slug, _, _, ko_title in PART_INTROS:
         names[slug] = ko_title
-    translated_nav = set(available) | {entry[1] for entry in part_intros_present}
+    translated_nav = (
+        set(available)
+        | {entry[1] for entry in part_intros_present}
+        | {entry[0] for entry in reference_cards_present}
+    )
     for u, status in states.items():
         slug = unit_slug(u)
         tag = unit_tag(u)
@@ -218,7 +275,7 @@ def publish(site, work):
         name = re.search(r'#doc \(Manual\) "([^"]+)"', en_source.read_text())[1]
         if u in available:
             raw = (work / 'translated/html-multi' / slug / 'index.html').read_text()
-            korean = localized_page(english, raw, u, available)
+            korean = localized_page(english, raw, u, translated_nav)
             dest = site / 'ko' / slug / 'index.html'
             dest.parent.mkdir(parents=True, exist_ok=True)
             chapters[u] = (dest, edition_link(korean, f'{slug}/index.html', 'English', 'en'))
@@ -247,10 +304,19 @@ def publish(site, work):
         path = site / slug / 'index.html'
         english = path.read_text()
         raw = (work / 'translated/html-multi' / slug / 'index.html').read_text()
-        korean = localized_part_intro(english, raw, slug, module, available)
+        korean = localized_part_intro(english, raw, slug, module, translated_nav)
         dest = site / 'ko' / slug / 'index.html'
         dest.parent.mkdir(parents=True, exist_ok=True)
         part_intro_pages[slug] = (dest, edition_link(korean, f'{slug}/index.html', 'English', 'en'), ko_title)
+        path.write_text(edition_link(english, f'ko/{slug}/index.html', '한국어', 'ko'))
+    for slug, module, _, ko_title in reference_cards_present:
+        path = site / slug / 'index.html'
+        english = path.read_text()
+        raw = (work / 'translated/html-multi' / slug / 'index.html').read_text()
+        korean = localized_reference_card(english, raw, slug, module, translated_nav)
+        dest = site / 'ko' / slug / 'index.html'
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        reference_card_pages[slug] = (dest, edition_link(korean, f'{slug}/index.html', 'English', 'en'), ko_title)
         path.write_text(edition_link(english, f'ko/{slug}/index.html', '한국어', 'ko'))
     groups = list(units())
     nav_order = reading_order(groups)
@@ -269,6 +335,22 @@ def publish(site, work):
         nav = course_nav(groups, names, slug, True, korean_rows=rows)
         page = re.sub(r'<div class="course-toc">.*?</div>', lambda _: nav, page, count=1, flags=re.S)
         page = reader_buttons(page, slug, nav_order, names, translated=translated_nav, ko_home=True)
+        dest.write_text(page)
+        for block in BLOCK.finditer(page):
+            anchor = re.search(rf'\bid="({re.escape(slug)}-p-\d+)"', block['attrs'])
+            if anchor:
+                snippet = ' '.join(unescape(re.sub(r'<[^>]+>', '', block['body'])).split())
+                if snippet:
+                    search.append([ko_title, f'ko/{slug}/index.html#{anchor[1]}', snippet])
+    pager_labels = {en_title: ko_title for _, _, en_title, ko_title in REFERENCE_CARDS}
+    pager_labels['Glossary'] = '영한 용어집'
+    if 'A7' in available:
+        a7_en = re.search(r'#doc \(Manual\) "([^"]+)"', chapter_paths('A7')[0].read_text())[1]
+        pager_labels[a7_en] = names['A7']
+    for slug, (dest, page, ko_title) in reference_card_pages.items():
+        nav = course_nav(groups, names, None, True, reference=slug, korean_rows=rows)
+        page = re.sub(r'<div class="course-toc">.*?</div>', lambda _: nav, page, count=1, flags=re.S)
+        page = localize_reference_pager(page, pager_labels)
         dest.write_text(page)
         for block in BLOCK.finditer(page):
             anchor = re.search(rf'\bid="({re.escape(slug)}-p-\d+)"', block['attrs'])

@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / 'verso'), str(ROOT / 'scripts')]
 import translation
 import translation_intake as intake
+import editions
 import korean_site
 
 
@@ -197,3 +198,280 @@ class TranslationTests(unittest.TestCase):
                 intake.main()
                 self.assertEqual(output.read_text(), 'blocked_by=#49\nstate=unknown\n')
                 self.assertIn('pr/49', summary.read_text())
+
+    def test_reference_cards_are_verified_without_changing_queue_contract(self):
+        self.assertEqual(
+            translation.REFERENCE_CARDS,
+            ('LanguageCard', 'MachineCard', 'LambdaCard'),
+        )
+        for module in translation.REFERENCE_CARDS:
+            with self.subTest(module=module):
+                translation.verify_reference_card(module)
+        self.assertEqual(translation.queue(), [])
+        self.assertEqual(translation.queue(include_appendix=True), [])
+
+    def test_verify_reference_card_rejects_missing_and_stale_files(self):
+        with TemporaryDirectory() as tmp:
+            fake_book = Path(tmp) / 'PLBook'
+            fake_ko = fake_book / 'Translations'
+            fake_ko.mkdir(parents=True)
+            en_text = 'import VersoManual\n\n#doc (Manual) "Card" =>\n\nHello world.\n'
+            (fake_book / 'LanguageCard.lean').write_text(en_text)
+            with patch.object(translation, 'BOOK', fake_book), patch.object(translation, 'KOREAN', fake_ko):
+                with self.assertRaisesRegex(ValueError, 'missing Korean translation'):
+                    translation.verify_reference_card('LanguageCard')
+                (fake_ko / 'LanguageCard.lean').write_text(
+                    '-- English SHA-256: ' + '0' * 64 + '\n'
+                    '-- Terminology SHA-256: ' + '0' * 64 + '\n'
+                    'import VersoManual\n\n#doc (Manual) "카드" =>\n\n안녕.\n'
+                )
+                with self.assertRaisesRegex(ValueError, 'out of date'):
+                    translation.verify_reference_card('LanguageCard')
+
+    def test_korean_preface_and_pages_localize_available_card_links(self):
+        english_home = '<main><div class="titlepage"><h1>Book</h1><p>Preface</p></div></main>'
+        card_targets = (
+            ('imp-card', '<a href="imp-card/index.html">IMP 카드</a>'),
+            ('machine-card', '<a href="machine-card/index.html">스택 기계 카드</a>'),
+            ('lambda-card', '<a href="lambda-card/index.html">람다 계산법 카드</a>'),
+        )
+        for available, expect_ko in [({'imp-card', 'machine-card', 'lambda-card'}, True), (set(), False)]:
+            with self.subTest(available=sorted(available)):
+                page = korean_site.localized_home(english_home, {'part-1': '1부'}, {}, available)
+                preface = page.split('<div class="titlepage">', 1)[1].split('</div>', 1)[0]
+                for slug, link in card_targets:
+                    expected = link.replace('href="', 'href="ko/') if expect_ko else link
+                    self.assertIn(expected, preface)
+                    if expect_ko:
+                        self.assertNotIn(link, preface)
+                self.assertIn('<a href="glossary/index.html">용어집</a>', preface)
+
+    def test_localize_card_links_preserves_fragments_and_skips_unlisted_targets(self):
+        sample = (
+            '<a href="imp-card/index.html#imp-a1">A.1</a>'
+            '<a href="machine-card/index.html#machine-b9">B.9</a>'
+            '<a href="lambda-card/index.html#lambda-c8">C.8</a>'
+            '<a href="ko/imp-card/index.html#imp-a2">already</a>'
+            '<a href="glossary/index.html#term">glossary</a>'
+            '<a href="https://example.org/imp-card/index.html">ext</a>'
+        )
+        rewritten = korean_site.localize_card_links(sample, {'imp-card', 'lambda-card'})
+        self.assertIn('href="ko/imp-card/index.html#imp-a1"', rewritten)
+        self.assertIn('href="machine-card/index.html#machine-b9"', rewritten)
+        self.assertIn('href="ko/lambda-card/index.html#lambda-c8"', rewritten)
+        self.assertIn('href="ko/imp-card/index.html#imp-a2"', rewritten)
+        self.assertNotIn('ko/ko/', rewritten)
+        self.assertIn('href="glossary/index.html#term"', rewritten)
+        self.assertIn('href="https://example.org/imp-card/index.html"', rewritten)
+
+    def test_localized_reference_card_aligns_ids_headings_and_internal_links(self):
+        en_html = (
+            '<!doctype html><html lang="en"><head><base href="./../">'
+            '<title>IMP Language Card</title></head><body>'
+            '<header></header>'
+            '<div class="split-toc"><table><tr><td>'
+            '<a href="find/?domain=Verso.Genre.Manual.section&amp;name=imp-a1">A.1 Syntax</a>'
+            '</td></tr></table></div>'
+            '<main><section><h1 id="imp-card">IMP Language Card'
+            '<span class="permalink-widget"></span></h1>'
+            '<p>See <a href="imp-card/index.html#imp-a1">A.1</a> and '
+            '<a href="chapter-01/index.html#ch01-s5">Ch 1</a> and '
+            '<a href="appendix-a1/index.html">App A.1</a>.</p>'
+            '<h2 id="imp-a1">A.1 Syntax<span class="permalink-widget"></span></h2>'
+            '<p>Body text.</p></section></main></body></html>'
+        )
+        en_with_ids = editions.address_reference_blocks(en_html, 'imp-card')
+        self.assertIn('<p id="imp-card-p-1">', en_with_ids)
+        self.assertIn('<p id="imp-card-p-2">', en_with_ids)
+        # Re-applying must not duplicate IDs.
+        self.assertEqual(editions.address_reference_blocks(en_with_ids, 'imp-card'), en_with_ids)
+
+        ko_raw = (
+            '<html><body><main><section><h1>IMP 언어 카드'
+            '<span class="permalink-widget"></span></h1>'
+            '<p><a href="imp-card/index.html#imp-a1">A.1</a>, '
+            '<a href="chapter-01/index.html#ch01-s5">1장</a>, '
+            '<a href="appendix-a1/index.html">부록 A.1</a>을 보라.</p>'
+            '<h2 id="imp-a1">A.1 구문<span class="permalink-widget"></span></h2>'
+            '<p>본문.</p></section></main></body></html>'
+        )
+        available = {1, 'A1', 'imp-card', 'machine-card', 'lambda-card'}
+        ko_page = korean_site.localized_reference_card(
+            en_with_ids, ko_raw, 'imp-card', 'LanguageCard', available
+        )
+        ko_page = korean_site.edition_link(ko_page, 'imp-card/index.html', 'English', 'en')
+        self.assertIn('<html lang="ko">', ko_page)
+        self.assertIn('<base href="../../">', ko_page)
+        self.assertIn('<title>IMP 언어 카드</title>', ko_page)
+        self.assertIn('<h1 id="imp-card">IMP 언어 카드', ko_page)
+        self.assertIn('<p id="imp-card-p-1">', ko_page)
+        self.assertIn('<p id="imp-card-p-2">', ko_page)
+        self.assertIn('href="ko/imp-card/#imp-a1">A.1 구문</a>', ko_page)
+        self.assertIn('href="ko/imp-card/index.html#imp-a1"', ko_page)
+        self.assertIn('href="ko/chapter-01/index.html#ch01-s5"', ko_page)
+        self.assertIn('href="ko/appendix-a1/index.html"', ko_page)
+        self.assertIn('href="imp-card/index.html">English</a>', ko_page)
+
+        with self.assertRaisesRegex(ValueError, 'paragraph alignment'):
+            korean_site.localized_reference_card(
+                en_with_ids,
+                ko_raw.replace('<p>본문.</p>', ''),
+                'imp-card', 'LanguageCard', available,
+            )
+        with self.assertRaisesRegex(ValueError, 'mismatched paragraph kind'):
+            korean_site.localized_reference_card(
+                en_with_ids,
+                ko_raw.replace('<p>본문.</p>', '<pre>본문.</pre>'),
+                'imp-card', 'LanguageCard', available,
+            )
+        with self.assertRaisesRegex(ValueError, 'heading alignment'):
+            korean_site.localized_reference_card(
+                en_with_ids,
+                ko_raw.replace('<h2 id="imp-a1">A.1 구문<span class="permalink-widget"></span></h2>', ''),
+                'imp-card', 'LanguageCard', available,
+            )
+        # Fallback ID synthesis when English page has no pre-assigned block IDs.
+        ko_fallback = korean_site.localized_reference_card(
+            en_html, ko_raw, 'imp-card', 'LanguageCard', available
+        )
+        self.assertIn('<p id="imp-card-p-1">', ko_fallback)
+        self.assertEqual(editions.address_reference_blocks('<div>no main</div>', 'imp-card'), '<div>no main</div>')
+
+    def test_localized_page_and_part_intro_rewrite_card_links(self):
+        en_part = (
+            '<html lang="en"><head><base href="./../"><title>Part 1 Introduction</title></head>'
+            '<body><header></header><main><section><h1 id="part-1">Part 1 Introduction'
+            '<span class="permalink-widget"></span></h1>'
+            '<p>See <a href="imp-card/index.html#imp-a1">IMP</a>.</p>'
+            '</section></main></body></html>'
+        )
+        ko_part = (
+            '<html><body><main><section><h1>1부 들어가며<span class="permalink-widget"></span></h1>'
+            '<p><a href="imp-card/index.html#imp-a1">IMP 카드</a>를 보라.</p>'
+            '</section></main></body></html>'
+        )
+        rendered_part = korean_site.localized_part_intro(
+            en_part, ko_part, 'part-1', 'Part1Intro', {'imp-card'}
+        )
+        self.assertIn('href="ko/imp-card/index.html#imp-a1"', rendered_part)
+
+        en_ch = (
+            '<html lang="en"><head><base href="./../"><title>Chapter 1</title></head>'
+            '<body><header></header><main><section><h1 id="ch01">1. Arithmetic'
+            '<span class="permalink-widget"></span></h1>'
+            '<p id="ch01-p-1" data-passage="1">See <a href="imp-card/index.html#imp-a3">A.3</a>.</p>'
+            '</section></main></body></html>'
+        )
+        ko_ch = (
+            '<html><body><main><section><h1>1. 산술식<span class="permalink-widget"></span></h1>'
+            '<p><a href="imp-card/index.html#imp-a3">A.3</a>을 보라.</p>'
+            '</section></main></body></html>'
+        )
+        rendered_ch = korean_site.localized_page(en_ch, ko_ch, 1, {1, 'imp-card'})
+        self.assertIn('href="ko/imp-card/index.html#imp-a3"', rendered_ch)
+
+    def test_publish_builds_and_indexes_present_reference_cards(self):
+        with TemporaryDirectory() as tmp:
+            site = Path(tmp) / 'site'
+            work = Path(tmp) / 'work'
+            site.mkdir()
+            work.mkdir()
+            (site / 'index.html').write_text('<main><div class="titlepage"><h1>Book</h1><p>Preface</p></div></main>')
+            for u in translation.ALL_UNITS:
+                slug = editions.unit_slug(u)
+                dest = site / slug / 'index.html'
+                dest.parent.mkdir(parents=True)
+                if u == 1:
+                    dest.write_text(
+                        '<!doctype html><html lang="en"><head><base href="./../">'
+                        '<title>1. Arithmetic</title></head><body><header></header>'
+                        '<div class="course-toc"></div>'
+                        '<nav class="prev-next-buttons"></nav>'
+                        '<main><section><h1 id="ch01">1. Arithmetic'
+                        '<span class="permalink-widget"></span></h1>'
+                        '<p id="ch01-p-1" data-passage="1">See '
+                        '<a href="imp-card/index.html#imp-a1">A.1</a>.</p>'
+                        '</section></main></body></html>'
+                    )
+                else:
+                    dest.write_text('<main><h1>Chapter</h1></main>')
+            card_en = (
+                '<!doctype html><html lang="en"><head><base href="./../">'
+                '<title>IMP Language Card</title></head><body><header></header>'
+                '<div class="course-toc"></div>'
+                '<nav class="prev-next-buttons">'
+                '<a href="machine-card/#machine-card" title="Stack Machine Card">'
+                '<span class="where">Stack Machine Card</span></a></nav>'
+                '<main><section><h1 id="imp-card">IMP Language Card'
+                '<span class="permalink-widget"></span></h1>'
+                '<p id="imp-card-p-1">Card intro <a href="imp-card/index.html#imp-a1">A.1</a>.</p>'
+                '<h2 id="imp-a1">A.1 Syntax<span class="permalink-widget"></span></h2>'
+                '<p id="imp-card-p-2">Rules.</p></section></main>'
+                '<nav class="prev-next-buttons">'
+                '<a href="machine-card/#machine-card" title="Stack Machine Card">'
+                '<span class="where">Stack Machine Card</span></a></nav>'
+                '</body></html>'
+            )
+            (site / 'imp-card').mkdir()
+            (site / 'imp-card/index.html').write_text(card_en)
+
+            def fake_run(cmd, **kwargs):
+                if '--output' in cmd:
+                    ch1_out = Path(cmd[-1]) / 'html-multi' / 'chapter-01'
+                    ch1_out.mkdir(parents=True, exist_ok=True)
+                    (ch1_out / 'index.html').write_text(
+                        '<html><body><main><section><h1>1. 산술식'
+                        '<span class="permalink-widget"></span></h1>'
+                        '<p><a href="imp-card/index.html#imp-a1">A.1</a>을 보라.</p>'
+                        '</section></main></body></html>'
+                    )
+                    out = Path(cmd[-1]) / 'html-multi' / 'imp-card'
+                    out.mkdir(parents=True, exist_ok=True)
+                    (out / 'index.html').write_text(
+                        '<html><body><main><section><h1>IMP 언어 카드'
+                        '<span class="permalink-widget"></span></h1>'
+                        '<p>카드 소개 <a href="imp-card/index.html#imp-a1">A.1</a>.</p>'
+                        '<h2 id="imp-a1">A.1 구문<span class="permalink-widget"></span></h2>'
+                        '<p>규칙.</p></section></main></body></html>'
+                    )
+
+            with (
+                patch.object(korean_site, 'state', lambda u: 'current' if u == 1 else 'missing'),
+                patch.object(korean_site, 'verify') as verify_unit,
+                patch.object(korean_site, 'verify_reference_card') as verify_card,
+                patch.object(korean_site.subprocess, 'run', side_effect=fake_run),
+                patch.object(korean_site.subprocess, 'check_output', return_value=''),
+            ):
+                korean_site.publish(site, work)
+
+            verify_unit.assert_called_once_with(1)
+            verify_card.assert_called_once_with('LanguageCard')
+            ko_ch1 = (site / 'ko/chapter-01/index.html').read_text()
+            self.assertIn('href="ko/imp-card/index.html#imp-a1"', ko_ch1)
+            self.assertNotIn('href="imp-card/index.html#imp-a1"', ko_ch1)
+            ko_card = (site / 'ko/imp-card/index.html').read_text()
+            en_card = (site / 'imp-card/index.html').read_text()
+            self.assertIn('href="ko/imp-card/index.html">한국어</a>', en_card)
+            self.assertIn('href="imp-card/index.html">English</a>', ko_card)
+            self.assertIn('aria-current="page" href="ko/imp-card/index.html"', ko_card)
+            self.assertIn('href="ko/imp-card/index.html#imp-a1"', ko_card)
+            self.assertEqual(ko_card.count('title="스택 기계 카드"'), 2)
+            self.assertEqual(ko_card.count('<span class="where">스택 기계 카드</span>'), 2)
+            self.assertNotIn('Stack Machine Card', ko_card)
+            import json as _json
+            search = _json.loads((site / 'ko/search-passages.json').read_text())
+            self.assertTrue(any(href == 'ko/imp-card/index.html#imp-card-p-1' for _, href, _ in search))
+
+    def test_course_nav_links_korean_reference_cards_to_ko_edition(self):
+        groups = list(editions.units())
+        names = {u: f'Unit {u}' for u in editions.ALL_UNITS}
+        rows = {u: (f'ko/{editions.unit_slug(u)}/index.html', 'ko', f'장 {u}', '') for u in editions.ALL_UNITS}
+        nav = editions.course_nav(groups, names, None, True, reference='imp-card', korean_rows=rows)
+        self.assertIn('aria-current="page" href="ko/imp-card/index.html"', nav)
+        self.assertIn('href="ko/machine-card/index.html"', nav)
+        self.assertIn('href="ko/lambda-card/index.html"', nav)
+        self.assertIn('href="glossary/index.html"', nav)
+        self.assertIn('href="ko/contributions/index.html"', nav)
+        en_nav = editions.course_nav(groups, names, None, True, reference='imp-card')
+        self.assertIn('aria-current="page" href="imp-card/index.html"', en_nav)
+        self.assertNotIn('href="ko/imp-card/index.html"', en_nav)
