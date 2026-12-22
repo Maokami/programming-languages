@@ -16,6 +16,7 @@ CHAPTER_RANGE = range(1, 38)
 APPENDIX_UNITS = tuple(f'A{i}' for i in range(1, 8))
 ALL_UNITS = (*CHAPTER_RANGE, *APPENDIX_UNITS)
 PART_INTROS = ('Part1Intro', 'Part2Intro', 'Part3Intro')
+REFERENCE_CARDS = ('LanguageCard', 'MachineCard', 'LambdaCard')
 ROW = re.compile(r'^\*\n  \* (.+)\n  \* (.+)\n  \* (.+)\n  \* (.+)$', re.M)
 PROTECTED = re.compile(r'```[^\n]*\n.*?\n```|\$+`[^`]+`|`[^`]+`|\]\([^ )]+\)', re.S)
 TEX_TOKEN = re.compile(r'\\text\{|\\(?:[A-Za-z]+|[\s\S])|[{}]')
@@ -257,7 +258,7 @@ def verify(n):
     check_pair(en.read_text(), HEADER.sub('', ko.read_text(), count=1))
 
 
-def verify_part_intro(module):
+def verify_supplement(module):
     en, ko = BOOK / f'{module}.lean', KOREAN / f'{module}.lean'
     if not ko.exists():
         raise ValueError(f'{module}: missing Korean translation')
@@ -265,6 +266,14 @@ def verify_part_intro(module):
     if not header or header.groups() != stamps(en.read_text()):
         raise ValueError(f'{module}: out of date English or terminology fingerprint')
     check_pair(en.read_text(), HEADER.sub('', ko.read_text(), count=1))
+
+
+def verify_part_intro(module):
+    verify_supplement(module)
+
+
+def verify_reference_card(module):
+    verify_supplement(module)
 
 
 def home_stamp():
@@ -306,6 +315,8 @@ def main():
             raise ValueError('Review the Korean home against PLBook.lean, then update its --home-stamp')
         for module in PART_INTROS:
             verify_part_intro(module)
+        for module in REFERENCE_CARDS:
+            verify_reference_card(module)
         changed = set()
         if os.environ.get('TRANSLATION_BASE'):
             paths = subprocess.check_output(['git', 'diff', '--name-only', '--diff-filter=AMR',
