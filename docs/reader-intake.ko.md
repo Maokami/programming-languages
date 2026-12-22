@@ -44,6 +44,8 @@
 
 각 장을 게시한 뒤 의존 타입 교재의 `release.json`과 영문 `chapter-NN/reader-location.json`, 한국어 `ko/chapter-NN/reader-location.json`의 리비전을 배포 대상 SHA와 대조합니다. 각 위치 파일의 문단 앵커가 해당 언어의 본문에 있는지 확인합니다. 운영 합성 접수는 승인 후 위 절차에 따라 해당 장의 Issue와 접수 번호를 확인하고 합성 Issue를 닫습니다.
 
+《프로그램을 읽는 수학》(Maokami/pl-deep-book)은 `chapter`에 공개 장 ID를 보낸다. 허용 범위는 `w01`–`w08`, `m2-1`–`m2-4`, `m3-1`–`m3-6`, `m4-1`–`m4-5`, `m5-1`–`m5-6`, `m6-1`–`m6-3`, `m7-1`–`m7-3`, `m8-1`–`m8-2`, `tb-1`–`tb-6`이다. 예를 들어 한국어 `w01`은 `/pl-deep-book/ko/chapter-w01/reader-location.json`을 사용하고, 영어는 `/ko`를 생략한다. 접수 번호와 공개 Issue 링크를 반환한다.
+
 ## 무료 한도와 관측
 
 | 기능 | 호출 또는 저장량 | 공개 무료 한도 |

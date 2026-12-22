@@ -20,6 +20,11 @@ export const BOOKS = {
     unit: 'chapter', units: /^(?:0[0-9]|10)$/, title: 'Chapter', anchors: /^[^\s<>]{1,240}$/,
     publicIssues: false, format: 'correction-template', object: 'lean4-compiler-verification',
   },
+  'pl-deep-book': {
+    repository: 'Maokami/pl-deep-book', site: '/pl-deep-book',
+    unit: 'chapter', units: /^(?:w0[1-8]|m2-[1-4]|m3-[1-6]|m4-[1-5]|m5-[1-6]|m[67]-[1-3]|m8-[12]|tb-[1-6])$/,
+    title: 'Chapter', publicIssues: true, format: 'notes', object: 'pl-deep-book',
+  },
   'lean4-dependent-types': {
     repository: 'Maokami/lean4-dependent-types', site: '/lean4-dependent-types',
     unit: 'chapter', units: /^(0[1-9]|1[01])$/, title: 'Chapter',
