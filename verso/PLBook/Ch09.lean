@@ -262,7 +262,7 @@ $$`Q_W(n)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ w_n(\sigma)=\sigma'\Rightarro
 
 The body hypothesis comes from a smaller command, the loop hypothesis from a smaller stage. This completes the proof of Theorem 9.6. $`\square`
 
-Check the indexing on Example 9.1. Starting at $`x=0`, the loop needs two body executions. At stage $`2`, the second execution leaves the exit check at stage $`0`, which returns $`\bot`. Stage $`3` gives the exit check stage $`1` and returns the final state. Counting body executions alone would predict a result one stage too early.
+Check the indexing on Example 9.1. Starting at $`x=0`, the loop needs two body executions. At stage $`2`, the second execution leaves stage $`0`, which always returns $`\bot` without checking the guard. Starting at stage $`3` leaves stage $`1` after the second execution. That stage checks the guard, finds it false, and returns the final state. Counting body executions alone would predict a result one stage too early.
 
 # Scope: divergence, leastness, equivalence
 %%%

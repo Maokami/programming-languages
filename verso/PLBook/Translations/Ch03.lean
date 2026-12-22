@@ -1,4 +1,4 @@
--- English SHA-256: a06f0ca210c820748e636ee5f3d88bdaf5ca6432ed70307bb33cbc39aec3652d
+-- English SHA-256: 51ddf96792952978861456aa84a69128e588f576221da51fc3b610cc69f67878
 -- Terminology SHA-256: 7a3e576fdfcfa6a4d6e808fb4dfe0737c70f5551d0572a9b7d099e5554868837
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
@@ -41,7 +41,7 @@ file := "chapter-03"
 *
   * [결정성](glossary/index.html#term-command-determinacy)
   * —
-  * 같은 상태에서 끝나는 두 실행의 결과 상태는 같다.
+  * 같은 명령을 같은 초기 상태에서 실행할 때 가능한 최종 상태는 최대 하나다.
   * [3장](chapter-03/index.html#ch03-s2)
 *
   * [부분 함수와 그 그래프](glossary/index.html#term-partial-function-and-its-graph)

@@ -39,7 +39,7 @@ file := "chapter-03"
 *
   * [command determinacy](glossary/index.html#term-command-determinacy)
   * —
-  * Two terminating runs from the same state give equal states.
+  * A fixed command started in a fixed initial state has at most one final state.
   * [Chapter 3](chapter-03/index.html#ch03-s2)
 *
   * [partial function and its graph](glossary/index.html#term-partial-function-and-its-graph)

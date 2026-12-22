@@ -424,7 +424,7 @@ In the example above, Example 6.3 and Theorem 6.16 give $`C[y:=y+0]\equiv C[\mat
 tag := "ch06-s5"
 %%%
 
-A rewrite can change the syntax while preserving each observation. To test contextual equivalence here, fill the same command context with each candidate and compare the resulting commands by their terminating input–output pairs. Theorem 6.16 lets us use big-step equivalence in every context. The empty context recovers the original big-step test.
+A rewrite can change the syntax while preserving each observation. Fix an observation name $`r`. In each command context and from each initial state, compare the sets of final values in $`r` with the hole filled by each candidate in turn. Big-step equivalence compares whole final states. Theorem 6.16 carries that equivalence through every context, so the observed sets agree. Conversely, agreement in the contexts $`\square;(r:=y)` lets Theorem 6.18 recover big-step equivalence by reading every name $`y` through $`r`.
 
 *Table 6.1 (What stays the same after unfolding).*
 
@@ -443,8 +443,8 @@ A rewrite can change the syntax while preserving each observation. To test conte
   * The true branch runs the body and the original loop. The false branch leaves the state unchanged.
 *
   * Contextual equivalence
-  * Same terminating state pairs in every command context
-  * Theorem 6.16 transports Theorem 6.7 through any surrounding command.
+  * Same set of final values at the fixed name $`r` for every context and initial state
+  * By Theorem 6.16, unfolding preserves whole final states in every context, so it preserves the observed values. Theorem 6.18 gives the converse through suffix contexts.
 :::
 
 *Table 6.C (Equivalence, congruence, observational equivalence).*
