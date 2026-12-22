@@ -125,7 +125,8 @@ private def diagram (scope title desc body : String) : String :=
   s!"<defs><marker id=\"{scope}-arrow\" viewBox=\"0 0 10 10\" refX=\"9\" refY=\"5\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\">" ++
   r#"<path d="M0 0 L10 5 L0 10 Z" fill="var(--fig-accent)"/></marker></defs>
   <style>
-    .pl-figure:has(.pl-trace) {margin-inline:0}
+    .pl-figure:has(.pl-trace) {margin-inline:0;background:var(--fig-panel);border-radius:.5rem}
+    .pl-figure:has(.pl-trace) figcaption {padding:.5rem;color:var(--fig-ink)}
     .pl-trace {min-width:0;margin:.6rem 0;padding:.5rem;border:1px solid var(--fig-border);border-radius:.5rem}
     .pl-trace legend {font-weight:600;color:var(--fig-accent)}
     .pl-trace-options {display:flex;flex-wrap:wrap;gap:.25rem}
@@ -171,12 +172,12 @@ private def bigStepFlow (scope : String) (ko : Bool) : String :=
   let body :=
     panel 3 3 594 194 ++
     labelAt 300 29 (if ko then "(Seq)   두 전제가 공유하는 중간 상태" else "(Seq)   One state shared by both premises") "accent" ++
-    panel 14 55 134 58 ++ panel 233 55 134 58 "accent" ++ panel 452 55 134 58 ++
+    panel 20 55 122 58 ++ panel 239 55 122 58 "accent" ++ panel 458 55 122 58 ++
     labelAt 81 77 "σ" ++ labelAt 81 100 "{x↦8, y↦0}" ++
     labelAt 300 77 "σ₁" "accent" ++ labelAt 300 100 "{x↦1, y↦0}" "accent" ++
     labelAt 519 77 "σ′" ++ labelAt 519 100 "{x↦1, y↦4}" ++
-    labelAt 190 73 "x := 1" ++ arrow scope "M151 85 H229" ++
-    labelAt 410 73 "y := x + 3" ++ arrow scope "M370 85 H448" ++
+    labelAt 190 73 "x := 1" ++ arrow scope "M145 85 H235" ++
+    labelAt 410 73 "y := x + 3" ++ arrow scope "M364 85 H454" ++
     r#"<path d="M265 113 L238 129 M335 113 L362 129" stroke="var(--fig-accent)" stroke-dasharray="4 3"/>
        <path d="M85 155 H515" stroke="var(--fig-ink)" stroke-width="1.5"/>"# ++
     labelAt 181 145 "σ ⊢ x := 1 ⇓ σ₁" "accent" ++
