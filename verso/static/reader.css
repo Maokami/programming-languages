@@ -1868,20 +1868,22 @@ html[lang=ko] .syntax-figure figcaption {
     max-inline-size: min(100%, var(--measure));
     box-sizing: border-box;
   }
-  main section :is(.math-block, .chapter-guide) {
+  main section :is(.math-block, .chapter-guide):not(:has(.math.display, pre, table, figure)) {
     max-inline-size: min(100%, var(--measure));
   }
   main [data-passage] { overflow-wrap: anywhere; }
   .passage-active { outline: 1px dotted var(--textbook-muted, #688078); outline-offset: 2px; }
   @container main (min-width: 60rem) {
-    .has-context > .content-wrapper {
-      margin-inline: max(0px, (100% - 75rem) / 2) max(17rem, (100% - 41rem) / 2);
+    main > .content-wrapper:has(.study) {
+      /* Center a 49rem reading area and a 17rem rail as a single spread. */
+      --outer: max(0px, (100% - 66rem) / 2);
+      margin-inline: var(--outer) calc(var(--outer) + 17rem);
     }
     .context-lane {
       display: grid;
       position: fixed;
       inset-block-start: calc(var(--verso-header-height) + 2rem);
-      inset-inline-end: max(1rem, (100cqi - 75rem) / 2 + 1rem);
+      inset-inline-end: max(1rem, (100cqi - 66rem) / 2 + 1rem);
       width: 15rem;
       max-height: calc(100dvh - var(--verso-header-height) - 4rem);
       overflow: auto;
@@ -1997,7 +1999,7 @@ html[lang=ko] .syntax-figure figcaption {
   }
   html[data-textbook-dark] body { background: var(--textbook-bg); color: var(--textbook-ink); }
   html[data-textbook-dark] :is(header, .chapter-guide, .math-block, .reading-detail, .chapter-appendix > summary,
-      .edition-switch, .reader-credit, pre, .hl.lean.block, table.tabular :is(td, th), blockquote, .lean-lab,
+      .edition-switch, .korean-search :is(input, button), .reader-credit, pre, .hl.lean.block, table.tabular :is(td, th), blockquote, .lean-lab,
       .study, .study-actions a, .study button, .reader-composer, .reader-composer :is(button, input, select, textarea, .math-preview),
       .chapter-pager .local-button, main section p.lean-meta, .course-toc [aria-current]) {
     background: var(--textbook-surface);
@@ -2014,6 +2016,10 @@ html[lang=ko] .syntax-figure figcaption {
     background: var(--textbook-raised);
     color: var(--textbook-ink);
   }
+  html[data-textbook-dark] #toc .course-toc summary,
+  html[data-textbook-dark] .lean-lab :is(h3, .lab-hint, .lab-status),
+  html[data-textbook-dark] main .course-toc :is(h3, p, .toc-entry-title) { color: var(--textbook-ink); }
+  html[data-textbook-dark] #toc .split-toc label.toggle-split-toc::before { background-color: currentColor; }
   html[data-textbook-dark] .katex { color: inherit; }
 }
 

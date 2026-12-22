@@ -169,7 +169,6 @@
       return link;
     });
     main.append(lane);
-    main.classList.add('has-context');
     let active, frame, lastSaved;
     function update() {
       frame = 0;
@@ -231,9 +230,11 @@
       let entry = entries[href];
       if (!entry) {
         const [page, section] = href.split('#');
-        const numbers = link.textContent.match(/(?:A\.)?\d+(?:\.\d+)+/g);
+        // A section number alone does not identify a numbered result.
+        const result = link.textContent.match(
+          /(?:Definition|Lemma|Theorem|Proposition|Corollary|Example|정의|보조정리|따름정리|정리|명제|예제?)\s+((?:A\.)?\d+(?:\.\d+)+)/i);
         const matches = Object.entries(entries).filter(([key, row]) =>
-          key.startsWith(page + '#') && row.section === section && (!numbers || numbers.includes(row.number)));
+          key.startsWith(page + '#') && row.section === section && (!result || result[1] === row.number));
         if (matches.length !== 1) return;
         entry = matches[0][1];
       }
@@ -390,8 +391,12 @@
       } else {
         confused.setAttribute('aria-pressed', String(on));
         const term = block.querySelector('.term-ref') || block.closest('section')?.querySelector('.term-ref');
-        hint.textContent = !on ? '' : term ? t('Review · ', '복습 · ') + term.textContent :
-          t('Ask a question with 💬', '💬 질문 남기기');
+        hint.textContent = on ? t('Ask a question with 💬', '💬 질문 남기기') : '';
+        if (on && term) {
+          const review = element('a', t('Review · ', '복습 · ') + term.textContent);
+          review.href = (ko ? 'ko/' : '') + 'glossary/index.html#term-' + term.dataset.termId;
+          hint.replaceChildren(review);
+        }
       }
       position();
     };
