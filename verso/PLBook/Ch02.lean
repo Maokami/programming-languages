@@ -15,7 +15,6 @@ file := "chapter-02"
 
 *Goal.* Define Boolean guards, commands, and the six big-step execution rules; invert sequential composition and use derivation height to show why a nonterminating loop has no final state.
 
-*Next.* [Chapter 3](chapter-03/index.html) proves that this big-step relation is deterministic by induction on derivations and places it on the map of semantics.
 :::
 
 *Lean 4* · [Determinacy.lean](lean/Determinacy.html) (4 declarations)
@@ -119,7 +118,7 @@ Each of the five forms has its own role. $`\mathsf{skip}` does nothing and leave
 tag := "ch02-s2"
 %%%
 
-The execution rules give an operational semantics for commands. We first describe a complete, terminating execution by a single judgment. [Chapter 4](chapter-04/index.html#ch04-s1) will describe what remains to be executed after one step.
+The execution rules give an operational semantics for commands. We first describe a complete, terminating execution by a single judgment.
 
 Chapter 1 wrote $`\sigma\vdash e\Downarrow n` for evaluation. For a command $`c`, the *execution judgment* $`\sigma\vdash c\Downarrow\sigma'` asserts that $`c`, started in state $`\sigma`, terminates in state $`\sigma'`.
 
@@ -283,7 +282,7 @@ theorem PLBook.IMP.sequenceExecution
 The forward direction performs case analysis on `cexec s (.SEQ c d) t` to expose the intermediate store `u` from `cexec_seq`; the reverse direction applies `cexec.cexec_seq` directly. [View full proof in Determinacy.lean](lean/Determinacy.html#sequenceExecution)
 :::
 
-Lemma 2.6 states that every derivation of a sequence contains such a state. Comparing the witnesses of two different trees is the subject of [Chapter 3](chapter-03/index.html).
+Lemma 2.6 states that every derivation of a sequence contains such a state.
 
 An intermediate state is hidden by the conclusion even when it contains information absent at both endpoints. For an explicit instance, initialize `x` to zero and execute `x := 1; x := 0`. Both the initial and the final state have zero at `x`. Neither can be used as the witness required by the sequence rule: the conclusion of the first assignment forces one at that coordinate. The hidden state contains exactly the information the second premise must receive.
 
@@ -309,13 +308,13 @@ What would the tree look like for `while true do skip`? Checking the guard says 
 
 The relation gives information about terminating executions.
 
-Does the absence of a finite tree mean that execution is stuck? A big-step judgment needs a final state, so a run that goes on forever also lacks a tree. The small steps of [Chapter 4](chapter-04/index.html#ch04-s1) reveal the difference. A stuck configuration has no next step despite unfinished work. The loop `while true do skip` always has another step.
+Does the absence of a finite tree mean that execution is stuck? A big-step judgment needs a final state, so a run that goes on forever also lacks a tree. A stuck configuration has no next step despite unfinished work. The loop `while true do skip` always has another step.
 
 *Proposition 2.9 (Nontermination of $`\Omega`).* Write $`\Omega=\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`. For all states $`\sigma,\sigma'\in\Sigma`, no finite derivation has conclusion $`\sigma\vdash\Omega\Downarrow\sigma'`.
 
 *Proof.* Suppose there were such a derivation, and choose one of least height for those endpoints $`\sigma,\sigma'`. Only the loop exit rule and the loop iteration rule conclude a loop judgment. The loop exit rule needs $`B(\mathsf{true},\sigma)=\mathsf{false}`, but the constant has value true, so the last rule is the loop iteration rule. Its body premise is $`\sigma\vdash\mathsf{skip}\Downarrow\sigma_1` for some state $`\sigma_1`. Only the skip rule concludes a skip judgment, so inversion gives $`\sigma_1=\sigma`. Its loop premise is therefore $`\sigma\vdash\Omega\Downarrow\sigma'`, the very same judgment, and by Definition 2.8 its subderivation has smaller height. This contradicts the choice of a derivation of least height. $`\square` (Formalized in Lean as [`omegaNoRun`](lean/Determinacy.html#omegaNoRun), proved directly by induction on derivations in [Chapter 3, Example 3.10](chapter-03/index.html#ch03-s3).)
 
-*Scope, limits, and bridge.* Big-step semantics captures every _terminating_ run concisely: a judgment $`\sigma\vdash c\Downarrow\sigma'` summarizes the whole computation from initial state to final state, and Lemma 2.6 lets us recover the intermediate state of a finished sequence. Its limit is equally clear: a diverging command such as `while true do skip` has no finite derivation at all, so big-step judgments cannot represent what happens during a nonterminating run, nor expose intermediate states along a computation. Two questions therefore lead directly out of this chapter. First, taking up the other half of [Chapter 1, Corollary 1.8](chapter-01/index.html#ch01-s5), if a command _does_ have a finite derivation from $`\sigma`, is its final state unique? [Chapter 3](chapter-03/index.html) proves determinacy by induction on derivations. Second, to follow a run step by step—including runs that never finish—[Chapter 4](chapter-04/index.html#ch04-s1) introduces one-step transitions and infinite paths.
+In [Chapter 3](chapter-03/index.html), we ask whether a command that terminates from a given initial state always reaches the same final state.
 
 # Exercises
 %%%
@@ -358,20 +357,6 @@ Proof outline
 Use the two assignment axioms as leaves and join them with the sequence rule. Reading up from the root, the left leaf ends and the right leaf starts in $`\sigma_1=\sigma[x\mapsto1]`. This is where the second assignment reads 1 and computes 4.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch02-s6"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write the state update and the sequence rule. Give the initial value 8 and leave the intermediate state unnamed.
-
-*Joint proof · 30 minutes.* Ask two participants to derive the assignments in §2.3. The second chooses its input by reading the first conclusion. Join both premises and prove Lemma 2.6 in both directions.
-
-*Proof review · 20 minutes.* Change the order of the assignments. Identify which premise still has the old input. Ask a reader to reconstruct the loop exit in §2.4.
-
-*Facilitator’s hint.* Write three state columns labelled initial, intermediate, final. Match each judgment to two endpoints before evaluating its expression.
 
 # Solutions and Further Reading
 %%%

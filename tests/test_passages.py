@@ -1049,10 +1049,10 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             'ch02-p-1338ea5b21ed': 'ch02-p-c82d88b97af9',
             'ch02-s4-p-proposition-2-9': 'ch02-s4-p-7d1d3dece954',
             'ch02-s7-p-31993f2f08b1': 'ch02-s7-p-3e2afe150f0a',
-            'ch16-s8-p-33f5a686a509': 'ch16-s8-p-c8a13b7ab2c6',
+            'ch16-s8-p-41d07f199409': 'ch16-s8-p-c8a13b7ab2c6',
             'ch16-s9-p-db48d3828b34': 'ch16-s9-p-dd824e1c93c2',
             'ch16-s9-p-07a33208ada2': 'ch16-s9-p-8ba527cf5a6b',
-            'ch16-s9-p-45e125794eb9': 'ch16-s9-p-9b7e666724fa',
+            'ch16-s9-p-3a6a9fef3cc6': 'ch16-s9-p-9b7e666724fa',
             'ch24-ex-p-041cfa03fae2': 'ch24-ex-p-04eb1915c1e0',
             'ch24-sol-p-44af20a792c5': 'ch24-sol-p-87fc6af4bcfd',
             'ch30-s10-p-09ce718d80c2': 'ch30-s10-p-e1f840aa7845',
@@ -1088,6 +1088,14 @@ class PassageAnchorPreservationTests(unittest.TestCase):
                 '<span id="ch02-s4-p-7d1d3dece954" data-current-passage="ch02-s4-p-proposition-2-9"></span>',
                 page,
             )
+
+    def test_seminar_aliases_preserve_published_addresses(self):
+        current = 'ch16-s11-p-150a7095a7c5'
+        self.assertTrue({
+            'ch16-s10',
+            'ch16-s10-p-abce99a73486',
+            'ch16-s10-p-7572788976dd',
+        }.issubset(passages.PUBLISHED_ALIASES[current]))
 
 
 if __name__ == "__main__":
