@@ -91,7 +91,12 @@ def write_historical_redirects(stage, chapter_titles):
             continue
         html = page_path.read_text(encoding="utf-8")
         main = html[html.index("<main>"):html.index("</main>")]
-        target_sections[target_slug] = re.findall(r'<h[1-3]\b[^>]*\bid="([^"]+)"', main)
+        headings = re.findall(r'<h[1-3]\b[^>]*\bid="([^"]+)"', main)
+        # A removed section can still be reached through its alias on a surviving passage.
+        section_aliases = re.findall(
+            r'<span id="((?:ch\d{2}|app-a[1-7])-s\d+)" data-current-passage="[^"]+">', main
+        )
+        target_sections[target_slug] = headings + section_aliases
 
     translated_slugs = []
     for u in ALL_UNITS:
