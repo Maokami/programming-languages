@@ -252,6 +252,21 @@ outside the supplied items). If a supplied spam, off-topic, or abusive issue cur
 `reader note: public`, remove that label via `remove-labels`. Never edit any public open-notes
 data file directly.
 
+For every Issue you approve for public display with disposition change or no-change,
+include public_question in the JSON: {note_hash (copy the supplied note_hash exactly),
+title (without session prefix, max 120 characters), excerpt (a faithful question summary,
+max 240), quote (optional short manuscript quote, max 500)}. Use only the approved
+title and body, never comments, personal data, URLs or intake metadata. Also include
+top-level answer_ko and answer_en, each a direct explanation in 2–4 short active
+sentences on one plain-text line (max 1600 characters, no links or mentions). The
+proposal check rejects a new resolved record for an Issue carrying
+`reader note: public` if any of these three fields is missing. Start
+with a concrete example and answer the reader's question. Keep reason_ko separate
+for audit. Use the reader's edition for target, including for no-change. Never add
+public_question for non-public or needs-discussion decisions. If a prior review of
+this same Issue has public_question, remove that projection and its answer fields
+from the prior record to prevent duplicate cards.
+
 In the PR body (Korean) give the concrete problem, before/after behavior, source
 links, evidence, actual validation and limitations. For EVERY selected item read the raw file docs/feedback-maintenance.ko.md, section
 “PR 연결 표식”, and copy both example lines into the PR body with the supplied values.

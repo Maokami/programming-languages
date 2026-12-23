@@ -4,6 +4,15 @@
   "contributor": null,
   "disposition": "change",
   "reason_ko": "문법의 (c₁;c₂) 형태가 무엇인지 본문이 설명하지 않는다는 질문을 받아들였다. 정의 2.2 바로 뒤 문단에서 (c₁;c₂)만이 아니라 skip, x:=e, (c₁;c₂), if-then-else, while 다섯 명령 각각의 의미와 역할을 설명하고, c₁·c₂가 순차와 조건문에서 모두 임의의 두 명령을 가리키는 이름임을 밝혔다. 영어 정본을 먼저 고치고 한국어 문단을 용어집 기준(순차 합성, 본체)에 맞춰 같은 뜻으로 갱신했다. 수학적 내용은 바꾸지 않았다. 대상은 개정된 문단(ko/chapter-02/#ch02-s1-p-748909535305)으로 기록하고 기존 공개 문단 앵커 ch02-s1-p-cc5c0ba45647을 previous_anchors에 보존했다.",
+  "public_question": {
+    "note_hash": "807dcf51b3178ea3aa8ab0783ce31c9e8d2f1c54c82935beec714f87843fb648",
+    "title": "c1;c2 의 정의는 뭔가요",
+    "excerpt": "c₁과 c₂는 각각 어떤 명령이고 어떤 순서로 실행하나요?",
+    "quote": "명령 문법에서 $b$는 가드가 들어갈 자리다. 조건문의 각 가지($c_1$ 또는 $c_2$)와 반복문의 본문($c$)에는 다른 조건문이나 반복문을 포함한 명령 전체가 올 수 있다. 괄호는 중첩된 명령의 파싱을 정한다.",
+    "pr": 184
+  },
+  "answer_ko": "예를 들어 (x:=3; y:=x+1)을 실행하면 먼저 x에 3을 넣고, 그 상태에서 y에 4를 넣습니다. (c₁;c₂)는 이렇게 첫 명령 c₁이 끝나면 그 결과 상태에서 두 번째 명령 c₂를 실행하라는 뜻입니다. c₁과 c₂ 자리에는 조건문이나 반복문도 올 수 있습니다.",
+  "answer_en": "For example, (x:=3; y:=x+1) first sets x to 3 and then uses that state to set y to 4. In (c₁;c₂), command c₂ starts in the state where c₁ finishes. Either command can itself be a conditional or a loop.",
   "target": "ko/chapter-02/#ch02-s1-p-748909535305",
   "sections": [
     "Session 02 §1 정의 2.2 직후 명령 문법 문단 (verso/PLBook/Ch02.lean, verso/PLBook/Translations/Ch02.lean)"

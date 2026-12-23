@@ -91,6 +91,10 @@ def add_note_fixture(page, query, ko):
         'unplaced-note': 'ch03-smoke-missing',
     }.get(query, SIDE_NOTES_ANCHOR)
     if query == 'unplaced-note':
+        # Exercise localization with no passage markers, even when the real
+        # chapter now contains approved answers.
+        page = re.sub(r'<div class="reader-notes" .*?class="reader-note-return">.*?</button></div></div>',
+                      '', page, flags=re.S)
         index = '<div id="chapter-discussion" tabindex="-1">'
         page = page.replace(index, index + '<!-- approved-reader-questions -->', 1)
     notes = [dict(note, chapter=3, edition=edition, anchor=anchor)
