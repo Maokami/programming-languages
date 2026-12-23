@@ -18,7 +18,7 @@ DIAGRAMS = {
     25: ("ch25-mutable-references", "Σ ⊆ Σ′", "l := true"),
     26: ("ch26-existential-packages", "X ∉ FV(Nat)", "X ∈ FV(X)"),
     27: ("ch27-control-and-effects", "λa.λk′.k a", "S → (A × S) + E"),
-    28: ("ch28-linear-affine-types", "Γ = Γ₁ ⊎ Γ₂", "if true then x else unit"),
+    28: ("ch28-linear-affine-types", "Γ = Γ₁ ⊎ Γ₂", "if true then x else unit", "x : Unit ∈ Γ"),
     29: ("ch29-safety-composition", "u′ | μ₁", "{!l, l} | μ₁"),
 }
 
@@ -35,6 +35,8 @@ class FigureDirectives(unittest.TestCase):
                     self.assertEqual(name, scope)
                     self.assertTrue(caption.startswith(f"{prefix} {chapter}.1. "))
                     self.assertEqual(bool(re.search("[가-힣]", caption)), prefix == "그림")
+                    if chapter == 28:
+                        self.assertIn(r"$`x : \mathsf{Unit} \in \Gamma`", caption)
 
 
 def check_glyphs(session):
@@ -49,6 +51,15 @@ def check_glyphs(session):
             fonts = session.send("CSS.getPlatformFontsForNode", {"nodeId": node})["fonts"]
             assert fonts and all(font["familyName"] in families and font["isCustomFont"]
                                  for font in fonts), (node, selector, fonts)
+
+
+def check_variance_premises(svg):
+    panel = svg.locator("g.s-arrow")
+    assert panel.count() == 1, "expected one S-Arrow panel"
+    assert panel.locator("text.heading").text_content() == "S-Arrow"
+    premises = panel.locator("text.formula").all_text_contents()
+    assert "S₂ <: T₂" in premises, ("S-Arrow result premise", premises)
+    assert "T₂ <: S₂" not in premises, ("reversed S-Arrow result premise", premises)
 
 
 def audit_page(page, session, chapter, spec, ko):
@@ -66,7 +77,14 @@ def audit_page(page, session, chapter, spec, ko):
     runs = svg.locator(".formula").all_text_contents()
     assert all(any(value in run for run in runs) for value in formulas), (scope, formulas, runs)
 
-    for width in (390, 1440):
+    if chapter == 24:
+        check_variance_premises(svg)
+    paths = svg.locator("path[marker-end]").evaluate_all("paths => paths.map(path => path.getAttribute('d'))")
+    assert all(len(re.findall(r"[Mm]", path)) == 1 for path in paths), (scope, paths)
+
+    # Keep the complete 390/1440 matrix, plus a tablet check for the changed panel.
+    widths = (390, 768, 1440) if chapter == 28 else (390, 1440)
+    for width in widths:
         page.set_viewport_size({"width": width, "height": 900})
         for mode in ("light", "dark", "forced-colors", "print"):
             page.emulate_media(media="print" if mode == "print" else "screen",

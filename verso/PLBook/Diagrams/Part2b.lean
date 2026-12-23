@@ -77,7 +77,8 @@ private def variance (scope : String) (ko : Bool) : String :=
   figure scope 288 (tr "The function subtyping contract" "함수 서브타이핑의 계약")
     (tr "The promised argument type is a subtype of the accepted argument type. Reversing that premise admits a stuck projection."
         "약속한 인자 타입은 함수가 받을 수 있는 인자 타입의 하위 타입이다. 이 전제를 뒤집으면 멈춘 투영을 허용하게 된다.")
-    (cards 272 "S-Arrow" (tr "Bad domain (Ex. 24.9)" "인자 공변 (예 24.9)") ++
+    ("<g class=\"s-arrow\">" ++
+     panelCard 14 8 320 272 1 "S-Arrow" ++
      node 174 81 284 "S₁ → S₂" ++
      node 174 173 284 "T₁ → T₂" ++
      curvedArrow scope "M67 157 V97" ++
@@ -86,7 +87,8 @@ private def variance (scope : String) (ko : Bool) : String :=
      expression 233 126 "S₂ &lt;: T₂" ++
      captionAt 100 205 (tr "Contravariant" "인자 반변") ++
      captionAt 248 205 (tr "Covariant" "결과 공변") ++
-     verdict 174 248 284 true "S₁ → S₂ &lt;: T₁ → T₂" ++
+     verdict 174 248 284 true "S₁ → S₂ &lt;: T₁ → T₂" ++ "</g>" ++
+     panelCard 346 8 320 272 2 (tr "Bad domain (Ex. 24.9)" "인자 공변 (예 24.9)") true ++
      node 506 81 284 "g = λr:{x:Nat}.r.x" ++
      captionAt 506 114 (tr "The wrong rule would admit" "잘못된 규칙이 허용하는 관계") ++
      node 506 147 284 "{x:Nat} → Nat &lt;: {} → Nat" "negative" ++
@@ -172,10 +174,12 @@ private def effects (scope : String) (ko : Bool) : String :=
 
 private def resources (scope : String) (ko : Bool) : String :=
   let tr := localize ko
-  figure scope 313 (tr "How many times may a resource be used?" "자원을 몇 번 쓸 수 있는가?")
-    (tr "Linear contexts split across simultaneous premises but share one branch context in a conditional. Affine weakening admits dropping, while the disjoint split still rules out copying."
-        "함께 쓰이는 전제에는 선형 문맥을 분할하고 조건문의 두 분기에는 같은 분기 문맥을 준다. 아핀 약화가 버리기를 허용해도 서로소 분할은 복사를 막는다.")
-    (cards 297 (tr "Linear: exactly once" "선형: 정확히 한 번") (tr "Affine: at most once" "아핀: 최대 한 번") false ++
+  figure scope 371 (tr "How many times may a resource be used?" "자원을 몇 번 쓸 수 있는가?")
+    (tr "In both panels x has type Unit in the resource context Γ, where the disjoint split rules out copying. An unrestricted binding in Δ can be copied. Affine weakening permits dropping x."
+        "두 패널에서 x는 자원 문맥 Γ에 Unit 타입으로 묶인다. 서로소 분할 때문에 이 바인딩은 복사할 수 없다. 무제한 문맥 Δ의 바인딩은 복사할 수 있고, 아핀 약화는 x를 버릴 수 있게 한다.")
+    (node 340 30 652 "x : Unit ∈ Γ" ++
+     "<g transform=\"translate(0 58)\">" ++
+     cards 297 (tr "Linear: exactly once" "선형: 정확히 한 번") (tr "Affine: at most once" "아핀: 최대 한 번") false ++
      node 174 74 284 "Γ = Γ₁ ⊎ Γ₂" ++
      captionAt 174 106 (tr "L-If shares the branch context" "L-If는 두 분기에 같은 몫을 부여") ++
      node 174 139 284 "if true then x else x" "positive" ++
@@ -187,7 +191,7 @@ private def resources (scope : String) (ko : Bool) : String :=
      node 506 139 284 "if true then x else unit" "positive" ++
      verdict 506 175 284 true (tr "Zero uses are allowed" "사용하지 않아도 됨") false ++
      node 506 223 284 "{x,x}" "negative" ++
-     verdict 506 272 284 false (tr "Copying violates the split" "복사하면 문맥 분할 위반") false)
+     verdict 506 272 284 false (tr "Resource split forbids copying" "자원 문맥 분할로 복사 금지") false ++ "</g>")
 
 private def safety (scope : String) (ko : Bool) : String :=
   let tr := localize ko

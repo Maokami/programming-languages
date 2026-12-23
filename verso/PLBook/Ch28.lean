@@ -299,7 +299,7 @@ tag := "ch28-s7"
 *Corollary 28.17 (Affine substitution and safety).* Lemmas 28.11–28.12 and Theorem 28.15(a)–(b) hold for the affine calculus, with “exactly once” in Lemma 28.14(b) and Theorem 28.15(c) weakened to “at most once”. _Proof sketch:_ linear weakening (if $`\Delta;\Gamma\vdash t:T` and $`\Gamma\uplus\Gamma'` is defined, then $`\Delta;\Gamma\uplus\Gamma'\vdash t:T`) is admissible by induction on derivations: the five affine leaf rules and affine L-Bang’s conclusion absorb $`\Gamma'`, while the remaining rules forward $`\Gamma'` to a premise (or both branches of L-If). In Lemma 28.11, step 1 (L-Var on $`x`) now allows nonempty $`\Gamma_1` and uses linear weakening by $`\Gamma_1` on $`s`; step 2 (other leaves) and step 9 (L-Bang, whose premise still has empty linear context) have $`x\notin\mathrm{FV}(t)`, so $`[x\mapsto s]t=t` and replacing $`x{:}U` by $`\Gamma_2` closes each case. Lemma 28.12 uses linear weakening at L-UVar, and Theorem 28.15(b) uses linear weakening at E-IfTrue, E-IfFalse, and E-LetBang to retain any affine context discarded by the guard or by $`!t_1`. $`\square`
 
 :::figureDiagram "ch28-linear-affine-types"
-Figure 28.1. Linear and affine rules both prohibit copying. Affine weakening allows dropping a resource.
+Figure 28.1. With $`x : \mathsf{Unit} \in \Gamma` in the resource context, both systems reject copying `{x,x}`. Unrestricted bindings may be copied, and affine weakening permits dropping the resource.
 :::
 
 Affine types model “may be dropped, never copied”: a value can be moved away, and if it is dropped some implicit action (such as a destructor) handles it.
