@@ -61,6 +61,10 @@ $$`\dfrac{\dfrac{\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf
 
 The second premise follows by T-Pair from T-Var and T-IsZero, the third by T-Pair from T-Zero and T-Var. Note that the right branch $`\{0,y\}` is typed although step 2 discards it. That redundancy is not waste: it is what makes the type of a case term independent of which tag arrives at run time. $`\square`
 
+:::figureDiagram "ch20-products-sums"
+Figure 20.1. A product offers both projections, and a sum branch is selected by its tag.
+:::
+
 # Formal definitions
 %%%
 tag := "ch20-s2"

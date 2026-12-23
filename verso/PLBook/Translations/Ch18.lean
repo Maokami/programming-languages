@@ -1,4 +1,4 @@
--- English SHA-256: 6e138fc7c331a6eb6899af78b64de1aae86a02cc683e3f87cd075b03bd2f6d3f
+-- English SHA-256: dba6f7dfb0eab0a5e48ee44900fbbab97adfce517426daa29dbb336c22d00aef
 -- Terminology SHA-256: 1d74314ab3bf5246a4cd036722f53b931016fab896a9d02dcab1a156ef1c9495
 import PLBook.Disclosure
 import PLBook.Lambda.STLC
@@ -318,6 +318,10 @@ theorem PLBook.Lambda.STLC.subst_closed
 ```
 
 `STLC.lean`은 de Bruijn 인덱스(`Ctx := List Ty`)를 사용하므로 새 변수 조건과 이름 바꾸기가 자동으로 해소된다. `subst_typing`이 `liftSubst_preserves` 안에서 `weakening`을 쓰며 `HasType`에 대한 직접 귀납으로 임의의 병렬 치환 `σ`의 타입 보존을 증명하고, `subst_preserves_typing`은 `σ`를 인덱스 `0`에 대한 치환(`subst0`)으로 특수화한다. [STLC.lean에서 전체 증명 보기](lean/STLC.html#subst_preserves_typing)
+:::
+
+:::figureDiagram "ch18-debruijn-shifting"
+그림 18.1. 치환이 바인더를 지날 때 시프팅으로 참조 대상을 유지한다.
 :::
 
 *예 18.10 따라가기.* 여기서 $`y`는 $`z`, $`T_1=\mathsf{Bool}`, $`D_2=E_2`이다. 단계 1은 $`z\neq x`, $`z\neq n`을 주고, 단계 2는 $`\mathrm{FV}(\mathsf{succ}\ n)=\{n\}`을 쓴다. 단계 3은 $`\Gamma_2`를 $`n{:}\mathsf{Nat},z{:}\mathsf{Bool},x{:}\mathsf{Nat}`로 순서를 바꾸고, 단계 4는 약화한 $`\mathsf{succ}\ n`의 유도다. 단계 5 안에서는 T-If 경우를 거쳐 변수 경우 $`w=x`가 그 유도를 $`x`의 잎 자리에 끼워 넣는다.

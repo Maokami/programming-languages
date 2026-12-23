@@ -309,6 +309,10 @@ Every term on this path has type Nat. The first two step, and the last is a valu
 
 *Theorem 17.9 (Type safety).* For all terms $`t,t'` and every type $`T`: if $`\vdash t:T` and $`t\to^*t'`, then $`t'` is a value or there exists $`t''` with $`t'\to t''`. Equivalently, no term reachable from a well-typed term is stuck.
 
+:::figureDiagram "ch17-arithmetic-type-safety"
+Figure 17.1. Progress and preservation in arithmetic and boolean expressions.
+:::
+
 *Proof strategy.* Preservation carries the type along the path; progress is applied once, at the end. We induct on the path $`\pi:t\to^*t'` ([A.6](imp-card/index.html#imp-a6)) with the type fixed:
 
 $$`R(\pi)\coloneqq(\vdash t:T)\Rightarrow(\vdash t':T).`

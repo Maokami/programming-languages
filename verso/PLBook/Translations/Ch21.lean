@@ -1,4 +1,4 @@
--- English SHA-256: 4182eca93fca84c76625298e134432bc40c884d2d6f66df293b4934e3975f03d
+-- English SHA-256: 546de07fcf9162cb042ab9069c467ce9236f14c8baa5c38946c1a381748d0c77
 -- Terminology SHA-256: ac89e28f9727b3b6c097a5247afa672d7d72e8e6bf529b06f71f02b0cc31afde
 import PLBook.Disclosure
 
@@ -330,6 +330,10 @@ tag := "ch21-s8-patterns"
 $$`\mathsf{case}\ \mathsf{unfold}\,[\mathsf{NL}]\,l\ \mathsf{of}\ \mathsf{inl}\ u\Rightarrow 0\mid\mathsf{inr}\ p\Rightarrow p.1`
 
 `Cons` 가지를 지우면 어떤 입력이 빠질까? `Nil` 가지는 왼쪽 주입만 처리한다. 빠진 오른쪽 주입의 증인을 만들려면 자연수 자리에 `0`을, 꼬리 자리에 `Nil`을 넣으면 된다. 이렇게 얻은 입력이 `Cons(0, Nil)`이다. 완전성 검사에서 이 매칭을 미리 거부하면 실행 중에 계산이 막히거나 매칭 실패 예외가 나는 일을 막을 수 있다.
+
+:::figureDiagram "ch21-fix-patterns"
+그림 21.1. 재귀 한 겹 펼치기와 리스트 생성자의 완전성 검사.
+:::
 
 이번에는 맨 앞에 `_ ⇒ 0`을 넣자. 와일드카드 `_`는 두 태그를 모두 받아들인다. 처음 일치하는 가지를 택하므로 뒤의 두 가지에는 결코 도달하지 않는다. 완전성 검사는 마지막 가지까지 살핀 뒤에도 남는 입력이 있는지 묻는다. 중복 검사는 각 가지에 이르렀을 때 그 가지가 새로 처리할 입력이 있는지 묻는다.
 

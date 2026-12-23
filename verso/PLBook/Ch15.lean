@@ -181,6 +181,10 @@ $$`\frac{\dfrac{}{(\lambda y.\lambda z.z)\,\Omega\to_{\mathrm n}\lambda z.z}\;\t
 
 The difference is one rule: N-AppAbs does not inspect its operand, E-AppAbs demands a value. A one-step check of $`u` reads: under call by value the next term is $`u` (not “no next term”); under call by name it is $`(\lambda z.z)\,\mathsf{id}`. Such a check does not replace steps 6–8.
 
+:::figureDiagram "ch15-cbv-vs-cbn"
+Figure 15.1. One unused operand leads to two different runs.
+:::
+
 *Scope.* Theorem 15.11 concerns one term. Call by name can also diverge ($`\mathsf{id}\,\Omega`, Exercise 15.3); when both reach values the values may differ (Exercise 15.2); step counts may differ (Exercise 15.1). Section 15.7 explains which of these differences confluence controls.
 
 # Full β-reduction and confluence

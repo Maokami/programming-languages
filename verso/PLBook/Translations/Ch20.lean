@@ -1,4 +1,4 @@
--- English SHA-256: 0b5abdd6e8026782a8662c463873e9896478d8ad9a87b95371f7d37ca8dc1ec4
+-- English SHA-256: e8deab7434865cf6e831ece9a0245fdbb1455abcacbaabc10592ddd1b9f4bc4b
 -- Terminology SHA-256: 79e11fbfabdc630eaabbca7a081aa203d1d5ca0b7a171c6997a96f75ebe68a75
 import PLBook.Disclosure
 import PLBook.Lambda.STLC
@@ -62,6 +62,10 @@ $$`\mathit{pick}=\mathsf{case}\ (\mathsf{inl}\ 0\ \mathsf{as}\ \mathsf{Nat}+\mat
 $$`\dfrac{\dfrac{\dfrac{}{\vdash 0:\mathsf{Nat}}\;\textsf{T-Zero}}{\vdash\mathsf{inl}\ 0\ \mathsf{as}\ \mathsf{Nat}+\mathsf{Bool}:\mathsf{Nat}+\mathsf{Bool}}\;\textsf{T-Inl}\qquad x{:}\mathsf{Nat}\vdash\{x,\mathsf{iszero}\ x\}:\mathsf{Nat}\times\mathsf{Bool}\qquad y{:}\mathsf{Bool}\vdash\{0,y\}:\mathsf{Nat}\times\mathsf{Bool}}{\vdash\mathit{pick}:\mathsf{Nat}\times\mathsf{Bool}}\;\textsf{T-Case}`
 
 둘째 전제는 T-Var와 T-IsZero로부터 T-Pair로, 셋째 전제는 T-Zero와 T-Var로부터 T-Pair로 얻는다. 걸음 2에서 버려지는 오른쪽 가지 $`\{0,y\}`에도 타입을 매긴다는 점에 주목하라. 이 중복은 낭비가 아니다. 실행 시점에 어느 태그가 오든 case 항의 타입이 그와 무관하게 정해지는 것은 바로 이 중복 덕분이다. $`\square`
+
+:::figureDiagram "ch20-products-sums"
+그림 20.1. 곱에서는 두 필드를 투영할 수 있고, 합에서는 태그로 가지를 고른다.
+:::
 
 # 정식 정의
 %%%

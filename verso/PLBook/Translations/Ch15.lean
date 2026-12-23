@@ -1,4 +1,4 @@
--- English SHA-256: 8f22b508b027942d4df772dca9eb3eec73be78e080031c098568632b7e5b036a
+-- English SHA-256: f36db08a157c6787913ac594a41380fcd66fd4433e4a409a7f93dbf04579c8c2
 -- Terminology SHA-256: c6790338d250bd100a30a7a63ee54cb332a89a1b56b83c7825ff558ac6deac2e
 import PLBook.Disclosure
 
@@ -182,6 +182,10 @@ $$`\frac{\dfrac{}{(\lambda y.\lambda z.z)\,\Omega\to_{\mathrm n}\lambda z.z}\;\t
 8. 따라서 $`u\to^*s`인 모든 $`s`는 $`u`이고, 5단계에 의해 정규형이 아니다. 그러므로 $`u`는 발산한다. 값은 정규형이므로 도달할 수 있는 값도 없다. $`\square`
 
 차이는 규칙 하나에 있다. N-AppAbs는 피연산자를 들여다보지 않고, E-AppAbs는 값을 요구한다. $`u`를 한 걸음만 확인해 보면, 값 호출에서 다음 항은 $`u`이고(“다음 항 없음”이 아니다), 이름 호출에서는 $`(\lambda z.z)\,\mathsf{id}`이다. 이런 한 걸음 확인이 6–8단계를 대신하지는 못한다.
+
+:::figureDiagram "ch15-cbv-vs-cbn"
+그림 15.1. 쓰이지 않는 인자 하나가 두 평가 전략의 실행을 가른다.
+:::
 
 *범위.* 정리 15.11은 항 하나에 관한 것이다. 이름 호출도 발산할 수 있고($`\mathsf{id}\,\Omega`, 연습문제 15.3), 둘 다 값에 도달하더라도 그 값이 다를 수 있으며(연습문제 15.2), 걸음 수가 다를 수도 있다(연습문제 15.1). 이 차이들 가운데 무엇이 합류성의 통제를 받는지는 15.7절에서 설명한다.
 

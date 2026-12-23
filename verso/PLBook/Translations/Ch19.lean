@@ -1,4 +1,4 @@
--- English SHA-256: 21fe2c87ce2359ce671f4ca8459b6161e213cd4f14a17ee66e19618b62ab8e9a
+-- English SHA-256: 077d2be7b66a8e76d0b44da85d1d814dc192851bbb654e6d8c6babb45b57082a
 -- Terminology SHA-256: 3307a2d4037d7714f2ecdcdb13815981830551bec077834fc2ad150b70957e68
 import PLBook.Disclosure
 import PLBook.Lambda.STLC
@@ -297,6 +297,10 @@ tag := "ch19-s5"
 %%%
 
 *따름정리 19.10 (타입 안전성).* 모든 항 $`t,t'`와 모든 타입 $`T`에 대해, $`\vdash t:T`이고 $`t\to^*t'`이면 $`\vdash t':T`이고, $`t'`는 값이거나 $`t'\to t''`인 $`t''`가 존재한다.
+
+:::figureDiagram "ch19-stlc-type-safety"
+그림 19.1. 함수 적용에서의 진행과 보존.
+:::
 
 *증명 전략.* 이제 걸음 관계를 반복하므로 걸음 수 $`n`에 대해 귀납한다. 각 걸음에 보존을 적용해 같은 타입을 유지한다. 진행은 마지막 항에 한 번만 적용한다.
 

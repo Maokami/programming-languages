@@ -1,4 +1,4 @@
--- English SHA-256: 322ac1c49d9091b0a7600d6b38ab319c0e828341e7db437ae76b919653b356dc
+-- English SHA-256: 91f7b4443238612255426b3f5ee372a595181258d5fb7fee8f35805cca81cc5c
 -- Terminology SHA-256: 17167994cecfc2261baac82020d329d125e3b0b066b76e07e5d7ad862d472025
 import PLBook.Disclosure
 
@@ -122,6 +122,10 @@ $`y`를 목록에 넣는 것은 보조정리 14.5의 가정, 즉 $`z\neq y`이�
 $$`[x\mapsto y](\lambda z.x\,z)=\lambda z.([x\mapsto y]x)\,([x\mapsto y]z)=\lambda z.y\,z.`
 
 삽입된 $`y`는 자유로운 채로 남고, $`z`는 여전히 매개변수를 가리킨다.
+
+:::figureDiagram "ch14-substitution-capture"
+그림 14.1. 바인더 이름을 바꾸면 대입한 변수가 자유롭게 남는다.
+:::
 
 두 가지를 덧붙인다. 첫째, $`y=x`이면 람다 추상이 본체 안의 $`x`의 출현을 모두 묶으므로 아무것도 바뀌지 않는다. 즉 $`[x\mapsto s](\lambda x.t_1)=\lambda x.t_1`이다. 이는 아래 보조정리 14.9에서 증명한다. 둘째, 치환은 자유 출현을 모두 한꺼번에 바꾸며 삽입된 항 안은 들여다보지 않는다. 예를 들어 $`[x\mapsto x\,y](x\,x)=(x\,y)\,(x\,y)`이다. 첫째 등식은 $`s`를 그대로 돌려준다.
 

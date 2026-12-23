@@ -121,6 +121,10 @@ $$`[x\mapsto y](\lambda z.x\,z)=\lambda z.([x\mapsto y]x)\,([x\mapsto y]z)=\lamb
 
 The inserted $`y` stays free, and $`z` still refers to the parameter.
 
+:::figureDiagram "ch14-substitution-capture"
+Figure 14.1. Renaming the binder keeps the inserted variable free.
+:::
+
 Two further remarks. First, when $`y=x`, the abstraction binds every occurrence of $`x` in its body, so nothing is replaced: $`[x\mapsto s](\lambda x.t_1)=\lambda x.t_1`. Lemma 14.9 below proves this. Second, substitution replaces all the free occurrences at once and does not look inside the inserted term. For example, $`[x\mapsto x\,y](x\,x)=(x\,y)\,(x\,y)`. The first equation returns $`s` as it is.
 
 *Example 14.8 (Nested abstractions, and a checkpoint).* Let $`t=\lambda y.x\,(\lambda x.y)` and $`s=y`. Since $`y\in\mathrm{FV}(s)`, rename the outer parameter to a fresh $`w`. The occurrence of $`y` under $`\lambda x` is free in the body $`x\,(\lambda x.y)`, because that abstraction binds $`x`, not $`y`. So it is renamed too, and the renamed body is $`x\,(\lambda x.w)`. The inner abstraction binds $`x`, so $`[x\mapsto y](\lambda x.w)=\lambda x.w`, and

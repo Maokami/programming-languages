@@ -318,6 +318,10 @@ theorem PLBook.Lambda.STLC.subst_closed
 In `STLC.lean`, terms use de Bruijn indices (`Ctx := List Ty`), so freshness conditions and binder renaming vanish automatically: `subst_typing` proves typing preservation for any parallel substitution `σ` by direct induction on `HasType` (using `weakening` inside `liftSubst_preserves`), and `subst_preserves_typing` specializes `σ` to index `0` (`subst0`). [View full proof in STLC.lean](lean/STLC.html#subst_preserves_typing)
 :::
 
+:::figureDiagram "ch18-debruijn-shifting"
+Figure 18.1. Shifting preserves the reference when substitution crosses a binder.
+:::
+
 *Tracing Example 18.10.* There $`y` is $`z`, $`T_1=\mathsf{Bool}` and $`D_2=E_2`. Step 1 gives $`z\neq x`, $`z\neq n`; step 2 uses $`\mathrm{FV}(\mathsf{succ}\ n)=\{n\}`; step 3 reorders $`\Gamma_2` to $`n{:}\mathsf{Nat},z{:}\mathsf{Bool},x{:}\mathsf{Nat}`; step 4 is the weakened derivation of $`\mathsf{succ}\ n`; inside step 5 the T-If case and then the variable case $`w=x` install that derivation at the leaf for $`x`.
 
 *Corollary 18.12 (Substitution of a closed value).* If $`x{:}S\vdash t:T` and $`\vdash v:S`, then $`\vdash[x\mapsto v]t:T`.
