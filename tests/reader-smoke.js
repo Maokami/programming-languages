@@ -640,7 +640,10 @@ async function checkSideNotes(check) {
   disclosure.append(target, block);
   marker.click();
   check(!card.hidden, 'Note did not open inside a disclosure');
+  // The reader schedules its layout from the asynchronous toggle event.
+  const toggled = new Promise(resolve => disclosure.addEventListener('toggle', resolve, {once:true}));
   disclosure.open = false;
+  await toggled;
   await nextFrame();
   check(card.hidden && marker.getAttribute('aria-expanded') === 'false',
     'Closing a disclosure left its open note on screen');
