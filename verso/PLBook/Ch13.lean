@@ -13,18 +13,16 @@ file := "chapter-13"
 %%%
 
 :::chapterGuide
-*In this chapter.* This chapter closes Part 1. It gathers the operational (big-step, small-step), denotational and axiomatic theorems of [Chapters 2–12](chapter-02/index.html) on one map and then summarizes [Appendix A](appendix-a1/index.html), which covers the IMP compiler and static analyses.
+*In this chapter.* Compare the hypotheses and conclusions of the main theorems from [Chapters 2–12](chapter-02/index.html).
 
-*Limit of the previous chapters.* Each chapter proved its own theorem. None of them set the theorems side by side to ask what each one compares and which premises it needs.
+*Worked example.* Follow one program through execution, state transformation, and a Hoare proof.
 
-*Next.* [Chapter 14](chapter-14/index.html) leaves IMP for the lambda calculus. There functions are values, and substitution takes over the role of state update.
+*What to check.* Which parts of the final state does each theorem compare?
 :::
 
 *Lean 4* · [Paths.lean](lean/Paths.html), [Correspondence.lean](lean/Correspondence.html), [Hoare.lean](lean/Hoare.html), [Fold.lean](lean/Fold.html) (6 declarations; Appendix A results are externally checked in Leroy’s course)
 
 Let $`x,y` be distinct names, let $`c=(y:=x+1;\ x:=0)`, and let $`\sigma` be a state with $`\sigma(x)=4`. The run of $`c` ends in a state $`\sigma'` with $`\sigma'(y)=5` and $`\sigma'(x)=0`. Suppose that afterwards we read only $`y`. An optimizer may then replace $`x:=0` by $`\mathsf{skip}`. The new program ends with $`y=5` as before, but $`x` keeps the value $`4`. Do the two programs agree? They agree at $`y` and differ at $`x`.
-
-Part 1 contains many theorems of the form “these two things agree.” A one-line quotation hides two facts: what must be checked before the theorem applies, and which part of the result it compares. This chapter restores both for every main theorem of Part 1. It then runs the program $`c` above through all of them.
 
 # The map of Part 1
 %%%
@@ -76,7 +74,7 @@ Part 1 gives IMP commands meaning in three ways. Operational semantics describes
 
 The theorems of Part 1 are the arrows linking these columns: big-step execution is deterministic ([Chapter 3, Theorem 3.7](chapter-03/index.html#ch03-s2)); big-step and small-step paths agree on terminating runs (Theorem 13.2, from [Chapter 5](chapter-05/index.html)); big-step execution and denotational state transformers agree in both directions (Theorem 13.3 and Corollary 13.4, from [Chapter 9](chapter-09/index.html)); and Hoare logic is sound with respect to big-step execution (Theorem 13.5, from [Chapter 11](chapter-11/index.html)).
 
-Big-step execution sits at the center. [Chapter 3](chapter-03/index.html) shows that it is deterministic: a terminating execution has exactly one final state. [Chapter 5](chapter-05/index.html) links it to small-step paths, [Chapter 9](chapter-09/index.html) to state transformers, and [Chapter 11](chapter-11/index.html) to Hoare derivations. [Chapter 6](chapter-06/index.html) compares commands by their big-step behavior, and the compiler and analysis theorems of [Appendix A](appendix-a1/index.html) start from big-step executions too.
+[Chapter 6](chapter-06/index.html) uses big-step behavior to compare two commands.
 
 # Reading a correctness theorem
 %%%
@@ -252,16 +250,16 @@ tag := "ch13-s4"
   * some true triples have no proof
 :::
 
-# Appendix A in one section: compilers and analyses
+# Correctness of compilation and analysis
 %%%
 tag := "ch13-s5"
 %%%
 
-[Appendix A](appendix-a1/index.html) preserves seven chapters (A.1–A.7) on compiling IMP to a stack machine and on static analyses, with every theorem proved there. Here each chapter gets one paragraph and one key theorem; deeper machine-checked compiler passes and optimizations continue in the companion textbook `lean4-compiler-verification`. In this section the language cards are written _card A.n_ (IMP) and _card B.n_ (machine), to keep them apart from the appendix chapters A.1–A.7.
+Write _card A.n_ for IMP and _card B.n_ for the stack machine.
 
 Return to `y := x + 1; x := 0`. If we observe only the final value of $`y`, which assignment can we erase for every input? Would your answer change if we also observed $`x`? Make a prediction, then compare the observations in Table 13.D and check your answer in Example 13.17.
 
-*Folds (prerequisite for A.1; [Chapter 32](chapter-32/index.html)).* A function on expression trees can be specified by choosing one operation for each constructor. Evaluation in a fixed state, node counting and the expression compiler are all of this form. [Chapter 32](chapter-32/index.html#ch32-s2) (placed in Part 3 ahead of function domains) proves that such a choice always determines exactly one function; Appendix A.1 uses this uniqueness directly.
+Choosing one operation per constructor specifies a function on expression trees, as in evaluation, node counting and expression compilation.
 
 *Theorem 13.8 (Existence and uniqueness of folds; [Chapter 32, Theorem 32.4](chapter-32/index.html#ch32-s2)).* For every set $`A` and operations $`L:\mathbb Z\to A`, $`V_A:V\to A`, $`P,M:A\times A\to A`, there is exactly one $`h:E\to A` with $`h(n)=L(n)`, $`h(x)=V_A(x)`, $`h(e_1+e_2)=P(h(e_1),h(e_2))` and $`h(e_1-e_2)=M(h(e_1),h(e_2))`.
 
@@ -365,63 +363,14 @@ This answers the question of the motivation. The two programs “agree” in exa
 
 *Example 13.18 (Adding a failing operation).* IMP has no failing runs ([Chapter 4, Lemma 4.12](chapter-04/index.html#ch04-progress)). The theorems above are stated and proved for IMP only. Suppose we extend the language with an operation that can fail, such as division by zero. Each theorem must then be proved again for the extended language. Even a re-proved theorem of the same shape assumes a terminating source run, so it guarantees nothing about failing runs. Indeed, deleting a dead assignment $`z:=x/0` turns a failing run into a terminating one ([Appendix A.7, Solution A.7.4](appendix-a7/index.html#app-a7-s6)). The compiled code of a failing program may go wrong or end in any state ([Appendix A.3, §A.3.4](appendix-a3/index.html#app-a3-s4)).
 
-*How to read Appendix A.* There are three tracks. All of them assume [Chapters 2–5](chapter-02/index.html).
-
-:::table +header
-*
-  * Track
-  * Appendix chapters
-  * Additional prerequisites
-*
-  * Compiler
-  * [A.1](appendix-a1/index.html) → [A.2](appendix-a2/index.html) → [A.3](appendix-a3/index.html)
-  * folds ([Chapter 32](chapter-32/index.html), Theorem 13.8); paths of [Chapter 4](chapter-04/index.html)
-*
-  * Constants
-  * [A.4](appendix-a4/index.html) → [A.5](appendix-a5/index.html)
-  * [Chapter 6](chapter-06/index.html) (observation); the order of [Chapter 7](chapter-07/index.html) for contrast
-*
-  * Liveness
-  * [A.6](appendix-a6/index.html) → [A.7](appendix-a7/index.html)
-  * [Chapter 6](chapter-06/index.html) (observation)
-:::
-
-To start [Appendix A.1](appendix-a1/index.html), take the fold equations and uniqueness from Theorem 13.8. For the proof, follow the four constructor operations to Theorem 32.4 in [Chapter 32, §32.3](chapter-32/index.html#ch32-s2), then return to the expression compiler.
+For the proof of the fold equations and uniqueness used in [Appendix A.1](appendix-a1/index.html), see [§32.3](chapter-32/index.html#ch32-s2).
 
 # Bridge to Part 2: from commands to functions
 %%%
 tag := "ch13-s6"
 %%%
 
-IMP has one global state and no way to name a computation and use it again. Part 2 starts from the lambda calculus, where functions are values and a call replaces a parameter by an argument ([Chapter 14](chapter-14/index.html)). Table 13.E shows which ideas carry over into the current Parts 2 and 3.
-
-*Table 13.E (Part 1 ideas in Parts 2–3).*
-
-:::table +header
-*
-  * Part 1
-  * Parts 2–3
-*
-  * state update $`\sigma[x\mapsto n]`
-  * capture-avoiding substitution ([Ch. 14](chapter-14/index.html))
-*
-  * small-step rules, sequence context $`\square;c_2`
-  * evaluation strategies ([Ch. 15](chapter-15/index.html)) and CEK machine ([Ch. 16](chapter-16/index.html))
-*
-  * progress: IMP never gets stuck
-  * stuck terms exist; type safety = progress + preservation ([Ch. 17–19](chapter-17/index.html))
-*
-  * least fixed point of a loop
-  * function domains, Scott induction and PCF ([Ch. 33–34](chapter-33/index.html))
-*
-  * observation, program equivalence
-  * representation independence ([Ch. 31](chapter-31/index.html)), contextual equivalence via adequacy ([Ch. 37](chapter-37/index.html))
-*
-  * Theorem 13.3: denotation agrees with execution
-  * computational adequacy for PCF ([Ch. 35–36](chapter-35/index.html))
-:::
-
-The two questions of this chapter, namely what must be checked and what is compared, return in [Chapter 29](chapter-29/index.html), where we ask what type safety does and does not say.
+[Chapter 14](chapter-14/index.html) introduces the lambda calculus, where functions are values and a call substitutes the argument for the parameter.
 
 # Exercises
 %%%
@@ -450,20 +399,6 @@ Proof outline
 No induction. Each theorem is applied in three moves: instantiate its quantifiers, check its premises, read off its conclusion. The runs of the example are computed with the rules of cards A.5, A.6 and B.4.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch13-s8"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Review Table 13.A and Definition 13.1. Write Theorems 13.2, 13.3, 13.5, 13.11 and 13.16 in a column, underline each premise, and circle the observation in each conclusion.
-
-*Joint proof · 30 minutes.* The presenter runs Example 13.6 through Theorems 13.2, 13.3 and 13.5 and then fills the row of Theorem 13.16 in Example 13.17 in seven steps. Three participants compute the runs for Theorems 13.11 and 13.14 and fill those rows in Table 13.D.
-
-*Proof review · 20 minutes.* Do Exercise 13.2 to see each dropped premise break its conclusion. Then run Exercise 13.4 on $`\mathsf{while\ true\ do\ skip}` row by row through Tables 13.B and 13.D.
-
-*Facilitator’s hint.* Ask two questions of every theorem: what must be checked before it applies, and which part of the final configuration or state it compares.
 
 # Solutions and Further Reading
 %%%

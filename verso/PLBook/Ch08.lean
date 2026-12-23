@@ -11,11 +11,11 @@ file := "chapter-08"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 1 · denotational semantics, second of three chapters ([Chapters 7–9](chapter-07/index.html)). Operational semantics ([Chapters 2–6](chapter-02/index.html)) is behind us; axiomatic semantics ([Chapters 10–12](chapter-10/index.html)) is ahead.
+*In this chapter.* Build a loop meaning from finite unfoldings.
 
 *Limit of Chapter 7.* [Chapter 7, Definition 7.6](chapter-07/index.html#ch07-s2) gives a state transformer $`f_c` to every command except `while`, and the loop-unfolding equation of [Chapter 6](chapter-06/index.html#ch06-s6) has many solutions ([Example 7.20](chapter-07/index.html#ch07-s6)).
 
-*Next.* [Chapter 9](chapter-09/index.html) compares the least fixed point $`f_W` built here with big-step execution, proving that the denotational and operational meanings agree.
+*Starting point.* [Chapter 7](chapter-07/index.html#ch07-s2) gives meanings to loop-free commands.
 :::
 
 *Lean 4* · [Denotation.lean](lean/Denotation.html) (10 declarations)
@@ -299,7 +299,7 @@ theorem PLBook.IMP.whileDenotationLeastFixed
 In `loopLeastFixed`, part (a) compares outcomes using `chainSup_some` and shifts the stage witness `n` to `n + 1` via `intermediateStore` in the `true` branch; part (b) uses `chainSup_isLub` and induction on `n` with `unfoldMono`. `whileDenotationLeastFixed` specializes `loopLeastFixed` to `denote c`. [loopLeastFixed](lean/Denotation.html#loopLeastFixed) · [whileDenotationLeastFixed](lean/Denotation.html#whileDenotationLeastFixed)
 :::
 
-On a first reading, stop here and test Theorem 8.13 on Example 8.12. At $`x=1`, why does the identity solve the equation while the least solution returns $`\bot`? Once you can answer from the stages $`w_n`, go straight to [Chapter 9](chapter-09/index.html) to compare them with executions.
+At $`x=1` in Example 8.12, why does the identity solve the equation while the least solution returns $`\bot`? Check using the stages $`w_n`.
 
 On a second reading, ask which parts of the proof work for other operators. Monotonicity keeps the stages in order. To conclude that applying the operator commutes with taking their least upper bound, we use continuity.
 
@@ -410,17 +410,17 @@ To see the gap, try to find a single stage that works for every input. At stage 
   * —
 :::
 
-The general form of Theorem 8.13 is Kleene’s fixed-point theorem: on a domain (a partial order with a least element in which every increasing sequence has a least upper bound), every continuous function $`f` has the least fixed point $`\bigsqcup_n f^n(\bot)`. [Chapter 33](chapter-33/index.html) develops domains in general; here we proved the instance directly.
+The general form of Theorem 8.13 is Kleene’s fixed-point theorem: on a domain (a partial order with a least element in which every increasing sequence has a least upper bound), every continuous function $`f` has the least fixed point $`\bigsqcup_n f^n(\bot)`.
 
 # Scope, counterexamples and the bridge to Chapter 9
 %%%
 tag := "ch08-s7"
 %%%
 
-* *The limit is infinite.* For $`\mathsf{while}\ 0<x\ \mathsf{do}\ x:=x-2` every input has a finite first stage, yet $`w_n\ne w_{n+1}` for every $`n` (Exercise 8.5). Iterations that stop at a finite stage, such as the bounded iteration of the static analyses in [Appendix A.4–A.7](appendix-a4/index.html), rely on orders without infinite strictly increasing chains; $`\Sigma\to\Sigma_\bot` is not such an order.
+* *The limit is infinite.* For $`\mathsf{while}\ 0<x\ \mathsf{do}\ x:=x-2` every input has a finite first stage, yet $`w_n\ne w_{n+1}` for every $`n` (Exercise 8.5).
 * *$`\bot` merges two ways to diverge.* A diverging body (case 2) and a loop that never exits (case 3 forever) both give $`\bot` (Exercise 8.6). The denotation records _that_ no final state exists, not _why_.
 * *Stages belong to one loop.* For nested loops each loop has its own sequence of approximations; neither index counts machine steps (Exercise 8.7).
-* *Bridge to Chapter 9.* Lemma 8.6 already relates stages to runs of the body meaning. [Chapter 9](chapter-09/index.html) uses Theorem 8.13 and induction on derivations to prove $`f_c(\sigma)=\sigma'` exactly when $`\sigma\vdash c\Downarrow\sigma'`. [Chapter 33](chapter-33/index.html) returns to least fixed points with Scott induction, and [Chapter 34](chapter-34/index.html) interprets PCF’s `fix` the same way.
+* *Bridge to Chapter 9.* Lemma 8.6 already relates stages to runs of the body meaning. [Chapter 9](chapter-09/index.html) uses Theorem 8.13 and induction on derivations to prove $`f_c(\sigma)=\sigma'` exactly when $`\sigma\vdash c\Downarrow\sigma'`.
 
 # Exercises
 %%%
@@ -453,20 +453,6 @@ Proof outline
 (a) At each state, compare the sequence $`w_n(\sigma)` with the sequence $`w_n(\sigma_1)` using the shift $`w_{n+1}(\sigma)=w_n(\sigma_1)` and [Chapter 7, Lemma 7.17](chapter-07/index.html#ch07-s5). (b) Prove $`Q(n)\coloneqq(w_n\sqsubseteq g)` by induction on $`n` with Lemma 8.7, then take the least upper bound at each state.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch08-s9"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write the three cases of the unfolding operator (Lemma 8.2). Fill the table of stages 0 to 3 at $`\sigma(x)=0,1,2` for $`\mathsf{while}\ x<2\ \mathsf{do}\ x:=x+1` (Example 8.4).
-
-*Joint proof · 30 minutes.* Prove Theorem 8.13(a). Give one case to each of three people. In case 3, write the outcomes at $`\sigma` and at $`\sigma_1` in two rows and shift the second row one stage to the right.
-
-*Proof review · 20 minutes.* Prove Theorem 8.13(b) by induction on $`n`, writing $`Q(n)` and its induction hypothesis. Use Example 8.12 ($`\mathsf{while}\ 0<x\ \mathsf{do}\ \mathsf{skip}`) to show why part (a) alone does not determine the meaning of a loop. Compare Theorem 8.15 with Example 8.16 to see why continuity is strictly stronger than monotonicity.
-
-*Facilitator’s hint.* Fix one state before comparing two state transformers. Keep the stage $`n` of an approximation separate from the number of completed bodies of a run (Table 8.A): after one body, the stage needed and the remaining bodies decrease by one, while the number of completed bodies increases by one.
 
 # Solutions and Further Reading
 %%%

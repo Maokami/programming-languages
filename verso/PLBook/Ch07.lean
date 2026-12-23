@@ -11,11 +11,11 @@ file := "chapter-07"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 1 · denotational semantics, first of three chapters ([Chapter 7](chapter-07/index.html) state transformers → [Chapter 8](chapter-08/index.html) finite approximations and least fixed points → [Chapter 9](chapter-09/index.html) agreement with operational semantics).
+*In this chapter.* Give each command a state transformer.
 
 *Limit of Chapter 6.* [Chapter 6](chapter-06/index.html) compared execution relations for program equivalence and showed that every `while` loop satisfies its unfolding equation, but a command still had no meaning computed from the meanings of its parts.
 
-*Next.* [Chapter 8](chapter-08/index.html) uses the information order and least upper bounds of this chapter to select the least solution of the loop equation as the meaning of a loop.
+*What to check.* What does sequencing return when its first command has no final state?
 :::
 
 *Lean 4* · [Denotation.lean](lean/Denotation.html) (14 declarations; Lemma 7.4 is definitional in Lean)
@@ -24,14 +24,14 @@ file := "chapter-07"
 
 $$`W\equiv\mathsf{if}\ b\ \mathsf{then}\ (c;W)\ \mathsf{else}\ \mathsf{skip}.`
 
-Read this as an equation in which $`W` occurs on both sides. Suppose every command had a mathematical meaning, an object computed from the meanings of its immediate parts. Then the meaning of $`W` would have to _solve_ the equation. This suggests a different way to define the semantics of a language: instead of deriving executions with inference rules, give each phrase a mathematical object, called its *denotation*, and give a loop the meaning of a distinguished solution of its equation. This is *denotational semantics*, the second of the three branches on the map of the Preface (operational, denotational, axiomatic).
+Read this as an equation in which $`W` occurs on both sides. Suppose every command had a mathematical meaning, an object computed from the meanings of its immediate parts. Then the meaning of $`W` would have to _solve_ the equation. This suggests a different way to define the semantics of a language: instead of deriving executions with inference rules, give each phrase a mathematical object, called its *denotation*, and give a loop the meaning of a distinguished solution of its equation. This is *denotational semantics*.
 
 To carry out this plan we need two things.
 
 * *(R1) One object per command.* The meaning of $`c` must be a single mathematical object, so that an equation between meanings makes sense.
 * *(R2) Compositionality.* The meaning of $`c;d` must be computed from the meanings of $`c` and $`d` alone, without looking inside their syntax.
 
-[Chapter 3](chapter-03/index.html#ch03-s3) already gives a candidate for (R1). By command determinacy ([Theorem 3.7](chapter-03/index.html#ch03-s2) and [Corollary 3.9](chapter-03/index.html#ch03-s3)), $`\mathrm{Exec}(c)` is the graph of a partial function on states. The command `x := x + 1` produces a final state from every initial state. The command `while 0 < x do skip` returns its initial state when $`\sigma(x)\le0` and has no terminating execution when $`\sigma(x)>0`. Two questions remain. What does the meaning return when there is no final state? What does the second command of a sequence do when the first returns nothing? Sections 7.1 and 7.2 answer them. Sections 7.4 and 7.5 then build the order that [Chapter 8](chapter-08/index.html) needs to say _which_ solution of the loop equation is the right one.
+[Chapter 3](chapter-03/index.html#ch03-s3) already gives a candidate for (R1). By command determinacy ([Theorem 3.7](chapter-03/index.html#ch03-s2) and [Corollary 3.9](chapter-03/index.html#ch03-s3)), $`\mathrm{Exec}(c)` is the graph of a partial function on states. The command `x := x + 1` produces a final state from every initial state. The command `while 0 < x do skip` returns its initial state when $`\sigma(x)\le0` and has no terminating execution when $`\sigma(x)>0`.
 
 *Table 7.A (Three presentations of the behavior of a command).*
 
@@ -117,7 +117,7 @@ f_{\mathsf{skip}}(\sigma)&=\sigma, & f_{x:=e}(\sigma)&=\sigma[x\mapsto\mathrm{ev
 f_{c;d}&=f_d^{\dagger}\circ f_c, & f_{\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d}(\sigma)&=\begin{cases}f_c(\sigma)&B(b,\sigma)=\mathsf{true}\\ f_d(\sigma)&B(b,\sigma)=\mathsf{false}.\end{cases}
 \end{aligned}`
 
-Each clause uses only the meanings of the immediate parts; this is compositionality, requirement (R2). [Chapter 8](chapter-08/index.html#ch08-s4) adds a clause for loops and leaves these four unchanged. Loop-free commands never return $`\bot` (Exercise 7.5); $`\bot` enters only through loops, which is why our examples borrow $`\ell` from Example 7.3.
+Each clause uses only the meanings of the immediate parts; this is compositionality, requirement (R2). Loop-free commands never return $`\bot` (Exercise 7.5); $`\bot` enters only through loops, which is why our examples borrow $`\ell` from Example 7.3.
 
 *Example 7.7 (Sequencing two assignments and a partial prefix).* Take `x := 1; y := x + 3` from [Chapter 2, §2.3](chapter-02/index.html#ch02-s3), with $`x\ne y`, and put $`\sigma_1=\sigma[x\mapsto1]`. Then
 
@@ -336,7 +336,7 @@ theorem PLBook.IMP.intermediateStore
 A one-line case split `cases g s <;> simp [extend]` discharges both `none` and `some m`. [View full proof in Denotation.lean](lean/Denotation.html#intermediateStore)
 :::
 
-This has the shape of the sequence rule of [A.5](imp-card/index.html#imp-a5): an intermediate state links the two parts. [Chapter 9](chapter-09/index.html) uses it to compare $`f_c` with $`\mathrm{Exec}(c)`.
+This has the shape of the sequence rule of [A.5](imp-card/index.html#imp-a5): an intermediate state links the two parts.
 
 *Lemma 7.14 (Sequencing preserves the order).* If $`f\sqsubseteq f'` and $`g\sqsubseteq g'`, then $`g^{\dagger}\circ f\sqsubseteq {g'}^{\dagger}\circ f'`.
 
@@ -387,27 +387,6 @@ A state result already produced by a sequencing survives when either part become
   * Order role
   * a bottom result of a fixed function
   * the provisional starting point of an increasing sequence
-:::
-
-*Table 7.D (Information order versus precision order).*
-
-:::table +header
-*
-  * Aspect
-  * Information order (Definition 7.10)
-  * Precision order (abstract interpretation, [Appendix A.4](appendix-a4/index.html))
-*
-  * Moving upward
-  * adds information: $`\bot` becomes a state
-  * forgets information: a known integer becomes “unknown”
-*
-  * Least / greatest element
-  * $`\bot` is least
-  * the empty abstract state is greatest
-*
-  * Use
-  * define loop meanings as least upper bounds
-  * over-approximate all runs soundly
 :::
 
 # Least upper bounds
@@ -504,7 +483,7 @@ theorem PLBook.IMP.trueSkip_every_fixed (g : PLBook.IMP.Meaning) :
 Applies `funext s` and simplifies `unfoldLoop`, `beval`, `denote`, and `extend` directly to `g s`. [View full proof in Denotation.lean](lean/Denotation.html#trueSkip_every_fixed)
 :::
 
-[Chapter 8](chapter-08/index.html) turns this observation into the definition. It starts from the least state transformer, applies $`F` repeatedly, shows using Lemma 7.14 that the stages form an increasing sequence, takes their least upper bound by Theorem 7.19, and proves that this is the least fixed point of $`F`. [Chapter 9](chapter-09/index.html) then shows that its graph is $`\mathrm{Exec}(W)`.
+[Chapter 8](chapter-08/index.html) iterates $`F` from the least state transformer and takes the least upper bound to obtain the loop meaning.
 
 # Exercises
 %%%
@@ -535,20 +514,6 @@ Proof outline
 Two state transformers are equal when they agree at every state. Fix $`\sigma` and split on the outcome $`f(\sigma)`. In each case apply the two equations of strict extension until both sides become the same expression. No induction is needed.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch07-s8"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write the types $`f:\Sigma\to\Sigma_{\bot}` and $`g^{\dagger}:\Sigma_{\bot}\to\Sigma_{\bot}` on the board. Compute the suffix `y := 7` after a terminating prefix and after $`\ell` (Example 7.3), and read off the two equations of Definition 7.5.
-
-*Joint proof · 30 minutes.* Write the goal of Theorem 7.8 at one state $`\sigma`. One participant works Case 1 and another Case 2, each naming the equation used at every step. Check that $`h^{\dagger}\circ g` is a state transformer before taking its strict extension. Derive Corollary 7.9 by unfolding Definition 7.6.
-
-*Proof review · 20 minutes.* Draw Lemmas 7.12–7.13 on the board as pictures of graphs, check Lemma 7.14, compute the least upper bound of Example 7.18, and discuss Example 7.20 to motivate [Chapter 8](chapter-08/index.html).
-
-*Facilitator’s hint.* Fix one state and split on $`f(\sigma)` before applying anything else. Under each expression, write what it is: a state, an outcome, or a function.
 
 # Solutions and Further Reading
 %%%

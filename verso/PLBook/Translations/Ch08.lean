@@ -1,5 +1,5 @@
--- English SHA-256: dc5f499490ac7b3d35de00f8e753eebc79565c16a4974ae8c1a5a40ce575f5d2
--- Terminology SHA-256: 75a39f6d23188c348b56b906e3a6a1c744168719b9318b2ad5fdd63e77bfad01
+-- English SHA-256: b2e5c1332780777f1525a90472deb125974de4046f0327b9a2e7a3c58cc2e7c5
+-- Terminology SHA-256: aded2f703bc02bd323cfeacfac73d8c70c57c9350d42870e710d7df3bc848436
 import PLBook.Disclosure
 import PLBook.IMP.Denotation
 
@@ -13,11 +13,11 @@ file := "chapter-08"
 %%%
 
 :::chapterGuide
-*이 장에서.* 1부 · 표시적 의미론 갈래를 이루는 세 장([7–9장](chapter-07/index.html)) 가운데 두 번째 장이다. 운영적 의미론([2–6장](chapter-02/index.html))은 이미 다루었고, 공리적 의미론([10–12장](chapter-10/index.html))은 이 장 뒤에 나온다.
+*이 장에서.* 유한 번 펼친 결과로 루프의 의미를 구성한다.
 
 *7장의 한계.* [7장 정의 7.6](chapter-07/index.html#ch07-s2)은 `while`을 뺀 모든 명령에 상태 변환기 $`f_c`를 주지만, [6장](chapter-06/index.html#ch06-s6)의 루프 펼침 등식은 해를 여럿 가진다([예 7.20](chapter-07/index.html#ch07-s6)).
 
-*이어지는 내용.* [9장](chapter-09/index.html)은 이 장에서 만든 최소 고정점 $`f_W`를 큰걸음 실행과 비교하여, 표시적 의미와 운영적 의미가 일치함을 증명한다.
+*출발점.* [7장](chapter-07/index.html#ch07-s2)에서는 루프 없는 명령에 의미를 부여한다.
 :::
 
 *Lean 4* · [Denotation.lean](lean/Denotation.html) (10개 선언)
@@ -301,7 +301,7 @@ theorem PLBook.IMP.whileDenotationLeastFixed
 `loopLeastFixed`에서 (a)는 `chainSup_some`으로 결과를 비교하며 `true` 가지에서 `intermediateStore`를 통해 단계 증인 `n`을 `n + 1`로 민다. (b)는 `chainSup_isLub`와 `unfoldMono`를 쓴 `n`에 대한 귀납법이다. `whileDenotationLeastFixed`는 `loopLeastFixed`를 `denote c`에 특수화한다. [loopLeastFixed](lean/Denotation.html#loopLeastFixed) · [whileDenotationLeastFixed](lean/Denotation.html#whileDenotationLeastFixed)
 :::
 
-처음 읽을 때는 여기서 멈추고 정리 8.13을 예 8.12에 적용해 보자. 항등 함수도 방정식의 해인데 왜 최소해는 $`x=1`에서 $`\bot`을 돌려줄까? 근사 단계 $`w_n`으로 답할 수 있으면 바로 [9장](chapter-09/index.html)으로 넘어가 근사와 실행을 비교해도 좋다.
+예 8.12의 $`x=1`에서 항등 함수도 등식의 해인데, 왜 가장 작은 해는 $`\bot`을 돌려주는가? 단계 $`w_n`으로 확인해 보자.
 
 두 번째로 읽을 때는 증명의 어느 부분을 다른 연산자에도 쓸 수 있는지 살펴보자. 단조성은 단계 사이의 순서를 지킨다. 연산자를 먼저 적용해도 최소 상계를 먼저 구해도 결과가 같다는 결론에는 연속성을 쓴다.
 
@@ -412,17 +412,17 @@ theorem PLBook.IMP.unfoldContinuous
   * —
 :::
 
-정리 8.13의 일반형은 Kleene 고정점 정리이다. 영역(최소 원소가 있고 모든 증가하는 열이 최소 상계를 가지는 부분 순서) 위에서 모든 연속 함수 $`f`는 최소 고정점 $`\bigsqcup_n f^n(\bot)`을 가진다. 영역 일반론은 [33장](chapter-33/index.html)에서 전개하며, 여기서는 그 한 사례를 직접 증명했다.
+정리 8.13의 일반형은 Kleene 고정점 정리이다. 영역(최소 원소가 있고 모든 증가하는 열이 최소 상계를 가지는 부분 순서) 위에서 모든 연속 함수 $`f`는 최소 고정점 $`\bigsqcup_n f^n(\bot)`을 가진다.
 
 # 범위, 반례, 9장으로 가는 다리
 %%%
 tag := "ch08-s7"
 %%%
 
-* *극한은 무한하다.* $`\mathsf{while}\ 0<x\ \mathsf{do}\ x:=x-2`에서는 모든 입력에 유한한 첫 단계가 있지만, 모든 $`n`에 대해 $`w_n\ne w_{n+1}`이다(연습문제 8.5). [부록 A.4–A.7](appendix-a4/index.html) 정적 분석의 제한 반복처럼 유한 단계에서 멈추는 반복은 무한히 순증가하는 사슬이 없는 순서에 기댄다. $`\Sigma\to\Sigma_\bot`은 그런 순서가 아니다.
+* *극한은 무한하다.* $`\mathsf{while}\ 0<x\ \mathsf{do}\ x:=x-2`에서는 모든 입력에 유한한 첫 단계가 있지만, 모든 $`n`에 대해 $`w_n\ne w_{n+1}`이다(연습문제 8.5).
 * *$`\bot`은 두 가지 발산을 하나로 합친다.* 본체가 발산하는 경우(경우 2)와 루프가 끝내 빠져나오지 못하는 경우(경우 3이 끝없이 반복됨)는 모두 $`\bot`을 준다(연습문제 8.6). 표시는 최종 상태가 없다는 _사실_만 기록하고, 그 _이유_는 기록하지 않는다.
 * *단계는 루프마다 따로 있다.* 중첩 루프에서는 루프마다 자기 근사의 열이 있으며, 어느 첨자도 기계 걸음 수를 세지 않는다(연습문제 8.7).
-* *9장으로 가는 다리.* 보조정리 8.6은 이미 단계와 본체 의미의 실행을 연결한다. [9장](chapter-09/index.html)에서는 정리 8.13과 유도에 대한 귀납법으로 $`f_c(\sigma)=\sigma'`일 필요충분조건이 $`\sigma\vdash c\Downarrow\sigma'`임을 증명한다. [33장](chapter-33/index.html)은 Scott 귀납으로 최소 고정점을 다시 다루고, [34장](chapter-34/index.html)은 PCF의 `fix`를 같은 방식으로 해석한다.
+* *9장으로 가는 다리.* 보조정리 8.6은 이미 단계와 본체 의미의 실행을 연결한다. [9장](chapter-09/index.html)에서는 정리 8.13과 유도에 대한 귀납법으로 $`f_c(\sigma)=\sigma'`일 필요충분조건이 $`\sigma\vdash c\Downarrow\sigma'`임을 증명한다.
 
 # 연습문제
 %%%
@@ -455,20 +455,6 @@ number := false
 (a) 각 상태에서 밀기 $`w_{n+1}(\sigma)=w_n(\sigma_1)`과 [7장 보조정리 7.17](chapter-07/index.html#ch07-s5)을 써서 열 $`w_n(\sigma)`와 열 $`w_n(\sigma_1)`을 비교한다. (b) 보조정리 8.7을 써서 $`n`에 대한 귀납법으로 $`Q(n)\coloneqq(w_n\sqsubseteq g)`를 증명한 뒤, 각 상태에서 최소 상계를 취한다.
 :::
 ::::
-
-# 세미나 읽기
-%%%
-tag := "ch08-s9"
-number := false
-%%%
-
-*정의 · 10분.* 펼침 연산자의 세 경우(보조정리 8.2)를 칠판에 적는다. $`\mathsf{while}\ x<2\ \mathsf{do}\ x:=x+1`(예 8.4)에 대해 $`\sigma(x)=0,1,2`에서 단계 0부터 3까지의 표를 채운다.
-
-*공동 증명 · 30분.* 정리 8.13(a)를 증명한다. 세 사람에게 한 경우씩 맡긴다. 경우 3에서는 $`\sigma`와 $`\sigma_1`에서의 결과를 두 행에 적고 둘째 행을 오른쪽으로 한 단계 민다.
-
-*증명 검토 · 20분.* $`Q(n)`과 그 귀납가정을 적으며 $`n`에 대한 귀납법으로 정리 8.13(b)를 증명한다. 예 8.12($`\mathsf{while}\ 0<x\ \mathsf{do}\ \mathsf{skip}`)를 써서 (a)만으로는 루프의 의미가 정해지지 않음을 보인다. 정리 8.15와 예 8.16을 비교해 연속성이 단조성보다 참으로 강한 조건임을 확인한다.
-
-*진행자 힌트.* 두 상태 변환기를 비교하기 전에 먼저 상태 하나를 고정하라. 근사의 단계 $`n`과 실행에서 마친 본체 횟수를 구별해 두어라(표 8.A). 본체 한 번이 끝나면 필요한 단계와 남은 본체 횟수는 1씩 줄어드는 반면, 지금까지 마친 본체 횟수는 1 늘어난다.
 
 # 해답과 더 읽을거리
 %%%
