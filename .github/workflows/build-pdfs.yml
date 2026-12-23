@@ -7,6 +7,17 @@ on:
       - 'scripts/pages_lean.py'
       - 'tests/test_print_book.py'
       - '.github/workflows/build-pdfs.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'verso/**'
+      - 'scripts/pages_lean.py'
+      - 'tests/test_print_book.py'
+      - '.github/workflows/build-pdfs.yml'
+  workflow_run:
+    workflows: ["Merge reviewed Korean translation"]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -18,12 +29,23 @@ permissions:
 
 jobs:
   build:
+    name: Verify textbook PDFs
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main')
+    outputs:
+      source_commit: ${{ steps.source.outputs.sha }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
+          ref: ${{ github.event_name == 'workflow_run' && 'refs/heads/main' || github.sha }}
+      - id: source
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: ~/.elan
@@ -33,7 +55,7 @@ jobs:
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
         with:
           path: verso/.lake
-          key: pages-lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verso/lean-toolchain', 'verso/lake-manifest.json') }}-${{ github.sha }}
+          key: pages-lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verso/lean-toolchain', 'verso/lake-manifest.json') }}-${{ steps.source.outputs.sha }}
           restore-keys: |
             pages-lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verso/lean-toolchain', 'verso/lake-manifest.json') }}-
       - run: python3 scripts/pages_lean.py materialize
@@ -54,17 +76,22 @@ jobs:
           python verso/print_book.py --edition both --smoke-chapter 2 --output "$RUNNER_TEMP/pdf-smoke"
           PYTHONPATH=tests python -c 'from test_print_book import verify_smoke; verify_smoke()'
       - name: Render all editions and volumes
+        if: github.event_name != 'pull_request'
+        env:
+          SOURCE_COMMIT: ${{ steps.source.outputs.sha }}
         run: |
           python verso/print_book.py --edition both --part all --output "$RUNNER_TEMP/pdf-release"
-          PYTHONPATH=tests python -c 'from test_print_book import verify_release; verify_release()'
+          PYTHONPATH=tests python -c 'import os; from test_print_book import verify_release; verify_release(source_commit=os.environ["SOURCE_COMMIT"])'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name != 'pull_request'
         with:
-          name: textbook-pdfs-${{ github.sha }}
+          name: textbook-pdfs-${{ steps.source.outputs.sha }}
+          overwrite: true
           path: ${{ runner.temp }}/pdf-release/
           if-no-files-found: error
 
   release:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-latest
     permissions:
@@ -72,18 +99,74 @@ jobs:
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
         with:
-          name: textbook-pdfs-${{ github.sha }}
+          name: textbook-pdfs-${{ needs.build.outputs.source_commit }}
           path: pdf-release
       - name: Update the rolling PDF release
+        shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          SOURCE_COMMIT: ${{ needs.build.outputs.source_commit }}
         run: |
-          if gh release view pdf-latest --repo "$GITHUB_REPOSITORY" >/dev/null; then
-            gh release upload pdf-latest pdf-release/*.pdf --clobber --repo "$GITHUB_REPOSITORY"
-            gh release upload pdf-latest pdf-release/manifest.json --clobber --repo "$GITHUB_REPOSITORY"
-            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/pdf-latest" \
-              -f sha="$GITHUB_SHA" -F force=true --silent
+          retry() {
+            local attempt
+            for attempt in 1 2 3; do
+              if "$@"; then
+                return 0
+              fi
+              if (( attempt < 3 )); then
+                sleep "$((attempt * 2))"
+              fi
+            done
+            return 1
+          }
+
+          assets() {
+            gh release view pdf-latest --json assets --repo "$GITHUB_REPOSITORY"
+          }
+
+          verify_pdfs() {
+            assets | jq -e --slurpfile manifest pdf-release/manifest.json '
+              ([.assets[] | select(.name | endswith(".pdf")) | {name, size, digest}] | sort_by(.name))
+              == ($manifest[0].files | to_entries | map({
+                    name: .key, size: .value.bytes, digest: ("sha256:" + .value.sha256)
+                  }) | sort_by(.name))'
+          }
+
+          verify_manifest() {
+            assets | jq -e --arg digest "$manifest_digest" '
+              [.assets[] | select(.name == "manifest.json") | .digest] == [$digest]'
+          }
+
+          jq -e --arg commit "$SOURCE_COMMIT" '
+            .source_commit == $commit and (.files | length == 10)
+          ' pdf-release/manifest.json
+          read -r checksum _ < <(sha256sum pdf-release/manifest.json)
+          manifest_digest="sha256:$checksum"
+          if release=$(gh release view pdf-latest --json assets,isDraft --repo "$GITHUB_REPOSITORY"); then
+            draft=$(jq -r .isDraft <<< "$release")
+            # Withdraw the old manifest before replacing public PDFs.
+            if jq -e '.assets | any(.name == "manifest.json")' <<< "$release" >/dev/null; then
+              gh release delete-asset pdf-latest manifest.json --yes --repo "$GITHUB_REPOSITORY"
+            fi
           else
-            gh release create pdf-latest pdf-release/*.pdf pdf-release/manifest.json \
-              --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title 'Textbook PDFs' --latest=false
+            gh release create pdf-latest --draft --repo "$GITHUB_REPOSITORY" \
+              --target "$SOURCE_COMMIT" --title 'Textbook PDFs'
+            draft=true
+          fi
+
+          for pdf in pdf-release/*.pdf; do
+            retry gh release upload pdf-latest "$pdf" --clobber --repo "$GITHUB_REPOSITORY"
+          done
+          retry verify_pdfs
+          retry gh release upload pdf-latest pdf-release/manifest.json --clobber --repo "$GITHUB_REPOSITORY"
+          if ! retry verify_manifest; then
+            gh release delete-asset pdf-latest manifest.json --yes --repo "$GITHUB_REPOSITORY"
+            exit 1
+          fi
+          if [[ "$draft" == true ]]; then
+            gh release edit pdf-latest --draft=false --latest=false --target "$SOURCE_COMMIT" \
+              --repo "$GITHUB_REPOSITORY"
+          else
+            gh api --method PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/pdf-latest" \
+              -f sha="$SOURCE_COMMIT" -F force=true --silent
           fi

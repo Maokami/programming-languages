@@ -36,6 +36,7 @@ ROOT = Path(__file__).resolve().parent
 PUBLIC_SITE = "https://maokami.github.io/programming-languages"
 VOLUMES = ("full", "part1", "part2", "part3", "appendix-a")
 PART_CARDS = ("imp-card", "lambda-card", None, "machine-card")
+TRANSLATION_NOTICE = "이 장의 한국어 번역은 원문 개정을 반영해 갱신 대기 중이므로 최신 영문 본문을 수록합니다."
 
 CSS = """
 @font-face {
@@ -118,17 +119,28 @@ body {width:168mm!important; max-width:168mm!important; color:#18202b;
 .print-chapter img, .print-chapter svg, .print-front img, .print-front svg {
   max-width:100%!important;
 }
+.print-chapter p.print-translation-notice {
+  font-size:9pt; border-left:2pt solid #8596a0; padding-left:7pt; break-after:avoid;
+}
 .print-section-destination {position:absolute; display:inline-block; width:1px; height:1px;}
 """
 
 EXTRACT = r"""
-({key, label, cover}) => {
+({key, label, cover, notice}) => {
   const original = document.querySelector(cover ? 'main .titlepage' : 'main section');
   if (!original) throw Error('Missing printable body: ' + location.pathname);
   const article = document.createElement(cover ? 'section' : 'article');
   article.className = cover ? 'print-front' : 'print-chapter';
   article.id = 'print-' + key;
   article.append(original.cloneNode(true));
+  if (notice) {
+    article.lang = 'en';
+    const banner = document.createElement('p');
+    banner.className = 'print-translation-notice';
+    banner.lang = 'ko';
+    banner.textContent = notice;
+    article.prepend(banner);
+  }
   article.querySelectorAll(
     '.study-inline,.study,.lean-lab,.seminar-links,.permalink-widget,.passage-picker,' +
     '.chapter-print-actions,.tactic-state,.tactic-toggle,.split-toc,.section-toc,.course-toc,' +
@@ -227,6 +239,7 @@ class Source:
     path: str
     key: str
     label: str = ""
+    fallback_path: str | None = None
 
     @property
     def anchor(self):
@@ -242,6 +255,7 @@ class Article:
     links: list[str]
     sections: list[tuple[str, str]]
     styles: list[str]
+    fallback: bool = False
 
 
 def publication_groups(volume, ko, smoke=None):
@@ -255,7 +269,8 @@ def publication_groups(volume, ko, smoke=None):
                 label = unit_label_ko(unit)
             else:
                 label = unit_label_en(unit) if is_appendix(unit) else f"Chapter {unit}"
-            return Source(prefix + chapter_link(unit, ko), slug, label)
+            fallback = "/" + chapter_link(unit) if ko else None
+            return Source(prefix + chapter_link(unit, ko), slug, label, fallback)
         return Source(f"{prefix}{unit}/index.html", unit)
 
     groups = []
@@ -381,16 +396,29 @@ def serve(site):
 
 def load_article(page, base, source, cover=False):
     response = page.goto(base + source.path, wait_until="load")
+    fallback = False
+    if source.fallback_path and response is not None:
+        # Missing translations have no Korean page; stale translations have a specific stub.
+        fallback = response.status == 404 or (
+            response.ok and page.title() == "번역 갱신 대기"
+            and page.evaluate("url => document.querySelector('a#original')?.href === url",
+                                  base + source.fallback_path)
+        )
+        if fallback:
+            response = page.goto(base + source.fallback_path, wait_until="load")
     if response is None or not response.ok:
-        raise ValueError(f"Missing rendered site page: {source.path}")
-    result = page.evaluate(EXTRACT, {"key": source.key, "label": source.label, "cover": cover})
+        raise ValueError(f"Missing rendered site page: {response.url if response else source.path}")
+    result = page.evaluate(EXTRACT, {
+        "key": source.key, "label": source.label, "cover": cover,
+        "notice": TRANSLATION_NOTICE if fallback else "",
+    })
     if page.locator("main .katex-error").count():
         errors = page.locator("main .katex-error").all_text_contents()
         raise ValueError(f"Unrendered math in {source.path}: {errors[:3]}")
     unrendered = page.locator("main .math:is(.inline, .display):not(:has(.katex))")
     if unrendered.count():
         raise ValueError(f"Missing KaTeX output in {source.path}")
-    return Article(source, **result)
+    return Article(source, fallback=fallback, **result)
 
 
 def pdf_reader(page):
@@ -405,6 +433,9 @@ def render_volume(page, base, groups, cover, ko, title, path):
     chapters = [article for _, group in groups for article in group]
     articles = [cover, *chapters] if cover else chapters
     by_path = {article.source.path: article for article in articles}
+    for article in articles:
+        if article.fallback and article.source.fallback_path:
+            by_path[article.source.fallback_path] = article
     styles = dict.fromkeys(url for article in articles for url in article.styles)
     head = "".join(f'<link rel="stylesheet" href="{escape(url)}">' for url in styles)
     head += f'<style>{CSS}</style>'
@@ -462,6 +493,7 @@ def generate(site, output, chrome, editions, volumes, smoke):
                    if route.request.url.startswith(base + "/") else route.abort())
         page.emulate_media(media="print")
         files = {}
+        fallback_units = set()
         for edition in editions:
             ko = edition == "ko"
             title = "프로그래밍 언어 이론" if ko else "Programming Languages"
@@ -477,6 +509,8 @@ def generate(site, output, chrome, editions, volumes, smoke):
                     for source in sources:
                         if source not in loaded:
                             loaded[source] = load_article(page, base, source)
+                            if loaded[source].fallback:
+                                fallback_units.add(source.key)
                         chapters.append(loaded[source])
                     groups.append((heading, chapters))
                 name = f"chapter-{smoke:02}" if smoke is not None else ("book" if volume == "full" else volume)
@@ -486,7 +520,8 @@ def generate(site, output, chrome, editions, volumes, smoke):
                                     "sha256": sha256(path.read_bytes()).hexdigest()}
         if smoke is None:
             source_commit = json.loads((site / "release.json").read_text())["source_commit"]
-            manifest = {"source_commit": source_commit, "files": files}
+            manifest = {"source_commit": source_commit, "files": files,
+                        "fallback_units": sorted(fallback_units)}
             (staging / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")
         for path in sorted(staging.iterdir(), key=lambda item: item.name == "manifest.json"):
             path.replace(output / path.name)

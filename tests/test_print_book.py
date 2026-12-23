@@ -1,10 +1,13 @@
 import json
 import os
+import shutil
+import subprocess
 import sys
 import unittest
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from textwrap import dedent
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "verso"))
 
@@ -12,9 +15,11 @@ from editions import chapter_link, units
 from print_book import (
     EXTRACT,
     PUBLIC_SITE,
+    TRANSLATION_NOTICE,
     VOLUMES,
     Article,
     Source,
+    generate,
     print_link,
     publication_groups,
     render_volume,
@@ -88,9 +93,144 @@ class VolumeTest(unittest.TestCase):
                 self.assertEqual(source.key, f"chapter-{chapter:02}")
 
 
+@unittest.skipUnless(shutil.which("jq") and shutil.which("bash"), "requires jq and Bash")
+class ReleaseWorkflowTest(unittest.TestCase):
+    def test_manifest_is_published_only_after_remote_pdfs_match(self):
+        workflow = Path(__file__).resolve().parents[1] / ".github/workflows/build-pdfs.yml"
+        step = workflow.read_text().split("      - name: Update the rolling PDF release\n", 1)[1]
+        shell = dedent(step.split("        run: |\n", 1)[1])
+        for scenario in ("retry", "first", "pdf-size", "pdf-digest", "manifest-digest"):
+            with self.subTest(scenario=scenario), TemporaryDirectory() as folder:
+                root = Path(folder)
+                artifacts = root / "pdf-release"
+                artifacts.mkdir()
+                files = {}
+                for n in range(10):
+                    data = f"PDF {n}".encode()
+                    name = f"asset-{n}.pdf"
+                    (artifacts / name).write_bytes(data)
+                    files[name] = {"bytes": len(data), "sha256": sha256(data).hexdigest()}
+                (artifacts / "manifest.json").write_text(json.dumps({
+                    "source_commit": "fixture", "files": files,
+                }))
+                (root / "gh").write_text(f"#!{sys.executable}\n" + dedent(r"""
+                    import hashlib
+                    import json
+                    import os
+                    import sys
+                    from pathlib import Path
+
+                    scenario = os.environ["SCENARIO"]
+                    args = sys.argv[1:]
+                    state_file = Path("state.json")
+                    existing = state_file.exists()
+                    state = json.loads(state_file.read_text()) if existing else {
+                        "assets": [{"name": "manifest.json", "digest": "sha256:old", "size": 3}],
+                        "isDraft": False,
+                    }
+                    with Path("calls").open("a") as calls:
+                        print(" ".join(args), file=calls)
+                    if args[:2] == ["release", "view"]:
+                        if scenario == "first" and not existing:
+                            sys.exit(1)
+                        print(json.dumps(state))
+                    elif args[:2] == ["release", "create"]:
+                        state = {"assets": [], "isDraft": True}
+                    elif args[:2] == ["release", "delete-asset"]:
+                        state["assets"] = [a for a in state["assets"] if a["name"] != args[3]]
+                    elif args[:2] == ["release", "upload"]:
+                        asset = Path(args[3])
+                        if scenario == "retry" and asset.name == "asset-0.pdf" and not Path("failed").exists():
+                            Path("failed").touch()
+                            sys.exit(1)
+                        data = asset.read_bytes()
+                        digest = "sha256:" + hashlib.sha256(data).hexdigest()
+                        if (scenario == "pdf-digest" and asset.name == "asset-9.pdf"
+                                or scenario == "manifest-digest" and asset.name == "manifest.json"):
+                            digest = "sha256:wrong"
+                        size = len(data) + (scenario == "pdf-size" and asset.name == "asset-9.pdf")
+                        state["assets"] = [a for a in state["assets"] if a["name"] != asset.name]
+                        state["assets"].append({"name": asset.name, "size": size, "digest": digest})
+                    elif args[:2] == ["release", "edit"] or args[0] == "api":
+                        state["isDraft"] = False
+                    else:
+                        sys.exit(2)
+                    state_file.write_text(json.dumps(state))
+                """).lstrip())
+                (root / "sleep").write_text("#!/bin/sh\nexit 0\n")
+                for executable in ("gh", "sleep"):
+                    (root / executable).chmod(0o755)
+                env = dict(os.environ, PATH=f"{root}:{os.environ['PATH']}", SCENARIO=scenario,
+                           SOURCE_COMMIT="fixture", GITHUB_REPOSITORY="test/book")
+                result = subprocess.run(["bash", "-e", "-o", "pipefail", "-c", shell],
+                                        check=False, cwd=root, env=env, capture_output=True, text=True)
+                calls = (root / "calls").read_text().splitlines()
+                uploads = [line.split()[3] for line in calls if line.startswith("release upload")]
+                manifest = "pdf-release/manifest.json"
+                state = json.loads((root / "state.json").read_text())
+                has_manifest = any(a["name"] == "manifest.json" for a in state["assets"])
+                if scenario in ("first", "retry"):
+                    self.assertEqual(result.returncode, 0, result.stderr)
+                    self.assertEqual(set(uploads[:-1]), {f"pdf-release/{name}" for name in files})
+                    self.assertEqual(uploads[-1], manifest)
+                    self.assertTrue(has_manifest)
+                    self.assertIn("release view pdf-latest --json assets --repo test/book", calls[-2])
+                    self.assertTrue(calls[-1].startswith("release edit" if scenario == "first" else "api"))
+                    if scenario == "retry":
+                        self.assertEqual(uploads.count("pdf-release/asset-0.pdf"), 2)
+                else:
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertFalse(has_manifest)
+                    self.assertFalse(any(line.startswith(("api", "release edit")) for line in calls))
+                    self.assertEqual(manifest in uploads, scenario == "manifest-digest")
+
+
 @unittest.skipUnless(os.environ.get("PRINT_BOOK_BROWSER_TESTS") == "1",
                      "set PRINT_BOOK_BROWSER_TESTS=1 with Chromium and PDF dependencies")
 class ChromiumTest(unittest.TestCase):
+    def test_korean_volume_falls_back_for_waiting_and_unpublished_chapters(self):
+        from pypdf import PdfReader
+
+        with TemporaryDirectory() as folder:
+            site = Path(folder)
+            for slug in ["part-1", "imp-card", *(f"chapter-{n:02}" for n in range(1, 14))]:
+                for prefix in ("", "ko/"):
+                    target = site / prefix / slug / "index.html"
+                    target.parent.mkdir(parents=True)
+                    target.write_text(
+                        f'<main><section><h1>{slug}</h1><h2 id="body">Section</h2>'
+                        f'<p>{"Korean" if prefix else "English"} manuscript {slug}</p>'
+                        '<a href="#body">Jump</a></section></main>',
+                    )
+            waiting = site / "ko/chapter-02/index.html"
+            waiting.write_text(
+                '<!doctype html><html lang="ko"><meta charset="utf-8">'
+                '<meta name="viewport" content="width=device-width, initial-scale=1">'
+                '<title>번역 갱신 대기</title><h1>번역 갱신 대기</h1>'
+                '<p>원문 또는 용어가 바뀌어 이 장의 번역을 다시 대조하고 있습니다.</p>'
+                '<a id="original" href="../../chapter-02/index.html">같은 위치의 영어 원문</a> · '
+                '<a href="../index.html">한국어판 목차</a>'
+                '<script>document.querySelector("#original").hash=location.hash;</script></html>'
+            )
+            (site / "ko/chapter-03/index.html").unlink()
+            (site / "release.json").write_text('{"source_commit":"fixture"}')
+            output = site / "out"
+            chrome = os.environ.get("CHROME_BIN")
+            generate(site, output, chrome, ("ko",), ("part1",), None)
+
+            manifest = json.loads((output / "manifest.json").read_text())
+            self.assertEqual(manifest["fallback_units"], ["chapter-02", "chapter-03"])
+            pdf = PdfReader(output / "pl-part1-ko.pdf")
+            text = "".join(page.extract_text() for page in pdf.pages)
+            self.assertIn("English manuscript chapter-02", text)
+            self.assertIn("English manuscript chapter-03", text)
+            self.assertIn("Korean manuscript chapter-04", text)
+            self.assertIn("최신영문본문을수록합니다.", "".join(text.split()))
+            self.assertIn("/print-chapter-02-id-0", pdf.named_destinations)
+            waiting.write_text("<h1>Unexpected malformed Korean page</h1>")
+            with self.assertRaisesRegex(Exception, "Missing printable body"):
+                generate(site, output, chrome, ("ko",), ("part1",), None)
+
     def test_paginated_contents_links_and_three_level_outline(self):
         from playwright.sync_api import sync_playwright
         from pypdf import PdfReader
@@ -167,6 +307,8 @@ def verify_smoke(folder=None):
     for edition, phrase in (("en", "Big-Step Semantics of Commands"), ("ko", "명령의 큰걸음 의미론")):
         reader = PdfReader(folder / f"pl-chapter-02-{edition}.pdf")
         text = " ".join(" ".join(page.extract_text().split()) for page in reader.pages)
+        if edition == "ko" and "".join(TRANSLATION_NOTICE.split()) in "".join(text.split()):
+            phrase = "Big-Step Semantics of Commands"
         assert len(reader.pages) > 2 and phrase in text, edition
         assert "σ" in text and "⇓" in text and "\ufffd" not in text, edition
         assert len(reader.outline[1][1]) >= 2, edition
