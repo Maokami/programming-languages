@@ -1,0 +1,17 @@
+{
+  "key": "9d2f08f4c235696bfc244f378c837ef7b2e980bd6a702ff14de5188bb71ab2dc",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/193",
+  "contributor": "kunwoobot",
+  "disposition": "change",
+  "reason_ko": "따름정리 4.17의 증명은 예 4.16에서 정한 p, p'을 쓰지만 그 사실을 알리지 않았다. 영어와 한국어 증명 첫머리에 σ를 고정하고 예 4.16처럼 p, p'을 정하는 문단을 추가했다. 정리의 진술과 증명 단계는 바꾸지 않았다.",
+  "target": "ko/chapter-04/#ch04-s3-p-b9739229e0ac",
+  "sections": [
+    "Session 04 §4 따름정리 4.17의 증명 (verso/PLBook/Ch04.lean, verso/PLBook/Translations/Ch04.lean)"
+  ],
+  "validation": [
+    "영어·한국어 예 4.16과 따름정리 4.17 증명 수동 대조",
+    "python3 verso/translation.py --check 04 통과",
+    "passages.py의 ID 계산식을 원고에 적용해 기존 공개 ID가 그대로이고 새 ID b9739229e0ac만 추가됨을 확인(렌더링 HTML이 아닌 원고 기준)",
+    "Lean/Verso 빌드, TRANSLATION_BASE 링크 검사, 렌더링은 lake가 없어 실행하지 못함"
+  ]
+}

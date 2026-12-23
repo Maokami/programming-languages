@@ -270,6 +270,8 @@ The function shows that _one_ infinite run exists. That $`\Omega` has no termina
 
 *Proof.*
 
+Fix $`\sigma`. As in Example 4.16, put $`p=\langle\Omega,\sigma\rangle` and $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`.
+
 1. By induction on $`n` show: if $`p\to^n q` then $`q\in\{p,p'\}`. For $`n=0`, $`q=p`.
 2. For $`n=j+1`, the configuration before the last edge lies in $`\{p,p'\}` by the induction hypothesis (induct on the path written as prefix plus last edge, which Definition 4.5’s list form allows). By Lemma 4.13 the unique successor of $`p` is $`p'` and that of $`p'` is $`p`.
 3. By Lemma 4.7 any $`p\to^*q` has some length $`n`, so $`q\in\{p,p'\}`.
