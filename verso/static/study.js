@@ -27,13 +27,13 @@
     Object.assign(s.dataset, {repo:'Maokami/programming-languages', repoId:'R_kgDOV5jDyw',
       category:'General', categoryId:'DIC_kwDOV5jDy84DMBZ9', mapping:number ? 'number' : 'specific',
       term:number || tag + ' · ' + (panel.dataset.englishTitle || title(headings[0])), strict:'1', reactionsEnabled:'0',
-      inputPosition:'top',theme:'light',lang:korean ? 'ko' : 'en'});
+      inputPosition:'top',theme:document.documentElement.hasAttribute('data-textbook-dark') ? 'dark' : 'light',lang:korean ? 'ko' : 'en'});
     s.onerror = () => help.append(t(' The embedded comments could not load. Use the GitHub link above.', ' 댓글창을 불러올 수 없습니다. 위의 GitHub 링크를 이용하세요.'));
     comments.querySelector('.giscus').append(s);
   }
   let commentsStarted = false;
   function showDiscussion() {
-    if (!discussion.open) return;
+    if (!discussion.open || document.documentElement.dataset.printExpand) return;
     if (!commentsStarted) {
       commentsStarted = true;
       loadComments();
@@ -195,7 +195,17 @@
     main.classList.remove('picking-passage');
     for (const block of blocks) block.removeAttribute('tabindex');
   }
+  panel.addEventListener('passage-action', event => {
+    const {block, action} = event.detail;
+    if (picking || !blocks.includes(block)) return;
+    block.tabIndex = -1;
+    trigger = block;
+    choose(block, quoteOf(block.cloneNode(true)));
+    if (action === 'copy') copy.click();
+    else ask.focus({preventScroll:true});
+  });
   picker.onclick = () => {
+    document.dispatchEvent(new Event('reader-dismiss'));
     picking = true;
     main.classList.add('picking-passage');
     for (const block of blocks) block.tabIndex = 0;
@@ -216,7 +226,7 @@
   main.addEventListener('click', pick, true);
   main.addEventListener('keydown', pick);
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && !e.defaultPrevented && !document.querySelector('dialog[open]')) {
       if (picking) { stopPicking(); status.textContent = ''; picker.focus(); }
       if (!menu.hidden) hide();
     }

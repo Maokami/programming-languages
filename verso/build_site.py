@@ -22,6 +22,7 @@ from polish import polish_page
 from review_index import write_contributions, write_open_notes_snapshot, write_reader_notes_snapshot
 from study import finish_chapters
 from term_popovers import annotate_first_terms
+from ui_enhancements import enhance_reader
 
 ROOT = Path(__file__).resolve().parent
 LICENSE_URL = ("https://github.com/Maokami/programming-languages/blob/main/"
@@ -215,6 +216,7 @@ def build():
         write_lean_sources(stage)
         write_historical_redirects(stage, chapter_titles)
         enhance_lean_playground(stage)
+        enhance_reader(stage)
         (stage / "release.json").write_text(
             json.dumps({"source_commit": commit}) + "\n", encoding="utf-8"
         )
