@@ -205,6 +205,10 @@ The two directions are proved by different inductions. The forward direction is 
 
 The asymmetry is real. A tree already contains the intermediate state of every sequence, so the forward proof only has to arrange edges. A path does not mark where $`c_1` stops and $`c_2` starts; the backward proof recovers that boundary by inversion of a tree it has already rebuilt.
 
+:::figureDiagram "ch05-big-vs-small"
+Figure 5.1. Lifting the prefix path leaves the suffix in place. The complete path and the big-step derivation agree on the final state.
+:::
+
 # From execution trees to paths
 %%%
 tag := "ch05-s4"

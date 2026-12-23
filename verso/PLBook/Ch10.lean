@@ -266,6 +266,10 @@ The forward direction applies validity to the execution `.cexec_assign`; the rev
 
 The direction ($`\Rightarrow`) needs an execution to _exist_, and every assignment terminates. So $`Q[e/x]` is not just _a_ valid precondition: every valid precondition implies it. §10.6 turns this observation into a definition that applies to every command.
 
+:::figureDiagram "ch10-hoare-triples"
+Figure 10.1. To guarantee the postcondition after an assignment, substitute the assigned expression into the postcondition to find the precondition.
+:::
+
 # Sequences and consequence
 %%%
 tag := "ch10-s5"

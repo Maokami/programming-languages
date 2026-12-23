@@ -234,6 +234,10 @@ With Theorem 6.7 this gives $`(W;a)\equiv(U;a)` for every $`a`.
 
 *Why the entire state is observed.* Step 3 hands the entire intermediate state $`\sigma_1` to the suffix. Suppose we observed only the final value of one name $`x`. For $`y\neq x`, `y := 1` and `y := 2` would count as equivalent, since both leave $`x` unchanged. The suffix `x := y` separates them. With that weaker observation Lemma 6.9 would fail.
 
+:::figureDiagram "ch06-contextual-equiv"
+Figure 6.1. Replacement before a suffix relies on observing the entire state. A suffix that copies y into x exposes a difference hidden by observing x alone.
+:::
+
 # Congruence: replacement in any position
 %%%
 tag := "ch06-s4"

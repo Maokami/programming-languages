@@ -1,4 +1,4 @@
--- English SHA-256: ac7ece908b45b5ce8396ec4f6672f869e971cbdce13e1c8b901ba407f41f6e26
+-- English SHA-256: 3907041f4de6785e4da20858f1b40e34838c47463861b0c268c82b0860554844
 -- Terminology SHA-256: 1d6f74fbc981bd5a3b39761781379023e74e47a9956b1f34ed4dd570d1bec83e
 import PLBook.Disclosure
 import PLBook.IMP.Paths
@@ -206,6 +206,10 @@ theorem PLBook.IMP.terminatingEquivalence
 :::
 
 이 비대칭은 본질적이다. 트리에는 모든 순차 합성의 중간 상태가 이미 들어 있으므로 정방향 증명은 간선을 배열하기만 하면 된다. 경로에는 $`c_1`이 끝나고 $`c_2`가 시작되는 지점이 표시되어 있지 않다. 역방향 증명은 이미 다시 세운 트리를 역전하여 그 경계를 되찾는다.
+
+:::figureDiagram "ch05-big-vs-small"
+그림 5.1. 앞 명령의 경로를 올릴 때 뒤 명령은 제자리에 남는다. 전체 경로와 큰걸음 유도는 최종 상태가 같다.
+:::
 
 # 실행 트리에서 경로로
 %%%

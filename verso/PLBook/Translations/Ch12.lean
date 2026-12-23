@@ -1,4 +1,4 @@
--- English SHA-256: d58c8a17a2fc6da7a7701e09adbec2203b05bd08b146fb93a0de6ff4d0aafb2b
+-- English SHA-256: ceef9a107eb4afb5ebbe7fa18f47357710a5dd2b2bb91e5620854d9a66a3ec7c
 -- Terminology SHA-256: 752b0c8a51d137479a76e3e928599ad412ed840a4d65365a8fa80848e839d9d0
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
@@ -359,6 +359,10 @@ $$`T(W,Q)=(\mathrm F_b\wedge Q)\vee\bigl(\mathrm T_b\wedge T(c,T(W,Q))\bigr),`
 * $`\mathrm{wlp}(W,Q)`는 _최대_ 해이다.
 
 $`\mathsf{while\ true\ do\ skip}`에 대해 이 등식은 $`X=X`가 된다. 최소 해는 거짓이고 최대 해는 참이며 표 12.3과 일치한다. 이 고정점 특성화는 방향을 잡기 위해 제시한 것이며, 가드가 $`\mathsf{true}`인 루프에 대해서는 연습문제 12.6에서 확인한다.
+
+:::figureDiagram "ch12-weakest-preconditions"
+그림 12.1. 루프 없는 순차 합성은 뒤에서부터 계산한다. 전체 정확성을 보장하려면 사전 조건이 종료도 보장해야 한다.
+:::
 
 # 건전성과 상대적 완전성
 %%%

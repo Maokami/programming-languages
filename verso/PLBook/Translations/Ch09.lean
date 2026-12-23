@@ -1,5 +1,5 @@
--- English SHA-256: 872ce0cf150710ea84294f3f3319b6aed15458f856aaf2cb76c8cd7188027fd9
--- Terminology SHA-256: 89a6eebd8ef5620b5cde340971162cfc5f85c3aeb8947ab028710a56fd99edf2
+-- English SHA-256: 39d1754cef78dea66f1a6de08472de4f7e150ef6c0b424e86f34854cb57259da
+-- Terminology SHA-256: ffce042acfc747ecc15096927e7fceb62a17fb25fa9fda1d9326947a9c7b4cb2
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
 
@@ -321,6 +321,10 @@ theorem PLBook.IMP.equivalentIffDenoteEq (c d : PLBook.IMP.com) :
 3. 최소성이 쓰이는 곳은 정확히 §9.5 루프 경우의 1단계다. $`f_W`가 내놓는 상태는 모두 어떤 유한 단계에서 이미 나오고, 유한 단계는 유한한 유도에 대응한다.
 
 이것이 §9.1의 질문에 대한 답이다. 고정점 방정식은 의미가 실행에 대해 _건전_하게 해 주고, 최소성은 의미가 실행이 말하는 것 _이상을 말하지 않게_ 해 준다.
+
+:::figureDiagram "ch09-operational-denotational"
+그림 9.1. 종료 유도와 표시 의미는 같은 최종 상태를 준다. 바닥은 종료 유도가 없다는 뜻이다.
+:::
 
 # 세 의미론 대응 지도와 Hoare 논리로의 다리
 %%%

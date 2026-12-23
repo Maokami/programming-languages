@@ -1,4 +1,4 @@
--- English SHA-256: e8846ffd0a4040a985ec582d33cc5dfb4481494076461b5ae41ee84200c51701
+-- English SHA-256: 1201cc21c2b68e2c38dbf7b60c6898b8caf64d052e2d1dc34edbc6f94a3aa310
 -- Terminology SHA-256: 790d3dc5766eaabb531dd30e272b0fac8436757ea7d1b6a8f27c2cf8f6d86c5c
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
@@ -423,6 +423,10 @@ VCG를 쓰면 창의성은 모두 불변식으로 옮겨 간다. 표 11.4의 발
 :::
 
 *예 11.13 (도달 가능성과 귀납성).* $`x=0`에서 출발하여 $`x<9`인 동안 $`x:=x+2`를 실행한다. 단언 $`x\le 10`은 루프 불변식이지만, $`\mathrm{F}_{x<9}`와 함께 쓰면 도달할 수 없는 값 $`x=9`도 허용하므로 탈출 값 $`x=10`을 증명하지 못한다. 불변식을 “$`x\le 10`이고 $`x`는 짝수”로 강화하면 해결된다. 검증 조건은 도달 가능한 상태뿐 아니라 _모든_ 상태에서 성립해야 한다.
+
+:::figureDiagram "ch11-loop-invariant"
+그림 11.1. 본체 실행은 불변식을 보존하고, 탈출에서는 불변식과 가드의 부정으로 사후 조건을 증명한다.
+:::
 
 # 범위와 12장으로 가는 다리
 %%%

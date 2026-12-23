@@ -358,6 +358,10 @@ which mirrors $`W\equiv\mathsf{if}\ b\ \mathsf{then}\ (c;W)\ \mathsf{else}\ \mat
 
 For $`\mathsf{while\ true\ do\ skip}` the equation reads $`X=X`: the least solution is false and the greatest is true, matching Table 12.3. These fixed-point characterizations are stated here for orientation and checked in Exercise 12.6 for the $`\mathsf{true}`-guard loop.
 
+:::figureDiagram "ch12-weakest-preconditions"
+Figure 12.1. Compute backward across a loop-free sequence. To guarantee total correctness, the precondition must also ensure termination.
+:::
+
 # Soundness and relative completeness
 %%%
 tag := "ch12-s7"

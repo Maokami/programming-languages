@@ -1,4 +1,4 @@
--- English SHA-256: 295f01baecfa344aa4d092b08a3b752653622c8d4e1f9961917012d8152f1752
+-- English SHA-256: a5f836eee467b9e384fc820ddfd69e8f2e9425f0c50a999b2c19919c4b9a9f33
 -- Terminology SHA-256: aded2f703bc02bd323cfeacfac73d8c70c57c9350d42870e710d7df3bc848436
 import PLBook.Disclosure
 import PLBook.IMP.Denotation
@@ -304,6 +304,10 @@ theorem PLBook.IMP.whileDenotationLeastFixed
 예 8.12의 $`x=1`에서 항등 함수도 등식의 해인데, 왜 가장 작은 해는 $`\bot`을 돌려주는가? 단계 $`w_n`으로 확인해 보자.
 
 두 번째로 읽을 때는 증명의 어느 부분을 다른 연산자에도 쓸 수 있는지 살펴보자. 단조성은 단계 사이의 순서를 지킨다. 연산자를 먼저 적용해도 최소 상계를 먼저 구해도 결과가 같다는 결론에는 연속성을 쓴다.
+
+:::figureDiagram "ch08-denotational-imp"
+그림 8.1. 순차 합성은 첫 결과를 다음 상태 변환기에 넘긴다. 반복문의 의미는 펼침 단계들의 최소 상계다.
+:::
 
 # 단조성, 연속성, Kleene 반복
 %%%

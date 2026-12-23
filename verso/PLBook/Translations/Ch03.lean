@@ -1,4 +1,4 @@
--- English SHA-256: f0579337517a8e3e9cf250513d0cc8c92b0c87925ddeef0182aaf513e998960f
+-- English SHA-256: c6e46ba3fc62020c547ed53e60bb0ccc9a97e709dfa28a0664784f753fde8142
 -- Terminology SHA-256: ba71cb9aa498499c3a79b7131e9a77c65d128f68ab67f104b4858111bb34aa1f
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
@@ -343,6 +343,10 @@ theorem PLBook.IMP.deterministic
 ```
 
 예 3.8에 맞춰 `induction first generalizing u`로 두 번째 최종 상태를 전칭 한정된 채로 유지하고, 여섯 경우마다 두 번째 유도 `other`를 `cases other`로 역전해 등식을 닫는다. [Determinacy.lean에서 전체 증명 보기](lean/Determinacy.html#deterministic)
+:::
+
+:::figureDiagram "ch03-determinism"
+그림 3.1. 두 순차 합성 유도의 중간 상태를 먼저 맞춘 뒤 최종 상태를 비교한다.
 :::
 
 # 범위: 전체성 없는 결정성

@@ -303,6 +303,10 @@ At $`x=1` in Example 8.12, why does the identity solve the equation while the le
 
 On a second reading, ask which parts of the proof work for other operators. Monotonicity keeps the stages in order. To conclude that applying the operator commutes with taking their least upper bound, we use continuity.
 
+:::figureDiagram "ch08-denotational-imp"
+Figure 8.1. Sequence passes the first result to the second transformer. A loop obtains its meaning as the least upper bound of its unfolding stages.
+:::
+
 # Monotonicity, continuity and Kleene iteration
 %%%
 tag := "ch08-s6"

@@ -1,4 +1,4 @@
--- English SHA-256: e469f3eab4f50c364ef821f7bb571d08c51ca8f9cc01de7cac8119017e4994c0
+-- English SHA-256: 078a7d8c5a1f67c07e7a29879564d30f6c2e60e8092c595d47dcd97c757b7970
 -- Terminology SHA-256: 6c906931a1aa981ee8956f9df9befaba9bc473f5b8423f12b6dc780eac2ec149
 import PLBook.Disclosure
 import PLBook.IMP.Equivalence
@@ -235,6 +235,10 @@ theorem PLBook.IMP.equivalentBeforeSuffix (c d a : PLBook.IMP.com)
 정리 6.7과 합치면 모든 $`a`에 대해 $`(W;a)\equiv(U;a)`이다.
 
 *왜 상태 전체를 관찰하는가.* 3단계는 중간 상태 $`\sigma_1` 전체를 뒤의 명령에 넘긴다. 만약 한 이름 $`x`의 최종값만 관찰한다고 하자. $`y\neq x`일 때 `y := 1`과 `y := 2`는 둘 다 $`x`를 바꾸지 않으므로 동치로 취급된다. 그러나 뒤에 `x := y`를 붙이면 둘이 구별된다. 이런 약한 관찰 아래에서는 보조정리 6.9가 성립하지 않는다.
+
+:::figureDiagram "ch06-contextual-equiv"
+그림 6.1. 뒤에 오는 명령 앞에서 교체하려면 전체 상태를 관찰해야 한다. x만 관찰하면 숨겨진 y의 차이가 y를 x에 복사한 뒤 드러난다.
+:::
 
 # 합동성: 어느 위치에서든 교체하기
 %%%
