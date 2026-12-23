@@ -237,16 +237,16 @@ def chapter_pager(nav, ko):
 
 
 def reading_materials(page, number, ko):
-    # Verso's unnumbered chapter sections are siblings. Keep their tags and
-    # passage IDs intact when pairing an exercise with its solutions.
+    # Verso's supplementary sections are siblings. Keep their tags and passage
+    # IDs intact when pairing an exercise with its solutions.
     labels = (('연습문제', '해답과 더 읽을거리', '세미나 읽기', '출처와 형식화') if ko else
               ('Exercises', 'Solutions and Further Reading', 'Reading for the Seminar', 'Sources and Formalization'))
     kinds = dict(zip(labels, ('exercises', 'solutions', 'seminar', 'sources')))
     pattern = r'<section>\s*(<h2 id="[^"]+">\s*(' + '|'.join(map(re.escape, labels)) + r')<span class="permalink-widget.*?</h2>)(.*?)</section>'
     sections = list(re.finditer(pattern, page, re.S))
-    present = [match[2] for match in sections]
-    labels = tuple(label for label in labels if kinds[label] != 'seminar' or label in present)
-    if (len(present) != len(labels) or set(present) != set(labels)
+    found = {m[2] for m in sections}
+    labels = tuple(label for label in labels if kinds[label] != 'seminar' or label in found)
+    if (found != set(labels) or len(sections) != len(labels)
             or any(page[a.end():b.start()].strip() for a, b in zip(sections, sections[1:]))):
         raise ValueError(f'Unexpected supplementary sections in chapter {number}')
     rendered = {}

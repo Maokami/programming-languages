@@ -1,5 +1,5 @@
--- English SHA-256: f237eb413186517c814234123ab301d0857ec6ae3d15843651f56cceb6ea3f70
--- Terminology SHA-256: 839fac1d990a661939d159f3f0e0d2a742ed042688298f28e4f5f926730000b0
+-- English SHA-256: 11478b7778272cd9bc5b558056199cb542f905e93168c866e8ad7fd2987fd5c7
+-- Terminology SHA-256: 0dbc7a0886e5abf1c860ae65cc05c3232afa3baaa03ce6f5bf094e28dc45f448
 import PLBook.Disclosure
 import PLBook.IMP.Denotation
 
@@ -13,11 +13,11 @@ file := "chapter-07"
 %%%
 
 :::chapterGuide
-*이 장에서.* 1부 · 표시적 의미론 갈래의 세 장 가운데 첫 장이다([7장](chapter-07/index.html) 상태 변환기 → [8장](chapter-08/index.html) 유한 근사와 최소 고정점 → [9장](chapter-09/index.html) 운영적 의미론과의 대응).
+*이 장에서.* 각 명령에 상태 변환기를 부여한다.
 
 *6장의 한계.* [6장](chapter-06/index.html)은 프로그램 동치를 위해 실행 관계끼리 비교하고 모든 `while` 루프가 펼침 등식을 만족함을 보였지만, 명령의 의미를 부분들의 의미로부터 계산하는 방법은 아직 없었다.
 
-*이어지는 내용.* [8장](chapter-08/index.html)은 이 장의 정보 순서와 최소 상계를 써서 루프 등식의 가장 작은 해를 루프의 의미로 고른다.
+*확인할 점.* 순차 합성의 첫 명령에 최종 상태가 없으면 어떤 결과를 돌려주는가?
 :::
 
 *Lean 4* · [Denotation.lean](lean/Denotation.html) (14개 선언; 보조정리 7.4는 Lean에서 정의상 성립)
@@ -26,14 +26,14 @@ file := "chapter-07"
 
 $$`W\equiv\mathsf{if}\ b\ \mathsf{then}\ (c;W)\ \mathsf{else}\ \mathsf{skip}.`
 
-이 식을 $`W`가 양변에 모두 나타나는 등식으로 읽어 보자. 모든 명령에 수학적 의미가 있고, 그 의미가 직접 부분들의 의미로부터 계산되는 대상이라고 하자. 그러면 $`W`의 의미는 이 등식의 _해_여야 한다. 여기서 언어의 의미론을 정의하는 다른 길이 보인다. 추론 규칙으로 실행을 유도하는 대신 각 구문에 수학적 대상, 곧 *표시*를 대응시키고, 루프에는 그 등식의 특별한 해 하나를 의미로 준다. 이것이 *표시적 의미론*이며, 서문의 지도에 있는 세 갈래(운영적·표시적·공리적) 가운데 두 번째다.
+이 식을 $`W`가 양변에 모두 나타나는 등식으로 읽어 보자. 모든 명령에 수학적 의미가 있고, 그 의미가 직접 부분들의 의미로부터 계산되는 대상이라고 하자. 그러면 $`W`의 의미는 이 등식의 _해_여야 한다. 여기서 언어의 의미론을 정의하는 다른 길이 보인다. 추론 규칙으로 실행을 유도하는 대신 각 구문에 수학적 대상, 곧 *표시*를 대응시키고, 루프에는 그 등식의 특별한 해 하나를 의미로 준다. 이것이 *표시적 의미론*이다.
 
 이 계획을 실행하려면 두 가지가 필요하다.
 
 * *(R1) 명령마다 대상 하나.* $`c`의 의미는 하나의 수학적 대상이어야 한다. 그래야 의미 사이의 등식이 뜻을 가진다.
 * *(R2) 합성성.* $`c;d`의 의미는 $`c`와 $`d`의 구문을 들여다보지 않고 두 의미만으로 계산되어야 한다.
 
-[3장](chapter-03/index.html#ch03-s3)에 (R1)의 후보가 이미 있다. 명령의 결정성([정리 3.7](chapter-03/index.html#ch03-s2)과 [따름정리 3.9](chapter-03/index.html#ch03-s3))에 의해 $`\mathrm{Exec}(c)`는 상태 위의 부분 함수의 그래프다. 명령 `x := x + 1`은 어떤 초기 상태에서 출발해도 최종 상태를 낸다. 명령 `while 0 < x do skip`은 $`\sigma(x)\le0`이면 초기 상태를 그대로 돌려주고, $`\sigma(x)>0`이면 종료하는 실행이 없다. 남은 질문은 둘이다. 최종 상태가 없을 때 의미는 무엇을 돌려주는가? 순차 합성에서 첫 명령이 아무것도 돌려주지 않으면 둘째 명령은 무엇을 하는가? 7.1절과 7.2절이 이 질문에 답한다. 이어서 7.4절과 7.5절은 루프 등식의 해 가운데 _어느_ 것이 올바른지 말하기 위해 [8장](chapter-08/index.html)에 필요한 순서를 세운다.
+[3장](chapter-03/index.html#ch03-s3)에 (R1)의 후보가 이미 있다. 명령의 결정성([정리 3.7](chapter-03/index.html#ch03-s2)과 [따름정리 3.9](chapter-03/index.html#ch03-s3))에 의해 $`\mathrm{Exec}(c)`는 상태 위의 부분 함수의 그래프다. 명령 `x := x + 1`은 어떤 초기 상태에서 출발해도 최종 상태를 낸다. 명령 `while 0 < x do skip`은 $`\sigma(x)\le0`이면 초기 상태를 그대로 돌려주고, $`\sigma(x)>0`이면 종료하는 실행이 없다.
 
 *표 7.A (명령의 행동을 나타내는 세 가지 방식).*
 
@@ -119,7 +119,7 @@ f_{\mathsf{skip}}(\sigma)&=\sigma, & f_{x:=e}(\sigma)&=\sigma[x\mapsto\mathrm{ev
 f_{c;d}&=f_d^{\dagger}\circ f_c, & f_{\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d}(\sigma)&=\begin{cases}f_c(\sigma)&B(b,\sigma)=\mathsf{true}\\ f_d(\sigma)&B(b,\sigma)=\mathsf{false}.\end{cases}
 \end{aligned}`
 
-각 절은 직접 부분들의 의미만 쓴다. 이것이 합성성, 곧 요구 (R2)다. [8장](chapter-08/index.html#ch08-s4)은 루프에 대한 절을 하나 더하고 이 네 절은 그대로 둔다. 루프 없는 명령은 결코 $`\bot`을 돌려주지 않는다(연습문제 7.5). $`\bot`은 루프를 통해서만 들어오며, 그래서 이 장의 예들은 예 7.3의 $`\ell`을 빌려 쓴다.
+각 절은 직접 부분들의 의미만 쓴다. 이것이 합성성, 곧 요구 (R2)다. 루프 없는 명령은 결코 $`\bot`을 돌려주지 않는다(연습문제 7.5). $`\bot`은 루프를 통해서만 들어오며, 그래서 이 장의 예들은 예 7.3의 $`\ell`을 빌려 쓴다.
 
 *예 7.7 (두 대입을 잇는 경우와 앞 명령이 끝나지 않는 경우).* [2장 §2.3](chapter-02/index.html#ch02-s3)의 `x := 1; y := x + 3`을 $`x\ne y`로 두고 살펴보자. $`\sigma_1=\sigma[x\mapsto1]`로 놓으면
 
@@ -338,7 +338,7 @@ theorem PLBook.IMP.intermediateStore
 한 줄의 경우 분석 `cases g s <;> simp [extend]`로 `none`과 `some m`을 모두 처리한다. [Denotation.lean에서 전체 증명 보기](lean/Denotation.html#intermediateStore)
 :::
 
-이 보조정리는 [A.5](imp-card/index.html#imp-a5)의 순차 합성 규칙과 모양이 같다. 중간 상태 하나가 두 부분을 잇는다. [9장](chapter-09/index.html)은 이 보조정리로 $`f_c`와 $`\mathrm{Exec}(c)`를 비교한다.
+[A.5](imp-card/index.html#imp-a5)의 순차 합성 규칙과 같은 꼴이다. 중간 상태가 두 부분을 잇는다.
 
 *보조정리 7.14 (순차 합성은 순서를 보존한다).* $`f\sqsubseteq f'`이고 $`g\sqsubseteq g'`이면 $`g^{\dagger}\circ f\sqsubseteq {g'}^{\dagger}\circ f'`이다.
 
@@ -389,27 +389,6 @@ theorem PLBook.IMP.sequencingMono
   * 순서에서의 역할
   * 고정된 함수의 바닥 결과
   * 증가하는 열의 잠정적 출발점
-:::
-
-*표 7.D (정보 순서와 정밀도 순서).*
-
-:::table +header
-*
-  * 관점
-  * 정보 순서 (정의 7.10)
-  * 정밀도 순서 (추상 해석, [부록 A.4](appendix-a4/index.html))
-*
-  * 위로 올라가면
-  * 정보가 늘어난다: $`\bot`이 상태가 된다
-  * 정보를 잊는다: 알려진 정수가 “모름”이 된다
-*
-  * 최소 / 최대 원소
-  * $`\bot`이 최소
-  * 빈 추상 상태가 최대
-*
-  * 쓰임
-  * 루프의 의미를 최소 상계로 정의
-  * 모든 실행을 건전하게 과대 근사
 :::
 
 # 최소 상계
@@ -506,7 +485,7 @@ theorem PLBook.IMP.trueSkip_every_fixed (g : PLBook.IMP.Meaning) :
 `funext s`를 적용한 뒤 `unfoldLoop`, `beval`, `denote`, `extend`를 단순화하면 곧바로 `g s`로 줄어든다. [Denotation.lean에서 전체 증명 보기](lean/Denotation.html#trueSkip_every_fixed)
 :::
 
-[8장](chapter-08/index.html)은 이 관찰을 정의로 바꾼다. 가장 작은 상태 변환기에서 출발해 $`F`를 거듭 적용하고, 보조정리 7.14로 각 단계가 증가하는 열을 이룸을 보이고, 정리 7.19로 그 최소 상계를 취한 뒤, 이것이 $`F`의 최소 고정점임을 증명한다. 이어서 [9장](chapter-09/index.html)은 그 그래프가 $`\mathrm{Exec}(W)`임을 보인다.
+[8장](chapter-08/index.html)에서는 가장 작은 상태 변환기에서 시작해 $`F`를 반복 적용하고, 최소 상계를 취해 루프의 의미를 얻는다.
 
 # 연습문제
 %%%
@@ -537,20 +516,6 @@ number := false
 두 상태 변환기는 모든 상태에서 값이 같을 때 같다. $`\sigma`를 고정하고 결과 $`f(\sigma)`로 경우를 나눈다. 각 경우에서 엄격 확장의 두 등식을 적용해 양변이 같은 식이 될 때까지 전개한다. 귀납은 필요 없다.
 :::
 ::::
-
-# 세미나 읽기
-%%%
-tag := "ch07-s8"
-number := false
-%%%
-
-*정의 · 10분.* 타입 $`f:\Sigma\to\Sigma_{\bot}`과 $`g^{\dagger}:\Sigma_{\bot}\to\Sigma_{\bot}`을 칠판에 적는다. 종료하는 앞부분 뒤와 $`\ell`(예 7.3) 뒤에서 각각 `y := 7`을 계산하고, 정의 7.5의 두 등식을 읽어 낸다.
-
-*공동 증명 · 30분.* 한 상태 $`\sigma`에서 정리 7.8의 목표를 적는다. 참가자 한 명이 경우 1, 다른 참가자가 경우 2를 맡아 각 단계에서 쓰는 등식의 이름을 말한다. 엄격 확장을 취하기 전에 $`h^{\dagger}\circ g`가 상태 변환기임을 확인한다. 정의 7.6을 펼쳐 따름정리 7.9를 유도한다.
-
-*증명 검토 · 20분.* 보조정리 7.12–7.13을 칠판에 그래프 그림으로 그리고 보조정리 7.14를 확인한다. 예 7.18의 최소 상계를 계산하고, 예 7.20을 논의하며 [8장](chapter-08/index.html)의 동기를 이끈다.
-
-*진행자 힌트.* 무엇을 적용하기 전에 먼저 상태 하나를 고정하고 $`f(\sigma)`로 경우를 나누어라. 각 식 아래에 그것이 상태인지, 결과인지, 함수인지를 적게 한다.
 
 # 해답과 더 읽을거리
 %%%

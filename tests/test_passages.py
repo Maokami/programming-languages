@@ -985,14 +985,14 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             passages.resolve_historical_redirect(config, 'chapter-21', ''),
         )
 
-    def test_seminar_aliases_preserve_published_addresses(self):
-        current = 'ch16-s11-p-150a7095a7c5'
-        self.assertTrue({
-            'ch16-s10',
-            'ch16-s10-p-abce99a73486',
-            'ch16-s10-p-7572788976dd',
-        }.issubset(passages.PUBLISHED_ALIASES[current]))
-
+    def test_seminar_alias_points_to_the_twenty_minute_prompt(self):
+        page = ('<main><section><h2 id="ch16-s10">Reading for the Seminar</h2>'
+                '<p><strong>Proof review · 20 minutes.</strong> Run <code>t_1</code> of Example 16.1 '
+                'under both static and dynamic scoping (Theorem 16.20), and explain why closures fix '
+                'the mismatch without needing any alpha-renaming at runtime.</p></section></main>')
+        rendered = passages.address_passages(page)
+        self.assertIn('<span id="ch16-s10-p-7572788976dd" '
+                      'data-current-passage="ch16-s10-p-abce99a73486"></span>', rendered)
         before = ('978e1f75eda8', 'c8705ae4e89e', '40c4871a0bf1')
         after = ('b44abe4e82d7', '49f97c7a8913', 'e1d80e10e636')
         for old, current in zip(before, after):
@@ -1043,6 +1043,14 @@ class PassageAnchorPreservationTests(unittest.TestCase):
                 '<span id="ch02-s4-p-7d1d3dece954" data-current-passage="ch02-s4-p-proposition-2-9"></span>',
                 page,
             )
+
+    def test_seminar_aliases_preserve_published_addresses(self):
+        current = 'ch16-s11-p-150a7095a7c5'
+        self.assertTrue({
+            'ch16-s10',
+            'ch16-s10-p-abce99a73486',
+            'ch16-s10-p-7572788976dd',
+        }.issubset(passages.PUBLISHED_ALIASES[current]))
 
 
 if __name__ == "__main__":

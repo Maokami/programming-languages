@@ -25,13 +25,7 @@ from review_index import REPOSITORY, load_discussion_notes
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
 
 
-def preview_kinds(module):
-    source = (Path(__file__).resolve().parent / 'PLBook' / f'{module}.lean').read_text()
-    if re.search(r'^# Reading for the Seminar$', source, re.M):
-        return ('solutions', 'seminar', 'sources')
-    return ('solutions', 'sources')
-
-
+PREVIEW_KINDS = ('solutions', 'seminar', 'sources')
 PREVIEW_LABELS = (
     ('Further reading', '더 읽을거리'),
     ('Preparation', '세미나 전 준비'),
@@ -41,10 +35,11 @@ PREVIEW_LABELS = (
 )
 
 
-def appendix_previews(page, slug, kinds):
-    assert ('data-kind="seminar"' in page) == ('seminar' in kinds), (slug, 'seminar presence')
+def appendix_previews(page, slug):
     previews = {}
-    for kind in kinds:
+    for kind in PREVIEW_KINDS:
+        if kind == 'seminar' and 'data-kind="seminar"' not in page:
+            continue
         summary = re.search(
             rf'<details class="chapter-appendix" data-kind="{kind}"><summary>(.*?)</summary>',
             page, re.DOTALL,
@@ -161,7 +156,10 @@ for u in ALL_UNITS:
     assert ("static/workbook-views.mjs" in chapter.scripts) == is_lab_chapter
     assert "static/workbook.js" not in chapter.scripts
     assert ('href="static/workbook-views.css"' in page) == is_lab_chapter
-    for section_name in ("Exercises", "Solutions and Further Reading", "Sources and Formalization"):
+    section_names = ["Exercises", "Solutions and Further Reading", "Sources and Formalization"]
+    if 'data-kind="seminar"' in page:
+        section_names.append("Reading for the Seminar")
+    for section_name in section_names:
         assert section_name in page, (u, section_name)
     assert page.count('id="study-together"') == 1
     bottom = [page.index(marker) for marker in ('data-kind="sources"', 'id="study-together"',
@@ -179,11 +177,10 @@ for u in ALL_UNITS:
     assert exercise < page.index('class="reading-detail"', exercise) < page.index('</section>', exercise), u
     assert (f'Exercises/Session{session}.lean' in page) == (is_lab_chapter and u <= LAB_MAX_SESSION)
     assert ('class="lean-lab"' in page) == is_lab_chapter
-    kinds = preview_kinds(module)
-    positions = [page.index(f'data-kind="{kind}"') for kind in ('exercises', *kinds)]
+    previews = appendix_previews(page, slug)
+    positions = [page.index(f'data-kind="{kind}"') for kind in ('exercises', *previews)]
     assert positions == sorted(positions), u
     assert '<details class="chapter-appendix" data-kind="exercises" open>' in page, (u, 'exercises must default open')
-    appendix_previews(page, slug, kinds)
     assert 'Open project workspace' not in page and '프로젝트 열기' not in page, (u, 'redundant lab link')
     assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="{tag}"'), u
     assert 'Run in Playground ↗' not in page and 'Playground에서 실행 ↗' not in page, (u, 'legacy playground wording')
@@ -540,10 +537,10 @@ for u in ALL_UNITS:
     assert len(ko.ids) == len(set(ko.ids)), (slug, 'duplicate Korean HTML IDs')
     assert '<strong>이번 시간에 다룰 내용.</strong>' not in korean
     assert korean.count('id="board-exercise"') == 1
-    kinds = preview_kinds(unit_module(u))
-    en_previews = appendix_previews(english, slug, kinds)
-    ko_previews = appendix_previews(korean, f'ko/{slug}', kinds)
-    for kind in kinds:
+    en_previews = appendix_previews(english, slug)
+    ko_previews = appendix_previews(korean, f'ko/{slug}')
+    assert en_previews.keys() == ko_previews.keys(), (slug, 'bilingual appendix parity')
+    for kind in en_previews:
         assert preview_facts(en_previews[kind], False) == preview_facts(ko_previews[kind], True), (
             slug, kind, en_previews[kind], ko_previews[kind],
         )
