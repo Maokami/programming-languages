@@ -1,4 +1,4 @@
--- English SHA-256: f40b82536e2d0d307c003856655d7080d98ddc9ff93be00cc9cf94a675c5247c
+-- English SHA-256: a6ced55075d9d60bf0b8069357bdd80802852cfc51066a172718f8593e4c2565
 -- Terminology SHA-256: 2acff7b0793020d5baf5b72f555056781e32ea6c8da15f3b24d0628364437672
 import PLBook.Disclosure
 import PLBook.IMP.Paths
@@ -250,6 +250,10 @@ tag := "ch04-s3"
 *정의 4.15 (무한 경로, 발산).* $`p`에서 시작하는 *무한 경로*는 $`f(0)=p`이고 모든 $`i`에 대해 $`f(i)\to f(i+1)`인 함수 $`f:\mathbb N\to\mathrm{Config}`이다. 어떤 구성에서 무한 경로가 시작하면 그 구성은 *발산한다*.
 
 *예 4.16 (자연수로 번호 매긴 무한 경로).* $`\sigma`를 고정하고 $`p=\langle\Omega,\sigma\rangle`, $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`로 두자. $`B(\mathsf{true},\sigma)=\mathsf{true}`이므로 (loop iteration)이 $`p\to p'`을 주고 (skip-discard)가 $`p'\to p`를 준다. $`f(2i)=p`, $`f(2i+1)=p'`으로 정한다. 짝수 인덱스에서 필요한 간선은 $`p\to p'`이다. 홀수 인덱스 $`2i+1`의 다음 인덱스는 $`2(i+1)`이므로 필요한 간선은 $`p'\to p`이다. $`f(0)=p`이므로 $`f`는 무한 경로이고 $`p`는 발산한다.
+
+:::figureDiagram "ch04-smallstep-paths"
+그림 4.1. 대입은 한 걸음에 종료하고, 가드가 항상 참인 skip 루프는 두 구성 사이를 끝없이 오간다.
+:::
 
 :::disclosure
 Lean 4 형식화 · skipLoopInfinite

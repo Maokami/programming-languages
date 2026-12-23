@@ -1,4 +1,4 @@
--- English SHA-256: e773a6baca17084a756c7e5bab2d0698ff68ff2fd0da63325cb6816c67a9c251
+-- English SHA-256: 9f9a69fa8a7d4522b06af2fa57a46301505821085c94cec20ceac40030cbeb27
 -- Terminology SHA-256: ff38805539f31d1e6db2cb387cedf6e41f0bc7fec291449702e43f1505960cb4
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
@@ -250,6 +250,10 @@ tag := "ch13-s4"
   * 실패한다면
   * 논리가 거짓 삼중항을 증명한다
   * 증명이 없는 참 삼중항이 있다
+:::
+
+:::figureDiagram "ch13-hoare-sound-complete"
+그림 13.1. 건전성은 증명에서 의미적 타당성을 얻는다. 상대적 완전성에는 충분한 단언 표현력과 타당한 함의를 얻는 오라클이 필요하다.
 :::
 
 # 컴파일과 분석의 정확성

@@ -422,6 +422,10 @@ VCG moves all the creativity into the invariant. The heuristics in Table 11.4 ar
 
 *Example 11.13 (Reachable versus inductive).* Start with $`x=0` and run $`x:=x+2` while $`x<9`. The assertion $`x\le 10` is a loop invariant, but together with $`\mathrm{F}_{x<9}` it allows the unreachable value $`x=9`, so it cannot prove the exit value $`x=10`. Strengthening the invariant to “$`x\le 10` and $`x` is even” fixes this. A verification condition must hold at _every_ state, not only at reachable ones.
 
+:::figureDiagram "ch11-loop-invariant"
+Figure 11.1. Preservation carries the invariant around the loop, and the exit test uses it to establish the postcondition.
+:::
+
 # Scope and bridge to Chapter 12
 %%%
 tag := "ch11-s8"

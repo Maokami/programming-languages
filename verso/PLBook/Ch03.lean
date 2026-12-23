@@ -343,6 +343,10 @@ theorem PLBook.IMP.deterministic
 The proof runs `induction first generalizing u`, matching Example 3.8 by keeping the second final store universally quantified, and inverts `other` with `cases other` in each of the six cases. [View full proof in Determinacy.lean](lean/Determinacy.html#deterministic)
 :::
 
+:::figureDiagram "ch03-determinism"
+Figure 3.1. Match the intermediate states before comparing the final states in the two sequence derivations.
+:::
+
 # Scope: determinacy without totality
 %%%
 tag := "ch03-s3"

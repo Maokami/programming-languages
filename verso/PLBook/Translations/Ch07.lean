@@ -1,4 +1,4 @@
--- English SHA-256: 11478b7778272cd9bc5b558056199cb542f905e93168c866e8ad7fd2987fd5c7
+-- English SHA-256: 9020034982310c58cac8f75735aa064e0c1f88fa4577c65645e5ab54ebd7fa42
 -- Terminology SHA-256: 0dbc7a0886e5abf1c860ae65cc05c3232afa3baaa03ce6f5bf094e28dc45f448
 import PLBook.Disclosure
 import PLBook.IMP.Denotation
@@ -457,6 +457,10 @@ theorem PLBook.IMP.chainSup_isLub
 ```
 
 각 상태 `s`에서 결과 수준의 최소 상계 `outcomeSup_isLub`를 적용하고, 상계·최소성·점별 특성화를 하나로 묶는다. [Denotation.lean에서 전체 증명 보기](lean/Denotation.html#chainSup_isLub)
+:::
+
+:::figureDiagram "ch07-information-order"
+그림 7.1. 바닥은 모든 상태 아래에 있다. 증가 수열이 어떤 상태에 도달하면 이후 항은 모두 그 상태와 같다.
 :::
 
 # 범위, 반례, 그리고 8장으로 가는 다리

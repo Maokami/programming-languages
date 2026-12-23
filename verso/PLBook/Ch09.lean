@@ -320,6 +320,10 @@ For instance, the loop-unfolding law of [Chapter 6, Theorem 6.7](chapter-06/inde
 
 This answers the question of §9.1: the fixed-point equation makes the meaning _sound_ for executions; leastness makes it _say nothing more_ than executions.
 
+:::figureDiagram "ch09-operational-denotational"
+Figure 9.1. A terminating derivation and the denotation agree on the final state. Bottom corresponds to the absence of a terminating derivation.
+:::
+
 # The map of three semantics, and the bridge to Hoare logic
 %%%
 tag := "ch09-s7"

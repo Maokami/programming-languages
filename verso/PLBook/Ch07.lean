@@ -457,6 +457,10 @@ theorem PLBook.IMP.chainSup_isLub
 Applies the outcome-level least upper bound `outcomeSup_isLub` at each state `s` and packages upper-bound, leastness, and pointwise characterization together. [View full proof in Denotation.lean](lean/Denotation.html#chainSup_isLub)
 :::
 
+:::figureDiagram "ch07-information-order"
+Figure 7.1. Bottom lies below every state. Once an increasing sequence reaches a state, its remaining terms are that same state.
+:::
+
 # Scope, a counterexample, and the bridge to Chapter 8
 %%%
 tag := "ch07-s6"

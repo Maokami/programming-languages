@@ -249,6 +249,10 @@ tag := "ch04-s3"
 
 *Example 4.16 (An infinite path indexed by the natural numbers).* Fix $`\sigma` and put $`p=\langle\Omega,\sigma\rangle`, $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`. Since $`B(\mathsf{true},\sigma)=\mathsf{true}`, (loop iteration) gives $`p\to p'`, and (skip-discard) gives $`p'\to p`. Set $`f(2i)=p` and $`f(2i+1)=p'`. At an even index the required edge is $`p\to p'`. At an odd index $`2i+1` the next index is $`2(i+1)`, so the required edge is $`p'\to p`. Since $`f(0)=p`, $`f` is an infinite path and $`p` diverges.
 
+:::figureDiagram "ch04-smallstep-paths"
+Figure 4.1. A single assignment reaches a terminal configuration, while the true skip loop cycles between two configurations.
+:::
+
 :::disclosure
 Lean 4 formalization · skipLoopInfinite
 

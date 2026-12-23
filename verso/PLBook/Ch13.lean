@@ -250,6 +250,10 @@ tag := "ch13-s4"
   * some true triples have no proof
 :::
 
+:::figureDiagram "ch13-hoare-sound-complete"
+Figure 13.1. Soundness carries a proof to semantic validity. The relative converse requires expressive assertions and access to valid implications.
+:::
+
 # Correctness of compilation and analysis
 %%%
 tag := "ch13-s5"

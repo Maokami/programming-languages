@@ -1,4 +1,4 @@
--- English SHA-256: c40e0458971df292ccfcc479b4680c1612e93002db334e935611cbfd76f897dc
+-- English SHA-256: 509b3f6bbfbf8b10134ada56f04b598d229286d2d77e3c5596ea47af37467326
 -- Terminology SHA-256: 1c45d24839f0da87919da9db795523c90abc89b9de4011d97d2a21ffeef2bbba
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
@@ -267,6 +267,10 @@ theorem PLBook.IMP.assignmentPrecondition
 :::
 
 ($`\Rightarrow`) 방향에는 실행이 _존재_해야 하는데, 모든 대입은 종료한다. 그러므로 $`Q[e/x]`는 단지 타당한 사전 조건 _하나_가 아니다. 타당한 사전 조건은 모두 이것을 함의한다. §10.6에서는 이 관찰을 모든 명령에 적용되는 정의로 바꾼다.
+
+:::figureDiagram "ch10-hoare-triples"
+그림 10.1. 대입 뒤에 사후 조건을 보장하려면 사후 조건에 대입식을 치환해 사전 조건을 구한다.
+:::
 
 # 순차 합성과 귀결
 %%%
