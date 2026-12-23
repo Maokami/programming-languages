@@ -65,8 +65,7 @@ class IntakeTerminalTests(unittest.TestCase):
         jobs = workflow('reader-feedback.lock.yml')['jobs']
         upload, = (step for step in jobs['pre_activation']['steps']
                    if step.get('name') == 'Upload feedback intake snapshot')
-        self.assertEqual(upload['if'], "steps.intake.outputs.mode == 'proposal' || "
-                         "steps.intake.outputs.mode == 'classification_only'")
+        self.assertEqual(upload['if'], "steps.intake.outputs.mode == 'proposal'")
         self.assertEqual(upload['with']['if-no-files-found'], 'error')
 
     def test_reader_label_writes_depend_on_trusted_mode(self):
@@ -75,8 +74,7 @@ class IntakeTerminalTests(unittest.TestCase):
                    for step in jobs['safe_outputs']['steps']
                    if 'GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG' in step.get('env', {}))
         for op in ('add_labels', 'remove_labels'):
-            self.assertEqual(config[op]['staged'], "${{ needs.proposal-policy.outputs.mode != 'classification_only' "
-                             "&& needs.proposal-policy.outputs.mode != 'proposal' }}")
+            self.assertEqual(config[op]['staged'], "${{ needs.proposal-policy.outputs.mode != 'proposal' }}")
 
     def test_policy_and_downstream_jobs_skip_when_intake_does_not_run(self):
         cases = (

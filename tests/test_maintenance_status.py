@@ -62,18 +62,29 @@ class MaintenanceStatusTests(unittest.TestCase):
         self.assertNotIn('<script>', text)
         self.assertNotIn('@user', text)
 
-    def test_dashboard_reports_classification_separately_from_proposal_block(self):
-        proposal = {'state': 'open', 'user': {'login': 'github-actions[bot]'},
+    def test_dashboard_reports_chapter_and_proposal_blocks(self):
+        proposal = {'number': 194, 'title': '[Session 04]', 'state': 'open', 'user': {'login': 'github-actions[bot]'},
                     'labels': [{'name': 'reader proposal'}],
                     'body': '<!-- reader-feedback: ' + '9' * 64 + ' -->'}
         data = {'questions': [], 'translation_queue': 0, 'issues': [], 'prs': [],
                 'recent_merged': [], 'runs': []}
-        for keys, expected in [(['9'], 'blocked_by_proposal'), (['9', '8'], 'classification_only')]:
-            with self.subTest(mode=expected), patch.object(status, 'review_proposals', return_value=[proposal]), \
+        for keys, expected in [(['9'], 'blocked_by_proposal'), (['9', '8'], 'chapter_busy')]:
+            with self.subTest(mode=expected), patch('reader_feedback.pages', return_value=[]), \
+                    patch.object(status, 'review_proposals', return_value=[proposal]), \
                     patch.object(status, 'collect_candidates', return_value=[{'key': k * 64} for k in keys]):
                 mode = status.feedback_review_mode([proposal], [])
                 self.assertEqual(mode, expected)
                 self.assertIn(expected, status.render(data | {'feedback_review_mode': mode}, 'now'))
+        waiting = []
+        with patch('reader_feedback.pages', return_value=[{'filename': 'verso/PLBook/Ch04.lean'}]), \
+                patch.object(status, 'review_proposals', return_value=[proposal | {'labels': []}]), \
+                patch.object(status, 'collect_candidates', return_value=[
+                    {'number': 193, 'unit': '04', 'key': 'a'}, {'number': 198, 'unit': '01', 'key': 'b'}]):
+            issues = [{'labels': [{'name': 'textbook feedback'}]}]
+            self.assertEqual(status.feedback_review_mode([], issues, waiting=waiting), 'proposal')
+        self.assertEqual(waiting[0][1], [194])
+        rendered = status.render(data | {'feedback_review_mode': 'proposal', 'feedback_waiting': [(193, [194])]}, 'now')
+        self.assertIn('#193 · 같은 장의 PR #194 대기', rendered)
         fallback = dict(proposal, body='<!-- gh-aw-workflow-id: reader-feedback -->')
         self.assertEqual(status.feedback_review_mode([], [fallback]), 'blocked_by_proposal')
         with patch.object(status, 'collect_candidates', side_effect=RuntimeError('read failed')):
