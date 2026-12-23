@@ -1,5 +1,5 @@
--- English SHA-256: 53167905c7c48b1537edb49abdc959c941ed5d0ef319efcb6f2bb7e1b80faac2
--- Terminology SHA-256: 4e182620d47e99bdb534eec3b1da213bdc9083138078e76cd796528c863c17f9
+-- English SHA-256: c11da334d158817d4c5c16007793c90df88635cf75d2daf1f26e8ded2ba32b7f
+-- Terminology SHA-256: 89a6eebd8ef5620b5cde340971162cfc5f85c3aeb8947ab028710a56fd99edf2
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
 
@@ -13,11 +13,8 @@ file := "chapter-09"
 %%%
 
 :::chapterGuide
-*이 장에서.* 1부 · 표시적 의미론 갈래([7–9장](chapter-07/index.html))의 마지막 장으로, 표시적 의미 $`f_c`를 [2장](chapter-02/index.html)의 큰걸음 실행 규칙과 다시 잇는 다리다.
+*이 장에서.* 표시 $`f_c$`가 상태를 돌려줄 때와 [2장](chapter-02/index.html)의 큰걸음 규칙에서 그 결과를 유도할 때가 정확히 일치한다.
 
-*7–8장의 한계.* [7–8장](chapter-07/index.html)은 루프를 최소 고정점으로 삼아 $`f_c:\Sigma\to\Sigma_\bot`를 만들었지만, $`f_c`가 실행 관계와 일치한다는 보장은 아직 없다. [5장](chapter-05/index.html)이 이어 준 것은 큰걸음과 작은걸음 실행뿐이다.
-
-*이어지는 내용.* [10장](chapter-10/index.html)(Hoare 논리)은 삼중항의 타당성을 실행으로 정의한다. 정리 9.6 덕분에 같은 정의를 $`f_c`로도 읽을 수 있고, 최약 사전 조건은 바로 이 관점에서 출발한다.
 :::
 
 *Lean 4* · [Correspondence.lean](lean/Correspondence.html), [Denotation.lean](lean/Denotation.html) (5개 선언)
@@ -55,7 +52,7 @@ file := "chapter-09"
 tag := "ch09-s1"
 %%%
 
-지금까지 명령이 하는 일을 서로 독립적으로 두 번 정의했다. [2장](chapter-02/index.html)은 추론 규칙으로 정의한다. 유한한 유도 트리가 있을 때 판단 $`\sigma\vdash c\Downarrow\sigma'`가 성립한다. [7–8장](chapter-07/index.html)은 함수로 정의한다. $`f_c(\sigma)`는 $`c`에 대한 구조적 재귀로 계산되고, 루프의 의미는 펼침 연산자의 최소 고정점이다. 두 정의가 같은 언어를 기술한다는 보장은 처음부터 주어지지 않는다. 컴파일러 개발자에게 익숙한 상황이다. 참조 인터프리터와 따로 쓴 명세가 있으면, 어느 한쪽을 다른 쪽의 기준으로 믿기 전에 둘이 일치함을 먼저 증명해야 한다. 이 장에서 그 일치를 증명한다.
+변수 값을 두 번 늘리는 루프에서 [2장](chapter-02/index.html)의 유도 트리와 [7–8장](chapter-07/index.html)의 표시적 의미론을 비교하자.
 
 *예 9.1 (한 루프, 두 설명).* $`W=\mathsf{while}\ x<2\ \mathsf{do}\ x:=x+1`이라 하자. $`\sigma(x)=0`, $`\sigma_1=\sigma[x\mapsto1]`, $`\sigma'=\sigma_1[x\mapsto2]`로 둔다. [A.4](imp-card/index.html#imp-a4)에 따라 가드 $`x<2`는 $`\neg(2\le x)`의 약기이며, $`\sigma`와 $`\sigma_1`에서는 참이고 $`\sigma'`에서는 거짓이다.
 
@@ -339,7 +336,7 @@ tag := "ch09-s7"
   * 관점
   * 큰걸음 ↔ 작은걸음 ([5장](chapter-05/index.html))
   * 큰걸음 ↔ 표시적 (이 장)
-  * 공리적 ([10–12장](chapter-10/index.html))
+  * 공리적 ([10장](chapter-10/index.html))
 *
   * 비교 대상
   * 유도 트리 대 구성의 유한 경로
@@ -364,7 +361,7 @@ tag := "ch09-s7"
   * 비종료
   * 무한 경로 ([4장](chapter-04/index.html))
   * $`f_c(\sigma)=\bot` (따름정리 9.7)
-  * 부분 정확성에서는 보이지 않음, 전체 정확성은 [12장](chapter-12/index.html)
+  * 부분 정확성에서는 보이지 않음
 *
   * 잃는 정보
   * —
@@ -391,7 +388,7 @@ theorem PLBook.IMP.threeSemanticsAgreement
 `executionIffDenotation`의 대칭형과 `PLBook.IMP.Paths`의 `terminatingEquivalence`를 하나로 묶는다. [Correspondence.lean에서 전체 증명 보기](lean/Correspondence.html#threeSemanticsAgreement)
 :::
 
-*10장으로의 다리.* [10장](chapter-10/index.html)에서는 상태가 $`P`를 만족하면 거기서 시작한 종료 실행이 모두 $`Q`를 만족하는 상태에서 끝날 때 삼중항 $`\{P\}\,c\,\{Q\}`가 타당하다고 한다. 정리 9.6에 따라 이 정의는 이렇게도 읽힌다. $`P(\sigma)`인 모든 $`\sigma`에 대해 $`f_c(\sigma)`가 상태이면 그 상태에서 $`Q`가 성립한다. 이 두 번째 형태에서는 $`c`가 $`Q`를 어길 수 없는 상태들의 집합이 $`f_c`로 계산되는 $`Q`의 함수 하나로 정해진다. 최약 사전 조건([10장](chapter-10/index.html#ch10-s6)에서 예고하고 [12장](chapter-12/index.html)에서 전개한다)의 착상이 여기에 있다. 다만 Hoare 논리는 $`f_c`를 계산하지도, 유도를 만들지도 않고 $`c`에 대해 추론한다. 그것이 지도의 세 번째 갈래다.
+[10장](chapter-10/index.html)에서는 Hoare 삼중항 $`\{P\}\,c\,\{Q\}$`으로, 종료하는 실행의 결과가 요구 조건을 만족하게 하는 초기 상태를 묻는다.
 
 # 연습문제
 %%%
@@ -420,20 +417,6 @@ number := false
 유도에서 의미로(§9.4): $`P(D)\coloneqq(f_c(\sigma)=\sigma')`로 두고 유도 $`D:\sigma\vdash c\Downarrow\sigma'`에 대한 귀납법을 쓴다. 의미에서 유도로(§9.5): $`Q(c)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ f_c(\sigma)=\sigma'\Rightarrow\sigma\vdash c\Downarrow\sigma'`로 두고 $`c`에 대한 구조적 귀납법을 쓴다. 루프 경우에서는 단계 $`n`에 대한 중첩 귀납법으로 $`Q_W(n)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ w_n(\sigma)=\sigma'\Rightarrow\sigma\vdash W\Downarrow\sigma'`를 증명한다.
 :::
 ::::
-
-# 세미나 읽기
-%%%
-tag := "ch09-s9"
-number := false
-%%%
-
-*정의 · 10분.* 예 9.1을 칠판에 적는다. 세 루프 판단과 결과 $`w_1(\sigma')`, $`w_2(\sigma_1)`, $`w_3(\sigma)`를 함께 놓는다. 표 9.A를 보며 $`P(D)`, $`Q(c)`, $`Q_W(n)`을 나란히 적고, 각 귀납이 무엇 위에서 돌아가는지 표시한다.
-
-*공동 증명 · 30분.* 발표자가 §9.4의 루프 반복 경우를 증명한다. 이어서 둘째 참가자가 보조정리 9.4로 §9.5의 순차 합성 경우를 증명하며 중간 상태에서 $`Q(c_2)`를 적용하고, 루프 경우의 $`n`에 대한 중첩 귀납을 확인한다.
-
-*증명 검토 · 20분.* 예 9.1 위에서 §9.5의 중첩 귀납을 따라간다(연습문제 9.2). 예 9.9를 논의하며 $`\mathsf{while}\ 0<x\ \mathsf{do\ skip}`의 의미로 항등 함수를 택했을 때 어느 방향이 깨지는지 짚고, 따름정리 9.8과 표 9.B를 검토한다.
-
-*진행자 힌트.* 루프의 결과를 이름 붙이기 전에 본체의 결과를 먼저 이름 붙여라. 본체의 결과는 더 작은 명령에서 오고, 루프의 결과는 §9.4에서는 더 작은 유도에서, §9.5에서는 더 작은 단계에서 온다.
 
 # 해답과 더 읽을거리
 %%%

@@ -11,11 +11,8 @@ file := "chapter-10"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 1 · axiomatic semantics, first of three chapters ([Chapters 10–12](chapter-10/index.html)), following operational semantics (big-step, [Chapter 2](chapter-02/index.html); small-step, [Chapters 4–5](chapter-04/index.html)) and denotational semantics ([Chapters 7–9](chapter-07/index.html)).
+*In this chapter.* We use substitution to calculate what must hold before a loop-free command for a given assertion to hold afterward.
 
-*Limit of Chapter 9.* [Chapter 9](chapter-09/index.html) proved that the denotational and operational meanings of a command agree, yet both still answer only a forward question: _given_ an initial state, what is the outcome?
-
-*Next.* This chapter asks the backward question for loop-free commands via substitution and weakest liberal preconditions; [Chapter 11](chapter-11/index.html) adds loops (invariants, the Hoare proof system, and verification-condition generation), and [Chapter 12](chapter-12/index.html) adds termination.
 :::
 
 *Lean 4* · [Hoare.lean](lean/Hoare.html) (14 declarations)
@@ -59,15 +56,6 @@ tag := "ch10-s1"
 %%%
 
 A command increases $`x` by 3, and afterwards $`x` must equal 8. Which initial states are acceptable? Exactly those with $`x=5`. We find this answer by replacing $`x` with $`x+3` in the requirement, which gives $`x+3=8`.
-
-In the earlier chapters we were given an initial state and computed the result of a command. Now we are given a _requirement on the result_ and look for the initial states that guarantee it. A compiler engineer meets this question whenever an optimization needs a fact that must hold _before_ a code fragment so that a property holds _after_ it.
-
-This chapter does four things.
-
-1. §10.2 defines substitution in expressions and proves that substitution agrees with state update (Lemma 10.3).
-2. §10.3 defines assertions and Hoare triples, the basic objects of axiomatic semantics.
-3. §§10.4–10.5 prove that the precondition of an assignment is obtained by substitution, and show how to chain such triples through a sequence.
-4. §10.6 introduces the *weakest liberal precondition* $`\mathrm{wlp}(c,Q)`. It gives calculation rules for skip, assignment, sequencing and conditionals, and proves that a triple $`\{P\}\,c\,\{Q\}` is valid exactly when $`P` implies $`\mathrm{wlp}(c,Q)`.
 
 # Substitution
 %%%
@@ -164,7 +152,7 @@ The last row says nothing about $`y\neq x`. The assignment does preserve $`y`, b
 
 An invalid triple has a _witness_: states $`\sigma,\sigma'` with $`P(\sigma)`, $`\sigma\vdash c\Downarrow\sigma'` and $`\neg Q(\sigma')`. The states $`x=y=0` and $`x=1,y=0` above witness that $`\{x\le y\}\,x:=x+1\,\{x\le y\}` is invalid.
 
-*Example 10.7 (Divergence makes every triple valid).* Let $`W=\mathsf{while\ true\ do\ skip}`. By [Chapter 2, §2.4](chapter-02/index.html#ch02-s4), no state has a terminating execution of $`W`. The premise of Definition 10.5 is therefore never satisfied, and $`\models\{P\}\,W\,\{Q\}` holds for all $`P,Q`, even when $`Q` holds at no state. [Chapter 12](chapter-12/index.html) changes the definition so that termination is required.
+*Example 10.7 (Divergence makes every triple valid).* Let $`W=\mathsf{while\ true\ do\ skip}`. By [Chapter 2, §2.4](chapter-02/index.html#ch02-s4), no state has a terminating execution of $`W`. The premise of Definition 10.5 is therefore never satisfied, and $`\models\{P\}\,W\,\{Q\}` holds for all $`P,Q`, even when $`Q` holds at no state.
 
 # The assignment axiom, read backwards
 %%%
@@ -333,7 +321,7 @@ Lemma 10.11 showed that, for assignment, there is a _best_ precondition: one tha
 
 $$`\mathrm{wlp}(c,Q)(\sigma)\quad\Longleftrightarrow\quad\forall\sigma'\in\Sigma,\ \sigma\vdash c\Downarrow\sigma'\Rightarrow Q(\sigma').`
 
-It holds at $`\sigma` when every terminating execution of $`c` from $`\sigma` ends in a state satisfying $`Q`. If no execution from $`\sigma` terminates, it holds vacuously. This is the partial-correctness *weakest precondition*, which Dijkstra calls the weakest _liberal_ precondition; we write $`\mathrm{wlp}` throughout Chapters 10–12 and reserve $`\mathrm{wp}` for the total-correctness version in [Chapter 12](chapter-12/index.html#ch12-s6) (some texts, such as _Concrete Semantics_ §12.3.1, write `wp` for the partial version).
+The assertion holds when every terminating execution of $`c$` from $`\sigma$` ends in a state satisfying $`Q$`. If no execution from $`\sigma$` terminates, it holds vacuously. Dijkstra calls this the weakest *liberal* precondition.
 
 *Theorem 10.15 (Triples are implications into wlp).* For all assertions $`P,Q` and every command $`c`,
 
@@ -501,7 +489,7 @@ tag := "ch10-s7"
 
 $$`\mathrm{wlp}(W,Q)=(\mathrm{T}_b\Rightarrow\mathrm{wlp}(c,\mathrm{wlp}(W,Q)))\wedge(\mathrm{F}_b\Rightarrow Q).`
 
-This equation does not compute $`\mathrm{wlp}(W,Q)`. It has the same circular shape as the loop-unfolding equation of [Chapter 6, Theorem 6.7](chapter-06/index.html#ch06-s2), which [Chapter 8, Theorem 8.13](chapter-08/index.html#ch08-s5) solved by a least fixed point. [Chapter 11](chapter-11/index.html) handles it with loop invariants.
+This equation does not compute $`\mathrm{wlp}(W,Q)`. It has the same circular shape as the loop-unfolding equation of [Chapter 6, Theorem 6.7](chapter-06/index.html#ch06-s2), which [Chapter 8, Theorem 8.13](chapter-08/index.html#ch08-s5) solved by a least fixed point.
 
 *Partial versus total correctness.* Table 10.3 records what this chapter deliberately leaves out.
 
@@ -511,7 +499,7 @@ This equation does not compute $`\mathrm{wlp}(W,Q)`. It has the same circular sh
 *
   * Aspect
   * Partial (Definition 10.5, this chapter)
-  * Total ([Chapter 12](chapter-12/index.html))
+  * Total correctness
 *
   * Final state is quantified by
   * $`\forall\sigma'`, to the left of $`\Rightarrow`
@@ -530,7 +518,8 @@ This equation does not compute $`\mathrm{wlp}(W,Q)`. It has the same circular sh
 
 *Denotational reading.* By the correspondence of [Chapter 9, Theorem 9.6](chapter-09/index.html#ch09-s3) ($`\sigma\vdash c\Downarrow\sigma'` exactly when $`f_c(\sigma)=\sigma'`), $`\mathrm{wlp}(c,Q)(\sigma)` holds exactly when $`f_c(\sigma)=\bot` or $`Q(f_c(\sigma))`. So $`\mathrm{wlp}(c,\cdot)` is the inverse image of $`Q` under $`f_c`, with $`\bot` counted as acceptable.
 
-*Bound names in assertions.* In Definition 10.4, quantifiers inside $`\varphi` range over integers and bind no program name, so substitution never meets a binder. Languages in which a formula binds a program name need *capture-avoiding substitution* ([Chapter 14](chapter-14/index.html)).
+Under Definition 10.4, quantifiers bind only integer variables, so substitution never meets a program-name binder.
+[Chapter 11](chapter-11/index.html) uses invariants to prove Hoare triples for loops.
 
 # Exercises
 %%%
@@ -568,20 +557,6 @@ Lemma 10.3 is proved by structural induction on $`a` with $`e,x,\sigma` fixed, f
 :::
 ::::
 
-# Reading for the Seminar
-%%%
-tag := "ch10-s9"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Compute Example 10.2 in both orders: substitute and then evaluate; update and then evaluate. Draw the postcondition $`x=8` as a set of states and an arrow from $`\sigma` to $`\sigma[x\mapsto\sigma(x)+3]`, and review Table 10.1.
-
-*Joint proof · 30 minutes.* One person proves the variable case of Lemma 10.3, both subcases, and Theorem 10.10. A second proves Lemma 10.11 and asks who supplies the execution in ($`\Rightarrow`). Finish with Theorem 10.15 and the sequencing and conditional cases of Theorem 10.18.
-
-*Proof review · 20 minutes.* Work Exercise 10.2 and Exercise 10.7 backwards, then check them by executing forwards from one state. Use Exercise 10.3 to test the direction of the assignment rule and Table 10.2 to separate Theorem 10.10, Lemma 10.11 and Theorem 10.18(b).
-
-*Facilitator’s hint.* Write $`Q` applied to the updated state before doing any textual replacement. Track the initial and final values of the same name separately, and keep the distinction between $`\mathrm{wlp}` (vacuous on divergence) and $`\mathrm{wp}` (Chapter 12) explicit.
-
 # Solutions and Further Reading
 %%%
 tag := "ch10-s10"
@@ -610,7 +585,7 @@ number := false
 
 *Further reading · Origins and references.* C. A. R. Hoare, “An axiomatic basis for computer programming,” _CACM_ 12(10), 1969, introduces triples and the assignment axiom. E. W. Dijkstra, “Guarded commands, nondeterminacy and formal derivation of programs,” _CACM_ 18(8), 1975, introduces weakest preconditions as predicate transformers (in the total-correctness form). Nipkow and Klein, _Concrete Semantics_, §12.2 contrasts syntactic and semantic assertions, and §12.3.1 uses weakest liberal preconditions (written `wp` there) to prove completeness of Hoare logic. Winskel, _The Formal Semantics of Programming Languages_, develops Hoare rules and completeness, and _Software Foundations_, vol. 2 (PLF), gives a mechanized treatment in Coq. [Concrete Semantics, §§12.2–12.3](https://concrete-semantics.org/concrete-semantics.pdf)
 
-*Further reading · Names bound inside assertions.* Under Definition 10.4 a quantifier inside $`\varphi` ranges over integers and binds no program name, so substitution never meets a binder. In an assertion language that can bind program names, take the postcondition $`\exists y,\ x<y` and the command `x := y`: blind replacement gives $`\exists y,\ y<y` (false everywhere), whereas renaming the bound variable first gives $`\exists z,\ y<z` (true everywhere). Under Definition 10.4 the postcondition is $`\varphi(x)` with $`\varphi(n_1)\coloneqq\exists k\in\mathbb Z,\ n_1<k`, and Lemma 10.9 gives $`\varphi(y)` directly. [Chapter 14](chapter-14/index.html) treats capture-avoiding substitution in detail.
+*Further reading · Names bound inside assertions.* Under Definition 10.4 a quantifier inside $`\varphi` ranges over integers and binds no program name, so substitution never meets a binder. In an assertion language that can bind program names, take the postcondition $`\exists y,\ x<y` and the command `x := y`: blind replacement gives $`\exists y,\ y<y` (false everywhere), whereas renaming the bound variable first gives $`\exists z,\ y<z` (true everywhere). Under Definition 10.4 the postcondition is $`\varphi(x)` with $`\varphi(n_1)\coloneqq\exists k\in\mathbb Z,\ n_1<k`, and Lemma 10.9 gives $`\varphi(y)` directly.
 
 # Sources and Formalization
 %%%

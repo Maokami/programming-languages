@@ -1,5 +1,5 @@
--- English SHA-256: 91d5045db0367db15ef8db3e5aada681be1793b243044b68ebb40c74e7968f35
--- Terminology SHA-256: 8736f8c810c2b74dd8886153b94c3a068fe75741777bb3dc839eaca6dd53ff05
+-- English SHA-256: ccfd3f2cc7097c3ebe1145dfe5dbd38f9c0a20adf44162423d5a3d6fbf91afa2
+-- Terminology SHA-256: 1c45d24839f0da87919da9db795523c90abc89b9de4011d97d2a21ffeef2bbba
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
 
@@ -13,11 +13,8 @@ file := "chapter-10"
 %%%
 
 :::chapterGuide
-*이 장에서.* 1부 · 공리적 의미론의 첫 번째 장([10–12장](chapter-10/index.html))으로, 운영적 의미론(큰걸음 [2장](chapter-02/index.html), 작은걸음 [4–5장](chapter-04/index.html))과 표시적 의미론([7–9장](chapter-07/index.html))의 뒤를 잇는다.
+*이 장에서.* 루프 없는 명령을 실행한 뒤 주어진 단언이 성립하도록 실행 전에 필요한 조건을 치환으로 계산한다.
 
-*9장의 한계.* [9장](chapter-09/index.html)에서 명령의 표시적 의미와 운영적 의미가 일치함을 증명했지만, 두 의미론 모두 초기 상태가 _주어졌을 때_ 결과가 무엇인가라는 앞으로 향하는 질문에만 답한다.
-
-*이어지는 내용.* 이 장은 치환과 최약 자유 사전 조건으로 루프 없는 명령에 대해 거꾸로 향하는 질문을 다룬다. [11장](chapter-11/index.html)은 루프(불변식, Hoare 증명 체계, 검증 조건 생성)를 더하고, [12장](chapter-12/index.html)은 종료를 더한다.
 :::
 
 *Lean 4* · [Hoare.lean](lean/Hoare.html) (14개 선언)
@@ -61,15 +58,6 @@ tag := "ch10-s1"
 %%%
 
 어떤 명령이 $`x`를 3만큼 늘리고, 실행이 끝난 뒤 $`x`는 8이어야 한다고 하자. 허용되는 초기 상태는 무엇인가? 정확히 $`x=5`인 상태들이다. 이 답은 요구 조건 안의 $`x`를 $`x+3`으로 바꾸어 $`x+3=8`을 얻으면 나온다.
-
-앞 장들에서는 초기 상태가 주어졌고 우리는 명령의 결과를 계산했다. 이제는 _결과에 대한 요구 조건_이 주어지고 그 조건을 보장하는 초기 상태를 찾는다. 컴파일러 엔지니어도 이 질문을 자주 만난다. 코드 조각 _뒤에서_ 어떤 성질이 성립하려면 그 조각 _앞에서_ 어떤 사실이 성립해야 하는지 알아야 하는 최적화가 많기 때문이다.
-
-이 장에서 하는 일은 네 가지다.
-
-1. §10.2에서 식에 대한 치환을 정의하고, 치환이 상태 갱신과 일치함을 증명한다(보조정리 10.3).
-2. §10.3에서 공리적 의미론의 기본 대상인 단언과 Hoare 삼중항을 정의한다.
-3. §§10.4–10.5에서 대입의 사전 조건이 치환으로 얻어짐을 증명하고, 이런 삼중항을 순차 합성을 따라 잇는 방법을 보인다.
-4. §10.6에서 *최약 자유 사전 조건* $`\mathrm{wlp}(c,Q)`를 도입한다. skip, 대입, 순차 합성, 조건문에 대한 계산 규칙을 제시하고, 삼중항 $`\{P\}\,c\,\{Q\}`가 타당할 필요충분조건이 $`P`가 $`\mathrm{wlp}(c,Q)`를 함의하는 것임을 증명한다.
 
 # 치환
 %%%
@@ -166,7 +154,7 @@ $$`\forall\sigma,\sigma'\in\Sigma,\quad\bigl(P(\sigma)\land\sigma\vdash c\Downar
 
 타당하지 않은 삼중항에는 _증인_이 있다. 곧 $`P(\sigma)`, $`\sigma\vdash c\Downarrow\sigma'`, $`\neg Q(\sigma')`를 만족하는 상태 $`\sigma,\sigma'`이다. 앞에서 본 상태 $`x=y=0`과 $`x=1,y=0`은 $`\{x\le y\}\,x:=x+1\,\{x\le y\}`가 타당하지 않다는 증거이다.
 
-*예 10.7 (발산하면 모든 삼중항이 타당하다).* $`W=\mathsf{while\ true\ do\ skip}`이라 하자. [2장 §2.4](chapter-02/index.html#ch02-s4)에 따라 어떤 상태에서도 $`W`의 종료하는 실행은 없다. 따라서 정의 10.5의 전제는 결코 충족되지 않고, 모든 $`P,Q`에 대해 $`\models\{P\}\,W\,\{Q\}`가 성립한다. $`Q`가 어떤 상태에서도 성립하지 않는 경우에도 그렇다. [12장](chapter-12/index.html)에서는 종료를 요구하도록 정의를 바꾼다.
+*예 10.7 (발산하면 모든 삼중항이 타당하다).* $`W=\mathsf{while\ true\ do\ skip}`이라 하자. [2장 §2.4](chapter-02/index.html#ch02-s4)에 따라 어떤 상태에서도 $`W`의 종료하는 실행은 없다. 따라서 정의 10.5의 전제는 결코 충족되지 않고, 모든 $`P,Q`에 대해 $`\models\{P\}\,W\,\{Q\}`가 성립한다. $`Q`가 어떤 상태에서도 성립하지 않는 경우에도 그렇다.
 
 # 대입 공리를 거꾸로 읽기
 %%%
@@ -335,7 +323,7 @@ tag := "ch10-s6"
 
 $$`\mathrm{wlp}(c,Q)(\sigma)\quad\Longleftrightarrow\quad\forall\sigma'\in\Sigma,\ \sigma\vdash c\Downarrow\sigma'\Rightarrow Q(\sigma').`
 
-$`\sigma`에서 출발해 끝나는 $`c`의 실행들을 보자. 그 실행이 모두 $`Q`를 만족하는 상태에서 끝나면 이 단언은 $`\sigma`에서 성립한다. $`\sigma`에서 출발한 실행이 하나도 종료하지 않으면 공허하게 성립한다. 이는 부분 정확성 기준의 *최약 사전 조건*으로, Dijkstra가 최약 _자유_ 사전 조건이라 부른 개념이다. 이 책은 10–12장 전체에서 $`\mathrm{wlp}`로 표기하고, $`\mathrm{wp}`는 [12장](chapter-12/index.html#ch12-s6)의 전체 정확성 판본을 위해 남겨 둔다(_Concrete Semantics_ §12.3.1처럼 부분 정확성 판본을 `wp`로 쓰는 문헌도 있다).
+$`\sigma$`에서 시작한 $`c$`의 모든 종료 실행이 $`Q$`를 만족하는 상태에서 끝나면 이 단언이 성립한다. $`\sigma$`에서 시작한 실행이 하나도 종료하지 않으면 공허하게 성립한다. Dijkstra는 이를 최약 *자유* 사전 조건이라 부른다.
 
 *정리 10.15 (삼중항은 wlp로의 함의이다).* 모든 단언 $`P,Q`와 모든 명령 $`c`에 대해
 
@@ -503,7 +491,7 @@ tag := "ch10-s7"
 
 $$`\mathrm{wlp}(W,Q)=(\mathrm{T}_b\Rightarrow\mathrm{wlp}(c,\mathrm{wlp}(W,Q)))\wedge(\mathrm{F}_b\Rightarrow Q).`
 
-이 등식은 $`\mathrm{wlp}(W,Q)`를 계산해 주지 않는다. [6장 정리 6.7](chapter-06/index.html#ch06-s2)의 루프 펼침 등식과 같은 순환 구조를 띠는데, 그 등식은 [8장 정리 8.13](chapter-08/index.html#ch08-s5)에서 최소 고정점으로 풀었다. [11장](chapter-11/index.html)에서는 루프 불변식으로 이 문제를 다룬다.
+이 등식은 $`\mathrm{wlp}(W,Q)`를 계산해 주지 않는다. [6장 정리 6.7](chapter-06/index.html#ch06-s2)의 루프 펼침 등식과 같은 순환 구조를 띠는데, 그 등식은 [8장 정리 8.13](chapter-08/index.html#ch08-s5)에서 최소 고정점으로 풀었다.
 
 *부분 정확성과 전체 정확성.* 표 10.3은 이 장이 의도적으로 빼놓은 것을 정리한다.
 
@@ -513,7 +501,7 @@ $$`\mathrm{wlp}(W,Q)=(\mathrm{T}_b\Rightarrow\mathrm{wlp}(c,\mathrm{wlp}(W,Q)))\
 *
   * 관점
   * 부분 정확성 (정의 10.5, 이 장)
-  * 전체 정확성 ([12장](chapter-12/index.html))
+  * 전체 정확성
 *
   * 최종 상태의 양화
   * $`\Rightarrow`의 왼쪽에서 $`\forall\sigma'`
@@ -532,7 +520,8 @@ $$`\mathrm{wlp}(W,Q)=(\mathrm{T}_b\Rightarrow\mathrm{wlp}(c,\mathrm{wlp}(W,Q)))\
 
 *표시적 읽기.* [9장 정리 9.6](chapter-09/index.html#ch09-s3)의 대응($`\sigma\vdash c\Downarrow\sigma'`일 필요충분조건은 $`f_c(\sigma)=\sigma'`)에 의해, $`\mathrm{wlp}(c,Q)(\sigma)`는 $`f_c(\sigma)=\bot`이거나 $`Q(f_c(\sigma))`일 때, 그리고 그때에만 성립한다. 따라서 $`\mathrm{wlp}(c,\cdot)`는 $`\bot`도 받아들이는 것으로 셈한, $`f_c`에 의한 $`Q`의 역상이다.
 
-*단언 안의 묶인 이름.* 정의 10.4에서 $`\varphi` 안의 양화사는 정수 위를 움직이고 어떤 프로그램 이름도 묶지 않으므로, 치환은 바인더를 만나지 않는다. 식이 프로그램 이름을 묶는 언어에서는 *포획 회피 치환*이 필요하다([14장](chapter-14/index.html)).
+정의 10.4에서 양화사가 묶는 것은 정수 변수뿐이므로 치환은 프로그램 이름을 묶는 바인더를 만나지 않는다.
+[11장](chapter-11/index.html)에서는 불변식으로 루프의 Hoare 삼중항을 증명한다.
 
 # 연습문제
 %%%
@@ -570,20 +559,6 @@ number := false
 :::
 ::::
 
-# 세미나 읽기
-%%%
-tag := "ch10-s9"
-number := false
-%%%
-
-*정의 · 10분.* 예 10.2를 두 순서로 계산한다. 치환한 뒤 평가하는 순서와, 갱신한 뒤 평가하는 순서다. 사후 조건 $`x=8`을 상태들의 집합으로 그리고 $`\sigma`에서 $`\sigma[x\mapsto\sigma(x)+3]`으로 가는 화살표를 그린 뒤 표 10.1을 살펴본다.
-
-*공동 증명 · 30분.* 한 사람이 보조정리 10.3의 변수 경우 두 갈래와 정리 10.10을 증명한다. 둘째 사람이 보조정리 10.11을 증명하면서 ($`\Rightarrow`) 방향의 실행을 누가 대 주는지 묻는다. 끝으로 정리 10.15와 정리 10.18의 순차 합성·조건문 경우를 증명한다.
-
-*증명 검토 · 20분.* 연습문제 10.2와 연습문제 10.7을 거꾸로 계산한 뒤, 한 상태에서 앞으로 실행해 검산한다. 연습문제 10.3으로 대입 규칙의 방향을 점검하고 표 10.2로 정리 10.10, 보조정리 10.11, 정리 10.18(b)를 가른다.
-
-*진행자 힌트.* 글자 치환을 하기 전에 갱신된 상태에 $`Q`를 적용한 식부터 적게 하라. 같은 이름의 초기 값과 최종 값을 따로 추적하고, $`\mathrm{wlp}`(발산 시 공허하게 참)와 $`\mathrm{wp}`(12장)의 차이를 분명히 짚는다.
-
 # 해답과 더 읽을거리
 %%%
 tag := "ch10-s10"
@@ -612,7 +587,7 @@ number := false
 
 *더 읽을거리 · 기원과 참고 문헌.* C. A. R. Hoare, “An axiomatic basis for computer programming,” _CACM_ 12(10), 1969는 삼중항과 대입 공리의 원전이다. E. W. Dijkstra, “Guarded commands, nondeterminacy and formal derivation of programs,” _CACM_ 18(8), 1975는 최약 사전 조건을 술어 변환기로 도입했다(전체 정확성 판본). Nipkow와 Klein의 _Concrete Semantics_ §12.2는 구문적 단언과 의미적 단언을 대조하고, §12.3.1은 최약 자유 사전 조건(거기서는 `wp`로 표기)으로 Hoare 논리의 완전성을 증명한다. Winskel의 _The Formal Semantics of Programming Languages_는 Hoare 규칙과 완전성을 전개하며, _Software Foundations_ 2권(PLF)은 Coq로 기계화한 서술을 제공한다. [Concrete Semantics, §§12.2–12.3](https://concrete-semantics.org/concrete-semantics.pdf)
 
-*더 읽을거리 · 단언 안의 묶인 이름.* 정의 10.4에서 $`\varphi` 안의 양화사는 정수 위를 움직이고 프로그램 이름을 묶지 않으므로 치환은 바인더를 만나지 않는다. 프로그램 이름을 묶을 수 있는 단언 언어에서 사후 조건 $`\exists y,\ x<y`와 명령 `x := y`를 생각해 보자. 그대로 치환하면 $`\exists y,\ y<y`(어디서나 거짓)가 되지만, 묶인 변수를 먼저 바꾸어 치환하면 $`\exists z,\ y<z`(어디서나 참)를 얻는다. 정의 10.4에서는 이 사후 조건이 $`\varphi(n_1)\coloneqq\exists k\in\mathbb Z,\ n_1<k`로 둔 $`\varphi(x)`이므로 보조정리 10.9가 곧바로 $`\varphi(y)`를 준다. [14장](chapter-14/index.html)에서 포획 회피 치환을 자세히 다룬다.
+*더 읽을거리 · 단언 안의 묶인 이름.* 정의 10.4에서 $`\varphi` 안의 양화사는 정수 위를 움직이고 프로그램 이름을 묶지 않으므로 치환은 바인더를 만나지 않는다. 프로그램 이름을 묶을 수 있는 단언 언어에서 사후 조건 $`\exists y,\ x<y`와 명령 `x := y`를 생각해 보자. 그대로 치환하면 $`\exists y,\ y<y`(어디서나 거짓)가 되지만, 묶인 변수를 먼저 바꾸어 치환하면 $`\exists z,\ y<z`(어디서나 참)를 얻는다. 정의 10.4에서는 이 사후 조건이 $`\varphi(n_1)\coloneqq\exists k\in\mathbb Z,\ n_1<k`로 둔 $`\varphi(x)`이므로 보조정리 10.9가 곧바로 $`\varphi(y)`를 준다.
 
 # 출처와 형식화
 %%%

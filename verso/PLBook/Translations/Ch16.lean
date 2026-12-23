@@ -1,5 +1,5 @@
--- English SHA-256: 3791cecf02864dc7379bde356784c3e8b7bc04b9b9b0c716fbba9f81d7bcfcc6
--- Terminology SHA-256: 000cd564d616d9ec5672fad4095f3eabcec338fb1ed3f186bc0ed87cf6071e32
+-- English SHA-256: a0b9ae2f3edfe47eb346e0e601a576ba4e8b62d9d2b98f32fa7cb80f83890f07
+-- Terminology SHA-256: 90da979afd651a3b4fed6a0449e8d7fe742d3a6ef16860b123745bc016568378
 import PLBook.Disclosure
 import PLBook.Lambda.CEK
 
@@ -13,11 +13,8 @@ file := "chapter-16"
 %%%
 
 :::chapterGuide
-*이 장에서.* 2부 · 함수의 운영적 의미론. 치환 기반 계산([14–15장](chapter-14/index.html))에서 환경 기반 추상 기계로 넘어가는 다리이며, 타입 없이 진행하는 2부의 마지막 장이다.
+*이 장에서.* CEK 기계는 클로저와 남은 작업을 담는 스택으로 [14–15장](chapter-14/index.html)의 값에 의한 호출 의미론을 구현한다.
 
-*14–15장의 한계.* E-AppAbs 규칙은 $`[x\mapsto v_2]t_{12}`를 한 걸음으로 수행하며 항 전체를 복사하고 이름을 바꾼다. 또한 합동 규칙은 걸음마다 다음 레덱스의 위치를 뿌리부터 다시 유도한다. 실제 구현은 이렇게 동작하지 않는다.
-
-*이어지는 내용.* [17–20장](chapter-17/index.html)에서는 치환 의미론에 타입을 더한다. 정리 16.17에 따르면 CEK 기계는 치환 의미론과 같은 답을 계산하므로, 그 장들에서 증명하는 안전성 결과가 기계에도 그대로 옮겨진다. 뒤이어 [27장](chapter-27/index.html)(예외와 CPS)에서는 연속을 일급 데이터로 다시 사용한다.
 :::
 
 *Lean 4* · [CEK.lean](lean/CEK.html) (5개 정리: 결정성, 정형성 보존, 관리 걸음 측도, 진행, 예 16.13 추적; 펼쳐 읽기와 모의 증명은 종이 증명)
@@ -133,7 +130,7 @@ $$`w ::= \langle \lambda x.t,\ \rho\rangle \qquad \rho ::= \varnothing \mid \rho
 * 환경은 그 치역에 있는 모든 클로저가 정형이면 _정형_이다.
 * 쌍 $`(t,\rho)`는 $`\mathrm{FV}(t)\subseteq\mathrm{dom}(\rho)`이고 $`\rho`가 정형이면 정형이다.
 
-*참고 (환경은 타입 문맥이 아니다).* [18장](chapter-18/index.html#ch18-s1)의 타입 문맥 $`\Gamma`는 알파 이름 바꾸기를 통해 같은 이름이 두 번 나타나는 것을 막는다. 반면 환경은 기계가 이름을 바꾸는 일이 없으므로 같은 이름의 중복을 허용하고 가리기로 처리한다. 그래서 $`\rho`를 확장하는 규칙에는 새 변수 조건이 필요 없다. 이것이 환경을 쓸 때 얻는 실용적 이점 가운데 하나이다.
+*참고 (가리기).* 환경에서는 이름이 중복될 수 있다. 조회는 가장 최근에 추가한 바인딩을 고르므로 $`\rho$`를 확장할 때 새 이름을 요구하지 않는다.
 
 # 평가 문맥: 순차 합성 문맥의 일반화
 %%%
@@ -240,7 +237,7 @@ $$`\langle\!\langle w_2,\mathsf{fn}(\langle\lambda x.t_{12},\rho'\rangle,\kappa)
 이 규칙들에 대해 세 가지를 짚어 둔다.
 
 * *정적 유효 범위.* M-Call은 호출자의 환경이 아니라 클로저 _자신의_ 환경 $`\rho'`를 쓴다.
-* *새 변수 조건이 없다.* 기계는 치환도 이름 바꾸기도 하지 않는다. 따라서 새 변수를 요구하는 측면 조건도 없다. ([22장](chapter-22/index.html)의 제약 생성 규칙과 대조된다. 거기서 “새”는 _생성 과정 전체 어디에서도 쓰인 적 없음_을 뜻한다. 서로 다른 전제가 만드는 변수 집합은 쌍마다 서로소여야 한다. 이 규약은 제약 규칙 앞에 둘 내용이며 이 장에서는 필요하지 않다.)
+* *새 변수 조건이 없다.* 기계는 치환도 이름 바꾸기도 하지 않는다. 따라서 새 변수를 요구하는 측면 조건도 없다.
 * *구성상 결정적이다.* 각 상태에 적용되는 규칙은 많아야 하나이다. 왼쪽 변들이 겹치지 않기 때문이다.
 
 *보조정리 16.12 (CEK 결정성).* 모든 상태 $`S,S_1,S_2`에 대해 $`S\Rightarrow S_1`이고 $`S\Rightarrow S_2`이면 $`S_1=S_2`이다. 따라서 $`S\Rightarrow^*\langle\!\langle w_1,\mathsf{halt}\rangle\!\rangle`이고 $`S\Rightarrow^*\langle\!\langle w_2,\mathsf{halt}\rangle\!\rangle`이면 $`w_1=w_2`이다.
@@ -530,7 +527,7 @@ tag := "ch16-s8"
 * *범위.* CBV에서 타입 없는 C.1의 닫힌 프로그램만 다룬다. [C.2](lambda-card/index.html#lambda-c2)의 상수를 더하려면 $`\mathsf{if}(t_2,t_3,\rho,\kappa)` 같은 프레임을 추가하면 되고, 이는 기계적인 작업이다(연습문제 16.6).
 * *공간.* 클로저는 환경 전체를 살려 둘 수 있으므로, 실제 구현은 환경을 자유 변수만으로 줄인다(_평탄 클로저_). 이 기계는 꼬리 재귀적이다. `M-Call`은 프레임을 쌓지 않는다.
 * *이름 호출*에서는 _피연산자_에도 클로저(_썽크_)가 필요하다. 그 결과가 Krivine 기계이며, 이 장의 범위를 벗어난다.
-* *다리.* [17–20장](chapter-17/index.html)은 치환 의미론에 대한 안전성을 증명한다. 순수 비타입 C.1에서는 정리 16.17의 5단계만으로도 닫힌 CEK 실행이 결코 막히지 않음이 보장되며, 상수와 조건식을 더한 확장 기계(연습문제 16.6)에서는 정리 16.17과 타입 안전성을 결합해 타입이 있는 프로그램이 막힌 CEK 상태에 이르지 않음을 보인다(연습문제 16.7). [27장](chapter-27/index.html)(예외와 CPS)에서는 $`\kappa`가 일급 값이 된다. $`\kappa`를 붙잡으면 `call/cc`가 되고, 처리기까지의 프레임을 버리면 예외가 된다.
+* *다리.* [17장](chapter-17/index.html)에서는 산술·불리언 항에 타입을 부여해 값과 막힌 항을 구분한다.
 
 # 연습문제
 %%%
@@ -550,7 +547,7 @@ number := false
 
 *16.6 (★★).* CEK 기계에 $`\mathsf{true},\mathsf{false},\mathsf{if}`를 추가하고(값에 $`\mathsf{true},\mathsf{false}`, 평가 문맥에 $`\mathsf{if}\ E\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`를 추가), 정리 16.17을 다시 진술하라. _힌트:_ 프레임 하나와 그 정형성 절, 펼쳐 읽기 등식 하나를 추가하고 항의 크기를 $`|\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3|=1+|t_1|+|t_2|+|t_3|`으로 확장하라.
 
-*16.7 (★★★).* 먼저 순수 비타입 C.1에서는 CEK 진행에 타입이 전혀 필요하지 않은 이유를 확인하라(정리 16.17의 1단계와 5단계, [`progress`](lean/CEK.html#progress)). 이제 [19장](chapter-19/index.html)의 불리언+함수 부분언어(람다 타입 주석 $`\lambda x{:}T.t`를 클로저와 펼쳐 읽기까지 그대로 유지하거나, 동치로 연습문제 16.6의 기계에서 주석을 지워 대응시킨 기계)를 생각하자. 여기서는 타입 없는 실행이 막힐 수 있다(예: $`\mathsf{if}\ (\lambda x{:}\mathsf{Bool}.x)\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` 또는 $`\mathsf{true}\ \mathsf{false}`). 확장된 정리 16.17과 타입 안전성([19장 정리 19.8](chapter-19/index.html#ch19-s3))을 이용하여, 타입이 있는 모든 닫힌 항 $`t`에서 도달 가능한 확장 CEK 상태는 최종 상태이거나 전이를 가짐을 보여라. _힌트:_ 도달 가능한 모든 상태 $`S`를 펼쳐 읽은 항 $`\|S\|`은 $`t`의 축약 결과이므로 보존(정리 19.8(b))에 의해 타입이 있다. 이를 정준형 및 5단계와 결합하라.
+*16.7 (★★★).* 먼저 순수 비타입 C.1에서는 CEK 진행에 타입이 전혀 필요하지 않은 이유를 확인하라(정리 16.17의 1단계와 5단계, [`progress`](lean/CEK.html#progress)). 이제 불리언과 함수로 이루어진 언어(람다 타입 주석 $`\lambda x{:}T.t`를 클로저와 펼쳐 읽기까지 그대로 유지하거나, 동치로 연습문제 16.6의 기계에서 주석을 지워 대응시킨 기계)를 생각하자. 여기서는 타입 없는 실행이 막힐 수 있다(예: $`\mathsf{if}\ (\lambda x{:}\mathsf{Bool}.x)\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` 또는 $`\mathsf{true}\ \mathsf{false}`). 확장된 정리 16.17과 확장 치환 의미론의 타입 안전성 가정을 이용하여, 타입이 있는 모든 닫힌 항 $`t`에서 도달 가능한 확장 CEK 상태는 최종 상태이거나 전이를 가짐을 보여라. _힌트:_ 도달 가능한 모든 상태 $`S`를 펼쳐 읽은 항 $`\|S\|`은 $`t`의 축약 결과이므로 보존에 의해 타입이 있다. 이를 정준형 및 5단계와 결합하라.
 
 ::::proofExercise
 *16.8 (★★★ · 관리 걸음의 측도).* 정리 16.17 증명의 4단계를 완성하라. $`|\mathsf{halt}|=0`, $`|\mathsf{arg}(t,\rho,\kappa)|=2|t|+1+|\kappa|`, $`|\mathsf{fn}(w,\kappa)|=|\kappa|`일 때 측도 $`m(\langle t,\rho,\kappa\rangle)=2|t|+|\kappa|`, $`m(\langle\!\langle w,\kappa\rangle\!\rangle)=|\kappa|`가 네 관리 규칙(`M-Var`, `M-Abs`, `M-App`, `M-Arg`) 모두에서 엄격히 줄어듦을 검증하고, $`\mathsf{fn}` 프레임에 무게 $`1`을 주면 왜 `M-Arg`가 깨지는지 설명하라.
@@ -566,18 +563,6 @@ $`|t_1\,t_2|=1+|t_1|+|t_2|`와 $`|x|=1`을 써서 각 규칙의 $`m(S)-m(S')`를
 $`\mathsf{fn}`의 무게가 $`1`이었다면 ($`\mathsf{arg}`에 $`+2`를 주지 않는 한) `M-Arg`에서 $`m`이 줄어들지 않고 유지되었을 것이다. 자신의 계산을 [`admin_measure_decreases`](lean/CEK.html#admin_measure_decreases)와 비교해 보라.
 :::
 ::::
-
-# 세미나 읽기
-%%%
-tag := "ch16-s10"
-number := false
-%%%
-
-*정의 · 10분.* 표 16.B를 보지 않고 칠판에서 예 16.13의 $`(\mathsf{K}\,\mathsf{id})\,\mathsf{d}`를 추적하며, 각 클로저가 어디서 환경을 붙잡고 `M-Call`이 어디서 이를 복원하는지 짚는다.
-
-*공동 증명 · 30분.* 보조정리 16.7과 정리 16.17의 1–5단계를 함께 증명하면서, 7단계의 귀납이 왜 현재 항으로 펼쳐 읽히는 _모든_ 상태에 대해 양화해야 하는지 확인한다.
-
-*증명 검토 · 20분.* 예 16.1의 $`t_1`을 정적 유효 범위와 동적 유효 범위(정리 16.20) 모두로 실행해 보고, 클로저가 실행 중 알파 이름 바꾸기 없이 어떻게 불일치를 바로잡는지 설명한다.
 
 # 해답과 더 읽을거리
 %%%
@@ -597,7 +582,7 @@ number := false
 
 *16.6.* 값을 $`v ::= \lambda x.t\mid\mathsf{true}\mid\mathsf{false}`, 평가 문맥을 $`E ::= \square\mid E\,t\mid v\,E\mid\mathsf{if}\ E\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`, 기계 값을 $`w ::= \langle\lambda x.t,\rho\rangle\mid\mathsf{true}\mid\mathsf{false}`, 연속을 $`\mathsf{if}(t_2,t_3,\rho,\kappa)`로 확장한다. 정형성은 $`\mathsf{true},\mathsf{false}`를 정형으로 두고, $`\rho,\kappa`가 정형이며 $`\mathrm{FV}(t_2)\cup\mathrm{FV}(t_3)\subseteq\mathrm{dom}(\rho)`일 때 $`\mathsf{if}(t_2,t_3,\rho,\kappa)`가 정형인 것으로 확장한다. 전이 다섯 개를 추가한다: `M-True`($`\langle\mathsf{true},\rho,\kappa\rangle\Rightarrow\langle\!\langle\mathsf{true},\kappa\rangle\!\rangle`), `M-False`(대칭), `M-If`($`\langle\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3,\rho,\kappa\rangle\Rightarrow\langle t_1,\rho,\mathsf{if}(t_2,t_3,\rho,\kappa)\rangle`), `M-IfTrue`($`\langle\!\langle\mathsf{true},\mathsf{if}(t_2,t_3,\rho,\kappa)\rangle\!\rangle\Rightarrow\langle t_2,\rho,\kappa\rangle`), `M-IfFalse`($`\langle\!\langle\mathsf{false},\mathsf{if}(t_2,t_3,\rho,\kappa)\rangle\!\rangle\Rightarrow\langle t_3,\rho,\kappa\rangle`). 펼쳐 읽기는 $`\|\mathsf{true}\|=\mathsf{true}`, $`\|\mathsf{false}\|=\mathsf{false}`, $`\|\mathsf{if}(t_2,t_3,\rho,\kappa)\|=\|\kappa\|[\mathsf{if}\ \square\ \mathsf{then}\ \rho^*(t_2)\ \mathsf{else}\ \rho^*(t_3)]`로 확장한다. 그러면 정리 16.17은 닫힌 항 $`t`와 값 $`v`(람다 추상 또는 불리언)에 대해 똑같은 진술로 유지된다. 항의 크기를 $`|\mathsf{true}|=|\mathsf{false}|=1`, $`|\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3|=1+|t_1|+|t_2|+|t_3|`으로 확장하고 $`|\mathsf{if}(t_2,t_3,\rho,\kappa)|=|\kappa|`으로 두면, 관리 걸음 `M-True`, `M-False`, `M-If`는 $`m`을 엄격히 줄이며(`M-True`/`M-False`에서 $`2`, `M-If`에서 $`2(1+|t_2|+|t_3|)\ge 6`만큼 감소), `M-IfTrue`와 `M-IfFalse`는 각각 E-IfTrue와 E-IfFalse를 모의한다. 7단계($`\Rightarrow`)에서는 비타입 상태가 타입 불일치로 막힐 수 있으므로, 가정 $`\|S\|\to^n v`가 관리 걸음의 끝에서 막힌 상태를 배제한다.
 
-*16.7.* 순수 비타입 C.1에서는 정리 16.17의 1단계와 5단계([`wf_initial`](lean/CEK.html#wf_initial), [`wf_preservation`](lean/CEK.html#wf_preservation), [`progress`](lean/CEK.html#progress)로 형식화)만으로도 닫힌 항에서 도달 가능한 모든 상태가 정형이고 따라서 최종 상태이거나 한 걸음 진행함이 타입 없이 이미 증명된다. 반면 연습문제 16.6의 불리언 확장 기계에서는 $`w_1`이 불리언인 $`\langle\!\langle w_2,\mathsf{fn}(w_1,\kappa)\rangle\!\rangle`이나 $`w`가 클로저인 $`\langle\!\langle w,\mathsf{if}(t_2,t_3,\rho,\kappa)\rangle\!\rangle`에서 정형 상태가 막힐 수 있다. [19장](chapter-19/index.html)의 불리언+함수 부분언어로 한정하고 클로저와 펼쳐 읽기에서도 매개변수 타입 주석 $`\lambda x{:}T_1.t`를 그대로 유지하자(전이가 주석을 보지 않으므로 확장된 정리 16.17이 그대로 성립하며, 동치로 주석 있는 기계의 모든 실행은 주석을 지우면 연습문제 16.6의 실행과 한 걸음씩 대응한다). 이제 $`\vdash t:T`라 가정하고 $`S`가 $`\langle t,\varnothing,\mathsf{halt}\rangle`에서 도달 가능하다고 하자. 확장된 정리 16.17의 모의 단계 1–3에 의해 $`S`는 정형이고 $`t=\|\langle t,\varnothing,\mathsf{halt}\rangle\|\to^*\|S\|`이다. 보존([19장 정리 19.8(b)](chapter-19/index.html#ch19-s3))을 반복 적용하면 $`\vdash\|S\|:T`를 얻는다. $`S`가 평가 상태이거나 꼭대기에 $`\mathsf{arg}`가 있으면 정형성에 의해 한 걸음 진행하고, $`S=\langle\!\langle w,\mathsf{halt}\rangle\!\rangle`이면 최종 상태이다. 남은 두 경우에서 $`\|S\|=\|\kappa\|[\|w_1\|\,\|w_2\|]` 또는 $`\|S\|=\|\kappa\|[\mathsf{if}\ \|w\|\ \mathsf{then}\ \rho^*(t_2)\ \mathsf{else}\ \rho^*(t_3)]`이다. 평가 문맥 $`\|\kappa\|`을 따라 $`\vdash\|S\|:T`를 역전하면 $`\|w_1\|`은 화살표 타입을 가지고(따라서 정준형 [보조정리 19.7(a)](chapter-19/index.html#ch19-s2)에 의해 $`w_1`이 클로저여야 하므로 `M-Call`이 적용된다), $`\|w\|`는 Bool 타입을 가진다(따라서 정준형 보조정리 19.7(c)에 의해 $`w\in\{\mathsf{true},\mathsf{false}\}`이므로 `M-IfTrue` 또는 `M-IfFalse`가 적용된다). 따라서 $`S`는 결코 막히지 않는다.
+*16.7.* 순수 비타입 C.1에서는 정리 16.17의 1단계와 5단계([`wf_initial`](lean/CEK.html#wf_initial), [`wf_preservation`](lean/CEK.html#wf_preservation), [`progress`](lean/CEK.html#progress)로 형식화)만으로도 닫힌 항에서 도달 가능한 모든 상태가 정형이고 따라서 최종 상태이거나 한 걸음 진행함이 타입 없이 이미 증명된다. 반면 연습문제 16.6의 불리언 확장 기계에서는 $`w_1`이 불리언인 $`\langle\!\langle w_2,\mathsf{fn}(w_1,\kappa)\rangle\!\rangle`이나 $`w`가 클로저인 $`\langle\!\langle w,\mathsf{if}(t_2,t_3,\rho,\kappa)\rangle\!\rangle`에서 정형 상태가 막힐 수 있다. 불리언과 함수로 이루어진 언어로 한정하고 클로저와 펼쳐 읽기에서도 매개변수 타입 주석 $`\lambda x{:}T_1.t`를 그대로 유지하자(전이가 주석을 보지 않으므로 확장된 정리 16.17이 그대로 성립하며, 동치로 주석 있는 기계의 모든 실행은 주석을 지우면 연습문제 16.6의 실행과 한 걸음씩 대응한다). 이제 $`\vdash t:T`라 가정하고 $`S`가 $`\langle t,\varnothing,\mathsf{halt}\rangle`에서 도달 가능하다고 하자. 확장된 정리 16.17의 모의 단계 1–3에 의해 $`S`는 정형이고 $`t=\|\langle t,\varnothing,\mathsf{halt}\rangle\|\to^*\|S\|`이다. 보존을 반복 적용하면 $`\vdash\|S\|:T`를 얻는다. $`S`가 평가 상태이거나 꼭대기에 $`\mathsf{arg}`가 있으면 정형성에 의해 한 걸음 진행하고, $`S=\langle\!\langle w,\mathsf{halt}\rangle\!\rangle`이면 최종 상태이다. 남은 두 경우에서 $`\|S\|=\|\kappa\|[\|w_1\|\,\|w_2\|]` 또는 $`\|S\|=\|\kappa\|[\mathsf{if}\ \|w\|\ \mathsf{then}\ \rho^*(t_2)\ \mathsf{else}\ \rho^*(t_3)]`이다. 평가 문맥 $`\|\kappa\|`을 따라 $`\vdash\|S\|:T`를 역전하면 $`\|w_1\|`은 화살표 타입을 가지고(따라서 함수 타입의 정준형에 의해 $`w_1`이 클로저여야 하므로 `M-Call`이 적용된다), $`\|w\|`는 Bool 타입을 가진다(따라서 Bool 타입의 정준형에 의해 $`w\in\{\mathsf{true},\mathsf{false}\}`이므로 `M-IfTrue` 또는 `M-IfFalse`가 적용된다). 따라서 $`S`는 결코 막히지 않는다.
 
 *16.8.* 증명 연습문제의 펼침 상자와 [`admin_measure_decreases`](lean/CEK.html#admin_measure_decreases)를 참고하라.
 

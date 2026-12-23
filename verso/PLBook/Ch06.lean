@@ -11,11 +11,10 @@ file := "chapter-06"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 1 · operational semantics (big-step). This is the last operational chapter before the denotational chapters ([Chapters 7–9](chapter-07/index.html)).
+*In this chapter.* Part 1 · operational semantics (big-step).
 
 *Limit of Chapter 5.* [Chapter 5](chapter-05/index.html) showed that big-step trees and small-step paths describe the same terminating executions _of one command_. It never compared two _different_ commands.
 
-*Next.* Loop unfolding (§6.2) is an equation that every loop satisfies. [Chapter 7](chapter-07/index.html) asks whether a command’s meaning can be _defined_ as a solution of such an equation.
 :::
 
 *Lean 4* · [Equivalence.lean](lean/Equivalence.html) (8 theorems; Lemma 6.12, Theorem 6.18 and Corollary 6.19 are paper-only)
@@ -60,9 +59,9 @@ tag := "ch06-s1"
 
 A compiler may replace `while b do c` by `if b then (c; while b do c) else skip`. The new command tests the guard. If the guard is true, it runs the body once and then the original loop. If the guard is false, it runs `skip`. Its syntax tree is larger, and its derivations use different rules. Is the replacement allowed?
 
-Every optimization pass, every refactoring tool and every compiler-correctness theorem rests on an answer to the question _when are two programs the same?_ The question runs through the whole book. Its answer always has two ingredients: an *observation*, which says what we look at in a run, and a _quantification_, which says from which initial states and inside which surrounding programs we look.
+Every optimization pass needs a criterion for when two programs behave alike. An *observation* specifies what to compare, and a _quantification_ specifies the states or contexts over which the comparison must hold.
 
-*Table 6.A (The question across the book).*
+*Table 6.A (Observations used to compare programs).*
 
 :::table +header
 *
@@ -76,17 +75,17 @@ Every optimization pass, every refactoring tool and every compiler-correctness t
   * the entire final state of each terminating run
   * all initial states
 *
-  * Dead-assignment elimination ([Appendix A.7](appendix-a7/index.html))
+  * Dead-assignment elimination
   * a command and its optimized version
   * the values of a chosen set of names
   * initial states that agree on a computed set of names
 *
-  * Representation independence ([Chapter 31](chapter-31/index.html))
+  * Representation independence
   * two implementations of an abstract type
   * the number a client returns
   * all well-typed clients
 *
-  * Contextual equivalence ([Chapter 37](chapter-37/index.html))
+  * Contextual equivalence
   * two PCF terms
   * a number or truth value
   * all closing contexts of ground type
@@ -112,7 +111,7 @@ The relation $`\equiv` is *program equivalence*. It is reflexive, symmetric and 
 
 *Example 6.3 ($`x := x + 0\equiv\mathsf{skip}`).* The only rule whose conclusion has an assignment at the root is the assignment rule, so every execution of `x := x + 0` from $`\sigma` ends in $`\sigma[x\mapsto\sigma(x)+0]=\sigma`. The only rule for skip also ends in $`\sigma`. Both sets of pairs equal $`\{(\sigma,\sigma)\mid\sigma\in\Sigma\}`. In the transitions of [A.6](imp-card/index.html#imp-a6) the assignment takes one step and skip takes none; Definition 6.2 does not observe this difference.
 
-*Equivalence versus refinement.* Equality in Definition 6.2 requires both inclusions. A *refinement* requires only one: every behavior of the implementation must be permitted by the specification. One must then say what counts as a behavior and which program supplies it. The correctness theorem for compiled commands ([Appendix A.3, Theorem A.3.2](appendix-a3/index.html#app-a3-s2)), for example, starts from a terminating source run and constructs a target run; its direction and its observation are part of its statement.
+*Equivalence versus refinement.* Equality in Definition 6.2 requires both inclusions. A *refinement* requires only one: every behavior of the implementation must be permitted by the specification. One must then say what counts as a behavior and which program supplies it.
 
 # Loop unfolding
 %%%
@@ -233,7 +232,7 @@ Unfolds sequential execution via `sequenceExecution` and rewrites the left comma
 
 With Theorem 6.7 this gives $`(W;a)\equiv(U;a)` for every $`a`.
 
-*Why the entire state is observed.* Step 3 hands the entire intermediate state $`\sigma_1` to the suffix. Suppose we observed only the final value of one name $`x`. For $`y\neq x`, `y := 1` and `y := 2` would count as equivalent, since both leave $`x` unchanged. The suffix `x := y` separates them. With that weaker observation Lemma 6.9 would fail. Dead-assignment elimination ([Appendix A.7](appendix-a7/index.html)) observes only a chosen set of names, and compensates by comparing runs from states that agree on a computed set of names.
+*Why the entire state is observed.* Step 3 hands the entire intermediate state $`\sigma_1` to the suffix. Suppose we observed only the final value of one name $`x`. For $`y\neq x`, `y := 1` and `y := 2` would count as equivalent, since both leave $`x` unchanged. The suffix `x := y` separates them. With that weaker observation Lemma 6.9 would fail.
 
 # Congruence: replacement in any position
 %%%
@@ -490,7 +489,7 @@ Program equivalence is chosen by us, and congruence must then be proved (Theorem
 
 Now call $`c` and $`d` _contextually equivalent_ if, for every context $`C` and state $`\sigma`, $`C[c]` and $`C[d]` can leave the same set of final values in $`r` from $`\sigma`. If $`c\equiv d`, Theorem 6.16 gives $`C[c]\equiv C[d]`, so the final values agree. Conversely, the contexts $`\square;(r:=y)` and Theorem 6.18 give $`c\equiv d`. So in IMP, $`\equiv` is exactly contextual equivalence for this observation.
 
-*Scope.* Step 4 fixes one final state $`\sigma''` for all names, and this needs determinacy. Add the choice command of [Chapter 3, Example 3.11](chapter-03/index.html#ch03-s3). One command sets the values at $`x,y` to $`(0,0)` or $`(1,1)`; another sets them to $`(0,1)` or $`(1,0)`. Each name alone shows the values 0 and 1 after either command, yet only the first can end with equal values at $`x` and $`y`. In [Chapter 31](chapter-31/index.html) and [Chapter 37](chapter-37/index.html) the contexts contain functions and types, and showing that a relational or denotational criterion implies contextual equivalence becomes a major theorem.
+*Scope.* Step 4 fixes one final state $`\sigma''` for all names, and this needs determinacy. Add the choice command of [Chapter 3, Example 3.11](chapter-03/index.html#ch03-s3). One command sets the values at $`x,y` to $`(0,0)` or $`(1,1)`; another sets them to $`(0,1)` or $`(1,0)`. Each name alone shows the values 0 and 1 after either command, yet only the first can end with equal values at $`x` and $`y`.
 
 # Bridge: the loop as an equation
 %%%
@@ -513,7 +512,7 @@ Then $`\mathrm{Exec}(W)=\Phi(\mathrm{Exec}(W))`.
 
 *Example 6.20 (Too many solutions).* Let $`b` be true and $`c` be skip. Then $`\mathrm{Exec}(c)` is the identity, and $`\Phi(X)=X` for _every_ relation $`X`. Every relation solves the equation, yet $`\mathrm{Exec}(W)=\emptyset`, the smallest one. The equation alone does not determine the loop; execution picks the least solution.
 
-This raises the question of the next three chapters. Can we _define_ the meaning of `while b do c` directly as a distinguished solution of its unfolding equation, computed from the meanings of $`b` and $`c` alone, without any derivations? [Chapter 7](chapter-07/index.html) replaces relations by state transformers $`\Sigma\to\Sigma_\bot` and orders them by information. [Chapter 8](chapter-08/index.html) obtains the loop’s meaning as the least fixed point of the unfolding operator, and [Chapter 9](chapter-09/index.html) proves that this meaning agrees with execution.
+[Chapter 7](chapter-07/index.html) represents commands by state transformers $`\Sigma\to\Sigma_\bot$` and orders these transformers by the information they provide.
 
 # Exercises
 %%%
@@ -564,20 +563,6 @@ Proof outline
 Case analysis on the last rule, with no induction. The recursive loop derivation $`D_2` is moved unchanged into the new tree rather than transformed; by contrast, Theorem 6.15 needs induction on derivations because it transforms $`D_2` into a derivation for $`W'`.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch06-s8"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write $`W` and $`U`, state Theorem 6.7 with both state quantifiers explicit, and review Table 6.A on what Definition 6.2 observes.
-
-*Joint proof · 30 minutes.* Prove Theorem 6.7 (both directions) and Lemma 6.9, then contrast with Theorem 6.15 (loop body congruence) using Table 6.B to highlight why Theorem 6.15 needs induction on derivations.
-
-*Proof review · 20 minutes.* Test Exercise 6.2 and Exercise 6.5 (an equivalence that fails congruence), then walk through Theorem 6.16 and Example 6.20 to bridge to [Chapter 7](chapter-07/index.html).
-
-*Facilitator’s hint.* Put the loop premise $`D_2:\sigma_1\vdash W\Downarrow\sigma'` on the board twice—once for Theorem 6.7 (moved unchanged) and once for Theorem 6.15 (transformed to $`W'` by the induction hypothesis).
 
 # Solutions and Further Reading
 %%%

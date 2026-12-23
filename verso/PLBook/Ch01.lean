@@ -15,7 +15,6 @@ file := "chapter-01"
 
 *Prerequisites.* Only programming experience is assumed; structural induction and inference rules are introduced here from scratch.
 
-*Next.* [Chapter 2](chapter-02/index.html) builds Boolean guards, commands, and big-step execution rules on top of these expressions and states.
 :::
 
 *Lean 4* · [Arithmetic.lean](lean/Arithmetic.html) (4 theorems)
@@ -155,7 +154,7 @@ The previous section defined which expressions we can build. Evaluation now give
 
 Each equation follows the way the expression was built. At a sum or a difference, $`\mathrm{eval}` calls itself on the *immediate children* of the expression, the two subtrees directly below its root. At a leaf it returns a value without a recursive call. Defining a function in this way is called *structural recursion*. Each call is on a smaller tree, so on any finite expression the computation reaches leaves whose values are already determined. The four equations therefore determine a unique total function.
 
-Structural recursion defines a value at a parent from the values at its children. Structural induction proves a property at a parent using the induction hypotheses for its children. Both follow the same constructors in the inductive definition. [Chapter 32 (initial algebras and folds)](chapter-32/index.html#ch32-s1) studies this pattern of recursion and its uniqueness more generally.
+Structural recursion defines a value at a parent from the values at its children. Structural induction proves a property at a parent using the induction hypotheses for its children. Both follow the same constructors in the inductive definition.
 
 *Example 1.4.* If $`\sigma(x) = 3`, then
 
@@ -209,7 +208,7 @@ Writing each conclusion under the judgments that justify its premises gives a tr
 
 $$`\dfrac{\dfrac{\vphantom{\sigma}}{\sigma \vdash x \Downarrow 3}\qquad\dfrac{\vphantom{\sigma}}{\sigma \vdash 4 \Downarrow 4}}{\sigma \vdash x+4 \Downarrow 7}`
 
-*Operational semantics* describes how execution proceeds. Here we use four inference rules to define the evaluation relation. Each judgment gives the result of a whole expression, as the root does for $`x+4`, so this form is called *big-step operational semantics*. [Chapter 4](chapter-04/index.html#ch04-s1) gives rules for a single step of a command. Both operational and denotational semantics can use functions or relations, as the further reading “Syntax and meaning” illustrates.
+*Operational semantics* describes how execution proceeds. Here we use four inference rules to define the evaluation relation. Each judgment gives the result of a whole expression, as the root does for $`x+4`, so this form is called *big-step operational semantics*. Both operational and denotational semantics can use functions or relations, as the further reading “Syntax and meaning” illustrates.
 
 Could $`8` be justified? Read the construction backwards. Suppose any tree built in this way ends with $`\sigma\vdash x+4\Downarrow n`.
 
@@ -347,8 +346,6 @@ theorem PLBook.IMP.uniqueValue
 The proof exhibits `aeval s e` as the witness, using the reverse direction of `correspondence` for existence and the forward direction for uniqueness. [View full proof in Arithmetic.lean](lean/Arithmetic.html#uniqueValue)
 :::
 
-The total function $`\mathrm{eval}` gives exactly one integer for every expression and state. For the rules, we had to prove that a result exists and is unique. Proving their agreement here prepares us to ask which properties still hold for commands. In [Chapter 2](chapter-02/index.html#ch02-s4), `while true do skip` has no final state. In the loop iteration rule, the premise about the next iteration uses the whole loop in the state reached by its body. The command tree in that premise is the same size, so the structural recursion used in Definition 1.3 cannot give an evaluator that returns a final state for every command and state. In [Exercise 3.2](chapter-03/index.html#ch03-s4), adding `choose` can give two different final states from one initial state.
-
 # Free variables and the coincidence lemma
 %%%
 tag := "ch01-s3"
@@ -445,6 +442,8 @@ The proof applies `coincidence` and discharges agreement by showing that any nam
 
 For instance, take $`\sigma(x)=3`. Since $`y\notin\mathrm{FV}(x+4)`, Corollary 1.11 applied to the name $`y` gives $`\mathrm{eval}(x+4,\sigma[y\mapsto5])=\mathrm{eval}(x+4,\sigma)=7`. Without the hypothesis that the updated name is not free, the corollary does not hold in general: $`x\in\mathrm{FV}(x+4)`, and the update $`\sigma[x\mapsto8]` changes the value to $`12`. Even when the updated name is free, the result can stay the same, as for $`x-x` above.
 
+In [Chapter 2](chapter-02/index.html), expressions supply values to commands that can update the state. A loop such as `while true do skip` has no final state, so its execution cannot be described by a total evaluator like the one for expressions.
+
 # Exercises
 %%%
 tag := "ch01-s7"
@@ -496,26 +495,6 @@ From a derivation with result $`n`, prove that the evaluator returns $`n` by ind
 :::
 ::::
 
-# Reading for the Seminar
-%%%
-tag := "ch01-s8"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Copy the addition rule from §1.3, the addition equation from §1.2 and Theorem 1.7 onto the board. Fix $`\sigma(x) = 3`. Ask one participant to compute $`x + 4` and another to justify the result by drawing the two axioms and the rule that uses them. Where does the number $`7` enter the derivation? Then ask whether $`8` could be justified, and read the tree from its root. Example 1.6 gives the board solution. The presenter covers the printed proof and rehearses the two constructions below.
-
-*Joint proof · 30 minutes.* Divide the board into two columns. Use $`e = \operatorname{add}\left( {e_{1},e_{2}} \right)` in both. Write the given information at the top and the goal at the bottom. Leave room for participants to supply the intermediate steps.
-
-1. *Given a derivation of* $`\sigma \vdash e \Downarrow n`. Recover its last rule. Label the two premise results $`n_1` and $`n_2`. Which fact about $`n` comes from the rule itself? What further equality comes from applying the induction hypothesis to each premise? Combine the three equalities to compute $`\operatorname{eval}\left( {e,\sigma} \right)`.
-2. *Given the tree* $`e`. The goal is a derivation of $`\sigma \vdash e \Downarrow \operatorname{eval}\left( {e,\sigma} \right)`. Write the two child judgments that structural induction supplies, including their results. Use the addition rule to assemble them and check the result at the root against the goal.
-
-*Proof review · 20 minutes.* Test the two implications. Consider two independent changes to Definition 1.5. In each case keep the evaluator and the other rules fixed, and take the least relation generated by the modified rules.
-
-1. Delete the variable axiom. Can a derivable result disagree with the evaluator? Does every expression still have a derivation? Test $`\operatorname{var}(x)`.
-2. Restore the variable axiom and add an axiom allowing $`\operatorname{lit}(0)` to evaluate to $`1` in any state. Does every computed result still have a derivation? Does every derivation give the computed result? Test $`\operatorname{lit}(0)`.
-
-*Facilitator’s hint.* Point to the left column if someone assumes all evaluations exist. That proof starts with a derivation already in hand. In the right column, ask which rule the speaker can actually place at the root. The instructor can give this hint without taking over the induction.
-
 # Solutions and Further Reading
 %%%
 tag := "ch01-s9"
@@ -550,7 +529,7 @@ Fix a name and two states that agree elsewhere, and let `d` be the second state'
 
 *The evaluator in Concrete Semantics.* In [_Concrete Semantics_, §§3.1.1–3.1.2, pp. 27–29](https://concrete-semantics.org/), Nipkow and Klein write N, V and Plus for the literal, variable and addition constructors. Their function aval first takes a tree, then a state. For example, aval (Plus (V x) (N 4)) s evaluates the tree from Example 1.4 in state s. It computes $`s(x)+4`. Section 1.2 defines the same style of evaluator for our four constructors. [Companion theory, AExp, definition of aval.](https://isabelle.in.tum.de/library/HOL/HOL-IMP/AExp.html)
 
-*Compositional interpretation.* Table 1.1 in §1.3 summarized the contrast between the evaluation function and the big-step rules; here we look closer at the denotation notation $`\llbracket e\rrbracket` from Reynolds (§§1.1–1.2). For any expression $`e`, its *denotation* is the function $`\llbracket e\rrbracket:\Sigma\to\mathbb Z` with $`\llbracket e\rrbracket(\sigma) = \operatorname{eval}\left( {e,\sigma} \right)`: a literal denotes a constant function, a variable denotes state lookup, and addition takes two functions $`f,g:\Sigma\rightarrow{\mathbb{Z}}` to their pointwise sum $`\sigma\mapsto f(\sigma)+g(\sigma)`. As a consequence, $`x` and $`x+0` are distinct syntax trees with the same meaning, because $`\sigma(x)+0=\sigma(x)` for every state $`\sigma` (agreement in a single state would not suffice). Likewise $`x+y` and $`y+x` have the same meaning by commutativity of integer addition, while remaining distinct trees. [Chapter 7](chapter-07/index.html#ch07-s1) extends this approach to commands.
+*Compositional interpretation.* Table 1.1 in §1.3 summarized the contrast between the evaluation function and the big-step rules; here we look closer at the denotation notation $`\llbracket e\rrbracket` from Reynolds (§§1.1–1.2). For any expression $`e`, its *denotation* is the function $`\llbracket e\rrbracket:\Sigma\to\mathbb Z` with $`\llbracket e\rrbracket(\sigma) = \operatorname{eval}\left( {e,\sigma} \right)`: a literal denotes a constant function, a variable denotes state lookup, and addition takes two functions $`f,g:\Sigma\rightarrow{\mathbb{Z}}` to their pointwise sum $`\sigma\mapsto f(\sigma)+g(\sigma)`. As a consequence, $`x` and $`x+0` are distinct syntax trees with the same meaning, because $`\sigma(x)+0=\sigma(x)` for every state $`\sigma` (agreement in a single state would not suffice). Likewise $`x+y` and $`y+x` have the same meaning by commutativity of integer addition, while remaining distinct trees.
 
 *Functions and relations in semantics.* Operational accounts include reduction semantics, definitional interpreters and abstract machines such as the [stack machine](machine-card/index.html#machine-b4). For example, a function that computes the next configuration of a deterministic machine, when there is one, gives an operational description. Inference rules are convenient here because their derivation trees support inversion and induction. A relation can also serve as a denotation. For example, a nondeterministic command can denote a set $`\llbracket c\rrbracket\subseteq\Sigma\times\Sigma` of pairs of initial and possible final states. A compositional clause for choice takes the union of the two branches’ relations.
 
@@ -558,7 +537,7 @@ Fix a name and two states that agree elsewhere, and let `d` be the second state'
 
 An expression is *closed* if its set of free variables is empty. Any two states agree on the empty set, which has no name at which they could differ. So by Lemma 1.10 a closed expression has the same value in every state.
 
-Only the restriction of a state to the finite set of free names matters. Any two extensions of this restricted assignment to all names give the same value: take the two extensions as the states in the coincidence lemma. Thus an evaluator supplied with a full state also defines a value from just the restricted assignment, and choosing zero or any other default for the missing names gives the same result. This is why a later data-flow analysis can reason about sets of names even though the execution rules operate on complete states.
+Only the restriction of a state to the finite set of free names matters. Any two extensions of this restricted assignment to all names give the same value: take the two extensions as the states in the coincidence lemma. Thus an evaluator supplied with a full state also defines a value from just the restricted assignment, and choosing zero or any other default for the missing names gives the same result.
 
 *Further reading · Judgments.*
 
@@ -576,7 +555,7 @@ Glynn Winskel, [_The Formal Semantics of Programming Languages: An Introduction_
 
 Tobias Nipkow and Gerwin Klein, [_Concrete Semantics with Isabelle/HOL_](https://concrete-semantics.org/), chapter 3, §§3.1.1–3.1.2, pp. 27–29. For §1.2, read from the datatype for arithmetic expressions to the equations for aval. [Isabelle theory and worked evaluations.](https://isabelle.in.tum.de/library/HOL/HOL-IMP/AExp.html)
 
-John C. Reynolds, [_Theories of Programming Languages_](https://www.cs.cmu.edu/~jcr/tpl-toc.html) (Cambridge University Press, 1998), chapter 1, §§1.1–1.2, pp. 1–11, and §1.4, starting p. 15. For §1.2 and [Chapter 10, §10.2](chapter-10/index.html#ch10-s2). Follow how an interpretation is specified on constructors. For binding, track which variable occurrences remain free after substitution.
+John C. Reynolds, [_Theories of Programming Languages_](https://www.cs.cmu.edu/~jcr/tpl-toc.html) (Cambridge University Press, 1998), chapter 1, §§1.1–1.2, pp. 1–11, and §1.4, starting p. 15. Follow how an interpretation is specified on constructors.
 
 Benjamin C. Pierce, [_Types and Programming Languages_](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf) (MIT Press, 2002), chapter 3, §§3.2–3.3, pp. 26–31. Optional for §1.1. Derive the induction cases from Pierce’s grammar, then do the same for Definition 1.1.
 

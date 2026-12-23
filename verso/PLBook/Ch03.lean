@@ -11,11 +11,10 @@ file := "chapter-03"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 1 · operational semantics · big-step branch. This is the last big-step chapter before the small-step chapters ([Chapter 4](chapter-04/index.html#ch04-s1) and [Chapter 5](chapter-05/index.html#ch05-s1)).
+*In this chapter.* Part 1 · operational semantics · big-step branch.
 
 *Limit of Chapter 2.* $`\Downarrow` is a relation defined by six inference rules. Nothing so far guarantees that a command and an initial state have at most one final state.
 
-*Next.* We prove determinacy but not totality. Divergence, the reason totality fails, is invisible to big-step judgments, so the small-step chapter follows a run one transition at a time.
 :::
 
 *Lean 4* · [Determinacy.lean](lean/Determinacy.html) (9 declarations; derivation induction is built into Lean)
@@ -58,7 +57,7 @@ file := "chapter-03"
 tag := "ch03-bridge"
 %%%
 
-*Motivation.* Chapter 1 gave arithmetic expressions two descriptions. The function $`\mathrm{eval}(e,\sigma)` computes an integer by structural recursion on $`e`. The judgment $`\sigma\vdash e\Downarrow n` is defined by inference rules. [Chapter 1, Theorem 1.7](chapter-01/index.html#ch01-s5) tied every derivation to the function, and Corollary 1.8 concluded that each expression has exactly one value in each state. Uniqueness came almost for free: a function returns one value for each input.
+*Motivation.* By [Chapter 1, Theorem 1.7](chapter-01/index.html#ch01-s5) and Corollary 1.8, the evaluation rules give every expression exactly one value in each state, namely the integer computed by $`\mathrm{eval}(e,\sigma)$`.
 
 Chapter 2 built commands on top of expressions and defined $`\sigma\vdash c\Downarrow\sigma'` by six inference rules ([Definition 2.3](chapter-02/index.html#ch02-s2)). No function stands behind this judgment. It is a _relation_: the least set of triples closed under the rules. A relation may link one input to several outputs, or to none. [Chapter 2, §2.4](chapter-02/index.html#ch02-s4) already showed that $`\Omega=\mathsf{while\ true\ do\ skip}` links every state to nothing. This chapter asks the opposite question: can a command link one state to _two different_ final states? Proving that it cannot is the same as proving that $`\Downarrow`, for each fixed command, is the graph of a partial function.
 
@@ -87,46 +86,35 @@ Chapter 2 built commands on top of expressions and defined $`\sigma\vdash c\Down
   * induction on derivations (Lemma 3.5)
 :::
 
-*The map.* The semantics of programming languages has three branches. _Operational semantics_ describes how a program runs; it comes in a big-step form, which relates a whole run to its result, and a small-step form, which relates successive configurations. _Denotational semantics_ assigns each program a mathematical object, built compositionally from the objects of its parts. _Axiomatic semantics_ describes a program by the assertions about states that it guarantees. Part 1 studies all three for the single language IMP, so that they can be compared on the same programs. Part 2 then turns to functions, types, control and effects; Part 3 to logical relations, domains and PCF.
+*The map.* The semantics of programming languages has three branches. _Operational semantics_ describes how a program runs; it comes in a big-step form, which relates a whole run to its result, and a small-step form, which relates successive configurations. _Denotational semantics_ assigns each program a mathematical object, built compositionally from the objects of its parts. _Axiomatic semantics_ describes a program by the assertions about states that it guarantees.
 
-*Table 3.B (Map of Part 1).*
+*Table 3.B (Questions asked by the semantics).*
 
 :::table +header
 *
   * Branch
   * Central object
   * Question it answers
-  * Chapters
 *
   * Operational, big-step
   * $`\sigma\vdash c\Downarrow\sigma'`
   * Which final state does a complete run reach?
-  * 1–3
 *
   * Operational, small-step
   * $`\langle c,\sigma\rangle\to\langle c',\sigma'\rangle`
   * What happens at each step, including infinite runs?
-  * 4–5
 *
   * Program equivalence
   * $`c\equiv c'`
   * When do two commands behave alike?
-  * 6
 *
   * Denotational
   * state transformer $`\Sigma\to\Sigma_\bot`
   * Which mathematical function does $`c` denote?
-  * 7–9
 *
   * Axiomatic
   * $`\{P\}\,c\,\{Q\}`
   * Which properties of states does $`c` guarantee?
-  * 10–12
-*
-  * Wrap-up, Appendix A
-  * compiler, static analyses
-  * How are the semantics used?
-  * 13
 :::
 
 *IMP syntax and rules recalled.* Throughout this chapter we work with the IMP syntax and big-step semantics already defined in Chapters 1–2 (and collected on the IMP card, [A.1](imp-card/index.html#imp-a1)–[A.5](imp-card/index.html#imp-a5)): arithmetic expressions and states ([Chapter 1, Definitions 1.1–1.3](chapter-01/index.html#ch01-s1)), Boolean expressions and commands ([Chapter 2, Definitions 2.1–2.2](chapter-02/index.html#ch02-s1)), and the six rules of the execution judgment $`\sigma\vdash c\Downarrow\sigma'` ([Chapter 2, Definition 2.3](chapter-02/index.html#ch02-s2)): (Skip) and (Asgn) have no execution premises, (Seq) links two premises through an intermediate state $`\sigma_1`, (If) runs the branch $`k` chosen by $`B(b,\sigma)`, and (WhileF) and (WhileT) test the side condition $`B(b,\sigma)=\mathsf{false}` or $`\mathsf{true}` on $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1`. Only the execution judgments above a rule bar require subderivations.
@@ -426,15 +414,7 @@ To test the distinction, compare `skip` with $`\Omega` at any state $`\sigma`. T
 tag := "ch03-next"
 %%%
 
-A big-step judgment records only finished runs. Consequently:
-
-1. It cannot distinguish a run that goes on forever from the absence of any applicable rule; both appear as the absence of a derivation.
-2. It cannot express the claim left open by Example 3.11, that a terminating run excludes an infinite run from the same input.
-3. It gives no intermediate states to reason about, which later chapters need for concurrency, exceptions and machine-level compilation.
-
-[Chapter 4](chapter-04/index.html#ch04-s1) therefore introduces _configurations_ $`\langle c,\sigma\rangle`, pairs of a residual command and the current state, and a one-step _transition_ relation between them. A run becomes a finite or [infinite path](chapter-04/index.html#ch04-s3) of transitions, and divergence becomes a positive statement: an infinite path exists. That chapter proves that [each configuration has at most one successor](chapter-04/index.html#ch04-progress), the small-step counterpart of Theorem 3.7, and [Chapter 5](chapter-05/index.html#ch05-s1) proves that the two operational semantics agree on terminating runs.
-
-The proof technique of this chapter also returns. Ask three questions of every such proof: which premises does inversion recover from the second tree? Which smaller trees of the first give induction hypotheses? Which states must those hypotheses let us choose? The last question reappears in the compiler chapters (Appendix A), where proofs about compiled code quantify over code positions and jump distances inside the induction property.
+[Chapter 4](chapter-04/index.html#ch04-s1) introduces one-step transitions between configurations $`\langle c,\sigma\rangle$` of a residual command and its current state. This lets us describe divergence as an [infinite path](chapter-04/index.html#ch04-s3).
 
 # Exercises
 %%%
@@ -481,20 +461,6 @@ Proof outline
 For $`D:\sigma\vdash c\Downarrow\sigma'`, take $`P(D)\coloneqq\forall \sigma'',\ (\sigma\vdash c\Downarrow\sigma'')\Rightarrow \sigma'=\sigma''`. Quantify $`\sigma''` inside the induction property so the first induction hypothesis can be applied at the intermediate state and the second at the final state.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch03-s5"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Draw two sequence derivations with independently named intermediate states (Example 3.2). Read the outer universal quantifier of Theorem 3.7 aloud.
-
-*Joint proof · 30 minutes.* Write $`P(D)` on the board. Invite one person to invert $`E`, a second to apply the first induction hypothesis, and a third to rewrite and apply the second induction hypothesis.
-
-*Proof review · 20 minutes.* Repeat the argument for (WhileT) and identify precisely which induction hypothesis is missing in Example 3.6. Use Exercise 3.2 to test the proof.
-
-*Facilitator’s hint.* Mark the starting state of each premise of the second derivation $`E`. Hold the second induction hypothesis fixed and ask what its argument must prove.
 
 # Solutions and Further Reading
 %%%

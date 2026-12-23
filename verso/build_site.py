@@ -91,7 +91,9 @@ def write_historical_redirects(stage, chapter_titles):
             continue
         html = page_path.read_text(encoding="utf-8")
         main = html[html.index("<main>"):html.index("</main>")]
-        target_sections[target_slug] = re.findall(r'<h[1-3]\b[^>]*\bid="([^"]+)"', main)
+        headings = re.findall(r'<h[1-3]\b[^>]*\bid="([^"]+)"', main)
+        aliases = re.findall(r'<span id="([^"]+)" data-current-passage="', main)
+        target_sections[target_slug] = headings + [anchor for anchor in aliases if '-p-' not in anchor]
 
     translated_slugs = []
     for u in ALL_UNITS:
