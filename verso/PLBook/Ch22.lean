@@ -413,6 +413,10 @@ Try a small calculus of variables, unannotated abstractions and applications. In
 
 Now check $`\lambda x.x` against $`\mathsf{Nat}\to\mathsf{Nat}`. The abstraction rule gives $`x{:}\mathsf{Nat}`. The variable rule synthesizes $`\mathsf{Nat}` for the body, so the switch succeeds. Ask instead for $`\varnothing\vdash\lambda x.x\Rightarrow T`. No synthesis rule starts with an abstraction. The constraint algorithm earlier in this chapter can still infer $`X\to X`.
 
+:::figureDiagram "ch22-bidirectional-typing"
+Figure 22.1. Synthesis reads types from terms, while checking passes expected types to their parts.
+:::
+
 In [Chapter 23](chapter-23/index.html), CT-LetGen runs $`\mathrm{unify}` on a `let` right-hand side before generalizing its type and instantiating it afresh at each use.
 
 # Exercises

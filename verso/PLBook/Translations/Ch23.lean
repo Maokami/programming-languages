@@ -1,5 +1,5 @@
--- English SHA-256: ea314d9d98f7dd7ca1f229b8247799b32f614137da2e8301f1767226f6cae8df
--- Terminology SHA-256: 86440a5889f6b283bcd32883217da2bd3ab588924d12ac2d587cc0ba1edbde1f
+-- English SHA-256: 44c331e64212464ce3e1847a2a2d7d1d23cd1d58f5b43a3e211817919526e763
+-- Terminology SHA-256: 89948f6d3aebd92fc17d896e129c5282f54319fd082b39755d85a6c2858af51c
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -271,6 +271,10 @@ tag := "ch23-scope"
 이 장이 말하지 _않는_ 것. (1) 정리 23.9는 충분조건이지 필요조건이 아니다. 문맥의 자유 변수를 치환해도 여전히 유도 가능한 판단이 나오는 경우가 있다(§23.3). (2) T-LetGen에 대한 CT-LetGen의 완전성이나 Damas와 Milner의 주 스킴 정리는 증명하지 않았다. 이들은 출처로만 언급한다. (3) 람다로 묶은 변수는 여전히 단형이다. $`\lambda x.x\ x`에는 타입이 없다(연습문제 23.3). (4) 안전성 논증은 일반화 조건이 _충분하다_는 데 기대고 있다. 여기의 순수 언어에서는 그렇지만, 효과가 있으면 그렇지 않다.
 
 예를 들어 $`\mathsf{let}\ r=\mathsf{ref}\ (\lambda x.x)\ \mathsf{in}\ldots`에서 $`r`의 타입을 일반화하면, 한 쓰임은 Nat 함수를 저장하고 다른 쓰임은 그것을 Bool 함수로 읽을 수 있다.
+
+:::figureDiagram "ch23-let-polymorphism"
+그림 23.1. 항등 함수는 사용처마다 따로 인스턴스화할 수 있지만 참조는 인스턴스가 같은 셀을 공유한다.
+:::
 
 [24장](chapter-24/index.html)은 서브타이핑 $`S<:T`와 포섭으로 한 값에 여러 타입을 준다.
 

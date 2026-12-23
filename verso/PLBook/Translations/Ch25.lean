@@ -1,4 +1,4 @@
--- English SHA-256: e67177d4d72779bcfda715c2b45245ee4cad90b169d320815dce522b5a33f58c
+-- English SHA-256: 9b6b593eadf7065662c77e509350cf59fc9121920fbfd3c3a7fc9f021100a230
 -- Terminology SHA-256: e3d020fbbe6ea97ed3dde07b6d68b9bdc5421757f82094db5810ae08ee22ad02
 import PLBook.Disclosure
 
@@ -101,6 +101,10 @@ tag := "ch25-s1-store-typing"
 
 * 항의 타입이 저장소에 의존하게 되는데, 저장소는 쓰기마다 바뀐다.
 * 셀이 자기 위치를 언급할 수 있다. 프로그램 $`\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ r\mathrel{:=}(\lambda y{:}\mathsf{Unit}.({!}r)\,y)`는 저장소 $`(\varnothing,l\mapsto\lambda y{:}\mathsf{Unit}.({!}l)\,y)`로 끝난다. 내용에서 $`l`의 타입을 얻으려면 이 람다 추상에 타입을 주어야 한다. 그런데 이 람다 추상은 $`l`을 품고 있어 다시 같은 셀로 돌아가게 하므로, 타입 유도가 끝나지 않는다.
+
+:::figureDiagram "ch25-mutable-references"
+그림 25.1. 할당은 저장소 타이핑을 확장하며 별칭을 통한 쓰기와 읽기는 타입이 같은 셀을 사용한다.
+:::
 
 *정의 25.3 (저장소 타입, T-Loc, 타입이 맞는 저장소).* _저장소 타입_(store typing) $`\Sigma`는 위치에서 타입으로 가는 유한 사상이다. (이 $`\Sigma`는 IMP 상태의 집합과 무관하다.) 타입 판단은 $`\Gamma\mid\Sigma\vdash t:T`가 된다. 앞의 모든 규칙은 $`\Sigma`를 바꾸지 않고 넘기며, 새 규칙은 다음과 같다.
 

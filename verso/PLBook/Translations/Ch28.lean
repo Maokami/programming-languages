@@ -1,4 +1,4 @@
--- English SHA-256: 9d3652df36bbdaf847b270db1f7d373701a3226176a3dc3a6ffb5eab7864c127
+-- English SHA-256: dfb6f460815903c89f7686f5e4da712786bf6a3768a00888f78caeaca2a31d25
 -- Terminology SHA-256: 926dcd004f0c2b452a51d7a9d0bf3987e7e2e210f391382c577aa8cb96f86616
 import PLBook.Disclosure
 
@@ -299,6 +299,10 @@ tag := "ch28-s7"
 *정의 28.16 (아핀 계산).* 아핀 계산은 다섯 잎 규칙(L-Var, L-UVar, L-Unit, L-True, L-False) 모두와 L-Bang의 결론을 임의의 쓰지 않은 선형 문맥 $`\Gamma`를 허용하는 형태—예컨대 $`\Delta;\Gamma,x{:}T\vdash x:T`, $`\Delta;\Gamma\vdash x:T`($`x{:}T\in\Delta`일 때), $`\Delta;\Gamma\vdash\mathsf{unit}:\mathsf{Unit}`, 그리고 $`\Delta;\varnothing\vdash t:T`로부터 $`\Delta;\Gamma\vdash\ !t:\ !T`($`!t`가 여전히 아핀 자원을 포획하지 못하도록 L-Bang의 전제는 빈 선형 문맥으로 유지한다)—로 바꾼 체계이다. 같은 말로 선형 문맥에 구조 약화 규칙 S-Weak를 더한 체계이다. 분할 $`\uplus`는 그대로 두므로 축약은 여전히 없다.
 
 *따름정리 28.17 (아핀 치환과 안전성).* 보조정리 28.11–28.12와 정리 28.15(a)–(b)는 아핀 계산에서도 성립하며, 보조정리 28.14(b)와 정리 28.15(c)의 “정확히 한 번”은 “많아야 한 번”으로 약해진다. _증명 개요:_ 유도에 대한 귀납법으로 선형 약화($`\Delta;\Gamma\vdash t:T`이고 $`\Gamma\uplus\Gamma'`가 정의되면 $`\Delta;\Gamma\uplus\Gamma'\vdash t:T`)가 허용 가능하다. 다섯 아핀 잎 규칙과 아핀 L-Bang의 결론이 $`\Gamma'`를 흡수하고, 나머지 규칙은 $`\Gamma'`를 한 전제(또는 L-If의 두 가지 모두)로 넘긴다. 보조정리 28.11에서 1단계($`x`에 대한 L-Var)는 이제 비어 있지 않은 $`\Gamma_1`을 허용하므로 $`s`에 $`\Gamma_1`에 의한 선형 약화를 쓰고, 2단계(나머지 잎 규칙)와 9단계(전제가 여전히 빈 선형 문맥인 L-Bang)에서는 $`x\notin\mathrm{FV}(t)`이므로 $`[x\mapsto s]t=t`이고 $`x{:}U`를 $`\Gamma_2`로 바꾸면 각 경우가 닫힌다. 보조정리 28.12는 L-UVar에서 선형 약화를 쓰고, 정리 28.15(b)는 가드나 $`!t_1`이 버린 아핀 문맥을 유지하기 위해 E-IfTrue, E-IfFalse, E-LetBang에서 선형 약화를 쓴다. $`\square`
+
+:::figureDiagram "ch28-linear-affine-types"
+그림 28.1. 선형 규칙과 아핀 규칙 모두 복사를 금지한다. 아핀 약화는 자원을 버릴 수 있게 한다.
+:::
 
 아핀 타입은 “버릴 수는 있지만 복사할 수는 없는” 값을 모형화한다. 값을 다른 곳으로 옮길 수 있고, 버려지면 소멸자 같은 암묵적 동작이 그것을 처리한다.
 

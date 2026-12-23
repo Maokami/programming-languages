@@ -394,6 +394,10 @@ Let $`S` be the set of states, $`A` the set of return values and $`E` the set of
 
 Moving the state across the sum changes what the handler can observe.
 
+:::figureDiagram "ch27-control-and-effects"
+Figure 27.1. Exceptions find the nearest handler, captured continuations resume earlier control, and the effect order determines which state the handler observes.
+:::
+
 In $`\mathcal C[t]`, each continuation variable $`k` is used exactly once along either branch of a conditional, while `callcc` duplicates $`k`. [Chapter 28](chapter-28/index.html) makes exact use a typing rule.
 
 # Exercises

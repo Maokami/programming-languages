@@ -100,6 +100,10 @@ What type should $`l` have after step 1? Its cell holds $`0`, so $`\mathsf{Ref}\
 * The typing of a term would depend on the store, and the store changes at every write.
 * A cell can mention its own location. The program $`\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ r\mathrel{:=}(\lambda y{:}\mathsf{Unit}.({!}r)\,y)` ends with the store $`(\varnothing,l\mapsto\lambda y{:}\mathsf{Unit}.({!}l)\,y)`. To type $`l` from its contents we must type this abstraction. The abstraction contains $`l`, which sends us back to the same cell, and the typing derivation never ends.
 
+:::figureDiagram "ch25-mutable-references"
+Figure 25.1. Allocation extends store typing, and the aliased write and read use a cell of the same type.
+:::
+
 *Definition 25.3 (Store typing, T-Loc, well-typed store).* A _store typing_ $`\Sigma` is a finite map from locations to types. (This $`\Sigma` is unrelated to the set of IMP states.) The typing judgement becomes $`\Gamma\mid\Sigma\vdash t:T`. Every earlier rule passes $`\Sigma` unchanged, and the new rules are
 
 $$`\frac{\Sigma(l)=T_1}{\Gamma\mid\Sigma\vdash l:\mathsf{Ref}\ T_1}\;\textsf{T-Loc}\qquad\frac{\Gamma\mid\Sigma\vdash t_1:T_1}{\Gamma\mid\Sigma\vdash\mathsf{ref}\ t_1:\mathsf{Ref}\ T_1}\;\textsf{T-Ref}`

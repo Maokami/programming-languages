@@ -314,6 +314,10 @@ Let $`l` be a location, $`\mu_1=(\varnothing,l\mapsto 0)`, $`\Sigma_1=(\varnothi
 
 The run ends with $`\{{!}l,l\}\mid\mu_1\to\{0,l\}\mid\mu_1` by E-Pair1 above E-DerefLoc (Exercise 29.1). Progress there needs a cell at $`l`, and the well-typed store supplies $`l\in\mathrm{dom}(\Sigma_1)=\mathrm{dom}(\mu_1)`.
 
+:::figureDiagram "ch29-safety-composition"
+Figure 29.1. The first two steps of the example preserve the result type as the store first grows and then stays fixed.
+:::
+
 *Example 29.6 (Dropping the well-typed store).* Start $`u'` in the empty store. Still $`\varnothing\mid\Sigma_1\vdash u':\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`, but $`\varnothing` is not well typed under $`\Sigma_1`, because $`\mathrm{dom}(\varnothing)\ne\{l\}`. E-CaseInr gives $`\{{!}l,l\}\mid\varnothing`. This configuration is not a value and has no step: E-Pair1 needs a step of $`{!}l`, which E-DerefLoc provides only when $`l` has a cell, and E-Pair2 needs $`{!}l` to be a value. So the conclusion of Theorem 29.2 fails when only its store premise is removed. In engineering terms: the type checker vouched for the code, but the heap did not match the type environment the code was checked against.
 
 # Scope: what type safety does not say
