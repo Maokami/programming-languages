@@ -11,14 +11,12 @@ file := "chapter-17"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 2 · static and dynamic semantics of the arithmetic–boolean language ([C.2](lambda-card/index.html#lambda-c2)). We separate values, terms that step, and stuck terms, prove canonical forms, progress, and preservation, and combine them into type safety—stating precisely what safety does _not_ claim.
+*In this chapter.* Static and dynamic semantics of the arithmetic–boolean language ([C.2](lambda-card/index.html#lambda-c2)). We separate values, terms that step, and stuck terms, prove canonical forms, progress, and preservation, and combine them into type safety—stating precisely what safety does _not_ claim.
 
 *Limit of Chapters 15–16.* One-step evaluation is deterministic ([Chapter 15](chapter-15/index.html#ch15-s3)), meaning every term has _at most one_ next step. To determinism, a finished value and a stuck term look identical: neither has a next step.
-
-*Next.* [Chapter 18](chapter-18/index.html) proves the weakening and substitution lemmas needed for functions, and [Chapter 19](chapter-19/index.html) extends progress and preservation to the simply typed lambda calculus by adding Row 2 to the safety table started here.
 :::
 
-This chapter sets aside functions and the CEK machine and starts with the variable-free Bool/Nat arithmetic language of C.2. Typing lets us isolate progress and preservation on this small language (Row 1). Lean 4 checks all five results listed below, which the text also proves on paper.
+Row 1 covers variable-free Bool and Nat arithmetic (C.2).
 
 *Lean 4* · [ArithSafety.lean](lean/ArithSafety.html) (5 results: inversion, canonical forms, progress, preservation, and type safety)
 
@@ -26,8 +24,6 @@ This chapter sets aside functions and the CEK machine and starts with the variab
 %%%
 tag := "ch17-motivation"
 %%%
-
-*Goals of this chapter.* By the end of the chapter you can tell a stuck term apart from a value and from a term that steps. You can build and invert a typing derivation. You can prove progress and preservation, each by induction on the derivation that carries the information the proof needs. You can combine them into type safety. You can also say precisely what safety does _not_ promise.
 
 [Chapter 15](chapter-15/index.html#ch15-s3) ended with a reassuring fact: one-step evaluation is deterministic. For every term $`t` there is _at most one_ $`t'` with $`t\to t'`. Whatever we do, the next step is fixed, if there is one.
 
@@ -340,7 +336,7 @@ theorem PLBook.Lambda.Arith.safety
 
 On the running path, Theorem 17.8 is used twice to carry the type Nat forward, and Theorem 17.7 is applied once, at the end. Progress alone does not suffice: it speaks about a typed term, and only preservation makes the next term typed again.
 
-*What the theorem does not say.* Theorem 17.9 does _not_ say that evaluation of $`t` reaches a value. It speaks about every term $`t'` that evaluation _has_ reached and says that $`t'` is not stuck. That our path ended at $`\mathsf{succ}\ 0` after two steps is a fact about this particular term, which we established by running it. It is not a consequence of the theorem. In this small language every well-typed term does terminate, but that is a separate claim with a separate proof (it reappears for functions as strong normalization in [Chapter 30](chapter-30/index.html)), and it fails outright once [Chapter 21](chapter-21/index.html) adds $`\mathsf{fix}`.
+*What the theorem does not say.* Theorem 17.9 does _not_ say that evaluation of $`t` reaches a value. It speaks about every term $`t'` that evaluation _has_ reached and says that $`t'` is not stuck. That our path ended at $`\mathsf{succ}\ 0` after two steps is a fact about this particular term, which we established by running it. It is not a consequence of the theorem. In this small language every well-typed term does terminate, but that is a separate claim with a separate proof.
 
 :::table +header
 *
@@ -365,7 +361,7 @@ On the running path, Theorem 17.8 is used twice to carry the type Nat forward, a
   * guaranteed on every path
 :::
 
-*The safety table.* Chapters 17–26 record their safety proofs in one table, [C.8](lambda-card/index.html#lambda-c8). The table has one row per group of constructs. A row names the chapter that adds it and has three entries. The canonical-forms entry has one statement per type of the row. The progress entry has one case per typing rule, as in Theorem 17.7, and names the evaluation rules that supply the step. The preservation entry has one case per evaluation rule, as in Theorem 17.8, and names each lemma used besides inversion and the induction hypothesis. This chapter writes the first row.
+*The safety table.* [C.8](lambda-card/index.html#lambda-c8) records the safety proof with one row per group of constructs. A row names the chapter that adds it and has three entries. The canonical-forms entry has one statement per type of the row. The progress entry has one case per typing rule, as in Theorem 17.7, and names the evaluation rules that supply the step. The preservation entry has one case per evaluation rule, as in Theorem 17.8, and names each lemma used besides inversion and the induction hypothesis. This chapter writes the first row.
 
 *Row 1 · Booleans and natural numbers · Chapter 17.*
 
@@ -373,7 +369,7 @@ On the running path, Theorem 17.8 is used twice to carry the type Nat forward, a
 * *Progress.* T-True, T-False, T-Zero: value. T-Succ: value or E-Succ. T-If: E-If, E-IfTrue or E-IfFalse. T-Pred: E-Pred, E-PredZero or E-PredSucc. T-IsZero: E-IsZero, E-IszeroZero or E-IszeroSucc.
 * *Preservation.* E-IfTrue, E-IfFalse, E-PredZero, E-PredSucc, E-IszeroZero, E-IszeroSucc: no lemma. E-If, E-Succ, E-Pred, E-IsZero: premise.
 
-“No lemma” means the case uses only inversion (Lemma 17.5) and a typing rule. “Premise” means the case applies the induction hypothesis to the evaluation premise and then rebuilds the typing with _the last typing rule of the original typing derivation_. In the E-If case that rule is T-If: the new guard typing $`\vdash t_1':\mathsf{Bool}` and the two old branch typings are its premises, exactly as in the first step of $`t_{\mathrm{run}}`. From [Chapter 25](chapter-25/index.html) every preservation entry also names a store typing, and C.8 lists Row 1 in that form.
+“No lemma” means the case uses only inversion (Lemma 17.5) and a typing rule. “Premise” means the case applies the induction hypothesis to the evaluation premise and then rebuilds the typing with _the last typing rule of the original typing derivation_. In the E-If case that rule is T-If: the new guard typing $`\vdash t_1':\mathsf{Bool}` and the two old branch typings are its premises, exactly as in the first step of $`t_{\mathrm{run}}`. C.8 lists Row 1 with a store typing.
 
 # Scope, counterexamples and the bridge to Chapter 18
 %%%
@@ -387,7 +383,9 @@ Each hypothesis matters, and each theorem is independent of the others.
 * *Adding an evaluation rule can break preservation and determinism but not progress* (Further problem).
 * *Safety is not termination* (§17.5).
 
-The language of this chapter has no variables, so the typing context is always empty and no step ever substitutes a term for a variable. C.8 states preservation for every context $`\Gamma` ([C.3](lambda-card/index.html#lambda-c3)); since the rules of C.2 never inspect $`\Gamma`, the proof of Theorem 17.8 works for every $`\Gamma` unchanged. That will stop being true. [Chapter 19](chapter-19/index.html) adds functions, and the step $`(\lambda x{:}T_1.\,t_{12})\ v_2\to[x\mapsto v_2]t_{12}` replaces a variable by a value. Preservation for this step needs a new fact: substitution preserves typing. [Chapter 18](chapter-18/index.html) proves it, together with weakening, so that [Chapter 19](chapter-19/index.html) can add Row 2 to the safety table. The new row also adds a new form of value, the abstraction, so Lemma 17.6(a) gains a case: no abstraction has type Bool.
+The language of this chapter has no variables, so the typing context is always empty and no step ever substitutes a term for a variable. C.8 states preservation for every context $`\Gamma` ([C.3](lambda-card/index.html#lambda-c3)); since the rules of C.2 never inspect $`\Gamma`, the proof of Theorem 17.8 works for every $`\Gamma` unchanged.
+
+[Chapter 18](chapter-18/index.html) introduces typing contexts for variables and proves that weakening and substitution preserve typing.
 
 # Exercises
 %%%
@@ -416,20 +414,6 @@ Proof outline
 Canonical forms: list the forms of value and exclude the wrong ones with Lemma 17.5. Progress: induction on $`D` of $`\vdash t:T` with $`P(D)\coloneqq t\ \text{is a value}\ \lor\ \exists t',\ t\to t'`; split on $`P(D_1)` and use Lemma 17.6(a) only in the value branch. Preservation: induction on $`E` of $`t\to t'` with $`Q(E)\coloneqq\forall T,\ (\vdash t:T)\Rightarrow(\vdash t':T)`.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch17-seminar"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Classify $`\mathsf{true}`, $`\mathsf{iszero}\ (\mathsf{pred}\ 0)` and $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` as a value, a term that steps, or a stuck term. Draw the typing derivation of the running term $`t_{\mathrm{run}}`, the conditional that reaches $`\mathsf{succ}\ 0`. Explain why determinism ([Chapter 15](chapter-15/index.html#ch15-s3)) holds vacuously for stuck terms.
-
-*Joint proof · 30 minutes.* Prove Lemma 17.6(a). Then present the T-If case of progress in five steps on the board, marking the split of step 2 and the use of Lemma 17.6 in step 4. If time remains, do the E-If case of preservation.
-
-*Proof review · 20 minutes.* Do Exercise 17.4 and locate the broken step. Contrast it with Exercise 17.3. Write Row 1 of the safety table. Ask: “Does safety tell us $`t_{\mathrm{run}}` reaches a value?” (Answer: no.)
-
-*Facilitator’s hint.* The induction hypothesis for the guard is a disjunction; only its value branch permits canonical forms. The remaining cases of both theorems are self-study reading.
 
 # Solutions and Further Reading
 %%%

@@ -1,5 +1,5 @@
--- English SHA-256: cb9d2cf28f8696bad16d3908345050db77da3a822ded219c60b6716c8f3894f8
--- Terminology SHA-256: 322d1d60a48143f5c81bb8c3aec9f36e82ccea88c60a11b1b77d4a100fd5e2ac
+-- English SHA-256: 0b5abdd6e8026782a8662c463873e9896478d8ad9a87b95371f7d37ca8dc1ec4
+-- Terminology SHA-256: 79e11fbfabdc630eaabbca7a081aa203d1d5ca0b7a171c6997a96f75ebe68a75
 import PLBook.Disclosure
 import PLBook.Lambda.STLC
 
@@ -13,14 +13,12 @@ file := "chapter-20"
 %%%
 
 :::chapterGuide
-*이 장에서.* 2부 · 곱 타입, 합 타입, 빈 타입과 커리–하워드 대응([C.4](lambda-card/index.html#lambda-c4)). 역전·정준형·치환·진행·보존을 곱, 합, `Empty`로 확장하고, 이렇게 얻은 타입 시스템을 직관주의 명제 논리로 읽는다.
+*이 장에서.* 곱 타입, 합 타입, 빈 타입과 커리–하워드 대응([C.4](lambda-card/index.html#lambda-c4)). 역전·정준형·치환·진행·보존을 곱, 합, `Empty`로 확장하고, 이렇게 얻은 타입 시스템을 직관주의 명제 논리로 읽는다.
 
 *18–19장의 한계.* [18–19장](chapter-19/index.html)의 단순 타입 람다 계산에는 기본 타입, `Unit`, 함수만 있을 뿐 복합 데이터(`struct`나 태그 달린 `union`)도, 논리곱·논리합·거짓에 해당하는 연결사도 없다.
-
-*이어지는 내용.* [21장](chapter-21/index.html)에서는 일반 재귀(`fix`)와 재귀 타입을 더해 곱과 합을 대수적 데이터 타입으로 바꾸는 한편, 이 장에서 세운 논리적 읽기가 어디서 깨지는지 살펴본다.
 :::
 
-C.2–C.3의 단순 타입 함수와 산술, Unit에 곱과 합, Empty를 더한다(C.4, 3행). Unit은 이미 기반 언어에 있다. 재귀와 저장소는 이 장의 범위 밖이다. 종이 증명은 변수 이름을 써서 각 경우를 살핀다. Lean 4는 여섯 결과 중 다섯을 de Bruijn 인덱스로 검증하고 구문 주도 역전은 패턴 매칭으로 처리한다.
+3행은 C.2–C.3의 함수, 산술, Unit에 곱과 합, Empty(C.4)를 더한다. 종이 증명은 변수 이름을 쓰며, 재귀와 저장소는 범위 밖이다.
 
 *Lean 4* · [STLC.lean](lean/STLC.html) (6개 중 5개 결과: 곱·합 정준형, 확장된 치환, 진행과 보존, 타입 안전성, Empty 안전성을 de Bruijn 표현으로 검증; 구문 주도 역전은 패턴 매칭으로 직접 처리)
 
@@ -544,9 +542,9 @@ tag := "ch20-s5"
 
 *전제는 하나하나 중요하다.* T-Case에서 오른쪽 가지 전제를 빼면, 진행은 살아남지만 보존이 깨진다(연습문제 20.3). 주입의 주석을 빼면 안전성은 유지되지만 타입의 유일성을 잃는다(해답 참조).
 
-*안전성은 종료가 아니다.* 정리 20.10은 타입이 있는 항이 결코 막히지 않는다고 말할 뿐, 계산이 끝난다고 말하지 않는다. 이 언어에서는 실제로 모든 항이 종료하지만, 그것은 별개의 정리([30장](chapter-30/index.html))이며 논리적 읽기에 꼭 필요한 바로 그 성질이다. 타입 $`\mathsf{Empty}`를 가진 비종료 항이 있다면 그것은 거짓의 “증명”이 될 것이다.
+*안전성은 종료가 아니다.* 정리 20.10은 타입이 있는 항이 결코 막히지 않는다고 말할 뿐, 계산이 끝난다고 말하지 않는다. 이 언어에서는 실제로 모든 항이 종료하지만, 그것은 별개의 정리이며 논리적 읽기에 꼭 필요한 바로 그 성질이다. 타입 $`\mathsf{Empty}`를 가진 비종료 항이 있다면 그것은 거짓의 “증명”이 될 것이다.
 
-*다리.* 곱과 합은 모든 데이터 타입의 구성 요소이다. 다만 유한한 것에 한해서이다. 자연수 목록은 “Unit이거나, 자연수와 목록의 쌍”이다. 곧 $`L=\mathsf{Unit}+\mathsf{Nat}\times L`로, 자기 자신으로 정의되는 타입이다. [21장](chapter-21/index.html)에서는 이런 재귀 타입과 고정점 연산자 `fix`를 더해 곱과 합을 대수적 데이터 타입으로 바꾼다. 안전성은 여기와 같은 증명 골격으로 확장된다. 그러나 논리적 읽기는 확장되지 않는다. $`\mathsf{fix}\ (\lambda x{:}\mathsf{Empty}.\,x)`는 타입 $`\mathsf{Empty}`를 가지므로, 일반 재귀가 있으면 모든 타입에 원소가 생기고 커리–하워드 논리는 모순이 된다. 커리–하워드가 정확히 어디서 무너지는지 확인하는 것이 다음 장의 주요 교훈 가운데 하나이다.
+[21장](chapter-21/index.html)은 재귀 타입을 도입해 $`L=\mathsf{Unit}+\mathsf{Nat}\times L`과 같은 리스트 타입을 정의한다. 또 `fix`를 추가하면 $`\mathsf{fix}\ (\lambda x{:}\mathsf{Empty}.\,x)`가 $`\mathsf{Empty}` 타입을 가지므로 논리적 해석이 무너진다.
 
 # 연습문제
 %%%
@@ -576,20 +574,6 @@ $`Q(E)\coloneqq\forall\Gamma\,\forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\v
 :::
 ::::
 
-# 세미나 읽기
-%%%
-tag := "ch20-s7"
-number := false
-%%%
-
-*정의 · 10분.* T-Inl, T-Case, E-CaseInl, 보조정리 20.9를 칠판에 쓴다. 예 20.1의 네 걸음을 따라가며 각 항의 타입을 말한다. $`\mathit{pick}`의 T-Case 유도를 그린다.
-
-*공동 증명 · 30분.* 칠판에서는 정리 20.10(b)의 E-CaseInl 경우를 증명한다. 미지의 $`T`에서 레덱스의 타입 판단으로 출발해 T-Case를, 이어서 T-Inl을 역전하고, 왼쪽 합항을 비교하고, 보조정리 20.9를 명시적으로 사례화한 뒤, 예 20.1의 걸음 2에서 확인한다. 그다음 연습문제 20.2를 푼다. 나머지 진행·보존 경우는 독학 읽기로 지정한다.
-
-*증명 검토 · 20분.* 진행의 T-Case 경우, 연습문제 20.3과 깨지는 단계, 3행을 검토한다. 마지막 5–7분에는 커리–하워드 표(정의 20.15)를 기억에 의지해 채우고, $`\mathit{swap}`을 경우 나누기 논증으로 읽는다. `fix`가 표를 깨뜨리는 이유([21장](chapter-21/index.html))를 미리 살펴본다.
-
-*진행자 힌트.* 이렇게 묻자. 결과 타입은 어디서 오는가? (T-Case의 전제 (ii).) $`v_0`의 타입은 어디서 오는가? (평가가 무시하는 주석을 거쳐 T-Inl에서.)
-
 # 해답과 더 읽을거리
 %%%
 tag := "ch20-s8"
@@ -611,7 +595,7 @@ number := false
 
 *20.4.* $`\lambda z{:}T\times S.\{z.2,z.1\}`: $`T\wedge S`를 가정한다. $`\wedge`-제거로 $`S`와 $`T`를 얻는다. $`\wedge`-도입으로 $`S\wedge T`를 얻는다. 가정을 해소한다.
 
-*20.5.* $`\lambda z{:}(T\to\mathsf{Empty})+S.\ \mathsf{case}\ z\ \mathsf{of}\ \mathsf{inl}\ n\Rightarrow\lambda x{:}T.\mathsf{abort}_S\ (n\ x)\mid\mathsf{inr}\ s\Rightarrow\lambda x{:}T.s`와 $`\lambda x{:}T.\lambda k{:}T\to\mathsf{Empty}.\ k\ x`. 이중 부정 제거는 직관주의적으로 증명할 수 없다. 그 타입의 닫힌 항이 있다면, 정규화([30장](chapter-30/index.html))와 정준형에 의해 아무 자료 없이 임의의 $`T`의 값을 만들어 내야 하기 때문이다.
+*20.5.* $`\lambda z{:}(T\to\mathsf{Empty})+S.\ \mathsf{case}\ z\ \mathsf{of}\ \mathsf{inl}\ n\Rightarrow\lambda x{:}T.\mathsf{abort}_S\ (n\ x)\mid\mathsf{inr}\ s\Rightarrow\lambda x{:}T.s`와 $`\lambda x{:}T.\lambda k{:}T\to\mathsf{Empty}.\ k\ x`. 이중 부정 제거는 직관주의적으로 증명할 수 없다. 그 타입의 닫힌 항이 있다면, 정규화와 정준형에 의해 아무 자료 없이 임의의 $`T`의 값을 만들어 내야 하기 때문이다.
 
 *심화 문제.* 곱의 정준형은 임의의 항에 대한 $`\{t_1,t_2\}`가 된다. T-Pair에 대한 진행은 값을 내놓고, 새 사영 규칙은 역전만 쓴다. 두 성질 모두 성립한다. 조급한 평가: $`\{0,\mathsf{pred}\ 0\}.1\to\{0,0\}.1\to 0`. 게으른 평가: 한 걸음이며 $`\mathsf{pred}\ 0`은 결코 평가되지 않는다. 안전성은 평가 순서가 아니라 각 규칙이 타입 판단과 어떻게 관계하는지를 제약한다([15장](chapter-15/index.html)과 비교하라).
 

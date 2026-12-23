@@ -9,11 +9,9 @@ file := "chapter-15"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 2 · operational semantics of the untyped lambda calculus. This chapter follows [Chapter 14](chapter-14/index.html) (binding and substitution) and precedes [Chapter 16](chapter-16/index.html) (environments, closures, CEK).
+*In this chapter.* Operational semantics of the untyped lambda calculus.
 
 *Limit of Chapter 14.* [Chapter 14](chapter-14/index.html) tells us _how_ to substitute without capture, but not _when_ a redex may be contracted, or whether the choice matters.
-
-*Next.* [Chapter 16](chapter-16/index.html) replaces textual substitution by environments and closures and turns the evaluation contexts of §15.8 into an abstract machine. [Chapter 17](chapter-17/index.html) adds types.
 :::
 
 *Lean 4* · Paper proof only (15 results: Theorems 15.8, 15.9, 15.11, and 15.16; Lemmas 15.14, 15.19–15.22, 15.25, 15.27, and 15.29; Corollaries 15.26, 15.28, and 15.30)
@@ -190,7 +188,7 @@ The difference is one rule: N-AppAbs does not inspect its operand, E-AppAbs dema
 tag := "ch15-s5"
 %%%
 
-On a first reading, follow one question. In Theorem 15.11, CBN discards $`\Omega` and returns while CBV loops. If we allow every β-step, can two finite paths from the same term always meet again? Read Theorem 15.16, see why one step on each side fails in Example 15.17, then follow the proof map in [§15.6](chapter-15/index.html#ch15-s6) to the complete development $`t^*` in Example 15.24. You can then go straight to the [CEK machine in Chapter 16](chapter-16/index.html) and return for the inductions.
+If we allow every β-step, can two finite paths from the same term always meet again? Example 15.17 shows why one step on each side may fail to join them. The proof in [§15.6](chapter-15/index.html#ch15-s6) uses the complete development $`t^*` (Example 15.24).
 
 Strategies forbid most redexes. Remove the restrictions and allow every redex, also under $`\lambda`. Determinacy is lost (Example 15.3), so the question becomes: _can two different choices lead to irreconcilable results?_
 
@@ -393,9 +391,11 @@ Both strategies locate the next redex by descending through congruence rules. Th
 
 $$`\text{CBN: }\mathcal E::=\square\mid\mathcal E\,t\qquad\text{CBV: }\mathcal E::=\square\mid\mathcal E\,t\mid v\,\mathcal E.`
 
-A step decomposes a term as $`\mathcal E[r]` with $`r` a redex the strategy may contract, and contracts $`r` in place; determinacy says this decomposition is unique. [Chapter 16](chapter-16/index.html) makes this precise, and replaces copying substitution (whose cost Example 15.17 and Exercise 15.5 expose) by environments and closures, yielding the CEK machine. Call by need is the sharing version of call by name; it requires a store and is outside this chapter.
+A step decomposes a term as $`\mathcal E[r]` with $`r` a redex the strategy may contract, and contracts $`r` in place.
 
-Here “unique” needs a separate argument. Determinacy alone tells us only that the next term is unique if it exists. Two different redex positions could in principle yield the same term. For a closed CBV application the context grammar forces us to look first in the operator, then in the operand once the operator is a value, and finally at the root when both are values. [Definition 16.6 and Lemma 16.8](chapter-16/index.html#ch16-s4) give the context rule and prove unique decomposition, respectively.
+Determinacy alone tells us only that the next term is unique if it exists. Two different redex positions could in principle yield the same term. For a closed CBV application the context grammar forces us to look first in the operator, then in the operand once the operator is a value, and finally at the root when both are values. [Definition 16.6 and Lemma 16.8](chapter-16/index.html#ch16-s4) give the context rule and prove unique decomposition, respectively.
+
+[Chapter 16](chapter-16/index.html) uses evaluation contexts to construct the CEK machine, which replaces copying substitution with environments and closures.
 
 # Exercises
 %%%
@@ -428,20 +428,6 @@ Proof outline
 For Theorem 15.11: N-AppAbs inside N-App1 discards $`\Omega` without evaluating it, and a second N-AppAbs gives $`\mathsf{id}`. Under call by value, E-AppAbs gives $`\Omega\to\Omega`, and E-App2 and E-App1 lift this step to $`u\to u`. By Theorem 15.8 this is the only step from $`u`, and induction on $`k` proves $`Q(k)\coloneqq\forall s,\ (u\to^k s)\Rightarrow s=u`. For Lemma 15.25 case 4: use alpha-equivalence to align the bound variable $`x` in the inversion of $`\lambda x.t_{12}\Rrightarrow s_1` and again in the induction hypothesis $`\lambda x.s_{12}\Rrightarrow\lambda x.t_{12}^*`, then apply P-Beta with $`s_2\Rrightarrow t_2^*`.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch15-s10"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Compare Definitions 15.4, 15.5, and 15.12 using Table 15.A. Work Example 15.7 on the board and check why every value is a normal form while $`x\,\mathsf{id}` is a normal form that is not a value.
-
-*Joint proof · 30 minutes.* Prove Theorem 15.8 (determinacy of call by value) and Theorem 15.11 ($`u` diverges under CBV and returns $`\mathsf{id}` under CBN). Then walk through Example 15.17 (why one-step $`\to_\beta` fails the diamond) and prove Lemma 15.25 (the triangle lemma for parallel reduction), noting how Corollary 15.26 and Lemma 15.27 assemble Theorem 15.16. _Blackboard core:_ Theorem 15.11 and Lemma 15.25; Lemmas 15.19–15.22 and 15.27 are assigned as self-study reading.
-
-*Proof review · 20 minutes.* Check Table 15.C against Exercises 15.1, 15.2, and 15.6. Ask which column of Table 15.C catches the error “confluence means call by value and call by name agree on termination.”
-
-*Facilitator’s hint.* Keep two distinctions sharp on the board: _determinacy vs confluence_ (Table 15.B), and _values vs normal forms_ (which explains both why $`x\,\mathsf{id}` does not diverge and why Example 15.31 returns two distinct values that still join under $`\to_\beta`).
 
 # Solutions and Further Reading
 %%%
