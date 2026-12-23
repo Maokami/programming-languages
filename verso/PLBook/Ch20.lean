@@ -11,14 +11,12 @@ file := "chapter-20"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 2 · product types, sum types, the empty type, and the Curry–Howard correspondence ([C.4](lambda-card/index.html#lambda-c4)). We extend inversion, canonical forms, substitution, progress, and preservation to products, sums, and `Empty`, and read the resulting type system as intuitionistic propositional logic.
+*In this chapter.* Product types, sum types, the empty type, and the Curry–Howard correspondence ([C.4](lambda-card/index.html#lambda-c4)). We extend inversion, canonical forms, substitution, progress, and preservation to products, sums, and `Empty`, and read the resulting type system as intuitionistic propositional logic.
 
 *Limit of Chapters 18–19.* The simply typed lambda calculus of [Chapters 18–19](chapter-19/index.html) has only base types, `Unit`, and functions—no compound data (`struct` or tagged `union`) and no connectives for conjunction, disjunction, or falsity.
-
-*Next.* [Chapter 21](chapter-21/index.html) adds general recursion (`fix`) and recursive types, turning products and sums into algebraic data types while breaking the logical reading developed here.
 :::
 
-We extend the simply typed functions, arithmetic, and Unit of C.2–C.3 with products, sums, and Empty (C.4, Row 3). Unit is already in the base. Recursion and stores are outside this chapter. The paper proof gives the named cases explicitly; Lean 4 checks five of the six results with de Bruijn indices and handles syntax-directed inversion by pattern matching.
+Row 3 adds products, sums, and Empty (C.4) to the functions, arithmetic, and Unit of C.2–C.3. The proof uses named variables and covers the language without recursion or stores.
 
 *Lean 4* · [STLC.lean](lean/STLC.html) (5 of 6 results: product/sum canonical forms, extended substitution, progress and preservation, type safety, and Empty safety in de Bruijn representation; syntax-directed inversion is handled directly by pattern matching)
 
@@ -542,9 +540,9 @@ tag := "ch20-s5"
 
 *Each premise matters.* Dropping the right-branch premise of T-Case breaks preservation (Exercise 20.3), even though progress survives. Dropping the annotation on injections keeps safety but loses uniqueness of types (Solutions).
 
-*Safety is not termination.* Theorem 20.10 says a well-typed term never gets stuck; it does not say the term finishes. In this language every term does terminate, but that is a separate theorem ([Chapter 30](chapter-30/index.html)), and it is exactly what the logical reading needs: a non-terminating term of type $`\mathsf{Empty}` would be a “proof” of falsity.
+*Safety is not termination.* Theorem 20.10 says a well-typed term never gets stuck; it does not say the term finishes. In this language every term does terminate, but that is a separate theorem, and it is exactly what the logical reading needs: a non-terminating term of type $`\mathsf{Empty}` would be a “proof” of falsity.
 
-*Bridge.* Products and sums are the building blocks of every data type—but only of the finite ones. A list of naturals is “Unit, or a natural paired with a list”: $`L=\mathsf{Unit}+\mathsf{Nat}\times L`, a type defined in terms of itself. [Chapter 21](chapter-21/index.html) adds such recursive types and the fixed-point operator `fix`, turning products and sums into algebraic data types. Safety extends with the same proof skeleton as here. The logical reading does not: $`\mathsf{fix}\ (\lambda x{:}\mathsf{Empty}.\,x)` has type $`\mathsf{Empty}`, so with general recursion every type is inhabited and the Curry–Howard logic becomes inconsistent. Seeing precisely where Curry–Howard breaks is one of the main lessons of the next chapter.
+[Chapter 21](chapter-21/index.html) adds recursive types, allowing a list type such as $`L=\mathsf{Unit}+\mathsf{Nat}\times L`. It also adds `fix`, with which $`\mathsf{fix}\ (\lambda x{:}\mathsf{Empty}.\,x)` inhabits $`\mathsf{Empty}` and breaks the logical reading.
 
 # Exercises
 %%%
@@ -574,20 +572,6 @@ Induction on the evaluation derivation $`E:t\to t'` with $`Q(E)\coloneqq\forall\
 :::
 ::::
 
-# Reading for the Seminar
-%%%
-tag := "ch20-s7"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write T-Inl, T-Case, E-CaseInl and Lemma 20.9. Follow the four steps of Example 20.1 and give the type of each term. Draw the T-Case derivation of $`\mathit{pick}`.
-
-*Joint proof · 30 minutes.* On the board: the E-CaseInl case of Theorem 20.10(b). Start from a typing of the redex at unknown $`T`, invert T-Case then T-Inl, compare left summands, instantiate Lemma 20.9 explicitly, and check it on step 2 of Example 20.1. Then Exercise 20.2. The remaining progress and preservation cases are self-study reading.
-
-*Proof review · 20 minutes.* The T-Case case of progress; Exercise 20.3 and the broken step; Row 3. Last 5–7 minutes: fill in the Curry–Howard table (Definition 20.15) from memory and read $`\mathit{swap}` as an argument by cases; preview why `fix` breaks the table ([Chapter 21](chapter-21/index.html)).
-
-*Facilitator’s hint.* Ask: where does the result type come from? (Premise (ii) of T-Case.) Where does the type of $`v_0` come from? (T-Inl, through the annotation, which evaluation ignores.)
-
 # Solutions and Further Reading
 %%%
 tag := "ch20-s8"
@@ -609,7 +593,7 @@ Premise (ii) is unused.
 
 *20.4.* $`\lambda z{:}T\times S.\{z.2,z.1\}`: assume $`T\wedge S`; by $`\wedge`-elim get $`S` and $`T`; by $`\wedge`-intro $`S\wedge T`; discharge.
 
-*20.5.* $`\lambda z{:}(T\to\mathsf{Empty})+S.\ \mathsf{case}\ z\ \mathsf{of}\ \mathsf{inl}\ n\Rightarrow\lambda x{:}T.\mathsf{abort}_S\ (n\ x)\mid\mathsf{inr}\ s\Rightarrow\lambda x{:}T.s` and $`\lambda x{:}T.\lambda k{:}T\to\mathsf{Empty}.\ k\ x`. Double-negation elimination is not intuitionistically provable: a closed term of that type would, by normalization ([Chapter 30](chapter-30/index.html)) and canonical forms, have to produce a value of arbitrary $`T` from no data.
+*20.5.* $`\lambda z{:}(T\to\mathsf{Empty})+S.\ \mathsf{case}\ z\ \mathsf{of}\ \mathsf{inl}\ n\Rightarrow\lambda x{:}T.\mathsf{abort}_S\ (n\ x)\mid\mathsf{inr}\ s\Rightarrow\lambda x{:}T.s` and $`\lambda x{:}T.\lambda k{:}T\to\mathsf{Empty}.\ k\ x`. Double-negation elimination is not intuitionistically provable: a closed term of that type would, by normalization and canonical forms, have to produce a value of arbitrary $`T` from no data.
 
 *Further problem.* Product canonical form becomes $`\{t_1,t_2\}` for arbitrary terms; progress for T-Pair gives a value; the new projection rules use only inversion. Both properties hold. Eager: $`\{0,\mathsf{pred}\ 0\}.1\to\{0,0\}.1\to 0`; lazy: one step, $`\mathsf{pred}\ 0` never evaluated. Safety constrains how each rule relates to typing, not evaluation order (compare [Chapter 15](chapter-15/index.html)).
 
