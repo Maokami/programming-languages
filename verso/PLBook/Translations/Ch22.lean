@@ -1,5 +1,5 @@
--- English SHA-256: dd2a856a7c722327b0cc0e1c55311198cb75c34894fc59b92b883d3073c746d1
--- Terminology SHA-256: 87c3298513fbf971bd718c17d1afdd40156e3731689c048b5024c2f226b0cbf1
+-- English SHA-256: accee0e70d2848a5578a1e1b7a66bce6747fbf587c1467dd1ac8d42abd3727ea
+-- Terminology SHA-256: 8f09040a8363fe8df02b046b6e09b8c2c7a10dbe9cc1243e371db5bb0e227342
 import PLBook.Disclosure
 import PLBook.Lambda.Unify
 
@@ -15,9 +15,6 @@ file := "chapter-22"
 :::chapterGuide
 *이 장에서.* 2부 · 주석 달린 항의 검사(`check`), 공유 새 이름 규율 아래에서의 제약 생성, 그리고 `unify`의 종료성과 주 단일화자 증명([C.5](lambda-card/index.html#lambda-c5)).
 
-*17–21장의 한계.* [17–21장](chapter-21/index.html)의 모든 안전성 정리는 타입 유도 $`\vdash t:T`를 가정하고 시작할 뿐, 그런 유도가 존재하는지 판정하는 알고리즘은 주지 않는다.
-
-*이어지는 내용.* [23장](chapter-23/index.html)은 `let`에서 추론한 타입을 일반화하며(Hindley–Milner), 일반화 단계마다 정리 22.8을 호출한다.
 :::
 
 *Lean 4* · [Unify.lean](lean/Unify.html) (5개 결과 중 2개: 보조정리 22.7 `solved_var`와 정리 22.8 `unify` 종료성·`unify_sound`·`unify_complete`; 검사기와 제약 타입 판단의 건전성·완전성은 종이 증명)
@@ -27,8 +24,6 @@ file := "chapter-22"
 tag := "ch22-s0"
 %%%
 
-*학습 목표.* 이 장을 마치면 다음을 할 수 있다. (1) 이미 아는 타입끼리 비교해 주석 달린 항을 검사한다. (2) 주석을 지웠을 때 그 비교를 등식으로 바꾼다. (3) 생성한 등식이 원래 의미에 충실하도록 만드는 새 변수 조건을 진술하고, 그 조건이 없을 때 생기는 충돌을 보인다. (4) $`\mathrm{unify}`로 등식을 풀고, 그 답이 가장 일반적인 답임을 증명한다. (5) _$`t`의 주 타입을 추론하는 일_과 _$`t`가 후보 타입 $`T`를 가질 수 있는지 검사하는 일_을 구별한다.
-
 [17–21장](chapter-21/index.html)의 모든 안전성 정리는 같은 방식으로 시작한다. $`\vdash t:T`라고 _가정하자_. 진행과 보존은 타입이 있는 프로그램이 무엇을 할 수 없는지 말해 줄 뿐, 주어진 프로그램에 타입이 있는지 알아내는 방법은 말하지 않는다. 컴파일러가 받는 것은 유도가 아니라 항이다. 따라서 안전성이 실제 프로그램을 보호하려면 먼저 어떤 알고리즘이 유도의 존재 여부를 판정해야 한다.
 
 이 장 전체에서 쓰는 예는 다음 항이다.
@@ -37,7 +32,7 @@ $$`u_{\mathsf N}=\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\,\lambda x{:}\mathsf{N
 
 주석 덕분에 검사기는 본체를 읽기 전에 $`f`와 $`x`의 타입을 안다. 나머지 단계는 모두 이미 계산한 두 타입을 비교하는 일이다(§22.2). 이제 주석을 지우자: $`u=\lambda f.\lambda x.f\,(f\,x)`. $`u`에는 Nat도 Bool도 나오지 않지만, $`f`의 두 사용은 여전히 정보를 준다. 안쪽 호출의 결과가 바깥쪽 호출의 인자이므로, $`f`의 결과 타입은 매개변수 타입과 같아야 한다. 추론은 이런 요구를 미지의 타입 사이의 등식으로 기록하고(§22.3), 등식을 풀며(§22.4), 그 해가 $`u`가 가질 수 있는 모든 타입을 기술함을 보인다(§22.5).
 
-이 장의 언어는 [C.2](lambda-card/index.html#lambda-c2), [C.3](lambda-card/index.html#lambda-c3), [C.5](lambda-card/index.html#lambda-c5)의 Bool/Nat/화살표 조각이다. [20–21장](chapter-21/index.html)의 `fix`, 곱, 합, 재귀 타입 구문은 제외한다. 연습문제 22.4에서 곱을 덧붙이고, `fix`는 다리 절에서 다룬다.
+이 장의 언어는 [C.2](lambda-card/index.html#lambda-c2), [C.3](lambda-card/index.html#lambda-c3), [C.5](lambda-card/index.html#lambda-c5)의 Bool/Nat/화살표 조각이다. [20–21장](chapter-21/index.html)의 `fix`, 곱, 합, 재귀 타입 구문은 제외한다. 연습문제 22.4에서 곱을 덧붙인다.
 
 # 주석 달린 항의 검사
 %%%
@@ -404,8 +399,6 @@ _결과가 말하지 않는 것._
 * *`fix`는 여기서 해가 없다:* $`\mathsf{fix}\ t:X`에 대해 $`T=X\to X`를 덧붙이는 규칙 CT-Fix는 정리 22.8–22.9를 보존한다. 알고리즘은 추론할 뿐 종료성을 판정하지 않는다.
 * *다형성이 없다.* $`\mathsf{let}\ id=\lambda x.x\ \mathsf{in}\ (id\ 0,\ id\ \mathsf{true})`는 여기서 실패한다. $`id`의 매개변수를 위한 단 하나의 변수가 Nat과 Bool 모두와 같아야 하기 때문이다. 이것은 예 22.3과 달리 진짜 한계다. 두 사용이 하나의 바인딩을 _공유_한다.
 
-_다리._ [23장](chapter-23/index.html)은 `let`으로 묶인 이름의 각 사용이 추론된 타입의 새 사본을 따로 받게 한다. 규칙 CT-LetGen은 우변의 제약에 $`\mathrm{unify}`를 실행하고(정리 22.8), 결과를 적용한 뒤, 문맥에 자유롭게 나타나지 않는 변수를 양화한다. 인스턴스화는 정의 22.4의 같은 공유 이름 공급기에서 새 변수를 꺼낸다.
-
 ## 양방향 타입 검사
 %%%
 tag := "ch22-s5-bidirectional"
@@ -422,7 +415,7 @@ tag := "ch22-s5-bidirectional"
 
 이제 $`\lambda x.x`를 $`\mathsf{Nat}\to\mathsf{Nat}`에 대해 검사하자. 람다 추상 규칙으로 문맥에 $`x{:}\mathsf{Nat}`을 넣는다. 변수 규칙으로 본체의 타입을 합성하면 $`\mathsf{Nat}`이므로 전환에 성공한다. 이번에는 같은 항만 놓고 $`\varnothing\vdash\lambda x.x\Rightarrow T`를 시도하자. 람다 추상에 적용할 합성 규칙이 없어 시작할 수 없다. 이 장 앞에서 배운 제약 알고리즘은 이 항의 타입을 $`X\to X`로 추론할 수 있다.
 
-자매 교재에서 의존 타입을 공부할 때 전환 규칙을 떠올려 보자. 타입 안에 계산이 들어가면 겉모양이 다른 두 타입이 일치하는지 어떻게 판단할까?
+[23장](chapter-23/index.html)의 CT-LetGen은 `let` 우변의 제약을 $`\mathrm{unify}`로 푼 뒤 타입을 일반화하고, 쓰임마다 새로 인스턴스화한다.
 
 # 연습문제
 %%%
@@ -450,20 +443,6 @@ number := false
 :::
 ::::
 
-# 세미나 읽기
-%%%
-tag := "ch22-s7"
-number := false
-%%%
-
-*정의 · 10분.* $`u_{\mathsf N}`에 $`\mathrm{check}`를 실행한다. 주석을 지우고 정의 22.4를 진술한 뒤, 칠판에서 예 22.3(두 가지 생성 모두)을 보인다.
-
-*공동 증명 · 30분.* 첫 발표자는 경우 표를 써서 예 22.6을 실행한다. 둘째 발표자는 정리 22.8(c)의 second 경우(1–7단계)를 증명한다. 셋째 발표자는 $`(\dagger)`를 짚으며 정리 22.9(b)의 CT-App 이어 붙이기를 증명한다. 칠판 필수 범위는 이 두 경우이며, 나머지는 독학으로 읽는다.
-
-*증명 검토 · 20분.* 예 22.11과 연습문제 22.3을 풀고 각 실패를 분류한다. 출현 검사를 빼면 무엇이 깨지는지, 그리고 예 22.3이 §22.6의 `let` 한계와 왜 다른지 토론한다.
-
-*진행자 힌트.* 22.8(c)의 6단계에서는 $`[X\mapsto T]`가 먼저 작용한다. 1단계가 $`\sigma'T`를 다시 $`\sigma'X`로 바꿔 준다.
-
 # 해답과 더 읽을거리
 %%%
 tag := "ch22-s8"
@@ -480,7 +459,7 @@ number := false
 
 *22.5.* (1) $`x{:}X`, $`f{:}Y`, $`C=\{Y=X\to Z_1,Y=Z_1\to Z_2\}`, 주 타입 $`Z_2\to(Z_2\to Z_2)\to Z_2`. (2) 기저 후보를 덧붙이면 $`X=\mathsf{Bool}`, $`Y=\mathsf{Bool}\to\mathsf{Nat}`, $`Z_2=\mathsf{Nat}`, 이어서 $`Z_1=\mathsf{Nat}`, 이어서 $`\mathsf{Bool}=\mathsf{Nat}`: 부분 경우 (iii). 안쪽 $`f\,x`만으로는 문제가 없다. 바깥 호출이 정의역이 Bool인 $`f`에 Nat을 넘긴다. $`A\to(A\to B)\to B`의 경우 보통의 단일화는 $`A`와 $`B`를 같게 놓아 후보를 잘못 받아들이지만, $`A,B`를 고정하면 $`\mathsf{Bool}=\mathsf{Nat}`과 마찬가지로 $`A=B`가 실패한다.
 
-*더 읽을거리.* TAPL §10.3은 검사기를 구현한다. 서브타이핑([24장](chapter-24/index.html))이 있으면 T-App 자체가 바뀐다. Robinson의 원래 단일화와 Martelli–Montanari의 규칙 기반 제시는 다른 종료성 증명을 준다. TAPL 20–21장은 무한(재귀) 타입을 다룬다.
+*더 읽을거리.* TAPL §10.3은 검사기를 구현한다. Robinson의 원래 단일화와 Martelli–Montanari의 규칙 기반 제시는 다른 종료성 증명을 준다. TAPL 20–21장은 무한(재귀) 타입을 다룬다.
 
 # 출처와 형식화
 %%%

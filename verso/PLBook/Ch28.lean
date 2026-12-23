@@ -11,9 +11,6 @@ file := "chapter-28"
 :::chapterGuide
 *In this chapter.* Part 2 · control and effects. Make the structural rules of contexts explicit, remove weakening and contraction to build the dual-context linear lambda calculus ([C.9](lambda-card/index.html#lambda-c9)), prove linear substitution and resource safety, and compare linear and affine types with Rust’s ownership model.
 
-*Limit of Chapters 18–27.* Every typing rule since [Chapter 18](chapter-18/index.html) lets a variable be used any number of times: weakening ([Chapter 18, Lemma 18.9](chapter-18/index.html#ch18-s2)) and silent context copying make the type system blind to how often a value is used. [Chapter 25](chapter-25/index.html) showed that aliasing one cell is fine for type safety, yet makes “who may free this cell” unanswerable.
-
-*Next.* [Chapter 29](chapter-29/index.html) collects what type safety does and does not guarantee; this chapter supplies a second guarantee, _resource safety_, proved with the same progress-and-preservation pattern.
 :::
 
 We start from a small typed function calculus and build a standalone substructural calculus (C.9, Row 10). Separate unrestricted and linear contexts track exact use; the affine variant permits discarding a resource. The stores and control operators of earlier chapters are outside these rules. All six results are on paper, with zero results verified in Lean 4; resource safety concerns this calculus.
@@ -36,8 +33,6 @@ In the typed language of [Chapters 17–26](chapter-17/index.html) (cards [C.2](
 $$`\lambda h{:}\mathsf{Handle}.\ \{\mathsf{close}\ h,\ \mathsf{close}\ h\}`
 
 is well typed by T-Abs and T-Pair, because the context $`h{:}\mathsf{Handle}` is copied unchanged into both premises. The term $`\lambda h{:}\mathsf{Handle}.\ \mathsf{unit}` is also well typed: T-Unit ignores the context, which is exactly the content of weakening.
-
-The question of this chapter is: _which rules of the type system let a variable be duplicated or discarded, and what do we gain by removing them?_ The answer is that these permissions are three *structural rules*, and that a calculus without them proves a theorem—every linear variable is used exactly once—that ordinary type safety cannot express.
 
 # Structural rules made explicit
 %%%
@@ -397,7 +392,7 @@ tag := "ch28-s9"
   * exactly the same linear $`\Gamma`
 :::
 
-[Chapter 29](chapter-29/index.html) collects what type safety _says_: it rules out stuck states, and nothing more. This chapter shows that by tuning the structural rules a type system can establish a second class of guarantees—about resource usage—with the same progress-and-preservation proof shape.
+[Chapter 29](chapter-29/index.html) compares the premises for type safety across the calculi, including the separate resource invariant of this chapter.
 
 # Exercises
 %%%
@@ -430,20 +425,6 @@ Proof outline
 Lemma 28.11 (L-App): disjointness puts $`x` in exactly one of $`\Gamma_a,\Gamma_b`; Lemma 28.14(a) shows $`x` is not free in the other subterm; apply the IH to the subterm containing $`x` and reassemble $`(\Gamma_a'\uplus\Gamma_2)\uplus\Gamma_b=\Gamma_1\uplus\Gamma_2`. Lemma 28.11 (L-If): if $`x\in\mathrm{dom}(\Gamma_b)`, apply the IH to both branches with the same $`\Gamma_2` and reapply L-If. Theorem 28.15(b): invert L-App + L-Abs (or L-LetPair + L-Pair) and invoke Lemma 28.11 once (or twice), keeping the exact linear context $`\Gamma`.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch28-seminar"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write Definition 28.1 (S-Exch, S-Weak, S-Contr) and Table 28.1, then check Example 28.2 and Example 28.8 to see why “close twice” is contraction and “never close” is weakening.
-
-*Joint proof · 30 minutes.* Prove Lemma 28.14(a)–(b) for L-App and L-If, then prove steps 1–6 of Lemma 28.11 (focusing on L-App and L-If) and steps 2–4 of Theorem 28.15(b).
-
-*Proof review · 20 minutes.* Contrast linear and affine systems via Corollary 28.17 and Table 28.3, walk through the §28.9 reference counterexample, and compare Table 28.4 with [Chapter 19](chapter-19/index.html). Lemmas 28.12–28.13 and Exercise 28.4 are self-study.
-
-*Facilitator’s hint.* Ask why step 5 of Lemma 28.11 duplicates $`s` syntactically without breaking linearity: L-If’s branches are mutually exclusive at run time, so only one copy of $`s` can ever execute.
 
 # Solutions and Further Reading
 %%%

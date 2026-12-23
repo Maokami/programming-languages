@@ -124,7 +124,7 @@ def find_local_labs_repo(revision, *, explicit_only=False):
     return None
 
 
-def sample_chapter_page(ko):
+def sample_chapter_page(ko, seminar=True):
     labels = (
         ("연습문제", "해답과 더 읽을거리", "세미나 읽기", "출처와 형식화")
         if ko
@@ -132,6 +132,8 @@ def sample_chapter_page(ko):
     )
     sections = []
     for idx, label in enumerate(labels, 1):
+        if idx == 3 and not seminar:
+            continue
         sections.append(
             f'<section><h2 id="s{idx}">{label}<span class="permalink-widget">#</span></h2>'
             f"<p>Body {idx}</p></section>"
@@ -394,6 +396,14 @@ class StudyWorkbookTests(unittest.TestCase):
             for ko in (False, True):
                 rendered = study.reading_materials(sample_chapter_page(ko), u, ko)
                 self.assertNotIn('class="lean-lab"', rendered)
+
+    def test_reading_materials_without_seminar_preserves_appendix_ids_and_defaults(self):
+        for ko in (False, True):
+            with self.subTest(ko=ko):
+                rendered = study.reading_materials(sample_chapter_page(ko, seminar=False), 22, ko)
+                self.assertNotIn('data-kind="seminar"', rendered)
+                for kind, anchor in (('solutions', 's2'), ('sources', 's4')):
+                    self.assertIn(f'data-kind="{kind}"><summary><h2 id="{anchor}">', rendered)
 
 
 class WorkbookJsTests(unittest.TestCase):
