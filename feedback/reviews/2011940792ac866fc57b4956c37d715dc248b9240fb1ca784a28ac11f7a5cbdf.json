@@ -1,0 +1,20 @@
+{
+  "key": "2011940792ac866fc57b4956c37d715dc248b9240fb1ca784a28ac11f7a5cbdf",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/224",
+  "contributor": null,
+  "disposition": "change",
+  "reason_ko": "‘가장 바깥쪽 생성자’가 잎 노드를 가리키는지 묻는 질문이다. 가장 바깥쪽 생성자는 뿌리를 만들며 마지막에 적용하는 생성자다. (x+4)-1에서는 sub이고, 잎 하나뿐인 식 4에서는 그 잎이 곧 뿌리이므로 lit이다. 이 구분을 영어·한국어 문단에 적었다. 정의는 바꾸지 않았다.",
+  "target": "ko/chapter-01/#ch01-s1-p-caecf6d924db",
+  "sections": [
+    "Session 01 §1 가장 바깥쪽 생성자 문단 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"
+  ],
+  "validation": [
+    "정의 1.1의 생성자 설명과 (x+4)-1, 4의 트리 모양 수동 대조",
+    "python3 verso/translation.py --check 01 통과",
+    "영어 문단의 SHA-256 앞 12자리로 기존 ID 42b3a805c8d9 재현을 확인하고 새 ID caecf6d924db 계산",
+    "lake가 없어 Lean/Verso 빌드, TRANSLATION_BASE 링크 검사, 렌더링은 실행하지 못함"
+  ],
+  "previous_anchors": [
+    "ch01-s1-p-42b3a805c8d9"
+  ]
+}

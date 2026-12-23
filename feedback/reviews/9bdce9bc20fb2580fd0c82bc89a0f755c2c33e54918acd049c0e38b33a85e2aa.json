@@ -1,0 +1,20 @@
+{
+  "key": "9bdce9bc20fb2580fd0c82bc89a0f755c2c33e54918acd049c0e38b33a85e2aa",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/226",
+  "contributor": null,
+  "disposition": "change",
+  "reason_ko": "‘식을 만드는 순서’가 잎에서부터 트리를 쌓아 올리는 것인지, 앞의 예가 그 방법의 예인지 묻는 질문이다. 두 이해가 모두 맞지만 본문이 직접 말하지 않았다. 앞의 잎·연산 세기가 예라는 점, 잎을 먼저 확인하고 이미 성질을 가진 두 식을 새 뿌리 아래에 이은 트리를 확인했다는 점, 순서는 잎에서 뿌리 쪽이며 두 부분 트리 사이의 선후는 상관없다는 점을 영어·한국어 문단에 적었다. 귀납 원리 자체는 바꾸지 않았다.",
+  "target": "ko/chapter-01/#ch01-s1-p-71590f5c5d15",
+  "sections": [
+    "Session 01 §1 구조적 귀납법의 도입 문단 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"
+  ],
+  "validation": [
+    "영어·한국어 문단과 앞의 잎·연산 세기 예, 뒤의 귀납 원리 수식 수동 대조",
+    "python3 verso/translation.py --check 01 통과",
+    "영어 문단의 SHA-256 앞 12자리로 기존 ID 8edeecf81d80 재현을 확인하고 새 ID 71590f5c5d15 계산",
+    "lake가 없어 Lean/Verso 빌드, TRANSLATION_BASE 링크 검사, 렌더링은 실행하지 못함"
+  ],
+  "previous_anchors": [
+    "ch01-s1-p-8edeecf81d80"
+  ]
+}
