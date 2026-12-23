@@ -5,16 +5,19 @@
 """Audit Wave F-4 after the site build with --baseline OLD_HTML_MULTI."""
 
 import argparse
+import json
+import re
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from test_diagrams_v2 import AUDIT, CSS, ROOT, SITE, check_passages, serve
+from test_diagrams_v2 import AUDIT, CSS, ROOT, SITE, passages, serve
 
 FIGURES = {
     "Ch30": ("ch30-logical-relations", "30.1", "γ(t) ∈ R_T"),
     "Ch31": ("ch31-counter-representations", "31.1", "n ≈ (a,b)"),
     "Ch32": ("ch32-initial-algebra", "32.1", "φ ∘ h_A = h_B"),
-    "Ch33": ("ch33-scott-induction", "33.1", "lfp(f)"),
+    "Ch33": ("ch33-scott-induction", "33.1", "⊔ₙ fⁿ(⊥) = lfp(f)"),
     "Ch34": ("ch34-pcf-soundness", "34.1", "⟦t⟧ = ⟦v⟧"),
     "Ch35": ("ch35-formal-approximation", "35.1", "f(d) ◁_S t u"),
     "Ch36": ("ch36-adequacy-fixed-point", "36.1", "lfp(f) ◁_T w"),
@@ -27,6 +30,78 @@ FIGURES = {
     "AppA6": ("app-a6-loop-liveness", "A.6.1", "F(H) ⊆ H"),
     "AppA7": ("app-a7-dead-assignment", "A.7.1", "x ∉ {z}"),
 }
+
+PASSAGE_PAGES = {
+    Path(language) / slug / "index.html"
+    for language in ("", "ko")
+    for slug in (
+        *(f"chapter-{number:02}" for number in range(1, 38)),
+        *(f"appendix-a{number}" for number in range(1, 8)),
+    )
+}
+MIN_PASSAGE_IDS = 16_000
+
+
+def release_sha(site: Path) -> str:
+    release = json.loads((site / "release.json").read_text())
+    sha = release.get("source_commit") if isinstance(release, dict) else None
+    assert isinstance(sha, str) and re.fullmatch(r"[0-9a-f]{40}", sha), (
+        site, "invalid release SHA", sha
+    )
+    return sha
+
+
+def passage_index(site: Path) -> dict[Path, set[str]]:
+    index = {}
+    for page in site.rglob("index.html"):
+        ids = passages(page.read_text())
+        if ids:
+            index[page.relative_to(site)] = ids
+    absent = PASSAGE_PAGES - index.keys()
+    assert not absent, (site, "missing passage pages", sorted(absent))
+    count = sum(map(len, index.values()))
+    assert count >= MIN_PASSAGE_IDS, (site, "too few passage IDs", count)
+    return index
+
+
+def check_passages(baseline: Path, candidate: Path) -> None:
+    old_sha = release_sha(baseline)
+    new_sha = release_sha(candidate)
+    assert old_sha != new_sha, ("baseline and candidate share release SHA", old_sha)
+    old_index = passage_index(baseline)
+    new_index = passage_index(candidate)
+    for path, ids in old_index.items():
+        missing = ids - new_index.get(path, set())
+        assert not missing, (path, "lost passage IDs", sorted(missing))
+    print(f"Compared {sum(map(len, old_index.values()))} passage IDs on {len(old_index)} pages")
+
+
+class PassageBaseline(TestCase):
+    def test_rejects_invalid_release_empty_site_and_candidate_as_baseline(self):
+        with TemporaryDirectory() as directory:
+            baseline = Path(directory) / "baseline"
+            candidate = Path(directory) / "candidate"
+            baseline.mkdir()
+            candidate.mkdir()
+            (baseline / "release.json").write_text("{}")
+            (candidate / "release.json").write_text(json.dumps({"source_commit": "b" * 40}))
+            with self.assertRaisesRegex(AssertionError, "invalid release SHA"):
+                check_passages(baseline, candidate)
+            (baseline / "release.json").write_text(json.dumps({"source_commit": "a" * 40}))
+            with self.assertRaisesRegex(AssertionError, "missing passage pages"):
+                check_passages(baseline, candidate)
+            with self.assertRaisesRegex(AssertionError, "share release SHA"):
+                check_passages(candidate, candidate)
+
+    def test_rejects_sites_with_all_pages_but_too_few_ids(self):
+        with TemporaryDirectory() as directory:
+            site = Path(directory)
+            for relative in PASSAGE_PAGES:
+                path = site / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text('<p id="only" data-passage="only">passage</p>')
+            with self.assertRaisesRegex(AssertionError, "too few passage IDs"):
+                passage_index(site)
 
 
 class ManuscriptFigures(TestCase):
@@ -64,7 +139,24 @@ def audit(page, session, scope, marker, mode):
     assert result["scopes"].count(scope) == 1, result
     figure = page.locator(f'figure[data-diagram="{scope}"]')
     assert figure.locator("svg.dv2").get_attribute("viewBox").startswith("0 0 680 ")
-    assert marker in figure.locator("svg .formula").all_text_contents(), (scope, marker)
+    formulas = figure.locator("svg .formula").all_text_contents()
+    assert marker in formulas, (scope, marker)
+    if scope == "ch33-scott-induction":
+        assert "⋯" in formulas, (scope, "missing continuation of the chain")
+    if scope == "ch36-adequacy-fixed-point":
+        lemma = "보조정리 35.9" if "/ko/" in page.url else "Lemma 35.9"
+        assert lemma in figure.locator("svg text").all_text_contents(), (scope, lemma)
+        assert "f ◁_(T→T) h" in formulas, (scope, "missing arrow-clause premise")
+        assert "B-Fix · h w ⇓ v ⇒ w ⇓ v" in formulas, (scope, "missing evaluation implication")
+    for arrow in figure.locator("svg path.arrow, svg path[marker-end]").evaluate_all(
+        """paths => paths.map(path => ({
+          data: path.getAttribute('d') || '',
+          marker: path.getAttribute('marker-end'),
+        }))"""
+    ):
+        # marker-end supplies a tip only to the final subpath.
+        assert len(re.findall(r"[Mm]", arrow["data"])) == 1, (scope, "one subpath per arrow", arrow)
+        assert arrow["marker"] == f"url(#{scope}-arrow)", (scope, "missing arrow tip", arrow)
     title = figure.locator("svg title").text_content()
     assert title and any("가" <= char <= "힣" for char in title) == ("/ko/" in page.url), scope
     unstyled_math = figure.locator("svg").evaluate(r"""svg =>
@@ -105,7 +197,7 @@ def main():
     parser.add_argument("--baseline", required=True, type=Path)
     parser.add_argument("--chrome", help="Chromium executable for the pod")
     args = parser.parse_args()
-    check_passages(args.baseline)
+    check_passages(args.baseline, SITE)
     cases = 0
     with serve(SITE) as base, serve(args.baseline) as previous, sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=args.chrome)

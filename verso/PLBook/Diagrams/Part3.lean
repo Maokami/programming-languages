@@ -70,11 +70,13 @@ private def scottInduction (scope : String) (ko : Bool) : String :=
     else "Iteration of a continuous f starts at bottom. An admissible property preserved by f holds at the least upper bound, which is the least fixed point."
   diagram scope 330 title desc (
     panelCard 4 4 672 196 1 title ++
-    mathBox 100 153 110 "⊥" ++ mathBox 255 129 118 "f(⊥)" ++
-    mathBox 415 105 124 "f²(⊥)" ++ mathBox 580 77 138 "lfp(f)" "positive" ++
-    curvedArrow scope "M155 150 L196 134" ++ curvedArrow scope "M314 127 L353 111" ++
-    curvedArrow scope "M477 101 L511 83" ++
-    mathAt 330 172 "P(⊥),   P(d) ⇒ P(f(d))" ++
+    mathBox 100 86 110 "⊥" ++ mathBox 255 86 118 "f(⊥)" ++
+    mathBox 415 86 124 "f²(⊥)" ++ mathAt 570 86 "⋯" ++
+    curvedArrow scope "M155 86 H196" ++ curvedArrow scope "M314 86 H353" ++
+    curvedArrow scope "M477 86 H545" ++
+    edge "M28 120 H652" "divider" ++
+    mathAt 174 159 "P(⊥),   P(d) ⇒ P(f(d))" ++
+    mathBox 487 159 276 "⊔ₙ fⁿ(⊥) = lfp(f)" "positive" ++
     contrastCard (if ko then "정리 33.10: 극한으로 넘기기" else "Theorem 33.10: passing to the limit") ++
     verdict 175 283 272 true (if ko then "사슬의 최소 상계에도 성립" else "Closed under chain suprema") false ++
     verdict 505 283 272 false (if ko then "유한 단계만 확인" else "Check finite stages alone") false)
@@ -112,15 +114,18 @@ private def formalApproximation (scope : String) (ko : Bool) : String :=
 private def adequacyFixedPoint (scope : String) (ko : Bool) : String :=
   let title := if ko then "고정점 경우: 오른쪽 항을 고정한다" else "The fixed-point case keeps the term fixed"
   let desc := if ko then
-    "정리 36.6의 T-Fix 경우에서 의미 원소만 바뀐다. 화살표 절과 B-Fix로 귀납 단계를 보이고 Scott 귀납으로 최소 고정점을 얻는다."
-    else "Only the semantic element changes in the T-Fix case of Theorem 36.6. The arrow clause and B-Fix establish the step, and Scott induction gives the least fixed point."
+    "정리 36.6의 T-Fix 경우에서 화살표 절을 적용한다. B-Fix로 얻은 평가 포함을 보조정리 35.9에 써서 고정된 항에 대한 관계를 보존하고, Scott 귀납으로 최소 고정점을 얻는다."
+    else "In the T-Fix case of Theorem 36.6, apply the arrow clause. Lemma 35.9 uses the evaluation implication given by B-Fix to preserve the relation for the fixed term. Scott induction gives the least fixed point."
   diagram scope 330 title desc (
     panelCard 4 4 672 196 1 title ++
     mathBox 106 94 162 "d ◁_T w" ++ mathBox 340 94 188 "f(d) ◁_T h w" ++
     mathBox 574 94 162 "f(d) ◁_T w" "positive" ++
     curvedArrow scope "M187 94 H246" ++ curvedArrow scope "M434 94 H493" ++
-    mathAt 464 68 "B-Fix" ++
-    mathAt 340 133 "w = fix h" ++ stateBox 340 166 216 32 "positive" ++
+    mathAt 216 64 "f ◁_(T→T) h" ++
+    labelAt 464 64 (if ko then "보조정리 35.9" else "Lemma 35.9") "label" ++
+    mathAt 132 132 "w = fix h" ++
+    mathAt 464 132 "B-Fix · h w ⇓ v ⇒ w ⇓ v" ++
+    stateBox 340 166 216 32 "positive" ++
     mathAt 340 166 "lfp(f) ◁_T w" ++
     contrastCard (if ko then "보조정리 36.4: 허용 가능성의 범위" else "Lemma 36.4: the scope of admissibility") ++
     verdict 175 283 285 true (if ko then "같은 항에 대한 사슬" else "Chain for a fixed term") false ++
