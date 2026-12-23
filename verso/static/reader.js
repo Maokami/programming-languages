@@ -111,17 +111,20 @@ if (location.protocol === 'file:') {
   let closed;
   function fitPrintContent() {
     if (!closed || !printMedia.matches) return;
-    for (const item of document.querySelectorAll('.math.display > .katex-display, .table-scroll > table')) {
+    for (const item of document.querySelectorAll('.math.display > .katex-display, .math.inline > .katex, .table-scroll > table')) {
       const available = item.parentElement.clientWidth;
       const width = item.getBoundingClientRect().width;
       if (!available || width <= available + .5) continue;
-      // Keep KaTeX's glyph positions intact. Tables need layout zoom so
-      // their row heights and page breaks follow the reduced width.
+      // Keep KaTeX glyph positions intact. Tables need layout zoom for page breaks.
       const factor = (available - 1) / width;
       const rule = item.matches('table') ? 'zoom:' + factor : 'transform:scale(' + factor + ')';
       const style = item.getAttribute('style');
       scaled.set(item, style);
       item.setAttribute('style', (style || '') + ';' + rule);
+      // Rounded font metrics can change the intrinsic width of a table after zoom.
+      if (item.matches('table') && item.getBoundingClientRect().width > available + .5) {
+        item.style.zoom = factor * (available - 1) / item.getBoundingClientRect().width;
+      }
     }
   }
   // Chromium enters print media after beforeprint. Measure only once the
@@ -300,8 +303,9 @@ if (location.protocol === 'file:') {
 
   function layout() {
     const occupied = [];
-    const lane = main.querySelector('.context-lane')?.getBoundingClientRect();
-    const viewportRight = lane?.width ? lane.left : document.documentElement.clientWidth;
+    // Leave the passage toolbar's strip free even when the chapter rail is collapsed.
+    const viewportRight = main.querySelector('.content-wrapper > section')?.getBoundingClientRect().right
+      ?? document.documentElement.clientWidth;
     const code = desktop.matches ? [...main.querySelectorAll('pre, .hl.lean.block, .math.display')] : [];
     for (const entry of entries) {
       const {block, target} = entry;

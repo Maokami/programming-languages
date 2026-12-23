@@ -134,8 +134,9 @@ class HighlightsNotesTest(unittest.TestCase):
         self.assertGreater(self.page.locator(f'dfn.term-ref {MARK}[data-hl-color="rose"]').count(), 0)
         block = self.prose()
         self.select(block)
+        controls = self.page.locator(f"{TOOL} [data-hl-color], .study-selection a:first-child")
         for dark in (False, True):
-            ratios = self.page.locator(f"{TOOL} [data-hl-color]").evaluate_all(r"""(buttons, dark) => {
+            ratios = controls.evaluate_all(r"""(buttons, dark) => {
               document.documentElement.toggleAttribute('data-textbook-dark', dark);
               const luminance = rgb => rgb.match(/\d+/g).map(Number)
                 .map(x => x / 255)
@@ -147,7 +148,7 @@ class HighlightsNotesTest(unittest.TestCase):
                 return (values[0] + .05) / (values[1] + .05);
               });
             }""", dark)
-            self.assertEqual(len(ratios), 4)
+            self.assertEqual(len(ratios), 5)
             self.assertGreaterEqual(min(ratios), 4.5)
         self.page.emulate_media(forced_colors="active")
         self.assertEqual(self.page.locator(MARK).first.evaluate(
@@ -155,6 +156,76 @@ class HighlightsNotesTest(unittest.TestCase):
         self.page.emulate_media(media="print", forced_colors="none")
         self.assertFalse(self.page.locator(TOOL).is_visible())
         self.assertGreater(self.page.locator(f"{MARK}:visible").count(), 0)
+
+    def test_wide_prose_and_math_actions(self):
+        self.chapter(1, ko=True)
+        block = self.page.locator("p[data-passage]").filter(has_text="리터럴에는 리터럴 공리").first
+        action = self.page.locator(".passage-actions")
+        lane = self.page.locator(".context-lane")
+        for width, low, high in [(1920, 840, 900), (1440, 760, 820), (390, 359, 361)]:
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 900})
+                block.evaluate("p => p.scrollIntoView({block: 'center'})")
+                before = block.bounding_box()
+                block.hover()
+                action.wait_for()
+                self.assertEqual(block.bounding_box()["width"], before["width"])
+                self.assertTrue(block.evaluate("""p => {
+                    const bar = document.querySelector('.passage-actions').getBoundingClientRect();
+                    const math = p.previousElementSibling.querySelector('.math.display').getBoundingClientRect();
+                    return (bar.left >= math.right || bar.top >= math.bottom) &&
+                        !['dotted', 'dashed'].includes(getComputedStyle(p).outlineStyle);
+                }"""))
+                self.assertTrue(low <= before["width"] <= high, before)
+                rect = action.bounding_box()
+                if width > 390:
+                    self.assertGreaterEqual(rect["x"], before["x"] + before["width"])
+                    self.assertLessEqual(rect["x"] + rect["width"], lane.bounding_box()["x"])
+                else:
+                    self.assertGreaterEqual(rect["y"], before["y"] + before["height"])
+                self.assertEqual(self.page.evaluate("document.documentElement.scrollWidth"), width)
+                self.page.keyboard.press("Escape")
+                self.page.mouse.move(0, 0)
+
+    def test_long_inline_math_and_print_tables(self):
+        for chapter in (11, 13):
+            self.page.emulate_media(media="screen")
+            self.page.set_viewport_size({"width": 1024, "height": 768})
+            self.chapter(chapter)
+            self.page.evaluate("document.querySelectorAll('main details').forEach(d => d.open = true)")
+            self.page.evaluate("document.fonts.ready")
+            self.assertEqual(self.page.evaluate("document.documentElement.scrollWidth"), 1024)
+            self.page.set_viewport_size({"width": 390, "height": 844})
+            self.page.emulate_media(media="print")
+            self.page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
+            self.assertEqual(self.page.evaluate("document.documentElement.scrollWidth"), 390)
+            self.assertTrue(self.page.evaluate("""() => [...document.querySelectorAll(
+                '.math.inline > .katex, .table-scroll > table'
+            )].every(e => e.getBoundingClientRect().width <= e.parentElement.clientWidth + 1)"""))
+            self.page.evaluate("window.dispatchEvent(new Event('afterprint'))")
+
+    def test_workbook_layout_and_print(self):
+        self.page.emulate_media(color_scheme="dark")
+        self.page.set_viewport_size({"width": 1920, "height": 1080})
+        self.chapter(1, ko=True)
+        self.page.locator(".workbook-launch button").click()
+        frame = self.page.locator(".workbook-frame")
+        frame.wait_for()
+        self.assertGreaterEqual(frame.bounding_box()["width"], 960)
+        self.assertGreaterEqual(frame.bounding_box()["height"], 780)
+        lab = self.page.locator(".lean-lab")
+        self.assertLessEqual(lab.bounding_box()["x"] + lab.bounding_box()["width"],
+                             self.page.locator(".context-lane").bounding_box()["x"])
+        self.assertNotEqual(lab.locator(".workbook-actions button").first.evaluate(
+            "e => getComputedStyle(e).backgroundColor"), "rgb(255, 255, 255)")
+        self.assertEqual(lab.locator("section > a").evaluate("e => getComputedStyle(e).textDecorationLine"), "none")
+        self.assertNotEqual(lab.locator("details").evaluate("e => getComputedStyle(e).borderStyle"), "none")
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.assertEqual(self.page.evaluate("document.documentElement.scrollWidth"), 390)
+        self.page.emulate_media(media="print")
+        self.assertFalse(frame.is_visible())
+        self.assertFalse(lab.locator(".workbook-launch").is_visible())
+        self.assertTrue(lab.locator("h3").is_visible())
 
     def test_paragraph_note_rail_mobile_and_storage_event(self):
         self.chapter(1, ko=True)

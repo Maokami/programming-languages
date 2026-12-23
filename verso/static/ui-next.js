@@ -1158,8 +1158,8 @@
     bar.hidden = true;
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', start.textContent);
-    const ask = button(t('💬 Ask / correct', '💬 질문/정정'));
-    const confused = button(t('🤔 Confused', '🤔 헷갈려요'));
+    const ask = button(t('Ask / correct', '질문/정정'));
+    const confused = button(t('Confused', '헷갈려요'));
     const copy = button('¶');
     copy.title = t('Copy passage link', '문단 링크 복사');
     copy.setAttribute('aria-label', copy.title);
@@ -1174,9 +1174,27 @@
       };
       bar.append(note);
     }
+    const icons = [
+      'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2 M8 9h8 M8 13h5',
+      'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 5 2.2c-1 .8-2 1-2 2.8 M12 17v.2',
+      'M10 14l4-4 M8 12l-2 2a4 4 0 0 0 6 6l3-3 M16 12l2-2a4 4 0 0 0-6-6L9 7',
+      'M4 5h8 M4 5v15h15v-8 M9 15l1-4 8-8 3 3-8 8z M16 5l3 3',
+    ];
+    Array.from(bar.children).forEach((control, index) => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const path = document.createElementNS(svg.namespaceURI, 'path');
+      path.setAttribute('d', icons[index]);
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.append(path);
+      control.title ||= control.textContent;
+      control.setAttribute('aria-label', control.title);
+      control.prepend(svg);
+    });
     bar.append(hint);
     document.body.append(bar);
-    let block, timer, key;
+    const wrapper = main.querySelector('.content-wrapper');
+    let block, timer, key, moving;
     function hide() {
       clearTimeout(timer);
       bar.hidden = true;
@@ -1186,10 +1204,25 @@
       if (bar.hidden) return;
       const rect = block.getBoundingClientRect();
       if (rect.bottom < 0 || rect.top > innerHeight) return hide();
-      bar.style.left = Math.max(6, Math.min(rect.right - bar.offsetWidth, root.clientWidth - bar.offsetWidth - 6)) + 'px';
-      bar.style.top = (rect.top > bar.offsetHeight + 52 ? rect.top - bar.offsetHeight :
-        Math.min(rect.bottom, innerHeight - bar.offsetHeight - 6)) + 'px';
+      const style = getComputedStyle(wrapper);
+      const gutter = !!style.getPropertyValue('--passage-gutter');
+      bar.classList.toggle('in-gutter', gutter);
+      // Keep controls outside the passage so quotes and selection offsets never include them.
+      const anchor = block.closest('.table-scroll') || block;
+      const focused = bar.querySelector(':focus');
+      moving = true;
+      if (gutter) {
+        if (bar.parentElement !== document.body) document.body.append(bar);
+        const right = wrapper.getBoundingClientRect().right;
+        bar.style.left = right - (parseFloat(style.paddingRight) + bar.offsetWidth) / 2 + 'px';
+        bar.style.top = Math.max(54, Math.min(rect.top, innerHeight - bar.offsetHeight - 6)) + 'px';
+      } else if (anchor.nextElementSibling !== bar) {
+        anchor.after(bar);
+      }
+      moving = false;
+      if (focused && document.activeElement !== focused) focused.focus({preventScroll:true});
     }
+    new ResizeObserver(position).observe(wrapper);
     function show(target) {
       if (!target || main.classList.contains('picking-passage') || !getSelection().isCollapsed ||
           document.querySelector('dialog[open],.study-selection:not([hidden]),.reader-note-card:not([hidden]),.term-popover:not([hidden]),.xref-preview:not([hidden])')) return;
@@ -1218,6 +1251,7 @@
       if (target && !target.contains(event.relatedTarget)) later();
     });
     main.addEventListener('focusin', event => {
+      if (bar.contains(event.target)) return;
       const target = event.target.closest('[data-passage]');
       if (target && !event.target.closest('a,button,.term-ref')) show(target);
       else hide();
@@ -1227,7 +1261,7 @@
     });
     bar.onpointerenter = () => clearTimeout(timer);
     bar.onpointerleave = later;
-    bar.addEventListener('focusout', event => { if (!bar.contains(event.relatedTarget)) hide(); });
+    bar.addEventListener('focusout', event => { if (!moving && !bar.contains(event.relatedTarget)) hide(); });
     start.onclick = () => {
       const first = [...main.querySelectorAll('[data-passage]')].find(p => p.getClientRects().length &&
         p.getBoundingClientRect().bottom > 56);
@@ -1274,6 +1308,7 @@
           hint.replaceChildren(review);
         }
       }
+      hint.title = hint.textContent;
       position();
     };
     document.addEventListener('selectionchange', () => { if (!getSelection().isCollapsed) hide(); });
