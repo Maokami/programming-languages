@@ -1,5 +1,5 @@
--- English SHA-256: ad712dd9a1c153fe800bd0e22d24c5e9a37ac8fc2c16d5815d602e0fa5d32eb5
--- Terminology SHA-256: 44528958c0c1df845bcfb1c445cb39a38d8724a53bfa269b51637028497966a0
+-- English SHA-256: 2ddecdb15cef604d358e942d789e4fdd06adf1cc2c3468b7b9244a898fd4c223
+-- Terminology SHA-256: a5db46f5e875d42be4277e487cb0fef719771321a3cc91469944d27b9a702ec8
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
 
@@ -21,6 +21,44 @@ file := "chapter-02"
 :::
 
 *Lean 4* · [Determinacy.lean](lean/Determinacy.html) (4개 선언)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 뜻
+  * 위치
+*
+  * [명령](glossary/index.html#term-command)
+  * $`c,d`
+  * 상태를 입력으로 받아 실행하는 지시다.
+  * [§2.1](chapter-02/index.html#ch02-s1)
+*
+  * [가드](glossary/index.html#term-guard)
+  * $`B(b,\sigma)`
+  * 상태를 읽어 참이나 거짓을 돌려준다.
+  * [§2.1](chapter-02/index.html#ch02-s1)
+*
+  * [실행 판단](glossary/index.html#term-execution-judgment)
+  * $`\sigma\vdash c\Downarrow\sigma'`
+  * 명령이 주어진 최종 상태에서 끝난다는 주장이다.
+  * [§2.2](chapter-02/index.html#ch02-s2)
+*
+  * [측면 조건](glossary/index.html#term-side-condition)
+  * $`B(b,\sigma)=\mathsf{true}`
+  * 규칙을 적용할 수 있는지 계산으로 확인한다.
+  * [§2.2](chapter-02/index.html#ch02-s2)
+*
+  * [파생 규칙](glossary/index.html#term-derived-rule)
+  * $`\mathsf{(IfTrue)},\mathsf{(IfFalse)}`
+  * 정의에 나온 규칙으로 정당화할 수 있다.
+  * [§2.2](chapter-02/index.html#ch02-s2)
+*
+  * [유도의 높이](glossary/index.html#term-height-of-a-derivation)
+  * $`h(D)`
+  * 뿌리에서 잎까지 가장 긴 경로의 간선 수다.
+  * [§2.4](chapter-02/index.html#ch02-s4)
+:::
 
 1장에서 우리는 계산기를 위한 작은 산술식 언어를 설계했다. `x`가 8을 갖고 있다고 하자. 계산기에 `x + 3`의 값을 두 번 물어보면 두 번 모두 11이라고 답한다. `(x + 4) - (y + 1)` 같은 식은 상태에서 여러 값을 읽을 수 있지만, 평가해도 각 값은 있던 자리에 그대로 남는다.
 
@@ -68,6 +106,8 @@ B(\neg b,\sigma)&=\neg B(b,\sigma)\\
 B(b_1\land b_2,\sigma)&=B(b_1,\sigma)\land B(b_2,\sigma).
 \end{aligned}`
 
+`x`가 1일 때 `x = 0`을 두 번 검사해 보자. 두 번 다 거짓이고 `x`는 여전히 1이다. IMP에서 가드는 상태를 읽기만 한다. `x := 0`은 값을 바꾸는 명령이므로 가드 자리에 쓸 수 없다.
+
 *정의 2.2 (명령).* 명령은 다음 다섯 가지 형태로 만드는 유한한 트리다.
 
 $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
@@ -102,18 +142,33 @@ $`I=\mathsf{if}\ b\ \mathsf{then}\ c\ \mathsf{else}\ d`에 대해, $`k`는 $`B(b
 
 $$`\frac{\sigma\vdash k\Downarrow\sigma'}{\sigma\vdash I\Downarrow\sigma'}\ \mathsf{(If)}`
 
-조건 규칙은 시작 상태에서 검사가 어느 가지를 선택하는지 물으며 읽는다. 한 가지의 실행이 결과 전체를 제공한다. 위의 `if x = 0` 예에서 시작 값이 0이면 `y := 1`의 트리가 필요하다.
+조건 규칙은 시작 상태에서 검사가 어느 가지를 선택하는지 물으며 읽는다. 선택한 분기를 실행해 얻은 상태가 조건문 전체의 결과다. 위의 `if x = 0` 예에서 시작 값이 0이면 `y := 1`의 트리가 필요하다.
 
-$`W=\mathsf{while}\ b\ \mathsf{do}\ c`라 쓰자. 아래 규칙의 선 위에 있는 가드 검사는 *측면 조건*이다. 불리언 함수를 계산하여 각 등식을 확인한다. 선 위의 실행 판단, 곧 규칙의 실행 전제만이 하위 유도를 요구한다. 가드가 거짓이면 반복이 끝난다. 가드가 참이면 본체의 실행과, 본체의 최종 상태에서 시작하는 반복문의 추가 실행이 모두 필요하다.
+$`W=\mathsf{while}\ b\ \mathsf{do}\ c`라 쓰자. 아래 규칙의 선 위에 있는 가드 검사는 *측면 조건*이다. 불리언 함수를 계산하여 각 등식을 확인한다. 선 위의 실행 판단, 곧 규칙의 실행 전제만이 하위 유도를 요구한다. 가드가 거짓이면 반복이 끝난다. 가드가 참이면 본체를 한 번 실행한다. 그 결과 상태에서 반복문을 다시 실행해야 한다.
 
 $$`\frac{B(b,\sigma)=\mathsf{false}}{\sigma\vdash W\Downarrow\sigma}\ \mathsf{(WhileF)}\qquad
 \frac{B(b,\sigma)=\mathsf{true}\quad \sigma\vdash c\Downarrow\sigma_1\quad \sigma_1\vdash W\Downarrow\sigma'}{\sigma\vdash W\Downarrow\sigma'}\ \mathsf{(WhileT)}`
 
 이 여섯 규칙을 각각 skip 규칙, 대입 규칙, 순차 규칙, 조건 규칙, 반복 종료 규칙, 반복 진행 규칙이라 부르며, (Skip), (Asgn), (Seq), (If), (WhileF), (WhileT)로 표기한다.
 
+:::annotatedFormula
+*반복 진행 규칙 `(WhileT)` 읽기*
+
+$$`\frac{B(b,\sigma)=\mathsf{true}\quad \sigma\vdash c\Downarrow\sigma_1\quad \sigma_1\vdash W\Downarrow\sigma'}{\sigma\vdash W\Downarrow\sigma'}`
+
+* *측면 조건* $`B(b,\sigma)=\mathsf{true}`는 계산으로 확인한다. 하위 유도는 필요 없다.
+* *본체 전제* $`\sigma\vdash c\Downarrow\sigma_1`에서 본체를 한 번 실행해 중간 상태를 얻는다.
+* *재귀 전제* $`\sigma_1\vdash W\Downarrow\sigma'`에서 같은 반복문의 가드를 새 상태에서 다시 검사한다.
+* *결론* $`\sigma\vdash W\Downarrow\sigma'`는 반복문 전체의 시작 상태와 최종 상태를 잇는다.
+:::
+
 §2.1의 반복문을 `x`가 0인 상태에서 시작하자. 첫 번째 증가 뒤에는 어느 규칙이 적용될까? `x`가 1일 때 `x < 2`는 여전히 참이므로 반복 진행 규칙만 맞는다.
 
 반복 진행 규칙에서 본체를 실행하면 $`\sigma_1`이 나온다. 재귀 전제는 $`\sigma_1`에서 가드를 다시 검사한다. 그 전제의 명령은 뿌리의 명령과 구문적으로 똑같다. 따라서 유한한 유도에 같은 명령이 붙은 노드가 여러 개 있을 수 있다.
+
+:::figureDiagram "ch02-bigstep-flow"
+위에서는 두 전제가 공유하는 $`\sigma_1`을 찾자. 아래에서는 `x`가 0일 때부터 가드를 세 번 검사하고 본체를 두 번 실행한다. 잎의 높이는 0이므로 유도의 높이는 2다(§2.4).
+:::
 
 *표 2.A (식 평가와 큰걸음 명령 실행).*
 
@@ -197,6 +252,14 @@ $$`\frac{\dfrac{}{\sigma\vdash x:=1\Downarrow\sigma_1}\qquad
 
 뿌리에서 위로 읽으면 바로 이 $`\sigma_1`이 두 전제가 공유하는 상태로 복원된다.
 
+:::disclosure
+*직관 점검.* `x`의 처음 값이 8이면 `y := x + 3`은 8과 1 중 어느 값을 읽을까?
+
+첫 대입이 남긴 $`\sigma_1`에서 1을 읽는다. 따라서 `y`에는 4가 들어간다.
+
+11이 나왔다면 두 번째 전제를 처음 상태 $`\sigma`에서 시작한 것이다.
+:::
+
 *보조정리 2.6 (순차 역전).* 모든 명령 $`c,d`와 상태 $`\sigma,\sigma'`에 대해,
 
 $$`\sigma \vdash c\ \text{;}\ d \Downarrow \sigma'\Longleftrightarrow\exists \sigma_1 \in \Sigma,\; (\sigma \vdash c \Downarrow \sigma_1) \land (\sigma_1 \vdash d \Downarrow \sigma').`
@@ -247,6 +310,8 @@ $$`\frac{B(b,\sigma)=\mathsf{true}\qquad
 `while true do skip`의 트리는 어떤 모습일까? 가드를 검사하면 본체에 들어가라고 한다. `skip`을 실행하면 검사했던 바로 그 상태로 돌아온다. 한 층을 더 그리면 끝나지 않은 같은 반복문이 다시 나타난다. 바로 위의 트리에서는 1에 도달하면 `x < 1`이 거짓이 되어 종료 잎이 정당화되었다. 여기서는 가드가 언제나 계속하라고 한다. 이 관찰을 증명으로 바꾸려면, 누군가 완성된 트리를 건네주었다고 상상하고 남은 반복을 끝낸다고 주장하는 부분을 보자.
 
 이 관계는 종료하는 실행에 관한 정보를 준다.
+
+유한한 트리가 없으면 실행이 막혔다고 해도 될까? 큰걸음 판단에는 최종 상태가 필요하므로 끝없이 계속되는 실행도 트리를 만들 수 없다. [4장](chapter-04/index.html#ch04-s1)의 작은걸음으로 보면 차이가 드러난다. 막힌 상태는 실행을 마치기 전에 더 갈 곳이 없다. 반면 `while true do skip`은 언제나 다음 걸음을 내디딜 수 있다.
 
 *명제 2.9 ($`\Omega`의 비종료).* $`\Omega=\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`라 쓰자. 모든 상태 $`\sigma,\sigma'\in\Sigma`에 대해 결론이 $`\sigma\vdash\Omega\Downarrow\sigma'`인 유한한 유도는 없다.
 
