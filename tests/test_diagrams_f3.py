@@ -75,6 +75,7 @@ def audit_page(page, session, chapter, spec, ko):
             print(chapter, ko, width, mode, flush=True)
             result = page.evaluate(AUDIT, mode)
             assert result["smallestPx"] >= 10.5, (scope, width, mode, result)
+            check_glyphs(session)
             if mode == "print":
                 # A narrow preview can already overflow on the manuscript's wide
                 # display math. Audit the figure bounds separately (AUDIT) and
@@ -89,7 +90,6 @@ def audit_page(page, session, chapter, spec, ko):
             else:
                 assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), (scope, width, mode)
             print(result, flush=True)
-            check_glyphs(session)
     page.add_style_tag(content=CSS)
     body_mm = page.evaluate("""() => {
       const article = document.createElement('article');
