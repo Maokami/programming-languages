@@ -182,7 +182,7 @@ Can an unfinished IMP command get stuck? Can it have two different next steps? T
 
 *Lemma 4.12 (Progress of commands).* For every command $`c` and state $`\sigma`, either $`c=\mathsf{skip}` or there are $`d,\sigma'` with $`\langle c,\sigma\rangle\to\langle d,\sigma'\rangle`. Hence no IMP configuration is stuck.
 
-*Proof strategy.* Only the lift rule has a step as a premise, and that premise concerns the left child. So structural induction on $`c` suffices, with the state universally quantified inside the induction property:
+*Proof strategy.* In $`(x := 1); c_2`, first execute the left assignment to set $`x` to 1 in one step. The lift rule carries that step to the whole sequence, so in structural induction we need only the hypothesis for the smaller left command $`c_1`. Since $`P(c)` below covers every starting state, in case 5 we can apply the hypothesis at the current $`\sigma`:
 
 $$`P(c)\coloneqq\forall\sigma,\ c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ \langle c,\sigma\rangle\to\langle d,\sigma'\rangle.`
 

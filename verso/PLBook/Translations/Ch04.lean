@@ -1,4 +1,4 @@
--- English SHA-256: a6ced55075d9d60bf0b8069357bdd80802852cfc51066a172718f8593e4c2565
+-- English SHA-256: 68d8e9c232cab9ff44f237a334e4a902b74a74db1549fd2339a80cbcb8812c07
 -- Terminology SHA-256: 2acff7b0793020d5baf5b72f555056781e32ea6c8da15f3b24d0628364437672
 import PLBook.Disclosure
 import PLBook.IMP.Paths
@@ -184,7 +184,7 @@ tag := "ch04-progress"
 
 *보조정리 4.12 (명령의 진행).* 모든 명령 $`c`와 상태 $`\sigma`에 대해, $`c=\mathsf{skip}`이거나 $`\langle c,\sigma\rangle\to\langle d,\sigma'\rangle`인 $`d,\sigma'`이 존재한다. 따라서 막힌 IMP 구성은 없다.
 
-*증명 전략.* 걸음을 전제로 갖는 규칙은 올리기뿐이고, 그 전제는 왼쪽 자식에 관한 것이다. 따라서 상태를 귀납 성질 안에서 전칭 양화한 채 $`c`에 대한 구조적 귀납법을 쓰면 충분하다.
+*증명 전략.* $`(x := 1); c_2`에서는 먼저 왼쪽 대입 명령을 한 걸음 실행해 $`x`를 1로 바꾼다. 올리기 규칙은 이 걸음을 전체 명령으로 옮기므로, 구조적 귀납법에서 더 작은 왼쪽 명령 $`c_1`에 대한 귀납가정만 쓰면 된다. 아래의 $`P(c)`가 모든 시작 상태를 다루므로 5번 경우의 귀납가정에 현재 상태 $`\sigma`를 대입할 수 있다.
 
 $$`P(c)\coloneqq\forall\sigma,\ c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ \langle c,\sigma\rangle\to\langle d,\sigma'\rangle.`
 
