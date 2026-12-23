@@ -1,5 +1,5 @@
--- English SHA-256: 89aa7928ee4a701cbbb03c09dcfe5b134503f91f263f2190b051996fadd9121f
--- Terminology SHA-256: 8cf45b3512a5b1b78da7973093f61af2ce0db7708da86d63c95506c6ffc725dc
+-- English SHA-256: 078a7d8c5a1f67c07e7a29879564d30f6c2e60e8092c595d47dcd97c757b7970
+-- Terminology SHA-256: 6c906931a1aa981ee8956f9df9befaba9bc473f5b8423f12b6dc780eac2ec149
 import PLBook.Disclosure
 import PLBook.IMP.Equivalence
 
@@ -13,14 +13,46 @@ file := "chapter-06"
 %%%
 
 :::chapterGuide
-*이 장에서.* 1부 · 운영적 의미론(큰걸음). 표시적 의미론을 다루는 장들([7–9장](chapter-07/index.html)) 직전의 마지막 운영적 의미론 장이다.
+*이 장에서.* 1부 · 운영적 의미론(큰걸음).
 
 *5장의 한계.* [5장](chapter-05/index.html)에서는 큰걸음 트리와 작은걸음 경로가 _한 명령_의 종료하는 실행을 똑같이 기술함을 보였다. 하지만 서로 _다른_ 두 명령을 비교하지는 않았다.
 
-*이어지는 내용.* 루프 펼침(§6.2)은 모든 루프가 만족하는 등식이다. [7장](chapter-07/index.html)은 이런 등식의 해로 명령의 의미를 _정의_할 수 있는지 묻는다.
 :::
 
 *Lean 4* · [Equivalence.lean](lean/Equivalence.html) (8개 정리; 보조정리 6.12, 정리 6.18, 따름정리 6.19는 종이 증명)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 뜻
+  * 처음 나오는 곳
+*
+  * [프로그램 동치](glossary/index.html#term-program-equivalence)
+  * $`c\equiv d`
+  * 종료 실행을 허용하는 초기·최종 상태 쌍이 같다.
+  * [6장](chapter-06/index.html#ch06-s1)
+*
+  * [루프 펼침](glossary/index.html#term-loop-unfolding)
+  * $`W, U`
+  * 가드 검사 하나를 드러내고 본체 뒤에 원래 루프를 둔다.
+  * [6장](chapter-06/index.html#ch06-s2)
+*
+  * [명령 문맥](glossary/index.html#term-command-context)
+  * $`C[\ ]`
+  * 명령 자리에 구멍 하나가 있는 구문이다.
+  * [6장](chapter-06/index.html#ch06-s4)
+*
+  * [합동](glossary/index.html#term-congruence)
+  * —
+  * 문맥에서 동치인 명령으로 바꾸어도 동치가 유지된다.
+  * [6장](chapter-06/index.html#ch06-s4)
+*
+  * [관찰](glossary/index.html#term-observation)
+  * —
+  * 프로그램을 비교할 때 살펴보는 실행의 성질이다.
+  * [6장](chapter-06/index.html#ch06-s1)
+:::
 
 # 두 프로그램은 언제 같은가?
 %%%
@@ -29,9 +61,9 @@ tag := "ch06-s1"
 
 컴파일러는 `while b do c`를 `if b then (c; while b do c) else skip`으로 바꿀 수 있다. 새 명령은 먼저 가드를 검사한다. 가드가 참이면 본체를 한 번 실행한 뒤 원래 루프를 실행하고, 거짓이면 `skip`을 실행한다. 구문 트리는 더 커지고 유도에 쓰이는 규칙도 달라진다. 이렇게 바꾸어도 될까?
 
-최적화 패스, 리팩터링 도구, 컴파일러 정확성 정리는 모두 _두 프로그램은 언제 같은가?_라는 물음에 대한 답에 기대고 있다. 이 물음은 책 전체에 걸쳐 되풀이된다. 답은 언제나 두 요소로 이루어진다. 하나는 실행에서 무엇을 보는지 정하는 *관찰*이고, 다른 하나는 어떤 초기 상태에서 그리고 어떤 주변 프로그램 안에서 보는지 정하는 _양화_이다.
+최적화가 프로그램의 동작을 보존하는지 판단하려면 비교 기준이 필요하다. *관찰*은 무엇을 비교할지, _양화_는 어느 상태나 문맥에서 비교할지를 정한다.
 
-*표 6.A (책 전체에 걸친 이 물음).*
+*표 6.A (프로그램을 비교하는 관찰 기준).*
 
 :::table +header
 *
@@ -45,17 +77,17 @@ tag := "ch06-s1"
   * 종료하는 각 실행의 최종 상태 전체
   * 모든 초기 상태
 *
-  * 죽은 대입 제거 ([부록 A.7](appendix-a7/index.html))
+  * 죽은 대입 제거
   * 명령과 그 최적화 결과
   * 지정한 이름 집합의 값
   * 계산된 이름 집합 위에서 일치하는 초기 상태
 *
-  * 표현 독립성 ([31장](chapter-31/index.html))
+  * 표현 독립성
   * 추상 타입의 두 구현
   * 클라이언트가 돌려주는 수
   * 타입이 맞는 모든 클라이언트
 *
-  * 문맥 동치 ([37장](chapter-37/index.html))
+  * 문맥 동치
   * PCF 항 두 개
   * 수 또는 진릿값
   * 기저 타입의 모든 닫는 문맥
@@ -81,7 +113,7 @@ $$`c\equiv d\iff\forall\sigma,\sigma'\in\Sigma,\ \bigl(\sigma\vdash c\Downarrow\
 
 *예 6.3 ($`x := x + 0\equiv\mathsf{skip}`).* 결론의 뿌리에 대입이 오는 규칙은 대입 규칙 하나뿐이므로 $`\sigma`에서 시작한 `x := x + 0`의 실행은 모두 $`\sigma[x\mapsto\sigma(x)+0]=\sigma`에서 끝난다. skip의 유일한 규칙도 $`\sigma`에서 끝난다. 두 쌍의 집합은 모두 $`\{(\sigma,\sigma)\mid\sigma\in\Sigma\}`이다. [A.6](imp-card/index.html#imp-a6)의 전이에서는 대입이 한 걸음, skip이 0걸음을 쓰지만 정의 6.2는 이 차이를 관찰하지 않는다.
 
-*동치와 정제.* 정의 6.2의 상등은 양쪽 포함을 모두 요구한다. *정제*는 한쪽만 요구한다. 구현의 모든 행동이 명세에서 허용되어야 한다는 것이다. 이때는 무엇을 행동으로 칠지, 그리고 어느 프로그램이 그 행동을 내놓는지를 밝혀야 한다. 예를 들어 컴파일된 명령의 정확성 정리([부록 A.3 정리 A.3.2](appendix-a3/index.html#app-a3-s2))는 원시 프로그램의 종료하는 실행에서 출발해 목적 코드의 실행을 구성하며 그 방향과 관찰이 정리 진술의 일부이다.
+*동치와 정제.* 정의 6.2의 상등은 양쪽 포함을 모두 요구한다. *정제*는 한쪽만 요구한다. 구현의 모든 행동이 명세에서 허용되어야 한다는 것이다. 이때는 무엇을 행동으로 칠지, 그리고 어느 프로그램이 그 행동을 내놓는지를 밝혀야 한다.
 
 # 루프 펼침
 %%%
@@ -100,11 +132,13 @@ $$`W=\mathsf{while}\ b\ \mathsf{do}\ c,\qquad U=\mathsf{if}\ b\ \mathsf{then}\ (
 
 $$`\frac{B(x<1,\sigma)=\mathsf{true}\qquad\dfrac{}{\sigma\vdash x:=x+1\Downarrow\sigma_1}\qquad\dfrac{B(x<1,\sigma_1)=\mathsf{false}}{\sigma_1\vdash W\Downarrow\sigma_1}}{\sigma\vdash W\Downarrow\sigma_1}`
 
-같은 두 부분 유도를 순차 합성 규칙과 참인 가드에 대한 파생 규칙으로 이으면 $`U`에 대한 유도가 된다.
+같은 두 부분 유도를 순차 합성 규칙으로 잇는다. 이어서 참인 가드에 대한 파생 규칙을 적용하면 $`U`의 유도를 얻는다.
 
 $$`\frac{B(x<1,\sigma)=\mathsf{true}\qquad\dfrac{\dfrac{}{\sigma\vdash x:=x+1\Downarrow\sigma_1}\qquad\dfrac{B(x<1,\sigma_1)=\mathsf{false}}{\sigma_1\vdash W\Downarrow\sigma_1}}{\sigma\vdash(x:=x+1;W)\Downarrow\sigma_1}}{\sigma\vdash U\Downarrow\sigma_1}`
 
 잎은 같고 잇는 규칙만 다르다. $`\sigma_1\vdash W\Downarrow\sigma_1`의 부분 유도는 두 트리에 그대로 들어 있다. 일반적인 증명도 이와 같은 재배열을 한다.
+
+거짓 분기도 확인하자. 예 6.5에서 $`x=1`로 시작하면 $`W`는 바로 끝나고 $`U`는 skip 분기를 택한다. 가드가 항상 참이고 본체가 skip이면 펼친 명령의 참 분기에도 원래의 발산 루프가 남는다. 그 분기를 skip 한 번으로 바꾸면 종료 실행이 새로 생긴다.
 
 $`U`에 대해 [2장 보조정리 2.4](chapter-02/index.html#ch02-s2)의 조건문 파생 규칙은 다음과 같다.
 
@@ -200,7 +234,11 @@ theorem PLBook.IMP.equivalentBeforeSuffix (c d a : PLBook.IMP.com)
 
 정리 6.7과 합치면 모든 $`a`에 대해 $`(W;a)\equiv(U;a)`이다.
 
-*왜 상태 전체를 관찰하는가.* 3단계는 중간 상태 $`\sigma_1` 전체를 뒤의 명령에 넘긴다. 만약 한 이름 $`x`의 최종값만 관찰한다고 하자. $`y\neq x`일 때 `y := 1`과 `y := 2`는 둘 다 $`x`를 바꾸지 않으므로 동치로 취급된다. 그러나 뒤에 `x := y`를 붙이면 둘이 구별된다. 이런 약한 관찰 아래에서는 보조정리 6.9가 성립하지 않는다. 죽은 대입 제거([부록 A.7](appendix-a7/index.html))는 지정한 이름 집합만 관찰하는 대신, 계산된 이름 집합 위에서 일치하는 상태들로부터의 실행을 비교하여 이를 보완한다.
+*왜 상태 전체를 관찰하는가.* 3단계는 중간 상태 $`\sigma_1` 전체를 뒤의 명령에 넘긴다. 만약 한 이름 $`x`의 최종값만 관찰한다고 하자. $`y\neq x`일 때 `y := 1`과 `y := 2`는 둘 다 $`x`를 바꾸지 않으므로 동치로 취급된다. 그러나 뒤에 `x := y`를 붙이면 둘이 구별된다. 이런 약한 관찰 아래에서는 보조정리 6.9가 성립하지 않는다.
+
+:::figureDiagram "ch06-contextual-equiv"
+그림 6.1. 뒤에 오는 명령 앞에서 교체하려면 전체 상태를 관찰해야 한다. x만 관찰하면 숨겨진 y의 차이가 y를 x에 복사한 뒤 드러난다.
+:::
 
 # 합동성: 어느 위치에서든 교체하기
 %%%
@@ -212,6 +250,16 @@ tag := "ch06-s4"
 $$`\mathsf{while}\ x<10\ \mathsf{do}\ (y:=y+0;\ x:=x+1).`
 
 예 6.3에 따르면 $`y:=y+0\equiv\mathsf{skip}`이다. 이것을 루프 본체 안에서 바꾸어도 될까? 일반 원리가 필요하다. _부분 명령을 동치인 명령으로 바꾸면 전체도 동치인 명령이 된다._
+
+:::annotatedFormula
+*명령 구멍 채우기*
+
+$$`C=\square;\,d\qquad C[c]=c;\,d`
+
+* $`\square`는 명령을 넣을 자리 하나를 표시한다.
+* $`d`는 문맥이 정한다. 구멍을 채운 뒤에도 세미콜론 오른쪽에 남는다.
+* $`C[c]`는 완성된 명령이다. 동치인 명령 $`c'`을 넣으면 합동에 의해 $`C[c]\equiv C[c']`이 성립한다.
+:::
 
 *정의 6.10 (명령 문맥).* *명령 문맥*은 다음 문법으로 주어진다.
 
@@ -280,7 +328,7 @@ theorem PLBook.IMP.equivalentInElse (b : PLBook.IMP.bexp) (c d d' : PLBook.IMP.c
     PLBook.IMP.Equivalent (.IFTHENELSE b c d) (.IFTHENELSE b c d')
 ```
 
-각 보조정리는 `cexec_ifthenelse`를 역전하고 `beval s b`로 분기하여 해당하는 가지만 `eq`로 옮기고 다른 가지는 그대로 둔다. [equivalentInThen](lean/Equivalence.html#equivalentInThen) · [equivalentInElse](lean/Equivalence.html#equivalentInElse)
+각 보조정리는 `cexec_ifthenelse`를 역전한 뒤 `beval s b`의 값으로 경우를 나눈다. 해당하는 가지만 `eq`로 옮기고 다른 가지는 그대로 둔다. [equivalentInThen](lean/Equivalence.html#equivalentInThen) · [equivalentInElse](lean/Equivalence.html#equivalentInElse)
 :::
 
 *정리 6.15 (루프 본체 안에서의 교체).* $`c\equiv c'`, $`W=\mathsf{while}\ b\ \mathsf{do}\ c`, $`W'=\mathsf{while}\ b\ \mathsf{do}\ c'`이라 하자. 그러면 $`W\equiv W'`이다.
@@ -381,6 +429,29 @@ theorem PLBook.IMP.equivalentCongruence (C : PLBook.IMP.ccontext) {c c' : PLBook
 tag := "ch06-s5"
 %%%
 
+재작성은 구문을 바꾸면서 관찰 결과를 보존할 수 있다. 관찰할 이름 $`r`을 고정하자. 각 명령 문맥의 구멍에 후보를 하나씩 넣고, 각 초기 상태에서 $`r`에 남을 수 있는 최종값의 집합을 비교한다. 큰걸음 동치는 최종 상태 전체를 비교한다. 정리 6.16에 따라 큰걸음 동치는 어느 문맥에 넣어도 유지되므로 관찰값의 집합도 같다. 역으로 $`\square;(r:=y)` 문맥들에서 관찰값이 같으면, 정리 6.18에 따라 각 이름 $`y`의 값을 $`r`을 통해 읽어 큰걸음 동치를 얻는다.
+
+*표 6.1 (루프를 펼쳐도 유지되는 성질).*
+
+:::table +header
+*
+  * 비교
+  * 판정 기준
+  * 루프를 한 번 펼친 결과
+*
+  * 구문 동일성
+  * 생성자 트리가 같다.
+  * 루프와 조건문의 가장 바깥 생성자가 다르다.
+*
+  * 큰걸음 동치
+  * 모든 입력에서 종료 실행이 잇는 상태 쌍이 같다.
+  * 참 분기는 본체와 원래 루프를 실행한다. 거짓 분기는 상태를 그대로 둔다.
+*
+  * 문맥 동치
+  * 모든 문맥과 초기 상태에서 고정한 이름 $`r`의 최종값 집합이 같다.
+  * 정리 6.16에 따라 루프를 펼쳐도 어느 문맥에서든 최종 상태 전체가 보존되므로 관찰값도 보존된다. 정리 6.18은 뒤에 대입을 붙인 문맥을 통해 역방향을 보인다.
+:::
+
 *표 6.C (동치, 합동, 관찰 동치).*
 
 :::table +header
@@ -424,7 +495,7 @@ tag := "ch06-s5"
 
 이제 모든 문맥 $`C`와 상태 $`\sigma`에 대하여 $`C[c]`와 $`C[d]`가 $`\sigma`에서 출발해 $`r`에 남길 수 있는 최종값의 집합이 같을 때 $`c`와 $`d`를 _문맥 동치_라 하자. $`c\equiv d`이면 정리 6.16에 의해 $`C[c]\equiv C[d]`이므로 최종값이 일치한다. 역으로 문맥 $`\square;(r:=y)`와 정리 6.18에서 $`c\equiv d`를 얻는다. 그러므로 IMP에서 $`\equiv`는 이 관찰에 대한 문맥 동치와 정확히 같다.
 
-*범위.* 4단계에서는 모든 이름에 대해 하나의 최종 상태 $`\sigma''`를 고정하는데 이것은 결정성이 있어야 가능하다. [3장 예 3.11](chapter-03/index.html#ch03-s3)의 선택 명령을 추가해 보자. 한 명령은 $`x,y`의 값을 $`(0,0)` 또는 $`(1,1)`로 정하고 다른 명령은 $`(0,1)` 또는 $`(1,0)`으로 정한다. 어느 명령 뒤에도 이름 하나만 보면 0과 1이 모두 나타나지만 $`x`와 $`y`에 같은 값을 남기며 끝날 수 있는 것은 첫 명령뿐이다. [31장](chapter-31/index.html)과 [37장](chapter-37/index.html)에서는 문맥에 함수와 타입이 들어오고 관계적 기준이나 표시적 기준이 문맥 동치를 함의함을 보이는 일이 중요한 정리가 된다.
+*범위.* 4단계에서는 모든 이름에 대해 하나의 최종 상태 $`\sigma''`를 고정하는데 이것은 결정성이 있어야 가능하다. [3장 예 3.11](chapter-03/index.html#ch03-s3)의 선택 명령을 추가해 보자. 한 명령은 $`x,y`의 값을 $`(0,0)` 또는 $`(1,1)`로 정하고 다른 명령은 $`(0,1)` 또는 $`(1,0)`으로 정한다. 어느 명령 뒤에도 이름 하나만 보면 0과 1이 모두 나타나지만 $`x`와 $`y`에 같은 값을 남기며 끝날 수 있는 것은 첫 명령뿐이다.
 
 # 다리: 등식으로서의 루프
 %%%
@@ -447,7 +518,7 @@ $$`\Phi(X)=\{(\sigma,\sigma)\mid B(b,\sigma)=\mathsf{false}\}\cup\{(\sigma,\sigm
 
 *예 6.20 (해가 너무 많다).* $`b`를 참, $`c`를 skip으로 두자. 그러면 $`\mathrm{Exec}(c)`는 항등 관계이고 _모든_ 관계 $`X`에 대해 $`\Phi(X)=X`이다. 모든 관계가 이 등식의 해이지만 $`\mathrm{Exec}(W)=\emptyset`은 그중 가장 작은 해이다. 등식만으로는 루프가 결정되지 않으며 실행은 최소 해를 고른다.
 
-여기서 다음 세 장의 물음이 생긴다. 유도를 전혀 쓰지 않고 $`b`와 $`c`의 의미만으로 계산하여 `while b do c`의 의미를 펼침 등식의 특별한 해로 직접 _정의_할 수 있을까? [7장](chapter-07/index.html)은 관계를 상태 변환기 $`\Sigma\to\Sigma_\bot`로 바꾸고 이를 정보 순서로 정렬한다. [8장](chapter-08/index.html)은 루프의 의미를 펼침 연산자의 최소 고정점으로 얻고, [9장](chapter-09/index.html)은 이 의미가 실행과 일치함을 증명한다.
+[7장](chapter-07/index.html)에서는 명령을 상태 변환기 $`\Sigma\to\Sigma_\bot`로 나타내고, 변환기가 주는 정보에 따라 순서를 정한다.
 
 # 연습문제
 %%%
@@ -498,20 +569,6 @@ number := false
 귀납 없이 마지막 규칙에 대한 경우 나누기만으로 증명한다. 재귀 루프 유도 $`D_2`는 변환하지 않고 새 트리로 그대로 옮긴다. 반면 정리 6.15는 $`D_2`를 $`W'`의 유도로 변환해야 하므로 유도에 대한 귀납법이 필요하다.
 :::
 ::::
-
-# 세미나 읽기
-%%%
-tag := "ch06-s8"
-number := false
-%%%
-
-*정의 · 10분.* $`W`와 $`U`를 적고 두 상태 양화사를 모두 밝혀 정리 6.7을 진술하며, 표 6.A로 정의 6.2가 관찰하는 대상을 짚는다.
-
-*공동 증명 · 30분.* 정리 6.7(양방향)과 보조정리 6.9를 증명한 뒤 표 6.B를 보며 정리 6.15(루프 본체 합동성)를 대조하고, 왜 정리 6.15에는 유도에 대한 귀납법이 필요한지 짚는다.
-
-*증명 검토 · 20분.* 연습문제 6.2와 연습문제 6.5(합동이 아닌 동치)를 시험하고, 정리 6.16과 예 6.20을 통해 [7장](chapter-07/index.html)으로 다리를 놓는다.
-
-*진행자 힌트.* 칠판에 루프 전제 $`D_2:\sigma_1\vdash W\Downarrow\sigma'`를 두 번 적어 둔다—정리 6.7에서는 그대로 옮기고, 정리 6.15에서는 귀납가정으로 $`W'`로 변환한다는 점을 비교하게 한다.
 
 # 해답과 더 읽을거리
 %%%

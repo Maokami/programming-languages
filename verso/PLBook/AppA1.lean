@@ -10,11 +10,7 @@ number := false
 %%%
 
 :::chapterGuide
-*In this appendix.* Appendix A · preservation track on the IMP stack-machine compiler (A.1–A.3), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
-
 *Prerequisites.* [Chapters 1–5](chapter-01/index.html), the fold uniqueness theorem ([Chapter 32, Theorem 32.4](chapter-32/index.html#ch32-s2)), and the [stack machine card](machine-card/index.html).
-
-*Next.* [Appendix A.2](appendix-a2/index.html) compiles Boolean guards and [Appendix A.3](appendix-a3/index.html) compiles commands; for deeper machine-checked compiler passes and optimizations, continue in the companion textbook `lean4-compiler-verification`.
 :::
 
 Compile $`x+1` to the three instructions $`\mathsf{load}(x)`, $`\mathsf{push}(1)`, $`\mathsf{plus}`. Run them with $`\sigma(x)=8`, starting from the stack $`[11]`. The stacks are $`[8,11]`, $`[1,8,11]` and $`[9,11]`. The value $`9` lands on top, and the $`11` below it is never touched. In the code for $`(x+1)+y`, the code for $`y` then starts from $`[9,11]`, a stack that already holds a partial result. A theorem about the empty initial stack alone could not justify that second run. The statement must hold for every initial stack, even though every complete program starts with an empty one.
@@ -86,6 +82,8 @@ $$`g(e)=\mathrm{run}_\sigma(\mathrm{cexp}(e)),\qquad h(e)=\bigl(S\mapsto\mathrm{
 
 The function $`g` runs the compiled code. The function $`h` pushes the value.
 
+Read [§32.3, Theorem 32.4](chapter-32/index.html#ch32-s2) as a test for two translations of an expression tree into stack functions. One compiles and runs the tree. The other evaluates it in the source language and pushes the answer. Check that both use the same operation for each constructor. The uniqueness of the homomorphism from the initial algebra then identifies the two translations on every expression tree.
+
 *Theorem A.1.2 (Compiled code pushes the value).* For every expression $`e`, state $`\sigma` and stack $`S`, $`\mathrm{run}_\sigma(\mathrm{cexp}(e))(S)` is defined and
 
 $$`\mathrm{run}_\sigma(\mathrm{cexp}(e))(S)=\mathrm{eval}(e,\sigma)::S.`
@@ -120,13 +118,17 @@ Both $`g` and $`h` satisfy the four equations, so $`g=h`. Apply both sides to $`
 
 The theorem also shows that compiled code never runs out of operands, whatever stack it starts from. It constrains more than the top of the final stack. Suppose we tested compiled code only by reading the top value after a run from the empty stack. A faulty compiler whose code for a sum first discards the whole stack and then pushes the correct answer would pass every such test. A caller computing “the current result plus an older result” would then fail at its next $`\mathsf{plus}`. Theorem A.1.2 rules this out because it identifies $`g(e)` with $`h(e)` at every stack: the stack $`S` must remain below the value. Reversing the order of the two operand blocks would also pass many tests that use only addition, since integer addition is commutative. Subtraction and a nonempty stack below the operands expose these two kinds of error.
 
+:::figureDiagram "app-a1-stack-fold"
+Figure A.1.1. Compiling and running an expression gives the same stack as evaluating it and pushing its value.
+:::
+
 # A.1.3 From lists to positions
 %%%
 tag := "app-a1-s3"
 number := false
 %%%
 
-Appendices A.2 and A.3 place expression code inside larger programs that contain branches. There the machine of B.4 runs with a program counter, and the code sits at a position of a larger list ([B.2](machine-card/index.html#machine-b2)). Lemma A.1.3 connects the two descriptions.
+Expression code can sit inside a larger program that contains branches. The machine of B.4 runs with a program counter, and the code sits at a position of a larger list ([B.2](machine-card/index.html#machine-b2)). Lemma A.1.3 connects the two descriptions.
 
 Let $`C` contain $`\mathrm{cexp}(x-(2+1))=[\mathsf{load}(x),\mathsf{push}(2),\mathsf{push}(1),\mathsf{plus},\mathsf{opp},\mathsf{plus}]` at position $`4`, and let $`\sigma(x)=8`. From $`\langle4,[11],\sigma\rangle` the machine passes through the counters $`5` to $`10` with the stacks $`[8,11]`, $`[2,8,11]`, $`[1,2,8,11]`, $`[3,8,11]`, $`[-3,8,11]` and $`[5,11]`. These are the stacks of list execution, and the final counter is $`4` plus the length six of the code. The caller’s $`11` never becomes an operand. Before the inner $`\mathsf{plus}` the stack holds three values above $`11`: the top two form the inner sum, while $`8` waits for the outer subtraction.
 
@@ -142,7 +144,7 @@ $$`R(K)\ \coloneqq\ \forall\mathit{pc},S,S',\quad\mathrm{at}(C,\mathit{pc},K)\la
 
 For $`K=[\,]` we have $`S'=S`, and the path with zero transitions ends at $`\mathit{pc}+0`. For $`K=i::K'` assume $`R(K')`. Let $`S_1=\mathrm{run}_\sigma([i])(S)`. It is defined, and $`\mathrm{run}_\sigma(K')(S_1)=S'`. By B.2, fact 1, $`C(\mathit{pc})=i` and $`\mathrm{at}(C,\mathit{pc}+1,K')`. Each of the four instructions has a rule in B.4 with the same effect on the stack, so $`C\vdash\langle\mathit{pc},S,\sigma\rangle\to\langle\mathit{pc}+1,S_1,\sigma\rangle`. For example, if $`i=\mathsf{plus}` then $`S=n_2::n_1::S_0` and $`S_1=(n_1+n_2)::S_0` for some $`n_1,n_2,S_0`. Apply $`R(K')` at the counter $`\mathit{pc}+1` and the stack $`S_1` to obtain $`C\vdash\langle\mathit{pc}+1,S_1,\sigma\rangle\to^*\langle\mathit{pc}+1+|K'|,S',\sigma\rangle`. Put the transition in front of this path (B.5), and note $`|K|=1+|K'|`. $`\square`
 
-The induction hypothesis is used at the counter $`\mathit{pc}+1` and the stack $`S_1`. If $`R` fixed the counter and the stack outside the quantifier, the hypothesis would speak about the wrong position and the wrong stack. Lemma A.1.3 needs branch-free code. A branch moves the counter to a position that list execution does not record. The instruction $`\mathsf{setvar}` changes the state, so it does not fit a function on stacks for one state. Appendix A.3 handles it with one transition after the expression code.
+The induction hypothesis is used at the counter $`\mathit{pc}+1` and the stack $`S_1`. If $`R` fixed the counter and the stack outside the quantifier, the hypothesis would speak about the wrong position and the wrong stack. Lemma A.1.3 needs branch-free code. A branch moves the counter to a position that list execution does not record. The instruction $`\mathsf{setvar}` changes the state, so it does not fit a function on stacks for one state.
 
 Now compile $`(1+2)+(4-3)` and place the code at position $`10` with the stack $`[99]`. The left operand occupies three instructions. Its code runs from counter $`10` and finishes at $`13` with $`[3,99]`. The right operand occupies four instructions: two pushes, $`\mathsf{opp}` and $`\mathsf{plus}`. Its code starts at $`13` with the new stack and finishes at $`17` with $`[1,3,99]`. The final $`\mathsf{plus}` at $`17` leaves $`[4,99]` at $`18`. The counter advanced by eight, the length of the code, and $`4=\mathrm{eval}((1+2)+(4-3),\sigma)`.
 
@@ -152,7 +154,9 @@ $$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{cex
 
 *Proof.* The code $`\mathrm{cexp}(e)` is branch-free (§A.1.1). By Theorem A.1.2, $`\mathrm{run}_\sigma(\mathrm{cexp}(e))(S)=\mathrm{eval}(e,\sigma)::S`. Apply Lemma A.1.3 with $`K=\mathrm{cexp}(e)` and $`S'=\mathrm{eval}(e,\sigma)::S`. $`\square`
 
-This is the correctness theorem for expressions in Leroy’s course, and it is the form that Appendices A.2 and A.3 use. It stops at the end of the block even when another instruction follows.
+Leroy’s correctness theorem stops at the end of the expression block even when another instruction follows.
+
+[Appendix A.2](appendix-a2/index.html) uses the stack effect of expression code to prove where a compiled Boolean guard branches.
 
 # Exercises
 %%%
@@ -177,20 +181,6 @@ Proof outline
 Fix the state. Let $`A` be the set of partial functions from stacks to stacks, with four operations read off the compiler. Check the four constructor equations for both functions, using Lemma A.1.1 for the compiled code. Theorem 32.4 identifies the two functions. Lemma A.1.3, proved by induction on the instruction list with the program counter and the stack quantified, carries the result over to the machine with positions.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "app-a1-s5"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write the rules for $`\mathsf{push}`, $`\mathsf{load}`, $`\mathsf{plus}` and $`\mathsf{opp}`, each with a nonempty part of the stack below the operands. Run $`[\mathsf{load}(x),\mathsf{push}(1),\mathsf{plus}]` from $`[11]`.
-
-*Joint proof · 30 minutes.* Write the four operations on $`A`. Verify the sum equation for $`g` with Lemma A.1.1 and for $`h` by three stack updates. Conclude with Theorem 32.4.
-
-*Proof review · 20 minutes.* Use the difference example at position $`4` to check Lemma A.1.3 and Corollary A.1.4. Use Exercise A.1.3 to find the equation that fails.
-
-*Facilitator’s hint.* Write composition from right to left and code from left to right. In step 5 of the addition case, ask which stack $`h(e_2)` receives.
 
 # Solutions and Further Reading
 %%%

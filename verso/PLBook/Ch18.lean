@@ -11,12 +11,12 @@ file := "chapter-18"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 2 · structural properties of typing contexts (permutation and weakening) and the typed substitution lemma. We prove that typing derivations survive context reordering, context extension, and capture-avoiding substitution.
+*In this chapter.* Structural properties of typing contexts (permutation and weakening) and the typed substitution lemma. We prove that typing derivations survive context reordering, context extension, and capture-avoiding substitution.
 
 *Limit of Chapter 17.* The Boolean and natural-number language of [Chapter 17](chapter-17/index.html) has no variables, so contexts stay empty and no evaluation rule substitutes a term for a variable.
-
-*Next.* [Chapter 19](chapter-19/index.html) applies the substitution lemma (Theorem 18.11) to E-AppAbs to prove preservation and type safety for the simply typed lambda calculus. Later, [Chapter 28](chapter-28/index.html) (linear and ownership types) revisits the structural rules compared here and restricts contraction and weakening.
 :::
+
+We add variables and typed functions (C.3) to the arithmetic of C.2 and work with open typing derivations. In Lean 4, each variable node carries a de Bruijn index that identifies its binder or context entry by position.
 
 *Lean 4* · [STLC.lean](lean/STLC.html) (6 of 7 results: context scoping, closedness, exchange, weakening, substitution lemma, and closed substitution in de Bruijn representation; named parameter renaming is paper-only)
 
@@ -104,7 +104,7 @@ tag := "ch18-s2-intuition"
 
 The bindings of $`\Gamma_2` can be listed in another order, for instance $`n{:}\mathsf{Nat},z{:}\mathsf{Bool},x{:}\mathsf{Nat}`. Each leaf of $`E_2` still finds its binding, so the same three leaves and T-If derive the same judgment over the reordered context. Similarly, $`n{:}\mathsf{Nat}\vdash\mathsf{succ}\ n:\mathsf{Nat}` has a derivation of height 1 (T-Var, T-Succ); adding $`z{:}\mathsf{Bool}` to both of its contexts gives a derivation of $`n{:}\mathsf{Nat},z{:}\mathsf{Bool}\vdash\mathsf{succ}\ n:\mathsf{Nat}`, again of height 1.
 
-These are two of the classic *structural rules*: rules that manipulate the context without looking at the term. A third, contraction, merges two assumptions of the same type. In our system contraction is invisible, since a formed context never binds a variable twice and one binding may be looked up any number of times. [Chapter 28](chapter-28/index.html) makes all three visible and then _restricts_ them.
+These are two of the classic *structural rules*: rules that manipulate the context without looking at the term. A third, contraction, merges two assumptions of the same type. In our system contraction is invisible, since a formed context never binds a variable twice and one binding may be looked up any number of times.
 
 :::table +header
 *
@@ -112,7 +112,7 @@ These are two of the classic *structural rules*: rules that manipulate the conte
   * Context change
   * Status in STLC (this chapter)
   * What it means for a program
-  * Status under linear / affine types (Ch. 28)
+  * Status under linear / affine types
 *
   * Exchange (permutation)
   * $`\Gamma,x{:}A,y{:}B,\Delta\ \leadsto\ \Gamma,y{:}B,x{:}A,\Delta`
@@ -132,8 +132,6 @@ These are two of the classic *structural rules*: rules that manipulate the conte
   * A resource may be duplicated
   * *Dropped* by both linear and affine types (“use at most once”); this is Rust’s move semantics
 :::
-
-The comparison is the reason [Chapter 28](chapter-28/index.html) exists: memory safety by ownership is obtained precisely by refusing contraction (no silent copies of an owned pointer) and, for linear types, weakening (no silent leaks).
 
 ## Formal statements and proofs
 %%%
@@ -320,6 +318,10 @@ theorem PLBook.Lambda.STLC.subst_closed
 In `STLC.lean`, terms use de Bruijn indices (`Ctx := List Ty`), so freshness conditions and binder renaming vanish automatically: `subst_typing` proves typing preservation for any parallel substitution `σ` by direct induction on `HasType` (using `weakening` inside `liftSubst_preserves`), and `subst_preserves_typing` specializes `σ` to index `0` (`subst0`). [View full proof in STLC.lean](lean/STLC.html#subst_preserves_typing)
 :::
 
+:::figureDiagram "ch18-debruijn-shifting"
+Figure 18.1. Shifting preserves the reference when substitution crosses a binder.
+:::
+
 *Tracing Example 18.10.* There $`y` is $`z`, $`T_1=\mathsf{Bool}` and $`D_2=E_2`. Step 1 gives $`z\neq x`, $`z\neq n`; step 2 uses $`\mathrm{FV}(\mathsf{succ}\ n)=\{n\}`; step 3 reorders $`\Gamma_2` to $`n{:}\mathsf{Nat},z{:}\mathsf{Bool},x{:}\mathsf{Nat}`; step 4 is the weakened derivation of $`\mathsf{succ}\ n`; inside step 5 the T-If case and then the variable case $`w=x` install that derivation at the leaf for $`x`.
 
 *Corollary 18.12 (Substitution of a closed value).* If $`x{:}S\vdash t:T` and $`\vdash v:S`, then $`\vdash[x\mapsto v]t:T`.
@@ -339,7 +341,7 @@ tag := "ch18-s4"
 
 *What the theorem does not say.* Theorem 18.11 constrains the _type_ of the result; it does not specify the operation. A capturing substitution can sometimes produce a well-typed term of the right type but the wrong meaning (see Solutions and Further Reading). Nor does the theorem say anything about evaluation: it is a statement about derivations, not steps.
 
-*Bridge.* [Chapter 17](chapter-17/index.html) proved preservation for Bool·Nat, where no reduction rule substitutes. Adding functions adds E-AppAbs, whose result is a substitution instance. [Chapter 19](chapter-19/index.html) closes the preservation case for E-AppAbs with one application of Theorem 18.11 and combines it with progress (via Corollary 18.5 and canonical forms) into type safety for STLC.
+[Chapter 19](chapter-19/index.html) applies Theorem 18.11 to E-AppAbs to show that function application preserves typing.
 
 # Exercises
 %%%
@@ -355,7 +357,7 @@ number := false
 
 *18.4.* Let $`\Delta` be a sequence of bindings. Prove by induction on derivations, without heights and without Lemma 18.7: if $`\Gamma,x{:}S,\Delta\vdash t:T` and $`\Gamma\vdash s:S`, then $`\Gamma,\Delta\vdash[x\mapsto s]t:T`. Which case uses weakening, and how many times?
 
-*18.5 (Structural rules, preview of Ch. 28).* Using the comparison table of §18.2, find a term typable in STLC whose derivation uses one assumption twice, and one whose derivation uses an assumption zero times. Which of them would a linear type system reject, and which would an affine one reject?
+*18.5 (Structural rules).* Using the comparison table of §18.2, find a term typable in STLC whose derivation uses one assumption twice, and one whose derivation uses an assumption zero times. Which of them would a linear type system reject, and which would an affine one reject?
 
 *Further problem.* Let $`\Gamma=f{:}\mathsf{Nat}\to\mathsf{Bool}` and $`V=\lambda y{:}\mathsf{Nat}.\,f\,y`. Consider $`(\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda f{:}\mathsf{Nat}.\,g\,f)\,V`. Derive its type under $`\Gamma`, take the E-AppAbs step, and follow the abstraction case of Theorem 18.11 through the remaining binder. What would literal replacement of $`g` by $`V` produce?
 
@@ -368,20 +370,6 @@ Proof outline
 Fix $`x,S,s`. Induction on the height of a derivation $`D` of $`\Gamma,x{:}S\vdash t:T`, with $`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma\vdash[x\mapsto s]t:T)`, where $`\Gamma,t,T` are read from the conclusion of $`D`. In the abstraction case the premise’s context ends with the parameter’s binding, not with $`x{:}S`. Permutation (Lemma 18.7) reorders it without changing height, so the hypothesis applies to a derivation that is not a subderivation of $`D`. Weakening (Lemma 18.9) moves $`s` under the binder, and Lemma 18.4 rules out capture.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch18-s6"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Draw $`E_2` and $`E` (Example 18.2), write the context at every node, and compute heights (Definition 18.3). State Lemmas 18.7 and 18.9 for the contexts of the opening example. Walk through the structural-rules table, flagging contraction for [Chapter 28](chapter-28/index.html).
-
-*Joint proof · 30 minutes.* On the board: write $`P(D)` and present the variable case of Theorem 18.11; then the abstraction case in six steps. Before step 5, ask in which context $`s` must be typed and why the hypothesis cannot be applied to $`D_2` directly. Lemmas 18.8 and 18.9 are self-study reading.
-
-*Proof review · 20 minutes.* Work Exercise 18.2 with and without renaming, marking the T-Var leaf whose lookup changes. Discuss how Exercise 18.4 removes the need for Lemma 18.7.
-
-*Facilitator’s hint.* Circle the binder that is still in scope after the substitution. Weakening adds exactly its binding to the derivation of $`s`, and permutation moves $`x{:}S` past it.
 
 # Solutions and Further Reading
 %%%
@@ -397,7 +385,7 @@ number := false
 
 *18.4.* Take $`P(D)\coloneqq(\Gamma\vdash s:S)\Rightarrow(\Gamma,\Delta\vdash[x\mapsto s]t:T)`, with $`\Gamma,\Delta` read from $`D`. In the variable case $`w=x`, $`T=S`, and $`\Gamma,\Delta\vdash s:S` follows by Lemma 18.9 applied once per binding of $`\Delta` (each variable of $`\Delta` is fresh because $`\Gamma,x{:}S,\Delta` is formed). For $`w\neq x` the binding of $`w` lies in $`\Gamma,\Delta`. In the abstraction case the premise $`\Gamma,x{:}S,\Delta,y{:}T_1\vdash t_2:T_2` already has the required form with $`\Delta,y{:}T_1`, so the hypothesis of the immediate premise applies; Lemma 18.4 gives $`y\notin\mathrm{FV}(s)`, and T-Abs closes. Induction on derivations suffices. Theorem 18.11 is the case $`\Delta=\emptyset`. Weakening has moved from the abstraction case to the variable case, $`|\Delta|` times.
 
-*18.5.* $`\lambda x{:}\mathsf{Nat}.\,\mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ x\ \mathsf{else}\ \mathsf{pred}\ x` looks up $`x` more than once (contraction): rejected by both linear and affine systems. $`\lambda x{:}\mathsf{Nat}.\,0` never looks up $`x` (weakening): rejected by linear, accepted by affine systems. [Chapter 28](chapter-28/index.html) makes this precise (with an additive treatment of conditionals).
+*18.5.* $`\lambda x{:}\mathsf{Nat}.\,\mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ x\ \mathsf{else}\ \mathsf{pred}\ x` looks up $`x` more than once (contraction): rejected by both linear and affine systems. $`\lambda x{:}\mathsf{Nat}.\,0` never looks up $`x` (weakening): rejected by linear, accepted by affine systems.
 
 *Further problem.* Since $`f\in\mathrm{dom}(\Gamma)`, the derivation uses $`\lambda g{:}\mathsf{Nat}\to\mathsf{Bool}.\,\lambda w{:}\mathsf{Nat}.\,g\,w`, typed $`(\mathsf{Nat}\to\mathsf{Bool})\to(\mathsf{Nat}\to\mathsf{Bool})`; and $`\Gamma\vdash V:\mathsf{Nat}\to\mathsf{Bool}`. T-App types the application at $`\mathsf{Nat}\to\mathsf{Bool}`. E-AppAbs gives $`[g\mapsto V](\lambda w{:}\mathsf{Nat}.\,g\,w)=\lambda w{:}\mathsf{Nat}.\,V\,w` since $`w\neq g`, $`w\notin\mathrm{FV}(V)=\{f\}`. In Theorem 18.11 with $`x=g`, step 4 gives $`\Gamma,w{:}\mathsf{Nat}\vdash V:\mathsf{Nat}\to\mathsf{Bool}`; step 5 yields $`\Gamma,w{:}\mathsf{Nat}\vdash V\,w:\mathsf{Bool}`; T-Abs restores the original type. Literal replacement in $`\lambda f{:}\mathsf{Nat}.\,g\,f` would give $`\lambda f{:}\mathsf{Nat}.\,(\lambda y{:}\mathsf{Nat}.\,f\,y)\,f`: the free $`f` of $`V` is captured, $`f\,y` applies a number, and the result has no type. The step happens under the nonempty $`\Gamma`, as preservation for every context permits.
 

@@ -25,6 +25,16 @@ PART_INTRO_BY_PART = {part: (slug, module, en_title, ko_title)
                       for part, slug, module, en_title, ko_title in PART_INTROS}
 PART_INTRO_BY_SLUG = {slug: (part, module, en_title, ko_title)
                       for part, slug, module, en_title, ko_title in PART_INTROS}
+REFERENCE_CARDS = (
+    ("imp-card", "LanguageCard", "IMP Language Card", "IMP 언어 카드"),
+    ("machine-card", "MachineCard", "Stack Machine Card", "스택 기계 카드"),
+    ("lambda-card", "LambdaCard", "Lambda Language Card", "람다 언어 카드"),
+    ("glossary", "Glossary", "Glossary", "영한 용어집"),
+)
+REFERENCE_CARD_BY_SLUG = {
+    slug: (module, en_title, ko_title)
+    for slug, module, en_title, ko_title in REFERENCE_CARDS
+}
 REFERENCES = (
     ("imp-card", "IMP language card"),
     ("machine-card", "Stack machine card"),
@@ -81,16 +91,17 @@ def unit_label_ko(unit):
 
 
 def units(ko=False):
-    parts = [(1, 7, "실행 규칙과 구조적 귀납", "")] if ko else PARTS
-    for first, last, korean, english in parts:
+    for first, last, korean, english in PARTS:
         members = APPENDIX_UNITS if is_appendix(first) else range(first, last + 1)
         yield first, last, korean, english, members
 
 
 @lru_cache(maxsize=None)
 def chapter_slug(n, ko=False):
-    folder = ROOT / ("PLBook/Ko" if ko else "PLBook")
-    source = (folder / f"{unit_module(n)}.lean").read_text()
+    # korean_site publishes the current translation under the canonical unit slug.
+    if ko:
+        return unit_slug(n)
+    source = (ROOT / "PLBook" / f"{unit_module(n)}.lean").read_text()
     return re.search(r'^file := "([^"]+)"$', source, re.M)[1]
 
 
@@ -189,16 +200,15 @@ def course_nav(groups, names, current, sidebar, reference=None, korean_rows=None
         else:
             blocks.append(f'<section><h3>{label}</h3>{listing}</section>')
     ref_title = '참조 자료' if korean_rows is not None else 'Reference materials'
-    korean_refs = {'imp-card': 'IMP 언어 카드', 'machine-card': '스택 기계 카드',
-                   'lambda-card': '람다 언어 카드', 'glossary': '영한 용어집',
-                   'contributions': '독자 기여'}
+    korean_refs = {slug: ko_title for slug, _, _, ko_title in REFERENCE_CARDS}
+    korean_refs['contributions'] = '독자 기여'
     links = []
     for slug, label in REFERENCES:
         href = f'{slug}/index.html'
         if korean_rows is not None:
             label = korean_refs[slug]
-            if slug == 'contributions':
-                href = 'ko/contributions/index.html'
+            if slug == 'contributions' or slug in REFERENCE_CARD_BY_SLUG:
+                href = f'ko/{slug}/index.html'
         active = ' aria-current="page"' if slug == reference else ''
         links.append(
             f'<li><a{active} href="{href}">'
@@ -221,6 +231,28 @@ def course_nav(groups, names, current, sidebar, reference=None, korean_rows=None
     else:
         blocks.append(f'<section><h3>{ref_title}</h3>{listing}</section>')
     return '<div class="course-toc">' + ''.join(blocks) + '</div>'
+
+
+REFERENCE_BLOCK = re.compile(r'<(?P<tag>p|pre)\b(?P<attrs>[^>]*)>(?P<body>.*?)</(?P=tag)>', re.S)
+
+
+def address_reference_blocks(page, slug):
+    if '<main>' not in page or '<section>' not in page:
+        return page
+    start = page.index('<section>', page.index('<main>'))
+    end = page.rindex('</section>', start, page.index('</main>', start)) + len('</section>')
+    count = 0
+
+    def tag_block(match):
+        nonlocal count
+        count += 1
+        attrs = match['attrs']
+        if 'id=' not in attrs:
+            attrs = f'{attrs} id="{slug}-p-{count}"'
+        return f'<{match["tag"]}{attrs}>{match["body"]}</{match["tag"]}>'
+
+    body = REFERENCE_BLOCK.sub(tag_block, page[start:end])
+    return page[:start] + body + page[end:]
 
 
 def update_pages(site):
@@ -261,4 +293,6 @@ def update_pages(site):
                 raise ValueError(f'Page outline missing in {p}')
         if ch is not None:
             s = address_passages(s)
+        elif reference in REFERENCE_CARD_BY_SLUG:
+            s = address_reference_blocks(s, reference)
         p.write_text(s.replace('<html>', '<html lang="en">', 1))

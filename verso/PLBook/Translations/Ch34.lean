@@ -1,5 +1,5 @@
--- English SHA-256: 3bc75aaa40319059eb7542db0106093aa184a174a4e94a1e46922e30610b9e41
--- Terminology SHA-256: d6ecedb7fbdf52ffda21e8ff9e2a544fb174b08581d9c307286dafaa025b8241
+-- English SHA-256: 87a90dc4c80e74fcca38875eb9bf086d394f3420361934038d64267dc29ebd01
+-- Terminology SHA-256: a460755f49aa4c514de88de707da35f268b12b503b00046536090b2aab51c679
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -11,16 +11,14 @@ file := "chapter-34"
 %%%
 
 :::chapterGuide
-*이 장에서.* 3부(논리 관계, 영역 이론, PCF). [33장](chapter-33/index.html)의 함수 영역·최소 고정점·Scott 귀납과 [21장](chapter-21/index.html)의 타입 있는 재귀 `fix` 위에서 이어진다.
+*이 장에서.* [33장](chapter-33/index.html)의 함수 영역·최소 고정점·Scott 귀납과 [21장](chapter-21/index.html)의 타입 있는 재귀 `fix` 위에서 이어진다.
 
 *이 장의 목표.* 이름 호출 재귀 언어 PCF의 구문, 타입, 큰걸음 평가, 표시 의미를 정의한다. 그런 다음 평가가 건전함을 증명한다. 곧 어떤 값으로 평가되는 항은 그 값과 같은 의미를 가진다.
-
-*이어지는 내용.* [35–36장](chapter-35/index.html#ch35-s1)에서 기저 타입에 대한 역방향, 곧 계산적 적절성을 증명한다. 이 장에서는 건전성만으로는 그것을 얻을 수 없는 이유를 보인다.
 :::
 
 *Lean 4* · 종이 증명만 (번호 붙은 결과 4개: 보조정리 34.9, 보조정리 34.10, 정리 34.11, 따름정리 34.12; [출처와 형식화](chapter-34/index.html#ch34-notes) 참조).
 
-재귀 함수는 실행할 수도 있고, 의미를 부여할 수도 있다. §34.1의 함수 $`K`를 보자. 이 함수는 인자를 0까지 세어 내려간 뒤 0을 돌려준다. $`K\ \overline{1}`을 평가하면 재귀 정의를 두 번 펼친다. 한편 1에서 $`K`의 의미를 계산하려면, 아무 결과도 모르는 함수에서 출발해 재귀 정의를 거듭 적용한다. 입력 1에서 처음으로 답을 내는 근사는 단계 2의 근사이다. 컴파일러 엔지니어는 두 계산을 매일 접한다. 인터프리터는 코드를 실행하고, 최적화기는 코드가 _무엇을 뜻하는지_ 추론한다. 두 계산이 어긋난다면 의미를 보존하는 재작성이 프로그램의 출력을 바꿀 수도 있다. 이 장에서는 PCF에 대해 두 계산을 모두 정의하고, 종료하는 평가에서 둘이 결코 어긋나지 않음을 증명한다.
+재귀 함수는 실행할 수도 있고, 의미를 부여할 수도 있다. §34.1의 함수 $`K`를 보자. 이 함수는 인자를 0까지 세어 내려간 뒤 0을 돌려준다. $`K\ \overline{1}`을 평가하면 재귀 정의를 두 번 펼친다. 입력 1에서 $`K`의 의미도 계산해 보자. 아무 결과도 모르는 함수에 재귀 정의를 거듭 적용한다. 입력 1에서 처음으로 답을 내는 근사는 단계 2의 근사이다.
 
 # 언어 PCF
 %%%
@@ -135,7 +133,15 @@ $$`H=\lambda x{:}\mathsf{Nat}.\,H_x,\qquad H_u=\mathsf{if}\ \mathsf{iszero}\ u\ 
 
 닫힌 항 $`u`에 대해 $`[x\mapsto u]H_x=H_u`이다.
 
+전체 유도를 따라가기 전에 $`K\ \overline{1}`의 실행과 의미를 나란히 보자.
+
+* 큰걸음 평가에서는 첫 가드가 1을 검사하고 재귀 가지를 고른다. 재귀 호출에는 1에서 하나를 뺀 값을 구하는 식을 미리 평가하지 않고 그대로 넘긴다. 그 호출에서는 가드가 식을 평가해 0인지 검사한 뒤 0을 돌려주는 가지를 고른다.
+* 표시적 의미의 근사값은 $`g_0(1)=\bot,\quad g_1(1)=\bot,\quad g_2(1)=0`이다. 한 번 펼치면 입력 0에 답할 수 있다. 두 번 펼치면 그 답으로 입력 1에도 답한다. [카운트다운의 의미](chapter-34/index.html#ch34-s3-countdown)에서 이어서 계산한다.
+
 *예 34.6 ($`K\ \overline{1}`의 평가).* 다음 열세 판단은 $`K\ \overline{1}\Downarrow 0`의 유도를 이룬다. 각 줄에는 쓰인 규칙과 전제가 있는 줄 번호를 적었다.
+
+:::disclosure
+예 34.6의 전체 유도 (열세 판단)
 
 1. B-Value에 의해 $`G\Downarrow G`.
 2. B-Value에 의해 $`H\Downarrow H`.
@@ -152,6 +158,7 @@ $$`H=\lambda x{:}\mathsf{Nat}.\,H_x,\qquad H_u=\mathsf{if}\ \mathsf{iszero}\ u\ 
 13. 4와 12에서 B-App에 의해 $`K\ \overline{1}\Downarrow 0`.
 
 4번 줄은 11번과 13번 줄에서 두 번 전제로 쓰인다. 트리로 그리면 유도에는 1–4번 줄의 사본이 두 개 들어 있으므로 B-Fix는 두 번 쓰인다. 한 번은 바깥 호출에, 한 번은 재귀 호출에 쓰인다. 1–4번 줄은 람다 추상 $`H`에서 멈추므로, 어느 사본도 $`K`의 호출이 종료한다고 가정하지 않는다. 이름 호출은 재귀 호출에 $`0`이 아니라 $`\mathsf{pred}\ \overline{1}`을 넘기며(11번 줄), 그 값은 가드가 검사할 때에야 계산된다(7번 줄). 가지 $`K\ (\mathsf{pred}\ (\mathsf{pred}\ \overline{1}))`는 평가되지 않는다. B-IfTrue에는 그 가지에 대한 전제가 없기 때문이다. 모든 $`n`에 대해 $`K\ \overline{n}\Downarrow 0`이고, 이때 B-Fix는 $`n+1`번 쓰인다(연습문제 34.2).
+:::
 
 # 항의 의미
 %%%
@@ -177,7 +184,7 @@ $$`\llbracket\mathsf{succ}\ t_1\rrbracket\rho=\begin{cases}n+1&\text{if }\llbrac
 
 $$`\llbracket\mathsf{iszero}\ t_1\rrbracket\rho=\begin{cases}\mathrm{tt}&\text{if }\llbracket t_1\rrbracket\rho=0\\\mathrm{ff}&\text{if }\llbracket t_1\rrbracket\rho=n+1\\\bot&\text{if }\llbracket t_1\rrbracket\rho=\bot\end{cases}\qquad\llbracket\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\rrbracket\rho=\begin{cases}\llbracket t_2\rrbracket\rho&\text{if }\llbracket t_1\rrbracket\rho=\mathrm{tt}\\\llbracket t_3\rrbracket\rho&\text{if }\llbracket t_1\rrbracket\rho=\mathrm{ff}\\\bot&\text{if }\llbracket t_1\rrbracket\rho=\bot\end{cases}`
 
-닫힌 항 $`t`에 대해 $`\llbracket t\rrbracket\rho_\varnothing`를 $`\llbracket t\rrbracket`로 쓴다. 람다 추상 절은 연속 함수를 내야 하고, fix 절은 Kleene의 $`\mathrm{lfp}` 구성(33장, 정리 33.5)을 쓰기 위해 $`\llbracket t_1\rrbracket\rho`가 연속이어야 한다. 원전은 $`t`에 대한 귀납으로 $`\llbracket t\rrbracket\rho`가 각 값 $`\rho(x)`에 대해 연속임을 증명한다. 이 사실은 증명 없이 쓰며, 그 점을 분명히 밝혀 둔다. 이것이 이 장에서 해소하지 않는 유일한 잘 정의됨 의무이다. 이 밖에 세 사실이 각 절에서 구조적 귀납법으로 따라 나온다. 첫째, 모든 $`n`에 대해 $`\llbracket\overline{n}\rrbracket=n`이다. 둘째, $`\llbracket t\rrbracket\rho`는 $`t`의 자유 변수에서의 $`\rho` 값에만 의존한다. 따라서 $`t`가 닫혀 있으면 $`\llbracket t\rrbracket\rho=\llbracket t\rrbracket`이다. 셋째, 정의 34.8은 _합성적_이다. 각 절은 직속 부분항에 그 의미를 통해서만 의존하므로, 어떤 부분항을 의미가 같은 다른 항으로 바꿔 넣어도 둘러싼 문맥의 의미가 보존된다(37장, 정리 37.9에서 사용).
+닫힌 항 $`t`에 대해 $`\llbracket t\rrbracket\rho_\varnothing`를 $`\llbracket t\rrbracket`로 쓴다. 람다 추상 절은 연속 함수를 내야 하고, fix 절은 Kleene의 $`\mathrm{lfp}` 구성(33장, 정리 33.5)을 쓰기 위해 $`\llbracket t_1\rrbracket\rho`가 연속이어야 한다. 원전은 $`t`에 대한 귀납으로 $`\llbracket t\rrbracket\rho`가 각 값 $`\rho(x)`에 대해 연속임을 증명한다. 이 사실은 증명 없이 쓰며, 그 점을 분명히 밝혀 둔다. 이것이 이 장에서 해소하지 않는 유일한 잘 정의됨 의무이다. 이 밖에 세 사실이 각 절에서 구조적 귀납법으로 따라 나온다. 첫째, 모든 $`n`에 대해 $`\llbracket\overline{n}\rrbracket=n`이다. 둘째, $`\llbracket t\rrbracket\rho`는 $`t`의 자유 변수에서의 $`\rho` 값에만 의존한다. 따라서 $`t`가 닫혀 있으면 $`\llbracket t\rrbracket\rho=\llbracket t\rrbracket`이다. 셋째, 정의 34.8은 _합성적_이다. 각 절은 직속 부분항에 그 의미를 통해서만 의존하므로, 어떤 부분항을 의미가 같은 다른 항으로 바꿔 넣어도 둘러싼 문맥의 의미가 보존된다.
 
 ## 카운트다운의 의미
 %%%
@@ -294,6 +301,10 @@ $`\llbracket T\rrbracket` 위의 연속 함수 $`f=\llbracket t_1\rrbracket`로 
 
 이로써 예 34.5(2)를 높이 논증 없이 다시 얻는다. 평가에 관한 정리로 어떤 항에 평가가 없음을 보인 것이다.
 
+:::figureDiagram "ch34-pcf-soundness"
+그림 34.1. 평가는 의미를 보존한다. 함수 타입에서는 서로 다른 값이 같은 의미를 가질 수 있다.
+:::
+
 # 범위: 건전성은 적절성이 아니다
 %%%
 tag := "ch34-s5"
@@ -303,9 +314,9 @@ tag := "ch34-s5"
 
 *예 34.13 (함수 타입에서 역방향은 실패한다).* 값 $`\lambda x{:}\mathsf{Nat}.x`와 $`\lambda x{:}\mathsf{Nat}.\mathsf{pred}\ (\mathsf{succ}\ x)`는 의미가 같다. 둘 다 $`\mathbb{N}_\bot` 위의 항등 함수이다($`\bot`, $`0`, $`k+1`을 정의 34.8에 대조해 보라). 그러나 각각은 자기 자신으로만 평가된다. 따라서 “$`\llbracket t\rrbracket=\llbracket v\rrbracket`이면 $`t\Downarrow v`”는 타입 $`\mathsf{Nat}\to\mathsf{Nat}`에서 실패한다.
 
-기저 타입에서는 역방향이 참이다. $`\vdash t:\mathsf{Nat}`이고 $`\llbracket t\rrbracket=n`이면 $`t\Downarrow\overline{n}`이다. 이것이 *계산적 적절성*이다. 건전성으로는 왜 이것을 증명할 수 없는가? 우리가 쓴 귀납을 보라. 그것은 유도에 대한 귀납이고, 유도는 평가가 이미 성공했을 때만 존재한다. 의미에서 출발할 때는 귀납할 대상이 없다. $`t`에 대한 직접적인 구조적 귀납법은 적용에서 깨진다. $`\llbracket t_1\rrbracket(\llbracket t_2\rrbracket)=n`에서 $`t_1\ t_2\Downarrow\overline{n}`을 보이려면 $`t_1`이 _인자에 대해 어떻게 행동하는지_ 알아야 하는데, 예 34.13은 함수 자신의 평가가 그에 대해 아무것도 알려 주지 않음을 보여 준다. 또한 B-Fix 경우는 $`\mathrm{lfp}(f)=f(\mathrm{lfp}(f))`만 썼고 $`\mathrm{lfp}`가 _최소_라는 사실은 쓰지 않았다. 적절성은 최소성을 써야 한다. 최소 고정점이 아니라면 $`\Omega`가 결코 내지 않는 수를 배정할 수 있기 때문이다. [35–36장](chapter-35/index.html#ch35-s1)은 세 문제를 모두 의미와 닫힌 항 사이의 타입 첨자 *형식 근사 관계* $`\lhd_T`로 해결한다. 이것은 30–31장의 의미에서의 논리 관계이며, $`\mathsf{fix}`에 대해서는 Scott 귀납(33장)으로 증명한다.
+기저 타입에서는 역방향이 참이다. $`\vdash t:\mathsf{Nat}`이고 $`\llbracket t\rrbracket=n`이면 $`t\Downarrow\overline{n}`이다. 이것이 *계산적 적절성*이다. 건전성으로는 왜 이것을 증명할 수 없는가? 우리가 쓴 귀납을 보라. 그것은 유도에 대한 귀납이고, 유도는 평가가 이미 성공했을 때만 존재한다. 의미에서 출발할 때는 귀납할 대상이 없다. $`t`에 대한 직접적인 구조적 귀납법은 적용에서 깨진다. $`\llbracket t_1\rrbracket(\llbracket t_2\rrbracket)=n`에서 $`t_1\ t_2\Downarrow\overline{n}`을 보이려면 $`t_1`이 _인자에 대해 어떻게 행동하는지_ 알아야 하는데, 예 34.13은 함수 자신의 평가가 그에 대해 아무것도 알려 주지 않음을 보여 준다. 또한 B-Fix 경우는 $`\mathrm{lfp}(f)=f(\mathrm{lfp}(f))`만 썼고 $`\mathrm{lfp}`가 _최소_라는 사실은 쓰지 않았다. 적절성은 최소성을 써야 한다. 최소 고정점이 아니라면 $`\Omega`가 결코 내지 않는 수를 배정할 수 있기 때문이다.
 
-*표 34.2 (PCF의 건전성, 계산적 적절성, 완전 추상화).*
+*표 34.2 (PCF의 건전성과 계산적 적절성).*
 
 :::table +header
 *
@@ -322,15 +333,12 @@ tag := "ch34-s5"
   * 계산적 적절성
   * 의미 $`\Rightarrow` 평가, 기저 타입
   * 예
-  * 35–36장
-*
-  * 완전 추상화
-  * 문맥 동치 $`\Leftrightarrow` 의미 동치
-  * 아니오(병렬 논리합)
-  * 37장
+  * 정리 35.2 (진술)
 :::
 
 두 번째 한계는 카운트다운 자체에서 보인다. 정리는 $`K\ \overline{1}`의 값을 예측하지만, 그 값이 몇 번째 근사 단계에서 나타나는지, 평가가 B-Fix를 몇 번 쓰는지는 예측하지 않는다. 건전성은 값에 관한 것이지 비용에 관한 것이 아니다.
+
+[35장](chapter-35/index.html#ch35-s1)은 PCF의 의미를 닫힌 항의 평가에 연결하는 형식 근사 관계를 정의한다.
 
 # 연습문제
 %%%
@@ -346,7 +354,7 @@ number := false
 
 *34.4.* B-App을 세 전제 $`t_1\Downarrow\lambda x{:}T_{11}.t_{12}`, $`t_2\Downarrow v_2`, $`[x\mapsto v_2]t_{12}\Downarrow v`를 갖는 값 호출 규칙으로 바꾸어라. 정리 34.11의 새 경우를 증명하라. 그다음 의미는 수이지만 새 규칙 아래에서 평가되지 않는 Nat 타입의 닫힌 항을 찾아라.
 
-*심화 문제.* $`\mathsf{if}\ u\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`를 $`\mathsf{not}\ u`로 쓰자. $`E=\mathsf{fix}\ (\lambda f{:}\mathsf{Nat}\to\mathsf{Bool}.\ \lambda x{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{not}\ (f\ (\mathsf{pred}\ x)))`로 두고, $`e_j`를 $`\llbracket E\rrbracket`의 근사라 하자. $`j`에 대한 귀납으로 $`e_j(\bot)=\bot`이고, $`k<j`일 때 $`e_j(k)`는 $`k`가 짝수이면 $`\mathrm{tt}`, $`k`가 홀수이면 $`\mathrm{ff}`이며, $`k\ge j`일 때 $`e_j(k)=\bot`임을 증명하라. 그다음 35–36장 없이, 짝수 $`n`에 대해 $`E\ \overline{n}\Downarrow\mathsf{true}`, 홀수 $`n`에 대해 $`E\ \overline{n}\Downarrow\mathsf{false}`임을 증명하라.
+*심화 문제.* $`\mathsf{if}\ u\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`를 $`\mathsf{not}\ u`로 쓰자. $`E=\mathsf{fix}\ (\lambda f{:}\mathsf{Nat}\to\mathsf{Bool}.\ \lambda x{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{not}\ (f\ (\mathsf{pred}\ x)))`로 두고, $`e_j`를 $`\llbracket E\rrbracket`의 근사라 하자. $`j`에 대한 귀납으로 $`e_j(\bot)=\bot`이고, $`k<j`일 때 $`e_j(k)`는 $`k`가 짝수이면 $`\mathrm{tt}`, $`k`가 홀수이면 $`\mathrm{ff}`이며, $`k\ge j`일 때 $`e_j(k)=\bot`임을 증명하라. 그다음 직접, 짝수 $`n`에 대해 $`E\ \overline{n}\Downarrow\mathsf{true}`, 홀수 $`n`에 대해 $`E\ \overline{n}\Downarrow\mathsf{false}`임을 증명하라.
 
 ::::proofExercise
 B-Fix. 먼저 카운트다운 $`K`에 대해 $`K\ \overline{1}\Downarrow 0`을 유도하고(예 34.6), 입력 0과 1에서 근사 $`g_0,g_1,g_2`를 계산하라(§34.3). 그다음 정리 34.11의 B-Fix 경우를 증명하고, 그것을 유도의 4번 줄에서 읽어라.
@@ -357,20 +365,6 @@ B-Fix. 먼저 카운트다운 $`K`에 대해 $`K\ \overline{1}\Downarrow 0`을 �
 $`P(D)\coloneqq\llbracket t\rrbracket=\llbracket v\rrbracket`로 두고 $`t\Downarrow v`의 유도 $`D`에 대해 귀납한다. 각 경우에서 결론에 해당하는 정의 34.8의 절로 $`\llbracket t\rrbracket`를 계산하고, 전제에 귀납가정을 적용한다. B-App은 보조정리 34.10(치환)을 쓴다. B-Fix는 고정점 등식 $`f(\mathrm{lfp}(f))=\mathrm{lfp}(f)`를 쓴다.
 :::
 ::::
-
-# 세미나 읽기
-%%%
-tag := "ch34-s7"
-number := false
-%%%
-
-*정의 · 10분.* $`G`와 $`K`의 타입을 적어라(예 34.3). $`K\Downarrow H`를 유도하고(예 34.6의 1–4번 줄), 이 유도가 $`K` 호출의 종료에 대해 아무것도 가정하지 않는 이유를 말하라. 정의 34.8의 람다 추상·적용·$`\mathsf{fix}` 절을 적어라. 표 34.1을 소리 내어 읽고 $`(\lambda y.0)\ \Omega` 행을 예측하라.
-
-*공동 증명 · 30분.* 한 사람은 안쪽 가드에서 바깥으로 $`K\ \overline{1}\Downarrow 0`의 유도를 쌓는다. 두 번째 사람은 $`F`의 세 경우로 입력 0과 1에서 $`g_0,g_1,g_2`를 계산한다. 세 번째 사람은 칠판에서 정리 34.11의 B-Fix 경우를 증명하고 4번 줄에서 읽는다. 이것이 칠판 경우이고, 보조정리 34.9와 정리 34.11의 나머지 경우는 독학으로 읽는다.
-
-*증명 검토 · 20분.* 보조정리 34.10으로 B-App 경우를 증명하라. 연습문제 34.4로 이름 호출이 들어오는 곳을 짚어라. 따름정리 34.12를 $`K\ \Omega`에 적용하라. §34.5로 마무리하며 건전성으로 적절성을 증명할 수 없는 세 가지 이유를 말하라.
-
-*진행자 힌트.* $`K`의 펼침 횟수를 산술 평가와 따로 세라. 입력 0에도 펼침이 한 번 필요하다.
 
 # 해답과 더 읽을거리
 %%%

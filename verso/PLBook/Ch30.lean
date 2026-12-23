@@ -9,11 +9,9 @@ file := "chapter-30"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 3 (Logical relations, domain theory, PCF) begins here with the first chapter on _logical relations_—a family of predicates (here unary) defined by structural recursion on types and proved to hold of every well-typed term.
+*In this chapter.* A unary _logical relation_ assigns a predicate to each type by structural recursion.
 
 *Limit of Chapter 29.* [Chapter 29](chapter-29/index.html) gathered progress and preservation into type safety: a closed well-typed term never gets stuck. Type safety does _not_ say that evaluation ever stops.
-
-*Next.* [Chapter 31](chapter-31/index.html) replaces the unary predicate $`R_T` by a binary relation between two interpretations of a term and proves representation independence by the same two-layer pattern.
 :::
 
 *Lean 4* · Paper proof only (6 numbered results: Lemma 30.9, Corollary 30.10, Lemma 30.11, Lemma 30.13, Theorem 30.14, Corollary 30.15; see [Sources and Formalization](chapter-30/index.html#ch30-notes)).
@@ -117,6 +115,12 @@ The definition is well founded because each clause on the right mentions only th
 tag := "ch30-s4"
 %%%
 
+Suppose $`t\in R_{S\to T}`. Can we rule out an infinite reduction of $`t` (CR1)? Every step would also be possible in $`t\,x`. We could then use strong normalization at the smaller type $`T`, but the arrow clause only gives $`t\,x\in R_T` once we have $`x\in R_S`.
+
+How can we get that first argument? Admit a neutral term whenever all its one-step reducts are reducible (CR3). A variable $`x` is neutral and has no steps to check.
+
+Now suppose $`n` is neutral and all its one-step reducts belong to $`R_{S\to T}`. To prove CR3 at this arrow type, test $`n\,u` with $`u\in R_S`. What if the argument moves first? A step $`u\leadsto u'` leaves us with $`n\,u'`. To repeat the argument we need $`u'\in R_S`. CR2 guarantees this.
+
 To use $`R_T` inside an induction on typing derivations, we need three structural properties of every set $`R_T`: every reducible term strongly normalizes, reducibility is preserved forward by reduction, and a neutral term is reducible whenever all of its one-step reducts are.
 
 *Lemma 30.9 (Reducibility properties, CR1–CR3).* For every type $`T`:
@@ -130,6 +134,8 @@ To use $`R_T` inside an induction on typing derivations, we need three structura
 *Proof.* A variable is neutral and has no one-step reducts, so the premise of CR3 holds vacuously. $`\square`
 
 *Proof strategy for Lemma 30.9.* All three properties are proved _together_ by structural induction on $`T`, with induction property $`P(T)\coloneqq\text{CR1}(T)\wedge\text{CR2}(T)\wedge\text{CR3}(T)`. Simultaneous induction is essential: the arrow case of CR1 needs a witness in $`R_{T_1}`, which comes from CR3 at $`T_1` (Corollary 30.10), while the arrow case of CR3 needs CR1 and CR2 at $`T_1`. No single property passes the arrow case alone. Inside the arrow case of CR3 there is a second, inner induction on $`\nu(u)`.
+
+Watch what gets smaller. The outer induction proves all three properties together and passes from an arrow type to its component types. In the inner induction for CR3 the type stays fixed, but $`\nu(u')<\nu(u)` lets us handle the argument step. Later, the fundamental lemma (Lemma 30.13) starts a separate induction on the typing derivation, passing from a rule to its premises.
 
 *Proof of Lemma 30.9.*
 
@@ -173,11 +179,11 @@ Look back at step 4: proving CR1 at an arrow type requires knowing that $`R_{T_1
 tag := "ch30-s5"
 %%%
 
-Just as in the computational-adequacy proof of [Chapter 36, Definition 36.2](chapter-36/index.html#ch36-s1), an induction over typing derivations must pass through the body of an abstraction, which has a free variable. We therefore prove a statement about open terms under every suitable substitution.
+The body of an abstraction can contain a free variable, so the induction on typing derivations uses a statement about open terms under every suitable substitution.
 
 *Definition 30.12 (Reducible substitution).* Let $`\Gamma=x_1{:}T_1,\ldots,x_k{:}T_k`. A *reducible substitution* for $`\Gamma` is a list $`\gamma=u_1,\ldots,u_k` of terms (not necessarily closed) with $`u_i\in R_{T_i}` for each $`i`. We write $`\gamma\models\Gamma`, write $`\gamma(t)` for the simultaneous capture-avoiding substitution $`[\vec x\mapsto\vec u]t`, and write $`\gamma,x{\mapsto}u` for the extension of $`\gamma` to $`\Gamma,x{:}T_1`.
 
-Because the $`u_i` may contain free variables, the abstraction case must rename the bound variable to a fresh name: choose $`x\notin\mathrm{dom}(\Gamma)\cup\bigcup_i\mathrm{FV}(u_i)`, as permitted by the alpha-equivalence convention of [C.1](lambda-card/index.html#lambda-c1). Then $`\gamma(\lambda x{:}T_1.s)=\lambda x{:}T_1.\gamma(s)` and $`[x\mapsto u](\gamma(s))=(\gamma,x{\mapsto}u)(s)`. (By contrast, [Chapter 36](chapter-36/index.html#ch36-s1) uses only closed terms $`u_i`, where no variable capture can occur.)
+Because the $`u_i` may contain free variables, the abstraction case must rename the bound variable to a fresh name: choose $`x\notin\mathrm{dom}(\Gamma)\cup\bigcup_i\mathrm{FV}(u_i)`, as permitted by the alpha-equivalence convention of [C.1](lambda-card/index.html#lambda-c1). Then $`\gamma(\lambda x{:}T_1.s)=\lambda x{:}T_1.\gamma(s)` and $`[x\mapsto u](\gamma(s))=(\gamma,x{\mapsto}u)(s)`.
 
 *Lemma 30.13 (Fundamental lemma).* If $`\Gamma\vdash t:T`, then for every reducible substitution $`\gamma\models\Gamma`, we have $`\gamma(t)\in R_T`.
 
@@ -289,6 +295,10 @@ Table 30.2 summarizes the dependency chain of the strong normalization proof, an
   * no (Landin’s knot)
 :::
 
+:::figureDiagram "ch30-logical-relations"
+Figure 30.1. The fundamental lemma and CR1 give strong normalization. Example 30.1 shows why strong normalization alone cannot handle application.
+:::
+
 # Scope, counterexamples, and bridge to Chapter 31
 %%%
 tag := "ch30-s7"
@@ -296,7 +306,7 @@ tag := "ch30-s7"
 
 Four boundaries mark the scope of Theorem 30.14 and point to extensions.
 
-* *General recursion breaks SN.* The operator $`\mathsf{fix}` of [Chapter 21](chapter-21/index.html) is well typed at every $`T\to T`, and $`\mathsf{fix}\,(\lambda x{:}T.x)` reduces to itself forever. The fundamental lemma fails in the case T-Fix: we would need $`\mathsf{fix}\,f\in R_T` from $`f\in R_{T\to T}`, which is circular (Exercise 30.8). [Chapters 33–36](chapter-33/index.html) respond by replacing termination predicates with _formal approximation_ relations indexed by domain elements.
+* *General recursion breaks SN.* The operator $`\mathsf{fix}` of [Chapter 21](chapter-21/index.html) is well typed at every $`T\to T`, and $`\mathsf{fix}\,(\lambda x{:}T.x)` reduces to itself forever. The fundamental lemma fails in the case T-Fix: we would need $`\mathsf{fix}\,f\in R_T` from $`f\in R_{T\to T}`, which is circular (Exercise 30.8).
 * *Recursive types break SN.* With a negative recursive type $`\mu X.X\to\mathsf{B}` ([Chapter 21](chapter-21/index.html)), the self-application term $`\delta` of Example 30.1 becomes typable, and Definition 30.7 is no longer well founded on the structure of types.
 * *Base types and products.* To add Bool and Nat ([C.2](lambda-card/index.html#lambda-c2)), set $`R_{\mathsf{Bool}}=R_{\mathsf{Nat}}=\mathrm{SN}`. Constants are normal forms, and $`\mathsf{if}`, $`\mathsf{succ}`, $`\mathsf{pred}`, $`\mathsf{iszero}` each receive a head-expansion lemma (Exercise 30.6). Neutrality must then exclude _every_ introduction form (abstractions, Booleans, numerals, pairs) so that CR3 continues to hold. For products ([C.4](lambda-card/index.html#lambda-c4)), set $`R_{T_1\times T_2}=\{t\mid t.1\in R_{T_1}\text{ and }t.2\in R_{T_2}\}` (Exercise 30.7).
 * *System F.* For System F ([Chapter 26](chapter-26/index.html)), quantifying $`R_{\forall X.T}` over all _sets of terms satisfying CR1–CR3_ (Girard’s reducibility candidates) yields strong normalization of System F. That is why CR1–CR3 are packaged and named together.
@@ -334,7 +344,7 @@ Four boundaries mark the scope of Theorem 30.14 and point to extensions.
   * a pair of related environments $`\rho\mathrel{\mathcal R_\Gamma}\rho'`
 :::
 
-*Bridge to Chapter 31.* [Chapter 31](chapter-31/index.html) doubles the arity of the logical relation: instead of testing one term for strong normalization, it relates two interpretations of an abstract counter. Even its first-order warm-up ([Chapter 31, Lemma 31.3](chapter-31/index.html#ch31-s1)) already exhibits the same quantifier move: quantifying over _all_ related pairs inside $`Q(k)` plays the exact role that quantifying over $`\gamma` inside $`P` played in Lemma 30.13.
+[Chapter 31](chapter-31/index.html) uses a binary logical relation to compare two implementations of a counter.
 
 # Exercises
 %%%
@@ -367,20 +377,6 @@ Proof outline
 In Lemma 30.9 at $`T_1\to T_2`: for CR1, apply $`t\in R_{T_1\to T_2}` to a variable $`x\in R_{T_1}` (Corollary 30.10 via CR3 for $`T_1`), use CR1 for $`T_2` to get $`t\,x\in\mathrm{SN}`, and lift any infinite reduction of $`t` by R-App1. For CR3, fix $`u\in R_{T_1}` (so $`u\in\mathrm{SN}` by CR1 for $`T_1`) and run an inner induction on $`\nu(u)` to show every reduct of the neutral term $`n\,u` lies in $`R_{T_2}`, using CR2 for $`T_1` when $`u\leadsto u'`. In Lemma 30.13 at T-Abs: rename $`x` fresh, fix $`u\in R_{T_1}`, apply the body’s induction hypothesis to the extended substitution $`\gamma,x{\mapsto}u` to obtain $`[x\mapsto u](\gamma(s))\in R_{T_2}`, note $`u\in\mathrm{SN}` by CR1, and conclude by weak head expansion (Lemma 30.11).
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch30-s9"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write the four full β-reduction rules (Definition 30.3), SN-Intro (Definition 30.4), neutral terms (Definition 30.6), and the reducibility predicate $`R_T` (Definition 30.7). Show Example 30.1 on the board so everyone sees why plain SN fails at T-App.
-
-*Joint proof · 30 minutes.* Prove the arrow case of CR1 and CR3 (Lemma 30.9, steps 4 and 6–8) on the board, pointing out the simultaneous induction and the inner induction on $`\nu(u)`. Then prove Lemma 30.13 (T-App and T-Abs) and derive Theorem 30.14 via the identity substitution. Self-study reading: Lemma 30.11 (weak head expansion) and Exercise 30.4.
-
-*Proof review · 20 minutes.* Work through Exercise 30.5 (why $`u\in\mathrm{SN}` is needed in Lemma 30.11) and Exercise 30.3 (distinguishing untyped reducibility from typed closed-term reducibility, and why open variables are needed). Close with Table 30.3 and Table 30.4 to bridge into [Chapter 31](chapter-31/index.html).
-
-*Facilitator’s hint.* Keep the two inductions visually separate on the board: _recursion on types_ defines $`R_T` and proves CR1–CR3; _induction on typing derivations_ proves the fundamental lemma.
 
 # Solutions and Further Reading
 %%%

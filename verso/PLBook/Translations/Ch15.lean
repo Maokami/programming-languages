@@ -1,5 +1,5 @@
--- English SHA-256: 105bb4c20aa974818bb193df727debed9809391814834169758789bcff104aae
--- Terminology SHA-256: 785405e6bdc853e512f930ffa5d615799e7437fc81d22ddd6fc9357da1012731
+-- English SHA-256: f36db08a157c6787913ac594a41380fcd66fd4433e4a409a7f93dbf04579c8c2
+-- Terminology SHA-256: c6790338d250bd100a30a7a63ee54cb332a89a1b56b83c7825ff558ac6deac2e
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -11,11 +11,9 @@ file := "chapter-15"
 %%%
 
 :::chapterGuide
-*이 장에서.* 2부 · 비타입 람다 계산의 운영적 의미론. [14장](chapter-14/index.html)(바인딩과 치환) 다음, [16장](chapter-16/index.html)(환경·클로저·CEK) 앞에 놓인다.
+*이 장에서.* 비타입 람다 계산의 운영적 의미론.
 
 *14장의 한계.* [14장](chapter-14/index.html)은 포획 없이 _어떻게_ 치환하는지를 알려 준다. 그러나 레덱스를 _언제_ 축약해도 되는지, 그 선택이 결과에 영향을 주는지는 다루지 않는다.
-
-*이어지는 내용.* [16장](chapter-16/index.html)은 텍스트 치환을 환경과 클로저로 바꾸고, §15.8의 평가 문맥을 추상 기계로 구현한다. [17장](chapter-17/index.html)에서는 타입을 더한다.
 :::
 
 *Lean 4* · 종이 증명만 (15개 결과: 정리 15.8, 15.9, 15.11, 15.16; 보조정리 15.14, 15.19–15.22, 15.25, 15.27, 15.29; 따름정리 15.26, 15.28, 15.30)
@@ -185,12 +183,18 @@ $$`\frac{\dfrac{}{(\lambda y.\lambda z.z)\,\Omega\to_{\mathrm n}\lambda z.z}\;\t
 
 차이는 규칙 하나에 있다. N-AppAbs는 피연산자를 들여다보지 않고, E-AppAbs는 값을 요구한다. $`u`를 한 걸음만 확인해 보면, 값 호출에서 다음 항은 $`u`이고(“다음 항 없음”이 아니다), 이름 호출에서는 $`(\lambda z.z)\,\mathsf{id}`이다. 이런 한 걸음 확인이 6–8단계를 대신하지는 못한다.
 
+:::figureDiagram "ch15-cbv-vs-cbn"
+그림 15.1. 쓰이지 않는 인자 하나가 두 평가 전략의 실행을 가른다.
+:::
+
 *범위.* 정리 15.11은 항 하나에 관한 것이다. 이름 호출도 발산할 수 있고($`\mathsf{id}\,\Omega`, 연습문제 15.3), 둘 다 값에 도달하더라도 그 값이 다를 수 있으며(연습문제 15.2), 걸음 수가 다를 수도 있다(연습문제 15.1). 이 차이들 가운데 무엇이 합류성의 통제를 받는지는 15.7절에서 설명한다.
 
 # 완전 β-축약과 합류성
 %%%
 tag := "ch15-s5"
 %%%
+
+모든 β-축약을 허용하면 같은 항에서 갈라진 두 유한 경로가 언제나 다시 만날 수 있을까? 예 15.17은 양쪽에서 한 걸음씩 가는 것만으로는 두 경로가 만나지 않을 수 있음을 보인다. [§15.6](chapter-15/index.html#ch15-s6)의 증명은 완전 전개 $`t^*`(예 15.24)를 사용한다.
 
 전략은 대부분의 레덱스를 금지한다. 이 제한을 없애고, $`\lambda` 안에 있는 것까지 포함해 모든 레덱스를 허용해 보자. 그러면 결정성이 사라지므로(예 15.3), 질문은 이렇게 바뀐다. _서로 다른 두 선택이 화해할 수 없는 결과로 이어질 수 있는가?_
 
@@ -250,6 +254,8 @@ $$`t\to_\beta(\mathsf{id}\,\mathsf{id})\,(\mathsf{id}\,\mathsf{id})\quad(\beta)\
 tag := "ch15-s6"
 %%%
 
+증명 지도(15.20 → 15.25 → 15.27 → 15.16). 예 15.17의 두 복사본을 따라가 보자. 병렬 축약은 두 복사본을 함께 축약하면서도 유한한 걸음으로 도달할 수 있는 항의 집합을 그대로 유지한다. 삼각형 보조정리에 따르면 병렬 축약 한 걸음으로 얻은 항들은 모두 같은 $`t^*`로 갈 수 있다. 띠 논증으로 한 걸음과 한 경로를 다시 잇는다. 이를 반복해 두 경로를 잇고 원래의 β-축약으로 돌아오면 처치–로서 정리를 얻는다.
+
 *증명 전략.* _이미 있는_ 레덱스들의 임의의 집합을, 모든 복사본까지 포함해 동시에 축약할 수 있는 관계 $`\Rrightarrow`를 도입한다. 그다음은 다음과 같다.
 
 1. $`\to_\beta\subseteq{\Rrightarrow}\subseteq\to_\beta^*`이므로 $`{\Rrightarrow}^*={\to_\beta^*}`이다(보조정리 15.20).
@@ -281,11 +287,18 @@ $`\Rrightarrow`는 추이적이지 않다(연습문제 15.6). 증명 전략의 3
 
 *보조정리 15.21 (치환의 합성).* $`x\neq y`이고 $`y\notin\mathrm{FV}(s)`이면 $`[x\mapsto s][y\mapsto w]t=[y\mapsto[x\mapsto s]w][x\mapsto s]t`이다.
 
-*증명 개요.* $`\mathrm{size}(t)`에 대한 귀납법을 쓴다. (1) $`t=x`: 양변 모두 $`s`이다. 오른쪽에서는 $`y\notin\mathrm{FV}(s)`이므로 [14장 보조정리 14.9](chapter-14/index.html#ch14-s3)에 의해 $`[y\mapsto[x\mapsto s]w]s=s`를 쓴다. (2) $`t=y`: 양변 모두 $`[x\mapsto s]w`이다. (3) $`z\notin\{x,y\}`인 $`t=z`: 양변 모두 $`z`이다. (4) 적용: 두 부분에 귀납가정을 쓴다. (5) $`t=\lambda z.t_1`: $`z`를 $`x,y,s,w`와 $`t_1`에 대해 새 변수로 이름을 바꾸고([14장 보조정리 14.5](chapter-14/index.html#ch14-s1)에 의해 이름 바꾸기는 크기를 보존한다), 더 이상의 이름 바꾸기 없이 두 치환을 $`\lambda z` 안으로 밀어 넣은 뒤 이름 바꾼 본체에 귀납가정을 적용한다. $`\square`
+:::disclosure
+2차 심화 읽기: 치환 합성의 세부 귀납 케이스
+
+*증명 개요.* $`\mathrm{size}(t)`에 대한 귀납법을 쓴다. (1) $`t=x`: 양변 모두 $`s`이다. 오른쪽에서는 $`y\notin\mathrm{FV}(s)`이므로 [14장 보조정리 14.9](chapter-14/index.html#ch14-s3)에 의해 $`[y\mapsto[x\mapsto s]w]s=s`를 쓴다. (2) $`t=y`: 양변 모두 $`[x\mapsto s]w`이다. (3) $`z\notin\{x,y\}`인 $`t=z`: 양변 모두 $`z`이다. (4) 적용: 두 부분에 귀납가정을 쓴다. (5) $`t=\lambda z.t_1`: $`z`를 $`x,y,s,w`와 $`t_1`에 대해 새 이름으로 바꾸자. [14장 보조정리 14.5](chapter-14/index.html#ch14-s1)에 따르면 이름을 바꿔도 크기는 그대로다. 이제 두 치환을 $`\lambda z` 안으로 밀어 넣어도 이름을 더 바꿀 필요가 없다. 이름을 바꾼 본체에 귀납가정을 적용한다. $`\square`
+:::
 
 *보조정리 15.22 (병렬 치환).* $`t\Rrightarrow t'`이고 $`s\Rrightarrow s'`이면 $`[x\mapsto s]t\Rrightarrow[x\mapsto s']t'`이다.
 
-*증명 전략.* $`s,s'`을 고정하고 $`t\Rrightarrow t'`에 대해 유도에 대한 귀납법을 쓴다. 묶인 변수는 $`x`와 다르고 $`\mathrm{FV}(s)\cup\mathrm{FV}(s')` 밖에 있도록 골라, 치환이 이름 바꾸기 없이 그 아래로 지나가게 한다.
+*증명 전략.* $`s,s'`을 고정하고 $`t\Rrightarrow t'`의 유도에 대한 귀납법을 쓴다. 묶인 변수는 $`x`와 다르게 고르고 $`\mathrm{FV}(s)\cup\mathrm{FV}(s')`에 속한 이름도 피한다. 그러면 이름을 바꾸지 않고도 람다 추상 안으로 치환을 밀어 넣을 수 있다.
+
+:::disclosure
+2차 심화 읽기: 병렬 치환의 세부 귀납 케이스
 
 *증명.*
 
@@ -294,6 +307,7 @@ $`\Rrightarrow`는 추이적이지 않다(연습문제 15.6). 증명 전략의 3
 3. *P-Abs.* $`t=\lambda y.t_1`, $`t'=\lambda y.t_1'`이다. $`y`를 그렇게 골랐으므로 $`[x\mapsto s]t=\lambda y.[x\mapsto s]t_1`이고 $`t'`도 마찬가지이다. 귀납가정과 P-Abs로 마무리한다.
 4. *P-App.* 두 부분에 귀납가정을 쓰고 P-App를 적용한다.
 5. *P-Beta.* $`t=(\lambda y.t_{12})\,t_2`, $`t'=[y\mapsto t_2']t_{12}'`이다. 그러면 $`[x\mapsto s]t=(\lambda y.[x\mapsto s]t_{12})\,([x\mapsto s]t_2)`이다. 귀납가정으로 $`[x\mapsto s]t_{12}\Rrightarrow[x\mapsto s']t_{12}'`과 $`[x\mapsto s]t_2\Rrightarrow[x\mapsto s']t_2'`을 얻으므로, P-Beta에 의해 $`[x\mapsto s]t\Rrightarrow[y\mapsto[x\mapsto s']t_2'][x\mapsto s']t_{12}'`이다. 보조정리 15.21($`y\neq x`, $`y\notin\mathrm{FV}(s')`)에 의해 이는 $`[x\mapsto s'][y\mapsto t_2']t_{12}'=[x\mapsto s']t'`과 같다. $`\square`
+:::
 
 *정의 15.23 (완전 전개).* $`t`에 있는 모든 레덱스를 축약한 항 $`t^*`를 구조적 재귀로 정의한다.
 
@@ -301,9 +315,14 @@ $$`x^*=x\qquad(\lambda x.t)^*=\lambda x.t^*\qquad((\lambda x.t_{12})\,t_2)^*=[x\
 
 *예 15.24.* 예 15.17의 $`t`에 대해 $`(\mathsf{id}\,\mathsf{id})^*=[x\mapsto\mathsf{id}]x=\mathsf{id}`이므로 $`t^*=[x\mapsto\mathsf{id}](x\,x)=\mathsf{id}\,\mathsf{id}`이다. 실제로 두 한 걸음 축약 결과 모두 병렬 걸음 한 번으로 여기에 도달한다. $`(\mathsf{id}\,\mathsf{id})(\mathsf{id}\,\mathsf{id})\Rrightarrow\mathsf{id}\,\mathsf{id}`(P-Beta 두 개를 전제로 둔 P-App), $`(\lambda x.x\,x)\,\mathsf{id}\Rrightarrow\mathsf{id}\,\mathsf{id}`(P-Beta).
 
+왜 $`\mathsf{id}\,\mathsf{id}`에서 멈출까? $`x\,x`의 두 자리에 $`\mathsf{id}`를 넣을 때 비로소 이 적용이 레덱스가 된다. 완전 전개는 원래 항에 있던 레덱스를 축약한다. 따라서 두 경로가 만나는 곳에 새 레덱스가 남을 수 있다.
+
 *보조정리 15.25 (삼각형).* $`t\Rrightarrow s`이면 $`s\Rrightarrow t^*`이다.
 
-*증명 전략.* $`t\Rrightarrow s`에 대해 유도에 대한 귀납법을 쓴다. $`t^*`의 정의는 적용의 연산자가 람다 추상인지에 따라 갈리므로, P-App 경우는 둘로 나뉜다.
+*증명 전략.* $`t\Rrightarrow s`의 유도에 대한 귀납법을 쓴다. 적용의 연산자가 람다 추상인지에 따라 $`t^*`를 구하는 식이 달라진다. 따라서 P-App을 두 경우로 나눈다.
+
+:::disclosure
+2차 심화 읽기: 완전 전개와 삼각형 보조정리의 세부 귀납 케이스
 
 *증명.*
 
@@ -312,17 +331,22 @@ $$`x^*=x\qquad(\lambda x.t)^*=\lambda x.t^*\qquad((\lambda x.t_{12})\,t_2)^*=[x\
 3. *P-App, $`t_1`이 람다 추상이 아닐 때.* $`t^*=t_1^*\,t_2^*`이다. 귀납가정 $`s_1\Rrightarrow t_1^*`, $`s_2\Rrightarrow t_2^*`와 P-App를 쓴다.
 4. *P-App, $`t_1=\lambda x.t_{12}`일 때.* 정의 15.18 뒤의 역전 설명에 의해(알파 동치로 묶인 변수를 $`x`로 맞추면), $`t_{12}\Rrightarrow s_{12}`이면서 $`s_1=\lambda x.s_{12}`이다. $`t_1\Rrightarrow s_1`에 대한 귀납가정으로 $`\lambda x.s_{12}\Rrightarrow(\lambda x.t_{12})^*=\lambda x.t_{12}^*`를 얻는다. 같은 역전 설명을 묶인 이름 $`x`로 다시 적용하면 $`s_{12}\Rrightarrow t_{12}^*`이다. 여기에 $`s_2\Rrightarrow t_2^*`를 더해 P-Beta를 쓰면 $`s=(\lambda x.s_{12})\,s_2\Rrightarrow[x\mapsto t_2^*]t_{12}^*=t^*`이다.
 5. *P-Beta.* $`t=(\lambda x.t_{12})\,t_2`, $`s=[x\mapsto s_2]s_{12}`이다. 귀납가정 $`s_{12}\Rrightarrow t_{12}^*`, $`s_2\Rrightarrow t_2^*`에 보조정리 15.22를 쓰면 $`s\Rrightarrow[x\mapsto t_2^*]t_{12}^*=t^*`이다. $`\square`
+:::
 
 *따름정리 15.26 ($`\Rrightarrow`의 다이아몬드).* $`t\Rrightarrow t_1`이고 $`t\Rrightarrow t_2`이면 $`t_1\Rrightarrow t^*`이고 $`t_2\Rrightarrow t^*`이다. $`\square`
 
 *보조정리 15.27 (다이아몬드는 $`R^*`로 올라간다).* $`R`이 다이아몬드 성질을 가지면 $`R^*`도 그렇다.
 
-*증명 전략.* 먼저 $`R`-걸음 하나를 $`n`걸음 경로 건너편으로 밀어낸 다음(“띠”), 다른 경로에 대해 귀납한다. 정리 15.8에서처럼 시작 항과 다른 경로를 귀납 성질 안에서 양화한다.
+*증명 전략.* 먼저 $`R` 한 걸음과 $`n`걸음으로 갈라진 두 경로를 다시 잇는다(띠). 이 결과를 써서 한 걸음이던 쪽의 경로 길이에 대해 귀납한다. 정리 15.8에서처럼 귀납 성질 안에서 시작 항과 다른 경로를 모두 양화한다.
+
+:::disclosure
+2차 심화 읽기: 띠와 타일 깔기의 세부 귀납 케이스
 
 *증명.*
 
-1. *띠.* 모든 $`n`에 대해, $`t\mathrel{R}s_1`이고 $`t\mathrel{R^n}s_2`이면 $`s_1\mathrel{R^n}w`이고 $`s_2\mathrel{R}w`인 $`w`가 있다. $`n`에 대한 귀납법을 쓴다. $`0`이면 $`w=s_1`로 잡는다. $`n+1`이면 $`t\mathrel{R^n}s_2'\mathrel{R}s_2`로 쓴다. 귀납가정으로 $`s_1\mathrel{R^n}w'`, $`s_2'\mathrel{R}w'`인 $`w'`을 얻고, $`s_2'`에서의 다이아몬드로 $`w'\mathrel{R}w`, $`s_2\mathrel{R}w`인 $`w`를 얻는다.
-2. *타일 깔기.* $`T(m)\coloneqq\forall t,s_1,n,s_2,\ (t\mathrel{R^m}s_1\wedge t\mathrel{R^n}s_2)\Rightarrow\exists w,\ s_1\mathrel{R^n}w\wedge s_2\mathrel{R^m}w`로 두자. $`T(0)`: $`w=s_2`로 잡는다. $`m+1`이면 $`t\mathrel{R}s_1'\mathrel{R^m}s_1`로 쓴다. 1단계로 $`s_1'\mathrel{R^n}w'`, $`s_2\mathrel{R}w'`인 $`w'`을 얻는다. 시작 항을 $`s_1'`으로 하여 $`T(m)`을 쓰면 $`s_1\mathrel{R^n}w`, $`w'\mathrel{R^m}w`인 $`w`를 얻으므로 $`s_2\mathrel{R^{m+1}}w`이다. $`\square`
+1. *띠.* 모든 $`n`에 대해, $`t\mathrel{R}s_1`이고 $`t\mathrel{R^n}s_2`이면 $`s_1\mathrel{R^n}w`이고 $`s_2\mathrel{R}w`인 $`w`가 있다. $`n`에 대한 귀납법을 쓴다. $`0`이면 $`w=s_1`로 잡는다. $`n+1`이면 $`t\mathrel{R^n}s_2'\mathrel{R}s_2`로 쓴다. 귀납가정으로 $`s_1\mathrel{R^n}w'`, $`s_2'\mathrel{R}w'`인 $`w'`을 얻는다. 이제 $`s_2'`에서 다이아몬드 성질을 적용해 $`w'\mathrel{R}w`, $`s_2\mathrel{R}w`인 $`w`를 얻는다.
+2. *타일 깔기.* $`T(m)\coloneqq\forall t,s_1,n,s_2,\ (t\mathrel{R^m}s_1\wedge t\mathrel{R^n}s_2)\Rightarrow\exists w,\ s_1\mathrel{R^n}w\wedge s_2\mathrel{R^m}w`로 두자. $`T(0)`: $`w=s_2`로 잡는다. $`m+1`이면 $`t\mathrel{R}s_1'\mathrel{R^m}s_1`로 쓴다. 1단계로 $`s_1'\mathrel{R^n}w'`, $`s_2\mathrel{R}w'`인 $`w'`을 얻는다. 시작 항을 $`s_1'`으로 하여 $`T(m)`을 쓰면 $`s_1\mathrel{R^n}w`, $`w'\mathrel{R^m}w`인 $`w`를 얻는다. 마지막 두 경로를 이으면 $`s_2\mathrel{R^{m+1}}w`이다. $`\square`
+:::
 
 *정리 15.16의 증명.* $`t\to_\beta^*t_1`이고 $`t\to_\beta^*t_2`라 하자. 보조정리 15.20에 의해 $`t\Rrightarrow^*t_1`, $`t\Rrightarrow^*t_2`이다. 따름정리 15.26과 보조정리 15.27에 의해 $`t_1\Rrightarrow^*u`, $`t_2\Rrightarrow^*u`인 $`u`가 있고, 보조정리 15.20으로 이를 다시 $`\to_\beta^*`로 바꾼다. $`\square`
 
@@ -373,7 +397,11 @@ tag := "ch15-s8"
 
 $$`\text{CBN: }\mathcal E::=\square\mid\mathcal E\,t\qquad\text{CBV: }\mathcal E::=\square\mid\mathcal E\,t\mid v\,\mathcal E.`
 
-한 걸음은 항을 $`\mathcal E[r]`로 분해하고(여기서 $`r`은 그 전략이 축약할 수 있는 레덱스이다), 그 자리에서 $`r`을 축약한다. 결정성은 이 분해가 유일하다는 뜻이다. [16장](chapter-16/index.html)에서는 이를 엄밀하게 하고, 복사하는 치환(그 비용은 예 15.17과 연습문제 15.5에서 드러난다)을 환경과 클로저로 바꾸어 CEK 기계를 얻는다. 필요 호출은 이름 호출에 공유를 더한 것으로, 저장소가 필요하므로 이 장의 범위를 벗어난다.
+한 걸음을 내디딜 때는 항을 $`\mathcal E[r]`로 분해한다. 여기서 $`r`은 전략이 정한 레덱스다. 그 자리에서 $`r`을 축약한다.
+
+결정성만으로는 다음 항이 있다면 하나라는 사실만 알 수 있다. 서로 다른 위치의 레덱스를 축약해도 같은 항을 얻을 수 있기 때문이다. 값 호출에서 닫힌 적용을 분해할 때는 문맥 문법에 따라 먼저 연산자를 본다. 연산자가 값이면 피연산자를 보고, 둘 다 값이면 적용 자체를 축약한다. [정의 16.6과 보조정리 16.8](chapter-16/index.html#ch16-s4)에서 각각 문맥 규칙을 제시하고 유일 분해를 증명한다.
+
+[16장](chapter-16/index.html)은 평가 문맥으로 CEK 기계를 구성한다. 이 기계는 항을 복사하는 치환을 환경과 클로저로 대체한다.
 
 # 연습문제
 %%%
@@ -406,20 +434,6 @@ number := false
 정리 15.11: N-App1 안의 N-AppAbs가 $`\Omega`를 평가하지 않고 버리며, 두 번째 N-AppAbs가 $`\mathsf{id}`를 준다. 값 호출에서는 E-AppAbs가 $`\Omega\to\Omega`를 주고 E-App2와 E-App1이 이를 $`u\to u`로 올린다. 정리 15.8에 의해 이것이 $`u`에서 나가는 유일한 걸음이며, $`k`에 대한 귀납법으로 $`Q(k)\coloneqq\forall s,\ (u\to^k s)\Rightarrow s=u`를 증명한다. 보조정리 15.25의 4번 경우: 알파 동치로 묶인 변수 $`x`를 맞추어 $`\lambda x.t_{12}\Rrightarrow s_1`의 역전과 귀납가정 $`\lambda x.s_{12}\Rrightarrow\lambda x.t_{12}^*`의 역전을 차례로 적용한 뒤, $`s_2\Rrightarrow t_2^*`와 함께 P-Beta를 적용한다.
 :::
 ::::
-
-# 세미나 읽기
-%%%
-tag := "ch15-s10"
-number := false
-%%%
-
-*정의 · 10분.* 표 15.A를 보며 정의 15.4, 15.5, 15.12를 비교한다. 칠판에서 예 15.7을 계산하고, 모든 값이 정규형인 반면 $`x\,\mathsf{id}`는 값이 아닌 정규형인 까닭을 확인한다.
-
-*공동 증명 · 30분.* 정리 15.8(값 호출의 결정성)과 정리 15.11($`u`가 값 호출에서는 발산하고 이름 호출에서는 $`\mathsf{id}`를 돌려줌)을 증명한다. 이어서 예 15.17(한 걸음 $`\to_\beta`가 다이아몬드에 실패하는 이유)을 짚고 보조정리 15.25(병렬 축약의 삼각형 보조정리)를 증명하면서, 따름정리 15.26과 보조정리 15.27이 정리 15.16을 어떻게 조립하는지 확인한다. _칠판 핵심:_ 정리 15.11과 보조정리 15.25만 칠판에서 증명한다. 보조정리 15.19–15.22와 15.27은 독학 읽기로 지정한다.
-
-*증명 검토 · 20분.* 연습문제 15.1, 15.2, 15.6을 표 15.C와 대조한다. “합류성은 값 호출과 이름 호출의 종료성이 일치함을 뜻한다”는 오해가 표 15.C의 어느 열에서 반박되는지 묻는다.
-
-*진행자 힌트.* 칠판에서 두 구별을 선명하게 유지한다. _결정성 대 합류성_(표 15.B)과 _값 대 정규형_이다. 후자는 $`x\,\mathsf{id}`가 발산하지 않는 이유와 예 15.31이 서로 다른 두 값을 돌려주면서도 $`\to_\beta`로 합쳐지는 이유를 함께 설명한다.
 
 # 해답과 더 읽을거리
 %%%

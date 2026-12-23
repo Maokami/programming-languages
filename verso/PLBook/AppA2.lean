@@ -10,11 +10,8 @@ number := false
 %%%
 
 :::chapterGuide
-*In this appendix.* Appendix A · preservation track on the IMP stack-machine compiler (A.1–A.3), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
-
 *Prerequisites.* [Appendix A.1](appendix-a1/index.html) and [stack machine card B.7](machine-card/index.html#machine-b7).
 
-*Next.* [Appendix A.3](appendix-a3/index.html) compiles commands and loops using the guard contract proved here; for deeper compiler passes, see `lean4-compiler-verification`.
 :::
 
 Appendix A.3 compiles the loop $`\mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1`. Placed at position $`0`, the test $`[\mathsf{load}(x),\mathsf{push}(1),\mathsf{ble}(0,5)]` occupies positions 0–2, the body $`[\mathsf{load}(x),\mathsf{push}(1),\mathsf{plus},\mathsf{setvar}(x)]` occupies positions 3–6, and $`\mathsf{branch}(-8)` sits at position 7. Run it from a state with $`\sigma(x)=1` and the empty stack. The first two instructions of the test leave $`[1,1]` on the stack. Since $`1\le1`, the instruction $`\mathsf{ble}(0,5)` pops both integers and continues at $`2+1+0=3`, the start of the body. The body sets $`x` to $`2`, and the branch at 7 continues at $`7+1-8=0`. Now the first two instructions leave $`[1,2]`. Since $`2\le1` is false, it continues at $`2+1+5=8`, just past the loop. Each time the test ended with the stack and the state it started with. The proof in Appendix A.3 needs this from the code of every guard, however many branches that code contains. A true guard must end at the end of the test, a false guard five instructions further, and neither may change the stack or the state. This appendix states that requirement as a contract and proves that the compiler meets it.
@@ -73,6 +70,8 @@ The positions $`\mathit{pc}+|K|+d_1` and $`\mathit{pc}+|K|+d_0` are the *true ex
 
 The contract has four parts. The run ends at one of two positions. The value $`B(b,\sigma)` decides which. The stack is $`S` again. The state is $`\sigma` again. In the example, $`\mathrm{sel}(B(b,\sigma),0,5)` is $`0` when $`\sigma(x)\le1` and $`\sigma(y)\ne0`, and $`5` otherwise.
 
+At the point where the machine leaves the guard, check three things. It must reach the position for the chosen branch, and both the stack and the state must match their starting values. Keep the position just after the guard code as the reference point when adding either branch offset.
+
 *Theorem A.2.2 (Compiled Boolean expressions meet the contract).* For every code $`C`, state $`\sigma`, stack $`S`, Boolean expression $`b`, integers $`d_1,d_0` and position $`\mathit{pc}`, let $`K=\mathrm{cbexp}(b,d_1,d_0)`. If $`\mathrm{at}(C,\mathit{pc},K)`, then
 
 $$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K|+\mathrm{sel}(B(b,\sigma),d_1,d_0),\,S,\,\sigma\rangle.`
@@ -80,6 +79,10 @@ $$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K|+\mathrm{
 In words, $`\mathrm{cbexp}(b,d_1,d_0)` meets the contract for $`b,d_1,d_0`. Appendix A.3 applies the theorem with the distances $`0` and $`|K'|+1`, where $`K'` is the code of the loop body or of the first branch of a conditional.
 
 The theorem says that the machine passes through the exit configuration. It does not say that every instruction of the block runs: in the first run above, positions 3–5 were skipped. Nor does it say what happens at the exit. That depends on the instruction found there, which belongs to the code around the block.
+
+:::figureDiagram "app-a2-branch-exits"
+Figure A.2.1. The guard selects one of two exits measured from the end of the block. Both paths preserve the stack and state.
+:::
 
 # A.2.3 Proof by structural induction
 %%%
@@ -133,6 +136,8 @@ Step 2 uses the hypothesis for $`b_1` at the distances $`0` and $`|K_2|+d_0`. St
 
 This proves $`P(b)` for every Boolean expression $`b`. Theorem A.2.2 is $`P(b)` at the given $`d_1,d_0,\mathit{pc}`. $`\square`
 
+[Appendix A.3](appendix-a3/index.html) uses the guard contract to prove correctness for compiled conditionals and loops.
+
 # Exercises
 %%%
 tag := "app-a2-s4"
@@ -156,20 +161,6 @@ Proof outline
 Fix $`C`, $`\sigma` and $`S`. Use structural induction on $`b` with $`P(b)\coloneqq\forall d_1,d_0,\mathit{pc},\ \mathrm{at}(C,\mathit{pc},\mathrm{cbexp}(b,d_1,d_0))\Rightarrow C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{cbexp}(b,d_1,d_0)|+\mathrm{sel}(B(b,\sigma),d_1,d_0),S,\sigma\rangle`. The distances and the position are quantified inside $`P(b)`, as the final state was in Chapter 3: negation uses the hypothesis with the distances exchanged, and conjunction uses it with new distances for $`b_1` and a new position for $`b_2`. Constants take at most one branch. Comparisons use Corollary A.1.4 twice and no hypothesis.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "app-a2-s5"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write the rules for $`\mathsf{branch}` and $`\mathsf{ble}` (B.4). Draw the loop layout of the opening and mark the two exits of the test. Compute $`\mathrm{cbexp}((x\le1)\land\neg(y=0),0,5)` and run it from a state with $`\sigma(x)=0` and $`\sigma(y)=7`.
-
-*Joint proof · 30 minutes.* Write $`P(b)` with its three quantifiers. Do the comparison case as a warm-up: two uses of Corollary A.1.4 and one conditional branch instruction. Then write $`P(b_1)` and $`P(b_2)` and the six steps of the conjunction case.
-
-*Proof review · 20 minutes.* Do the constant and negation cases. Use Exercise A.2.3 to find which quantifier each case needs. Run Exercise A.2.2 and say what the theorem does not promise.
-
-*Facilitator’s hint.* In step 2 of the conjunction case, ask with which distances the code for $`b_1` was compiled. In step 5, ask at which position the code for $`b_2` starts.
 
 # Solutions and Further Reading
 %%%

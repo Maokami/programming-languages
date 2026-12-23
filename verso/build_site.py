@@ -21,6 +21,8 @@ from passages import (
 from polish import polish_page
 from review_index import write_contributions, write_open_notes_snapshot, write_reader_notes_snapshot
 from study import finish_chapters
+from term_popovers import annotate_first_terms
+from ui_enhancements import enhance_reader
 
 ROOT = Path(__file__).resolve().parent
 LICENSE_URL = ("https://github.com/Maokami/programming-languages/blob/main/"
@@ -90,7 +92,12 @@ def write_historical_redirects(stage, chapter_titles):
             continue
         html = page_path.read_text(encoding="utf-8")
         main = html[html.index("<main>"):html.index("</main>")]
-        target_sections[target_slug] = re.findall(r'<h[1-3]\b[^>]*\bid="([^"]+)"', main)
+        headings = re.findall(r'<h[1-3]\b[^>]*\bid="([^"]+)"', main)
+        # A removed section can still be reached through its alias on a surviving passage.
+        section_aliases = re.findall(
+            r'<span id="((?:ch\d{2}|app-a[1-7])-s\d+)" data-current-passage="[^"]+">', main
+        )
+        target_sections[target_slug] = headings + section_aliases
 
     translated_slugs = []
     for u in ALL_UNITS:
@@ -205,6 +212,7 @@ def build():
         published = publish(stage, out)
         chapter_titles = titles()
         finish_chapters(stage, chapter_titles)
+        annotate_first_terms(stage)
         if published is not None:
             ko_names, ko_rows, available = published
             write_contributions(stage, chapter_titles, ko_names, ko_rows, available)
@@ -213,6 +221,7 @@ def build():
         write_lean_sources(stage)
         write_historical_redirects(stage, chapter_titles)
         enhance_lean_playground(stage)
+        enhance_reader(stage)
         (stage / "release.json").write_text(
             json.dumps({"source_commit": commit}) + "\n", encoding="utf-8"
         )

@@ -1,22 +1,29 @@
 """Render accepted feedback records alongside their passages and in the contributions chapter."""
-from collections import defaultdict
-from datetime import datetime
+import ast
 import html
 import json
 import os
-from pathlib import Path
 import re
+import shutil
+import subprocess
 import unicodedata
+from collections import Counter, defaultdict
+from datetime import datetime
+from functools import lru_cache
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 from editions import (
-    course_nav,
     ALL_UNITS,
+    course_nav,
     is_appendix,
     unit_label_en,
     unit_label_ko,
+    unit_module,
     unit_slug,
     unit_tag,
     units,
+    update_pages,
 )
 from korean_site import edition_link, korean_shell
 
@@ -92,6 +99,7 @@ def load_records(directory=DIRECTORY):
         target = TARGET.fullmatch(record['target'])
         if not source or not target or path.stem != record['key']:
             raise ValueError(f'Invalid feedback record {path}')
+        record_unit: int | str
         if target[1] is not None:
             record_unit = int(target[1])
             anchor = target[2]
@@ -186,6 +194,74 @@ def chapter_credits(page, number, ko=False, *, directory=DIRECTORY):
     return page
 
 
+VERSO = Path(__file__).resolve().parent
+PASSAGE_ID = re.compile(r'<(?:p|pre) id="([^"]+)" data-passage|<span id="([^"]+)" data-current-passage=')
+
+
+def passage_ids(page):
+    return [current or old for current, old in PASSAGE_ID.findall(page)]
+
+
+@lru_cache(maxsize=1)
+def baseline_passages(base):
+    """Render the PR's original English passages once, reusing the built dependencies."""
+    def git(*args):
+        return subprocess.check_output(['git', *args], cwd=VERSO.parent, text=True)
+
+    ancestor = git('merge-base', base, 'HEAD').strip()
+    paths = set(git('diff', '--name-only', '--no-renames', ancestor, 'HEAD', '--', 'verso/PLBook').splitlines())
+    changed = {unit: f'PLBook/{unit_module(unit)}.lean' for unit in ALL_UNITS
+               if f'verso/PLBook/{unit_module(unit)}.lean' in paths}
+    if not changed:
+        return {}
+    # Lean resolves an entire namespace from the first matching directory.
+    # Overlay a private copy so no baseline build can change the actual book.
+    with TemporaryDirectory() as tmp:
+        root = Path(tmp)
+        shutil.copytree(VERSO / '.lake/build/lib/lean/PLBook', root / 'PLBook')
+        search = subprocess.check_output(['lake', 'env', 'printenv', 'LEAN_PATH'],
+                                         cwd=VERSO, text=True).strip()
+        env = os.environ | {'LEAN_PATH': str(root) + os.pathsep + search}
+
+        def lean(*args):
+            subprocess.run(['lean', *args], cwd=VERSO, env=env, check=True)
+
+        for path in changed.values():
+            source = root / path
+            source.write_text(git('show', f'{ancestor}:verso/{path}'))
+            lean('-R', root, '-o', source.with_suffix('.olean'), source)
+        lean('-o', root / 'PLBook.olean', 'PLBook.lean')
+        lean('--run', 'Main.lean', '--output', root)
+        site = root / 'html-multi'
+        update_pages(site)
+        result = {unit: set(passage_ids((site / unit_slug(unit) / 'index.html').read_text()))
+                  for unit in changed}
+    # update_pages uses today's alias table. Include aliases that were
+    # published at the merge base even if the table itself has since changed.
+    # Read only the literal mapping, never import code from another revision.
+    source = ast.parse(git('show', f'{ancestor}:verso/passages.py'))
+    aliases = ast.literal_eval(next(node.value for node in source.body if isinstance(node, ast.Assign)
+                                    and isinstance(node.targets[0], ast.Name)
+                                    and node.targets[0].id == 'PUBLISHED_ALIASES'))
+    for ids in result.values():
+        for current in ids.intersection(aliases):
+            ids.update(aliases[current])
+    for path in git('ls-tree', '-r', '--name-only', ancestor, '--', 'feedback/reviews').splitlines():
+        if path.endswith('.json'):
+            record = json.loads(git('show', f'{ancestor}:{path}'))
+            for unit in changed:
+                if record.get('target', '').removeprefix('ko/').startswith(unit_slug(unit) + '/'):
+                    result[unit].update(record.get('previous_anchors', []))
+    return result
+
+
+def published_passages(number, directory):
+    base = os.environ.get('TRANSLATION_BASE')
+    if directory == DIRECTORY and base:
+        return baseline_passages(base).get(number, set())
+    return set()
+
+
 def chapter_reviews(page, number, ko=False, *, directory=DIRECTORY, inject_credits=True):
     rows = []
     for record in load_records(directory):
@@ -195,8 +271,12 @@ def chapter_reviews(page, number, ko=False, *, directory=DIRECTORY, inject_credi
         prefix = record['prefix']
         if f'id="{anchor}"' not in page:
             raise ValueError(f'{record["path"].name}: missing target {anchor}')
-        for old in record.get('previous_anchors', []):
-            if not re.fullmatch(rf'{re.escape(prefix)}-[a-z0-9-]+', old) or f'id="{old}"' in page:
+        aliases = record.get('previous_anchors', [])
+        if not isinstance(aliases, list) or (aliases and record['disposition'] != 'change'):
+            raise ValueError(f'Invalid previous_anchors in {record["path"].name}')
+        for old in aliases:
+            if (not isinstance(old, str) or not re.fullmatch(rf'{re.escape(prefix)}(?:-[a-z0-9]+)*-p-[a-z0-9-]+', old)
+                    or f'id="{old}"' in page):
                 raise ValueError(f'Invalid or duplicate passage alias {old}')
             # Put the historical target inside the same paragraph (also works without JS).
             page = re.sub(r'(<(?:p|pre) id="' + anchor + r'"[^>]*>)',
@@ -215,6 +295,11 @@ def chapter_reviews(page, number, ko=False, *, directory=DIRECTORY, inject_credi
             f'<a href="{html.escape(record["source_url"], quote=True)}">{"의견" if ko else "Feedback"} #{record["source_number"]}</a> · '
             f'<a href="{target_url}">{"문단 보기" if ko else "View passage"}</a></li>'
         )
+    if expected := published_passages(number, directory):
+        counts = Counter(passage_ids(page))
+        lost = sorted(anchor for anchor in expected if counts[anchor] != 1)
+        if lost:
+            raise ValueError(f'Preserve each published ID once via previous_anchors: {lost}')
     if inject_credits:
         page = chapter_credits(page, number, ko, directory=directory)
     listing = '<ul class="published-reviews">' + ''.join(rows) + '</ul>' if rows else ''

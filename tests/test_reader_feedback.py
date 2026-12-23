@@ -119,10 +119,10 @@ class IntakeTests(unittest.TestCase):
                 expected = ('incomplete' if fail else
                             ('blocked_by_proposal' if outstanding and duplicate and visible else 'noop')
                             if not visible or duplicate else
-                            'classification_only' if outstanding else 'proposal')
+                            'proposal')
                 self.assertEqual(outputs['mode'], expected)
                 self.assertIn(f'`{expected}`', summary.read_text())
-                self.assertEqual(outputs['run'], str(expected in ('proposal', 'classification_only', 'incomplete')).lower())
+                self.assertEqual(outputs['run'], str(expected in ('proposal', 'incomplete')).lower())
                 self.assertEqual(outputs['proposal_allowed'], str(expected == 'proposal').lower())
                 selected = json.loads(outputs['items'])
                 self.assertEqual(bool(selected), visible and not duplicate and not fail)
@@ -135,7 +135,7 @@ class IntakeTests(unittest.TestCase):
     def test_oversized_feedback_does_not_block_readable_feedback_or_consume_agent_capacity(self):
         cases = (
             (True, False, 'proposal'),
-            (True, True, 'classification_only'),
+            (True, True, 'proposal'),
             (False, False, 'oversized'),
             (False, True, 'oversized'),
         )
@@ -156,7 +156,7 @@ class IntakeTests(unittest.TestCase):
                 def read(path):
                     return issues if 'labels=textbook' in path else []
 
-                proposals = [{'state': 'open', 'user': {'login': 'github-actions[bot]'},
+                proposals = [{'number': 800, 'state': 'open', 'user': {'login': 'github-actions[bot]'},
                               'labels': [{'name': f.LABEL}], 'body': '<!-- reader-feedback: ' + '9' * 64 + ' -->'}]
                 with patch.dict(f.os.environ, {
                     'GITHUB_EVENT_NAME': 'schedule', 'GITHUB_OUTPUT': str(out), 'GITHUB_STEP_SUMMARY': str(summary),
@@ -207,30 +207,15 @@ class IntakeTests(unittest.TestCase):
                     self.assertEqual([i['key'] for i in items],
                                      [i['key'] for i in json.loads(snapshot.read_text())['items']])
 
-    def test_open_proposal_batches_rotate_and_prioritize_the_waking_issue(self):
-        import json
-
-        issue = json.loads((Path(__file__).parent / 'fixtures/reader-intake-app-issue.json').read_text())
-        event = {'action': 'opened', 'sender': issue['user'], 'issue': issue}
-        proposal = {'state': 'open', 'user': {'login': 'github-actions[bot]'},
-                    'labels': [{'name': f.LABEL}], 'body': '<!-- reader-feedback: ' + '9' * 64 + ' -->'}
-        candidates = [{'key': str(n), 'number': n, 'kind': 'issue'} for n in [1, 2, 3, 4, 5, 168]]
-        with TemporaryDirectory() as tmp:
-            path = Path(tmp) / 'event.json'
-            path.write_text(json.dumps(event))
-            for event_name, run_number, selected in [
-                ('schedule', '1', ['1', '2', '3']),
-                ('schedule', '2', ['2', '3', '4']),
-                ('issues', '1', ['168', '1', '2']),
-            ]:
-                with self.subTest(event=event_name, run=run_number), patch.dict(f.os.environ, {
-                    'GITHUB_EVENT_NAME': event_name, 'GITHUB_EVENT_PATH': str(path),
-                    'GITHUB_OUTPUT': '', 'GITHUB_STEP_SUMMARY': '', 'GITHUB_RUN_NUMBER': run_number,
-                    'INTAKE_SNAPSHOT_PATH': '', 'SMOKE_TEST': 'false', 'HAS_KEY': 'true',
-                }, clear=True), patch.object(f, 'review_proposals', return_value=[proposal]), \
-                        patch.object(f, 'collect_candidates', return_value=candidates), patch('builtins.print') as log:
-                    f.main()
-                self.assertEqual(json.loads(log.call_args.args[0])['selected'], selected)
+    def test_one_unit_batch_skips_unreadable_leading_unit(self):
+        candidates = [{'key': str(n), 'number': n, 'kind': 'issue', 'unit': unit}
+                      for n, unit in enumerate(['04', '01', '02', '01'])]
+        candidates[0]['text_unavailable'] = 'too large'
+        mode, ready = f.select_feedback(candidates, [])
+        selected, _, oversized = f.bounded_batch(ready)
+        self.assertEqual(mode, 'proposal')
+        self.assertEqual([item['number'] for item in selected], [1, 3])
+        self.assertEqual(oversized, [candidates[0]])
 
     def test_smoke_bypasses_intake_but_requires_credentials(self):
         import json

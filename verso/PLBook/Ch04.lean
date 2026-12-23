@@ -11,11 +11,11 @@ file := "chapter-04"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 1 · operational semantics · small-step branch. [Chapters 2–3](chapter-02/index.html) gave the big-step style; [Chapter 5](chapter-05/index.html) proves that the two styles agree on terminating runs.
+*In this chapter.* Follow the state and the remaining command one step at a time.
 
 *Limit of Chapter 3.* A big-step judgment $`\sigma\vdash c\Downarrow\sigma'` records only finished runs. [Chapter 3’s determinacy theorem](chapter-03/index.html#ch03-s2) compares two _finished_ runs and is silent about a loop such as $`\Omega=\mathsf{while\ true\ do\ skip}`.
 
-*Next.* This chapter supplies single steps, finite paths, progress, determinacy of a step, and infinite paths. [Chapter 5](chapter-05/index.html) proves $`\sigma\vdash c\Downarrow\sigma'` if and only if $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`, and [Chapter 6](chapter-06/index.html) compares programs.
+*What to check.* Can a run stop before reaching `skip`, and can it have two different next steps?
 :::
 
 *Lean 4* · [Paths.lean](lean/Paths.html) (5 declarations; Theorems 4.19 and 4.21 are paper-only)
@@ -62,10 +62,6 @@ A *small-step semantics* (an *operational semantics* of individual steps) fills 
   * induction on derivations, inversion
   * structural induction on commands, induction on path length, closed sets for infinite paths
 :::
-
-The last two rows are the point of the chapter. In Part 2 the distinction between _stuck_ and _diverging_ becomes the content of type safety ([Chapter 17](chapter-17/index.html)).
-
-*Roadmap.* §4.1 defines configurations and the step relation. §4.2 joins steps into finite paths and defines termination. §4.3 proves that every unfinished IMP command has exactly one next step. §4.4 describes infinite runs, first by indexing them with natural numbers and then by step-closed sets, and proves that every IMP configuration either terminates or diverges, never both.
 
 # Configurations and the step relation
 %%%
@@ -186,7 +182,7 @@ Can an unfinished IMP command get stuck? Can it have two different next steps? T
 
 *Lemma 4.12 (Progress of commands).* For every command $`c` and state $`\sigma`, either $`c=\mathsf{skip}` or there are $`d,\sigma'` with $`\langle c,\sigma\rangle\to\langle d,\sigma'\rangle`. Hence no IMP configuration is stuck.
 
-*Proof strategy.* Among the six step rules, only the lift rule needs another step as a premise (above the line), and that is a step of the left child $`c_1`. So structural induction on $`c` suffices. The _induction property_ ([Chapter 1, §1.1](chapter-01/index.html#ch01-s1)) is the statement $`P(c)` that we prove for every command $`c`. The $`P(c)` below contains "for every state $`\sigma`" ($`\forall\sigma`) as part of the statement; we say the state is _universally quantified inside_ the induction property. No particular $`\sigma` is fixed before the induction, so the induction hypothesis $`P(c_1)` also speaks about every state, and we pick the state when we use it (case 5 below picks the current $`\sigma`):
+*Proof strategy.* In $`(x := 1); c_2`, first execute the left assignment to set $`x` to 1 in one step. The lift rule carries that step to the whole sequence, so in structural induction we need only the hypothesis for the smaller left command $`c_1`. Since $`P(c)` below covers every starting state, in case 5 we can apply the hypothesis at the current $`\sigma`:
 
 $$`P(c)\coloneqq\forall\sigma,\ c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ \langle c,\sigma\rangle\to\langle d,\sigma'\rangle.`
 
@@ -253,6 +249,10 @@ tag := "ch04-s3"
 
 *Example 4.16 (An infinite path indexed by the natural numbers).* Fix $`\sigma` and put $`p=\langle\Omega,\sigma\rangle`, $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`. Since $`B(\mathsf{true},\sigma)=\mathsf{true}`, (loop iteration) gives $`p\to p'`, and (skip-discard) gives $`p'\to p`. Set $`f(2i)=p` and $`f(2i+1)=p'`. At an even index the required edge is $`p\to p'`. At an odd index $`2i+1` the next index is $`2(i+1)`, so the required edge is $`p'\to p`. Since $`f(0)=p`, $`f` is an infinite path and $`p` diverges.
 
+:::figureDiagram "ch04-smallstep-paths"
+Figure 4.1. A single assignment reaches a terminal configuration, while the true skip loop cycles between two configurations.
+:::
+
 :::disclosure
 Lean 4 formalization · skipLoopInfinite
 
@@ -317,7 +317,37 @@ Unfolding this recursion for $`S=\{p,p'\}` yields exactly the even/odd function 
 4. (Not both.) Let $`f` be an infinite path from $`p` and $`p=p_0\to\cdots\to p_n=\langle\mathsf{skip},\sigma'\rangle`. By induction on $`i\le n`, $`f(i)=p_i`: $`f(0)=p_0`, and Lemma 4.13 identifies $`f(i+1)` with $`p_{i+1}`.
 5. Then $`f(n)=\langle\mathsf{skip},\sigma'\rangle\to f(n+1)`, which no rule allows. $`\square`
 
-*Scope and bridge.* Step 4 uses determinacy essentially: in a nondeterministic language an infinite path can coexist with a terminating run from the same input. Step 2 uses progress essentially: with an `abort` command, failure to reach skip can mean a finite stuck run (Further problem). [Chapter 5](chapter-05/index.html) connects Definition 4.8 to the big-step semantics; by Theorem 4.21, absence of a big-step derivation for IMP will then mean exactly divergence.
+*Scope.* Step 4 uses determinacy essentially: in a nondeterministic language an infinite path can coexist with a terminating run from the same input. Step 2 uses progress essentially: with an `abort` command, failure to reach skip can mean a finite stuck run (Further problem).
+
+## Nondeterminism and Concurrent Interleaving
+%%%
+tag := "ch04-interleaving"
+%%%
+
+Which assignment wins in `(x := 1) ∥ (x := 2)`? For this subsection only, extend IMP with $`c_1\parallel c_2`. Both commands share one state. At each step choose a side that can move. The other command stays in place and sees the updated state on its next turn.
+
+$$`\frac{\langle c_1,\sigma\rangle\to\langle c'_1,\sigma'\rangle}{\langle c_1\parallel c_2,\sigma\rangle\to\langle c'_1\parallel c_2,\sigma'\rangle}`
+
+$$`\frac{\langle c_2,\sigma\rangle\to\langle c'_2,\sigma'\rangle}{\langle c_1\parallel c_2,\sigma\rangle\to\langle c_1\parallel c'_2,\sigma'\rangle}`
+
+Write $`s=\mathsf{skip}`. When both sides finish, take one final step $`\langle s\parallel s,\sigma\rangle\to\langle s,\sigma\rangle`. Let $`a` be `x := 1`, $`b` be `x := 2` and $`\sigma_i=\sigma[x\mapsto i]`. Start with $`x=0` and try each first step.
+
+$$`\begin{aligned}
+\langle a\parallel b,\sigma_0\rangle &\to\langle s\parallel b,\sigma_1\rangle\to\langle s\parallel s,\sigma_2\rangle\to\langle s,\sigma_2\rangle,\\
+\langle a\parallel b,\sigma_0\rangle &\to\langle a\parallel s,\sigma_2\rangle\to\langle s\parallel s,\sigma_1\rangle\to\langle s,\sigma_1\rangle.
+\end{aligned}`
+
+The first successors differ, so Lemma 4.13 fails for this extension. Even the final values differ. The last writer leaves $`x=2` on the first path and $`x=1` on the second.
+
+Can `(x := x + 1) ∥ (x := x + 1)` lose an increment? The assignment rule of Definition 4.3 combines the read and the write in one atomic step. Either order gives $`0\to1\to2` for the value of $`x`. To model threads that load and store separately, use distinct temporary variables in `(u := x; x := u + 1) ∥ (v := x; x := v + 1)`. Track just the assignments.
+
+1. Both sides load before either writes. `u := x` and `v := x` give $`u=v=0`.
+2. The left side executes `x := u + 1` and writes $`x=1`.
+3. The right side executes `x := v + 1` using its saved zero and writes $`x=1` again.
+
+Running either side to completion before starting the other would give $`x=2`. Chapter 2 has no `∥` in its grammar. Its big-step judgment gives the final state of either thread run alone or of a fixed sequence of assignments. The small-step rules above generate the interleavings of the parallel command by choosing which thread steps next.
+
+[Chapter 5](chapter-05/index.html) proves that, for core IMP, reaching `skip` along a finite path gives exactly the same final state as a big-step execution.
 
 # Exercises
 %%%
@@ -372,20 +402,6 @@ Proof outline
 Use structural induction on the command with the property $`P(c)` from Lemma 4.12. Fix the input state $`\sigma` for the sequence. Applying $`P(c_1)` at $`\sigma` gives exactly the two cases above, so the proof needs only the left induction hypothesis.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch04-s5"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Mark command, state and arrow on Example 4.6, and review Table 4.A.
-
-*Joint proof · 30 minutes.* Prove the sequence cases of Lemmas 4.12 and 4.13, then work through Example 4.16 and Corollary 4.17 ([§4.4](chapter-04/index.html#ch04-s3)).
-
-*Proof review · 20 minutes.* Work through Exercise 4.8 and the Further problem to contrast stuck configurations with diverging runs.
-
-*Facilitator’s hint.* After one true loop step the residual command is a sequence. Consult the leftmost command before choosing the next rule.
 
 # Solutions and Further Reading
 %%%

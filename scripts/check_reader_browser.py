@@ -1,25 +1,36 @@
 """Serve the built chapter and run its DOM regression checks in the runner's Chrome."""
 import argparse
-from functools import partial
-from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
-from pathlib import Path
-from queue import Empty, Queue
 import re
-from select import select
 import shutil
 import subprocess
 import sys
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from queue import Empty, Queue
+from select import select
 from tempfile import TemporaryDirectory, TemporaryFile
 from threading import Thread
-from time import monotonic
+from time import monotonic, sleep
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 SITE = ROOT / 'verso/site/html-multi'
 CHAPTER = '/chapter-01/index.html'
-NO_WORKBOOK_CHAPTER = '/ko/chapter-07/index.html'
+GLOSSARY_PAGES = ('/glossary/index.html', '/ko/glossary/index.html')
+NO_WORKBOOK_CHAPTER = '/ko/chapter-13/index.html'
+BOOK_WORKBOOK_NUMBERS = (7, 10, 16, 24)
+BOOK_WORKBOOK_CHAPTERS = tuple(f'/ko/chapter-{n:02}/index.html' for n in BOOK_WORKBOOK_NUMBERS)
+DRAFT_CHAPTERS = ('/ko' + CHAPTER, *BOOK_WORKBOOK_CHAPTERS)
+DRAFT_DESCRIPTORS = {
+    '/workbooks/session-01-ko.json',
+    *(f'/workbooks/chapter-{n:02}-ko.json' for n in BOOK_WORKBOOK_NUMBERS),
+}
+UI_CHAPTERS = tuple(f'{prefix}/chapter-{n:02}/index.html'
+                    for prefix in ('', '/ko') for n in (2, 3, 4, 16))
+PDF_CHAPTERS = ('/chapter-02/index.html', '/chapter-20/index.html', '/appendix-a2/index.html')
 SIDE_NOTES_CHAPTER = '/chapter-03/index.html'
 SIDE_NOTES_ANCHOR = 'ch03-inversion-p-31b8013042be'
 TABLE_NOTE_ANCHOR = 'ch03-bridge-p-e300c57fcadb'
@@ -109,7 +120,7 @@ class ChapterHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(MOCK_WORKBOOK_EDITOR.encode())
             return
-        if url.path == '/workbooks/session-01-ko.json':
+        if url.path in DRAFT_DESCRIPTORS:
             descriptor = json.loads((SITE / url.path.lstrip('/')).read_text(encoding='utf-8'))
             descriptor['editor'] = f'http://127.0.0.1:{self.server.server_port}/__mock-workbook-editor/'
             self.send_response(200)
@@ -117,14 +128,16 @@ class ChapterHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(json.dumps(descriptor).encode())
             return
-        if url.path in (CHAPTER, '/ko' + CHAPTER, SIDE_NOTES_CHAPTER, '/ko' + SIDE_NOTES_CHAPTER, NO_WORKBOOK_CHAPTER):
+        if url.path in (*UI_CHAPTERS, *PDF_CHAPTERS, CHAPTER, '/ko' + CHAPTER, SIDE_NOTES_CHAPTER, '/ko' + SIDE_NOTES_CHAPTER, NO_WORKBOOK_CHAPTER, *BOOK_WORKBOOK_CHAPTERS, *GLOSSARY_PAGES):
             script = (ROOT / 'tests/reader-smoke.js').read_text()
             page = (SITE / url.path.lstrip('/')).read_text()
             page = page.replace('</head>', '<link rel="icon" href="data:,"></head>')
             side_notes = url.query in SIDE_NOTES_VARIANTS
+            if url.query.startswith('terms') and url.path.endswith(SIDE_NOTES_CHAPTER):
+                page = add_note_fixture(page, 'one-note', ko=url.path.startswith('/ko/'))
             if side_notes:
                 page = add_note_fixture(page, url.query, ko=url.path.startswith('/ko/'))
-            if url.query == 'inline' or (side_notes and url.query != 'no-js'):
+            if url.query == 'ui' or url.query == 'inline' or (side_notes and url.query != 'no-js'):
                 page = re.sub(r' data-intake-(?:endpoint|sitekey)="[^"]*"', '', page)
                 page = page.replace('class="study"', 'class="study" data-intake-endpoint="/mock-intake" data-intake-sitekey="mock-sitekey"')
                 mock = """<script>window.turnstile = {
@@ -166,6 +179,10 @@ class ChapterHandler(SimpleHTTPRequestHandler):
         pass
 
 
+class DevToolsTimeout(RuntimeError):
+    """Chrome did not answer a CDP command before its deadline."""
+
+
 class DevToolsPipe:
     """Send null-delimited CDP messages over Chrome's anonymous pipe."""
 
@@ -193,22 +210,32 @@ class DevToolsPipe:
                         raise RuntimeError(f'{method}: {response["error"]}')
                     return response['result']
             if not select([output], [], [], max(0, deadline - monotonic()))[0]:
-                raise RuntimeError(f'Chrome did not respond to {method}')
+                raise DevToolsTimeout(f'Chrome did not respond to {method}')
             chunk = os.read(output, 4096)
             if not chunk:
                 raise RuntimeError(f'Chrome closed the DevTools pipe during {method}')
             self.pending += chunk
 
     def open_page(self, url, width, height):
-        target = self.request('Target.createTarget', {'url': 'about:blank'})
+        try:
+            target = self.request('Target.createTarget', {'url': 'about:blank'})
+        except DevToolsTimeout as error:
+            # A late reply has the old command ID. Only the new target navigates,
+            # and the per-check browser exits with any unused blank tab.
+            print(f'{error}. Retrying once.', file=sys.stderr)
+            sleep(0.5)
+            target = self.request('Target.createTarget', {'url': 'about:blank'})
         session_id = self.request('Target.attachToTarget', {**target, 'flatten': True})['sessionId']
         # Override the viewport before navigation. Headless Chrome can clamp window bounds.
         self.request('Emulation.setDeviceMetricsOverride', {
             'width': width, 'height': height, 'deviceScaleFactor': 1, 'mobile': False,
         }, session_id)
+        if url.endswith(('?terms-print', '?ui-print')):
+            self.request('Emulation.setEmulatedMedia', {'media': 'print'}, session_id)
         navigation = self.request('Page.navigate', {'url': url}, session_id)
         if navigation.get('errorText'):
             raise RuntimeError(navigation['errorText'])
+        return session_id
 
 
 def main():
@@ -233,13 +260,18 @@ def main():
             if alternate.is_file() and 'class="study"' in alternate.read_text():
                 pages.append(url.replace(CHAPTER, '/ko' + CHAPTER))
             checks = [(page, '1280,900') for page in pages]
+            checks[:0] = [(f'http://127.0.0.1:{server.server_port}{prefix}{SIDE_NOTES_CHAPTER}?{mode}', width)
+                          for prefix in ('', '/ko') for mode, width in (
+                              ('terms', '1280,900'), ('terms-dark', '390,844'), ('terms-print', '1280,900'))]
             checks += [(page.replace('#', '?inline#'), width) for page in pages for width in ('390,844', '1280,900')]
             checks[:0] = [(page.split('#', 1)[0] + '?chapter-bottom', f'{width},900')
                           for page in pages for width in (320, 390, 1440)]
             checks.insert(0, (f'http://127.0.0.1:{server.server_port}{NO_WORKBOOK_CHAPTER}?chapter-bottom',
                               '1440,900'))
-            if len(pages) > 1:
-                checks.append((pages[1].split('#', 1)[0] + '?workbook-draft', '390,900'))
+            for path in DRAFT_CHAPTERS:
+                checks.append((f'http://127.0.0.1:{server.server_port}{path}?workbook-draft', '390,900'))
+            checks.append((f'http://127.0.0.1:{server.server_port}{BOOK_WORKBOOK_CHAPTERS[0]}?chapter-bottom',
+                           '390,900'))
             for prefix in ('/ko', ''):
                 if not (SITE / (prefix + SIDE_NOTES_CHAPTER).lstrip('/')).is_file():
                     raise SystemExit(f'Build both editions before running the reader smoke: {prefix + SIDE_NOTES_CHAPTER}')
@@ -256,6 +288,20 @@ def main():
             checks += [(legacy + '67#chapter-discussion', f'{width},900')
                        for width in (390, 768, 1024, 1120, 1280, 1440, 1920)]
             checks.append((legacy + '68#chapter-discussion', '1440,900'))
+            checks[:0] = [
+                (f'http://127.0.0.1:{server.server_port}{path}?glossary-fragment#glossary-part-2',
+                 '1280,900')
+                for path in GLOSSARY_PAGES
+            ]
+            checks.append((f'http://127.0.0.1:{server.server_port}/ko/chapter-10/index.html?terms-glossary',
+                           '1280,900'))
+            checks[:0] = [
+                (f'http://127.0.0.1:{server.server_port}{path}?{mode}', width)
+                for path in UI_CHAPTERS
+                for mode, width in (('ui', '1440,900'), ('ui', '390,844'), ('ui-print', '1440,900'))
+            ]
+            checks += [(f'http://127.0.0.1:{server.server_port}{path}?ui-pdf', '1440,900')
+                       for path in PDF_CHAPTERS]
             for i, (page, width) in enumerate(checks):
                 viewport = [int(size) for size in width.split(',')]
                 with TemporaryFile() as errors, subprocess.Popen(
@@ -267,8 +313,15 @@ def main():
                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
                 ) as browser:
                     try:
-                        DevToolsPipe(browser).open_page(page, *viewport)
+                        pipe = DevToolsPipe(browser)
+                        session = pipe.open_page(page, *viewport)
                         report = json.loads(results.get(timeout=45))
+                        if report['result'] == 'print-ready':
+                            pdf = pipe.request('Page.printToPDF', {
+                                'preferCSSPageSize': True, 'transferMode': 'ReturnAsStream',
+                            }, session)
+                            pipe.request('IO.close', {'handle': pdf['stream']}, session)
+                            report = json.loads(results.get(timeout=45))
                     except (Empty, OSError, RuntimeError) as error:
                         errors.seek(0, 2)
                         errors.seek(max(0, errors.tell() - 3000))

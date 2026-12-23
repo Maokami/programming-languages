@@ -11,14 +11,49 @@ file := "chapter-16"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 2 · operational semantics of functions. This is the bridge from the substitution-based calculus ([Chapters 14–15](chapter-14/index.html)) to an environment-based abstract machine, and it is the last chapter of Part 2 without types.
+*In this chapter.* The CEK machine implements the call-by-value semantics of [Chapters 14–15](chapter-14/index.html) with closures and a stack of pending work.
 
-*Limit of Chapters 14–15.* Rule E-AppAbs performs $`[x\mapsto v_2]t_{12}` as one atomic step that copies and renames whole terms, while the congruence rules re-derive the position of the next redex from the root at every step. No real implementation works this way.
-
-*Next.* [Chapters 17–20](chapter-17/index.html) add types to the substitution semantics. Theorem 16.17 shows that the CEK machine computes the same answers, so the safety results proved there carry over to the machine. Later, [Chapter 27](chapter-27/index.html) (exceptions and CPS) reuses continuations as first-class data.
 :::
 
 *Lean 4* · [CEK.lean](lean/CEK.html) (5 theorems: determinacy, well-formedness preservation, administrative measure, progress, and Example 16.13 trace; unloading and simulation proofs are paper-only)
+
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * Where
+*
+  * [environment](glossary/index.html#term-environment)
+  * $`\rho[x\mapsto w]`
+  * A finite map recording values for variables.
+  * [§16.3](chapter-16/index.html#ch16-s3)
+*
+  * [closure](glossary/index.html#term-closure)
+  * $`\langle\lambda x.t,\rho\rangle`
+  * Function code paired with its environment at definition time.
+  * [§16.3](chapter-16/index.html#ch16-s3)
+*
+  * [evaluation context](glossary/index.html#term-evaluation-context)
+  * $`E[\square]`
+  * What surrounds the term currently being evaluated.
+  * [§16.4](chapter-16/index.html#ch16-s4)
+*
+  * [continuation](glossary/index.html#term-continuation)
+  * $`\kappa`
+  * A stack of pending operations, innermost first.
+  * [§16.5](chapter-16/index.html#ch16-s5)
+*
+  * [frame](glossary/index.html#term-frame)
+  * $`\mathsf{arg},\mathsf{fn}`
+  * One pending operation on the stack.
+  * [§16.5](chapter-16/index.html#ch16-s5)
+*
+  * [unloading](glossary/index.html#term-unloading)
+  * $`\lVert S\rVert`
+  * Recover a term by carrying out delayed substitutions and filling the hole.
+  * [§16.6](chapter-16/index.html#ch16-s6)
+:::
 
 # Motivation: what substitution hides
 %%%
@@ -85,13 +120,15 @@ An environment is a finite map from variables to closures. In $`\rho[x\mapsto w]
 
 Because the definition is inductive, every closure is a _finite_ tree. This is what makes the structural recursion of Definition 16.14 well founded.
 
+In Example 16.1, the code $`\lambda y.x` alone cannot tell us which value to use for $`x`. Saving the environment when the function is created lets us look up $`x` there at call time, even if the caller has since rebound the name.
+
 *Definition 16.4 (Well-formedness).* We define well-formedness of closures and environments simultaneously, by induction on Definition 16.3.
 
 * A closure $`\langle\lambda x.t,\rho\rangle` is _well formed_ if $`\mathrm{FV}(\lambda x.t)\subseteq\mathrm{dom}(\rho)` and $`\rho` is well formed.
 * An environment is _well formed_ if every closure in its range is well formed.
 * A pair $`(t,\rho)` is well formed if $`\mathrm{FV}(t)\subseteq\mathrm{dom}(\rho)` and $`\rho` is well formed.
 
-*Remark (environments are not typing contexts).* [Chapter 18](chapter-18/index.html#ch18-s1) uses typing contexts $`\Gamma`, which forbid repeated names by alpha-renaming. Environments instead allow repeated names, with shadowing, because the machine never renames. Rules that extend $`\rho` therefore need no freshness side condition. This is one practical gain of environments.
+*Remark (shadowing).* Environments allow repeated names. A lookup takes the most recent binding, so extending $`\rho` requires no freshness condition.
 
 # Evaluation contexts: generalizing sequence contexts
 %%%
@@ -180,10 +217,25 @@ $$`\begin{array}{lll}
 \langle\!\langle w_2,\mathsf{fn}(\langle\lambda x.t_{12},\rho'\rangle,\kappa)\rangle\!\rangle & \Rightarrow \langle t_{12},\rho'[x\mapsto w_2],\kappa\rangle & \textsf{M-Call}
 \end{array}`
 
+:::figureDiagram "ch16-cek-machine"
+Follow the top frame from the return state. The `let` bindings and integer addition below the arrows are pseudocode for illustrating scope. Example 16.1 shows the same distinction with pure lambda terms.
+:::
+
+:::annotatedFormula
+*Entering the function body with `M-Call`*
+
+$$`\langle\!\langle w_2,\mathsf{fn}(\langle\lambda x.t_{12},\rho'\rangle,\kappa)\rangle\!\rangle \Rightarrow \langle t_{12},\rho'[x\mapsto w_2],\kappa\rangle`
+
+* $`w_2` is the argument value just computed. On this machine it too is a closure.
+* The function closure $`\langle\lambda x.t_{12},\rho'\rangle` taken from the frame carries the environment at definition time.
+* In $`\rho'[x\mapsto w_2]` the new parameter binding shadows any earlier binding of the same name.
+* $`\kappa` is the continuation left after popping the frame. The body returns its result to this same continuation.
+:::
+
 Three points about these rules:
 
 * *Static scoping.* M-Call uses the closure’s _own_ environment $`\rho'`, never the caller’s.
-* *No freshness condition.* No rule performs substitution or renaming, so no rule needs a fresh-variable side condition. (This contrasts with the constraint-generation rules of [Chapter 22](chapter-22/index.html). There, “fresh” means _never used anywhere in the whole generation_, and the sets of variables generated by different premises must be pairwise disjoint. That convention belongs before the constraint rules and is not needed here.)
+* *No freshness condition.* No rule performs substitution or renaming, so no rule needs a fresh-variable side condition.
 * *Determinism by construction.* At most one rule applies to each state: the left-hand sides do not overlap.
 
 *Lemma 16.12 (CEK determinacy).* For all states $`S,S_1,S_2`, if $`S\Rightarrow S_1` and $`S\Rightarrow S_2`, then $`S_1=S_2`. Consequently, if $`S\Rightarrow^*\langle\!\langle w_1,\mathsf{halt}\rangle\!\rangle` and $`S\Rightarrow^*\langle\!\langle w_2,\mathsf{halt}\rangle\!\rangle`, then $`w_1=w_2`.
@@ -291,12 +343,20 @@ theorem PLBook.CEK.example_t0_trace :
 The proof replays the exact 11 constructors of Table 16.B from `tmT0` to the final closure for `id`. [View full proof in CEK.lean](lean/CEK.html#example_t0_trace)
 :::
 
+:::disclosure
+*Quick check.* Does `M-Call` extend the caller’s environment or the closure’s $`\rho'`?
+
+It extends the closure’s $`\rho'`. From row 9 to row 10 of Table 16.B we bind $`y` in $`\rho_1`, so looking up $`x` in the body still yields $`c_{id}`.
+:::
+
 # Correctness: the closure interpretation
 %%%
 tag := "ch16-s6"
 %%%
 
 To compare a machine state with a term, we read the closure back as a term by performing all the delayed substitutions.
+
+Rows 10 and 11 of Table 16.B look different, yet both read back as $`\lambda z.z`. Lookup only reveals a value already recorded in the environment. Such an administrative step takes zero steps in the substitution semantics. By contrast, `M-Call` from row 9 to row 10 binds the argument to the parameter. Reading back reveals one reduction of a function application.
 
 *Definition 16.14 (Unloading).* By simultaneous structural recursion on Definition 16.3:
 
@@ -465,7 +525,7 @@ tag := "ch16-s8"
 * *Scope.* We treat only closed programs of untyped C.1 under CBV. Adding the constants of [C.2](lambda-card/index.html#lambda-c2) adds frames such as $`\mathsf{if}(t_2,t_3,\rho,\kappa)` and is routine (Exercise 16.6).
 * *Space.* Closures can keep whole environments alive, and real implementations trim them to the free variables (_flat closures_). The machine is tail-recursive: `M-Call` does not push a frame.
 * *Call by name* needs closures for _operands_ as well (_thunks_). The result is the Krivine machine, which is beyond this chapter.
-* *Bridge.* [Chapters 17–20](chapter-17/index.html) prove safety for the substitution semantics. For pure untyped C.1, step 5 of Theorem 16.17 already guarantees that closed CEK runs never get stuck; once constants and conditionals are added (Exercise 16.6), Theorem 16.17 together with type safety guarantees that well-typed programs never reach a stuck CEK state (Exercise 16.7). In [Chapter 27](chapter-27/index.html) (exceptions and CPS), $`\kappa` becomes first-class: capturing $`\kappa` gives `call/cc`, and discarding frames up to a handler gives exceptions.
+* *Bridge.* [Chapter 17](chapter-17/index.html) introduces typing for arithmetic and Boolean terms to distinguish values from stuck terms.
 
 # Exercises
 %%%
@@ -485,7 +545,9 @@ number := false
 
 *16.6 (★★).* Extend CEK with $`\mathsf{true},\mathsf{false},\mathsf{if}` (extending values with $`\mathsf{true},\mathsf{false}` and evaluation contexts with $`\mathsf{if}\ E\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`), and restate Theorem 16.17. _Hint:_ add one frame, its well-formedness clause, one unloading equation, and extend term size by $`|\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3|=1+|t_1|+|t_2|+|t_3|`.
 
-*16.7 (★★★).* Note first why pure untyped C.1 needs no types for CEK progress (steps 1 and 5 of Theorem 16.17, [`progress`](lean/CEK.html#progress)). Now consider the Boolean-and-function sublanguage of [Chapter 19](chapter-19/index.html) (carrying lambda type annotations $`\lambda x{:}T.t` through closures and unloading, or equivalently erasing annotations when stepping on the machine of Exercise 16.6), where untyped runs can get stuck (for example, $`\mathsf{if}\ (\lambda x{:}\mathsf{Bool}.x)\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` or $`\mathsf{true}\ \mathsf{false}`). Using the extended Theorem 16.17 and type safety ([Chapter 19, Theorem 19.8](chapter-19/index.html#ch19-s3)), show that for every well-typed closed term $`t` every reachable extended CEK state is final or has a transition. _Hint:_ every reachable state $`S` unloads to a reduct $`\|S\|` of $`t`, which is well typed by preservation (Theorem 19.8(b)); combine canonical forms with step 5.
+*16.7 (★★★).* Note first why pure untyped C.1 needs no types for CEK progress (steps 1 and 5 of Theorem 16.17, [`progress`](lean/CEK.html#progress)). Now consider the Boolean-and-function language (carrying lambda type annotations $`\lambda x{:}T.t` through closures and unloading, or equivalently erasing annotations when stepping on the machine of Exercise 16.6), where untyped runs can get stuck (for example, $`\mathsf{if}\ (\lambda x{:}\mathsf{Bool}.x)\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` or $`\mathsf{true}\ \mathsf{false}`). Using the extended Theorem 16.17 and assuming type safety for the extended substitution semantics, show that for every well-typed closed term $`t` every reachable extended CEK state is final or has a transition. _Hint:_ every reachable state $`S` unloads to a reduct $`\|S\|` of $`t`, which is well typed by preservation; combine canonical forms with step 5.
+
+Assume two typing facts. Inverting typing along the evaluation context requires an arrow type at the function position of an application and Bool at the test position of a conditional. By canonical forms, closed values of arrow type are lambda abstractions, and closed values of type Bool are $`\mathsf{true}` or $`\mathsf{false}`.
 
 ::::proofExercise
 *16.8 (★★★ · Measure for administrative steps).* Complete step 4 of the proof of Theorem 16.17: verify that the measure $`m(\langle t,\rho,\kappa\rangle)=2|t|+|\kappa|`, $`m(\langle\!\langle w,\kappa\rangle\!\rangle)=|\kappa|` with $`|\mathsf{halt}|=0`, $`|\mathsf{arg}(t,\rho,\kappa)|=2|t|+1+|\kappa|`, and $`|\mathsf{fn}(w,\kappa)|=|\kappa|` strictly decreases on all four administrative rules (`M-Var`, `M-Abs`, `M-App`, `M-Arg`), and explain why assigning weight $`1` to $`\mathsf{fn}` frames would break `M-Arg`.
@@ -501,18 +563,6 @@ Compute $`m(S)-m(S')` on each rule using $`|t_1\,t_2|=1+|t_1|+|t_2|` and $`|x|=1
 If $`\mathsf{fn}` had weight $`1`, then `M-Arg` would preserve $`m` instead of decreasing it (unless $`\mathsf{arg}` carried $`+2`). Compare your calculation with [`admin_measure_decreases`](lean/CEK.html#admin_measure_decreases).
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch16-s10"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Trace $`(\mathsf{K}\,\mathsf{id})\,\mathsf{d}` in Example 16.13 on the board without consulting Table 16.B, pointing out where each closure captures its environment and where `M-Call` restores it.
-
-*Joint proof · 30 minutes.* Prove Lemma 16.7 and Theorem 16.17 steps 1–5 together, checking why the induction in step 7 must quantify over _all_ states unloading to the current term.
-
-*Proof review · 20 minutes.* Run $`t_1` of Example 16.1 under both static and dynamic scoping (Theorem 16.20), and explain why closures fix the mismatch without needing any alpha-renaming at runtime.
 
 # Solutions and Further Reading
 %%%
@@ -532,7 +582,7 @@ number := false
 
 *16.6.* Extend values to $`v ::= \lambda x.t\mid\mathsf{true}\mid\mathsf{false}`, evaluation contexts to $`E ::= \square\mid E\,t\mid v\,E\mid\mathsf{if}\ E\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3`, machine values to $`w ::= \langle\lambda x.t,\rho\rangle\mid\mathsf{true}\mid\mathsf{false}`, and continuations with $`\mathsf{if}(t_2,t_3,\rho,\kappa)`. Extend well-formedness by declaring $`\mathsf{true},\mathsf{false}` well formed and $`\mathsf{if}(t_2,t_3,\rho,\kappa)` well formed whenever $`\mathrm{FV}(t_2)\cup\mathrm{FV}(t_3)\subseteq\mathrm{dom}(\rho)` with $`\rho,\kappa` well formed. Add five transitions: `M-True` ($`\langle\mathsf{true},\rho,\kappa\rangle\Rightarrow\langle\!\langle\mathsf{true},\kappa\rangle\!\rangle`), `M-False` (symmetrically), `M-If` ($`\langle\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3,\rho,\kappa\rangle\Rightarrow\langle t_1,\rho,\mathsf{if}(t_2,t_3,\rho,\kappa)\rangle`), `M-IfTrue` ($`\langle\!\langle\mathsf{true},\mathsf{if}(t_2,t_3,\rho,\kappa)\rangle\!\rangle\Rightarrow\langle t_2,\rho,\kappa\rangle`), and `M-IfFalse` ($`\langle\!\langle\mathsf{false},\mathsf{if}(t_2,t_3,\rho,\kappa)\rangle\!\rangle\Rightarrow\langle t_3,\rho,\kappa\rangle`). Extend unloading by $`\|\mathsf{true}\|=\mathsf{true}`, $`\|\mathsf{false}\|=\mathsf{false}`, and $`\|\mathsf{if}(t_2,t_3,\rho,\kappa)\|=\|\kappa\|[\mathsf{if}\ \square\ \mathsf{then}\ \rho^*(t_2)\ \mathsf{else}\ \rho^*(t_3)]`. Theorem 16.17 then keeps the exact same statement for closed terms $`t` and values $`v` (abstractions or Booleans): extending term size with $`|\mathsf{true}|=|\mathsf{false}|=1` and $`|\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3|=1+|t_1|+|t_2|+|t_3|` and setting $`|\mathsf{if}(t_2,t_3,\rho,\kappa)|=|\kappa|`, the administrative steps `M-True`, `M-False`, and `M-If` strictly decrease $`m` (by $`2` on `M-True`/`M-False` and by $`2(1+|t_2|+|t_3|)\ge 6` on `M-If`), while `M-IfTrue` and `M-IfFalse` simulate E-IfTrue and E-IfFalse. In step 7 ($`\Rightarrow`), because untyped states can now get stuck on a type mismatch, the hypothesis $`\|S\|\to^n v` rules out stuck states at the end of an administrative run.
 
-*16.7.* In pure untyped C.1, steps 1 and 5 of Theorem 16.17 (formalized as [`wf_initial`](lean/CEK.html#wf_initial), [`wf_preservation`](lean/CEK.html#wf_preservation), and [`progress`](lean/CEK.html#progress)) already show without types that every state reachable from a closed term is well formed and therefore final or able to step. In the Boolean-extended machine of Exercise 16.6, however, a well-formed state can get stuck at $`\langle\!\langle w_2,\mathsf{fn}(w_1,\kappa)\rangle\!\rangle` when $`w_1` is a Boolean, or at $`\langle\!\langle w,\mathsf{if}(t_2,t_3,\rho,\kappa)\rangle\!\rangle` when $`w` is a closure. Restrict to the Boolean-and-function sublanguage of [Chapter 19](chapter-19/index.html) and carry the parameter annotation $`\lambda x{:}T_1.t` unchanged in closures and unloading (since transitions never inspect annotations, the extended Theorem 16.17 holds verbatim; equivalently, every run of the annotated machine erases step-for-step to Exercise 16.6). Now assume $`\vdash t:T` and let $`S` be reachable from $`\langle t,\varnothing,\mathsf{halt}\rangle`. By the extended simulation steps 1–3 of Theorem 16.17, $`S` is well formed and $`t=\|\langle t,\varnothing,\mathsf{halt}\rangle\|\to^*\|S\|`. Iterated preservation ([Chapter 19, Theorem 19.8(b)](chapter-19/index.html#ch19-s3)) gives $`\vdash\|S\|:T`. If $`S` is an eval state or has $`\mathsf{arg}` on top, it steps by well-formedness; if $`S=\langle\!\langle w,\mathsf{halt}\rangle\!\rangle`, it is final. In the two remaining cases, $`\|S\|=\|\kappa\|[\|w_1\|\,\|w_2\|]` or $`\|S\|=\|\kappa\|[\mathsf{if}\ \|w\|\ \mathsf{then}\ \rho^*(t_2)\ \mathsf{else}\ \rho^*(t_3)]`; inverting $`\vdash\|S\|:T` along the evaluation context $`\|\kappa\|` shows that $`\|w_1\|` has an arrow type (so canonical forms, [Lemma 19.7(a)](chapter-19/index.html#ch19-s2), forces $`w_1` to be a closure and `M-Call` fires) and $`\|w\|` has type Bool (so canonical forms, Lemma 19.7(c), forces $`w\in\{\mathsf{true},\mathsf{false}\}` and `M-IfTrue` or `M-IfFalse` fires). Thus $`S` is never stuck.
+*16.7.* In pure untyped C.1, steps 1 and 5 of Theorem 16.17 (formalized as [`wf_initial`](lean/CEK.html#wf_initial), [`wf_preservation`](lean/CEK.html#wf_preservation), and [`progress`](lean/CEK.html#progress)) already show without types that every state reachable from a closed term is well formed and therefore final or able to step. In the Boolean-extended machine of Exercise 16.6, however, a well-formed state can get stuck at $`\langle\!\langle w_2,\mathsf{fn}(w_1,\kappa)\rangle\!\rangle` when $`w_1` is a Boolean, or at $`\langle\!\langle w,\mathsf{if}(t_2,t_3,\rho,\kappa)\rangle\!\rangle` when $`w` is a closure. Restrict to the Boolean-and-function language and carry the parameter annotation $`\lambda x{:}T_1.t` unchanged in closures and unloading (since transitions never inspect annotations, the extended Theorem 16.17 holds verbatim; equivalently, every run of the annotated machine erases step-for-step to Exercise 16.6). Assume two typing facts. Inverting typing along the evaluation context requires an arrow type at the function position of an application and Bool at the test position of a conditional. By canonical forms, closed values of arrow type are lambda abstractions, and closed values of type Bool are $`\mathsf{true}` or $`\mathsf{false}`. Now assume $`\vdash t:T` and let $`S` be reachable from $`\langle t,\varnothing,\mathsf{halt}\rangle`. By the extended simulation steps 1–3 of Theorem 16.17, $`S` is well formed and $`t=\|\langle t,\varnothing,\mathsf{halt}\rangle\|\to^*\|S\|`. Iterated preservation gives $`\vdash\|S\|:T`. If $`S` is an eval state or has $`\mathsf{arg}` on top, it steps by well-formedness; if $`S=\langle\!\langle w,\mathsf{halt}\rangle\!\rangle`, it is final. In the two remaining cases, $`\|S\|=\|\kappa\|[\|w_1\|\,\|w_2\|]` or $`\|S\|=\|\kappa\|[\mathsf{if}\ \|w\|\ \mathsf{then}\ \rho^*(t_2)\ \mathsf{else}\ \rho^*(t_3)]`; inverting $`\vdash\|S\|:T` along the evaluation context $`\|\kappa\|` shows that $`\|w_1\|` has an arrow type (so the canonical form for function types requires $`w_1` to be a closure and `M-Call` fires) and $`\|w\|` has type Bool (so the canonical form for Bool requires $`w\in\{\mathsf{true},\mathsf{false}\}` and `M-IfTrue` or `M-IfFalse` fires). Thus $`S` is never stuck.
 
 *16.8.* See the proof exercise disclosure and [`admin_measure_decreases`](lean/CEK.html#admin_measure_decreases).
 

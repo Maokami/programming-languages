@@ -7,6 +7,29 @@ window.addEventListener('load', async () => {
     const body = JSON.stringify({result, viewport: innerWidth, viewportHeight: innerHeight, ...details});
     void fetch('/__reader-smoke-result', {method: 'POST', body});
   }
+  if (location.search === '?ui-pdf') return checkPrintedPage(check, report);
+  if (location.search.startsWith('?ui')) {
+    try {
+      report('passed', await checkReaderTools(check));
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
+  if (location.search.startsWith('?terms')) {
+    try {
+      await checkTerms(check);
+      report('passed');
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
+  if (location.search === '?glossary-fragment') {
+    const alternate = document.querySelector('main .edition-link');
+    report(alternate?.hash === '#glossary-part-2' ? 'passed' : 'Glossary edition link lost its fragment');
+    return;
+  }
   if (location.search === '?chapter-bottom') {
     try {
       report('passed', await checkChapterBottom(check));
@@ -527,6 +550,8 @@ async function checkSideNotes(check) {
   }
 
   openCard();
+  await checkPaletteReturn(check, marker);
+  openCard();
   close.click();
   check(card.hidden && document.activeElement === marker, 'Close button did not restore marker focus');
   checkLayout();
@@ -585,6 +610,9 @@ async function checkSideNotes(check) {
     await nextFrame();
     check(toc.getBoundingClientRect().width > tocWidth, 'TOC width did not change');
     checkWidth();
+    // With a capped prose measure even a wide TOC can leave room. Force a full row.
+    target.style.maxWidth = '100%';
+    await nextFrame();
     check(!block.classList.contains('is-side'), 'Marker did not fall back when the gutter was too narrow');
     for (const element of [root, controlRoot]) element.style.removeProperty('--verso-toc-user-width');
 
@@ -612,7 +640,10 @@ async function checkSideNotes(check) {
   disclosure.append(target, block);
   marker.click();
   check(!card.hidden, 'Note did not open inside a disclosure');
+  // The reader schedules its layout from the asynchronous toggle event.
+  const toggled = new Promise(resolve => disclosure.addEventListener('toggle', resolve, {once:true}));
   disclosure.open = false;
+  await toggled;
   await nextFrame();
   check(card.hidden && marker.getAttribute('aria-expanded') === 'false',
     'Closing a disclosure left its open note on screen');
@@ -645,9 +676,13 @@ async function checkSideNotes(check) {
 async function checkChapterBottom(check) {
   const ko = document.documentElement.lang === 'ko';
   const lab = document.querySelector('.lean-lab');
-  const hasLab = location.pathname.includes('/chapter-01/');
+  const chapterOne = location.pathname.includes('/chapter-01/');
+  const chapterSeven = location.pathname.includes('/chapter-07/');
+  const hasLab = chapterOne || chapterSeven;
   check(Boolean(lab) === hasLab, 'Incorrect workbook availability');
-  const appendix = ['solutions', 'seminar', 'sources'].map(kind =>
+  check(!document.querySelector('.chapter-appendix[data-kind="seminar"]'),
+    'Unexpected seminar section');
+  const appendix = ['solutions', 'sources'].map(kind =>
     document.querySelector(`.chapter-appendix[data-kind="${kind}"]`));
   const study = document.querySelector('.study');
   const pager = document.querySelector('.chapter-pager');
@@ -672,13 +707,13 @@ async function checkChapterBottom(check) {
   }
 
   const previewText = appendix.map(details => details.querySelector('.appendix-preview')?.textContent);
-  if (hasLab) {
+  if (chapterOne) {
     check(JSON.stringify(previewText) === JSON.stringify(ko
-      ? ['해답 4개 · 더 읽을거리', '60분 · 공동 증명', '참고 문헌 · Lean · Arithmetic']
-      : ['4 solutions · Further reading', '60 min · Joint proof', 'References · Lean · Arithmetic']),
+      ? ['해답 4개 · 더 읽을거리', '참고 문헌 · Lean · Arithmetic']
+      : ['4 solutions · Further reading', 'References · Lean · Arithmetic']),
     'Chapter 1 previews differ from the manuscript');
-  } else {
-    const expected = ['해답 6개 · 더 읽을거리', '60분 · 공동 증명', '참고 문헌 · Lean · Denotation'];
+  } else if (chapterSeven) {
+    const expected = ['해답 6개 · 더 읽을거리', '참고 문헌 · Lean · Denotation'];
     check(previewText.every((value, index) => value === expected[index]),
       'Chapter 7 previews differ from the manuscript');
   }
@@ -777,7 +812,20 @@ async function checkWorkbookDraft(check) {
   }
   const status = root.querySelector('[role="status"]');
   const descriptor = await (await fetch(descriptorUrl)).json();
+  const pinnedLab = location.pathname === '/ko/chapter-01/index.html';
+  check(descriptor.fallbackProject === (pinnedLab ? 'lean-v4.35.0' : undefined),
+    'Unexpected official Playground project for this chapter');
+  if (!pinnedLab) check(descriptor.revision === '1', 'Unexpected book workbook revision');
+  const checkOfficialLinks = container => {
+    const links = container.querySelectorAll('a[href^="https://live.lean-lang.org/"]');
+    check(links.length === (pinnedLab ? 1 : 0), 'Unexpected official Playground link count');
+  };
   const starter = await (await fetch(new URL(descriptor.starter, descriptorUrl))).text();
+  if (descriptor.chapter.startsWith('chapter-')) {
+    const source = [...root.querySelectorAll('.workbook-launch a')].find(link => link.href.endsWith('.lean'));
+    check(source?.href === new URL(descriptor.starter, descriptorUrl).href,
+      'Workbook source link does not resolve to the published starter');
+  }
   const draft = starter + '\n-- reader smoke draft';
   const savedLabel = '이 브라우저에 저장됨';
   const autosaveLabel = '자동 저장 사용 중';
@@ -791,6 +839,7 @@ async function checkWorkbookDraft(check) {
   if (!sessionStorage.getItem('workbook-draft-smoke')) {
     start.click();
     await until(() => status.textContent === autosaveLabel, 'Workbook editor did not initialize');
+    checkOfficialLinks(root);
     const input = editor(document);
     check(input.value === starter, 'Editor did not receive the committed starter');
     input.value = draft;
@@ -819,6 +868,7 @@ async function checkWorkbookDraft(check) {
     const fullscreenStatus = () => fullscreen.document.querySelector('[role="status"]')?.textContent;
     await until(() => fullscreenStatus() === savedLabel && editor(fullscreen.document)?.value === draft,
       'Standalone workbook did not restore the inline draft');
+    checkOfficialLinks(fullscreen.document);
     const reset = fullscreen.document.querySelector('.workbook-actions button');
     check(reset.textContent === '초기 코드로 되돌리기' && !reset.disabled, 'Reset is unavailable');
     fullscreen.confirm = () => true;
@@ -843,4 +893,344 @@ async function checkWorkbookDraft(check) {
   start.click();
   check(!frame.getClientRects().length && !status.getClientRects().length, 'Collapsed editor leaves its status visible');
   return true;
+}
+
+async function checkTerms(check) {
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  // The Hoare triple has escaped braces in the Verso source.
+  const glossaryCheck = location.search === '?terms-glossary';
+  const ref = document.querySelector(glossaryCheck ? '.term-ref[data-term-id="hoare-triple"]' : '.term-ref--recall');
+  check(ref && document.querySelector('.term-ref--new'), 'Missing first-use terms');
+  for (let i = 0; i < 100 && !ref.hasAttribute('role'); i++) await wait(30);
+  check(ref.tabIndex === 0 && ref.getAttribute('role') === 'button' &&
+    ref.getAttribute('aria-haspopup') === 'dialog', 'Missing term keyboard controls');
+  const dialog = document.querySelector('#term-popover');
+  const key = key => document.activeElement.dispatchEvent(
+    new KeyboardEvent('keydown', {key, bubbles: true, cancelable: true}));
+  ref.scrollIntoView({block: 'center'});
+  ref.focus();
+  key('Enter');
+  check(!dialog.hidden && ref.getAttribute('aria-expanded') === 'true', 'Term did not open');
+  if (location.search === '?terms-print') {
+    check(matchMedia('print').matches && getComputedStyle(dialog).display === 'none' &&
+      ref.getClientRects().length && getComputedStyle(ref).textDecorationLine === 'none',
+      'Printed term or popover visibility');
+    return;
+  }
+  const korean = document.documentElement.lang === 'ko';
+  const glossaryLink = dialog.querySelector('a[href$="#term-' + ref.dataset.termId + '"]');
+  const target = (korean ? 'ko/' : '') + 'glossary/index.html#term-' + ref.dataset.termId;
+  check(glossaryLink?.getAttribute('href') === target &&
+    dialog.textContent.includes(korean ? '용어집' : 'Glossary'), 'Missing localized term links');
+  if (glossaryCheck) {
+    check(korean, 'Expected a Korean chapter');
+    const page = await (await fetch(glossaryLink.href)).text();
+    const glossary = new DOMParser().parseFromString(page, 'text/html');
+    const row = glossary.getElementById(glossaryLink.hash.slice(1));
+    check(row?.cells[2].textContent.trim() === dialog.querySelector('div').textContent.trim(),
+      'Korean definition differs from the linked glossary row');
+    return;
+  }
+  if (location.search === '?terms-dark') {
+    const light = getComputedStyle(dialog).backgroundColor;
+    document.documentElement.setAttribute('data-textbook-dark', '');
+    check(getComputedStyle(dialog).backgroundColor !== light, 'Missing dark popover style');
+  }
+  const box = dialog.getBoundingClientRect();
+  check(box.width > 0 && box.left >= 0 && box.right <= innerWidth && box.top >= 0 &&
+    box.bottom <= innerHeight, 'Term dialog overflows viewport');
+  if (innerWidth <= 768) {
+    const close = dialog.querySelector('button').getBoundingClientRect();
+    check(close.width >= 44 && close.height >= 44 && box.bottom === innerHeight, 'Term sheet layout');
+  }
+  key('Escape');
+  check(dialog.hidden && document.activeElement === ref && ref.getAttribute('aria-expanded') === 'false',
+    'Escape must close term and return focus');
+  if (innerWidth > 768) {
+    ref.dispatchEvent(new MouseEvent('mouseenter'));
+    await wait(320);
+    check(!dialog.hidden, 'Missing term preview');
+    ref.dispatchEvent(new MouseEvent('mouseleave'));
+    dialog.dispatchEvent(new MouseEvent('mouseenter'));
+    await wait(320);
+    check(!dialog.hidden, 'Term preview disappeared under pointer');
+    key('Escape');
+  }
+  key(' ');
+  check(!dialog.hidden, 'Space must open term');
+  // A placeholder anchor without href is ordinary background, not a link.
+  const background = document.createElement('a');
+  document.body.append(background);
+  background.click();
+  check(dialog.hidden && document.activeElement === ref, 'Background must return term focus');
+  background.remove();
+  for (const tag of ['button', 'a']) {
+    const outside = document.createElement(tag);
+    if (tag === 'a') outside.href = '#';
+    outside.addEventListener('click', event => event.preventDefault());
+    document.body.append(outside);
+    ref.click();
+    outside.focus();
+    outside.click();
+    check(dialog.hidden && document.activeElement === outside, 'Term stole focus from ' + tag);
+    outside.remove();
+  }
+  ref.click();
+  const marker = document.querySelector('.reader-note-marker');
+  marker.click();
+  check(dialog.hidden && marker.getAttribute('aria-expanded') === 'true', 'Note must dismiss term');
+  check(document.activeElement === document.querySelector('.reader-note-card:not([hidden]) .reader-note-close'),
+    'Term stole focus from reader note');
+  ref.click();
+  check(!dialog.hidden && marker.getAttribute('aria-expanded') === 'false', 'Term must dismiss note');
+  dialog.querySelector('button').click();
+  check(dialog.hidden && document.activeElement === ref, 'Term close button must return focus');
+
+  document.querySelector('.passage-picker').click();
+  ref.dispatchEvent(new MouseEvent('mouseenter'));
+  ref.click();
+  await wait(320);
+  const copy = document.querySelector('.study-selection:not([hidden]) a');
+  check(dialog.hidden && document.activeElement === copy && copy.hash === '#' + ref.closest('[data-passage]').id,
+    'Term must leave the selected passage and focus on its copy link');
+  ref.focus();
+  ref.addEventListener('keydown', event => event.preventDefault(), {capture: true, once: true});
+  key('Enter');
+  check(dialog.hidden, 'A canceled keydown must not activate the term');
+}
+
+// Check Chromium's actual A4 page box. Emulating print CSS alone skips shrink-to-fit.
+async function checkPrintedPage(check, report) {
+  await document.fonts.ready;
+  const content = [...document.querySelectorAll('.math.display > .katex-display, .table-scroll > table')];
+  const styles = content.map(el => el.getAttribute('style'));
+  let pageWidth, points, overflow;
+  matchMedia('print').addEventListener('change', event => {
+    if (!event.matches) return;
+    pageWidth = document.body.getBoundingClientRect().width;
+    const normal = document.querySelector('main p[data-passage]');
+    const printable = (210 - 2 * 18) * 96 / 25.4;
+    points = parseFloat(getComputedStyle(normal).fontSize) * 72 / 96 * printable / pageWidth;
+    overflow = Math.max(0, ...content.map(el => el.getBoundingClientRect().width - el.parentElement.clientWidth));
+  });
+  window.addEventListener('afterprint', () => {
+    try {
+      check(Math.abs(points - 10.5) < .1, 'A4 prose shrank to ' + points + 'pt at ' + pageWidth + 'px');
+      check(overflow <= 1, 'Clipped print content by ' + overflow + 'px');
+      check(content.every((el, i) => el.getAttribute('style') === styles[i]), 'Print retained scaling');
+      report('passed', {points, pageWidth, overflow});
+    } catch (error) {
+      report(error.message);
+    }
+  }, {once:true});
+  report('print-ready');
+}
+
+function checkDarkHints(check) {
+  const luminance = color => {
+    const [r, g, b] = color.match(/[\d.]+/g).slice(0, 3).map(channel => {
+      const c = Number(channel) / 255;
+      return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+    });
+    return .2126 * r + .7152 * g + .0722 * b;
+  };
+  const opened = [...document.querySelectorAll('main details:not([open])')];
+  opened.forEach(el => { el.open = true; });
+  const hints = document.querySelectorAll('.reading-detail[open] p[data-passage], .facilitator-hint');
+  if (location.pathname.includes('chapter-02')) check(hints.length, 'Missing hint fixture');
+  const labels = document.querySelectorAll('.reading-detail > summary, .chapter-appendix > summary h2, ' +
+    '.chapter-guide p, .math-block > p:first-child > strong:first-child, .agenda-label');
+  for (const hint of [...hints, ...labels]) {
+    let surface = hint;
+    while (getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement;
+    const bg = getComputedStyle(surface).backgroundColor;
+    check(bg.startsWith('rgb('), 'Expected an opaque hint surface, got ' + bg);
+    const a = luminance(getComputedStyle(hint).color);
+    const b = luminance(bg);
+    const contrast = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    check(contrast >= 4.5, 'Dark hint contrast ' + contrast + ' for ' + hint.id);
+  }
+  opened.forEach(el => { el.open = false; });
+}
+
+async function checkPaletteReturn(check, trigger) {
+  const key = name => document.activeElement.dispatchEvent(
+    new KeyboardEvent('keydown', {key:name, ctrlKey:name === 'k', bubbles:true, cancelable:true}));
+  key('k');
+  check(document.activeElement.matches('.command-palette input'), 'Palette did not take focus');
+  const closed = new Promise(resolve =>
+    document.querySelector('.command-palette').addEventListener('close', resolve, {once:true}));
+  key('Escape');
+  await closed;
+  check(document.activeElement === trigger, 'Palette lost focus from ' + (trigger.id || trigger.className));
+}
+
+async function checkReaderTools(check) {
+  const root = document.documentElement;
+  const passage = document.querySelector('main section > p[data-passage]:not(.lean-meta)');
+  const width = passage.getBoundingClientRect().width;
+  if (location.search === '?ui-print') {
+    document.querySelector('.reader-theme').click();
+    document.querySelector('.reader-theme').click();
+    check(root.hasAttribute('data-textbook-dark') && matchMedia('print').matches &&
+      getComputedStyle(document.body).backgroundColor === 'rgb(255, 255, 255)' &&
+      getComputedStyle(document.body).colorScheme === 'light',
+      'Missing light print palette');
+    for (const selector of ['header', '#toc', '.reader-tools', '.context-lane', '.study', '.chapter-pager']) {
+      check(getComputedStyle(document.querySelector(selector)).display === 'none', 'Print shows ' + selector);
+    }
+    const wrapper = document.createElement('div');
+    wrapper.className = 'table-scroll';
+    wrapper.innerHTML = '<table style="min-width:2000px"><tr><td>Wide</td></tr></table>';
+    document.body.append(wrapper);
+    const table = wrapper.firstChild;
+    window.dispatchEvent(new Event('beforeprint'));
+    check(table.getBoundingClientRect().width <= wrapper.clientWidth + 1, 'Wide table overflow');
+    window.dispatchEvent(new Event('afterprint'));
+    check(table.getAttribute('style') === 'min-width:2000px', 'Table style changed after print');
+    wrapper.remove();
+    return;
+  }
+  if (innerWidth === 1440) {
+    const reference = document.createElement('span');
+    reference.style.cssText = 'position:absolute;visibility:hidden';
+    reference.style.font = getComputedStyle(passage).font;
+    reference.style.width = root.lang === 'ko' ? '38em' : '68ch';
+    document.body.append(reference);
+    const expected = reference.getBoundingClientRect().width;
+    reference.remove();
+    check(width >= 520 && width <= 760 && Math.abs(width - expected) < .5,
+      'Prose width ' + width + ', expected ' + expected);
+  }
+  check(root.scrollWidth <= innerWidth, 'Page overflow ' + (root.scrollWidth - innerWidth));
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const key = (key, mods = {}) => document.activeElement.dispatchEvent(
+    new KeyboardEvent('keydown', {key, bubbles:true, cancelable:true, ...mods}));
+  const ko = root.lang === 'ko';
+  const lane = document.querySelector('.context-lane');
+  check(!!lane.offsetWidth === (innerWidth === 1440), 'Unexpected rail visibility');
+  if (innerWidth === 390) check(Math.abs(width - 360) < 1, 'Mobile inset changed');
+  const theme = document.querySelector('.reader-theme');
+  for (const dark of [false, true, matchMedia('(prefers-color-scheme: dark)').matches]) {
+    theme.click();
+    if (dark) checkDarkHints(check);
+    check(root.hasAttribute('data-textbook-dark') === dark, 'Theme cycle');
+  }
+  const details = [...document.querySelectorAll('details')];
+  const initial = details.map(d => d.open);
+  const restored = () => details.every((d, i) => d.open === initial[i]);
+  check(initial.includes(false) && initial.includes(true), 'Need mixed print fixture');
+  window.dispatchEvent(new Event('beforeprint'));
+  check(restored(), 'Default print disclosed answers');
+  window.dispatchEvent(new Event('afterprint'));
+  document.querySelector('.print-expand').checked = true;
+  window.dispatchEvent(new Event('beforeprint'));
+  window.dispatchEvent(new Event('beforeprint'));
+  check(details.every(d => d.open), 'Missing expanded content');
+  window.dispatchEvent(new Event('afterprint'));
+  check(restored(), 'Print did not restore disclosures');
+
+  const prior = history.length;
+  const heading = document.querySelectorAll('main h2[id]')[1];
+  heading.scrollIntoView();
+  await wait(150);
+  const current = lane.querySelectorAll('[aria-current=location]');
+  check(current.length === 1 && current[0].hash === '#' + heading.id && history.length === prior,
+    'Scroll position or history changed');
+  check(JSON.parse(localStorage.getItem('pl-reader:recent:' + root.lang)).sectionId === heading.id,
+    'Reading location missing');
+
+  if (location.pathname.includes('chapter-04')) {
+    const link = document.querySelector('[data-passage] a[href$="chapter-02/index.html#ch02-s1"]');
+    const card = document.querySelector('.xref-preview');
+    const term = document.querySelector('.term-ref[role=button]');
+    link.focus();
+    for (let i = 0; i < 60 && card.hidden; i++) await wait(40);
+    check(!card.hidden && card.textContent.includes('2.2') && !card.querySelector('[id]'),
+      'Incorrect result in a section with two definitions');
+    term.click();
+    check(card.hidden && !document.querySelector('.term-popover').hidden, 'Term must dismiss result');
+    await checkPaletteReturn(check, term);
+    term.click();
+    link.dispatchEvent(new MouseEvent('mouseover', {bubbles:true}));
+    await wait(270);
+    check(!card.hidden && document.querySelector('.term-popover').hidden, 'Result must dismiss term');
+    key('Escape');
+    check(card.hidden, 'Escape left result open');
+    document.querySelector('.passage-picker').click();
+    link.dispatchEvent(new MouseEvent('mouseover', {bubbles:true}));
+    link.click();
+    await wait(270);
+    check(card.hidden && !document.querySelector('.study-selection').hidden, 'Picker lost to result');
+    key('Escape');
+  }
+  if (location.pathname.includes('chapter-02')) {
+    const palette = document.querySelector('.command-palette');
+    const input = palette.querySelector('input');
+    const results = palette.querySelector('[role=listbox]');
+    theme.focus();
+    key('k', {ctrlKey:true, isComposing:true});
+    check(!palette.open, 'IME shortcut');
+    key('k', {metaKey:true});
+    check(palette.open && document.activeElement === input, 'Meta-K focus');
+    key('Escape');
+    await wait(80);
+    check(!palette.open && document.activeElement === theme, 'Palette focus restoration');
+    key('k', {ctrlKey:true});
+    check(palette.open, 'Ctrl-K');
+    for (let i = 0; i < 60 && !results.children.length; i++) await wait(40);
+    const prefix = ko ? 'ko/' : '';
+    const lemma = prefix + 'chapter-02/index.html#ch02-s3-p-lemma-2-6';
+    for (const [query, expected] of [
+      ['sequenceExecution', 'lean/Determinacy.html#sequenceExecution'],
+      [ko ? 'abstract syntax' : '추상 구문', prefix + 'glossary/index.html#term-abstract-syntax'],
+      [ko ? 'sequence inversion' : '순차 역전', lemma], ['2.6', lemma],
+    ]) {
+      input.value = query;
+      input.dispatchEvent(new Event('input'));
+      check(results.firstChild?.getAttribute('href') === expected, 'Wrong destination for ' + query);
+    }
+    key('ArrowDown');
+    check(results.children[1]?.getAttribute('aria-selected') === 'true', 'ArrowDown');
+    key('ArrowUp');
+    let destination;
+    results.addEventListener('click', event => {
+      event.preventDefault();
+      destination = event.target.getAttribute('href');
+    }, {once:true});
+    key('Enter');
+    check(!palette.open && destination === lemma, 'Enter destination');
+    await wait(80);
+  }
+  passage.scrollIntoView({block:'center'});
+  const before = passage.textContent;
+  const start = document.querySelector('.passage-launch');
+  start.click();
+  check(document.activeElement.closest('.passage-actions'), 'Keyboard action focus');
+  const outside = document.createElement('button');
+  document.body.append(outside);
+  outside.focus({preventScroll:true});
+  check(document.querySelector('.passage-actions').hidden, 'Passage actions remained after focus left');
+  outside.remove();
+  start.click();
+  key('ArrowDown');
+  await checkPaletteReturn(check, document.querySelector('.passage-active'));
+  start.click();
+  key('ArrowDown');
+  key('Escape');
+  check(document.activeElement.matches('[data-passage]'), 'Keyboard passage return');
+  passage.scrollIntoView({block:'center'});
+  const bar = document.querySelector('.passage-actions');
+  passage.dispatchEvent(new PointerEvent('pointerover', {bubbles:true}));
+  await wait(380);
+  check(!bar.hidden && !bar.closest('[data-passage]') && before === passage.textContent, 'Passage bar');
+  bar.querySelector('[aria-pressed]').click();
+  check(bar.querySelector('[aria-pressed=true]') && bar.querySelector('[role=status]').textContent,
+    'Missing local hint');
+  bar.querySelector('button').click();
+  const menu = document.querySelector('.study-selection');
+  check(!menu.hidden && menu.querySelector('a').hash === '#' + passage.id, 'Wrong selected passage');
+  menu.querySelector('button').click();
+  check(document.querySelector('.reader-composer[open] blockquote:not([hidden])'), 'Composer missing quote');
+  return {width};
 }

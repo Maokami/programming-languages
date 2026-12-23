@@ -1,5 +1,5 @@
--- English SHA-256: c1371d807e0d3ad45f718058e201b30c2acebefe4511625d078f071b58945dfc
--- Terminology SHA-256: ff52e6c1a20ce413fa6ecd0d3234a5c27c19555ad74a80830d5c05b567cb8bc2
+-- English SHA-256: 39d1754cef78dea66f1a6de08472de4f7e150ef6c0b424e86f34854cb57259da
+-- Terminology SHA-256: ffce042acfc747ecc15096927e7fceb62a17fb25fa9fda1d9326947a9c7b4cb2
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
 
@@ -13,21 +13,46 @@ file := "chapter-09"
 %%%
 
 :::chapterGuide
-*이 장에서.* 1부 · 표시적 의미론 갈래([7–9장](chapter-07/index.html))의 마지막 장으로, 표시적 의미 $`f_c`를 [2장](chapter-02/index.html)의 큰걸음 실행 규칙과 다시 잇는 다리다.
+*이 장에서.* 표시 $`f_c`가 상태를 돌려줄 때와 [2장](chapter-02/index.html)의 큰걸음 규칙에서 그 결과를 유도할 때가 정확히 일치한다.
 
-*7–8장의 한계.* [7–8장](chapter-07/index.html)은 루프를 최소 고정점으로 삼아 $`f_c:\Sigma\to\Sigma_\bot`를 만들었지만, $`f_c`가 실행 관계와 일치한다는 보장은 아직 없다. [5장](chapter-05/index.html)이 이어 준 것은 큰걸음과 작은걸음 실행뿐이다.
-
-*이어지는 내용.* [10장](chapter-10/index.html)(Hoare 논리)은 삼중항의 타당성을 실행으로 정의한다. 정리 9.6 덕분에 같은 정의를 $`f_c`로도 읽을 수 있고, 최약 사전 조건은 바로 이 관점에서 출발한다.
 :::
 
 *Lean 4* · [Correspondence.lean](lean/Correspondence.html), [Denotation.lean](lean/Denotation.html) (5개 선언)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 뜻
+  * 처음 나오는 곳
+*
+  * [관계 합성](glossary/index.html#term-relational-composition)
+  * $`R\mathbin{;}S`
+  * 공통 중간 상태에서 두 관계를 잇는다.
+  * [9장](chapter-09/index.html#ch09-s2)
+*
+  * [중첩 귀납법](glossary/index.html#term-nested-induction)
+  * $`Q_W(n)`
+  * 루프 경우 안에서 근사 단계를 따라 귀납한다.
+  * [9장](chapter-09/index.html#ch09-s3)
+*
+  * [부분 함수와 그 그래프](glossary/index.html#term-partial-function-and-its-graph)
+  * $`\mathrm{graph}(g)`
+  * 출력이 상태인 입력·출력 쌍을 모은다.
+  * [3장](chapter-03/index.html#ch03-s3)
+*
+  * [표시](glossary/index.html#term-denotation)
+  * $`f_c`
+  * 명령의 수학적 의미를 상태 변환기로 나타낸다.
+  * [1장](chapter-01/index.html#ch01-s9)
+:::
 
 # 동기: 한 루프에 대한 두 가지 설명
 %%%
 tag := "ch09-s1"
 %%%
 
-지금까지 명령이 하는 일을 서로 독립적으로 두 번 정의했다. [2장](chapter-02/index.html)은 추론 규칙으로 정의한다. 유한한 유도 트리가 있을 때 판단 $`\sigma\vdash c\Downarrow\sigma'`가 성립한다. [7–8장](chapter-07/index.html)은 함수로 정의한다. $`f_c(\sigma)`는 $`c`에 대한 구조적 재귀로 계산되고, 루프의 의미는 펼침 연산자의 최소 고정점이다. 두 정의가 같은 언어를 기술한다는 보장은 처음부터 주어지지 않는다. 컴파일러 개발자에게 익숙한 상황이다. 참조 인터프리터와 따로 쓴 명세가 있으면, 어느 한쪽을 다른 쪽의 기준으로 믿기 전에 둘이 일치함을 먼저 증명해야 한다. 이 장에서 그 일치를 증명한다.
+변수 값을 두 번 늘리는 루프에서 [2장](chapter-02/index.html)의 유도 트리와 [7–8장](chapter-07/index.html)의 표시적 의미론을 비교하자.
 
 *예 9.1 (한 루프, 두 설명).* $`W=\mathsf{while}\ x<2\ \mathsf{do}\ x:=x+1`이라 하자. $`\sigma(x)=0`, $`\sigma_1=\sigma[x\mapsto1]`, $`\sigma'=\sigma_1[x\mapsto2]`로 둔다. [A.4](imp-card/index.html#imp-a4)에 따라 가드 $`x<2`는 $`\neg(2\le x)`의 약기이며, $`\sigma`와 $`\sigma_1`에서는 참이고 $`\sigma'`에서는 거짓이다.
 
@@ -61,6 +86,16 @@ $$`\mathrm{graph}(g)=\{(\sigma,\sigma')\in\Sigma\times\Sigma\mid g(\sigma)=\sigm
 두 설명이 만나는 자리는 순차 합성이다. $`c_1;c_2`의 순차 합성 규칙은 중간 상태를 요구하지만, 의미 $`f_{c_1;c_2}=f_{c_2}^\dagger\circ f_{c_1}`([7장 정의 7.6](chapter-07/index.html#ch07-s2))에서는 중간 상태가 엄격 확장 안에 숨어 있다.
 
 *예 9.3 (엄격 확장을 거치는 순차 합성).* $`x\ne y`이고 $`c_1=(x:=1)`, $`c_2=(y:=x+1)`이라 하자. $`f_{c_1}(\sigma)=\sigma[x\mapsto1]=:\sigma_1`은 상태이므로 $`f_{c_2}^\dagger(\sigma_1)=f_{c_2}(\sigma_1)=\sigma_1[y\mapsto2]`이다. 앞 명령이 $`\mathsf{while\ true\ do\ skip}`이었다면 그 의미는 모든 상태에서 $`\bot`이고(§9.6), 엄격 확장도 $`\bot`을 돌려주므로 중간 상태라는 것이 아예 없다.
+
+:::annotatedFormula
+*합성에서 두 실행을 잇는 상태*
+
+$$`h^\dagger(g(\sigma))=\sigma'\ \Longleftrightarrow\ \exists\sigma_1\in\Sigma,\ g(\sigma)=\sigma_1\ \land\ h(\sigma_1)=\sigma'`
+
+* $`g`는 $`\sigma`에서 첫 부분을 실행한다. 결과가 상태이면 그 상태가 증인 $`\sigma_1`이다.
+* $`h^\dagger`는 상태를 받으면 $`h`에 넘기고 $`\bot`을 받으면 그대로 돌려준다. 첫 부분이 발산하면 증인이 없다.
+* 유도가 주어지면 연결 지점에서 증인을 가져온다. 합성 결과 $`\sigma'`이 주어지면 증인을 찾아 두 전제의 유도를 만든다.
+:::
 
 *보조정리 9.4 (중간 상태).* 상태 변환기 $`g,h`와 상태 $`\sigma,\sigma'`에 대해
 
@@ -111,7 +146,7 @@ theorem PLBook.IMP.executionIffDenotation
     PLBook.IMP.cexec s c t ↔ PLBook.IMP.denote c s = some t
 ```
 
-`executionDenotes`(고정점 등식 `(loopLeastFixed _ _).1`을 쓰는 `cexec` 유도에 대한 귀납법)와 `denotesExecution`(`s`와 `t`를 일반화한 `c`에 대한 구조적 귀납법이며, `WHILE` 경우에서 `chainSup_some`으로 얻은 단계 `n`에 대해 중첩 귀납을 수행)을 짝짓는다. [Correspondence.lean에서 전체 증명 보기](lean/Correspondence.html#executionIffDenotation)
+정방향 `executionDenotes`는 고정점 등식 `(loopLeastFixed _ _).1`을 쓰고 `cexec` 유도를 따라 귀납한다. 역방향 `denotesExecution`은 `s`와 `t`를 일반화하고 `c`에 대해 구조적 귀납법을 쓴다. `WHILE`의 경우에는 `chainSup_some`으로 얻은 단계 `n`에 대해 중첩 귀납법을 쓴다. [Correspondence.lean에서 전체 증명 보기](lean/Correspondence.html#executionIffDenotation)
 :::
 
 *왜 귀납법이 두 가지인가?* ($`\Rightarrow`) 방향에서는 유도가 주어지므로 유도에 대한 귀납법을 쓸 수 있다. 이것이 루프 경우에 결정적이다. 둘째 전제가 _같은_ 명령 $`W`에 관한 것이어서 구문으로는 귀납가정을 얻을 수 없기 때문이다. ($`\Leftarrow`) 방향에서는 아직 유도가 없고 오히려 만들어야 하므로, 손에 쥔 유일한 유한 대상인 명령 $`c`에 대한 구조적 귀납법을 쓴다. 루프에서는 구조적 귀납가정이 본체에 대해서만 주어지고 루프 자체에 대해서는 주어지지 않으므로, 그 경우 안에서 근사 단계 $`n`에 대한 귀납을 한 번 더 한다. 바깥 귀납가정을 그대로 쓸 수 있는 채로 한 귀납법의 어느 경우 안에서 수행하는 귀납을 *중첩 귀납법*이라 한다.
@@ -151,6 +186,10 @@ theorem PLBook.IMP.executionIffDenotation
   * 만들어 내는 증인
   * 결과 등식
   * 유도 트리
+*
+  * 루프 경우에 작아지는 대상
+  * $`W`의 남은 실행을 나타내는 전제 유도의 높이가 낮다.
+  * 본체는 더 작은 명령이다. $`n+1` 단계에서 $`W`의 남은 실행에는 $`n` 단계를 쓴다.
 :::
 
 양화의 위치는 일부러 그렇게 정한 것이다. $`P(D)` 안에는 양화가 없다. 각 전제가 자기 상태를 고정하기 때문이다. $`Q(c)`에서는 상태를 안쪽에서 양화한다. 순차 합성 경우에 $`c_2`의 귀납가정을 $`\sigma`가 아니라 중간 상태에서 써야 하기 때문이며, [3장 결정성 증명](chapter-03/index.html#ch03-s2)에서 얻은 교훈과 같다.
@@ -210,7 +249,7 @@ tag := "ch09-s5"
 
 *루프.* $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1`, 귀납가정 $`Q(c_1)`, 가정 $`f_W(\sigma)=\sigma'`.
 
-1. *유한 단계로 환원.* 결과 $`w_0(\sigma)\sqsubseteq w_1(\sigma)\sqsubseteq\cdots`는 증가하고([8장 보조정리 8.8](chapter-08/index.html#ch08-s4)) $`f_W(\sigma)`는 그 최소 상계다([정의 8.9](chapter-08/index.html#ch08-s4)). [7장 보조정리 7.17](chapter-07/index.html#ch07-s5)에 따라 이런 열은 계속 $`\bot`이거나, 어느 상태에 도달한 뒤 그대로 머문다. $`f_W(\sigma)=\sigma'`이므로 $`w_n(\sigma)=\sigma'`인 단계 $`n`이 있다.
+1. *유한 단계로 환원.* 결과 $`w_0(\sigma)\sqsubseteq w_1(\sigma)\sqsubseteq\cdots`는 증가한다([8장 보조정리 8.8](chapter-08/index.html#ch08-s4)). $`f_W(\sigma)`는 그 최소 상계다([정의 8.9](chapter-08/index.html#ch08-s4)). [7장 보조정리 7.17](chapter-07/index.html#ch07-s5)에 따라 이런 열은 계속 $`\bot`이거나, 어느 상태에 도달한 뒤 그대로 머문다. $`f_W(\sigma)=\sigma'`이므로 $`w_n(\sigma)=\sigma'`인 단계 $`n`이 있다.
 2. *중첩 귀납.* 모든 자연수 $`n`에 대해 $`Q_W(n)`을 보인다. 여기서
 
 $$`Q_W(n)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ w_n(\sigma)=\sigma'\Rightarrow\sigma\vdash W\Downarrow\sigma'.`
@@ -221,6 +260,8 @@ $$`Q_W(n)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ w_n(\sigma)=\sigma'\Rightarro
 3. *결론.* 1단계에서 찾은 $`n`에 대해 $`Q_W(n)`을 $`(\sigma,\sigma')`에 적용한다.
 
 본체에 대한 가정은 더 작은 명령에서, 루프에 대한 가정은 더 작은 단계에서 온다. 이로써 정리 9.6의 증명이 끝난다. $`\square`
+
+예 9.1에서 단계 번호를 확인하자. $`x=0`에서 시작하면 본체를 두 번 실행한다. $`2` 단계에서 시작하면 두 번째 실행 뒤에 $`0` 단계가 남는다. 이 단계는 가드를 검사하지 않고 언제나 $`\bot`을 돌려준다. $`3` 단계에서 시작하면 두 번째 실행 뒤에 $`1` 단계가 남는다. 이 단계에서는 가드를 검사하고, 거짓이므로 최종 상태를 돌려준다. 본체 실행 횟수만 세면 결과가 나오는 단계를 하나 일찍 잡게 된다.
 
 # 적용 범위: 발산, 최소성, 동치
 %%%
@@ -281,6 +322,10 @@ theorem PLBook.IMP.equivalentIffDenoteEq (c d : PLBook.IMP.com) :
 
 이것이 §9.1의 질문에 대한 답이다. 고정점 방정식은 의미가 실행에 대해 _건전_하게 해 주고, 최소성은 의미가 실행이 말하는 것 _이상을 말하지 않게_ 해 준다.
 
+:::figureDiagram "ch09-operational-denotational"
+그림 9.1. 종료 유도와 표시 의미는 같은 최종 상태를 준다. 바닥은 종료 유도가 없다는 뜻이다.
+:::
+
 # 세 의미론 대응 지도와 Hoare 논리로의 다리
 %%%
 tag := "ch09-s7"
@@ -295,7 +340,7 @@ tag := "ch09-s7"
   * 관점
   * 큰걸음 ↔ 작은걸음 ([5장](chapter-05/index.html))
   * 큰걸음 ↔ 표시적 (이 장)
-  * 공리적 ([10–12장](chapter-10/index.html))
+  * 공리적 ([10장](chapter-10/index.html))
 *
   * 비교 대상
   * 유도 트리 대 구성의 유한 경로
@@ -320,7 +365,7 @@ tag := "ch09-s7"
   * 비종료
   * 무한 경로 ([4장](chapter-04/index.html))
   * $`f_c(\sigma)=\bot` (따름정리 9.7)
-  * 부분 정확성에서는 보이지 않음, 전체 정확성은 [12장](chapter-12/index.html)
+  * 부분 정확성에서는 보이지 않음
 *
   * 잃는 정보
   * —
@@ -347,7 +392,7 @@ theorem PLBook.IMP.threeSemanticsAgreement
 `executionIffDenotation`의 대칭형과 `PLBook.IMP.Paths`의 `terminatingEquivalence`를 하나로 묶는다. [Correspondence.lean에서 전체 증명 보기](lean/Correspondence.html#threeSemanticsAgreement)
 :::
 
-*10장으로의 다리.* [10장](chapter-10/index.html)에서는 상태가 $`P`를 만족하면 거기서 시작한 종료 실행이 모두 $`Q`를 만족하는 상태에서 끝날 때 삼중항 $`\{P\}\,c\,\{Q\}`가 타당하다고 한다. 정리 9.6에 따라 이 정의는 이렇게도 읽힌다. $`P(\sigma)`인 모든 $`\sigma`에 대해 $`f_c(\sigma)`가 상태이면 그 상태에서 $`Q`가 성립한다. 이 두 번째 형태에서는 $`c`가 $`Q`를 어길 수 없는 상태들의 집합이 $`f_c`로 계산되는 $`Q`의 함수 하나로 정해진다. 최약 사전 조건([10장](chapter-10/index.html#ch10-s6)에서 예고하고 [12장](chapter-12/index.html)에서 전개한다)의 착상이 여기에 있다. 다만 Hoare 논리는 $`f_c`를 계산하지도, 유도를 만들지도 않고 $`c`에 대해 추론한다. 그것이 지도의 세 번째 갈래다.
+[10장](chapter-10/index.html)에서는 Hoare 삼중항 $`\{P\}\,c\,\{Q\}`으로, 종료하는 실행의 결과가 요구 조건을 만족하게 하는 초기 상태를 묻는다.
 
 # 연습문제
 %%%
@@ -376,20 +421,6 @@ number := false
 유도에서 의미로(§9.4): $`P(D)\coloneqq(f_c(\sigma)=\sigma')`로 두고 유도 $`D:\sigma\vdash c\Downarrow\sigma'`에 대한 귀납법을 쓴다. 의미에서 유도로(§9.5): $`Q(c)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ f_c(\sigma)=\sigma'\Rightarrow\sigma\vdash c\Downarrow\sigma'`로 두고 $`c`에 대한 구조적 귀납법을 쓴다. 루프 경우에서는 단계 $`n`에 대한 중첩 귀납법으로 $`Q_W(n)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ w_n(\sigma)=\sigma'\Rightarrow\sigma\vdash W\Downarrow\sigma'`를 증명한다.
 :::
 ::::
-
-# 세미나 읽기
-%%%
-tag := "ch09-s9"
-number := false
-%%%
-
-*정의 · 10분.* 예 9.1을 칠판에 적는다. 세 루프 판단과 결과 $`w_1(\sigma')`, $`w_2(\sigma_1)`, $`w_3(\sigma)`를 함께 놓는다. 표 9.A를 보며 $`P(D)`, $`Q(c)`, $`Q_W(n)`을 나란히 적고, 각 귀납이 무엇 위에서 돌아가는지 표시한다.
-
-*공동 증명 · 30분.* 발표자가 §9.4의 루프 반복 경우를 증명한다. 이어서 둘째 참가자가 보조정리 9.4로 §9.5의 순차 합성 경우를 증명하며 중간 상태에서 $`Q(c_2)`를 적용하고, 루프 경우의 $`n`에 대한 중첩 귀납을 확인한다.
-
-*증명 검토 · 20분.* 예 9.1 위에서 §9.5의 중첩 귀납을 따라간다(연습문제 9.2). 예 9.9를 논의하며 $`\mathsf{while}\ 0<x\ \mathsf{do\ skip}`의 의미로 항등 함수를 택했을 때 어느 방향이 깨지는지 짚고, 따름정리 9.8과 표 9.B를 검토한다.
-
-*진행자 힌트.* 루프의 결과를 이름 붙이기 전에 본체의 결과를 먼저 이름 붙여라. 본체의 결과는 더 작은 명령에서 오고, 루프의 결과는 §9.4에서는 더 작은 유도에서, §9.5에서는 더 작은 단계에서 온다.
 
 # 해답과 더 읽을거리
 %%%

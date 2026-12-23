@@ -1,0 +1,17 @@
+{
+  "key": "6a3b7fc0505823d5f677b425af73801884e854d4071eff0b2a8d80751eec62d5",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/198",
+  "contributor": null,
+  "disposition": "change",
+  "reason_ko": "합성성이 이해되지 않는다는 질문을 받아들였다. 기존 설명은 의미(함수)의 성질을 말하면서 예시는 한 상태의 값만 써서 연결이 약했다. ⟦x+4⟧(σ) = ⟦x⟧(σ) + ⟦4⟧(σ)처럼 부분식의 의미로 전체 의미를 계산하는 식을 보이고, x를 의미가 같은 x+0으로 바꿔도 전체 의미가 그대로라는 예를 합성성 용어 앞에 두었다. 영어 정본을 먼저 고치고 한국어 문단을 갱신했다. 평가 등식과 정리는 바꾸지 않았다. #199와 같은 문단이라 함께 고쳤고, 이전 문단 주소는 #199 기록에 보존했다.",
+  "target": "ko/chapter-01/#ch01-s2-p-26be39c8c312",
+  "sections": [
+    "Session 01 §1.2 평가의 의미·합성성·표시적 의미론 문단 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"
+  ],
+  "validation": [
+    "접수 스냅샷의 Issue #198 본문(댓글 없음)과 영어·한국어 문단 대조",
+    "⟦x+4⟧의 분해식과 ⟦x+0⟧ = ⟦x⟧가 같은 장의 평가 등식에서 따름을 수동 확인",
+    "python3 verso/translation.py --check 01 통과",
+    "lake가 없어 Lean/Verso 전체 빌드, 렌더링, 링크 검사는 실행하지 않음"
+  ]
+}

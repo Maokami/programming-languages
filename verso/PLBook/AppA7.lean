@@ -10,11 +10,7 @@ number := false
 %%%
 
 :::chapterGuide
-*In this appendix.* Appendix A · preservation track on static analysis for IMP (A.4–A.7), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
-
 *Prerequisites.* [Appendix A.6](appendix-a6/index.html) and [Chapter 6](chapter-06/index.html).
-
-*Next.* [Chapter 13](chapter-13/index.html) compares the premises and observations of every Part 1 and Appendix A theorem, and `lean4-compiler-verification` continues the machine-checked compiler and optimization track.
 :::
 
 Run `y := x + 1; z := y + 2; x := w` and afterwards read only $`z`. The last assignment cannot change $`z`, so a compiler may replace it by skip. The two programs then end in different states. After the original, $`x` holds the initial value of $`w`. After the transformed program, $`x` keeps its initial value. A correctness theorem must say which names are compared at the end. Its proof must also say on which names the two runs agree at the start, and that set changes from one program point to the next.
@@ -81,6 +77,8 @@ The guard $`x\le y\land\neg(z=0)` has $`\mathrm{FV}=\{x,y,z\}`. Two states that 
 $$`Q(b)\coloneqq\forall\sigma,\sigma'',\quad\sigma|_{\mathrm{FV}(b)}=\sigma''|_{\mathrm{FV}(b)}\Rightarrow B(b,\sigma)=B(b,\sigma'').`
 
 The constants $`\mathsf{true}` and $`\mathsf{false}` read no state. For $`e_1=e_2` and $`e_1\le e_2`, each $`\mathrm{FV}(e_i)` is a subset of $`\mathrm{FV}(b)`, so Lemma 1.10 gives $`\mathrm{eval}(e_i,\sigma)=\mathrm{eval}(e_i,\sigma'')` for $`i=1,2`, and the comparison receives equal operands. For $`\neg b_1`, the set $`\mathrm{FV}(\neg b_1)` equals $`\mathrm{FV}(b_1)`, and $`Q(b_1)` gives equal values before the negation. For $`b_1\land b_2`, each $`\mathrm{FV}(b_i)` is a subset of $`\mathrm{FV}(b)`, and $`Q(b_1)`, $`Q(b_2)` give equal values of both operands. $`\square`
+
+Compare the two runs at the names the analysis requires. At an assignment that is removed, the left-hand variable is outside the set needed afterward, so skipping the write preserves that agreement. At a loop, the three inclusions from A.6 let the proof make the same comparison again after one iteration.
 
 *Theorem A.7.2 (Correctness of dead-assignment elimination).* For every command $`c`, finite set of names $`L` and states $`\sigma,\sigma',\sigma''`: if $`\sigma\vdash c\Downarrow\sigma'` and $`\sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}`, then some state $`\sigma'''` satisfies $`\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma'''` and $`\sigma'|_L=\sigma'''|_L`.
 
@@ -153,19 +151,23 @@ The hypothesis $`P(D_2)` concerns the same loop $`W`. Induction on command synta
 
 This proves $`P(D)` for every derivation $`D`. Given the premises of Theorem A.7.2, apply $`P(D)` to $`L` and $`\sigma''`. $`\square`
 
+:::figureDiagram "app-a7-dead-assignment"
+Figure A.7.1. Removing the final unused write to x preserves the observed z in both executions.
+:::
+
 # A.7.3 What the theorem does not say
 %%%
 tag := "app-a7-s3"
 number := false
 %%%
 
-Theorem A.7.2 starts from a terminating run of the original command. If $`c` has no terminating run from $`\sigma`, the theorem says nothing about $`\mathrm{elim}(c,L)` from $`\sigma''`. It also goes in one direction only, from a run of $`c` to a run of $`\mathrm{elim}(c,L)`. Nipkow and Klein prove the converse direction for their optimizer as Lemma 10.20. [Chapter 13](chapter-13/index.html) collects the premises and observations of this theorem and of the earlier correctness theorems.
+Theorem A.7.2 starts from a terminating run of the original command. If $`c` has no terminating run from $`\sigma`, the theorem says nothing about $`\mathrm{elim}(c,L)` from $`\sigma''`. It also goes in one direction only, from a run of $`c` to a run of $`\mathrm{elim}(c,L)`. Nipkow and Klein prove the converse direction for their optimizer as Lemma 10.20.
 
 The final states agree on $`L`, and in general nowhere else. In §A.7.1 they differ at $`x` and at $`w`. [Chapter 6, Definition 6.2](chapter-06/index.html#ch06-s1) calls two commands equivalent only when their final states are equal. Theorem A.7.2 compares the names in $`L` only.
 
 Expressions and guards always terminate and change no state. So deleting a dead assignment can change only the final value of a name outside $`L`. If evaluating an expression could also print or fail, the deletion could remove that effect (Exercise A.7.4).
 
-Compare [Definition 6.2](chapter-06/index.html#ch06-s1): it asks for the same terminating pairs in both directions and observes all names. Theorem A.7.2 starts with an original execution, requires initial agreement on the names selected by liveness, and constructs a transformed execution with final agreement on $`L`. An inclusion of complete target behaviors in source behaviors would quantify in the other direction and would need a definition of what counts as a behavior.
+The compiler and constant-propagation proofs preserve the entire final state for terminating runs. Dead-assignment elimination preserves the values of the observed names.
 
 # Exercises
 %%%
@@ -192,20 +194,6 @@ Proof outline
 Induct on $`D:\sigma\vdash c\Downarrow\sigma'` with $`P(D)\coloneqq\forall L,\ \forall\sigma'',\ \sigma|_{\mathrm{live}(c,L)}=\sigma''|_{\mathrm{live}(c,L)}\Rightarrow\exists\sigma''',\ (\sigma''\vdash\mathrm{elim}(c,L)\Downarrow\sigma''')\land\sigma'|_L=\sigma'''|_L`. Keep $`L` and $`\sigma''` inside $`P(D)`: the sequence case applies the first hypothesis at the set $`\mathrm{live}(c_2,L)`, and the loop iteration case applies the body hypothesis at the loop-head set. Lemma A.7.1 compares guards. The loop cases use only the three inclusions of Theorem A.6.6.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "app-a7-s5"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Compute the sets of $`c_0` from the end towards the start. Mark the dead assignment and write $`\mathrm{elim}(c_0,\{z\})`.
-
-*Joint proof · 30 minutes.* Prove the assignment case, both subcases, with two different initial states $`\sigma` and $`\sigma''`. Then do the sequence case and point to the hypothesis that is applied at a set other than $`L`.
-
-*Proof review · 20 minutes.* Rerun the example of §A.7.1 with other values of $`\sigma''` at $`y`, $`z` and $`w`. In the loop iteration case, name the inclusion of Theorem A.6.6 used by each step. Exercise A.7.3 shows what happens without inclusion (3).
-
-*Facilitator’s hint.* In the dead subcase, fix an observed name $`y`. The fact $`y\neq x` is exactly what lets the two final lookups be compared.
 
 # Solutions and Further Reading
 %%%

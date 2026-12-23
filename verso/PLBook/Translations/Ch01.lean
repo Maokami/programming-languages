@@ -1,5 +1,5 @@
--- English SHA-256: ff2f22c03c162ed5702e57ddbf28a513f588d696bada29b9a1ffbccc8eacd359
--- Terminology SHA-256: c182113a6ea316805407e819231327dff17eac202be876afeeb56cccd8794d26
+-- English SHA-256: 168629735fd2c742325d9a9572dd6074525819c0f2cd030b17e69e60f6f0b277
+-- Terminology SHA-256: c622b17ab66f9f0871e5e2e9d086fb77c7a0e923da0babe6cf8734c0aafe4d0a
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
 
@@ -17,10 +17,47 @@ file := "chapter-01"
 
 *선수 지식.* 프로그래밍 경험만 있으면 된다. 구조적 귀납법과 추론 규칙은 여기서 처음부터 도입한다.
 
-*이어지는 내용.* [2장](chapter-02/index.html)은 이 식과 상태 위에 조건식 가드, 명령, 큰걸음 실행 규칙을 세운다.
 :::
 
 *Lean 4* · [Arithmetic.lean](lean/Arithmetic.html) (4개 정리)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 뜻
+  * 처음 나오는 곳
+*
+  * [추상 구문](glossary/index.html#term-abstract-syntax)
+  * —
+  * 각 마디가 생성자로 이루어진 트리다.
+  * [1장](chapter-01/index.html#ch01-s1)
+*
+  * [산술식](glossary/index.html#term-arithmetic-expression)
+  * $`e`
+  * 산술 평가에 넣는 구문이다.
+  * [IMP 카드](imp-card/index.html#imp-a1)
+*
+  * [상태](glossary/index.html#term-imp-state)
+  * $`\sigma`
+  * 변수 이름마다 정수 값을 준다.
+  * [1장](chapter-01/index.html#ch01-s1)
+*
+  * [평가 함수](glossary/index.html#term-evaluation-function)
+  * $`\mathrm{eval}(e,\sigma)`
+  * 식의 정수 값을 계산한다.
+  * [1장](chapter-01/index.html#ch01-s2)
+*
+  * [평가 판단](glossary/index.html#term-evaluation-judgment)
+  * $`\sigma\vdash e\Downarrow n`
+  * 유한한 규칙 적용 트리로 증명하는 주장이다.
+  * [1장](chapter-01/index.html#ch01-s4)
+*
+  * [구조적 귀납법](glossary/index.html#term-structural-induction)
+  * $`P(e)`
+  * 바로 아래 자식에서 성질을 가정하고 부모에서 증명한다.
+  * [1장](chapter-01/index.html#ch01-s1)
+:::
 
 계산기에 쓸 작은 언어를 만들어 보자. 이 언어에서는 정수와 변수로 덧셈과 뺄셈을 할 수 있다. $`x+4`라는 식을 쓰고, 그 식을 통째로 넣어 $`(x+4)-(y+1)`이라는 새 식을 쓸 수도 있다. 이런 식으로 얼마든지 긴 식을 만들 수 있다. 계산기는 이렇게 만든 식을 어떻게 빠짐없이 처리할 수 있을까?
 
@@ -115,11 +152,11 @@ $$`\begin{aligned}
 
 여기서 $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`이다. 첫 번째 인자는 연구 대상인 언어, 곧 *대상 언어*(object language)의 구체 구문으로 쓴 트리다. 등식 자체는 *메타언어*(metalanguage), 곧 그 언어를 설명하는 데 쓰는 수학으로 쓴 것이다. 왼쪽 첫 번째 인자의 $`n`, $`x`, $`e_1+e_2`는 §1.1의 트리 $`\operatorname{lit}(n)`, $`\operatorname{var}(x)`, $`\operatorname{add}(e_1,e_2)`이며, Lean 형식화에서도 같은 생성자를 쓴다. 오른쪽에서 $`n`은 정수이고, $`\sigma(x)`의 $`x`는 이름이며, $`+`는 두 정수를 더한다.
 
-앞 절에서는 어떤 식을 만들 수 있는지 정의했다. 이제 평가로 각 식의 의미를 정의한다. 식 $`e`를 하나 고정하면 함수 $`\sigma\mapsto\mathrm{eval}(e,\sigma)`는 상태를 받아 정수를 돌려주며, 이 함수를 $`e`의 의미로 본다. 덧셈식의 의미는 두 피연산자의 의미만으로 계산되며, 뺄셈식도 마찬가지다. 예를 들어 상태 $`\sigma`에서 $`x+4`의 값은 $`x`의 값 $`\sigma(x)`와 리터럴 $`4`의 값 $`4`만 사용하여 두 값을 더한 것이다. 이 성질을 *합성성*(compositionality)이라고 한다. 이렇게 구문에 수학적 의미를 합성적으로 부여하는 방식을 *표시적 의미론*(denotational semantics)이라고 한다. 여기서 의미는 상태에서 정수로 가는 함수다. 평가 함수는 그런 의미 부여의 하나이며, 표시적 의미론 전체를 가리키는 다른 이름이 아니다. §1.3의 표 1.1에서 이 함수를 평가 규칙과 직접 대조하고, 더 읽을거리 「구문과 의미」에서 표시 $`\llbracket e\rrbracket`의 표기를 자세히 다룬다.
+앞 절에서는 어떤 식을 만들 수 있는지 정의했다. 이제 평가로 각 식의 의미를 정의한다. $`x+4`를 보자. $`\sigma(x)=3`인 상태에서 값은 $`7`이고, $`\sigma(x)=8`인 상태에서는 $`12`다. $`x+4`의 의미는 이 두 숫자 가운데 어느 것도 아니다. 상태를 받아 그 상태에서의 값을 돌려주는 함수 $`\sigma\mapsto\sigma(x)+4` 전체가 의미다. 일반적으로는 식 $`e`를 하나 고정하고 함수 $`\sigma\mapsto\mathrm{eval}(e,\sigma)`를 $`e`의 의미라고 부른다. 이 함수를 $`\llbracket e\rrbracket`로 쓴다. 함수 $`\mathrm{eval}`은 식과 상태를 모두 받는다. 함수 $`\llbracket e\rrbracket`는 식이 이미 정해져 있어 상태만 받는다. 덧셈식의 의미는 두 피연산자의 의미만으로 계산되며, 뺄셈식도 마찬가지다. 예를 들면 $`\llbracket x+4\rrbracket(\sigma)=\llbracket x\rrbracket(\sigma)+\llbracket 4\rrbracket(\sigma)`다. 여기서 $`\llbracket x\rrbracket`는 $`x`의 값을 조회하고, $`\llbracket 4\rrbracket`는 어느 상태에서나 $`4`를 돌려준다. 따라서 $`x`를 의미가 같은 $`x+0`으로 바꿔도 전체 덧셈식의 의미는 그대로다. 이 성질을 *합성성*(compositionality)이라고 한다. 이렇게 구문에 수학적 의미를 합성적으로 부여하는 방식을 *표시적 의미론*(denotational semantics)이라고 한다. 여기서 의미는 상태에서 정수로 가는 함수다. 평가 함수는 그런 의미 부여의 하나이며, 표시적 의미론 전체를 가리키는 다른 이름이 아니다. §1.3의 표 1.1에서 이 함수를 평가 규칙과 직접 대조하고, 더 읽을거리 「구문과 의미」에서 표시 $`\llbracket e\rrbracket`의 표기를 자세히 다룬다.
 
 각 등식은 식이 만들어진 방식을 따른다. 덧셈식과 뺄셈식에서 $`\mathrm{eval}`은 뿌리 바로 아래에 있는 두 부분 트리, 곧 *직접 자식*에 대해 자기 자신을 호출한다. 잎에서는 재귀 호출 없이 값을 돌려준다. 이렇게 함수를 정의하는 방법을 *구조적 재귀*(structural recursion)라고 한다. 호출할 때마다 트리가 작아지므로 유한한 식을 계산하다 보면 결국 값이 정해진 잎에 이른다. 따라서 네 등식은 유일한 전체 함수를 정한다.
 
-구조적 재귀는 자식의 값으로 부모의 값을 정의한다. 구조적 귀납법은 자식에 대한 귀납가정으로 부모의 성질을 증명한다. 둘 다 귀납적 정의에 쓰인 생성자를 따른다. [32장(초기 대수와 접기)](chapter-32/index.html#ch32-s1)에서 이 재귀의 형태와 유일성을 더 일반적으로 다룬다.
+구조적 재귀는 자식의 값으로 부모의 값을 정의한다. 구조적 귀납법은 자식에 대한 귀납가정으로 부모의 성질을 증명한다. 둘 다 귀납적 정의에 쓰인 생성자를 따른다.
 
 *예 1.4.* $`\sigma(x) = 3`이면 다음과 같다.
 
@@ -138,11 +175,21 @@ tag := "ch01-s4"
 
 앞 절에서는 식과 상태를 받아 정수를 돌려주는 함수를 정의했다. 이번에는 다른 방법으로 식의 의미를 정의해 보자.
 
-상태에서 $`x`의 값이 $`3`이라고 하자. $`x`의 값이 $`3`이고 $`4`의 값이 $`4`라는 두 사실을 알고 있다면, $`x+4`의 값이 $`7`이라는 새로운 사실을 얻을 수 있다. 이처럼 이미 성립하는 주장들로부터 어떤 새로운 주장을 얻을 수 있는지를 정하는 규칙을 *추론 규칙*(inference rule)이라고 한다. 이러한 규칙들을 이용하면 평가 함수를 호출하지 않고도 어떤 식이 어떤 값으로 평가되는지를 정의할 수 있다. 어떤 주장은 다른 주장 없이 곧바로 얻을 수 있고, 어떤 주장은 앞서 얻은 주장들을 결합해 얻는다. 이번 절에서는 이 방법으로 식의 평가 관계를 정의한다. 앞 절의 평가 함수와 같은 결과를 주는지는 다음 절에서 증명한다. 식의 집합은 생성자를 유한 번 적용해 정의했고, 평가 관계는 추론 규칙을 유한 번 적용해 정의한다.
+상태에서 $`x`의 값이 $`3`이라고 하자. $`x`의 값은 $`3`이다. 리터럴 $`4`의 값은 $`4`다. 두 값을 더하면 $`x+4`의 값은 $`7`이다. 이미 성립한 주장으로부터 어떤 결론을 얻을 수 있을까? 이를 정하는 규칙을 *추론 규칙*(inference rule)이라고 한다. 이러한 규칙들을 이용하면 평가 함수를 호출하지 않고도 어떤 식이 어떤 값으로 평가되는지를 정의할 수 있다. 어떤 주장은 다른 주장 없이 곧바로 얻을 수 있고, 어떤 주장은 앞서 얻은 주장들을 결합해 얻는다. 이번 절에서는 이 방법으로 식의 평가 관계를 정의한다. 앞 절의 평가 함수와 같은 결과를 주는지는 다음 절에서 증명한다. 식의 집합은 생성자를 유한 번 적용해 정의했고, 평가 관계는 추론 규칙을 유한 번 적용해 정의한다.
 
 “상태 $`\sigma`에서 식 $`e`의 값은 $`n`이다”라는 주장을 *평가 판단*이라 하고 $`\sigma \vdash e \Downarrow n`으로 쓴다. $`\sigma\vdash x+4\Downarrow7`도, $`\sigma\vdash x+4\Downarrow8`도 이렇게 쓸 수 있다. 아래 규칙은 이 가운데 어떤 판단에 증명이 있는지를 정한다.
 
 추론 규칙은 가로선 위에 전제를, 아래에 결론을 적어 나타낸다. 모든 전제를 정당화하면 결론도 정당화된다. 전제가 없는 규칙을 *공리*(axiom)라고 한다. 평가에는 규칙 네 개를 쓴다. $`n`과 마찬가지로 $`n_1`과 $`n_2`도 정수를 나타낸다.
+
+:::annotatedFormula
+*평가 판단 읽기*
+
+$$`\sigma\vdash e\Downarrow n`
+
+* $`\sigma`는 변수 값을 준다. 덧셈의 두 자식은 같은 상태에서 값을 읽는다.
+* $`e`는 구문이다. 예를 들어 $`x+4`는 덧셈 트리다.
+* $`n`은 결과로 제시한 수학적 정수다. $`\sigma(x)=3`이면 규칙으로 결과 $`7`을 얻는다.
+:::
 
 *정의 1.5 (평가 판단).* $`\sigma\vdash e\Downarrow n`이 성립한다는 것은 전제가 없는 규칙에서 출발해 아래 규칙들을 유한 번 적용하여 이 판단을 얻을 수 있다는 뜻이다. 여기서 $`\sigma`는 변수 값을 담은 상태, $`e`는 평가할 식, $`n`은 그 결과로 제시한 정수다. 예를 들어 $`\sigma(x)=3`이면 아래 규칙들로 $`\sigma\vdash x+4\Downarrow 7`을 얻는다.
 
@@ -163,7 +210,7 @@ $$`\frac{\sigma\vdash e_1\Downarrow n_1\quad \sigma\vdash e_2\Downarrow n_2}{\si
 
 $$`\dfrac{\dfrac{\vphantom{\sigma}}{\sigma \vdash x \Downarrow 3}\qquad\dfrac{\vphantom{\sigma}}{\sigma \vdash 4 \Downarrow 4}}{\sigma \vdash x+4 \Downarrow 7}`
 
-*운영적 의미론*(operational semantics)은 실행이 어떻게 진행되는지를 기술한다. 여기서는 네 추론 규칙으로 평가 관계를 정의한다. 각 판단은 $`x+4`의 뿌리 판단처럼 식 전체의 결과를 나타내므로 이 형식을 *큰걸음 운영적 의미론*(big-step operational semantics)이라고 한다. [4장](chapter-04/index.html#ch04-s1)에서는 명령이 한 걸음 실행되는 규칙을 다룬다. 운영적 의미론과 표시적 의미론은 모두 함수나 관계를 쓸 수 있으며, 더 읽을거리 「구문과 의미」에서 이를 예시한다.
+*운영적 의미론*(operational semantics)은 실행이 어떻게 진행되는지를 기술한다. 여기서는 네 추론 규칙으로 평가 관계를 정의한다. 각 판단은 $`x+4`의 뿌리 판단처럼 식 전체의 결과를 나타내므로 이 형식을 *큰걸음 운영적 의미론*(big-step operational semantics)이라고 한다. 운영적 의미론과 표시적 의미론은 모두 함수나 관계를 쓸 수 있으며, 더 읽을거리 「구문과 의미」에서 이를 예시한다.
 
 $`8`도 정당화할 수 있을까? 트리를 만드는 과정을 거꾸로 읽어 보자. 이런 방식으로 만들어진 어떤 트리의 결론이 $`\sigma\vdash x+4\Downarrow n`라고 하자.
 
@@ -215,6 +262,10 @@ $`8`도 정당화할 수 있을까? 트리를 만드는 과정을 거꾸로 읽�
   * 주된 증명 도구
   * $`e`에 대한 구조적 귀납법
   * 역전과 유도에 대한 귀납법
+*
+  * $`\sigma(x)=3`에서 $`x+4` 비교
+  * 두 자식의 값을 덧셈 등식에 넣어 $`7`을 계산한다.
+  * 두 자식의 판단을 전제로 $`\sigma\vdash x+4\Downarrow7`을 유도한다.
 :::
 
 식과 상태를 하나씩 고정하면, 이 규칙들로 언제나 결과를 하나는 유도할 수 있을까? 서로 다른 두 결과를 유도할 수도 있을까?
@@ -238,6 +289,8 @@ $$`\sigma \vdash e \Downarrow n\quad\Longleftrightarrow\quad\operatorname{eval}\
 * *완전성 (오른쪽에서 왼쪽).* 주어진 것은 _식_ $`e`뿐이고, 유도는 _만들어야_ 한다. 아직 분해할 유도는 없지만 $`e`는 분해할 수 있다. 가장 바깥쪽 생성자를 보면 어떤 규칙을 뿌리에 놓을지 알 수 있고, 자식을 보면 전제가 어느 식에 관한 것인지 알 수 있다. 그래서 $`e`에 대한 구조적 귀납법을 쓴다.
 
 *유도에 대한 귀납법*은 유도 트리에 적용하는 구조적 귀납법이다. 직접 부분 트리는 마지막 규칙의 전제 유도들이다. $`\forall D,\ P(D)`를 증명하려면 $`D`가 공리 하나일 때 $`P(D)`를 보이고, $`D`가 $`D_1`과 $`D_2`에 덧셈 또는 뺄셈 규칙을 적용해 끝날 때 $`P(D_1)\land P(D_2)\Rightarrow P(D)`를 보인다. 이때 $`P(D_1)`과 $`P(D_2)`가 귀납가정이다.
+
+자가 점검. $`(x+4)-1`에서 뺄셈 규칙이 요구하는 식 두 개는 무엇인가? 바로 아래 자식인 $`x+4`와 $`1`이다. $`x`는 덧셈의 자식이므로 덧셈 경우를 증명할 때 다룬다. 뿌리는 지금 증명할 목표다. 뿌리의 성질까지 가정하면 증명할 결론을 전제로 삼게 된다.
 
 *증명 (유도에서 값으로).* 정의 1.5에 따라 $`\sigma\vdash e\Downarrow n`이면 유도 $`D:\sigma\vdash e\Downarrow n`이 있다. 따라서 모든 유도에 대해 다음 성질을 증명하면 된다. 여기서 $`\coloneqq`는 ‘다음과 같이 정의한다’로 읽고, $`\square`는 증명의 끝을 나타낸다. 유도 $`D:\sigma\vdash e\Downarrow n`의 결론에서 $`\sigma`, $`e`, $`n`을 읽어 $`D`에 관한 성질을 다음과 같이 정의한다.
 
@@ -294,8 +347,6 @@ theorem PLBook.IMP.uniqueValue
 
 `aeval s e`를 증인으로 제시하고, `correspondence`의 역방향으로 존재성을, 정방향으로 유일성을 얻는다. [Arithmetic.lean에서 전체 증명 보기](lean/Arithmetic.html#uniqueValue)
 :::
-
-전체 함수 $`\mathrm{eval}`은 모든 식과 상태에 정수를 정확히 하나 준다. 규칙에 대해서는 결과가 존재하고 유일함을 증명해야 했다. 여기서 두 의미론이 일치함을 증명했으므로, 명령에서는 어떤 성질이 여전히 성립하는지 물을 준비가 되었다. [2장](chapter-02/index.html#ch02-s4)에서 `while true do skip`에는 최종 상태가 없다. 반복 규칙에서 다음 반복에 관한 전제는 본문이 만든 상태에서 같은 반복문 전체를 사용한다. 그 전제의 명령 트리는 크기가 줄지 않으므로 정의 1.3에 쓴 구조적 재귀로는 모든 명령과 상태에 최종 상태를 돌려주는 평가 함수를 만들 수 없다. [연습문제 3.2](chapter-03/index.html#ch03-s4)에서는 `choose`를 추가하면 하나의 초기 상태에서 서로 다른 두 최종 상태가 나올 수 있다.
 
 # 자유 변수와 일치 보조정리
 %%%
@@ -393,6 +444,8 @@ theorem PLBook.IMP.updateIrrelevant
 
 예를 들어 $`\sigma(x)=3`이라 하자. $`y\notin\mathrm{FV}(x+4)`이므로 이름 $`y`에 따름정리 1.11을 적용하면 $`\mathrm{eval}(x+4,\sigma[y\mapsto5])=\mathrm{eval}(x+4,\sigma)=7`을 얻는다. 갱신하는 이름이 자유 변수가 아니라는 가정을 빼면 따름정리는 일반적으로 성립하지 않는다. $`x\in\mathrm{FV}(x+4)`이고, 갱신 $`\sigma[x\mapsto8]`은 값을 $`12`로 바꾼다. 다만 갱신하는 이름이 자유 변수이더라도, 앞에서 본 $`x-x`처럼 평가 결과가 변하지 않는 경우는 있다.
 
+[2장](chapter-02/index.html)에서는 상태를 갱신하는 명령이 식에서 값을 얻는다. `while true do skip` 같은 루프는 최종 상태에 이르지 않으므로 식의 평가 함수와 같은 전체 함수로 그 실행을 기술할 수 없다.
+
 # 연습문제
 %%%
 tag := "ch01-s7"
@@ -444,35 +497,15 @@ $`S` 위에서의 일치가 $`e`의 평가 결과가 같음을 함의할 때 $`S
 :::
 ::::
 
-# 세미나 읽기
-%%%
-tag := "ch01-s8"
-number := false
-%%%
-
-*정의 · 10분.* §1.3의 덧셈 규칙, §1.2의 덧셈 등식, 정리 1.7을 칠판에 적는다. $`\sigma(x) = 3`로 고정한다. 한 사람은 $`x + 4`를 계산하고, 다른 사람은 두 공리와 이들을 전제로 쓰는 규칙을 그려 결과를 정당화한다. 수 $`7`은 유도의 어디에서 등장하는가? 이어서 $`8`도 정당화할 수 있는지 묻고 트리를 뿌리부터 읽는다. 칠판 풀이가 예 1.6에 있다. 발표자는 책의 증명을 가리고 다음 두 구성을 연습한다.
-
-*공동 증명 · 30분.* 칠판을 두 열로 나누고 양쪽에 $`e = \operatorname{add}\left( {e_{1},e_{2}} \right)`를 쓴다. 위에는 주어진 정보를, 아래에는 목표를 적는다. 중간 단계는 참가자들이 채울 수 있도록 비워 둔다.
-
-1. *$`\sigma \vdash e \Downarrow n`의 유도가 주어졌다.* 마지막 규칙을 복원하고 두 전제의 결과에 $`n_1`, $`n_2`이라는 이름을 붙인다. 규칙 자체에서 $`n`에 관한 어떤 사실이 나오는가? 각 전제에 귀납가정을 적용하면 어떤 등식을 더 얻는가? 세 등식을 결합하여 $`\operatorname{eval}\left( {e,\sigma} \right)`을 계산한다.
-2. *트리 $`e`가 주어졌다.* 목표는 $`\sigma \vdash e \Downarrow \operatorname{eval}\left( {e,\sigma} \right)`의 유도다. 구조적 귀납법에서 얻는 두 자식 판단을 결과까지 적는다. 덧셈 규칙으로 이들을 결합하고 뿌리의 결과가 목표와 일치하는지 확인한다.
-
-*증명 검토 · 20분.* 두 함의를 시험해 보자. 정의 1.5를 고치는 두 경우를 각각 독립적으로 살핀다. 두 경우 모두 평가 함수와 나머지 규칙을 그대로 두고, 수정한 규칙들이 생성하는 최소 관계를 택한다.
-
-1. 변수 공리를 없앤다. 유도한 결과가 평가 함수의 결과와 다를 수 있는가? 모든 식에 여전히 유도가 있는가? $`\operatorname{var}(x)`로 시험하라.
-2. 변수 공리를 되살리고, 어떤 상태에서든 $`\operatorname{lit}(0)`이 $`1`로 평가될 수 있다는 공리를 추가한다. 여전히 계산한 모든 결과에 유도가 있는가? 모든 유도가 계산 결과를 주는가? $`\operatorname{lit}(0)`으로 시험하라.
-
-*진행자를 위한 힌트.* 누군가 모든 평가가 존재한다고 가정하면 왼쪽 열을 가리킨다. 그 증명은 이미 유도가 주어진 상태에서 출발한다. 오른쪽 열에서는 발표자가 실제로 어떤 규칙을 뿌리에 놓을 수 있는지 묻는다. 이렇게 하면 진행자가 귀납 단계를 대신 수행하지 않고도 실마리를 줄 수 있다.
-
 # 해답과 더 읽을거리
 %%%
 tag := "ch01-s9"
 number := false
 %%%
 
-*세미나 읽기.* 변수 공리를 없애면 원래 유도 중 일부만 남는다. 원래 규칙에 대한 정리 1.7의 정방향에 따라 남은 모든 유도의 결과는 평가 함수의 결과와 같다. 그러나 $`\operatorname{eval}\left( {\operatorname{var}(x),\sigma} \right) = \sigma(x)`인데도 이제는 $`\operatorname{var}(x)`에 관한 판단을 결론으로 삼는 규칙이 없다. 따라서 건전성은 유지되지만 완전성은 깨진다.
+*더 읽을거리 · 평가 규칙의 반례.* 변수 공리를 없애면 원래 유도 중 일부만 남는다. 원래 규칙에 대한 정리 1.7의 정방향에 따라 남은 모든 유도의 결과는 평가 함수의 결과와 같다. 그러나 $`\operatorname{eval}\left( {\operatorname{var}(x),\sigma} \right) = \sigma(x)`인데도 이제는 $`\operatorname{var}(x)`에 관한 판단을 결론으로 삼는 규칙이 없다. 따라서 건전성은 유지되지만 완전성은 깨진다.
 
-공리를 하나 추가해도 원래 유도는 모두 남으므로 역방향은 여전히 성립한다. 새 공리로 $`\sigma \vdash \operatorname{lit}(0) \Downarrow 1`을 유도할 수 있지만 $`\operatorname{eval}\left( {\operatorname{lit}(0),\sigma} \right) = 0`이다. 따라서 완전성은 유지되지만 건전성은 깨진다. 같은 트리와 상태에 원래의 리터럴 공리를 적용하면 두 번째 결과도 나온다.
+원래 규칙을 유지하면서 모든 상태에서 $`\sigma \vdash \operatorname{lit}(0) \Downarrow 1`을 유도하는 공리를 추가하자. 같은 상태에서 원래 리터럴 공리는 여전히 $`\sigma \vdash \operatorname{lit}(0) \Downarrow 0`을 유도하고, 평가 함수도 여전히 $`\operatorname{eval}\left( {\operatorname{lit}(0),\sigma} \right) = 0`을 준다. 이제 같은 트리와 상태에서 0과 1이 모두 유도된다. 원래 유도가 모두 남으므로 완전성은 유지되지만, 1은 평가 함수의 결과와 다르므로 건전성은 깨진다.
 
 *1.1.* 평가 등식에서 $`\operatorname{eval}\left( {e,\sigma} \right) = 2 + \left( {4 + 5} \right) = 11`을 얻고, 자유 변수의 등식에서 $`\operatorname{FV}(e) = \left\{ x \right\} \cup \left( {\varnothing \cup \left\{ z \right\}} \right) = \left\{ {x,z} \right\}`를 얻는다. $`y \notin \operatorname{FV}(e)`이므로 따름정리 1.11에 따라 $`\operatorname{eval}\left( {e,\sigma\left\lbrack {y\mapsto - 1} \right\rbrack} \right) = 11`이다.
 
@@ -498,7 +531,7 @@ $$`\frac{\sigma \vdash e \Downarrow n_1}{\sigma \vdash \operatorname{neg}(e) \Do
 
 *Concrete Semantics의 평가 함수.* [_Concrete Semantics_, §§3.1.1–3.1.2, 27–29쪽](https://concrete-semantics.org/)에서 Nipkow와 Klein은 리터럴, 변수, 덧셈 생성자를 N, V, Plus로 쓴다. 함수 aval은 먼저 트리를, 그다음 상태를 받는다. 예를 들어 aval (Plus (V x) (N 4)) s는 상태 s에서 예 1.4의 트리를 평가하며 $`s(x)+4`를 계산한다. §1.2에서는 우리 문법의 네 생성자에 대해 같은 방식으로 평가 함수를 정의했다. [동반 자료 AExp의 aval 정의](https://isabelle.in.tum.de/library/HOL/HOL-IMP/AExp.html)
 
-*합성적 해석.* §1.3의 표 1.1은 평가 함수와 큰걸음 규칙의 대조를 요약했다. 여기서는 Reynolds(§§1.1–1.2)의 표시 표기 $`\llbracket e\rrbracket`를 조금 더 살핀다. 임의의 식 $`e`의 *표시*(denotation)는 $`\llbracket e\rrbracket(\sigma) = \operatorname{eval}\left( {e,\sigma} \right)`로 정의되는 함수 $`\llbracket e\rrbracket:\Sigma\to\mathbb Z`다. 리터럴은 상수 함수를, 변수는 상태 조회 함수를 표시하며, 덧셈은 두 함수 $`f,g:\Sigma\rightarrow{\mathbb{Z}}`의 점별 합 $`\sigma\mapsto f(\sigma)+g(\sigma)`을 취한다. 그 결과 $`x`와 $`x+0`은 서로 다른 구문 트리이지만 모든 상태 $`\sigma`에서 $`\sigma(x)+0=\sigma(x)`이므로 의미가 같다(한 상태에서의 일치만으로는 부족하다). 마찬가지로 $`x+y`와 $`y+x`도 정수 덧셈의 교환법칙에 의해 의미가 같지만 서로 다른 트리다. [7장](chapter-07/index.html#ch07-s1)이 이 접근을 명령으로 확장한다.
+*합성적 해석.* §1.3의 표 1.1은 평가 함수와 큰걸음 규칙의 대조를 요약했다. 여기서는 Reynolds(§§1.1–1.2)의 표시 표기 $`\llbracket e\rrbracket`를 조금 더 살핀다. 임의의 식 $`e`의 *표시*(denotation)는 $`\llbracket e\rrbracket(\sigma) = \operatorname{eval}\left( {e,\sigma} \right)`로 정의되는 함수 $`\llbracket e\rrbracket:\Sigma\to\mathbb Z`다. 리터럴은 상수 함수를, 변수는 상태 조회 함수를 표시하며, 덧셈은 두 함수 $`f,g:\Sigma\rightarrow{\mathbb{Z}}`의 점별 합 $`\sigma\mapsto f(\sigma)+g(\sigma)`을 취한다. 그 결과 $`x`와 $`x+0`은 서로 다른 구문 트리이지만 모든 상태 $`\sigma`에서 $`\sigma(x)+0=\sigma(x)`이므로 의미가 같다(한 상태에서의 일치만으로는 부족하다). 마찬가지로 $`x+y`와 $`y+x`도 정수 덧셈의 교환법칙에 의해 의미가 같지만 서로 다른 트리다.
 
 *함수와 관계.* 운영적 설명에는 환원 의미론, 정의적 해석기, 그리고 [스택 기계](machine-card/index.html#machine-b4) 같은 추상 기계가 있다. 예를 들어 결정적 기계의 다음 구성을 (있으면) 계산하는 함수는 운영적 기술이 된다. 추론 규칙은 그 유도 트리가 역전과 귀납을 지원하므로 여기서 편리하다. 관계도 표시가 될 수 있다. 예를 들어 비결정적 명령은 초기 상태와 가능한 최종 상태의 쌍으로 이루어진 집합 $`\llbracket c\rrbracket\subseteq\Sigma\times\Sigma`를 표시할 수 있다. 선택에 대한 합성적 절은 두 분기의 관계의 합집합을 취한다.
 
@@ -506,7 +539,7 @@ $$`\frac{\sigma \vdash e \Downarrow n_1}{\sigma \vdash \operatorname{neg}(e) \Do
 
 자유 변수의 집합이 비어 있는 식을 *닫힌 식*(closed expression)이라 한다. 공집합에는 두 상태가 다를 만한 이름이 없으므로 임의의 두 상태는 공집합 위에서 일치한다. 따라서 보조정리 1.10에 의해 닫힌 식의 값은 모든 상태에서 같다.
 
-상태를 자유 변수 이름들의 유한 집합에 제한한 것만이 결과에 영향을 줄 수 있다. 이 제한된 할당을 모든 이름으로 확장하는 두 방법을 택해도 값은 같다. 두 확장을 일치 보조정리의 두 상태로 쓰면 된다. 따라서 전체 상태를 받는 평가 함수도 제한된 할당만으로 값을 정한다. 빠진 이름의 기본값을 0으로 두든 다른 값으로 두든 결과는 같다. 실행 규칙은 전체 상태를 다루지만 이후의 데이터 흐름 분석에서 이름의 집합으로 추론할 수 있는 이유다.
+상태를 자유 변수 이름들의 유한 집합에 제한한 것만이 결과에 영향을 줄 수 있다. 이 제한된 할당을 모든 이름으로 확장하는 두 방법을 택해도 값은 같다. 두 확장을 일치 보조정리의 두 상태로 쓰면 된다. 따라서 전체 상태를 받는 평가 함수도 제한된 할당만으로 값을 정한다. 빠진 이름의 기본값을 0으로 두든 다른 값으로 두든 결과는 같다.
 
 *더 읽을거리 · 판단.*
 
@@ -524,7 +557,7 @@ Glynn Winskel, [_The Formal Semantics of Programming Languages: An Introduction_
 
 Tobias Nipkow와 Gerwin Klein, [_Concrete Semantics with Isabelle/HOL_](https://concrete-semantics.org/), 3장 §§3.1.1–3.1.2, 27–29쪽. §1.2와 함께 산술식 자료형에서 aval의 등식까지 읽어 보자. [Isabelle 이론과 평가 예제](https://isabelle.in.tum.de/library/HOL/HOL-IMP/AExp.html)
 
-John C. Reynolds, [_Theories of Programming Languages_](https://www.cs.cmu.edu/~jcr/tpl-toc.html) (Cambridge University Press, 1998), 1장 §§1.1–1.2, 1–11쪽과 §1.4, 15쪽부터. §1.2 및 [10장 §10.2](chapter-10/index.html#ch10-s2)과 함께 읽는다. 생성자별로 해석을 어떻게 정하는지 따라가 보자. 바인딩을 살필 때는 치환 후에도 어느 변수 출현이 자유롭게 남는지 추적하자.
+John C. Reynolds, [_Theories of Programming Languages_](https://www.cs.cmu.edu/~jcr/tpl-toc.html) (Cambridge University Press, 1998), 1장 §§1.1–1.2, 1–11쪽과 §1.4, 15쪽부터. 생성자별로 해석을 어떻게 정하는지 따라가 보자.
 
 Benjamin C. Pierce, [_Types and Programming Languages_](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf) (MIT Press, 2002), 3장 §§3.2–3.3, 26–31쪽. §1.1의 선택 읽을거리다. Pierce의 문법에서 귀납법의 각 경우를 도출한 뒤 정의 1.1에도 같은 일을 해 보자.
 

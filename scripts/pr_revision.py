@@ -1,11 +1,12 @@
 """Admit explicit owner requests to revise an existing same-repository AI PR."""
 import json
 import os
-from pathlib import Path
 import re
+from pathlib import Path
 
-from reader_feedback import automation_author, REPO, api, pages
+from reader_feedback import REPO, api, automation_author, pages
 
+ROOT = f'repos/{REPO}'
 BASE = 'main'
 COMMAND = re.compile(r'^/revise(?:\s+)(\S[\s\S]*)$')
 
@@ -47,34 +48,102 @@ def request(name, event):
     return None
 
 
-def collect(name, event):
-    selected = request(name, event)
-    if not selected:
-        return None
-    number, kind, ident = selected
-    root = f'repos/{REPO}'
-    pr = api(f'{root}/pulls/{number}')
-    if not supported(pr):
-        return None
+def claimed(receipt):
+    # Issued by the serialized workflow before its first model call. A failed
+    # attempt can be retried explicitly with a new owner request.
+    result = api(f'{ROOT}/actions/artifacts?name={receipt}')
+    for artifact in result['artifacts']:
+        run = api(f'{ROOT}/actions/runs/{artifact["workflow_run"]["id"]}')
+        if (run['path'] == '.github/workflows/pr-revision.lock.yml'
+                and run['head_repository']['full_name'] == REPO):
+            return True
+    return False
+
+
+def valid_comment(post, number):
+    return (owner(post.get('user', {}))
+            and post.get('issue_url') == f'https://api.github.com/{ROOT}/issues/{number}'
+            and post.get('created_at') == post.get('updated_at')
+            and COMMAND.fullmatch((post.get('body') or '').strip()))
+
+
+def revision(pr, kind, ident, comments=None, reviews=None):
+    number, head = pr['number'], pr['head']['sha']
     if kind == 'comment':
-        post = api(f'{root}/issues/comments/{ident}')
-        match = COMMAND.fullmatch((post.get('body') or '').strip())
-        if not owner(post.get('user', {})) or not match or post.get('issue_url') != f'https://api.github.com/{root}/issues/{number}':
+        post = api(f'{ROOT}/issues/comments/{ident}')
+        match = valid_comment(post, number)
+        if not match:
+            return None
+        stamp = api(f'{ROOT}/commits/{head}')['commit']['committer']['date']
+        if post['created_at'] <= stamp:
             return None
         body, inline = match.group(1), []
     else:
-        post = api(f'{root}/pulls/{number}/reviews/{ident}')
+        post = api(f'{ROOT}/pulls/{number}/reviews/{ident}')
         if (not owner(post.get('user', {})) or post.get('state') != 'CHANGES_REQUESTED'
-                or post.get('commit_id') != pr['head']['sha']):
+                or post.get('commit_id') != head):
             return None
         body = post.get('body') or ''
         inline = [{'path': p['path'], 'line': p.get('line'), 'body': p.get('body') or '',
-                   'url': p['html_url']} for p in pages(f'{root}/pulls/{number}/reviews/{ident}/comments')
-                  if owner(p.get('user', {}))]
+                   'url': p['html_url']} for p in pages(f'{ROOT}/pulls/{number}/reviews/{ident}/comments')
+                  if owner(p.get('user', {})) and (p.get('body') or '').strip()]
         if not body.strip() and not inline:
             return None
-    return {'number': number, 'head': pr['head']['sha'], 'branch': pr['head']['ref'],
+    if reviews is None:
+        reviews = pages(f'{ROOT}/pulls/{number}/reviews')
+    approved = max((r['submitted_at'] for r in reviews if r.get('state') == 'APPROVED'
+                    and r.get('commit_id') == head and owner(r.get('user', {}))), default=None)
+    if approved and post['created_at' if kind == 'comment' else 'submitted_at'] <= approved:
+        return None
+    receipt = f'pr-revision-{number}-{kind}-{ident}-{head}'
+    if comments is None:
+        comments = pages(f'{ROOT}/issues/{number}/comments')
+    answered = re.compile(rf"{re.escape(post['html_url'])}(?!\w)|(?<![\w-]){re.escape(receipt)}(?![\w-])")
+    if any(automation_author(c) and answered.search(c.get('body') or '') for c in comments):
+        return None
+    if claimed(receipt):
+        return None
+    return {'number': number, 'head': head, 'branch': pr['head']['ref'], 'receipt': receipt,
             'kind': kind, 'url': post['html_url'], 'body': body, 'inline': inline}
+
+
+def recover(pr):
+    number = pr['number']
+    comments = pages(f'{ROOT}/issues/{number}/comments')
+    reviews = pages(f'{ROOT}/pulls/{number}/reviews')
+    requests = [(c['created_at'], 'comment', c['id']) for c in comments if valid_comment(c, number)]
+    requests.extend((r['submitted_at'], 'review', r['id']) for r in reviews
+                    if owner(r.get('user', {})) and r.get('commit_id') == pr['head']['sha']
+                    and r['state'] == 'CHANGES_REQUESTED')
+    for _, kind, ident in sorted(requests, reverse=True):
+        if item := revision(pr, kind, ident, comments, reviews):
+            return item
+    return None
+
+
+def collect(name, event):
+    if selected := request(name, event):
+        number, kind, ident = selected
+        pr = api(f'{ROOT}/pulls/{number}')
+        return revision(pr, kind, ident) if supported(pr) else None
+    if name not in ('schedule', 'workflow_dispatch'):
+        return None
+    inputs = event.get('inputs') or {}
+    if inputs.get('aw_context') or event.get('ref', BASE) not in (BASE, f'refs/heads/{BASE}'):
+        return None
+    if name == 'workflow_dispatch' and 'sender' in event and not owner(event['sender']):
+        return None
+    number = (inputs.get('pr_number') or '').strip()
+    if number:
+        if not re.fullmatch('[1-9][0-9]*', number):
+            raise ValueError('Expected a positive PR number')
+        candidates = [api(f'{ROOT}/pulls/{number}')]
+    else:
+        candidates = pages(f'{ROOT}/pulls?state=open&base={BASE}')
+    for pr in candidates:
+        if supported(pr) and (item := recover(pr)):
+            return item
+    return None
 
 
 def main():
@@ -82,6 +151,9 @@ def main():
     item = collect(os.environ['GITHUB_EVENT_NAME'], event)
     with Path(os.environ['GITHUB_OUTPUT']).open('a') as out:
         print('eligible=' + str(item is not None).lower(), file=out)
+        if item:
+            for field in ('number', 'head', 'branch', 'receipt'):
+                print(f'{field}={item[field]}', file=out)
         print('request=' + json.dumps(item, ensure_ascii=True), file=out)
     with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as out:
         if item:

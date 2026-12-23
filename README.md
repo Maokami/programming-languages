@@ -25,11 +25,10 @@ python3 -m http.server 8042 --bind 127.0.0.1 --directory site/html-multi
 ## Reading with the seminar
 
 Open **Exercises** to try the chapter’s proof or calculation. Expand a hint when you need it.
-Sessions 1–6 also include a **Lean workbook**. The editor loads the matching learner sheet and
-its IMP definitions from one pinned workbook revision into Lean 4.35.0. Use
-the editor's download option to keep a proof. Choose **Open project workspace** for
-multi-file development, repository tests and later labs with additional dependencies.
-Only self-contained exercises with a tested playground project get an inline editor.
+Chapters 1–12, 16–20, 22, 24, and 29 also include a **Lean workbook**. Chapters 1–6 use learner sheets
+assembled from a pinned IMP lab revision. Chapters 7–12, 16–20, 22, 24, and 29
+import the textbook's `PLBook` modules in the book's Lean Playground. Use the editor's download option
+to keep a copy of your proof.
 
 Open **Reading for the Seminar** for the session agenda, outstanding questions
 and meeting briefs. Solutions and source notes have separate disclosures. Direct

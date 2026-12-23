@@ -11,11 +11,11 @@ file := "chapter-11"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 1 · axiomatic semantics, second of three chapters ([Chapters 10–12](chapter-10/index.html)), moving from loop-free commands to loops.
+*In this chapter.* Use loop invariants to prove partial correctness.
 
 *Limit of Chapter 10.* [Chapter 10](chapter-10/index.html) handled skip, assignment, sequencing and conditionals exactly through substitution and the weakest liberal precondition $`\mathrm{wlp}`, but gave no closed formula for `while` because the number of iterations depends on the initial state.
 
-*Next.* This chapter introduces loop invariants, proves the Hoare proof system sound, and automates loop-free reasoning with a sound verification-condition generator; [Chapter 12](chapter-12/index.html) adds a variant $`\mu` for termination and total correctness, together with $`\mathrm{wp}`.
+*What to check.* Try an invariant that holds throughout a run but still leaves the exit value undetermined.
 :::
 
 *Lean 4* · [Hoare.lean](lean/Hoare.html) (5 declarations)
@@ -31,18 +31,19 @@ $$`i:=0;\ \bigl(a:=0;\ W\bigr),\qquad W=\mathsf{while}\ i<n\ \mathsf{do}\ c,\qqu
 
 Run it with $`n=3`. The loop test is reached four times. At those tests $`(i,a)` is $`(0,0)`, $`(1,1)`, $`(2,3)` and $`(3,6)`. Each pair satisfies $`2a=i(i+1)`. The last test fails, and at that point $`i=n`. Checking one value of $`n` at a time never ends.
 
+Try $`2a=i(i+1)` alone as the invariant. Can you deduce $`a=6` at exit when $`n=3`? Test the claim at $`i=4,\ a=10`.
+
+1. The equation holds since $`2\cdot10=4\cdot5`.
+2. The guard is false since $`\neg(4<3)`.
+3. Yet $`10\ne6`. The exit implication fails.
+
+The run never visits this state, but the proposed invariant admits it. Add $`i\le n`. The failed test gives $`n\le i`, so now we have $`i=n` and can substitute in the equation.
+
 [Chapter 10](chapter-10/index.html) checked an assignment $`x:=e` against a postcondition $`Q` by computing $`Q[e/x]`. That method also handles any _fixed_ sequence of assignments and branches. It cannot unfold a loop, because the number of unfoldings depends on the initial state. We need one assertion with three properties:
 
 1. it holds the first time the loop test is reached;
 2. it holds again after one more execution of the body;
 3. together with a false guard, it gives the required result.
-
-This chapter does four things:
-
-* It turns this argument into the while rule of Hoare logic and proves the logic sound (§§11.2–11.4).
-* It explains why $`\mathrm{wlp}(\mathsf{while}\ldots)` is a fixed point that has no closed form—the reason invariants are needed (§11.5).
-* It shows that once a programmer supplies the invariants, the rest of the proof is computed mechanically by a *verification-condition generator* (VCG) (§11.6).
-* It proves that VCG is sound (§11.6) and collects heuristics for finding invariant candidates (§11.7).
 
 Recall from [Chapter 10, Definitions 10.4, 10.5 and 10.8](chapter-10/index.html#ch10-s3) that an *assertion* is a predicate on states, and that a Hoare triple $`\{P\}\,c\,\{Q\}` is valid, written $`\models\{P\}\,c\,\{Q\}`, when
 
@@ -214,12 +215,16 @@ $$`I(\sigma)\iff\bigl(\mathrm{T}_b(\sigma)\Rightarrow\mathrm{wlp}(c,I)(\sigma)\b
 
 *Proof strategy.* By loop unfolding, $`W\equiv\mathsf{if}\ b\ \mathsf{then}\ (c;W)\ \mathsf{else}\ \mathsf{skip}` ([Chapter 6, Theorem 6.7](chapter-06/index.html#ch06-s2)). Directly from the two big-step loop rules and inversion, the two sides quantify over the exact same final states.
 
+:::disclosure
+Second reading · Recovering both implications from the loop rules
+
 *Proof.*
 
 1. By the two loop rules of [A.5](imp-card/index.html#imp-a5) and inversion ([Chapter 3, Lemma 3.3](chapter-03/index.html#ch03-inversion)), $`\sigma\vdash W\Downarrow\sigma'` holds iff either $`B(b,\sigma)=\mathsf{false}` and $`\sigma'=\sigma`, or $`B(b,\sigma)=\mathsf{true}` and there is $`\sigma_1` with $`\sigma\vdash c\Downarrow\sigma_1` and $`\sigma_1\vdash W\Downarrow\sigma'`.
 2. Suppose $`\mathrm{F}_b(\sigma)`. The only final state is $`\sigma` itself, so $`I(\sigma)\iff Q(\sigma)`.
 3. Suppose $`\mathrm{T}_b(\sigma)`. The final states of $`W` from $`\sigma` are exactly the final states of $`W` from the states $`\sigma_1` reached by $`c`. Hence $`I(\sigma)\iff\forall\sigma_1,\ \sigma\vdash c\Downarrow\sigma_1\Rightarrow I(\sigma_1)`, which is $`\mathrm{wlp}(c,I)(\sigma)`.
 4. Combining steps 2 and 3 for the two possible guard values gives the claim. $`\square`
+:::
 
 :::disclosure
 Lean 4 formalization · wlpWhile
@@ -242,6 +247,8 @@ The equation defines $`I` in terms of itself. Define the operator
 $$`\Phi(X)\coloneqq(\mathrm{T}_b\Rightarrow\mathrm{wlp}(c,X))\wedge(\mathrm{F}_b\Rightarrow Q).`
 
 Lemma 11.7 says that $`\mathrm{wlp}(W,Q)` is a fixed point of $`\Phi`. In fact it is the *greatest fixed point* under implication: every post-fixed point lies below it. A loop-free syntactic calculation can never produce it directly, because each unfolding adds one more layer: $`\Phi(\top),\Phi^2(\top),\dots`. This is the dual of the least-fixed-point semantics of loops in [Chapter 8, Theorem 8.13](chapter-08/index.html#ch08-s5), viewed through predicates. In general no finite formula over the program text expresses this fixed point.
+
+Why greatest? A state belongs to $`\mathrm{wlp}(W,Q)` if every terminating run from it meets $`Q`. For `while true do skip` there are no such runs to check, so every state qualifies. For a general loop, the next corollary shows that every candidate satisfying the two implications picks a subset of those states.
 
 *Corollary 11.8 (Invariants are post-fixed points).* If $`J\Rightarrow\Phi(J)` holds at every state—that is, $`J\wedge\mathrm{T}_b\Rightarrow\mathrm{wlp}(c,J)` (preservation) and $`J\wedge\mathrm{F}_b\Rightarrow Q` (exit) hold at every state—then $`J\Rightarrow\mathrm{wlp}(W,Q)` at every state, equivalently $`\models\{J\}\,W\,\{Q\}`.
 
@@ -319,6 +326,11 @@ $$`S(C)\coloneqq\forall Q,\ \mathrm{vc}(C,Q)\Longrightarrow\ \vdash_{\mathrm H}\
 
 The quantifier must be inside because the sequence case uses the induction hypothesis for $`C_1` at the postcondition $`\mathrm{pre}(C_2,Q)`, and the while case uses it at $`I`—the same lesson as the determinacy proof of [Chapter 3, Theorem 3.7](chapter-03/index.html#ch03-s2). Structural induction is enough here (no derivation induction) because $`\mathrm{pre}` and $`\mathrm{vc}` recurse on syntax and loops are cut by annotations.
 
+In the loop case, use the induction hypothesis to get back to the annotation after the body. The preservation condition lets us start the body. The exit condition lets us conclude $`Q` when the guard fails.
+
+:::disclosure
+Second reading · Proof of VCG soundness by command form
+
 *Proof.*
 
 1. *Skip and assignment.* Apply H-skip and H-assign directly.
@@ -326,6 +338,7 @@ The quantifier must be inside because the sequence case uses the induction hypot
 3. *Conditional.* Write $`p` for $`\mathrm{pre}(\mathsf{if}\ b\ \mathsf{then}\ C_1\ \mathsf{else}\ C_2,\,Q)`. $`S(C_1)` gives $`\vdash_{\mathrm H}\{\mathrm{pre}(C_1,Q)\}\,|C_1|\,\{Q\}`. Since $`p\wedge\mathrm{T}_b\Rightarrow\mathrm{pre}(C_1,Q)` holds at every state, H-cons gives $`\vdash_{\mathrm H}\{p\wedge\mathrm{T}_b\}\,|C_1|\,\{Q\}`. The else branch is symmetric. Apply H-if.
 4. *While $`\{I\}\ \mathsf{while}\ b\ \mathsf{do}\ C_1`.* $`S(C_1)` at postcondition $`I`, using $`\mathrm{vc}(C_1,I)`, gives $`\vdash_{\mathrm H}\{\mathrm{pre}(C_1,I)\}\,|C_1|\,\{I\}`. The first conjunct of $`\mathrm{vc}` and H-cons give $`\vdash_{\mathrm H}\{I\wedge\mathrm{T}_b\}\,|C_1|\,\{I\}`. H-while gives $`\vdash_{\mathrm H}\{I\}\,W\,\{I\wedge\mathrm{F}_b\}`. The second conjunct of $`\mathrm{vc}` and H-cons give $`\vdash_{\mathrm H}\{I\}\,W\,\{Q\}`, and $`I=\mathrm{pre}(\{I\}\,W,Q)`.
 5. *Consequence.* Given $`\mathrm{VC}(P,C,Q)`, apply H-cons with $`P\Rightarrow\mathrm{pre}(C,Q)` to obtain $`\vdash_{\mathrm H}\{P\}\,|C|\,\{Q\}`, and apply Theorem 11.6. $`\square`
+:::
 
 :::disclosure
 Lean 4 formalization · vcSound & vcSoundValid
@@ -401,13 +414,17 @@ VCG moves all the creativity into the invariant. The heuristics in Table 11.4 ar
   * parity in Example 11.13 below
   * strengthening breaks entry (VC0)
 *
-  * Abstract interpretation ([Appendix A.4–A.6](appendix-a4/index.html))
+  * Abstract interpretation
   * compute intervals or parities automatically
   * $`0\le i`
   * abstract domain cannot express $`2a=i(i+1)`
 :::
 
 *Example 11.13 (Reachable versus inductive).* Start with $`x=0` and run $`x:=x+2` while $`x<9`. The assertion $`x\le 10` is a loop invariant, but together with $`\mathrm{F}_{x<9}` it allows the unreachable value $`x=9`, so it cannot prove the exit value $`x=10`. Strengthening the invariant to “$`x\le 10` and $`x` is even” fixes this. A verification condition must hold at _every_ state, not only at reachable ones.
+
+:::figureDiagram "ch11-loop-invariant"
+Figure 11.1. Preservation carries the invariant around the loop, and the exit test uses it to establish the postcondition.
+:::
 
 # Scope and bridge to Chapter 12
 %%%
@@ -416,6 +433,7 @@ tag := "ch11-s8"
 
 * VCG establishes _partial_ correctness only: annotating $`W_0=\mathsf{while\ true\ do\ skip}` with $`\top` makes every verification condition trivial.
 * $`\mathrm{pre}` coincides with $`\mathrm{wlp}` on loop-free code. On loops it uses the annotation, which is a sound under-approximation by Corollary 11.8.
+* Corollary 11.8 gives $`I\Rightarrow\mathrm{wlp}(W,Q)` when the two semantic implications for preservation and exit hold at every state. By Theorem 11.11, the syntactic verification conditions in Table 11.3, including those for the body, suffice to establish both implications. For `while false do skip` with $`I=\top` and $`Q=\mathsf{false}`, exit would require $`\top\Rightarrow\mathsf{false}`. The loop exits immediately, so the annotation holds everywhere and the required postcondition holds nowhere.
 * [Chapter 12](chapter-12/index.html) adds a variant $`\mu:\Sigma\to\mathbb N` to the while rule so that proofs guarantee termination, and pairs $`\mathrm{wlp}` with the total-correctness weakest precondition $`\mathrm{wp}`.
 
 # Exercises
@@ -447,20 +465,6 @@ Proof outline
 In Theorem 11.6, the outer induction on the Hoare derivation $`H` proves $`V(H)\coloneqq\forall\sigma,\sigma',\ (P(\sigma)\land\sigma\vdash c\Downarrow\sigma')\Rightarrow Q(\sigma')`; in the while case, a nested induction on the height of $`D:\sigma\vdash W\Downarrow\sigma'` proves $`L(D)\coloneqq P(\sigma)\Rightarrow(P(\sigma')\land B(b,\sigma')=\mathsf{false})`. In Theorem 11.11, structural induction on $`C` with $`S(C)\coloneqq\forall Q,\ \mathrm{vc}(C,Q)\Rightarrow\vdash_{\mathrm H}\{\mathrm{pre}(C,Q)\}\,|C|\,\{Q\}` builds a Hoare derivation directly, and Theorem 11.6 supplies the semantic soundness afterwards.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch11-s10"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Execute the summation loop with $`n=3` and list $`i` and $`a` at each loop test. Write $`\mathrm{T}_b`, $`\mathrm{F}_b` (Definition 11.1) and Definition 11.2. Check preservation for one iteration, keeping the old and new values of $`i` in separate columns.
-
-*Joint proof · 30 minutes.* Write $`V(H)` and Table 11.1, then present the while case of Theorem 11.6 in full: $`V(H_1)`, $`L(D)`, loop exit, and loop iteration. Next write $`\mathrm{pre}` and $`\mathrm{vc}` (Table 11.3) and prove the sequence and while cases of Theorem 11.11, explaining why $`Q` must be quantified inside $`S(C)`.
-
-*Proof review · 20 minutes.* Use Exercise 11.3 to locate the step that fails under a wrong while rule. Work Exercise 11.1 on both Example 11.5 and Example 11.12, and compare Example 11.13 to distinguish reachability from inductiveness.
-
-*Facilitator’s hint.* In Theorem 11.6’s iteration step, ask which hypothesis covers the body and which covers the rest of the loop. In Example 11.12, line up VC0, VC1 and VC2 directly against lines 11, 4 and 6 of Example 11.5 so the seminar sees that VCG extracts the exact same obligations mechanically.
 
 # Solutions and Further Reading
 %%%

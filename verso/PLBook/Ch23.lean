@@ -11,10 +11,9 @@ file := "chapter-23"
 :::chapterGuide
 *In this chapter.* Give a `let`-bound variable a _type scheme_ so that each use may take its own instance, prove that generalization is sound under the generalization condition, and run generalization algorithmically (`CT-LetGen`).
 
-*Limit of Chapters 17–22.* Monomorphic `let` and constraint typing give each variable one type, so `let id = λx. x in {id 0, id true}` is untypable even though it evaluates to `{0, true}`.
-
-*Next.* [Chapter 24](chapter-24/index.html) relates types by subtyping instead of instantiation. [Chapter 25](chapter-25/index.html) shows that with mutable references the generalization condition is not enough and introduces the value restriction.
 :::
+
+Section 23.1 adds monomorphic let to the explicitly typed language of Chapters 17–20, including sums, and proves safety (Theorem 23.3, Row 5). Sections 23.2–23.4 use the separate unannotated C.5 inference language with schemes, generalization, and fresh instantiation. That inference language excludes sums, recursive types, and mutable references. All five results listed below are on paper, with zero results verified in Lean 4.
 
 *Lean 4* · Paper proof only (5 results: Theorem 23.3, Lemma 23.8, Theorem 23.9, Theorem 23.10, Example 23.12; see [Sources and Formalization](chapter-23/index.html#ch23-notes)).
 
@@ -215,6 +214,8 @@ _Goal._ Run T-LetGen as an algorithm: compute by hand the type, fresh variables 
 
 In Chapter 22 a let was typed monomorphically, so constraint typing collected all equations and solved them once at the end; a single type for $`x` is the same type whether or not we know its solution yet. Generalization breaks this postponement. T-LetGen must decide _at the let_ which variables to quantify, and the condition asks which variables are free in the context. Before unification the context may mention a variable $`F` whose solution is $`X\to Z`: a variable that seems absent from the context may be tied to it by an unsolved equation. Hence CT-LetGen solves first, generalizes against the solved context, and then moves on.
 
+What would an enclosing application forget if the let reported only its body’s constraints? An equation in $`C_1` may still constrain an outer parameter. Solve $`C_1` locally to see which variables remain free in the solved context $`\sigma\Gamma`, generalize only variables outside it, and return $`C_1` along with the body’s constraints so the enclosing application must honor the same equations.
+
 *Definition 23.11 (CT-VarInst and CT-LetGen).* CT-VarInst types an occurrence of $`x{:}\forall Y_1\ldots Y_n.S` at $`[Y_i\mapsto Y_i']S\mid_{\{Y_1',\ldots,Y_n'\}}\varnothing` with fresh $`Y_i'`. CT-LetGen types $`\mathsf{let}\ x=t_1\ \mathsf{in}\ t_2` under $`\Gamma` in four steps and one conclusion:
 
 1. Compute $`\Gamma\vdash t_1:S_1\mid_{\mathcal X_1}C_1`.
@@ -265,9 +266,15 @@ _With $`C_1` dropped from step 5._ The constraints are $`\{X\to Z=\mathsf{Nat}\t
 tag := "ch23-scope"
 %%%
 
-What the chapter does _not_ say. (1) Theorem 23.9 is sufficient, not necessary: some substitutions of context-free variables still yield derivable judgments (§23.3). (2) We have not proved completeness of CT-LetGen against T-LetGen or the principal-scheme theorem of Damas and Milner; these are stated only as sources. (3) Lambda-bound variables remain monomorphic: $`\lambda x.x\ x` has no type (Exercise 23.3); typing it requires the explicit polymorphism of [Chapter 26](chapter-26/index.html). (4) The safety argument relies on the generalization condition being _enough_. That holds for the pure language here, but not with effects.
+What the chapter does _not_ say. (1) Theorem 23.9 is sufficient, not necessary: some substitutions of context-free variables still yield derivable judgments (§23.3). (2) We have not proved completeness of CT-LetGen against T-LetGen or the principal-scheme theorem of Damas and Milner; these are stated only as sources. (3) Lambda-bound variables remain monomorphic: $`\lambda x.x\ x` has no type (Exercise 23.3). (4) The safety argument relies on the generalization condition being _enough_. That holds for the pure language here, but not with effects.
 
-_Bridge._ Two directions extend one-binding-many-types. [Chapter 24](chapter-24/index.html) lets a single value inhabit many types through _subtyping_ $`S<:T` and subsumption, where variance replaces instantiation as the key question. [Chapter 25](chapter-25/index.html) adds mutable references: with $`\mathsf{let}\ r=\mathsf{ref}\ (\lambda x.x)\ \mathsf{in}\ldots`, generalizing the type of $`r` lets one use store a Nat function and another read it as a Bool function, even though the generalization condition holds. The fix — generalize only when the right-hand side is a syntactic value — is the _value restriction_, and its proof reuses Lemma 23.8 and the scheme substitution lemma of §23.3.
+For example, generalizing $`r` in $`\mathsf{let}\ r=\mathsf{ref}\ (\lambda x.x)\ \mathsf{in}\ldots` would let one use store a Nat function and another read it as a Bool function.
+
+:::figureDiagram "ch23-let-polymorphism"
+Figure 23.1. The identity can be instantiated independently, but a reference would share one cell across instances.
+:::
+
+[Chapter 24](chapter-24/index.html) uses subtyping $`S<:T` and subsumption to give one value several types.
 
 # Exercises
 %%%
@@ -304,20 +311,6 @@ Hint for 23.7
 
 Give $`g` the variable $`G`, $`x` the variable $`X`, and $`g\ x` the result $`W`: $`C_1=\{G=X\to W\}`. After $`\sigma`, check whether $`X` and $`W` are free in $`\sigma\Gamma`.
 :::
-
-# Reading for the Seminar
-%%%
-tag := "ch23-s6"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Definitions 23.4–23.5: write $`\forall X.X\to X\times Y`, two instances, and $`\mathrm{FV}(y{:}Y,k{:}\forall X.X\to X\times Y)`.
-
-*Joint proof · 30 minutes.* On the board: Example 23.6 (instances in two colours), then Theorem 23.10, stopping at step 2 to compute $`\mathrm{FV}(\Gamma_2)`, and finishing with the evaluation. If time allows, the T-LetGen case of Lemma 23.8.
-
-*Proof review · 20 minutes.* Locate the single use of the condition in Lemma 23.8; do Exercise 23.4; compare $`\Gamma` vs $`\sigma\Gamma` and Example 23.12 in §23.4. The remaining cases of Lemma 23.8 and Theorem 23.3 are self-study.
-
-*Facilitator's hint.* Before quantifying, list the free variables of every scheme in the context, skipping each scheme's own quantified variables. Each listed variable stands for one type shared with an enclosing binder.
 
 # Solutions and Further Reading
 %%%

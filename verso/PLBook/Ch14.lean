@@ -9,18 +9,16 @@ file := "chapter-14"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 2 (Lambda calculus, type systems, control and effects) opens here. We move from the binder-free expressions of Part 1 ([Chapter 1](chapter-01/index.html#ch01-s1), and the IMP substitution $`a[e/x]` of [Chapter 10](chapter-10/index.html#ch10-s2)) to the terms of the lambda calculus.
+*In this chapter.* We move from the binder-free expressions of Part 1 ([Chapter 1](chapter-01/index.html#ch01-s1), and the IMP substitution $`a[e/x]` of [Chapter 10](chapter-10/index.html#ch10-s2)) to the terms of the lambda calculus.
 
 *Goal.* Define free and bound occurrences, alpha-equivalence and capture-avoiding substitution. Then prove by induction on term size exactly which variables are free after a substitution (Theorem 14.10).
-
-*Next.* [Chapter 15](chapter-15/index.html) uses this substitution in the rule E-AppAbs to define call-by-value and call-by-name evaluation. [Chapter 16](chapter-16/index.html) replaces substitution by environments and closures. [Chapters 17–19](chapter-17/index.html) rely on Corollary 14.12 to keep closed programs closed.
 :::
 
 *Lean 4* · Paper proof only (4 results: Lemmas 14.5 and 14.9, Theorem 14.10, Corollary 14.12; named-variable substitution is not formalized in `PLBook/Lambda/`)
 
 *Motivation: when names start to bind.* In Part 1 a name always meant the same thing wherever it appeared. The arithmetic expressions of [Chapter 1](chapter-01/index.html#ch01-s1) are built from integers, variables, sums and differences (Definition 1.1). None of these forms introduces a name of its own. That is why substituting an expression for a variable in an IMP expression, written $`a[e/x]` in [Chapter 10, Definition 10.1](chapter-10/index.html#ch10-s2), could proceed leaf by leaf. Every leaf $`x` was replaced, and nothing else had to be checked.
 
-Part 2 adds functions. Write a function with parameter $`y` and body $`x\,y`, which applies $`x` to $`y`. In the lambda calculus this function is written $`\lambda y.x\,y` and is called an *abstraction*. The occurrence of $`y` in the body refers to the parameter. The occurrence of $`x` is *free*: its meaning comes from outside the term. To apply a function to an argument, we put the argument in place of the parameter in the body. So substitution is now the step that runs a program. It can also place a term inside another abstraction, for example when we replace the free $`x` of $`\lambda y.x\,y` by some term $`s`.
+Write a function with parameter $`y` and body $`x\,y`, which applies $`x` to $`y`. In the lambda calculus this function is written $`\lambda y.x\,y` and is called an *abstraction*. The occurrence of $`y` in the body refers to the parameter. The occurrence of $`x` is *free*: its meaning comes from outside the term. To apply a function to an argument, we put the argument in place of the parameter in the body. So substitution is now the step that runs a program. It can also place a term inside another abstraction, for example when we replace the free $`x` of $`\lambda y.x\,y` by some term $`s`.
 
 Leaf-by-leaf replacement is no longer safe. Replace $`x` by $`y` literally and the result is $`\lambda y.y\,y`. Both occurrences now refer to the parameter. The inserted $`y`, which named something outside, has been *captured*. The original term applied an outside function to its argument. The result applies its argument to itself. A substitution that respects binding first renames the parameter and gives $`\lambda z.y\,z`. Here the inserted $`y` stays free.
 
@@ -93,7 +91,7 @@ A renaming step inside a larger term replaces one abstraction by another with th
 tag := "ch14-s2"
 %%%
 
-[Chapter 10](chapter-10/index.html#ch10-s2) wrote $`a[e/x]` for substitution into an IMP expression. Part 2 follows TAPL and writes $`[x\mapsto s]t` for the term obtained from $`t` by replacing the free occurrences of $`x` by $`s`. A substitution $`[x\mapsto s]t` *captures* a variable when a free occurrence of that variable in $`s` becomes bound in the result by an abstraction of $`t`.
+[Chapter 10](chapter-10/index.html#ch10-s2) wrote $`a[e/x]` for substitution into an IMP expression. Following TAPL, we write $`[x\mapsto s]t` for the term obtained from $`t` by replacing the free occurrences of $`x` by $`s`. A substitution $`[x\mapsto s]t` *captures* a variable when a free occurrence of that variable in $`s` becomes bound in the result by an abstraction of $`t`.
 
 *Definition 14.6 (Capture-avoiding substitution).* Following [C.1](lambda-card/index.html#lambda-c1),
 
@@ -122,6 +120,10 @@ We list $`y` so that the hypotheses of Lemma 14.5 can be read off directly: $`z\
 $$`[x\mapsto y](\lambda z.x\,z)=\lambda z.([x\mapsto y]x)\,([x\mapsto y]z)=\lambda z.y\,z.`
 
 The inserted $`y` stays free, and $`z` still refers to the parameter.
+
+:::figureDiagram "ch14-substitution-capture"
+Figure 14.1. Renaming the binder keeps the inserted variable free.
+:::
 
 Two further remarks. First, when $`y=x`, the abstraction binds every occurrence of $`x` in its body, so nothing is replaced: $`[x\mapsto s](\lambda x.t_1)=\lambda x.t_1`. Lemma 14.9 below proves this. Second, substitution replaces all the free occurrences at once and does not look inside the inserted term. For example, $`[x\mapsto x\,y](x\,x)=(x\,y)\,(x\,y)`. The first equation returns $`s` as it is.
 
@@ -168,6 +170,8 @@ tag := "ch14-s3"
 %%%
 
 Compare free variables before and after Example 14.7: $`\mathrm{FV}(\lambda y.x\,y)=\{x\}`, $`\mathrm{FV}(y)=\{y\}`, and $`\mathrm{FV}(\lambda z.y\,z)=\{y\}`. The variable $`x` has gone, and the free variables of the inserted term have come in: $`\{y\}=(\{x\}\setminus\{x\})\cup\{y\}`. Example 14.8 behaves the same way. If $`x` is not free in $`t`, nothing comes in. For example, $`[x\mapsto y](\lambda x.x)=\lambda x.x` has no free variable, although $`\mathrm{FV}(y)=\{y\}`. The two situations give two statements.
+
+Is there a free occurrence of $`x` to replace? If there is none, Lemma 14.9 tracks why substitution leaves the term unchanged up to alpha-equivalence. If there is one, Theorem 14.10 tracks which free variables disappear and which arrive with the replacement. Both size inductions must cover recursion into a renamed body.
 
 *Lemma 14.9 (Absent variable).* For all terms $`t,s` and every variable $`x`, if $`x\notin\mathrm{FV}(t)` then $`[x\mapsto s]t=t`.
 
@@ -259,12 +263,12 @@ Each condition on $`z` is used. The conditions $`z\neq x` and $`z\notin\mathrm{F
 2. Otherwise Lemma 14.9 gives $`\mathrm{FV}([x\mapsto s]t)=\mathrm{FV}(t)=\mathrm{FV}(t)\setminus\{x\}`.
 3. For the second claim, $`\mathrm{FV}(t)\setminus\{x\}=\mathrm{FV}(\lambda x.t)=\varnothing` and $`\mathrm{FV}(s)=\varnothing`. $`\square`
 
-# Scope, counterexamples and the bridge to Chapters 15–16
+# Scope, counterexamples and the bridge to Chapter 15
 %%%
 tag := "ch14-s4"
 %%%
 
-*What the corollary is for.* The rule E-AppAbs of [C.1](lambda-card/index.html#lambda-c1), used from [Chapter 15](chapter-15/index.html) on, takes $`(\lambda x.t_{12})\,v_2` to $`[x\mapsto v_2]t_{12}`. If $`(\lambda x.t_{12})\,v_2` is closed, so are $`\lambda x.t_{12}` and $`v_2`. By Corollary 14.12 the step gives a closed term again. [Chapters 17–19](chapter-17/index.html) use this silently whenever they evaluate closed programs.
+*What the corollary is for.* The rule E-AppAbs of [C.1](lambda-card/index.html#lambda-c1), used from [Chapter 15](chapter-15/index.html) on, takes $`(\lambda x.t_{12})\,v_2` to $`[x\mapsto v_2]t_{12}`. If $`(\lambda x.t_{12})\,v_2` is closed, so are $`\lambda x.t_{12}` and $`v_2`. By Corollary 14.12 the step gives a closed term again.
 
 *What Theorem 14.10 does not say.* It speaks only about the _set_ of free variables. It does not say that each occurrence is bound by the right abstraction. The checkpoint of Example 14.8 is the counterexample: the faulty $`\lambda w.y\,(\lambda x.y)` has exactly the set $`\{y\}` the theorem predicts, yet it is the wrong term. A correctness statement about binding itself needs either binding lines (alpha-equivalence) or a nameless representation.
 
@@ -272,7 +276,9 @@ tag := "ch14-s4"
 
 *Dropping freshness.* If the new parameter $`z` is allowed to lie in $`\mathrm{FV}(s)`, capture returns (Exercise 14.4), and step 6 of the renaming case breaks.
 
-*Bridge.* Substitution is an operation on syntax trees, so it must handle binding and capture, and it copies $`s` into every free position. [Chapter 15](chapter-15/index.html) uses it to define call-by-value and call-by-name evaluation and meets the divergent term $`\Omega`. [Chapter 16](chapter-16/index.html) asks whether an interpreter must really copy terms. There an *environment* maps names to values, and a *closure* pairs an abstraction with the environment of its definition. For example, evaluate $`\lambda y.x` in an environment mapping $`x` to the identity, and later call the closure where a caller binds $`x` differently. The saved environment still answers “identity”, exactly as substitution would have produced $`\lambda y.(\lambda z.z)` before the call. [Chapter 16](chapter-16/index.html) makes this correspondence between the substitution model and the CEK machine precise.
+For example, substituting the identity for $`x` in $`\lambda y.x` gives $`\lambda y.(\lambda z.z)`.
+
+[Chapter 15](chapter-15/index.html) uses capture-avoiding substitution to define call-by-value and call-by-name evaluation.
 
 # Exercises
 %%%
@@ -305,20 +311,6 @@ Proof outline
 Fix $`x` and $`s`; induct on $`\mathrm{size}(t)` with $`P(t)` as in the proof. Here $`y\neq x` and $`x\in\mathrm{FV}(t_1)`. Pick $`z` fresh for $`s,t_1,x,y`; $`z\neq y` because $`y\in\mathrm{FV}(s)` and $`z` does not occur in $`s`. Lemma 14.5 gives equal size, so the induction hypothesis applies to $`t_1'`, and transports $`x` into $`\mathrm{FV}(t_1')`. Remove $`z` using $`z\notin\mathrm{FV}(s)`.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch14-s6"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Draw the syntax tree of $`\lambda y.x\,(\lambda x.y)` and the binding lines. Compute its free variables by Definition 14.1 and by the path rule, and compare. Fill in Table 14.A from memory.
-
-*Joint proof · 30 minutes.* One person replaces $`x` by $`y` in $`\lambda y.x\,y` literally; another applies Definition 14.6. Compare the free variables. Then prove the renaming case of Theorem 14.10, steps 1–7, first with Table 14.B on the running example and then in general. For each step, say which hypothesis on $`z` it uses. _Blackboard core:_ the renaming case only; the variable, application and no-renaming cases are assigned as self-study reading.
-
-*Proof review · 20 minutes.* Redo the renaming case with the bad choice of Exercise 14.4 and find the steps that fail. Work Exercise 14.1 with two different fresh variables and check that the results are alpha-equivalent. Discuss the checkpoint pair: why can Theorem 14.10 not detect it?
-
-*Facilitator’s hint.* Draw the binding lines before changing any name. A line cannot cross a nearer abstraction with the same parameter. After a renaming, every line must end at the same abstraction as before. Ask for the one-sentence reason $`z\neq y` in each of the cases $`y=x` and $`y\in\mathrm{FV}(s)`.
 
 # Solutions and Further Reading
 %%%

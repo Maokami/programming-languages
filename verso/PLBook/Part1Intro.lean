@@ -25,6 +25,8 @@ number := false
 
 Part 1 answers one question: _what does an IMP program mean, and why do three different descriptions of that meaning agree?_ We keep the language fixed and change only the style of description, so every difference we observe comes from the style and not from the language. The question splits into five.
 
+Use the same assignment `x := x + 1` in all three accounts. Operational semantics asks how the assignment runs from a given state. With $`\sigma(x)=1`, it reads $`1`, adds $`1`, and produces $`\sigma[x\mapsto2]`. Denotational semantics asks which mathematical function describes the command on every input state. Its answer here is $`\rho\mapsto\rho[x\mapsto\rho(x)+1]`. Axiomatic semantics asks which specification the command satisfies. For example, every terminating run starting with $`x=1` ends with $`x=2`.
+
 1. What is a run, and what is its result? ([Chapters 1–3](chapter-01/index.html), big-step)
 2. What happens along a run, including a run that never ends? ([Chapters 4–5](chapter-04/index.html), small-step)
 3. When are two programs the same? ([Chapter 6](chapter-06/index.html), revisited in [Chapter 9](chapter-09/index.html))

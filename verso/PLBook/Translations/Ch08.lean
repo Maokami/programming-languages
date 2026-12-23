@@ -1,5 +1,5 @@
--- English SHA-256: d6134dd0b56959f1af5d80e1a782d6276c692e5c640cfb4c8a2befe5b1989a8c
--- Terminology SHA-256: 75a39f6d23188c348b56b906e3a6a1c744168719b9318b2ad5fdd63e77bfad01
+-- English SHA-256: a5f836eee467b9e384fc820ddfd69e8f2e9425f0c50a999b2c19919c4b9a9f33
+-- Terminology SHA-256: aded2f703bc02bd323cfeacfac73d8c70c57c9350d42870e710d7df3bc848436
 import PLBook.Disclosure
 import PLBook.IMP.Denotation
 
@@ -13,11 +13,11 @@ file := "chapter-08"
 %%%
 
 :::chapterGuide
-*이 장에서.* 1부 · 표시적 의미론 갈래를 이루는 세 장([7–9장](chapter-07/index.html)) 가운데 두 번째 장이다. 운영적 의미론([2–6장](chapter-02/index.html))은 이미 다루었고, 공리적 의미론([10–12장](chapter-10/index.html))은 이 장 뒤에 나온다.
+*이 장에서.* 유한 번 펼친 결과로 루프의 의미를 구성한다.
 
 *7장의 한계.* [7장 정의 7.6](chapter-07/index.html#ch07-s2)은 `while`을 뺀 모든 명령에 상태 변환기 $`f_c`를 주지만, [6장](chapter-06/index.html#ch06-s6)의 루프 펼침 등식은 해를 여럿 가진다([예 7.20](chapter-07/index.html#ch07-s6)).
 
-*이어지는 내용.* [9장](chapter-09/index.html)은 이 장에서 만든 최소 고정점 $`f_W`를 큰걸음 실행과 비교하여, 표시적 의미와 운영적 의미가 일치함을 증명한다.
+*확인할 점.* 루프를 한 번 펼칠 때마다 반복을 몇 번까지 계산할 수 있는가?
 :::
 
 *Lean 4* · [Denotation.lean](lean/Denotation.html) (10개 선언)
@@ -240,13 +240,13 @@ tag := "ch08-s5"
 
 $$`F(h)(\sigma)=\begin{cases} \sigma & \text{if } \sigma(x)\le0,\\ h(\sigma) & \text{if } \sigma(x)>0.\end{cases}`
 
-$`F(g)=g`가 요구하는 것은 $`\sigma(x)\le0`일 때 $`g(\sigma)=\sigma`라는 것뿐이다. 항등 함수도 고정점이고, [7장 예 7.3](chapter-07/index.html#ch07-s1)의 $`\ell`도 고정점이다. 즉 $`\sigma(x)\le0`이면 $`\ell(\sigma)=\sigma`, 그렇지 않으면 $`\ell(\sigma)=\bot`이다. 항등 함수는 $`\sigma(x)=1`에서 종료한다고 잘못 주장한다. 근사는 $`\ell`을 고른다. $`w_1=F(w_0)=\ell`이고 $`F(\ell)=\ell`이므로 $`n\ge1`이면 $`w_n=\ell`이고 $`f_W=\ell`이다. 더욱이 모든 고정점 $`g`에 대해 $`\ell\sqsubseteq g`이다. 둘 다 $`\sigma(x)\le0`이면 $`\sigma`를 돌려주고, 그 밖에서는 $`\ell(\sigma)=\bot`이기 때문이다. 따라서 $`\ell`이 최소 고정점이다. $`\sqsubseteq`는 같은 상태에서 두 결과를 비교할 뿐이며, $`x`의 크기로 상태끼리 비교하는 것이 결코 아님에 유의하라.
+$`F(g)=g`가 요구하는 것은 $`\sigma(x)\le0`일 때 $`g(\sigma)=\sigma`라는 것뿐이다. 항등 함수도 고정점이고, [7장 예 7.3](chapter-07/index.html#ch07-s1)의 $`\ell`도 고정점이다. 즉 $`\sigma(x)\le0`이면 $`\ell(\sigma)=\sigma`, 그렇지 않으면 $`\ell(\sigma)=\bot`이다. 항등 함수는 $`\sigma(x)=1`에서 종료한다고 잘못 주장한다. 근사는 $`\ell`을 고른다. $`w_1=F(w_0)=\ell`이고 $`F(\ell)=\ell`이므로 $`n\ge1`이면 $`w_n=\ell`이고 $`f_W=\ell`이다. 더욱이 모든 고정점 $`g`에 대해 $`\ell\sqsubseteq g`이다. 둘 다 $`\sigma(x)\le0`이면 $`\sigma`를 돌려주고, 그 밖에서는 $`\ell(\sigma)=\bot`이기 때문이다. 따라서 $`\ell`이 최소 고정점이다. $`\sqsubseteq`로 비교하는 대상은 같은 입력에서 얻은 두 결과다. $`x`의 크기로 상태끼리 비교하지 않는다.
 
 *정리 8.13 (최소 고정점).* $`W=\mathsf{while}\ b\ \mathsf{do}\ c`의 펼침 연산자를 $`F`, 근사를 $`w_n`이라 하고 $`f_W=\bigsqcup_n w_n`(정의 8.9)이라 하자. 그러면 (a) $`F(f_W)=f_W`이고, (b) $`F(g)=g`인 모든 상태 변환기 $`g`에 대해 $`f_W\sqsubseteq g`이다.
 
 (a)는 $`f_W`가 루프 등식의 해라는 뜻이고, (b)는 그것이 최소 해, 곧 정당화할 수 없는 결과는 하나도 주장하지 않는 해라는 뜻이다.
 
-*증명 전략.* (a)는 함수의 등식이므로 상태 $`\sigma`를 고정하고 두 결과를 비교한다. 보조정리 8.2로 $`\sigma`에서 경우를 나누면, 경우 1과 2는 $`h`와 무관한 상수이다. 경우 3에서 증명의 핵심은 _밀기_ $`w_{n+1}(\sigma)=w_n(\sigma_1)`이다. $`\sigma`에서의 열은 $`\sigma_1`에서의 열을 한 단계 늦춘 것이다. (b)에서 $`g`에 대해 아는 것은 $`F(g)=g`뿐이며, 이 정보는 $`w_{n+1}=F(w_n)`과 맞물린다. 그래서 $`n`에 대한 귀납법으로 모든 단계가 $`g` 아래에 있음을 보이고, 최소 상계가 모든 상계 아래에 있다는 사실을 쓴다.
+*증명 전략.* (a)는 함수의 등식이므로 상태 $`\sigma`를 고정하고 두 결과를 비교한다. 보조정리 8.2로 $`\sigma`에서 경우를 나누면, 경우 1과 2는 $`h`와 무관한 상수이다. 경우 3에서 증명의 핵심은 _밀기_ $`w_{n+1}(\sigma)=w_n(\sigma_1)`이다. $`\sigma`에서의 열은 $`\sigma_1`에서의 열을 한 단계 늦춘 것이다. (b)에서 $`g`에 대해 아는 것은 $`F(g)=g`뿐이다. 이 등식을 $`w_{n+1}=F(w_n)`과 함께 쓰자. $`n`에 대한 귀납법으로 모든 단계가 $`g` 아래에 있음을 보인다. 마지막으로 최소 상계가 모든 상계 아래에 있다는 사실을 쓴다.
 
 *(a)의 증명.* $`\sigma`를 고정하고 $`\sigma`에서 보조정리 8.2로 경우를 나눈다.
 
@@ -301,12 +301,20 @@ theorem PLBook.IMP.whileDenotationLeastFixed
 `loopLeastFixed`에서 (a)는 `chainSup_some`으로 결과를 비교하며 `true` 가지에서 `intermediateStore`를 통해 단계 증인 `n`을 `n + 1`로 민다. (b)는 `chainSup_isLub`와 `unfoldMono`를 쓴 `n`에 대한 귀납법이다. `whileDenotationLeastFixed`는 `loopLeastFixed`를 `denote c`에 특수화한다. [loopLeastFixed](lean/Denotation.html#loopLeastFixed) · [whileDenotationLeastFixed](lean/Denotation.html#whileDenotationLeastFixed)
 :::
 
+예 8.12의 $`x=1`에서 항등 함수도 등식의 해인데, 왜 가장 작은 해는 $`\bot`을 돌려주는가? 단계 $`w_n`으로 확인해 보자.
+
+두 번째로 읽을 때는 증명의 어느 부분을 다른 연산자에도 쓸 수 있는지 살펴보자. 단조성은 단계 사이의 순서를 지킨다. 연산자를 먼저 적용해도 최소 상계를 먼저 구해도 결과가 같다는 결론에는 연속성을 쓴다.
+
+:::figureDiagram "ch08-denotational-imp"
+그림 8.1. 순차 합성은 첫 결과를 다음 상태 변환기에 넘긴다. 반복문의 의미는 펼침 단계들의 최소 상계다.
+:::
+
 # 단조성, 연속성, Kleene 반복
 %%%
 tag := "ch08-s6"
 %%%
 
-(b)에는 보조정리 8.7만 쓰였다. (a)에는 그 이상이 쓰였다. 경우 3에서 $`F(h)(\sigma)`는 단 하나의 결과 $`h(\sigma_1)`을 통해서만 $`h`에 의존한다는 사실이다. 이 추가 성질을 일반적으로 연속성이라 부른다.
+(b)는 보조정리 8.7만으로 증명했다. (a)의 경우 3에서는 사실 하나를 더 썼다. $`F(h)(\sigma)`를 구할 때 $`h`에서 읽는 값은 $`h(\sigma_1)` 하나뿐이다. 이 성질 덕분에 연속성이 성립한다.
 
 *정의 8.14 (단조 연산자와 연속 연산자).* 상태 변환기 위의 연산자 $`\Phi`가 $`h\sqsubseteq h'`일 때마다 $`\Phi(h)\sqsubseteq\Phi(h')`이면 _단조_라 한다. 단조인 $`\Phi`가 모든 증가하는 열 $`h_0\sqsubseteq h_1\sqsubseteq\cdots`에 대해 $`\Phi(\bigsqcup_n h_n)=\bigsqcup_n\Phi(h_n)`을 만족하면 *연속 연산자*라 한다. 여기서 두 최소 상계는 모두 상태별로 취한다([정리 7.19](chapter-07/index.html#ch07-s5)). 단조성 덕분에 $`\Phi(h_n)`이 증가하므로 우변이 존재한다.
 
@@ -314,11 +322,17 @@ tag := "ch08-s6"
 
 *정리 8.15 (펼침 연산자는 연속이다).* 상태 변환기의 모든 증가하는 열 $`h_n`에 대해 $`F(\bigsqcup_n h_n)=\bigsqcup_n F(h_n)`이다.
 
+입력 하나를 고정하면 처음 두 경우의 결과는 가드와 본체가 결정한다. 남은 경우에는 함수열에서 한 행만 읽으면 된다. 본체 실행 직후의 상태에 해당하는 행이다.
+
+:::disclosure
+심화 읽기 · 세 경우로 나누어 연속성 증명하기
+
 *증명.* $`\sigma`를 고정하고 보조정리 8.2를 쓴다.
 
 1. 경우 1: 양변이 모두 $`\sigma`이다(우변은 상수열 $`\sigma`의 최소 상계이다).
 2. 경우 2: 양변이 모두 $`\bot`이다.
 3. 경우 3: 상태 변환기의 최소 상계를 상태별로 취한다는 사실([정리 7.19](chapter-07/index.html#ch07-s5))을 쓰면 $`F(\bigsqcup_n h_n)(\sigma)=(\bigsqcup_n h_n)(\sigma_1)=\bigsqcup_n h_n(\sigma_1)=\bigsqcup_n F(h_n)(\sigma)`이다. $`\square`
+:::
 
 :::disclosure
 Lean 4 형식화 · unfoldContinuous
@@ -336,7 +350,9 @@ theorem PLBook.IMP.unfoldContinuous
 
 이로써 정리 8.13(a)의 두 번째 증명을 얻는다. $`F(f_W)=\bigsqcup_n F(w_n)=\bigsqcup_n w_{n+1}`이다. 각 상태에서 $`w_0(\sigma)=\bot`은 모든 결과의 아래에 있으므로, 두 열 $`(w_{n+1}(\sigma))_n`과 $`(w_n(\sigma))_n`은 상계가 같고 따라서 최소 상계도 같다(연습문제 8.8). 이것이 모든 상태에서 성립하므로 두 상태별 최소 상계는 같은 상태 변환기이다. 즉 $`\bigsqcup_n w_{n+1}=f_W`이다.
 
-*예 8.16 (단조이지만 연속이 아닌 연산자).* 모든 $`\sigma`에서 $`h(\sigma)\ne\bot`이면 $`h`를 _전체적_이라 하자. $`h`가 전체적이면 $`\Phi(h)=\mathrm{id}`, 그렇지 않으면 $`\Phi(h)`를 상수 $`\bot` 상태 변환기로 정의한다. $`\Phi`는 단조이다. $`h\sqsubseteq h'`이고 $`h`가 전체적이면, 상태의 아래에는 자기 자신만 있으므로 $`h'=h`이다. $`h`가 전체적이 아니면 $`\Phi(h)`는 어디서나 바닥이다. 이제 $`|\sigma(x)|\le n`이면 $`h_n(\sigma)=\sigma`, 그렇지 않으면 $`\bot`로 두자. 각 $`h_n`은 전체적이 아니지만 $`\bigsqcup_n h_n=\mathrm{id}`는 전체적이다. 따라서 $`\Phi(\bigsqcup_n h_n)=\mathrm{id}`인 반면 $`\bigsqcup_n\Phi(h_n)`은 어디서나 바닥이다. $`\Phi`는 어느 유한 단계에도 없는 극한의 성질을 알아차린다.
+*예 8.16 (단조이지만 연속이 아닌 연산자).* 모든 $`\sigma`에서 $`h(\sigma)\ne\bot`이면 $`h`를 _전체적_이라 하자. $`h`가 전체적이면 $`\Phi(h)=\mathrm{id}`, 그렇지 않으면 $`\Phi(h)`를 상수 $`\bot` 상태 변환기로 정의한다. $`\Phi`는 단조이다. $`h\sqsubseteq h'`이고 $`h`가 전체적이라고 하자. 정보 순서에서 각 상태 위에는 그 상태 자신밖에 없다. 따라서 $`h'=h`이다. $`h`가 전체적이 아니면 $`\Phi(h)`는 어디서나 바닥이다. 이제 $`|\sigma(x)|\le n`이면 $`h_n(\sigma)=\sigma`, 그렇지 않으면 $`\bot`으로 두자. 각 $`h_n`은 전체적이 아니지만 $`\bigsqcup_n h_n=\mathrm{id}`는 전체적이다. 따라서 $`\Phi(\bigsqcup_n h_n)=\mathrm{id}`인 반면 $`\bigsqcup_n\Phi(h_n)`은 어디서나 바닥이다. $`\Phi`는 어느 유한 단계에도 없는 극한의 성질을 알아차린다.
+
+두 성질의 차이는 모든 입력을 처리하는 단계 하나를 찾아보면 드러난다. 단계 $`n`에서 $`\sigma(x)=n+1`인 입력을 골라 보자. 이 입력이 빠지므로 매 단계에서 $`\Phi(h_n)=\bot`이다. 여기서 $`\bot`은 어디서도 정의되지 않은 함수를 뜻한다. 반대로 입력을 먼저 고정하면 언젠가는 그 입력도 나타난다. 그래서 $`\Phi(\bigsqcup_n h_n)=\mathrm{id}`이다.
 
 *표 8.B (단조 대 연속).*
 
@@ -400,17 +416,17 @@ theorem PLBook.IMP.unfoldContinuous
   * —
 :::
 
-정리 8.13의 일반형은 Kleene 고정점 정리이다. 영역(최소 원소가 있고 모든 증가하는 열이 최소 상계를 가지는 부분 순서) 위에서 모든 연속 함수 $`f`는 최소 고정점 $`\bigsqcup_n f^n(\bot)`을 가진다. 영역 일반론은 [33장](chapter-33/index.html)에서 전개하며, 여기서는 그 한 사례를 직접 증명했다.
+정리 8.13의 일반형은 Kleene 고정점 정리이다. 영역(최소 원소가 있고 모든 증가하는 열이 최소 상계를 가지는 부분 순서) 위에서 모든 연속 함수 $`f`는 최소 고정점 $`\bigsqcup_n f^n(\bot)`을 가진다.
 
 # 범위, 반례, 9장으로 가는 다리
 %%%
 tag := "ch08-s7"
 %%%
 
-* *극한은 무한하다.* $`\mathsf{while}\ 0<x\ \mathsf{do}\ x:=x-2`에서는 모든 입력에 유한한 첫 단계가 있지만, 모든 $`n`에 대해 $`w_n\ne w_{n+1}`이다(연습문제 8.5). [부록 A.4–A.7](appendix-a4/index.html) 정적 분석의 제한 반복처럼 유한 단계에서 멈추는 반복은 무한히 순증가하는 사슬이 없는 순서에 기댄다. $`\Sigma\to\Sigma_\bot`은 그런 순서가 아니다.
+* *극한은 무한하다.* $`\mathsf{while}\ 0<x\ \mathsf{do}\ x:=x-2`에서는 모든 입력에 유한한 첫 단계가 있지만, 모든 $`n`에 대해 $`w_n\ne w_{n+1}`이다(연습문제 8.5).
 * *$`\bot`은 두 가지 발산을 하나로 합친다.* 본체가 발산하는 경우(경우 2)와 루프가 끝내 빠져나오지 못하는 경우(경우 3이 끝없이 반복됨)는 모두 $`\bot`을 준다(연습문제 8.6). 표시는 최종 상태가 없다는 _사실_만 기록하고, 그 _이유_는 기록하지 않는다.
 * *단계는 루프마다 따로 있다.* 중첩 루프에서는 루프마다 자기 근사의 열이 있으며, 어느 첨자도 기계 걸음 수를 세지 않는다(연습문제 8.7).
-* *9장으로 가는 다리.* 보조정리 8.6은 이미 단계와 본체 의미의 실행을 연결한다. [9장](chapter-09/index.html)에서는 정리 8.13과 유도에 대한 귀납법으로 $`f_c(\sigma)=\sigma'`일 필요충분조건이 $`\sigma\vdash c\Downarrow\sigma'`임을 증명한다. [33장](chapter-33/index.html)은 Scott 귀납으로 최소 고정점을 다시 다루고, [34장](chapter-34/index.html)은 PCF의 `fix`를 같은 방식으로 해석한다.
+* *9장으로 가는 다리.* 보조정리 8.6은 이미 단계와 본체 의미의 실행을 연결한다. [9장](chapter-09/index.html)에서는 정리 8.13과 유도에 대한 귀납법으로 $`f_c(\sigma)=\sigma'`일 필요충분조건이 $`\sigma\vdash c\Downarrow\sigma'`임을 증명한다.
 
 # 연습문제
 %%%
@@ -443,20 +459,6 @@ number := false
 (a) 각 상태에서 밀기 $`w_{n+1}(\sigma)=w_n(\sigma_1)`과 [7장 보조정리 7.17](chapter-07/index.html#ch07-s5)을 써서 열 $`w_n(\sigma)`와 열 $`w_n(\sigma_1)`을 비교한다. (b) 보조정리 8.7을 써서 $`n`에 대한 귀납법으로 $`Q(n)\coloneqq(w_n\sqsubseteq g)`를 증명한 뒤, 각 상태에서 최소 상계를 취한다.
 :::
 ::::
-
-# 세미나 읽기
-%%%
-tag := "ch08-s9"
-number := false
-%%%
-
-*정의 · 10분.* 펼침 연산자의 세 경우(보조정리 8.2)를 칠판에 적는다. $`\mathsf{while}\ x<2\ \mathsf{do}\ x:=x+1`(예 8.4)에 대해 $`\sigma(x)=0,1,2`에서 단계 0부터 3까지의 표를 채운다.
-
-*공동 증명 · 30분.* 정리 8.13(a)를 증명한다. 세 사람에게 한 경우씩 맡긴다. 경우 3에서는 $`\sigma`와 $`\sigma_1`에서의 결과를 두 행에 적고 둘째 행을 오른쪽으로 한 단계 민다.
-
-*증명 검토 · 20분.* $`Q(n)`과 그 귀납가정을 적으며 $`n`에 대한 귀납법으로 정리 8.13(b)를 증명한다. 예 8.12($`\mathsf{while}\ 0<x\ \mathsf{do}\ \mathsf{skip}`)를 써서 (a)만으로는 루프의 의미가 정해지지 않음을 보인다. 정리 8.15와 예 8.16을 비교해 연속성이 단조성보다 참으로 강한 조건임을 확인한다.
-
-*진행자 힌트.* 두 상태 변환기를 비교하기 전에 먼저 상태 하나를 고정하라. 근사의 단계 $`n`과 실행에서 마친 본체 횟수를 구별해 두어라(표 8.A). 본체 한 번이 끝나면 필요한 단계와 남은 본체 횟수는 1씩 줄어드는 반면, 지금까지 마친 본체 횟수는 1 늘어난다.
 
 # 해답과 더 읽을거리
 %%%

@@ -9,11 +9,9 @@ file := "chapter-35"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 3 (Logical relations, domain theory, PCF), building on the PCF syntax, evaluation and denotational semantics of [Chapter 34](chapter-34/index.html) and the Scott induction of [Chapter 33](chapter-33/index.html).
+*In this chapter.* We use the PCF syntax, evaluation and denotational semantics of [Chapter 34](chapter-34/index.html) and the Scott induction of [Chapter 33](chapter-33/index.html).
 
 *Goal.* State computational adequacy for PCF, separate it from soundness, and build its proof tool: the formal approximation relation $`d\lhd_T t`, the third rung of the logical-relations ladder after [Chapters 30–31](chapter-30/index.html).
-
-*Next.* [Chapter 36](chapter-36/index.html) proves the fundamental theorem of $`\lhd_T` and derives adequacy; [Chapter 37](chapter-37/index.html) applies adequacy to contextual equivalence and full abstraction.
 :::
 
 *Lean 4* · Paper proof only (4 numbered results: Theorem 35.2, Corollary 35.3, Lemma 35.8, Lemma 35.9; see [Sources and Formalization](chapter-35/index.html#ch35-notes)).
@@ -140,10 +138,7 @@ tag := "ch35-s1-table"
   * Survives deleting B-Fix?
   * yes (Example 35.4)
   * no (Example 35.4)
-*
-  * Role for Ch. 37
-  * meaning-equal terms never disagree on values
-  * meaning-equal terms are contextually equivalent
+
 :::
 
 *Example 35.4 (Soundness does not give adequacy).* Let $`\Downarrow^{-}` be the judgment defined by all evaluation rules of Chapter 34 except B-Fix. Every derivation of $`t\Downarrow^{-}v` is also a derivation of $`t\Downarrow v`, so Theorem 34.11 holds for $`\Downarrow^{-}`. Adequacy fails for $`\Downarrow^{-}`. A derivation of $`K\,\overline{1}\Downarrow^{-}v` would end with B-App, whose first premise evaluates $`K=\mathsf{fix}\ G`. This term is not a value, and no remaining rule has a fixed-point term in its conclusion. So $`K\,\overline{1}` has no value under $`\Downarrow^{-}`, although $`\llbracket K\,\overline{1}\rrbracket =0`. A proof of adequacy must therefore use B-Fix; Chapter 36 uses it in its fixed-point case.
@@ -170,6 +165,14 @@ tag := "ch35-s2"
 %%%
 tag := "ch35-s2-intuition"
 %%%
+
+Check the operands first. $`\sqsubseteq` compares how much information two elements of a semantic domain carry. $`\lhd_T` connects a semantic element on the left to a closed term of type $`T` on the right. Which line below requires a terminating evaluation?
+
+* $`5\lhd_{\mathsf{Nat}}\overline{5}`
+* $`\bot\lhd_{\mathsf{Nat}}\overline{5}`
+* $`\bot\lhd_{\mathsf{Nat}}\Omega`
+
+Only the first line requires one: the left-hand number promises the matching numeral. The last two lines make no promise, even though the numeral evaluates and the diverging term does not.
 
 At a ground type an element of the domain makes a promise about evaluation. The number 0 is the meaning of $`K\,\overline{1}` and promises $`K\,\overline{1}\Downarrow\overline{0}`. That derivation exists, so we will say that 0 formally approximates $`K\,\overline{1}`. The element $`\bot` promises nothing, so it formally approximates every closed term of type $`\mathsf{Nat}`, including $`\overline{5}`, whose meaning is 5. The number 3 does not formally approximate $`\overline{5}`, because $`\overline{5}` evaluates only to itself.
 
@@ -198,6 +201,10 @@ f\lhd_{T\to S}t\ &\iff\ \forall d\in\llbracket T\rrbracket ,\ \forall u\ \text{w
 Read $`d\lhd_T t` as “$`d` formally approximates $`t`”. A pair $`(d,u)` with $`d\lhd_T u` is a *related pair* at $`T`. The arrow clause uses only the relations at the strictly smaller types $`T` and $`S`, so the recursion is well founded. This is Definition 27 of the Cambridge notes.
 
 With this definition Theorem 35.2 will follow from one statement, proved in Chapter 36: $`\llbracket t\rrbracket\lhd_T t` for every closed well-typed $`t`. At $`\mathsf{Nat}`, unfolding Definition 35.6 for $`d=\llbracket t\rrbracket` is literally Theorem 35.2(1).
+
+:::figureDiagram "ch35-formal-approximation"
+Figure 35.1. The arrow clause sends every related input pair to a related output pair. One failing pair refutes the clause.
+:::
 
 ## The logical-relations ladder
 %%%
@@ -356,7 +363,7 @@ What these results do _not_ say:
 * *Returning an abstraction is not enough.* Exercise 35.2 exhibits a term that evaluates to an abstraction yet is not approximated by the meaning of a similar-looking abstraction; the arrow clause inspects the body after substitution.
 * *The relation is not the graph of $`\llbracket\cdot\rrbracket`.* Many elements approximate a term (Exercise 35.3), and the arrow clause must hold for pairs like $`(\bot,\overline{5})`.
 
-*Bridge to Chapter 36.* We now have the relation, and we know it is admissible (Lemma 35.8) and moves along evaluation (Lemma 35.9). What remains is the _fundamental theorem_: every well-typed term, closed by related substitutions, is approximated by its own meaning. [Chapter 36](chapter-36/index.html) proves it by induction on typing derivations; in the $`\mathsf{fix}` case it uses Scott induction over the admissible set of Lemma 35.8 and B-Fix via Lemma 35.9 — precisely the rule whose deletion broke adequacy in Example 35.4.
+[Chapter 36](chapter-36/index.html) uses the admissibility and evaluation closure of $`\lhd_T` to prove its fundamental theorem and derive adequacy.
 
 # Exercises
 %%%
@@ -383,20 +390,6 @@ Proof outline
 Induction on the type $`T` with $`Q(T)\coloneqq\forall t,\ \forall(d_j)_j,\ (\forall j,\ d_j\lhd_T t)\Rightarrow\bigsqcup_j d_j\lhd_T t`. At $`\mathsf{Nat}` a number in the limit already occurs at a finite stage. At $`T\to S` fix a related argument pair $`(d,u)` and apply $`Q(S)` to the term $`t\,u`, which is the same at every stage.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch35-s5"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Put soundness and adequacy for $`K\,\overline{1}` side by side using Table 35.2, and say which direction each gives. Write the three clauses of Definition 35.6, place it on Table 35.3 (Chapters 30, 31, 35), and check Example 35.5.
-
-*Joint proof · 30 minutes.* Prove Lemma 35.8(b). Write $`Q(T)` with its quantifier over $`t`. Do the case $`\mathsf{Nat}`. Then the arrow case: one person fixes the related pair, another applies the arrow clause at every stage, a third applies $`Q(S)` to $`t\,u` and uses the pointwise least upper bound. These are the two blackboard cases; Lemma 35.8(a) and the $`\mathsf{Bool}` case are self-study.
-
-*Proof review · 20 minutes.* Refute $`c\lhd I` (Example 35.7). Prove the arrow case of Lemma 35.9. Use Exercise 35.2 to see why returning an abstraction is not enough. Recall Example 35.4 to fix why B-Fix matters.
-
-*Facilitator’s hint.* In the arrow case the term $`t\,u` is the same at every stage. Only the semantic side moves.
 
 # Solutions and Further Reading
 %%%

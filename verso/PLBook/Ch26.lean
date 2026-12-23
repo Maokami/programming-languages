@@ -11,12 +11,11 @@ file := "chapter-26"
 :::chapterGuide
 *In this chapter.* Add explicit type abstraction ($`\forall X.T`), where the caller chooses a type, and existential packages ($`\{\exists X,T\}`), where the implementer chooses and hides one; derive typings with explicit well-formedness premises; and prove that the escape condition keeps abstract types inside their scope.
 
-*Limit of Chapters 23–25.* `let`-polymorphism only generalizes `let`-bound names during inference, while ordinary abstractions still fix one parameter type and cannot hide a representation type behind an abstract interface.
-
-*Next.* [Chapter 27](chapter-27/index.html) adds non-local control (exceptions and CPS), [Chapter 28](chapter-28/index.html) restricts structural rules for linear and ownership types, [Chapter 29](chapter-29/index.html) closes Part 2, and [Chapter 31](chapter-31/index.html) proves by logical relations that no client can distinguish two packages of the same existential type.
 :::
 
-*Lean 4* · Paper proof only (4 lemmas and theorems: Theorem 26.9, Lemma 26.10, Lemma 26.11, Theorem 26.12; the representation-independence results that build on this chapter are checked in [Chapter 31](chapter-31/index.html); see [Sources and Formalization](chapter-26/index.html#ch26-notes)).
+The base is C.2–C.4, the let of C.5, and the store language of C.6. Here we add explicit type abstraction and application and existential packages (C.7, Row 8). Top, records, and subsumption are outside this extension. All four results below are on paper, with zero results verified in Lean 4. Preservation uses an empty context because store types are closed; the full extended safety result is stated with key cases explained.
+
+*Lean 4* · Paper proof only (4 lemmas and theorems: Theorem 26.9, Lemma 26.10, Lemma 26.11, Theorem 26.12; see [Sources and Formalization](chapter-26/index.html#ch26-notes)).
 
 # Motivation: one parameter type is not enough
 %%%
@@ -124,6 +123,8 @@ tag := "ch26-s2-intuition"
 %%%
 
 A universal type lets the caller choose a type. An existential type lets the implementer choose it and hide it. A _package_ $`\{{*}U,t_2\}\ \mathsf{as}\ \{\exists X,T_2\}` pairs a type $`U`, its _representation type_, with a term $`t_2` of type $`[X\mapsto U]T_2`. The pair $`\{0,\mathsf{succ}\ 0\}` has type $`\mathsf{Nat}\times\mathsf{Nat}`, which equals $`[X\mapsto\mathsf{Nat}](X\times\mathsf{Nat})`, $`[X\mapsto\mathsf{Nat}](\mathsf{Nat}\times X)` and $`[X\mapsto\mathsf{Nat}](X\times X)`. So the same pair yields three packages. A client of the first may use the second component as a number but the first only as an $`X`; a client of the third learns only that both components have the same type.
+
+Try opening the counter package below as a hidden type $`X` and a payload `c`. Returning `c.1` would give the whole unpack expression type $`X`, now unbound outside the body. Returning `c.2.2 c.1` instead applies the public observation function to the hidden state and yields `Nat`. T-Unpack allows that result because its type satisfies $`X\notin\mathrm{FV}(T_2)`.
 
 *Definition 26.6 (Rules for existential types).* _Unpacking_ $`\mathsf{let}\ \{X,x\}=t_1\ \mathsf{in}\ t_2` evaluates $`t_1` to a package and binds its type part to $`X` and its term part to $`x` in $`t_2`. A term that unpacks a package is a _client_. Inside $`t_2`, $`X` is the _abstract type_. The premise $`X\notin\mathrm{FV}(T_2)` of T-Unpack is the _escape condition_.
 
@@ -267,6 +268,10 @@ Now keep instead the invariant that every judgment $`\Gamma\vdash t:T` satisfies
 1. ($`\Rightarrow`) Every $`Y\in\mathrm{FV}(T_2)` is bound in $`\Gamma,X`; since $`Y\neq X`, $`Y\in\mathrm{dom}(\Gamma)`.
 2. ($`\Leftarrow`) If $`X\in\mathrm{FV}(T_2)`, well-formedness in $`\Gamma` would give $`X\in\mathrm{dom}(\Gamma)`, contradicting the hypothesis. $`\square`
 
+:::figureDiagram "ch26-existential-packages"
+Figure 26.1. Unpacking the counter allows a natural-number result, while returning the hidden state violates the escape condition.
+:::
+
 So the escape condition is the well-formedness invariant, written at the one rule that would otherwise break it.
 
 ## Type substitution and the safety table
@@ -318,7 +323,7 @@ The results of this chapter say less than they may seem to.
 * *Safety is not abstraction (Theorem 26.12).* Safety says well-typed clients do not get stuck. It does not say that two packages with different representations are indistinguishable to clients. That stronger claim needs a relation between two runs.
 * *No inference.* Unlike Chapter 23, all type arguments are explicit; full type inference for System F is undecidable (Wells 1999; see Further Reading).
 
-These limits lead in three directions. [Chapter 27](chapter-27/index.html) adds exceptions and continuations, where polymorphic answer types ($`\forall R.(T\to R)\to R`) appear in CPS and follow the same well-formedness discipline; [Chapter 28](chapter-28/index.html) keeps the type language while restricting _how often_ a variable may be used, turning hidden representations into owned resources; and [Chapter 31](chapter-31/index.html) answers the abstraction question by defining a binary logical relation by induction on types and proving that clients of two related counter implementations observe the same results.
+[Chapter 27](chapter-27/index.html) makes the rest of a computation explicit through evaluation contexts and continuations. Its CPS translation fixes one answer type.
 
 # Exercises
 %%%
@@ -358,20 +363,6 @@ Hints for 26.3(b), 26.6, 26.7
 26.3(b): The question is about types, not grammar; the annotation $`S` is given. T-App on $`k\ 0` forces $`S=\mathsf{Nat}\to S_1`; on $`k\ \mathsf{true}` it forces $`S=\mathsf{Bool}\to S_2`. Type equality in C.5 is syntactic. 26.6: Check $`X\notin\mathrm{dom}(\Gamma)` first; if it fails, pick a fresh $`Z` and rename binder and existential together. 26.7: Inside the inner body both $`X` and $`Y` are bound; compare the types of $`d.2` and $`c.1` before thinking about escape.
 :::
 
-# Reading for the Seminar
-%%%
-tag := "ch26-s6"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Definitions 26.1–26.4 and 26.6. Instantiate $`\mathit{twice}` at Nat. Say who chooses the type in that application, and who chooses the representation when packaging the counter. State, for each of T-TApp, T-Pack and T-Unpack, which type is checked in which context.
-
-*Joint proof · 30 minutes.* On the board: Example 26.8(b) and Theorem 26.9. Type a client that increments once and reads; then replace the body with the start value. Circle the result type in each derivation and apply the escape condition. Then redo Theorem 26.9 with binder $`Y`, writing the three renaming steps explicitly. If time remains, state Lemma 26.10.
-
-*Proof review · 20 minutes.* Reconstruct the E-UnpackPack step of the successful client in the order "term substitution, then type substitution", marking where freshness is used. Discuss the T-Unpack′ counterexample: which premise rejects it under each variant? Lemma 26.11 and Theorem 26.12 are self-study reading.
-
-*Facilitator's hint.* Keep two columns on the board: the type the implementer chose (Nat) and the type the client may assume ($`X`). A type application lets the caller choose; a package lets the implementer choose.
-
 # Solutions and Further Reading
 %%%
 tag := "ch26-s7"
@@ -407,7 +398,7 @@ number := false
 
 Benjamin C. Pierce, _Types and Programming Languages_ (TAPL). Universal types follow System F (§23.3), with progress and preservation in §23.5. Existential types follow §24.1; §24.2 builds a counter as an abstract data type with records, while this book uses pairs. $`\mathit{twice}` appears in §23.4 as double. TAPL obtains the escape condition from the scope of $`X`; this book writes it as a premise of T-Unpack and adds explicit wf premises to T-TApp and T-Pack (consistent with C.7). [Source sections](lambda-card/index.html#lambda-sources) · [TAPL contents](https://www.cis.upenn.edu/~bcpierce/tapl/contents.pdf)
 
-No Lean module covers this chapter. The client-equivalence results that build on it are checked in [Chapter 31](chapter-31/index.html).
+No Lean module covers this chapter.
 
 * *Example 26.5.* Formulated in this book. Paper proof only ([§26.1](chapter-26/index.html#ch26-s1)).
 * *Example 26.8.* Formulated in this book. Paper proof only ([§26.2](chapter-26/index.html#ch26-s2)).

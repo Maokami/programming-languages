@@ -1,8 +1,11 @@
+import json
 import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "verso"))
+import build_site
 import korean_site
 import passages
 
@@ -651,6 +654,43 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             ch37,
         )
 
+    def test_historical_prefix_redirect_uses_removed_section_alias(self):
+        hint = 'ch29-s6-p-eacac603d293'
+        rewritten = 'ch23-s6-p-eacac603d293'
+        destination = 'ch23-s7-p-e89f5e4c1013'
+        passage_alias = 'ch23-s6-p-bcf786bbd699'
+        html = (
+            '<main><h2 id="ch23-s7">Solutions</h2>'
+            f'<p id="{destination}" data-passage>'
+            f'<span id="ch23-s6" data-current-passage="{destination}"></span>'
+            f'<span id="{passage_alias}" data-current-passage="{destination}"></span>'
+            'First solution.</p></main>'
+        )
+        with TemporaryDirectory() as directory:
+            stage = Path(directory)
+            for edition in ('', 'ko'):
+                page = stage / edition / 'chapter-23' / 'index.html'
+                page.parent.mkdir(parents=True)
+                page.write_text(html, encoding='utf-8')
+            build_site.write_historical_redirects(stage, {})
+            payload = (stage / 'static/historical-redirects-data.js').read_text(encoding='utf-8')
+            config = json.loads(
+                payload.removeprefix('globalThis.PL_HISTORICAL_REDIRECTS = ').strip().removesuffix(';')
+            )
+
+        sections = config['chapters']['chapter-29']['sections']
+        self.assertEqual(sections, ['ch23-s6', 'ch23-s7'])
+        for edition in ('', 'ko/'):
+            with self.subTest(edition=edition):
+                self.assertEqual(
+                    passages.resolve_historical_redirect(config, 'chapter-29', hint, is_korean=bool(edition)),
+                    f'{edition}chapter-23/#{rewritten}',
+                )
+                self.assertEqual(
+                    passages.resolve_historical_redirect(config, 'chapter-23', rewritten, is_korean=bool(edition)),
+                    f'{edition}chapter-23/#ch23-s6',
+                )
+
     def test_historical_url_redirect_resolution(self):
         translated = [f'chapter-{i:02}' for i in range(1, 38)]
         target_sections = {
@@ -985,7 +1025,7 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             passages.resolve_historical_redirect(config, 'chapter-21', ''),
         )
 
-    def test_seminar_alias_points_to_the_twenty_minute_prompt(self):
+    def test_seminar_aliases_point_to_surviving_passages(self):
         page = ('<main><section><h2 id="ch16-s10">Reading for the Seminar</h2>'
                 '<p><strong>Proof review · 20 minutes.</strong> Run <code>t_1</code> of Example 16.1 '
                 'under both static and dynamic scoping (Theorem 16.20), and explain why closures fix '
@@ -993,21 +1033,26 @@ class PassageAnchorPreservationTests(unittest.TestCase):
         rendered = passages.address_passages(page)
         self.assertIn('<span id="ch16-s10-p-7572788976dd" '
                       'data-current-passage="ch16-s10-p-abce99a73486"></span>', rendered)
-        before = ('978e1f75eda8', 'c8705ae4e89e', '40c4871a0bf1')
-        after = ('b44abe4e82d7', '49f97c7a8913', 'e1d80e10e636')
-        for old, current in zip(before, after):
-            self.assertIn(f'ch21-seminar-p-{old}',
-                          passages.PUBLISHED_ALIASES[f'ch21-seminar-p-{current}'])
+        targets = (
+            ('ch21-s3-p-example-21-4', '978e1f75eda8', 'b44abe4e82d7'),
+            ('ch21-exercises-p-exercise-21-9', 'c8705ae4e89e', '49f97c7a8913'),
+            ('ch21-exercises-p-exercise-21-4', '40c4871a0bf1', 'e1d80e10e636'),
+        )
+        for target, *hashes in targets:
+            for suffix in hashes:
+                old = f'ch21-seminar-p-{suffix}'
+                self.assertIn(old, passages.PUBLISHED_ALIASES[target])
+                self.assertNotIn(old, passages.PUBLISHED_ALIASES)
 
     def test_pr3_edited_passage_aliases_are_preserved_in_en_and_ko(self):
         expected = {
             'ch02-p-1338ea5b21ed': 'ch02-p-c82d88b97af9',
             'ch02-s4-p-proposition-2-9': 'ch02-s4-p-7d1d3dece954',
             'ch02-s7-p-31993f2f08b1': 'ch02-s7-p-3e2afe150f0a',
-            'ch16-s8-p-33f5a686a509': 'ch16-s8-p-c8a13b7ab2c6',
+            'ch16-s8-p-41d07f199409': 'ch16-s8-p-c8a13b7ab2c6',
             'ch16-s9-p-db48d3828b34': 'ch16-s9-p-dd824e1c93c2',
             'ch16-s9-p-07a33208ada2': 'ch16-s9-p-8ba527cf5a6b',
-            'ch16-s9-p-45e125794eb9': 'ch16-s9-p-9b7e666724fa',
+            'ch16-s9-p-3a6a9fef3cc6': 'ch16-s9-p-9b7e666724fa',
             'ch24-ex-p-041cfa03fae2': 'ch24-ex-p-04eb1915c1e0',
             'ch24-sol-p-44af20a792c5': 'ch24-sol-p-87fc6af4bcfd',
             'ch30-s10-p-09ce718d80c2': 'ch30-s10-p-e1f840aa7845',
@@ -1043,6 +1088,14 @@ class PassageAnchorPreservationTests(unittest.TestCase):
                 '<span id="ch02-s4-p-7d1d3dece954" data-current-passage="ch02-s4-p-proposition-2-9"></span>',
                 page,
             )
+
+    def test_seminar_aliases_preserve_published_addresses(self):
+        current = 'ch16-s11-p-150a7095a7c5'
+        self.assertTrue({
+            'ch16-s10',
+            'ch16-s10-p-abce99a73486',
+            'ch16-s10-p-7572788976dd',
+        }.issubset(passages.PUBLISHED_ALIASES[current]))
 
 
 if __name__ == "__main__":

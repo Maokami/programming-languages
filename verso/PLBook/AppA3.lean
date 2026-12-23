@@ -10,11 +10,7 @@ number := false
 %%%
 
 :::chapterGuide
-*In this appendix.* Appendix A · preservation track on the IMP stack-machine compiler (A.1–A.3), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
-
 *Prerequisites.* [Chapters 2–5](chapter-02/index.html), [Appendix A.1](appendix-a1/index.html), [Appendix A.2](appendix-a2/index.html), and [stack machine card B.8–B.9](machine-card/index.html#machine-b8).
-
-*Next.* [Appendix A.4–A.7](appendix-a4/index.html) develop static analyses and optimizations on IMP; for further machine-checked compiler verification, continue in `lean4-compiler-verification`.
 :::
 
 Compile $`x:=0;\ \mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1` and run the code from any state. The code of the loop starts at position 2. The machine passes position 2 three times, with $`x` equal to $`0`, $`1` and $`2`. Each pass begins a run of the loop code that ends at position 10, the end of the program, and each later run is the final part of the earlier ones. To prove that the run from the first pass is correct, we need the same claim for the run from the second pass. That claim is about the code of the whole loop, from the same position, in a different state. It is not a claim about the body. The derivation of the loop execution contains a matching premise: the last premise of the loop iteration rule is an execution of the same loop. This appendix proves, by induction on that derivation, that the code of every terminating command changes the state as the command does.
@@ -89,11 +85,17 @@ $$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K|,\,S,\,\s
 
 The contract has four parts. The run starts at the first position of $`K` and reaches the position just after its last instruction. The state changes from $`\sigma` to $`\sigma'`, as in the execution of $`c`. The stack is $`S` again. The code around $`K` is arbitrary, so $`K` may be placed anywhere in any program. In the example, $`\mathrm{ccom}(W)` is at position $`2`, and paths (2)–(8) go from $`\langle2,S,\sigma_0\rangle` to $`\langle2+8,S,\sigma_2\rangle`.
 
+A loop can revisit the same code address with a different state. At each return to the head, the remaining source derivation tells us what the rest of the machine run must accomplish. In the conclusion, look for the exit address, the restored stack and the new state.
+
 *Theorem A.3.2 (Compiled commands meet the contract).* For every command $`c` and states $`\sigma,\sigma'`, if $`\sigma\vdash c\Downarrow\sigma'`, then for every code $`C`, position $`\mathit{pc}` and stack $`S` with $`\mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))`,
 
 $$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,\,S,\,\sigma'\rangle.`
 
 In words, $`\mathrm{ccom}(c)` meets the contract for $`c`. The quantifiers over $`C`, $`\mathit{pc}` and $`S` come after the hypothesis $`\sigma\vdash c\Downarrow\sigma'`. In an induction on the derivation of that hypothesis, they therefore belong to the induction property.
+
+:::figureDiagram "app-a3-command-contract"
+Figure A.3.1. A terminating source derivation gives a path to the compiled block’s exit, with the same final state and the incoming stack.
+:::
 
 # A.3.3 Proof by induction on derivations
 %%%
@@ -167,7 +169,9 @@ The direction matters when comparing this result with refinement ([§6.1](chapte
 
 *Failing source programs.* A source program fails when it reaches a configuration other than skip that has no transition. IMP has no such program: by [Chapter 4, Lemma 4.12](chapter-04/index.html#ch04-progress), every configuration other than skip has a transition. In a language with a failing operation, such as division by zero, a failing run has no derivation either. The theorem would then say nothing about the compiled code of a failing program. That code could go wrong (B.9) or end with any state.
 
-*The converse.* The theorem turns a source execution into a machine run. It does not turn a machine run into a source execution. Nipkow and Klein prove that converse for their compiler as Lemma 8.18. [Chapter 13](chapter-13/index.html) collects the premises of this theorem with those of the other correctness theorems of Part 1.
+*The converse.* The theorem turns a source execution into a machine run. It does not turn a machine run into a source execution. Nipkow and Klein prove that converse for their compiler as Lemma 8.18.
+
+[Appendix A.4](appendix-a4/index.html) proves which constant values an analysis can safely report for the final state of an IMP command.
 
 # Exercises
 %%%
@@ -192,20 +196,6 @@ Proof outline
 Induction on the derivation $`D:\sigma\vdash c\Downarrow\sigma'` with $`P(D)\coloneqq\forall C,\mathit{pc},S,\ \mathrm{at}(C,\mathit{pc},\mathrm{ccom}(c))\Rightarrow C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,S,\sigma'\rangle`. Each case splits the block with B.2 and joins paths: Corollary A.1.4 for an assignment, Theorem A.2.2 for every guard, one transition for each branch instruction, and the induction hypotheses for the parts. The position is quantified inside $`P(D)` because the hypotheses are applied at the start of each part.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "app-a3-s6"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write the five clauses of $`\mathrm{ccom}`. Compile $`x:=0;\ \mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1`, mark the layout of the loop, and compute the targets of $`\mathsf{ble}(0,5)` and $`\mathsf{branch}(-8)`.
-
-*Joint proof · 30 minutes.* Write $`P(D)` with its three quantifiers. Do the sequence case as a warm-up. Then write $`P(D_1)` and $`P(D_2)` for the loop iteration rule and the seven steps of the loop iteration case. Check step 5 on the example.
-
-*Proof review · 20 minutes.* Do the conditional and loop exit cases. Use Exercise A.3.2 to find which quantifier each case needs. Compile $`\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}` and say what Theorem A.3.2 says about it.
-
-*Facilitator’s hint.* In step 5, ask where the backward branch lands. In step 6, ask which derivation the hypothesis is about, and why it is smaller than $`D` although its command is the same.
 
 # Solutions and Further Reading
 %%%

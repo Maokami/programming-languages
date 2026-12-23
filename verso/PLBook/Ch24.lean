@@ -13,10 +13,9 @@ file := "chapter-24"
 :::chapterGuide
 *In this chapter.* Introduce records, `Top`, the subtype relation $`S<:T`, and subsumption (`T-Sub`); determine the variance of functions, records, and references; prove preservation and progress under subsumption; and show soundness and completeness of algorithmic subtyping.
 
-*Limit of Chapters 17–23.* In Chapters 17–23 a term has the type its form dictates and `T-App` demands _equal_ types, so a function that reads only field $`x` rejects a record that also has a field $`y`.
-
-*Next.* [Chapter 25](chapter-25/index.html) shows why $`\mathsf{Ref}\ T` must be invariant; [Chapter 26](chapter-26/index.html) adds explicit universal and existential quantification; [Chapter 29](chapter-29/index.html) places subsumption in the Part 2 safety picture.
 :::
+
+We return to C.2–C.3 without products or sums and add records, Top, and T-Sub as a standalone extension (C.5′, Row 6). Let-generalization and mutable stores are outside this calculus. Lean 4 checks one of eight results, algorithmic subtyping equivalence. The term safety argument stays on paper.
 
 *Lean 4* · [Subtyping.lean](lean/Subtyping.html) (1 of 8 numbered lemmas/theorems checked in Lean: Theorem 24.20, including `SubA.refl`, `SubA.trans`, and equivalence with declarative subtyping for base types, `Top`, arrows, and distinct-label records; see [Sources and Formalization](chapter-24/index.html#ch24-notes)).
 
@@ -144,12 +143,18 @@ S-Arrow makes the codomain covariant and the domain contravariant. Read it as a 
   * read-only / write-only capability
 :::
 
+:::figureDiagram "ch24-subtyping-variance"
+Figure 24.1. Function inputs are contravariant and results are covariant. A covariant input admits a stuck projection.
+:::
+
 The rule of thumb: positions that produce values are covariant, positions that consume values are contravariant, and positions that do both are invariant.
 
 # Inversion, canonical forms and substitution
 %%%
 tag := "ch24-s4"
 %%%
+
+Type `{x = 0, y = true}` directly with T-Rcd to obtain `{x: Nat, y: Bool}`. A second layer, T-Sub with record width subtyping, gives the same term type `{x: Nat}`. To recover the field typings, follow the derivation through the subsumption layer to the rule that actually typed the record.
 
 *Proof strategy.* In Chapters 17–20 each term form was the conclusion of exactly one typing rule, so inversion was a one-line case split. T-Sub breaks this: its conclusion has _any_ term form. Likewise S-Refl and S-Trans conclude any pair of types. Inversion must therefore be proved by induction on derivations, and the transitivity case is the heart of each proof. As in [Chapter 3](chapter-03/index.html), the induction property must quantify over the parts we do not know yet (here $`T_1,T_2`), because in the S-Trans case the hypothesis is applied to the _intermediate_ type $`U`, about which nothing is known in advance.
 
@@ -306,12 +311,18 @@ Every premise compares strictly smaller types, so reading the rules as a recursi
 
 *Theorem 24.20 (Soundness and completeness of algorithmic subtyping).* For types whose records have pairwise distinct labels, $`S<:T` if and only if $`\vdash_{\mathrm a}S<:T`.
 
+For a first pass through the proof, follow transitivity through one matching record field. Its intermediate type is smaller than the middle record type, so the induction hypothesis composes the two field comparisons. The same reasoning recurs across fields and in the arrow case, where the argument comparisons run in reverse order. From declarative to algorithmic subtyping, algorithmic transitivity handles S-Trans, and in the reverse direction record permutation, width, and depth reconstruct SA-Rcd.
+
+:::disclosure
+Further reading · Cases for algorithmic subtyping equivalence
+
 *Proof.*
 
 1. ($`\Leftarrow`) Induction on the algorithmic derivation. SA-Top, SA-Base, SA-Arrow are instances of S-Top, S-Refl, S-Arrow. For SA-Rcd, since labels of $`\{k_j{:}S_j\}` and $`\{\ell_i{:}T_i\}` are pairwise distinct and every $`\ell_i` occurs among the $`k_j`, apply S-RcdPerm to pull the matching fields $`\ell_1,\ldots,\ell_n` to the front in order, S-RcdWidth to drop the trailing fields, and S-RcdDepth to refine each $`S_j` to $`T_i`, glued by S-Trans.
 2. ($`\Rightarrow`) Induction on the declarative derivation. Each rule except S-Refl and S-Trans is an instance of SA-Rcd, SA-Arrow or SA-Top, given the hypotheses (for S-RcdWidth and S-RcdPerm, each field uses reflexivity from step 3).
 3. _Reflexivity:_ $`\vdash_{\mathrm a}S<:S` for every $`S`, by structural induction on $`S` (Exercise 24.4).
 4. _Transitivity (the hard step):_ if $`\vdash_{\mathrm a}S<:U` and $`\vdash_{\mathrm a}U<:T` then $`\vdash_{\mathrm a}S<:T`. Induct on the size of the middle type $`U` (strong induction) and split on $`T` and $`U`: if $`T=\mathsf{Top}`, conclude by SA-Top; otherwise $`U` and $`T` have the same outer shape and so do $`S` and $`U`. The arrow case uses the hypothesis at $`U_1` on $`T_1<:U_1<:S_1` (_in reversed order_) and at $`U_2` on $`S_2<:U_2<:T_2`; the record case composes label inclusions and applies the hypothesis to each intermediate field type (Exercise 24.5). $`\square`
+:::
 
 :::disclosure
 Lean 4 · `Subtyping.lean`
@@ -400,7 +411,7 @@ _What we proved._ Subsumption keeps type safety for functions, records and Top, 
 
 _What we did not prove._ Decidability for the full language with if (needs the join of Exercise 24.7 and meets for arrow domains), subtyping with polymorphism ($`F_{<:}`, for which full subtyping is known to be undecidable; see further reading) and recursive types ([Chapter 21](chapter-21/index.html) types are not related here).
 
-_Bridge._ [Chapter 25](chapter-25/index.html) types cells with store typings and uses exactly the invariance argued here. [Chapter 26](chapter-26/index.html) introduces $`\forall X.T`; bounded quantification $`\forall X{<:}U.T` is mentioned there only as a pointer. [Chapter 29](chapter-29/index.html) collects the safety table rows of Part 2 alongside T-Sub, T-Rcd and T-Proj.
+[Chapter 25](chapter-25/index.html) uses store typings to type mutable cells, whose read and write operations require the invariance argued here.
 
 # Exercises
 %%%
@@ -431,20 +442,6 @@ Proof outline
 Lemma 24.10(a): quantify $`T_1,T_2` inside $`P(D)` so S-Trans can apply $`P(D_2)` to discover $`U=U_1\to U_2` and then apply $`P(D_1)`. Theorem 24.14 (E-AppAbs): Lemma 24.11(a) gives $`T_{11}<:S_{11}` and $`\Gamma,x{:}S_{11}\vdash t_{12}:T_{12}`; T-Sub lifts $`v_2` from $`T_{11}` to $`S_{11}`; Lemma 24.13(b) substitutes. Theorem 24.20 step 4: split on $`T` and $`U`; arrow reverses the domain order ($`T_1<:U_1<:S_1`); record composes label lookups.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch24-seminar"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Definitions 24.5 and 24.8: write S-Arrow and S-RcdWidth on the board and check Example 24.9 (covariant domain gets stuck) and Examples 24.16–24.17 (covariant and contravariant Ref both get stuck).
-
-*Joint proof · 30 minutes.* Prove Lemma 24.10(a) and Lemma 24.11(a) on the board, then walk through steps 4–5 of Theorem 24.14 to see contravariance bridge $`T_{11}<:S_{11}`. Close with the arrow case of algorithmic transitivity (Theorem 24.20, step 4).
-
-*Proof review · 20 minutes.* Check how S-RcdPerm, S-RcdWidth and S-RcdDepth combine in step 1 of Theorem 24.20, and compare Table 24.B with `Subtyping.lean`. Lemmas 24.12–24.13 and the remaining cases of Theorem 24.15 are self-study.
-
-*Facilitator's hint.* Ask why plain structural induction on the typing derivation works for Theorem 24.14 here even though T-Sub changes the type: T-Sub leaves the term unchanged, so its premise is strictly smaller as a derivation.
 
 # Solutions and Further Reading
 %%%

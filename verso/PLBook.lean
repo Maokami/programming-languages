@@ -66,6 +66,8 @@ In this book we look for those grounds in the rules of a programming language. W
 
 The book has three parts. Part 1 asks what an imperative program means, and answers the question three times, in three styles. Part 2 asks what types can tell us before a program runs. Part 3 asks when a program can tell two implementations apart, and how the mathematical meaning of a recursive program relates to its execution. Appendix A shows how the semantics of Part 1 justifies a small compiler and several static analyses.
 
+Run two assignments by hand. After `x := 1`, x holds 1. Then `y := x + 3` reads that 1 and stores 4 in y. At the end, x is 1 and y is 4. Do you want to see the state between the two assignments, or only the final state? For a first encounter with the notation, start with [Chapter 1, §1.1](chapter-01/index.html#ch01-s1) and use its symbol table to read one judgment.
+
 *P.1 Three ways to say what a program means.* We can make the meaning of a program precise in more than one way. Take the command `x := 1; y := x + 3` started in a state $`\sigma`. Here are four ways to record what it does.
 
 * *Big-step operational.* $`\sigma\vdash(x:=1;\,y:=x+3)\Downarrow\sigma[x\mapsto1][y\mapsto4]`. The whole run is related to its final state.
@@ -109,6 +111,13 @@ All four agree about this program. They differ in what they make easy to state a
   * Requires order theory ($`\bot`, information order, fixed points); higher-order languages require domains (Part 3)
   * Does not by itself say what a program computes; loops need invariants supplied by the prover; completeness holds only relative to the assertion language
 :::
+
+Choose a reading path and use its final task to check your understanding.
+
+* *Introductory core (15 chapters).* [Chapters 1–13](chapter-01/index.html) → [14–15](chapter-14/index.html). Explain a small IMP run using several kinds of semantics and trace how evaluation strategy changes the behavior of a lambda term. For type safety, continue with [Chapters 16–19](chapter-16/index.html).
+* *Type systems.* [Chapters 1–3](chapter-01/index.html) → [14–29](chapter-14/index.html). Explain substitution, progress and preservation, then name the extra premises needed for inference, polymorphism, references, abstract types and ownership. Before Part 3, return to [Chapters 4–13](chapter-04/index.html).
+* *Compilers and static analysis.* [Chapters 1–13](chapter-01/index.html) → [§32.3, Theorem 32.4 (fold for expressions)](chapter-32/index.html#ch32-s2) → [Appendix A.1–A.7](appendix-a1/index.html). Give the initial program counter and stack for a compiled run, then explain which results or observations compilation and optimization preserve. The categorical treatment in Chapter 32 is further reading.
+* *Complete book.* [Chapters 1–37](chapter-01/index.html) → [Appendix A.1–A.7](appendix-a1/index.html). Use results from each part to explain how execution, typing, meaning and observation fit together and where those connections stop.
 
 *P.2 The map of the book.* The book progresses from imperative semantics ([Part 1](part-1/index.html), Ch. 1–13) to functions, types, polymorphism, subtyping, mutable state, control, and linear/ownership types ([Part 2](part-2/index.html), Ch. 14–29), and then to logical relations, initial algebras, domain theory and PCF ([Part 3](part-3/index.html), Ch. 30–37, drawing on the fixed points of Ch. 7–8). [Appendix A](appendix-a1/index.html) (A.1–A.7) builds a stack-machine compiler and static analyses on top of Part 1.
 

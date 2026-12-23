@@ -11,12 +11,12 @@ file := "chapter-19"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 2 · progress, preservation, and type safety for the simply typed lambda calculus (STLC) with Bool, Nat, and Unit ([C.2](lambda-card/index.html#lambda-c2)–[C.3](lambda-card/index.html#lambda-c3)).
+*In this chapter.* Progress, preservation, and type safety for the simply typed lambda calculus (STLC) with Bool, Nat, and Unit ([C.2](lambda-card/index.html#lambda-c2)–[C.3](lambda-card/index.html#lambda-c3)).
 
 *Limit of Chapters 17–18.* [Chapter 17](chapter-17/index.html) proved type safety only without variables or functions; [Chapter 18](chapter-18/index.html) proved weakening and the substitution lemma (Theorem 18.11) on derivations alone, without connecting them to evaluation.
-
-*Next.* [Chapter 20](chapter-20/index.html) adds products, sums, and the Curry–Howard correspondence as Row 3 of the safety table, and [Chapter 21](chapter-21/index.html) adds `fix` and recursive types (keeping safety while losing termination). [Chapter 30](chapter-30/index.html) proves strong normalization without `fix` using unary logical relations.
 :::
+
+Row 2 combines C.2 arithmetic with the context lemmas for C.3 from Chapter 18. The proof covers Bool, Nat, Unit, and functions, with products, sums, and stores outside its scope.
 
 *Lean 4* · [STLC.lean](lean/STLC.html) (3 of 4 results: canonical forms, progress and preservation, and type safety in de Bruijn representation; syntax-directed inversion is handled directly by pattern matching)
 
@@ -296,6 +296,10 @@ tag := "ch19-s5"
 
 *Corollary 19.10 (Type safety).* For all terms $`t,t'` and every type $`T`: if $`\vdash t:T` and $`t\to^*t'`, then $`\vdash t':T`, and $`t'` is a value or there exists $`t''` with $`t'\to t''`.
 
+:::figureDiagram "ch19-stlc-type-safety"
+Figure 19.1. Progress and preservation at a function application.
+:::
+
 *Proof strategy.* The step relation is now iterated, so we induct on the number of steps $`n`. Preservation carries the type along the run, and progress is applied once, at the final term.
 
 *Proof.* Fix $`T`. We prove the following statement by induction on $`n\in\mathbb{N}`:
@@ -339,18 +343,12 @@ Adding Row 2 changes Row 1 in two places:
 tag := "ch19-s6"
 %%%
 
-Theorem 19.8 is sharp in several directions. Each item below names a hypothesis or a boundary, and shows what happens without it.
-
 * *Closedness is essential for progress.* The open term $`x\ 0` shows this (end of §19.3).
 * *Canonical forms is the load-bearing lemma.* Suppose we add a constant value $`\mathsf{bad}` with $`\Gamma\vdash\mathsf{bad}:\mathsf{Nat}\to\mathsf{Nat}` and no evaluation rule. Then the closed term $`\mathsf{bad}\ 0` is well typed and stuck (Exercise 19.4). Lemma 19.7(a) breaks, and with it subcase (iii) of the T-App progress proof.
 * *Safety is not termination.* Suppose we add $`\mathsf{loop}:\mathsf{Unit}` with the rule $`\mathsf{loop}\to\mathsf{loop}`. Progress and preservation still hold, yet $`(\lambda u{:}\mathsf{Unit}.\mathsf{unit})\ \mathsf{loop}` never reaches a value (Further problem). Neither theorem bounds the number of steps.
 * *Typing is conservative.* The term $`(\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.0)\ (\lambda z{:}\mathsf{Nat}.z\ 0)` steps to $`0` and never gets stuck, but it has no type. Typing inspects the body $`z\ 0`, which evaluation never reaches. So a run that does not get stuck is no evidence that a term is typable.
 
-These limits set up the next chapters:
-
-* [Chapter 20](chapter-20/index.html) adds products and sums. Each new type former needs only its own canonical-forms clause and its own cases, as new rows of the safety table. The _types as propositions_ reading of this chapter’s rules then yields the Curry–Howard correspondence.
-* [Chapter 21](chapter-21/index.html) adds a typed `fix`. That makes the `loop` phenomenon expressible inside the language. Safety survives, with one new preservation case, while termination is lost.
-* In the pure language of this chapter, every closed well-typed term _does_ evaluate to a value. Simple induction on typing fails to prove this, because the hypothesis for a function says nothing about its applications. [Chapter 30](chapter-30/index.html) introduces unary logical relations to prove this strong normalization theorem.
+[Chapter 20](chapter-20/index.html) extends the safety proof to products and sums and reads their typing rules as rules of logic.
 
 # Exercises
 %%%
@@ -379,28 +377,6 @@ Progress: induction on the typing derivation $`D:\Gamma\vdash t:T`, with $`P(D)\
 Preservation: induction on the evaluation derivation $`E:t\to t'`, with $`Q(E)\coloneqq\forall\Gamma\,\forall T,\ (\Gamma\vdash t:T)\Rightarrow(\Gamma\vdash t':T)`. The congruence cases apply the induction hypothesis at the function type or at its domain. The E-AppAbs case uses inversion twice, the injectivity of $`\to`, and the substitution lemma.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch19-seminar"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write T-Abs, T-App, E-AppAbs and the substitution lemma ([Chapter 18, Theorem 18.11](chapter-18/index.html#ch18-s3)) on the board. Draw the two derivations of Example 19.4.
-
-*Joint proof · 30 minutes.* This is the board case. Start from a typing of the redex $`(\lambda x{:}T_{11}.t_{12})\,v_2` at an unknown type $`T`. Then:
-
-1. Invert twice.
-2. Identify $`U` with $`T_{11}`, and $`T_{12}` with $`T`.
-3. Instantiate the substitution lemma explicitly.
-
-Finally, check the case on Example 19.9.
-
-*Proof review · 20 minutes.* Prove the T-App case of progress. Then add the constant of Exercise 19.4 and show which subcase fails.
-
-*Self-study.* Read the remaining progress cases, the E-App1/E-App2 cases of preservation, and Corollary 19.10.
-
-*Facilitator’s hint.* Ask the group which result provides a typing for the substituted body. Inversion types only the original body, and only under $`x{:}T_{11}`.
 
 # Solutions and Further Reading
 %%%
@@ -448,7 +424,7 @@ Without the assumption $`\Gamma=\varnothing`, the T-Var case would fail, because
 *Further reading.*
 
 * *Closed instances of open terms.* Progress can also be stated for closed instances of open typed terms. Such a statement requires a closed value of each free variable’s type, to substitute for that variable.
-* *Sources.* TAPL §9.3 proves these theorems for functions with Booleans. TAPL §11.2 adds Unit. TAPL §12.1 proves normalization, which [Chapter 30](chapter-30/index.html) develops.
+* *Sources.* TAPL §9.3 proves these theorems for functions with Booleans. TAPL §11.2 adds Unit. TAPL §12.1 proves normalization.
 
 # Sources and Formalization
 %%%

@@ -1,5 +1,5 @@
--- English SHA-256: 5319f22fa0b2b42b447d723eaae4b8da8e86309e65828355369390a2e6a38258
--- Terminology SHA-256: 4a7f60cdb5bf721115e618f53f3181fcea436b6b20c35f3d79cf47cfb5f2f8d0
+-- English SHA-256: 1a14f7c5e31d177813ac88552892505afb2d6cb63cf69ebea4901fa16df06637
+-- Terminology SHA-256: 24e79e001822245a958ad02223f84d08b0cb83cdecf975dc0a4a0fe4fda4cc20
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -11,11 +11,9 @@ file := "chapter-35"
 %%%
 
 :::chapterGuide
-*이 장에서.* 3부(논리 관계, 영역 이론, PCF)로, [34장](chapter-34/index.html)의 PCF 구문·평가·표시 의미론과 [33장](chapter-33/index.html)의 Scott 귀납 위에서 이어진다.
+*이 장에서.* [34장](chapter-34/index.html)의 PCF 구문·평가·표시 의미론과 [33장](chapter-33/index.html)의 Scott 귀납을 사용한다.
 
 *이 장의 목표.* PCF의 계산적 적절성을 진술하고 건전성과 구별한 뒤, 그 증명 도구인 형식 근사 관계 $`d\lhd_T t`를 세운다. 이 관계는 [30–31장](chapter-30/index.html)에 이은 논리 관계 사다리의 셋째 단이다.
-
-*이어지는 내용.* [36장](chapter-36/index.html)에서 $`\lhd_T`의 기본 정리를 증명해 적절성을 이끌어 내고, [37장](chapter-37/index.html)에서 적절성을 문맥 동치와 완전 추상화에 응용한다.
 :::
 
 *Lean 4* · 종이 증명만 (번호 붙은 결과 4개: 정리 35.2, 따름정리 35.3, 보조정리 35.8, 보조정리 35.9; [출처와 형식화](chapter-35/index.html#ch35-notes) 참조).
@@ -108,7 +106,7 @@ tag := "ch35-s1-statement"
 2. ($`\Leftarrow`) $`\llbracket t\rrbracket=n`이면 정리 35.2(1)에서 $`t\Downarrow\overline{n}`을 얻는다.
 3. 둘째 주장: $`t\Downarrow v`이면 어떤 $`m`에 대해 $`v=\overline{m}`이고(정의 34.4에 의해 $`v`의 타입은 $`\mathsf{Nat}`이며, 타입 $`\mathsf{Nat}`의 닫힌 값은 수 항이다), 단계 1에서 $`\llbracket t\rrbracket=m\neq\bot`이다. 거꾸로 $`\llbracket t\rrbracket=m\neq\bot`이면 단계 2에서 값이 존재한다. 두 방향을 각각 대우로 바꾸면 주장을 얻는다. $`\square`
 
-특히 예 35.1의 계산 $`\llbracket K\,\overline{1}\rrbracket =0`만으로도 $`K\,\overline{1}\Downarrow\overline{0}`의 유도가 존재함이 보장된다.
+예 35.1에서는 $`\llbracket K\,\overline{1}\rrbracket =0`을 계산했다. 이 결과만으로도 $`K\,\overline{1}\Downarrow\overline{0}`의 유도가 있음을 알 수 있다.
 
 ## 건전성 대 적절성
 %%%
@@ -142,10 +140,7 @@ tag := "ch35-s1-table"
   * B-Fix를 지워도 성립하는가?
   * 예 (예 35.4)
   * 아니오 (예 35.4)
-*
-  * 37장에서의 역할
-  * 의미가 같은 항은 값에서 결코 어긋나지 않는다
-  * 의미가 같은 항은 문맥 동치이다
+
 :::
 
 *예 35.4 (건전성에서 적절성이 나오지 않는다).* $`\Downarrow^{-}`를 B-Fix를 제외한 34장의 모든 평가 규칙으로 정의한 판단이라 하자. $`t\Downarrow^{-}v`의 모든 유도는 $`t\Downarrow v`의 유도이기도 하므로 정리 34.11은 $`\Downarrow^{-}`에 대해서도 성립한다. 그러나 $`\Downarrow^{-}`에 대해 적절성은 성립하지 않는다. $`K\,\overline{1}\Downarrow^{-}v`의 유도는 B-App으로 끝나야 하고, 그 첫 전제는 $`K=\mathsf{fix}\ G`를 평가한다. 이 항은 값이 아니고, 남은 규칙 중 결론에 고정점 항을 갖는 규칙은 없다. 따라서 $`\llbracket K\,\overline{1}\rrbracket =0`인데도 $`K\,\overline{1}`은 $`\Downarrow^{-}` 아래에서 값을 갖지 않는다. 그러므로 적절성의 증명은 B-Fix를 반드시 써야 하며, 36장은 고정점 경우에서 이를 쓴다.
@@ -172,6 +167,14 @@ tag := "ch35-s2"
 %%%
 tag := "ch35-s2-intuition"
 %%%
+
+기호 양쪽에 무엇이 오는지 먼저 보자. $`\sqsubseteq`는 의미 영역의 두 원소에 담긴 정보를 비교한다. $`\lhd_T`는 왼쪽의 의미 원소와 오른쪽의 타입 $`T`인 닫힌 항을 잇는다. 다음 세 줄 중 어느 줄이 평가의 종료를 요구하는가?
+
+* $`5\lhd_{\mathsf{Nat}}\overline{5}`
+* $`\bot\lhd_{\mathsf{Nat}}\overline{5}`
+* $`\bot\lhd_{\mathsf{Nat}}\Omega`
+
+첫 줄만 종료를 요구한다. 왼쪽에 수가 있으면 오른쪽 항이 그 수에 해당하는 수 항으로 평가되어야 한다. 나머지 두 줄은 결과를 약속하지 않는다. 수 항은 평가가 끝나지만 발산하는 항은 끝나지 않는다.
 
 기저 타입에서 영역의 원소는 평가에 대한 약속을 한다. 수 0은 $`K\,\overline{1}`의 의미이고 $`K\,\overline{1}\Downarrow\overline{0}`을 약속한다. 그 유도가 존재하므로 0은 $`K\,\overline{1}`을 형식적으로 근사한다고 말하겠다. 원소 $`\bot`은 아무것도 약속하지 않으므로, 의미가 5인 $`\overline{5}`를 포함해 타입 $`\mathsf{Nat}`의 모든 닫힌 항을 형식적으로 근사한다. 수 3은 $`\overline{5}`를 형식적으로 근사하지 않는다. $`\overline{5}`는 자기 자신으로만 평가되기 때문이다.
 
@@ -200,6 +203,10 @@ f\lhd_{T\to S}t\ &\iff\ \forall d\in\llbracket T\rrbracket ,\ \forall u\ \text{w
 $`d\lhd_T t`는 “$`d`가 $`t`를 형식적으로 근사한다”로 읽는다. $`d\lhd_T u`인 쌍 $`(d,u)`를 $`T`에서의 *관계된 쌍*(related pair)이라 한다. 화살표 절은 엄밀히 더 작은 타입 $`T`와 $`S`에서의 관계만 쓰므로 이 재귀는 정초되어 있다. 이는 Cambridge 강의 노트의 Definition 27이다.
 
 이 정의가 있으면 정리 35.2는 36장에서 증명할 하나의 명제, 곧 모든 닫힌 타입이 있는 항 $`t`에 대해 $`\llbracket t\rrbracket\lhd_T t`에서 따라 나온다. $`\mathsf{Nat}`에서 $`d=\llbracket t\rrbracket`로 정의 35.6을 펼치면 문자 그대로 정리 35.2(1)이 된다.
+
+:::figureDiagram "ch35-formal-approximation"
+그림 35.1. 화살표 절은 관계된 모든 인자 쌍에 대해 결과 쌍도 관계될 것을 요구한다. 어긋나는 인자 쌍 하나로 반박할 수 있다.
+:::
 
 ## 논리 관계의 사다리
 %%%
@@ -358,7 +365,7 @@ tag := "ch35-s3b"
 * *람다 추상을 돌려주는 것만으로는 부족하다.* 연습문제 35.2는 람다 추상으로 평가되지만 비슷해 보이는 람다 추상의 의미로는 근사되지 않는 항을 보여 준다. 화살표 절은 치환 뒤의 본체를 검사한다.
 * *이 관계는 $`\llbracket\cdot\rrbracket`의 그래프가 아니다.* 한 항을 근사하는 원소는 여럿이며(연습문제 35.3), 화살표 절은 $`(\bot,\overline{5})` 같은 쌍에 대해서도 성립해야 한다.
 
-*36장으로 가는 다리.* 이제 관계를 손에 넣었고, 그 관계가 허용 집합을 이루며(보조정리 35.8) 평가를 따라 옮겨짐(보조정리 35.9)을 안다. 남은 것은 _기본 정리_이다. 곧 관계된 치환으로 닫은 모든 타입이 있는 항은 자기 의미로 근사된다. [36장](chapter-36/index.html)은 이를 타입 유도에 대한 귀납법으로 증명한다. $`\mathsf{fix}` 경우에서는 보조정리 35.8의 허용 집합 위에서 Scott 귀납을 쓰고, 보조정리 35.9를 거쳐 B-Fix를 쓴다. B-Fix는 바로 예 35.4에서 지웠을 때 적절성을 무너뜨린 규칙이다.
+[36장](chapter-36/index.html)은 $`\lhd_T`의 허용성과 평가에 대한 닫힘을 이용해 기본 정리를 증명하고 적절성을 이끌어 낸다.
 
 # 연습문제
 %%%
@@ -385,20 +392,6 @@ $`\mathsf{Nat}`과 화살표 타입 $`T\to S`에 대해 보조정리 35.8(b)를 
 $`Q(T)\coloneqq\forall t,\ \forall(d_j)_j,\ (\forall j,\ d_j\lhd_T t)\Rightarrow\bigsqcup_j d_j\lhd_T t`로 두고 타입 $`T`에 대한 귀납법을 쓴다. $`\mathsf{Nat}`에서는 극한에 있는 수가 이미 유한 단계에서 나타난다. $`T\to S`에서는 관계된 인자 쌍 $`(d,u)`를 고정하고, 모든 단계에서 같은 항 $`t\,u`에 $`Q(S)`를 적용한다.
 :::
 ::::
-
-# 세미나 읽기
-%%%
-tag := "ch35-s5"
-number := false
-%%%
-
-*정의 · 10분.* 표 35.2를 써서 $`K\,\overline{1}`에 대한 건전성과 적절성을 나란히 놓고, 각각이 어느 방향을 주는지 말한다. 정의 35.6의 세 절을 적고, 표 35.3(30·31·35장) 위에 놓은 뒤 예 35.5를 확인한다.
-
-*공동 증명 · 30분.* 보조정리 35.8(b)를 증명한다. $`t`에 대한 양화사를 포함해 $`Q(T)`를 적는다. $`\mathsf{Nat}` 경우를 한다. 이어서 화살표 경우: 한 사람이 관계된 쌍을 고정하고, 다른 사람이 모든 단계에서 화살표 절을 적용하며, 셋째 사람이 $`t\,u`에 $`Q(S)`를 적용하고 점별 최소 상계를 쓴다. 이 두 경우가 칠판에서 증명할 핵심이고, 보조정리 35.8(a)와 $`\mathsf{Bool}` 경우는 독학으로 읽는다.
-
-*증명 검토 · 20분.* $`c\lhd I`를 반증한다(예 35.7). 보조정리 35.9의 화살표 경우를 증명한다. 연습문제 35.2로 람다 추상을 돌려주는 것만으로는 왜 부족한지 본다. 예 35.4를 떠올려 B-Fix가 왜 중요한지 확인한다.
-
-*진행자 힌트.* 화살표 경우에서 항 $`t\,u`는 모든 단계에서 같다. 움직이는 것은 의미 쪽뿐이다.
 
 # 해답과 더 읽을거리
 %%%

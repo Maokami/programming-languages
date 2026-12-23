@@ -3,10 +3,11 @@ import json
 import re
 from urllib.parse import urlsplit
 from pathlib import Path
-from html.parser import HTMLParser
 
+from diagram_ids import DiagramParser
 from editions import (
     ALL_UNITS,
+    REFERENCE_CARDS,
     is_appendix,
     unit_module,
     unit_session,
@@ -14,8 +15,11 @@ from editions import (
     unit_tag,
 )
 from passages import RETIRED_CHAPTER_REDIRECTS
-from translation import state
-from study import ReaderLocations
+from translation import state, terms
+from study import (
+    BOOK_WORKBOOK_CHAPTERS, LAB_MAX_SESSION, ReaderLocations, has_lab_workbook,
+    workbook_revision, workbook_stem,
+)
 from review_index import REPOSITORY, load_discussion_notes
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
@@ -34,6 +38,8 @@ PREVIEW_LABELS = (
 def appendix_previews(page, slug):
     previews = {}
     for kind in PREVIEW_KINDS:
+        if kind == 'seminar' and 'data-kind="seminar"' not in page:
+            continue
         summary = re.search(
             rf'<details class="chapter-appendix" data-kind="{kind}"><summary>(.*?)</summary>',
             page, re.DOTALL,
@@ -51,7 +57,28 @@ def preview_facts(preview, ko):
             tuple(labels[ko] in preview for labels in PREVIEW_LABELS))
 
 
-class Chapter(HTMLParser):
+index = json.loads((ROOT / 'static/glossary-index.json').read_text())
+assert index['schema_version'] == 1
+entries = index['terms']
+assert len(entries) == len(terms()) and {v['en'] for v in entries.values()} == set(terms())
+for slug, entry in entries.items():
+    assert re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', slug), slug
+    assert entry['first_chapter'] in ALL_UNITS
+    assert entry['symbol'] is None or isinstance(entry['symbol'], str)
+    assert entry['glossary_href'] == f'glossary/index.html#term-{slug}'
+    for field in ('en', 'ko', 'meaning_en', 'first_href'):
+        assert isinstance(entry[field], str) and entry[field], (slug, field)
+    for field in ('aliases_en', 'aliases_ko'):
+        assert isinstance(entry[field], list) and entry[field]
+        assert all(isinstance(alias, str) and alias for alias in entry[field])
+    if entry['meaning_ko'] is None:
+        assert entry['glossary_href_ko'] is None
+    else:
+        assert isinstance(entry['meaning_ko'], str) and entry['meaning_ko']
+        assert entry['glossary_href_ko'] == 'ko/' + entry['glossary_href']
+
+
+class Chapter(DiagramParser):
     def __init__(self):
         super().__init__()
         self.passages = []
@@ -59,9 +86,27 @@ class Chapter(HTMLParser):
         self.panels = []
         self.links = []
         self.scripts = []
+        self.term_refs = []
+        self.in_card = False
+
+    def handle_endtag(self, tag):
+        super().handle_endtag(tag)
+        if tag == 'aside':
+            self.in_card = False
 
     def handle_starttag(self, tag, attrs):
+        super().handle_starttag(tag, attrs)
         a = dict(attrs)
+        classes = a.get('class', '').split()
+        if tag == 'aside' and 'key-terms' in classes:
+            self.in_card = True
+        if tag == 'a' and self.in_card and 'glossary/' in a['href']:
+            href = a['href'].removeprefix('ko/')
+            if href != 'glossary/index.html':
+                assert href in {e['glossary_href'] for e in entries.values()}, href
+        if 'term-ref' in classes:
+            assert a['data-term-id'] in entries, a
+            self.term_refs.append(a['data-term-id'])
         if "id" in a and a["id"]:
             self.ids.append(a["id"])
         if "data-passage" in a:
@@ -93,7 +138,7 @@ for u in ALL_UNITS:
     assert "docs/reader-guide.ko.md" in page
     if u == 1:
         assert 'ch01-s1-p-definition-1-2' in chapter.passages
-        assert '<figure class="syntax-figure">' in page, 'EN ch01 missing syntax figure'
+        assert 'class="pl-figure syntax-figure"' in page, 'EN ch01 missing syntax figure'
         assert ('role="img"' in page
                 and '<title id="ch01-syntax-fig-title">Concrete syntax strings and abstract syntax trees</title>' in page), (
             'EN ch01 missing English syntax diagram title'
@@ -107,11 +152,14 @@ for u in ALL_UNITS:
     composer = f"static/composer.js?rev={revision}"
     assert chapter.scripts.count(composer) == chapter.scripts.count(f"static/study.js?rev={revision}") == 1
     assert chapter.scripts.index("static/study-math.js") < chapter.scripts.index(composer)
-    is_lab_chapter = (not is_appendix(u)) and u <= 6
+    is_lab_chapter = has_lab_workbook(u)
     assert ("static/workbook-views.mjs" in chapter.scripts) == is_lab_chapter
     assert "static/workbook.js" not in chapter.scripts
     assert ('href="static/workbook-views.css"' in page) == is_lab_chapter
-    for section_name in ("Exercises", "Reading for the Seminar", "Solutions and Further Reading", "Sources and Formalization"):
+    section_names = ["Exercises", "Solutions and Further Reading", "Sources and Formalization"]
+    if 'data-kind="seminar"' in page:
+        section_names.append("Reading for the Seminar")
+    for section_name in section_names:
         assert section_name in page, (u, section_name)
     assert page.count('id="study-together"') == 1
     bottom = [page.index(marker) for marker in ('data-kind="sources"', 'id="study-together"',
@@ -127,18 +175,18 @@ for u in ALL_UNITS:
     exercise = page.index('id="board-exercise"')
     assert 'Exercises<span' in page[page.rindex('<h2 ', 0, exercise):exercise], u
     assert exercise < page.index('class="reading-detail"', exercise) < page.index('</section>', exercise), u
-    assert (f'Exercises/Session{session}.lean' in page) == is_lab_chapter
+    assert (f'Exercises/Session{session}.lean' in page) == (is_lab_chapter and u <= LAB_MAX_SESSION)
     assert ('class="lean-lab"' in page) == is_lab_chapter
-    assert [page.index(f'data-kind="{kind}"') for kind in ('exercises', 'solutions', 'seminar', 'sources')] == sorted(
-        page.index(f'data-kind="{kind}"') for kind in ('exercises', 'solutions', 'seminar', 'sources')), u
+    previews = appendix_previews(page, slug)
+    positions = [page.index(f'data-kind="{kind}"') for kind in ('exercises', *previews)]
+    assert positions == sorted(positions), u
     assert '<details class="chapter-appendix" data-kind="exercises" open>' in page, (u, 'exercises must default open')
-    appendix_previews(page, slug)
     assert 'Open project workspace' not in page and '프로젝트 열기' not in page, (u, 'redundant lab link')
     assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="{tag}"'), u
     assert 'Run in Playground ↗' not in page and 'Playground에서 실행 ↗' not in page, (u, 'legacy playground wording')
     if is_lab_chapter:
         assert exercise < page.index('class="lean-lab"') < page.index('data-kind="solutions"'), u
-        assert f'data-workbook-descriptor="../workbooks/session-{session}-en.json"' in page, (u, 'EN workbook descriptor')
+        assert f'data-workbook-descriptor="../workbooks/{workbook_stem(u)}-en.json"' in page, (u, 'EN workbook descriptor')
         assert 'class="lab-start"' not in page and 'class="lab-new-tab-btn"' not in page, (u, 'legacy lab buttons')
     thread = chapter.panels[0]["data-thread"]
     if thread:
@@ -184,6 +232,20 @@ for session_num in range(1, 7):
         assert desc["editor"].startswith("https://") and desc["editor"].endswith("/"), desc_path
         assert desc["project"] == "PLBook", desc_path
         assert desc["fallbackProject"] == "lean-v4.35.0", desc_path
+
+# The chapter starters require the book project and have no standalone fallback.
+for number in BOOK_WORKBOOK_CHAPTERS:
+    stem = f"chapter-{number:02}"
+    starter = ROOT / "workbooks" / f"{stem}.lean"
+    assert starter.read_bytes() == (Path(__file__).parent / "workbooks" / starter.name).read_bytes()
+    for edition in ("en", "ko"):
+        desc_path = starter.with_name(f"{stem}-{edition}.json")
+        desc = json.loads(desc_path.read_text(encoding="utf-8"))
+        assert desc["chapter"] == stem and desc["edition"] == edition, desc_path
+        assert desc["revision"] == workbook_revision(number), desc_path
+        assert desc["starter"] == f"./{starter.name}", desc_path
+        assert desc["editor"].startswith("https://") and desc["editor"].endswith("/"), desc_path
+        assert desc["project"] == "PLBook" and "fallbackProject" not in desc, desc_path
 
 # Reused chapters must load the historical redirect layer before reader.js, and retired chapters must serve redirect stubs.
 for u in ALL_UNITS:
@@ -477,22 +539,23 @@ for u in ALL_UNITS:
     assert korean.count('id="board-exercise"') == 1
     en_previews = appendix_previews(english, slug)
     ko_previews = appendix_previews(korean, f'ko/{slug}')
-    for kind in PREVIEW_KINDS:
+    assert en_previews.keys() == ko_previews.keys(), (slug, 'bilingual appendix parity')
+    for kind in en_previews:
         assert preview_facts(en_previews[kind], False) == preview_facts(ko_previews[kind], True), (
             slug, kind, en_previews[kind], ko_previews[kind],
         )
     assert english.count('class="reading-detail"') == korean.count('class="reading-detail"')
     assert english.count('data-detail-kind="lean"') == korean.count('data-detail-kind="lean"'), (slug, 'bilingual lean card parity')
     assert 'Playground에서 실행 ↗' not in korean and 'Run in Playground ↗' not in korean, (slug, 'legacy playground wording')
-    if (not is_appendix(u)) and u <= 6:
-        assert f'data-workbook-descriptor="../../workbooks/session-{unit_session(u)}-ko.json"' in korean, (slug, 'KO workbook descriptor')
+    if has_lab_workbook(u):
+        assert f'data-workbook-descriptor="../../workbooks/{workbook_stem(u)}-ko.json"' in korean, (slug, 'KO workbook descriptor')
         assert 'href="static/workbook-views.css"' in korean, (slug, 'KO workbook CSS')
         assert 'static/workbook-views.mjs' in ko.scripts, (slug, 'KO workbook module')
         assert 'static/workbook.js' not in ko.scripts, (slug, 'legacy KO workbook.js')
         assert 'class="lab-start"' not in korean and 'class="lab-new-tab-btn"' not in korean, (slug, 'legacy KO lab buttons')
     assert en.passages == ko.passages, (slug, 'bilingual passage IDs')
     if u == 1:
-        assert '<figure class="syntax-figure">' in korean, 'KO ch01 missing syntax figure'
+        assert 'class="pl-figure syntax-figure"' in korean, 'KO ch01 missing syntax figure'
         assert ('role="img"' in korean
                 and '<title id="ch01-syntax-fig-title">구체 구문 문자열과 추상 구문 트리</title>' in korean), (
             'KO ch01 missing Korean syntax diagram title'
@@ -525,6 +588,19 @@ for html_file in sorted(ROOT.rglob('index.html')):
     parser = Chapter()
     parser.feed(text)
     page_ids[html_file.resolve()] = set(parser.ids)
+    if parser.passages and html_file.parent.name.startswith(('chapter-', 'appendix-')):
+        assert parser.term_refs and len(parser.term_refs) == len(set(parser.term_refs)), html_file
+        assert text.count('class="term-ref term-ref--recall"') <= 12, html_file
+        assert parser.scripts.count('static/term-popover.js') == 1, html_file
+    if html_file.parent.name == 'glossary':
+        targets = re.findall(r'<tr id="term-([^"]+)">', text)
+        assert len(targets) == len(entries) and set(targets) == set(entries), html_file
+
+for entry in entries.values():
+    for field in ('glossary_href', 'glossary_href_ko', 'first_href'):
+        if entry[field]:
+            dest = urlsplit(entry[field])
+            assert dest.fragment in page_ids[ROOT / dest.path], (field, entry[field])
 
 for html_file in sorted(ROOT.rglob('index.html')):
     rel = html_file.relative_to(ROOT).as_posix()
@@ -628,6 +704,49 @@ for part_slug, prev_href, next_href in (
         assert f'rel="next" href="{expected_next}"' in page, (edition, part_slug, expected_next)
         alt = f'{part_slug}/index.html' if edition == 'ko' else f'ko/{part_slug}/index.html'
         assert f'href="{alt}"' in page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], (edition, part_slug)
+for card_slug, _, _, _ in REFERENCE_CARDS:
+    en_path = ROOT / card_slug / 'index.html'
+    ko_path = ROOT / 'ko' / card_slug / 'index.html'
+    assert en_path.is_file() and ko_path.is_file(), (en_path, ko_path)
+    en_page, ko_page = en_path.read_text(), ko_path.read_text()
+    assert '<html lang="ko">' in ko_page and '<base href="../../">' in ko_page, card_slug
+    assert f'href="ko/{card_slug}/index.html"' in en_page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], card_slug
+    assert f'href="{card_slug}/index.html"' in ko_page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], card_slug
+    en_parser, ko_parser = Chapter(), Chapter()
+    en_parser.feed(en_page)
+    ko_parser.feed(ko_page)
+    assert len(en_parser.ids) == len(set(en_parser.ids)), (card_slug, 'duplicate EN HTML IDs')
+    assert len(ko_parser.ids) == len(set(ko_parser.ids)), (card_slug, 'duplicate KO HTML IDs')
+    en_main_parser, ko_main_parser = Chapter(), Chapter()
+    en_main_parser.feed(en_page[en_page.index('<main>'):en_page.index('</main>')])
+    ko_main_parser.feed(ko_page[ko_page.index('<main>'):ko_page.index('</main>')])
+    assert en_main_parser.ids == ko_main_parser.ids, (card_slug, 'bilingual card anchor/paragraph ID parity')
+    assert any(anchor.startswith(f'{card_slug}-p-') for anchor in ko_main_parser.ids), card_slug
+    assert any(href.startswith(f'ko/{card_slug}/index.html#') for _, href, _ in search), (card_slug, 'missing in Korean search')
+    ko_pagers = re.findall(r'<nav class="prev-next-buttons">.*?</nav>', ko_page, re.S)
+    assert ko_pagers, (card_slug, 'missing Korean card pager')
+    for ko_pager in ko_pagers:
+        for _, _, english_card_title, _ in REFERENCE_CARDS:
+            assert f'>{english_card_title}<' not in ko_pager, (card_slug, f'unlocalized pager label {english_card_title}')
+for slug, direction, target in (
+    ('lambda-card', 'next', 'glossary'),
+    ('glossary', 'prev', 'lambda-card'),
+):
+    page = (ROOT / 'ko' / slug / 'index.html').read_text()
+    for pager in re.findall(r'<nav class="prev-next-buttons">.*?</nav>', page, re.S):
+        assert re.search(rf'<a\b[^>]*href="ko/{target}/#{target}"[^>]*rel="{direction}"', pager), (
+            slug, direction, target
+        )
+for ko_file in sorted((ROOT / 'ko').rglob('index.html')):
+    ko_rel = ko_file.relative_to(ROOT).as_posix()
+    ko_text = ko_file.read_text()
+    if '<main>' not in ko_text:
+        continue
+    # Strip the English edition-switch link before checking that card links stay inside ko/.
+    stripped = re.sub(r'<nav class="edition-switch".*?</nav>', '', ko_text, count=1, flags=re.S)
+    for card_slug, _, _, _ in REFERENCE_CARDS:
+        assert f'href="{card_slug}/' not in stripped, (ko_rel, f'unlocalized {card_slug} link')
+print('Bilingual references, anchor/paragraph ID parity, and Korean reference links checked.')
 for n in range(1, 38):
     for edition in ('', 'ko'):
         page = (ROOT / edition / f'chapter-{n:02}/index.html').read_text()

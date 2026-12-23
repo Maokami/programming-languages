@@ -13,9 +13,6 @@ file := "chapter-22"
 :::chapterGuide
 *In this chapter.* Part 2 · checking annotated terms (`check`), generating constraints under a shared fresh-name discipline, and proving that `unify` terminates and returns a principal unifier ([C.5](lambda-card/index.html#lambda-c5)).
 
-*Limit of Chapters 17–21.* Every safety theorem in [Chapters 17–21](chapter-21/index.html) begins by assuming a typing derivation $`\vdash t:T`, without giving an algorithm to decide whether one exists.
-
-*Next.* [Chapter 23](chapter-23/index.html) generalizes inferred types at `let` (Hindley–Milner) and calls Theorem 22.8 at every generalization step.
 :::
 
 *Lean 4* · [Unify.lean](lean/Unify.html) (2 of 5 results: Lemma 22.7 `solved_var` and Theorem 22.8 `unify` termination, `unify_sound`, `unify_complete`; checker and constraint-typing soundness/completeness are paper proofs)
@@ -25,8 +22,6 @@ file := "chapter-22"
 tag := "ch22-s0"
 %%%
 
-*Goals.* By the end of this chapter you will be able to (1) check an annotated term by comparing types already known; (2) turn those comparisons into equations when annotations are erased; (3) state the freshness conditions that make the generated equations faithful, and exhibit the collision that occurs without them; (4) solve the equations with $`\mathrm{unify}` and prove the answer is the most general one; (5) distinguish _inferring the principal type of $`t`_ from _checking whether $`t` can have a candidate type $`T`_.
-
 Every safety theorem of [Chapters 17–21](chapter-21/index.html) begins the same way: _suppose_ $`\vdash t:T`. Progress and preservation say what a well-typed program cannot do. They do not say how to find out whether a given program is well typed. A compiler is handed a term, not a derivation, so before safety can protect a real program some algorithm must decide whether a derivation exists.
 
 Our running example is
@@ -35,7 +30,7 @@ $$`u_{\mathsf N}=\lambda f{:}\mathsf{Nat}\to\mathsf{Nat}.\,\lambda x{:}\mathsf{N
 
 The annotations tell a checker the types of $`f` and $`x` before it reads the body; every remaining step compares two types already computed (§22.2). Now erase them: $`u=\lambda f.\lambda x.f\,(f\,x)`. Nothing in $`u` mentions Nat or Bool, yet the two uses of $`f` still say something: the result of the inner call is the argument of the outer call, so the result type of $`f` must equal its parameter type. Inference records such requirements as equations between unknown types (§22.3), solves them (§22.4), and shows that the solution describes every type $`u` can have (§22.5).
 
-Throughout, the language is the Bool/Nat/arrow fragment of [C.2](lambda-card/index.html#lambda-c2), [C.3](lambda-card/index.html#lambda-c3) and [C.5](lambda-card/index.html#lambda-c5). The `fix`, product, sum and recursive-type constructs of [Chapters 20–21](chapter-21/index.html) are left out; Exercise 22.4 adds products, and the Bridge discusses `fix`.
+Throughout, the language is the Bool/Nat/arrow fragment of [C.2](lambda-card/index.html#lambda-c2), [C.3](lambda-card/index.html#lambda-c3) and [C.5](lambda-card/index.html#lambda-c5). The `fix`, product, sum and recursive-type constructs of [Chapters 20–21](chapter-21/index.html) are left out; Exercise 22.4 adds products.
 
 # Checking annotated terms
 %%%
@@ -115,6 +110,8 @@ $$`\frac{\Gamma\vdash t_i:T_i\mid_{\mathcal X_i}C_i\ (i=1,2,3)\quad(\ddagger)}{\
 where $`(\ddagger)` is: for all $`i\neq j`, $`\mathcal X_i\cap\mathcal X_j=\varnothing` and $`\mathcal X_i\cap\mathrm{FV}(\Gamma,T_j,C_j)=\varnothing`. The constants give Bool or Nat with $`\mathcal X=C=\varnothing`; CT-Succ, CT-Pred, CT-IsZero add $`T=\mathsf{Nat}` for the argument type $`T` and inherit $`\mathcal X`.
 
 A traversal with a shared supply satisfies $`(\dagger)` and $`(\ddagger)` automatically: names issued in one premise are never issued again, and they cannot occur in a sibling's output because that sibling's output mentions only $`\mathrm{FV}(\Gamma)` and its own issued names. The declarative conditions are what the proof of Theorem 22.9(b) uses.
+
+This is the boundary between generation and solving. In the warm-up, generation draws $`X` and $`Y` from the shared supply and records two equations in $`C_s`. From here on, track the remaining equations and the substitutions to compose on return. Solving $`X=\mathsf{Nat}` rewrites the other equation to $`\mathsf{Nat}\to\mathsf{Nat}=\mathsf{Nat}\to Y` without drawing another name.
 
 *Definition 22.5 (Substitutions, generality, and unify).*
 
@@ -400,7 +397,27 @@ _What the results do not say._
 * *`fix` is harmless here:* a rule CT-Fix adding $`T=X\to X` for $`\mathsf{fix}\ t:X` preserves Theorems 22.8–22.9; the algorithm infers, it does not decide termination.
 * *No polymorphism.* $`\mathsf{let}\ id=\lambda x.x\ \mathsf{in}\ (id\ 0,\ id\ \mathsf{true})` fails here: the single variable for $`id`'s parameter must equal both Nat and Bool. This is a genuine limitation, unlike Example 22.3: the two uses _share_ one binding.
 
-_Bridge._ [Chapter 23](chapter-23/index.html) lets each use of a `let`-bound name receive its own fresh copy of the inferred type. Rule CT-LetGen runs $`\mathrm{unify}` on the right-hand side's constraints (Theorem 22.8), applies the result, and quantifies the variables not free in the context; instantiation draws fresh variables from the same shared supply of Definition 22.4.
+## Bidirectional Type Checking
+%%%
+tag := "ch22-s5-bidirectional"
+%%%
+
+If a function expects an argument of type $`\mathsf{Nat}\to\mathsf{Nat}`, what can we learn about the argument $`\lambda x.x` before inspecting its body? We already know the type of $`x`. Rust, TypeScript and Lean all use information from the surrounding context. An expected type can guide a local decision and pinpoint a mismatch without waiting for a global system of equations. This idea works alongside unification.
+
+Try a small calculus of variables, unannotated abstractions and applications. In synthesis $`\Gamma\vdash t\Rightarrow T`, the type flows up from the term. In checking $`\Gamma\vdash t\Leftarrow T`, the expected type flows down from the context. Use just four rules with known simple types.
+
+1. Variable. If $`x{:}A\in\Gamma`, synthesize $`\Gamma\vdash x\Rightarrow A`.
+2. Abstraction. To check $`\Gamma\vdash\lambda x.t\Leftarrow A\to B`, check the body $`\Gamma,x{:}A\vdash t\Leftarrow B`.
+3. Application. To synthesize a type for $`f\,u`, first synthesize $`\Gamma\vdash f\Rightarrow A\to B`. Check $`\Gamma\vdash u\Leftarrow A`, then conclude $`\Gamma\vdash f\,u\Rightarrow B`.
+4. Switch. If $`\Gamma\vdash t\Rightarrow A` and $`A=B` syntactically, accept $`\Gamma\vdash t\Leftarrow B`.
+
+Now check $`\lambda x.x` against $`\mathsf{Nat}\to\mathsf{Nat}`. The abstraction rule gives $`x{:}\mathsf{Nat}`. The variable rule synthesizes $`\mathsf{Nat}` for the body, so the switch succeeds. Ask instead for $`\varnothing\vdash\lambda x.x\Rightarrow T`. No synthesis rule starts with an abstraction. The constraint algorithm earlier in this chapter can still infer $`X\to X`.
+
+:::figureDiagram "ch22-bidirectional-typing"
+Figure 22.1. Synthesis reads types from terms, while checking passes expected types to their parts.
+:::
+
+In [Chapter 23](chapter-23/index.html), CT-LetGen runs $`\mathrm{unify}` on a `let` right-hand side before generalizing its type and instantiating it afresh at each use.
 
 # Exercises
 %%%
@@ -428,20 +445,6 @@ Build $`\sigma_1`, $`\sigma_2` from the induction hypotheses; define the join on
 :::
 ::::
 
-# Reading for the Seminar
-%%%
-tag := "ch22-s7"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Run $`\mathrm{check}` on $`u_{\mathsf N}`. Erase annotations; state Definition 22.4 and present Example 22.3 on the board (both generations).
-
-*Joint proof · 30 minutes.* One presenter runs Example 22.6 using the case table. A second proves the second case of Theorem 22.8(c) (steps 1–7). A third proves the CT-App join of Theorem 22.9(b), pointing at $`(\dagger)`. Board-required: these two cases; the rest is self-study.
-
-*Proof review · 20 minutes.* Do Example 22.11 and Exercise 22.3; classify each failure. Discuss what breaks if the occurs check is dropped, and why Example 22.3 differs from the `let` limitation of §22.6.
-
-*Facilitator's hint.* In step 6 of 22.8(c), $`[X\mapsto T]` acts first; step 1 turns $`\sigma'T` back into $`\sigma'X`.
-
 # Solutions and Further Reading
 %%%
 tag := "ch22-s8"
@@ -458,7 +461,7 @@ number := false
 
 *22.5.* (1) $`x{:}X`, $`f{:}Y`, $`C=\{Y=X\to Z_1,Y=Z_1\to Z_2\}`, principal type $`Z_2\to(Z_2\to Z_2)\to Z_2`. (2) Adding the ground candidate gives $`X=\mathsf{Bool}`, $`Y=\mathsf{Bool}\to\mathsf{Nat}`, $`Z_2=\mathsf{Nat}`, then $`Z_1=\mathsf{Nat}`, then $`\mathsf{Bool}=\mathsf{Nat}`: subcase (iii). The inner $`f\,x` alone is fine; the outer call passes a Nat to a Bool-domain $`f`. For $`A\to(A\to B)\to B`, ordinary unification would identify $`A` and $`B` and falsely accept the candidate; keeping $`A,B` rigid forces $`A=B` to fail just like $`\mathsf{Bool}=\mathsf{Nat}`.
 
-*Further reading.* TAPL §10.3 implements the checker; with subtyping ([Chapter 24](chapter-24/index.html)) T-App itself changes. Robinson's original unification and Martelli–Montanari's rule-based presentation give alternative termination proofs. TAPL Chs. 20–21 treat infinite (recursive) types.
+*Further reading.* TAPL §10.3 implements the checker. Robinson's original unification and Martelli–Montanari's rule-based presentation give alternative termination proofs. TAPL Chs. 20–21 treat infinite (recursive) types.
 
 # Sources and Formalization
 %%%

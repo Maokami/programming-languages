@@ -1,5 +1,5 @@
--- English SHA-256: 173ce668aa8073cb50401e5d584c087a6301b950c2c483b72cdd543e6bbe518c
--- Terminology SHA-256: 280bc23099543b8a746c315e27d967ebebb612ce52965056365de2b047c0d06e
+-- English SHA-256: 68d8e9c232cab9ff44f237a334e4a902b74a74db1549fd2339a80cbcb8812c07
+-- Terminology SHA-256: 2acff7b0793020d5baf5b72f555056781e32ea6c8da15f3b24d0628364437672
 import PLBook.Disclosure
 import PLBook.IMP.Paths
 
@@ -13,11 +13,11 @@ file := "chapter-04"
 %%%
 
 :::chapterGuide
-*이 장에서.* 1부 · 운영적 의미론 · 작은걸음 갈래. [2–3장](chapter-02/index.html)에서 큰걸음 방식을 다루었고, [5장](chapter-05/index.html)에서는 종료하는 실행에 대해 두 방식이 일치함을 증명한다.
+*이 장에서.* 상태와 남은 명령을 한 걸음씩 따라간다.
 
 *3장의 한계.* 큰걸음 판단 $`\sigma\vdash c\Downarrow\sigma'`은 끝난 실행만 기록한다. [3장의 결정성 정리](chapter-03/index.html#ch03-s2)는 _끝난_ 두 실행을 비교할 뿐이며, $`\Omega=\mathsf{while\ true\ do\ skip}` 같은 루프에 대해서는 아무것도 말하지 않는다.
 
-*이어지는 내용.* 이 장에서는 한 걸음, 유한 경로, 진행, 한 걸음의 결정성, 무한 경로를 다룬다. [5장](chapter-05/index.html)에서는 $`\sigma\vdash c\Downarrow\sigma'`과 $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`이 동치임을 보이고, [6장](chapter-06/index.html)에서는 프로그램을 비교한다.
+*확인할 점.* 실행이 `skip`에 닿기 전에 멈출 수 있는가? 다음 걸음이 두 가지일 수 있는가?
 :::
 
 *Lean 4* · [Paths.lean](lean/Paths.html) (5개 선언; 정리 4.19와 4.21은 종이 증명)
@@ -64,10 +64,6 @@ file := "chapter-04"
   * 유도에 대한 귀납법, 역전
   * 명령에 대한 구조적 귀납법, 경로 길이에 대한 귀납법, 무한 경로를 위한 닫힌 집합
 :::
-
-이 장의 핵심은 마지막 두 행이다. 2부에서는 _막힘_과 _발산_의 구별이 바로 타입 안전성의 내용이 된다([17장](chapter-17/index.html)).
-
-*길잡이.* §4.1에서는 구성과 단계 관계를 정의한다. §4.2에서는 걸음을 이어 유한 경로를 만들고 종료를 정의한다. §4.3에서는 끝나지 않은 IMP 명령마다 다음 걸음이 정확히 하나 있음을 증명한다. §4.4에서는 무한 실행을 먼저 자연수 인덱스로, 이어서 걸음에 닫힌 집합으로 기술하고, 모든 IMP 구성이 종료하거나 발산하되 둘 다는 아님을 증명한다.
 
 # 구성과 단계 관계
 %%%
@@ -188,7 +184,7 @@ tag := "ch04-progress"
 
 *보조정리 4.12 (명령의 진행).* 모든 명령 $`c`와 상태 $`\sigma`에 대해, $`c=\mathsf{skip}`이거나 $`\langle c,\sigma\rangle\to\langle d,\sigma'\rangle`인 $`d,\sigma'`이 존재한다. 따라서 막힌 IMP 구성은 없다.
 
-*증명 전략.* 여섯 단계 규칙 가운데 전제(가로줄 위)에 또 다른 걸음이 필요한 것은 올리기 규칙뿐이고, 그것은 왼쪽 자식 $`c_1`의 걸음이다. 따라서 $`c`에 대한 구조적 귀납법이면 충분하다. _귀납 성질_([1장 §1.1](chapter-01/index.html#ch01-s1))은 모든 명령 $`c`에 대해 증명하려는 명제 $`P(c)`이다. 아래의 $`P(c)`는 “모든 상태 $`\sigma`에 대해”($`\forall\sigma`)를 명제의 일부로 담고 있다. 이를 상태를 귀납 성질 _안에서 전칭 양화한다_(universally quantify)고 말한다. 귀납을 시작하기 전에 특정한 $`\sigma`를 고정하지 않으므로 귀납가정 $`P(c_1)`도 모든 상태에 대한 명제이고, 상태는 가정을 쓸 때 고른다(아래 5번 경우에서는 지금의 $`\sigma`를 고른다).
+*증명 전략.* $`(x := 1); c_2`에서는 먼저 왼쪽 대입 명령을 한 걸음 실행해 $`x`를 1로 바꾼다. 올리기 규칙은 이 걸음을 전체 명령으로 옮기므로, 구조적 귀납법에서 더 작은 왼쪽 명령 $`c_1`에 대한 귀납가정만 쓰면 된다. 아래의 $`P(c)`가 모든 시작 상태를 다루므로 5번 경우의 귀납가정에 현재 상태 $`\sigma`를 대입할 수 있다.
 
 $$`P(c)\coloneqq\forall\sigma,\ c=\mathsf{skip}\ \lor\ \exists d,\sigma',\ \langle c,\sigma\rangle\to\langle d,\sigma'\rangle.`
 
@@ -255,6 +251,10 @@ tag := "ch04-s3"
 
 *예 4.16 (자연수로 번호 매긴 무한 경로).* $`\sigma`를 고정하고 $`p=\langle\Omega,\sigma\rangle`, $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`로 두자. $`B(\mathsf{true},\sigma)=\mathsf{true}`이므로 (loop iteration)이 $`p\to p'`을 주고 (skip-discard)가 $`p'\to p`를 준다. $`f(2i)=p`, $`f(2i+1)=p'`으로 정한다. 짝수 인덱스에서 필요한 간선은 $`p\to p'`이다. 홀수 인덱스 $`2i+1`의 다음 인덱스는 $`2(i+1)`이므로 필요한 간선은 $`p'\to p`이다. $`f(0)=p`이므로 $`f`는 무한 경로이고 $`p`는 발산한다.
 
+:::figureDiagram "ch04-smallstep-paths"
+그림 4.1. 대입은 한 걸음에 종료하고, 가드가 항상 참인 skip 루프는 두 구성 사이를 끝없이 오간다.
+:::
+
 :::disclosure
 Lean 4 형식화 · skipLoopInfinite
 
@@ -319,7 +319,37 @@ $`S=\{p,p'\}`에 대해 이 재귀를 펼치면 예 4.16의 짝수·홀수 함�
 4. (둘 다는 아님.) $`f`가 $`p`에서 시작하는 무한 경로이고 $`p=p_0\to\cdots\to p_n=\langle\mathsf{skip},\sigma'\rangle`이라 하자. $`i\le n`에 대한 귀납법으로 $`f(i)=p_i`이다. $`f(0)=p_0`이고 보조정리 4.13이 $`f(i+1)`과 $`p_{i+1}`을 같게 만든다.
 5. 그러면 $`f(n)=\langle\mathsf{skip},\sigma'\rangle\to f(n+1)`인데 이를 허용하는 규칙은 없다. $`\square`
 
-*범위와 다리.* 4단계는 결정성을 본질적으로 쓴다. 비결정적 언어에서는 같은 입력에서 무한 경로와 종료하는 실행이 공존할 수 있다. 2단계는 진행을 본질적으로 쓴다. `abort` 명령이 있으면 skip에 이르지 못한다는 것이 유한한 막힌 실행을 뜻할 수도 있다(심화 문제). [5장](chapter-05/index.html)에서는 정의 4.8을 큰걸음 의미론과 연결한다. 그러면 정리 4.21에 의해 IMP에서 큰걸음 유도가 없다는 것은 정확히 발산을 뜻하게 된다.
+*범위.* 4단계는 결정성을 본질적으로 쓴다. 비결정적 언어에서는 같은 입력에서 무한 경로와 종료하는 실행이 공존할 수 있다. 2단계는 진행을 본질적으로 쓴다. `abort` 명령이 있으면 skip에 이르지 못한다는 것이 유한한 막힌 실행을 뜻할 수도 있다(심화 문제).
+
+## 비결정성과 동시 교차 실행
+%%%
+tag := "ch04-interleaving"
+%%%
+
+`(x := 1) ∥ (x := 2)`에서 어느 대입이 마지막 값을 정할까? 이 소절에서만 IMP에 $`c_1\parallel c_2`를 추가한다. 두 명령은 상태 하나를 공유한다. 매번 움직일 수 있는 쪽을 하나 골라 한 걸음 실행한다. 다른 쪽 명령은 그대로 남아 다음 차례에 갱신된 상태를 읽는다.
+
+$$`\frac{\langle c_1,\sigma\rangle\to\langle c'_1,\sigma'\rangle}{\langle c_1\parallel c_2,\sigma\rangle\to\langle c'_1\parallel c_2,\sigma'\rangle}`
+
+$$`\frac{\langle c_2,\sigma\rangle\to\langle c'_2,\sigma'\rangle}{\langle c_1\parallel c_2,\sigma\rangle\to\langle c_1\parallel c'_2,\sigma'\rangle}`
+
+$`s=\mathsf{skip}`으로 쓰자. 양쪽이 모두 끝나면 마지막으로 $`\langle s\parallel s,\sigma\rangle\to\langle s,\sigma\rangle` 한 걸음을 밟는다. $`a`는 `x := 1`, $`b`는 `x := 2`로 두고 $`\sigma_i=\sigma[x\mapsto i]`라 하자. $`x=0`에서 시작해 왼쪽부터 실행한 경로와 오른쪽부터 실행한 경로를 비교해 보자.
+
+$$`\begin{aligned}
+\langle a\parallel b,\sigma_0\rangle &\to\langle s\parallel b,\sigma_1\rangle\to\langle s\parallel s,\sigma_2\rangle\to\langle s,\sigma_2\rangle,\\
+\langle a\parallel b,\sigma_0\rangle &\to\langle a\parallel s,\sigma_2\rangle\to\langle s\parallel s,\sigma_1\rangle\to\langle s,\sigma_1\rangle.
+\end{aligned}`
+
+첫걸음부터 후속자가 둘이다. 따라서 이 확장에서는 보조정리 4.13의 결정성이 깨진다. 최종 값도 다르다. 마지막 대입에 따라 첫 경로에서는 $`x=2`, 둘째 경로에서는 $`x=1`이 된다.
+
+`(x := x + 1) ∥ (x := x + 1)`에서도 갱신 하나가 사라질까? 정의 4.3에서 대입은 읽기와 쓰기를 원자적으로 한 걸음에 끝낸다. 어느 쪽이 먼저든 $`x`의 값은 $`0\to1\to2`로 바뀐다. 스레드가 읽기와 쓰기를 따로 수행하는 경우를 모형화해 보자. 서로 다른 임시 변수를 써서 `(u := x; x := u + 1) ∥ (v := x; x := v + 1)`로 나누고 대입만 추적한다.
+
+1. 어느 쪽도 쓰기 전에 양쪽이 먼저 읽는다. `u := x`와 `v := x`를 실행하면 $`u=v=0`이다.
+2. 왼쪽이 `x := u + 1`을 실행해 $`x=1`을 쓴다.
+3. 오른쪽이 저장해 둔 0으로 `x := v + 1`을 실행해 다시 $`x=1`을 쓴다.
+
+한쪽을 끝까지 실행한 뒤 다른 쪽을 시작하면 어느 순서로도 $`x=2`가 된다. 2장의 문법에는 `∥`가 없다. 큰걸음 판단은 스레드 하나를 따로 실행하거나 대입을 미리 정한 순서대로 실행했을 때의 최종 상태를 알려 준다. 위의 작은걸음 규칙으로는 매 단계에서 실행할 스레드를 골라 병렬 명령의 교차 실행을 구성한다.
+
+[5장](chapter-05/index.html)에서는 기본 IMP에서 유한 경로를 따라 `skip`에 도달했을 때의 최종 상태가 큰걸음 실행의 최종 상태와 일치함을 증명한다.
 
 # 연습문제
 %%%
@@ -374,20 +404,6 @@ $`c_1=\mathsf{skip}`이거나, 어떤 $`d,\tau`에 대해 $`\langle c_1,\sigma\r
 보조정리 4.12의 성질 $`P(c)`로 명령에 대한 구조적 귀납법을 쓴다. 순차 합성의 입력 상태 $`\sigma`를 고정하고 $`\sigma`에서 $`P(c_1)`을 적용하면 정확히 위 두 경우가 나오므로 왼쪽 귀납가정만으로 충분하다.
 :::
 ::::
-
-# 세미나 읽기
-%%%
-tag := "ch04-s5"
-number := false
-%%%
-
-*정의 · 10분.* 예 4.6에서 명령, 상태, 화살표를 표시하고 표 4.A를 훑어본다.
-
-*공동 증명 · 30분.* 보조정리 4.12와 4.13의 순차 합성 경우를 증명한 다음 예 4.16과 따름정리 4.17을 다룬다([§4.4](chapter-04/index.html#ch04-s3)).
-
-*증명 검토 · 20분.* 연습문제 4.8과 심화 문제로 막힌 구성과 발산하는 실행을 대조한다.
-
-*진행자 힌트.* 가드가 참인 루프 걸음 다음의 잔여 명령은 순차 합성이다. 다음 규칙을 고르기 전에 가장 왼쪽 명령부터 확인하게 한다.
 
 # 해답과 더 읽을거리
 %%%

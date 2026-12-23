@@ -13,7 +13,6 @@ file := "chapter-27"
 
 *Limit of Chapters 17–26.* Until now a typed run either returns a value or diverges, and the only effect is the mutable store of [Chapter 25](chapter-25/index.html). A program cannot abandon the rest of its computation: that rest, the _continuation_, lives only implicitly in the congruence rules.
 
-*Next.* [Chapter 28](chapter-28/index.html) turns the single-use discipline of CPS continuations into linear and ownership types; [Chapter 29](chapter-29/index.html) integrates all Part 2 safety results once an uncaught exception is an allowed outcome.
 :::
 
 *Lean 4* · Paper proof only (9 numbered lemmas, theorems and corollaries: Lemmas 27.7–27.9, Theorems 27.10–27.11, Corollary 27.12, Lemma 27.17, Theorem 27.18, and Theorem 27.20 stated without proof; see [Sources and Formalization](chapter-27/index.html#ch27-notes)).
@@ -34,6 +33,10 @@ the redex is $`\mathsf{pred}\ (\mathsf{succ}\ 0)`. The surrounding $`\mathsf{suc
 1. *Exceptions* (§27.2–§27.4). We add $`\mathsf{raise}` and $`\mathsf{try}`, then extend the typing rules and the safety theorems of [Chapters 17–19](chapter-17/index.html).
 2. *Evaluation contexts* (§27.3). One rule describes how an exception propagates through every construct. Without it we need one rule per construct.
 3. *Continuations and CPS* (§27.5–§27.6). A program transformation passes the rest of the computation as an explicit function argument $`k`. We prove that this transformation preserves typing.
+
+Keep track of the input language as you read. In §27.2–§27.4 we add `raise` and `try` to the simply typed CBV language of Booleans, naturals, functions and Unit. A closed, well-typed term can step or is already a value or an uncaught exception $`\mathsf{raise}\ v` (Corollary 27.12). The last two are final outcomes.
+
+In §27.5 the CPS proof starts over with variables, constants, abstractions, applications and conditionals. There are no exceptions here, and `succ` in Example 27.14 previews an extension. We prove type preservation (27.18) and only state simulation (27.20). In §27.6 we add `call/cc` as a CPS clause and examine its type. We give no source reduction rules for it.
 
 # Exceptions: syntax, examples and rules
 %%%
@@ -368,8 +371,34 @@ tag := "ch27-s7"
 * *A wrongly typed handler.* $`\mathsf{try}\ \mathsf{true}\ \mathsf{with}\ \lambda e{:}\mathsf{Nat}.0` is rejected by T-Try, because the handler’s result type Nat differs from Bool. If it were accepted, the body would return Bool while a raise would return Nat, and preservation would fail for E-TryRaise.
 * *The exception type is global.* All raises share $`T_{\mathsf{exn}}`. ML’s extensible type `exn` and Java’s checked exceptions need more machinery (see Solutions and Further Reading).
 * *CPS is defined here only for the exception-free CBV fragment.* Call-by-name CPS uses different clauses.
-* *Bridge to Chapter 28.* In $`\mathcal C[t]`, each continuation variable $`k` is used exactly once on every branch (in the if clause, once in each branch). `callcc` duplicates $`k`. [Chapter 28](chapter-28/index.html) turns “used exactly once” into a typing discipline, and the linearity of continuations is one of its motivating examples.
-* *Bridge to Chapter 29.* Corollary 27.12 changes the slogan “well-typed programs do not go wrong”: they may now also end with an uncaught exception. [Chapter 29](chapter-29/index.html) collects which outcomes and premises each extension of Part 2 adds.
+
+## Composing State and Exceptions
+%%%
+tag := "ch27-s7-effects"
+%%%
+
+Suppose a reference cell `r` initially holds `0`. Combine the references of [Chapter 25](chapter-25/index.html) with exceptions for a thought experiment. What does the handler read in this pseudocode?
+
+```
+try   r := 1
+      raise 7
+with  λe. !r
+```
+
+Recall sequencing in [Chapter 7](chapter-07/index.html#ch07-s2). If the first computation diverges, $`\bot` propagates and the next computation never starts. With exceptions, too, only a normal return passes its value and state to the next computation. An exception skips ahead to a handler. Which state goes with it?
+
+Let $`S` be the set of states, $`A` the set of return values and $`E` the set of exceptions. For terminating computations, compare two state transformers. To include divergence, add $`\bot` to each entire output type.
+
+* $`S\to (A+E)\times S`. Either outcome carries a state. For a state consisting of this one cell, the body returns $`(\mathsf{inr}\ 7,1)`. The handler reads `1`, as it would with ordinary mutable references.
+* $`S\to (A\times S)+E`. Only success carries a state. The body returns $`\mathsf{inr}\ 7`. A transactional handler saves the entry state and resumes there on failure, so it reads `0`. The exception alone cannot restore the cell.
+
+Moving the state across the sum changes what the handler can observe.
+
+:::figureDiagram "ch27-control-and-effects"
+Figure 27.1. Exceptions find the nearest handler, captured continuations resume earlier control, and the effect order determines which state the handler observes.
+:::
+
+In $`\mathcal C[t]`, each continuation variable $`k` is used exactly once along either branch of a conditional, while `callcc` duplicates $`k`. [Chapter 28](chapter-28/index.html) makes exact use a typing rule.
 
 # Exercises
 %%%
@@ -402,20 +431,6 @@ Proof outline
 Theorem 27.10: for T-App, split on $`t_1` (steps → E-App1; raise → E-AppRaise1; value → split on $`t_2` into E-App2, E-AppRaise2, or canonical forms + E-AppAbs). Theorem 27.11: E-AppRaise1 inverts T-App to get $`\mathsf{raise}\ v_{11}:U\to T`, then Lemma 27.8(a) extracts $`v_{11}:T_{\mathsf{exn}}`, and T-Raise retypes $`\mathsf{raise}\ v_{11}` at $`T`. Theorem 27.18: weaken $`\mathcal C[t_2]` from $`\overline{\Gamma}` to $`\overline{\Gamma},k,f` (two uses of Lemma 18.9) and $`\mathcal C[t_1]` to $`\overline{\Gamma},k` (one use of Lemma 18.9), using freshness so every extension is well formed.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch27-seminar"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write Definitions 27.1, 27.4 and 27.5 on the board, and trace Example 27.2 both with structural rules (Definition 27.3) and with evaluation contexts (Definition 27.6).
-
-*Joint proof · 30 minutes.* Prove the T-App, T-Raise and T-Try cases of Theorem 27.10 and the E-AppRaise1 and E-TryRaise cases of Theorem 27.11. Then walk through Definition 27.16 and steps 5–7 of Theorem 27.18 (the T-App case of CPS type preservation).
-
-*Proof review · 20 minutes.* Trace Example 27.19 to separate the source redex from administrative steps, compare Table 27.2 and Table 27.3, and discuss Exercise 27.8 as the bridge to Chapter 28. Lemma 27.7 and the remaining cases of Theorems 27.10–27.11 are self-study.
-
-*Facilitator’s hint.* Ask why Theorem 27.11 still works even though uniqueness of types fails: E-AppRaise1 actually _benefits_ from T-Raise being polymorphic in its conclusion type $`T`.
 
 # Solutions and Further Reading
 %%%

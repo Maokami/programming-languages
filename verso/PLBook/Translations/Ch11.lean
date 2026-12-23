@@ -1,5 +1,5 @@
--- English SHA-256: 2af1f0b0c5992add4456eac8c25f6b17fc6e0af4a90771afac07cb65f1294e7c
--- Terminology SHA-256: 33e39b9a43aeb5e04584582c23cef987318f20af8207adcff8fb983aebebf833
+-- English SHA-256: 1201cc21c2b68e2c38dbf7b60c6898b8caf64d052e2d1dc34edbc6f94a3aa310
+-- Terminology SHA-256: 790d3dc5766eaabb531dd30e272b0fac8436757ea7d1b6a8f27c2cf8f6d86c5c
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
 
@@ -13,11 +13,11 @@ file := "chapter-11"
 %%%
 
 :::chapterGuide
-*이 장에서.* 1부 · 공리적 의미론의 두 번째 장([10–12장](chapter-10/index.html))으로, 루프 없는 명령에서 루프로 넘어간다.
+*이 장에서.* 루프 불변식으로 부분 정확성을 증명한다.
 
 *10장의 한계.* [10장](chapter-10/index.html)은 치환과 최약 자유 사전 조건 $`\mathrm{wlp}`로 skip, 대입, 순차 합성, 조건문을 정확히 다루었지만, 반복 횟수가 초기 상태에 따라 달라지므로 `while`에 대해서는 닫힌 공식을 주지 못했다.
 
-*이어지는 내용.* 이 장은 루프 불변식을 도입하고, Hoare 증명 체계의 건전성을 증명하며, 건전한 검증 조건 생성기로 루프 없는 추론을 자동화한다. [12장](chapter-12/index.html)은 종료와 전체 정확성을 위한 변량 $`\mu`와 함께 $`\mathrm{wp}`를 더한다.
+*확인할 점.* 실행 내내 성립하지만 종료 시의 값을 정하기에는 부족한 불변식을 시험해 보자.
 :::
 
 *Lean 4* · [Hoare.lean](lean/Hoare.html) (5개 선언)
@@ -31,20 +31,21 @@ tag := "ch11-s1"
 
 $$`i:=0;\ \bigl(a:=0;\ W\bigr),\qquad W=\mathsf{while}\ i<n\ \mathsf{do}\ c,\qquad c=\bigl(i:=i+1;\ a:=a+i\bigr).`
 
-$`n=3`으로 실행하면 루프 검사에 네 번 도달하고, 각 검사 시점의 $`(i,a)`는 차례로 $`(0,0)`, $`(1,1)`, $`(2,3)`, $`(3,6)`이다. 네 쌍 모두 $`2a=i(i+1)`을 만족한다. 마지막 검사는 실패하며, 그때 $`i=n`이다. 그렇지만 $`n`의 값을 하나씩 확인하는 방식으로는 검증이 끝나지 않는다.
+$`n=3`으로 실행하면 가드를 네 번 검사한다. 각 검사 시점의 $`(i,a)`는 차례로 $`(0,0)`, $`(1,1)`, $`(2,3)`, $`(3,6)`이다. 네 쌍 모두 $`2a=i(i+1)`을 만족한다. 마지막 검사는 실패하며, 그때 $`i=n`이다. 그렇지만 $`n`의 값을 하나씩 확인하는 방식으로는 검증이 끝나지 않는다.
+
+등식 $`2a=i(i+1)`만 불변식으로 삼아 보자. $`n=3`일 때 루프를 빠져나가면 $`a=6`이라고 결론 내릴 수 있을까? $`i=4,\ a=10`을 대입해 보자.
+
+1. $`2\cdot10=4\cdot5`이므로 등식이 성립한다.
+2. $`\neg(4<3)`이므로 가드는 거짓이다.
+3. 그런데 $`10\ne6`이다. 탈출 조건에서 목표를 이끌어 내지 못한다.
+
+실제 실행은 이 상태에 이르지 않지만 등식만으로는 이 상태를 배제할 수 없다. $`i\le n`을 추가하자. 가드가 거짓이면 $`n\le i`이므로 이제 $`i=n`을 얻는다. 이 값을 등식에 대입하면 된다.
 
 [10장](chapter-10/index.html)에서는 대입 $`x:=e`가 사후 조건 $`Q`를 만족하는지 $`Q[e/x]`를 계산하여 확인했다. 이 방법은 대입과 분기로 이루어진 _고정된_ 명령열에도 그대로 쓸 수 있다. 하지만 루프는 펼칠 횟수가 초기 상태에 따라 달라지므로 이 방식으로 펼칠 수 없다. 따라서 다음 세 성질을 갖춘 단언 하나가 필요하다.
 
 1. 루프 검사에 처음 도달할 때 성립한다.
 2. 본체를 한 번 더 실행한 뒤에도 다시 성립한다.
 3. 가드가 거짓이라는 사실과 함께 쓰면 원하는 결과가 나온다.
-
-이 장에서 할 일은 네 가지이다.
-
-* 이 논증을 Hoare 논리의 반복문 규칙으로 정식화하고, 논리의 건전성을 증명한다(§§11.2–11.4).
-* $`\mathrm{wlp}(\mathsf{while}\ldots)`가 닫힌 형태가 없는 고정점임을 설명한다. 불변식이 필요한 이유가 바로 여기에 있다(§11.5).
-* 프로그래머가 불변식만 적어 주면 증명의 나머지를 *검증 조건 생성기*(VCG)로 기계적으로 계산할 수 있음을 보인다(§11.6).
-* VCG의 건전성을 증명하고(§11.6), 불변식 후보를 찾는 발견법을 정리한다(§11.7).
 
 [10장 정의 10.4, 10.5, 10.8](chapter-10/index.html#ch10-s3)을 떠올리자. *단언*은 상태에 대한 술어이며, Hoare 삼중항 $`\{P\}\,c\,\{Q\}`가 다음을 만족할 때 타당하다고 하고 $`\models\{P\}\,c\,\{Q\}`로 쓴다.
 
@@ -216,12 +217,16 @@ $$`I(\sigma)\iff\bigl(\mathrm{T}_b(\sigma)\Rightarrow\mathrm{wlp}(c,I)(\sigma)\b
 
 *증명 전략.* 루프 펼침 $`W\equiv\mathsf{if}\ b\ \mathsf{then}\ (c;W)\ \mathsf{else}\ \mathsf{skip}`([6장 정리 6.7](chapter-06/index.html#ch06-s2))을 떠올리자. 두 큰걸음 루프 규칙과 역전에서 직접 양변이 정확히 같은 최종 상태들을 양화함을 확인한다.
 
+:::disclosure
+심화 읽기 · 루프 규칙에서 두 함의 이끌어 내기
+
 *증명.*
 
 1. [A.5](imp-card/index.html#imp-a5)의 두 루프 규칙과 역전([3장 보조정리 3.3](chapter-03/index.html#ch03-inversion))에 의해, $`\sigma\vdash W\Downarrow\sigma'`는 $`B(b,\sigma)=\mathsf{false}`이고 $`\sigma'=\sigma`이거나, $`B(b,\sigma)=\mathsf{true}`이고 $`\sigma\vdash c\Downarrow\sigma_1`, $`\sigma_1\vdash W\Downarrow\sigma'`인 $`\sigma_1`이 있는 것과 동치이다.
 2. $`\mathrm{F}_b(\sigma)`라 하자. 최종 상태는 $`\sigma` 하나뿐이므로 $`I(\sigma)\iff Q(\sigma)`이다.
 3. $`\mathrm{T}_b(\sigma)`라 하자. $`\sigma`에서 출발한 $`W`의 최종 상태는 $`c`로 도달하는 상태 $`\sigma_1`들에서 출발한 $`W`의 최종 상태와 정확히 같다. 따라서 $`I(\sigma)\iff\forall\sigma_1,\ \sigma\vdash c\Downarrow\sigma_1\Rightarrow I(\sigma_1)`이고, 우변은 $`\mathrm{wlp}(c,I)(\sigma)`이다.
 4. 가드가 가질 수 있는 두 값에 대해 2단계와 3단계를 합치면 주장이 나온다. $`\square`
+:::
 
 :::disclosure
 Lean 4 형식화 · wlpWhile
@@ -244,6 +249,8 @@ theorem PLBook.IMP.wlpWhile
 $$`\Phi(X)\coloneqq(\mathrm{T}_b\Rightarrow\mathrm{wlp}(c,X))\wedge(\mathrm{F}_b\Rightarrow Q).`
 
 보조정리 11.7은 $`\mathrm{wlp}(W,Q)`가 $`\Phi`의 고정점이라는 말이다. 실제로는 함의 순서에서 *최대 고정점*이다. 모든 후고정점이 그 아래에 놓인다. 루프 없는 구문적 계산으로는 이 고정점을 직접 만들 수 없다. 펼칠 때마다 $`\Phi(\top),\Phi^2(\top),\dots`처럼 층이 하나씩 늘어날 뿐이기 때문이다. [8장 정리 8.13](chapter-08/index.html#ch08-s5)의 최소 고정점 의미론을 술어의 관점에서 쌍대로 본 것이다. 일반적으로 이 고정점을 표현하는 유한한 식을 프로그램 텍스트만으로는 만들 수 없다.
+
+왜 최대일까? 어떤 상태에서 출발해 종료하는 모든 실행이 $`Q`를 만족하면 그 상태는 $`\mathrm{wlp}(W,Q)`에 속한다. `while true do skip`은 검사할 종료 실행이 하나도 없다. 그래서 모든 상태가 조건을 만족한다. 다음 따름정리는 일반적인 루프에서도 두 함의를 만족하는 후보가 고르는 상태들이 모두 이 집합에 속함을 보인다.
 
 *따름정리 11.8 (불변식은 후고정점이다).* 모든 상태에서 $`J\Rightarrow\Phi(J)`가 성립하면—곧 모든 상태에서 $`J\wedge\mathrm{T}_b\Rightarrow\mathrm{wlp}(c,J)`(보존)와 $`J\wedge\mathrm{F}_b\Rightarrow Q`(탈출)가 성립하면—모든 상태에서 $`J\Rightarrow\mathrm{wlp}(W,Q)`이며, 같은 말로 $`\models\{J\}\,W\,\{Q\}`이다.
 
@@ -309,7 +316,7 @@ $$`C::=\mathsf{skip}\mid x:=e\mid C_1;C_2\mid \mathsf{if}\ b\ \mathsf{then}\ C_1
   * $`\bigl(\forall\sigma,\ (I\wedge\mathrm{T}_b)(\sigma)\Rightarrow\mathrm{pre}(C,I)(\sigma)\bigr)\land\bigl(\forall\sigma,\ (I\wedge\mathrm{F}_b)(\sigma)\Rightarrow Q(\sigma)\bigr)\land\mathrm{vc}(C,I)`
 :::
 
-$`\mathrm{pre}`는 “각 루프를 그 주석으로 바꾼 $`\mathrm{wlp}`”로 읽으면 된다. $`\mathrm{vc}`는 그렇게 바꾸면서 진 빚—정확히 따름정리 11.8의 두 부분—을 모은 것이다. $`\{P\}\,C\,\{Q\}`에 대한 검증 과제 전체는 다음과 같다.
+$`\mathrm{pre}`는 “각 루프를 그 주석으로 바꾼 $`\mathrm{wlp}`”로 읽으면 된다. $`\mathrm{vc}`는 이때 증명해야 할 조건을 모은다. 루프마다 따름정리 11.8의 두 조건을 확인한다. $`\{P\}\,C\,\{Q\}`에 대한 검증 과제 전체는 다음과 같다.
 
 $$`\mathrm{VC}(P,C,Q)\coloneqq\bigl(\forall\sigma,\ P(\sigma)\Rightarrow\mathrm{pre}(C,Q)(\sigma)\bigr)\land\mathrm{vc}(C,Q).`
 
@@ -319,7 +326,12 @@ $$`\mathrm{VC}(P,C,Q)\coloneqq\bigl(\forall\sigma,\ P(\sigma)\Rightarrow\mathrm{
 
 $$`S(C)\coloneqq\forall Q,\ \mathrm{vc}(C,Q)\Longrightarrow\ \vdash_{\mathrm H}\{\mathrm{pre}(C,Q)\}\,|C|\,\{Q\}.`
 
-양화사를 안에 두어야 하는 이유는 순차 합성 경우에서는 $`C_1`에 대한 귀납가정을 사후 조건 $`\mathrm{pre}(C_2,Q)`에서, 반복문 경우에서는 $`I`에서 써야 하기 때문이다. [3장 정리 3.7](chapter-03/index.html#ch03-s2)의 결정성 증명에서 얻은 교훈과 같다. 여기서는(유도에 대한 귀납법 없이) 구조적 귀납법만으로 충분하다. $`\mathrm{pre}`와 $`\mathrm{vc}`는 구문에 대해 재귀하고 루프는 주석에서 끊기기 때문이다.
+순차 합성에서는 $`C_1`의 귀납가정에 사후 조건 $`\mathrm{pre}(C_2,Q)`를 넣는다. 반복문에서는 $`I`를 넣는다. 이렇게 사후 조건을 바꿔 쓰려면 양화사를 귀납 명제 안에 두어야 한다. [3장 정리 3.7](chapter-03/index.html#ch03-s2)의 결정성 증명에서 얻은 교훈과 같다. 여기서는(유도에 대한 귀납법 없이) 구조적 귀납법만으로 충분하다. $`\mathrm{pre}`와 $`\mathrm{vc}`는 구문에 대해 재귀하고 루프는 주석에서 끊기기 때문이다.
+
+루프의 경우에는 귀납가정을 써서 본체 실행 뒤에 주석이 다시 성립함을 보인다. 보존 조건은 본체를 시작할 때 필요한 전제를 준다. 가드가 거짓이면 탈출 조건으로 $`Q`를 얻는다.
+
+:::disclosure
+심화 읽기 · 명령의 형태별로 VCG 건전성 증명하기
 
 *증명.*
 
@@ -328,6 +340,7 @@ $$`S(C)\coloneqq\forall Q,\ \mathrm{vc}(C,Q)\Longrightarrow\ \vdash_{\mathrm H}\
 3. *조건문.* $`\mathrm{pre}(\mathsf{if}\ b\ \mathsf{then}\ C_1\ \mathsf{else}\ C_2,\,Q)`를 $`p`라 쓰자. $`S(C_1)`에서 $`\vdash_{\mathrm H}\{\mathrm{pre}(C_1,Q)\}\,|C_1|\,\{Q\}`를 얻는다. 모든 상태에서 $`p\wedge\mathrm{T}_b\Rightarrow\mathrm{pre}(C_1,Q)`이므로 H-cons로 $`\vdash_{\mathrm H}\{p\wedge\mathrm{T}_b\}\,|C_1|\,\{Q\}`를 얻는다. else 가지도 대칭적이다. 이제 H-if를 적용한다.
 4. *반복문 $`\{I\}\ \mathsf{while}\ b\ \mathsf{do}\ C_1`.* 사후 조건 $`I`에서의 $`S(C_1)`과 $`\mathrm{vc}(C_1,I)`로 $`\vdash_{\mathrm H}\{\mathrm{pre}(C_1,I)\}\,|C_1|\,\{I\}`를 얻는다. $`\mathrm{vc}`의 첫째 연언항과 H-cons로 $`\vdash_{\mathrm H}\{I\wedge\mathrm{T}_b\}\,|C_1|\,\{I\}`를, H-while로 $`\vdash_{\mathrm H}\{I\}\,W\,\{I\wedge\mathrm{F}_b\}`를 얻는다. $`\mathrm{vc}`의 둘째 연언항과 H-cons로 $`\vdash_{\mathrm H}\{I\}\,W\,\{Q\}`를 얻으며, $`I=\mathrm{pre}(\{I\}\,W,Q)`이다.
 5. *귀결.* $`\mathrm{VC}(P,C,Q)`가 주어지면 $`P\Rightarrow\mathrm{pre}(C,Q)`로 H-cons를 적용해 $`\vdash_{\mathrm H}\{P\}\,|C|\,\{Q\}`를 얻고, 정리 11.6을 적용한다. $`\square`
+:::
 
 :::disclosure
 Lean 4 형식화 · vcSound & vcSoundValid
@@ -403,7 +416,7 @@ VCG를 쓰면 창의성은 모두 불변식으로 옮겨 간다. 표 11.4의 발
   * 아래 예 11.13의 짝수성
   * 강화하면 진입(VC0)이 깨질 수 있다
 *
-  * 추상 해석 ([부록 A.4–A.6](appendix-a4/index.html))
+  * 추상 해석
   * 구간·짝홀성을 자동으로 계산한다
   * $`0\le i`
   * 추상 영역으로는 $`2a=i(i+1)`을 표현할 수 없다
@@ -411,13 +424,18 @@ VCG를 쓰면 창의성은 모두 불변식으로 옮겨 간다. 표 11.4의 발
 
 *예 11.13 (도달 가능성과 귀납성).* $`x=0`에서 출발하여 $`x<9`인 동안 $`x:=x+2`를 실행한다. 단언 $`x\le 10`은 루프 불변식이지만, $`\mathrm{F}_{x<9}`와 함께 쓰면 도달할 수 없는 값 $`x=9`도 허용하므로 탈출 값 $`x=10`을 증명하지 못한다. 불변식을 “$`x\le 10`이고 $`x`는 짝수”로 강화하면 해결된다. 검증 조건은 도달 가능한 상태뿐 아니라 _모든_ 상태에서 성립해야 한다.
 
+:::figureDiagram "ch11-loop-invariant"
+그림 11.1. 본체 실행은 불변식을 보존하고, 탈출에서는 불변식과 가드의 부정으로 사후 조건을 증명한다.
+:::
+
 # 범위와 12장으로 가는 다리
 %%%
 tag := "ch11-s8"
 %%%
 
 * VCG가 확립하는 것은 _부분_ 정확성뿐이다. $`W_0=\mathsf{while\ true\ do\ skip}`에 $`\top`을 주석으로 달면 모든 검증 조건이 자명해진다.
-* 루프 없는 코드에서 $`\mathrm{pre}`는 $`\mathrm{wlp}`와 일치한다. 루프에서는 주석을 쓰며, 따름정리 11.8에 의해 이는 건전한 아래 근사이다.
+* 루프 없는 코드에서 $`\mathrm{pre}`는 $`\mathrm{wlp}`와 일치한다. 루프에서는 주석을 쓴다. 따름정리 11.8의 전제가 성립하면 이 주석은 건전한 아래 근사다.
+* 모든 상태에서 보존과 탈출을 나타내는 두 의미적 함의가 성립하면 따름정리 11.8로 $`I\Rightarrow\mathrm{wlp}(W,Q)`를 얻는다. 표 11.3의 구문적 검증 조건은 이 두 함의를 보이기에 충분하다(정리 11.11). 여기에는 본체 내부의 검증 조건도 포함된다. 예를 들어 `while false do skip`에 $`I=\top`을 붙이고 사후 조건을 $`Q=\mathsf{false}`로 두면 탈출 조건은 $`\top\Rightarrow\mathsf{false}`이다. 루프는 즉시 끝난다. 모든 상태에서 주석은 참이지만 사후 조건은 어느 상태에서도 성립하지 않는다.
 * [12장](chapter-12/index.html)은 반복문 규칙에 변량 $`\mu:\Sigma\to\mathbb N`을 더해 종료를 보장하고, $`\mathrm{wlp}`를 전체 정확성의 최약 사전 조건 $`\mathrm{wp}`와 나란히 놓는다.
 
 # 연습문제
@@ -449,20 +467,6 @@ number := false
 정리 11.6에서는 Hoare 유도 $`H`에 대한 바깥 귀납법으로 $`V(H)\coloneqq\forall\sigma,\sigma',\ (P(\sigma)\land\sigma\vdash c\Downarrow\sigma')\Rightarrow Q(\sigma')`를 보이고, 반복문 경우에서는 $`D:\sigma\vdash W\Downarrow\sigma'`의 높이에 대한 중첩 귀납법으로 $`L(D)\coloneqq P(\sigma)\Rightarrow(P(\sigma')\land B(b,\sigma')=\mathsf{false})`를 보인다. 정리 11.11에서는 $`S(C)\coloneqq\forall Q,\ \mathrm{vc}(C,Q)\Rightarrow\vdash_{\mathrm H}\{\mathrm{pre}(C,Q)\}\,|C|\,\{Q\}`에 대해 $`C`에 대한 구조적 귀납법으로 Hoare 유도를 직접 만들고, 그 뒤에 정리 11.6이 의미론적 건전성을 부여한다.
 :::
 ::::
-
-# 세미나 읽기
-%%%
-tag := "ch11-s10"
-number := false
-%%%
-
-*정의 · 10분.* $`n=3`으로 합 계산 루프를 실행해 각 루프 검사 시점의 $`i`와 $`a`를 적는다. $`\mathrm{T}_b`, $`\mathrm{F}_b`(정의 11.1)와 정의 11.2를 적고, $`i`의 옛 값과 새 값을 따로 열로 나누어 한 번의 반복에 대한 보존을 확인한다.
-
-*공동 증명 · 30분.* $`V(H)`와 표 11.1을 적은 뒤 정리 11.6의 반복문 경우 전체($`V(H_1)`, $`L(D)`, 루프 탈출, 루프 반복)를 발표한다. 이어서 $`\mathrm{pre}`와 $`\mathrm{vc}`(표 11.3)를 적고 정리 11.11의 순차 합성·반복문 경우를 증명하면서 왜 $`Q`를 $`S(C)` 안에 양화해야 하는지 설명한다.
-
-*증명 검토 · 20분.* 연습문제 11.3으로 잘못된 반복문 규칙 아래서 실패하는 단계를 찾는다. 연습문제 11.1을 예 11.5와 예 11.12 양쪽에서 확인하고, 예 11.13으로 도달 가능성과 귀납성을 구별한다.
-
-*진행자 힌트.* 정리 11.6의 반복 단계에서는 어느 귀납가정이 본체를, 어느 귀납가정이 남은 루프를 맡는지 묻는다. 예 11.12의 VC0, VC1, VC2를 예 11.5의 11, 4, 6행과 나란히 놓아 VCG가 똑같은 의무를 기계적으로 뽑아냄을 보이게 한다.
 
 # 해답과 더 읽을거리
 %%%

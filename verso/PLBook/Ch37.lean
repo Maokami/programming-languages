@@ -9,11 +9,9 @@ file := "chapter-37"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 3 (Logical relations, domain theory, PCF), right after [Chapters 35–36](chapter-35/index.html). Those chapters proved computational adequacy for PCF using the formal approximation relation.
+*In this chapter.* We use computational adequacy for PCF from [Chapters 35–36](chapter-35/index.html).
 
 *Goal.* Use adequacy to replace evaluation derivations by meaning calculations, and use parallel or to show where adequacy stops: the full abstraction problem.
-
-*Beyond this book.* This chapter closes the book. It connects all 37 chapters and [Appendix A.1–A.7](appendix-a1/index.html) to modern research and machine verification: effect handlers, dependent types, and Lean 4 verified compilers and ISA specifications.
 :::
 
 *Lean 4* · Paper proof only (5 numbered results: Theorem 37.1, Lemma 37.4, Corollary 37.5, Theorem 37.9, Theorem 37.11; see [Sources and Formalization](chapter-37/index.html#ch37-notes)).
@@ -27,13 +25,7 @@ tag := "ch37-s1"
 
 A compiler engineer meets the same problem in another form. To justify an optimization such as swapping the arguments of a commutative operation, one wants to argue about _what the code means_, not replay every execution.
 
-[Chapters 35–36](chapter-35/index.html) gave the tool for this. Computational adequacy lets us go from a meaning back to an evaluation. This chapter uses it in three ways:
-
-1. We compute a meaning and conclude what the program evaluates to (§37.2).
-2. We show that two different programs have equal meanings, and conclude that they produce the same observations (§37.3).
-3. We find exactly where this method stops. At function types, and for the converse question of full abstraction, adequacy is not enough (§37.4–§37.5).
-
-The chapter ends with a map of the whole book (§37.6) and a horizon section (§37.7).
+[Chapters 35–36](chapter-35/index.html) give us computational adequacy: a ground meaning determines the result of evaluation.
 
 # Soundness, adequacy, and a worked meaning
 %%%
@@ -199,6 +191,33 @@ $$`\mathrm{por}(\mathrm{tt})(e)=\mathrm{tt},\quad \mathrm{por}(d)(\mathrm{tt})=\
 
 This function is monotone and continuous, so it lives in the domain. Intuitively, it runs both arguments “in parallel” and answers $`\mathrm{tt}` as soon as either one does.
 
+:::table +header
+*
+  * Inputs
+  * Left-first OR
+  * Right-first OR
+  * Constant true
+  * Parallel $`\mathrm{por}`
+*
+  * $`(\mathrm{tt},\bot)`
+  * $`\mathrm{tt}`
+  * $`\bot`
+  * $`\mathrm{tt}`
+  * $`\mathrm{tt}`
+*
+  * $`(\bot,\mathrm{tt})`
+  * $`\bot`
+  * $`\mathrm{tt}`
+  * $`\mathrm{tt}`
+  * $`\mathrm{tt}`
+*
+  * $`(\mathrm{ff},\mathrm{ff})`
+  * $`\mathrm{ff}`
+  * $`\mathrm{ff}`
+  * $`\mathrm{tt}`
+  * $`\mathrm{ff}`
+:::
+
 *Theorem 37.11 (Plotkin 1977: PCF’s model is not fully abstract).*
 
 1. No closed PCF term denotes $`\mathrm{por}`.
@@ -218,6 +237,10 @@ Part 2: Let each $`T_i\ f` test $`f` on $`(\mathrm{tt},\bot)`, $`(\bot,\mathrm{t
 
 These are pointers to further study. The core lesson stays in this chapter: _meaning equality is sound for observation, but need not be complete._
 
+:::figureDiagram "ch37-full-abstraction"
+Figure 37.1. Denotational equality implies contextual equivalence. Parallel or distinguishes meanings that PCF contexts cannot distinguish.
+:::
+
 # The whole book in one map
 %%%
 tag := "ch37-s6"
@@ -225,7 +248,7 @@ tag := "ch37-s6"
 
 The same soundness/adequacy pattern recurs throughout the book (Table 37.2).
 
-*Table 37.2 (The whole book in one map: Chapters 1–37 and Appendix A.1–A.7).*
+*Table 37.2 (The main chapters in one map).*
 
 :::table +header
 *
@@ -241,12 +264,6 @@ The same soundness/adequacy pattern recurs throughout the book (Table 37.2).
   * Big $`\Leftrightarrow` small step (Ch. 5), operational $`\Leftrightarrow` denotational (Ch. 9), Hoare soundness (Ch. 11)
   * structural / rule induction, fixed-point induction
 *
-  * Appendix A.1–A.7
-  * IMP $`\to` stack machine
-  * Does compilation/analysis preserve meaning?
-  * compile correctness, analysis soundness
-  * simulation, abstract interpretation
-*
   * 2 (Ch. 14–29)
   * CBV $`\lambda`-calculus and extensions
   * Do well-typed programs go wrong?
@@ -260,20 +277,15 @@ The same soundness/adequacy pattern recurs throughout the book (Table 37.2).
   * logical relations, Scott induction, initial algebras
 :::
 
-Read across the rows, the book repeats one move: define a simpler mathematical object, prove that it agrees with execution in one direction (soundness), then prove the converse direction where it holds (adequacy / completeness). Each time, a counterexample marks the boundary. We met non-termination in [Chapter 4](chapter-04/index.html), function values in §37.4, and parallel or in §37.5.
-
 # Horizons: modern PL and formal verification
 %%%
 tag := "ch37-s7"
 %%%
 
-* *Algebraic effects and handlers.* [Chapter 27](chapter-27/index.html)’s exceptions and CPS are special cases of a general idea. Effects are operations, and handlers interpret them, much like a fold ([Chapter 32](chapter-32/index.html)) over a free algebra. Languages such as OCaml 5 and Koka build on this. Its semantics combines the initial algebra methods of Chapter 32 with the logical relations of [Chapters 30–31](chapter-30/index.html).
-* *Dependent types.* [Chapter 20](chapter-20/index.html)’s Curry–Howard correspondence, extended with types indexed by terms, gives the logic in which this book’s Lean proofs are written. Strong normalization ([Chapter 30](chapter-30/index.html)) is why such type checking terminates and why the logic is consistent.
-* *Ownership and resources.* [Chapter 28](chapter-28/index.html)’s linear and affine judgments underlie Rust. Logical relations over separation logic (for example, the RustBelt line of work) extend [Chapter 31](chapter-31/index.html)’s binary relations to real systems code.
-* *Verified compilers and ISA specifications.* [Appendix A.1–A.7](appendix-a1/index.html) proved that IMP compilation preserves terminating behavior. Industrial-scale versions (CompCert, CakeML) prove the same shape of theorem for realistic languages. Formal ISA specifications (such as the Sail models of RISC-V and Arm) supply the bottom semantics against which a compiler’s target is judged. The companion `lean4-compiler-verification` text continues this path in Lean 4.
-* *Machine-checked metatheory.* Part 1 of this book is completely formalized in Lean 4. Extending that discipline to Parts 2–3 is ongoing; see each chapter’s Sources and Formalization section.
+The exceptions in [Chapter 27](chapter-27/index.html) are an example of an algebraic effect. A handler interprets the operations of an effect, as a fold interprets constructors.
+The companion texts `lean4-dependent-types` and `lean4-compiler-verification` develop dependent type theory and machine-checked compiler proofs in Lean 4.
 
-The reader who started with `eval` in [Chapter 1](chapter-01/index.html) now has the full toolkit. Operational rules say how programs run. Denotations say what they mean. Logics say what they satisfy. And theorems connect the three, with explicit boundaries.
+Adequacy lets us infer a ground observation from a denotation. Parallel or shows that the model can distinguish functions that no PCF context can tell apart.
 
 # Exercises
 %%%
@@ -298,20 +310,6 @@ Proof outline
 Meanings come from the clauses of Definition 34.8 and the fixed-point equation. Lemma 37.4 is an induction on the first argument of $`A`. Corollary 37.5 goes from evaluation to meaning by Theorem 34.11, and back by Theorem 37.1.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch37-s9"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Show Table 37.1 side by side. Write the three cases of $`\Phi`.
-
-*Joint proof · 30 minutes.* One presenter does Example 37.3. A second proves Lemma 37.4 with $`R(m)` on the board. A third proves Corollary 37.5 and Theorem 37.9, steps 1–3.
-
-*Review · 20 minutes.* Discuss Example 37.7 and parallel or (Definition 37.10, Exercise 37.3). Spend five minutes walking through the map in §37.6.
-
-*Facilitator’s hint.* Every conclusion about evaluation passes through either soundness or adequacy. At each step, name the theorem used.
 
 # Solutions and Further Reading
 %%%

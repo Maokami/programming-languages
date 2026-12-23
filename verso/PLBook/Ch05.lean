@@ -11,11 +11,11 @@ file := "chapter-05"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 1 · operational semantics. This chapter joins the big-step semantics ([Chapters 2–3](chapter-02/index.html)) to the small-step semantics ([Chapter 4](chapter-04/index.html)).
+*In this chapter.* Compare execution trees and transition paths.
 
 *Limit of Chapter 4.* [Chapter 4](chapter-04/index.html) describes a run as a path of transitions, but nothing yet guarantees that these paths end in exactly the states predicted by the execution trees of [Chapter 2](chapter-02/index.html).
 
-*Next.* Theorem 5.8 lets [Chapter 6](chapter-06/index.html) use whichever semantics is convenient. Its two-direction proof pattern returns in [Chapter 9](chapter-09/index.html) (denotational versus operational), in the compiler chapters ([Appendix A.1–A.3](appendix-a1/index.html)), and through evaluation contexts in the CEK machine ([Chapter 16](chapter-16/index.html)).
+*Proof tools.* Induct on a tree in one direction and on a path in the other.
 :::
 
 *Lean 4* · [Paths.lean](lean/Paths.html) (7 theorems)
@@ -27,9 +27,7 @@ tag := "ch05-s1"
 
 We now have two definitions of what an IMP command does. [Chapter 2 (Definition 2.3)](chapter-02/index.html#ch02-s2) relates a command and an initial state to a final state by a finite execution tree, $`\sigma\vdash c\Downarrow\sigma'`. [Chapter 4 (Definition 4.3)](chapter-04/index.html#ch04-s1) describes the same run as a path of configurations $`\langle c,\sigma\rangle\to\langle c_1,\sigma_1\rangle\to\cdots`. Both sets of rules were written by hand, and nothing in their definitions forces them to describe the same language. Had we written a small-step rule that lets the right operand of a sequence move first, the paths would still look reasonable, yet some programs would end in different states. A semantics is a specification; two specifications of one language must be checked against each other.
 
-The theorem of this chapter is that check. It says that a command started in $`\sigma` has a big-step execution to $`\sigma'` exactly when its small-step path from $`\langle c,\sigma\rangle` reaches $`\langle\mathsf{skip},\sigma'\rangle`. After it is proved, every fact about terminating runs can be established in the semantics where it is easiest and transported to the other. Big-step trees are convenient for induction over whole runs: determinacy ([Chapter 3](chapter-03/index.html)) and the soundness of Hoare logic ([Chapters 10–12](chapter-10/index.html)) are proved on trees. Small-step paths are convenient whenever intermediate states matter: nontermination ([Chapter 4](chapter-04/index.html)), abstract machines ([Chapter 16](chapter-16/index.html)) and compiled code ([Appendix A.1–A.3](appendix-a1/index.html)).
-
-The theorem is also the first instance of a pattern that organizes much of this book. [Chapter 9](chapter-09/index.html) proves that the denotational meaning of a command agrees with its big-step execution. [Appendix A.1–A.3](appendix-a1/index.html) prove that the machine code produced by a compiler realizes every big-step execution of the source. Each time there are two descriptions of one behavior, two implications, and an induction on a different object in each direction. The present chapter is the simplest place to learn this pattern, because both sides belong to *operational semantics* and every case is short.
+Execution trees make induction over finished runs convenient, as in [Chapter 3’s determinacy proof](chapter-03/index.html). Paths expose intermediate states and infinite runs, as in [Chapter 4](chapter-04/index.html).
 
 An engineering analogy may help. A reference interpreter and an optimized implementation are often compared by differential testing, which checks finitely many programs. An agreement theorem plays the same role for all programs at once. Its proof also tells us _why_ they agree: the two directions identify exactly which small-step edges correspond to which big-step rules.
 
@@ -91,33 +89,6 @@ theorem PLBook.IMP.stepInContext
 ```
 
 `ectx` models $`E::=\square\mid E;k` with `ectx.plug`, and `stepInContext` inducts on `E`, returning `h` at `.hole` and wrapping the induction hypothesis in `red_seq_step` at `.seqL`. [View full proof in Paths.lean](lean/Paths.html#stepInContext)
-:::
-
-The same idea organizes Part 2. For call-by-value λ-terms, evaluation contexts $`E::=\square\mid E\,t\mid v\,E` ([Chapter 16](chapter-16/index.html#ch16-s4)) pair with a single computation rule $`E[(\lambda x.t)\,v]\to E[[x\mapsto v]t]`; the CEK machine then stores $`E` as an explicit data structure, the continuation.
-
-*Table 5.B (Evaluation contexts in IMP versus CBV λ-calculus).*
-
-:::table +header
-*
-  * Aspect
-  * IMP (this chapter)
-  * CBV λ-calculus ([Ch. 16](chapter-16/index.html))
-*
-  * Contexts
-  * $`E::=\square\mid E;k`
-  * $`E::=\square\mid E\,t\mid v\,E`
-*
-  * Redexes in the hole
-  * assignment, $`\mathsf{skip};k`, conditional, loop
-  * $`(\lambda x.t)\,v`
-*
-  * Finished hole
-  * $`\mathsf{skip}`
-  * a value $`v`
-*
-  * Machine view
-  * the suffixes waiting to run
-  * the continuation K of CEK
 :::
 
 *Example 5.4 (Lifting one assignment).* Let $`\sigma_1=\sigma[x\mapsto2]` and fix the suffix `y := x`, with $`x\neq y`. The assignment step $`\langle x:=2,\sigma\rangle\to\langle\mathsf{skip},\sigma_1\rangle` lifts to $`\langle x:=2;\ y:=x,\sigma\rangle\to\langle\mathsf{skip};\ y:=x,\sigma_1\rangle`. At this point `y` still has its old value: no transition of the suffix has been used. Only after the skip is discarded does `y := x` read the updated `x`.
@@ -233,6 +204,10 @@ The two directions are proved by different inductions. The forward direction is 
 :::
 
 The asymmetry is real. A tree already contains the intermediate state of every sequence, so the forward proof only has to arrange edges. A path does not mark where $`c_1` stops and $`c_2` starts; the backward proof recovers that boundary by inversion of a tree it has already rebuilt.
+
+:::figureDiagram "ch05-big-vs-small"
+Figure 5.1. Lifting the prefix path leaves the suffix in place. The complete path and the big-step derivation agree on the final state.
+:::
 
 # From execution trees to paths
 %%%
@@ -390,7 +365,7 @@ Converts both terminating small-step paths to big-step derivations via `terminat
 
 This does not by itself imply that the first small step is unique. A different transition system could split into two routes that later rejoin with the same final state; uniqueness of a step is a separate fact ([Chapter 4, Lemma 4.13](chapter-04/index.html#ch04-progress)).
 
-*Bridge.* [Chapter 6](chapter-06/index.html) defines program equivalence through final states, and Theorem 5.8 lets it argue with either semantics. [Chapter 9](chapter-09/index.html) repeats the two-direction pattern between operational and denotational meaning, and [Appendix A.1–A.3](appendix-a1/index.html) use the forward pattern (tree → machine path, with code placed in a larger program just as commands are placed in $`\square;k`). [Chapter 16](chapter-16/index.html#ch16-s4) generalizes Definition 5.2 to λ-terms.
+[Chapter 6](chapter-06/index.html) compares programs by their final states. Theorem 5.8 lets us use whichever of the two semantics makes that comparison easier.
 
 # Exercises
 %%%
@@ -437,20 +412,6 @@ Proof outline
 From a tree, induct on the execution derivation (Theorem 5.8 forward). From a path ending at skip, induct on its length using Lemma 5.10 and Lemma 5.11 to reconstruct the execution backwards from the end.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch05-s8"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Draw a sequence tree with intermediate state $`\sigma_1` beside two finite paths of lengths $`i,j`, and review Table 5.C.
-
-*Joint proof · 30 minutes.* Prove Lemma 5.6 (Lifting) for a path with two edges and then in general. Have a participant assemble Lemma 5.7 and label the skip-discarding edge.
-
-*Proof review · 20 minutes.* Walk through case 3 of Lemma 5.10 (lifting) and Exercise 5.5 to see why $`\sigma'` must stay quantified. Check the zero-length case of Lemma 5.11 and state Corollary 5.13.
-
-*Facilitator’s hint.* Cover the suffix in one configuration, do the left step, and restore the suffix. Compare the last residual to the desired start of the second path.
 
 # Solutions and Further Reading
 %%%
