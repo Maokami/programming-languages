@@ -10,11 +10,7 @@ number := false
 %%%
 
 :::chapterGuide
-*In this appendix.* Appendix A · preservation track on static analysis for IMP (A.4–A.7), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
-
 *Prerequisites.* [Chapters 2–6](chapter-02/index.html) (observation and free variables).
-
-*Next.* [Appendix A.7](appendix-a7/index.html) uses the three loop-head inclusions proved here to justify dead-assignment elimination; see `lean4-compiler-verification` for further verified analyses.
 :::
 
 Consider the loop $`W=\mathsf{while}\ 0<g\ \mathsf{do}\ (z:=y;\ y:=x;\ g:=g-1)` with distinct names $`g,x,y,z`, and suppose that only $`z` is read after it. Which initial values can change the final $`z`? Start with $`g=2`, $`y=8` and $`x=5`. The first iteration sets $`z` to 8, $`y` to 5 and $`g` to 1. The second sets $`z` to 5 and $`g` to 0, and the loop exits with $`z=5`. Change only the initial $`x` to 6, and the loop exits with $`z=6`. No assignment copies $`x` into $`z`, yet the initial $`x` matters: it reaches $`z` through $`y`, one iteration later. An analysis that reads the program backwards from $`z` must go around the loop twice to find $`x`.
@@ -43,7 +39,7 @@ $$`\begin{aligned}
 
 An assignment target is not a read name: $`\mathrm{RV}(x:=1)=\varnothing`. For the body $`c=(z:=y;\ y:=x;\ g:=g-1)` of the opening loop, $`\mathrm{RV}(c)=\{y\}\cup\{x\}\cup\{g\}=\{g,x,y\}`.
 
-Fix a command $`c` and a set $`L` of names read after $`c`, the *observed set*. Work backwards from the values we want to read after $`c`. We need a set of names that includes every input whose value can affect those observations. The function taking $`L` to this set $`\mathrm{live}(c,L)` is the liveness transfer for $`c`. A name in $`\mathrm{live}(c,L)` is *live* before $`c`. The other names are *dead* there. Appendix A.7 proves the guarantee that the removal of dead assignments needs.
+Fix a command $`c` and a set $`L` of names read after $`c`, the *observed set*. Work backwards from the values we want to read after $`c`. We need a set of names that includes every input whose value can affect those observations. The function taking $`L` to this set $`\mathrm{live}(c,L)` is the liveness transfer for $`c`. A name in $`\mathrm{live}(c,L)` is *live* before $`c`. The other names are *dead* there.
 
 *Definition A.6.2 (Liveness transfer, loop-free clauses).* For every set $`L` of names,
 
@@ -78,7 +74,7 @@ Define $`F(X)=\mathrm{FV}(b)\cup L\cup\mathrm{live}(c,X)` for every set $`X` of 
 2. $`L\subseteq H` (exit). If the guard is false, the state at the head is the final state, so it must already carry $`L`.
 3. $`\mathrm{live}(c,H)\subseteq H` (iteration). After the body the run is at the head again, where $`H` is needed. So $`\mathrm{live}(c,H)` is needed before the body, and the state before the body is the state at the head.
 
-A set $`H` with $`F(H)\subseteq H` is a *pre-fixed point* of $`F` (consistent with [Chapter 11](chapter-11/index.html#ch11-s5), where $`X\subseteq F(X)` is a post-fixed point; Leroy’s course uses the opposite label “post-fixed point” for $`F(H)\subseteq H`). Every fixed point, $`F(H)=H`, is one. Many sets qualify: the set of all names always does. A smaller set at the head lets Appendix A.7 delete more assignments, so the analysis searches upwards from $`\varnothing`. Let $`X_0=\varnothing` and $`X_{k+1}=F(X_k)`, and stop at the first $`k` with $`F(X_k)\subseteq X_k`.
+A set $`H` with $`F(H)\subseteq H` is a *pre-fixed point* of $`F` (consistent with [Chapter 11](chapter-11/index.html#ch11-s5), where $`X\subseteq F(X)` is a post-fixed point; Leroy’s course uses the opposite label “post-fixed point” for $`F(H)\subseteq H`). Every fixed point, $`F(H)=H`, is one. Many sets qualify: the set of all names always does. A smaller set at the head allows more assignments to be deleted, so the analysis searches upwards from $`\varnothing`. Let $`X_0=\varnothing` and $`X_{k+1}=F(X_k)`, and stop at the first $`k` with $`F(X_k)\subseteq X_k`.
 
 For the opening loop, $`\mathrm{FV}(0<g)=\{g\}` because $`0<g` abbreviates $`\neg(g\le0)` (A.4). With $`L=\{z\}`, $`F(X)=\{g,z\}\cup\mathrm{live}(c,X)`. Each row computes $`\mathrm{live}(c,X_k)` from right to left as in §A.6.1:
 
@@ -163,9 +159,11 @@ For the opening loop, $`H=\{g,x,y,z\}` contains $`\mathrm{FV}(b)=\{g\}`, $`L=\{z
 
 This proves the three inclusions. $`\square`
 
-The proof uses neither the number 20 nor any fact about which pre-fixed point the iteration found. The choice of $`D` matters only in the second alternative, for (1), (2) and step 4 (Exercise A.6.3). Appendix A.7 uses the three inclusions as §A.6.2 describes: (1) in both loop cases of its proof to compare the guard values, (2) in the loop exit case and (3) in the loop iteration case.
+The proof uses neither the number 20 nor any fact about which pre-fixed point the iteration found. The choice of $`D` matters only in the second alternative, for (1), (2) and step 4 (Exercise A.6.3).
 
 The operator here acts on sets of names. A set satisfying $`F(H)\subseteq H` contains everything demanded by a further pass around the loop. A smaller such set can allow the transformation to delete more assignments. Safety of deletion needs only the three inclusions above. This is where the analysis differs from the denotation of a loop in [§8.5](chapter-08/index.html#ch08-s5), for which the choice of the least fixed point determines whether an input has a result.
+
+[Appendix A.7](appendix-a7/index.html) uses the three loop-head inclusions to justify dead-assignment elimination.
 
 # Exercises
 %%%
@@ -190,20 +188,6 @@ Proof outline
 Lemma A.6.4(a), by induction on the fuel, says that the bounded iteration returns a pre-fixed point of $`F` or the fallback set $`D`. At a pre-fixed point, $`F(H)\subseteq H` contains all three inclusions, because $`F(H)` is the union of their left-hand sides. At the fallback, $`H=\mathrm{FV}(b)\cup\mathrm{RV}(c)\cup L` contains the first two left-hand sides by definition, and Lemma A.6.5, $`\mathrm{live}(c,X)\subseteq\mathrm{RV}(c)\cup X` for every set $`X`, gives the third. Lemma A.6.5 is proved by structural induction on the command, with the observed set quantified inside the induction property. Its loop case uses Lemma A.6.4(b).
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "app-a6-s5"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Compute $`\mathrm{live}(c,\{g,y,z\})` for the body of the opening loop, from its last assignment to its first. Say which clause of Definition A.6.2 each step uses.
-
-*Joint proof · 30 minutes.* Compute $`X_0,\ldots,X_3` until the test succeeds, and check the three inclusions at $`X_3`. Then prove inclusion (3) of Theorem A.6.6 for both alternatives of Lemma A.6.4(a), using Lemma A.6.5 for the fallback.
-
-*Proof review · 20 minutes.* Work Exercise A.6.2 with fuel 2 and match each check to a step of the proof of inclusion (3). Use Exercise A.6.3 to find the steps that need the fallback set. In the loop case of Lemma A.6.5, say at which set the induction hypothesis is applied.
-
-*Facilitator’s hint.* Keep the observed set $`L` fixed. The set that changes during the iteration is the guess for the loop head.
 
 # Solutions and Further Reading
 %%%

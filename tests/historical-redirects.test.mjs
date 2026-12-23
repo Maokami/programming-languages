@@ -48,6 +48,51 @@ print(json.dumps(passages.historical_redirect_config(translated, target_sections
 const CONFIG = loadConfigFromPython();
 const BASE = 'https://maokami.github.io/programming-languages/';
 
+test('generated redirect manifest includes aliases for removed seminar headings', () => {
+  const py = `
+import sys
+from pathlib import Path
+from tempfile import TemporaryDirectory
+sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'verso'))})
+from build_site import write_historical_redirects
+
+with TemporaryDirectory() as directory:
+    stage = Path(directory)
+    for edition in ('', 'ko'):
+        for chapter, seminar, passage in (
+            (32, 'ch32-s7', 'ch32-s7-p-dc9ad9ae7110'),
+            (34, 'ch34-s7', 'ch34-s7-p-obsolete'),
+        ):
+            page = stage / edition / f'chapter-{chapter}' / 'index.html'
+            page.parent.mkdir(parents=True)
+            page.write_text(
+                f'<main><h2 id="ch{chapter}-s1">Exercises</h2>'
+                f'<p id="ch{chapter}-s1-p-current" data-passage>'
+                f'<span id="{seminar}" data-current-passage="ch{chapter}-s1-p-current"></span>'
+                f'<span id="{passage}" data-current-passage="ch{chapter}-s1-p-current"></span>'
+                f'<span id="ch{chapter}-s99"></span>Exercise</p></main>'
+            )
+    write_historical_redirects(stage, {})
+    print((stage / 'static/historical-redirects-data.js').read_text(), end='')
+`;
+  const context = vm.createContext({});
+  vm.runInContext(execFileSync('python3', ['-c', py], { encoding: 'utf-8' }), context);
+  const config = context.PL_HISTORICAL_REDIRECTS;
+
+  for (const [slug, hash, destination] of [
+    ['chapter-35', '#ch35-s7', 'chapter-34/#ch34-s7'],
+    ['chapter-13', '#ch13-s7-p-dc9ad9ae7110', 'chapter-32/#ch32-s7-p-dc9ad9ae7110'],
+  ]) {
+    for (const edition of ['', 'ko/']) {
+      assert.equal(resolveHistoricalRedirect(config, {
+        slug, hash, isKorean: Boolean(edition), baseURI: BASE,
+      }), BASE + edition + destination);
+    }
+  }
+  assert.equal(resolveHistoricalRedirect(config, { slug: 'chapter-35', hash: '#ch35-s99' }), null);
+  assert.ok(!config.chapters['chapter-35'].sections.includes('ch34-s7-p-obsolete'));
+});
+
 test('old Chapter 21 anchors on reused chapter-21 redirect to chapter-13', () => {
   assert.equal(
     resolveHistoricalRedirect(CONFIG, {

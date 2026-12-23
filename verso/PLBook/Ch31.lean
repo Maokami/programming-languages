@@ -10,11 +10,9 @@ file := "chapter-31"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 3 (Logical relations, domain theory, PCF), directly following the unary logical relation and strong normalization of [Chapter 30](chapter-30/index.html) and building on the existential packages of [Chapter 26](chapter-26/index.html).
+*In this chapter.* We build on the unary logical relation and strong normalization of [Chapter 30](chapter-30/index.html) and the existential packages of [Chapter 26](chapter-26/index.html).
 
 *Goal.* Lift a relation between two representations of an abstract type to every type, prove the fundamental theorem of this binary logical relation, and derive representation independence for counter clients.
-
-*Next.* [Chapter 32](chapter-32/index.html) studies the uniqueness of fold over initial algebras, and [Chapters 33–36](chapter-33/index.html) replace sets by domains so that relations of this kind can handle recursion and connect meaning with evaluation.
 :::
 
 *Lean 4* · [CounterClients](lean/CounterClients.html), [TypedCounter](lean/TypedCounter.html) (all 3 numbered results checked: Lemma 31.3, Theorem 31.8, Corollary 31.9; see [Sources and Formalization](chapter-31/index.html#ch31-notes)).
@@ -476,11 +474,11 @@ For $`t_{\mathrm h}`, Corollary 31.9 gives $`\llbracket t_{\mathrm h}\rrbracket_
 *Example 31.10 (Four limits of Corollary 31.9).*
 
 1. *The result type matters.* The client body $`\mathit{start}` has type $`X`. Theorem 31.8 gives only $`0\approx(0,0)`, and the two meanings—a number and a pair—differ. The escape condition of [Chapter 26](chapter-26/index.html#ch26) rejects every client whose result type mentions $`X`. For a type $`T` without $`X`, the relation $`R_T` is equality (Exercise 31.3), so every client body whose type satisfies the escape condition has equal meanings in related environments.
-2. *Meanings, not evaluations.* The corollary compares meanings. To conclude that every client _evaluates_ to the same value with $`\mathit{counter}` and $`\mathit{counter}'`, we also need that evaluation computes meaning. [Chapters 35–36](chapter-35/index.html) prove such a theorem, computational adequacy, for PCF. For the Chapter 26 client the two agree: it evaluates to $`\mathsf{succ}\ 0` with both packages, and its body $`\mathit{get}\ (\mathit{tick}\ \mathit{start})` means $`1` in both environments.
-3. *The fragment is small.* Numbers and pairs each add cases to the proof of Theorem 31.8 (Exercises 31.3 and 31.4). Recursion needs the domains of [Chapters 33–34](chapter-33/index.html): with $`\mathsf{fix}` ([Chapter 21](chapter-21/index.html#ch21)), terms may diverge and “the set of all functions” no longer gives every term a meaning. Type abstraction needs relational interpretations of quantified types (see Further Reading).
+2. *Meanings, not evaluations.* The corollary compares meanings. To conclude that every client _evaluates_ to the same value with $`\mathit{counter}` and $`\mathit{counter}'`, we also need that evaluation computes meaning. For the Chapter 26 client the two agree: it evaluates to $`\mathsf{succ}\ 0` with both packages, and its body $`\mathit{get}\ (\mathit{tick}\ \mathit{start})` means $`1` in both environments.
+3. *The fragment is small.* Numbers and pairs each add cases to the proof of Theorem 31.8 (Exercises 31.3 and 31.4). With $`\mathsf{fix}` ([Chapter 21](chapter-21/index.html#ch21)), terms may diverge and “the set of all functions” no longer gives every term a meaning. Type abstraction needs relational interpretations of quantified types (see Further Reading).
 4. *The relation must be found.* Theorem 31.8 holds for every $`R`, but the corollary needs an $`R` satisfying (i)–(iii). If some client body of type Nat has different meanings in $`\rho` and $`\rho'`, no such relation exists: take $`\rho_{\mathrm Z}` equal to $`\rho_{\mathrm P}` except that $`\mathit{get}` is constantly $`0`; then $`\mathit{get}\ (\mathit{tick}\ \mathit{start})` means $`1` versus $`0` (Exercise 31.2).
 
-*Bridge to Chapter 32.* The relation $`R_T` was defined by recursion on types, and Lemma 31.3 was proved by structural induction on client trees whose observation is a fold. [Chapter 32](chapter-32/index.html#ch32) makes this second pattern precise: client trees, expressions and their observations are instances of initial algebras, and “every algebra homomorphism out of an initial algebra is unique” explains why structural recursion like $`\mathrm{obs}` is well defined. [Chapters 33–36](chapter-33/index.html) then return to logical relations, now between domain elements and closed PCF terms, to prove computational adequacy—the missing link of limit 2 above.
+[Chapter 32](chapter-32/index.html#ch32) explains why constructor equations like those for $`\mathrm{obs}` determine a unique fold.
 
 # Exercises
 %%%
@@ -509,20 +507,6 @@ Proof outline
 Give each type a set and each typed term an element of that set (Definition 31.5). Lift $`R` to every type: $`R` itself at $`X`, equality at Nat, and at an arrow type, related arguments give related results (Definition 31.7). Theorem 31.8 is proved by induction on derivations. Its induction property quantifies over related environments, because the abstraction case applies the induction hypothesis to two extended environments. For Corollary 31.9, the three conditions say exactly that the two environments are related, and the relation at Nat is equality.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch31-s6"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write the two counters as $`\rho_{\mathrm N}` and $`\rho_{\mathrm P}`, and the relation $`\approx`. Write $`\llbracket T\rrbracket_A` for $`X`, Nat and $`X\to X`. Compute the meaning of $`t_{\mathrm h}` in both environments (Example 31.6). Put Table 31.2 on the side board as a reminder of [Chapter 30](chapter-30/index.html).
-
-*Joint proof · 30 minutes.* Write Definition 31.7 and unfold it at $`X\to X` and $`X\to\mathsf{Nat}`. Prove the increment case of Corollary 31.9 (steps 4–8), the start value and the read in one line each, and the application of Theorem 31.8 to $`t_{\mathrm h}`. With remaining time, do the abstraction case of Theorem 31.8, keeping both extended environments on the board. These two cases are the board core; the variable and application cases and Lemma 31.3 are self-study reading.
-
-*Proof review · 20 minutes.* Do Exercise 31.2: replace the read of the pair counter by the constant zero function and find the failing condition. Explain why the induction property of Theorem 31.8 quantifies over environments, comparing case $`\mathsf{adv}\ k_1` of Lemma 31.3. The System F remark under Further Reading is optional.
-
-*Facilitator’s hint.* Keep two columns on the board, one per implementation, and write related elements on the same row. To check a relation at an arrow type, take one row of related arguments and produce one row of related results.
 
 # Solutions and Further Reading
 %%%
