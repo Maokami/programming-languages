@@ -187,6 +187,8 @@ class RecoveryTests(unittest.TestCase):
                      {'state': 'APPROVED'}, {'state': 'COMMENTED'}, {'body': ''}]:
             self.assertIsNone(self.collect(reviews=[REVIEW | edit]))
         self.assertIsNone(self.collect(reviews=[REVIEW, REVIEW | {'id': 91, 'state': 'APPROVED'}]))
+        stale_approval = REVIEW | {'id': 91, 'state': 'APPROVED', 'commit_id': 'b' * 40}
+        self.assertIsNotNone(self.collect(reviews=[REVIEW, stale_approval]))
         self.assertIsNone(self.collect(pr=PR | {'head': PR['head'] | {'repo': None}}))
 
     def test_unedited_owner_comment_after_current_head_only(self):
