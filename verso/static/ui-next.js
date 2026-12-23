@@ -104,10 +104,22 @@
       }
       select(0);
     }
+    // Dismissing a transient control hides the focused button. Keep its
+    // manuscript trigger before the layer clears its active state.
+    function returnTarget(active) {
+      if (active.closest('.passage-actions')) {
+        const passage = main.querySelector('.passage-active');
+        if (passage && !passage.hasAttribute('tabindex')) passage.tabIndex = -1;
+        return passage;
+      }
+      if (active.closest('.term-popover')) return main.querySelector('.term-ref[aria-expanded=true]');
+      if (active.closest('.reader-note-card')) return active.closest('.reader-notes').querySelector('.reader-note-marker');
+      return active;
+    }
     async function open() {
       if (document.querySelector('dialog[open]')) return;
+      previous = returnTarget(document.activeElement);
       document.dispatchEvent(new Event('reader-dismiss'));
-      previous = document.activeElement;
       dialog.showModal();
       input.focus();
       input.select();
@@ -125,7 +137,10 @@
       }
     }
     launch.onclick = open;
-    dialog.onclose = () => { if (!dialog.open) previous?.focus({preventScroll:true}); };
+    dialog.onclose = () => {
+      if (dialog.open) return;
+      (previous?.getClientRects().length && previous !== document.body ? previous : launch).focus({preventScroll:true});
+    };
     input.oninput = search;
     dialog.onkeydown = event => {
       if (event.isComposing) return;

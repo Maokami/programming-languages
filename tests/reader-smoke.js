@@ -7,6 +7,7 @@ window.addEventListener('load', async () => {
     const body = JSON.stringify({result, viewport: innerWidth, viewportHeight: innerHeight, ...details});
     void fetch('/__reader-smoke-result', {method: 'POST', body});
   }
+  if (location.search === '?ui-pdf') return checkPrintedPage(check, report);
   if (location.search.startsWith('?ui')) {
     try {
       report('passed', await checkReaderTools(check));
@@ -549,6 +550,8 @@ async function checkSideNotes(check) {
   }
 
   openCard();
+  await checkPaletteReturn(check, marker);
+  openCard();
   close.click();
   check(card.hidden && document.activeElement === marker, 'Close button did not restore marker focus');
   checkLayout();
@@ -991,6 +994,72 @@ async function checkTerms(check) {
   check(dialog.hidden, 'A canceled keydown must not activate the term');
 }
 
+// Check Chromium's actual A4 page box. Emulating print CSS alone skips shrink-to-fit.
+async function checkPrintedPage(check, report) {
+  await document.fonts.ready;
+  const content = [...document.querySelectorAll('.math.display > .katex-display, .table-scroll > table')];
+  const styles = content.map(el => el.getAttribute('style'));
+  let pageWidth, points, overflow;
+  matchMedia('print').addEventListener('change', event => {
+    if (!event.matches) return;
+    pageWidth = document.body.getBoundingClientRect().width;
+    const normal = document.querySelector('main p[data-passage]');
+    const printable = (210 - 2 * 18) * 96 / 25.4;
+    points = parseFloat(getComputedStyle(normal).fontSize) * 72 / 96 * printable / pageWidth;
+    overflow = Math.max(0, ...content.map(el => el.getBoundingClientRect().width - el.parentElement.clientWidth));
+  });
+  window.addEventListener('afterprint', () => {
+    try {
+      check(Math.abs(points - 10.5) < .1, 'A4 prose shrank to ' + points + 'pt at ' + pageWidth + 'px');
+      check(overflow <= 1, 'Clipped print content by ' + overflow + 'px');
+      check(content.every((el, i) => el.getAttribute('style') === styles[i]), 'Print retained scaling');
+      report('passed', {points, pageWidth, overflow});
+    } catch (error) {
+      report(error.message);
+    }
+  }, {once:true});
+  report('print-ready');
+}
+
+function checkDarkHints(check) {
+  const luminance = color => {
+    const [r, g, b] = color.match(/[\d.]+/g).slice(0, 3).map(channel => {
+      const c = Number(channel) / 255;
+      return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4;
+    });
+    return .2126 * r + .7152 * g + .0722 * b;
+  };
+  const opened = [...document.querySelectorAll('main details:not([open])')];
+  opened.forEach(el => { el.open = true; });
+  const hints = document.querySelectorAll('.reading-detail[open] p[data-passage], .facilitator-hint');
+  if (location.pathname.includes('chapter-02')) check(hints.length, 'Missing hint fixture');
+  const labels = document.querySelectorAll('.reading-detail > summary, .chapter-appendix > summary h2, ' +
+    '.chapter-guide p, .math-block > p:first-child > strong:first-child, .agenda-label');
+  for (const hint of [...hints, ...labels]) {
+    let surface = hint;
+    while (getComputedStyle(surface).backgroundColor === 'rgba(0, 0, 0, 0)') surface = surface.parentElement;
+    const bg = getComputedStyle(surface).backgroundColor;
+    check(bg.startsWith('rgb('), 'Expected an opaque hint surface, got ' + bg);
+    const a = luminance(getComputedStyle(hint).color);
+    const b = luminance(bg);
+    const contrast = (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+    check(contrast >= 4.5, 'Dark hint contrast ' + contrast + ' for ' + hint.id);
+  }
+  opened.forEach(el => { el.open = false; });
+}
+
+async function checkPaletteReturn(check, trigger) {
+  const key = name => document.activeElement.dispatchEvent(
+    new KeyboardEvent('keydown', {key:name, ctrlKey:name === 'k', bubbles:true, cancelable:true}));
+  key('k');
+  check(document.activeElement.matches('.command-palette input'), 'Palette did not take focus');
+  const closed = new Promise(resolve =>
+    document.querySelector('.command-palette').addEventListener('close', resolve, {once:true}));
+  key('Escape');
+  await closed;
+  check(document.activeElement === trigger, 'Palette lost focus from ' + (trigger.id || trigger.className));
+}
+
 async function checkReaderTools(check) {
   const root = document.documentElement;
   const passage = document.querySelector('main section > p[data-passage]:not(.lean-meta)');
@@ -1005,9 +1074,29 @@ async function checkReaderTools(check) {
     for (const selector of ['header', '#toc', '.reader-tools', '.context-lane', '.study', '.chapter-pager']) {
       check(getComputedStyle(document.querySelector(selector)).display === 'none', 'Print shows ' + selector);
     }
+    const wrapper = document.createElement('div');
+    wrapper.className = 'table-scroll';
+    wrapper.innerHTML = '<table style="min-width:2000px"><tr><td>Wide</td></tr></table>';
+    document.body.append(wrapper);
+    const table = wrapper.firstChild;
+    window.dispatchEvent(new Event('beforeprint'));
+    check(table.getBoundingClientRect().width <= wrapper.clientWidth + 1, 'Wide table overflow');
+    window.dispatchEvent(new Event('afterprint'));
+    check(table.getAttribute('style') === 'min-width:2000px', 'Table style changed after print');
+    wrapper.remove();
     return;
   }
-  if (innerWidth === 1440) check(width >= 520 && width <= 760, 'Prose width ' + width);
+  if (innerWidth === 1440) {
+    const reference = document.createElement('span');
+    reference.style.cssText = 'position:absolute;visibility:hidden';
+    reference.style.font = getComputedStyle(passage).font;
+    reference.style.width = root.lang === 'ko' ? '38em' : '68ch';
+    document.body.append(reference);
+    const expected = reference.getBoundingClientRect().width;
+    reference.remove();
+    check(width >= 520 && width <= 760 && Math.abs(width - expected) < .5,
+      'Prose width ' + width + ', expected ' + expected);
+  }
   check(root.scrollWidth <= innerWidth, 'Page overflow ' + (root.scrollWidth - innerWidth));
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
   const key = (key, mods = {}) => document.activeElement.dispatchEvent(
@@ -1019,6 +1108,7 @@ async function checkReaderTools(check) {
   const theme = document.querySelector('.reader-theme');
   for (const dark of [false, true, matchMedia('(prefers-color-scheme: dark)').matches]) {
     theme.click();
+    if (dark) checkDarkHints(check);
     check(root.hasAttribute('data-textbook-dark') === dark, 'Theme cycle');
   }
   const details = [...document.querySelectorAll('details')];
@@ -1055,6 +1145,8 @@ async function checkReaderTools(check) {
       'Incorrect result in a section with two definitions');
     term.click();
     check(card.hidden && !document.querySelector('.term-popover').hidden, 'Term must dismiss result');
+    await checkPaletteReturn(check, term);
+    term.click();
     link.dispatchEvent(new MouseEvent('mouseover', {bubbles:true}));
     await wait(270);
     check(!card.hidden && document.querySelector('.term-popover').hidden, 'Result must dismiss term');
@@ -1115,6 +1207,9 @@ async function checkReaderTools(check) {
   outside.focus({preventScroll:true});
   check(document.querySelector('.passage-actions').hidden, 'Passage actions remained after focus left');
   outside.remove();
+  start.click();
+  key('ArrowDown');
+  await checkPaletteReturn(check, document.querySelector('.passage-active'));
   start.click();
   key('ArrowDown');
   key('Escape');

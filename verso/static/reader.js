@@ -106,14 +106,43 @@ if (location.protocol === 'file:') {
     const url = new URL(a.href);
     if (url.pathname === location.pathname && url.origin === location.origin && url.hash === location.hash) reveal(url.hash);
   });
+  const printMedia = matchMedia('print');
+  const scaled = new Map();
   let closed;
+  function fitPrintContent() {
+    if (!closed || !printMedia.matches) return;
+    for (const item of document.querySelectorAll('.math.display > .katex-display, .table-scroll > table')) {
+      const available = item.parentElement.clientWidth;
+      const width = item.getBoundingClientRect().width;
+      if (!available || width <= available + .5) continue;
+      // Keep KaTeX's glyph positions intact. Tables need layout zoom so
+      // their row heights and page breaks follow the reduced width.
+      const factor = (available - 1) / width;
+      const rule = item.matches('table') ? 'zoom:' + factor : 'transform:scale(' + factor + ')';
+      const style = item.getAttribute('style');
+      scaled.set(item, style);
+      item.setAttribute('style', (style || '') + ';' + rule);
+    }
+  }
+  // Chromium enters print media after beforeprint. Measure only once the
+  // actual page width, margins and print fonts are in effect.
+  printMedia.addEventListener('change', fitPrintContent);
   window.addEventListener('beforeprint', () => {
-    if (closed || !document.querySelector('.print-expand:checked')) return;
-    document.documentElement.dataset.printExpand = 'all';
-    closed = [...document.querySelectorAll('details:not([open])')];
-    closed.forEach(d => { d.open = true; });
+    if (closed) return;
+    closed = [];
+    if (document.querySelector('.print-expand:checked')) {
+      document.documentElement.dataset.printExpand = 'all';
+      closed = [...document.querySelectorAll('details:not([open])')];
+      closed.forEach(d => { d.open = true; });
+    }
+    fitPrintContent();
   });
   window.addEventListener('afterprint', () => {
+    for (const [item, style] of scaled) {
+      if (style === null) item.removeAttribute('style');
+      else item.setAttribute('style', style);
+    }
+    scaled.clear();
     closed?.forEach(d => { d.open = false; });
     closed = null;
     delete document.documentElement.dataset.printExpand;

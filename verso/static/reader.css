@@ -1998,7 +1998,13 @@ html[lang=ko] .syntax-figure figcaption {
     --tint: var(--textbook-raised);
   }
   html[data-textbook-dark] body { background: var(--textbook-bg); color: var(--textbook-ink); }
-  html[data-textbook-dark] :is(header, .chapter-guide, .math-block, .reading-detail, .chapter-appendix > summary,
+  html[data-textbook-dark] .chapter-appendix {
+    background: var(--textbook-bg);
+    border-color: var(--textbook-border);
+    color: var(--textbook-ink);
+  }
+  html[data-textbook-dark] :is(.chapter-appendix, #board-exercise) .reading-detail,
+  html[data-textbook-dark] :is(header, .chapter-guide, .math-block, .reading-detail, .chapter-appendix > summary, .facilitator-hint,
       .edition-switch, .korean-search :is(input, button), .reader-credit, pre, .hl.lean.block, table.tabular :is(td, th), blockquote, .lean-lab,
       .study, .study-actions a, .study button, .reader-composer, .reader-composer :is(button, input, select, textarea, .math-preview),
       .chapter-pager .local-button, main section p.lean-meta, .course-toc [aria-current]) {
@@ -2006,12 +2012,20 @@ html[lang=ko] .syntax-figure figcaption {
     border-color: var(--textbook-border);
     color: var(--textbook-ink);
   }
-  html[data-textbook-dark] :is(.header-title, .chapter-guide p, .chapter-guide p strong, .math-block > p:first-child > strong,
+  html[data-textbook-dark] :is(.chapter-appendix, #board-exercise) .reading-detail > summary,
+  html[data-textbook-dark] :is(.header-title, .chapter-guide p, .chapter-guide p strong, .math-block > p:first-child > strong, .agenda-label,
       summary, summary h2, .study h2, .credit-label, .course-toc .meeting-no, .license-notice, .lean-meta strong,
       .chapter-pager .local-button *, .study .reader-guide, .reader-composer small, .reader-composer p) {
     color: var(--textbook-ink);
   }
+  html[data-textbook-dark] :is(.reading-detail, .chapter-appendix) > summary {
+    border-color: var(--textbook-border);
+  }
+  html[data-textbook-dark] :is(.reading-detail, .chapter-appendix) > summary::before {
+    color: var(--textbook-muted);
+  }
   html[data-textbook-dark] :is(#toc a, a:any-link, .study button, .edition-switch a) { color: var(--textbook-link); }
+  html[data-textbook-dark] :is(.chapter-appendix, #board-exercise) .reading-detail > summary:hover,
   html[data-textbook-dark] :is(.edition-switch [aria-current], .edition-switch a:hover, summary:hover, #toc a:hover) {
     background: var(--textbook-raised);
     color: var(--textbook-ink);
@@ -2065,7 +2079,19 @@ html[lang=ko] .syntax-figure figcaption {
   }
   table { border-collapse: collapse; width: 100%; font-size: .92em; }
   thead { display: table-header-group; }
-  .table-scroll, .math.display { overflow: visible !important; }
+  /* Contain the first print layout before Chromium decides whether to
+     shrink the entire page. reader.js fits only the oversized children. */
+  .table-scroll, .math.display {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+  html.js :is(.math.display, .table-scroll) { overflow: clip; }
+  .math.display > .katex-display {
+    width: max-content;
+    margin-inline: auto;
+    transform-origin: left center;
+  }
   .syntax-figure, .pl-figure { max-width: 100%; background: white; border: .7pt solid #cbd5e1; }
   .key-terms, .math-block, .annotated-formula, .syntax-figure, .pl-figure { print-color-adjust: exact; }
   .reader-note-target-active, [data-passage]:target {
