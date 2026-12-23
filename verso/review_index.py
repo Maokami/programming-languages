@@ -13,6 +13,8 @@ from functools import lru_cache
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from passages import PUBLISHED_ALIASES
+from reader_answers import answer_text, disposition, validate_question
 from editions import (
     ALL_UNITS,
     course_nav,
@@ -110,6 +112,11 @@ def load_records(directory=DIRECTORY):
             prefix = 'app-' + target[3]
         if not anchor.startswith(prefix):
             raise ValueError(f'Invalid feedback record {path}')
+        record['disposition'] = disposition(record)
+        if 'public_question' in record:
+            if not ISSUE_URL.fullmatch(record['source_url']):
+                raise ValueError(f'Expected an Issue for {path}')
+            validate_question(record)
         if record.get('disposition') not in LABELS:
             raise ValueError(f'Invalid disposition in {path}')
         if 'contributor' not in record:
@@ -125,6 +132,20 @@ def load_records(directory=DIRECTORY):
             'source_number': int(source[2]),
             'contributor': contributor,
         })
+    # A later correction can move an earlier answer. Resolve one published
+    # hop before credits, cards and snapshots, independent of record ordering.
+    aliases = {old: current for current, previous in PUBLISHED_ALIASES.items() for old in previous}
+    for record in records:
+        previous = record.get('previous_anchors')
+        if isinstance(previous, list):
+            aliases.update((old, record['anchor']) for old in previous if isinstance(old, str))
+    for record in records:
+        if 'public_question' in record and record['anchor'] in aliases:
+            current = aliases[record['anchor']]
+            if current in aliases or not current.startswith(record['prefix']):
+                raise ValueError(f'Invalid passage alias for {record["path"]}')
+            record['anchor'] = current
+            record['target'] = record['target'].split('#')[0] + '#' + current
     records.sort(key=lambda r: (
         unit_sort_key(r['unit']), 0 if r['source_kind'] == 'issues' else 1, r['source_number'], r['key']
     ))
@@ -464,7 +485,7 @@ def load_open_notes(notes_path=None, *, reviews_directory=DIRECTORY):
     resolved = {
         r['source_number']
         for r in load_records(reviews_directory)
-        if r['disposition'] == 'change' and r['source_kind'] == 'issues'
+        if r['source_kind'] == 'issues' and (r['disposition'] == 'change' or 'public_question' in r)
     }
     validated = []
     seen = set()
@@ -586,7 +607,31 @@ def load_discussion_notes(path=DISCUSSION_NOTES):
     return list(validated.values())
 
 
+def resolved_issues(notes_path=None, reviews_directory=DIRECTORY):
+    # Pages supplies the live approval set. Offline PR previews use the exact
+    # checked-in text and never fetch Issue bodies or infer answers from reasons.
+    path = open_notes_file(notes_path)
+    approvals = json.loads(path.read_text(encoding='utf-8')).get('resolved') if path.is_file() else None
+    seen = set()
+    for record in load_records(reviews_directory):
+        question = record.get('public_question')
+        if not question or (approvals is not None and record['key'] not in approvals):
+            continue
+        number = record['source_number']
+        if number in seen:
+            raise ValueError(f'Duplicate public answer for Issue #{number}')
+        seen.add(number)
+        pr = question.get('pr') or (approvals or {}).get(record['key'])
+        yield dict(kind='issues', number=number, url=record['source_url'], chapter=record['unit'],
+                   edition='ko' if record['target'].startswith('ko/') else 'en',
+                   anchor=record['anchor'], contributor=record['contributor'], status='resolved',
+                   title=question['title'], excerpt=question['excerpt'], quote=question.get('quote'),
+                   answer_ko=answer_text(record, True), answer_en=answer_text(record, False),
+                   pr=pr if type(pr) is int and pr > 0 else None)
+
+
 NOTE_BADGES = {
+    'resolved': ('Resolved', '완료됨'),
     'applied': ('Applied to the manuscript', '본문 반영됨'),
     'answered': ('Answered', '답변 완료'),
     'under_review': ('Under review', '검토 중'),
@@ -595,6 +640,7 @@ NOTE_BADGES = {
 
 def load_reader_notes(notes_path=None, *, discussions_path=DISCUSSION_NOTES, reviews_directory=DIRECTORY):
     issues = load_open_notes(notes_path, reviews_directory=reviews_directory)
+    issues.extend(resolved_issues(notes_path, reviews_directory))
     reviews = {r['source_url'] for r in load_records(reviews_directory) if r['disposition'] == 'change'}
     discussions = load_discussion_notes(discussions_path)
     for note in discussions:
@@ -663,6 +709,15 @@ def render_note_item(note, ko):
             f'<div class="reader-note-meta"><a href="{answer_url}" target="_blank" '
             f'rel="noopener noreferrer">{original}</a></div></div>'
         )
+    elif note['status'] == 'resolved':
+        label = '답변' if ko else 'Answer'
+        answer_html = (
+            f'<div class="reader-note-answer"><strong>{label}</strong>'
+            f'<div class="reader-note-excerpt">{html.escape(answer_text(note, ko))}</div></div>'
+        )
+        if pr := note.get('pr'):
+            answer_html += (f'<div class="reader-note-meta"><a href="{REPO}/pull/{pr}" '
+                            f'target="_blank" rel="noopener noreferrer">PR #{pr} ↗</a></div>')
     link_label = f'원 글 보기 (#{note["number"]})' if ko else f'View original (#{note["number"]})'
     issue_attr = f' data-issue="{note["number"]}"' if note.get('kind', 'issues') == 'issues' else ''
     return (
@@ -760,6 +815,11 @@ def chapter_open_notes(page, number, ko=False, *, notes_path=None, discussions_p
 def write_open_notes_snapshot(site, *, notes_path=None, reviews_directory=DIRECTORY):
     notes = load_open_notes(notes_path, reviews_directory=reviews_directory)
     payload = {'schema_version': 1, 'notes': notes}
+    source = open_notes_file(notes_path)
+    if source.is_file():
+        raw = json.loads(source.read_text(encoding='utf-8'))
+        if 'resolved' in raw:
+            payload['resolved'] = raw['resolved']
     (Path(site) / 'open-notes.json').write_text(
         json.dumps(payload, indent=2, ensure_ascii=False) + '\n', encoding='utf-8'
     )

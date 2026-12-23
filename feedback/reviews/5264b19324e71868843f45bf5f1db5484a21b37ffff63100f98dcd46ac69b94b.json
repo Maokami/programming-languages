@@ -4,6 +4,15 @@
   "contributor": null,
   "disposition": "change",
   "reason_ko": "‘의미 = eval(…)인가’라는 질문을 받아들였다. eval(e,σ)는 한 상태에서의 정수 값이고, e의 의미는 e를 고정한 함수 σ ↦ eval(e,σ) 전체다. 기존 문단은 이 정의를 한 문장으로만 말하고 뒤의 예시는 한 상태의 값만 다뤄 둘을 혼동하기 쉬웠다. x+4가 상태에 따라 7 또는 12이지만 의미는 함수 σ ↦ σ(x)+4라는 예를 정의 앞에 두고, eval(식과 상태를 받음)과 ⟦e⟧(상태만 받음)를 구분했다. 영어 정본을 먼저 고치고 한국어 문단을 갱신했다. 평가 등식과 정리는 바꾸지 않았다. #198과 같은 문단이라 함께 고쳤다.",
+  "public_question": {
+    "note_hash": "266346eb4a196a982d533153e9071f34d5d44ea9f7044cf72ffe02da19b93d27",
+    "title": "의미 = eval(…) 이라는 의미인가요?",
+    "excerpt": "한 번의 평가 결과와 식의 의미는 어떻게 다른가요?",
+    "quote": "여기서 의미는 상태에서 정수로 가는 함수다",
+    "pr": 220
+  },
+  "answer_ko": "x가 3인 상태에서 x+4를 평가하면 7이고, x가 8인 상태에서는 12입니다. eval(e, σ)는 이렇게 특정 상태 σ에서 식 e가 내는 정수 하나입니다. 식 e의 의미 ⟦e⟧는 e를 고정한 뒤 어떤 상태를 넣어도 그때의 값을 돌려주는 함수 σ ↦ eval(e, σ)입니다. 그래서 ⟦x+4⟧는 7이나 12가 아니라 함수 σ ↦ σ(x)+4입니다.",
+  "answer_en": "The expression x+4 gives 7 when x is 3 and 12 when x is 8. The result eval(e, σ) is one integer for a particular state σ. Fix e and let the state vary to get the meaning of e, the function ⟦e⟧ that maps each σ to eval(e, σ). For x+4 this function maps σ to σ(x)+4.",
   "target": "ko/chapter-01/#ch01-s2-p-26be39c8c312",
   "previous_anchors": ["ch01-s2-p-33e537c2a754"],
   "sections": [

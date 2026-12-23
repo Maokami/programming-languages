@@ -10,6 +10,7 @@ import time
 from collections import defaultdict
 from translation_intake import trusted_translation
 from reader_feedback import automation_author, api, iter_pages, pages, snapshot, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
+from reader_answers import answer_text, disposition, validate_question
 
 BASE = 'main'
 CONTEXT = 'Textbook verification'
@@ -359,6 +360,8 @@ def notification(pr, published=False, record=None, revision=None):
         state = '변경안이 관리자 검토를 기다리고 있습니다.'
     lines = [f'<!-- reader-proposal: {pr["number"]} -->', state, pr['html_url']]
     if published and revision:
+        if record.get('reader_answer'):
+            lines.insert(1, record['reader_answer'])
         lines.append(f'게시 리비전 [{revision[:7]}](https://github.com/{REPO}/commit/{revision})')
         target = record.get('target') or ''
         if re.fullmatch(r'(?:ko/)?(?:chapter-(?:0[1-9]|[12][0-9]|3[0-8])/#ch[0-9]{2}[-a-z0-9]*|appendix-a[1-7]/#app-a[1-7][-a-z0-9]*)', target):
@@ -415,7 +418,11 @@ def notify(pr, published=False, revision=None):
             path = f'feedback/reviews/{record["key"]}.json'
             result = api(f'repos/{REPO}/contents/{path}?ref={revision}')
             deployed = json.loads(base64.b64decode(result['content']))
-            record = record | {k: deployed.get(k) for k in ('target', 'disposition')}
+            record = record | {'target': deployed.get('target'), 'disposition': disposition(deployed)}
+            if (record['kind'] == 'issue' and deployed.get('source_url') == record['url']
+                    and deployed.get('key') == record['key'] and 'public_question' in deployed):
+                validate_question(deployed)
+                record['reader_answer'] = answer_text(deployed, record['target'].startswith('ko/'))
         by_source[record['kind'], record['number']] = record
         deployed_records.append(record)
     for kind, number in sources(pr, records):

@@ -20,7 +20,7 @@ from study import (
     BOOK_WORKBOOK_CHAPTERS, LAB_MAX_SESSION, ReaderLocations, has_lab_workbook,
     workbook_revision, workbook_stem,
 )
-from review_index import REPOSITORY, load_discussion_notes
+from review_index import REPOSITORY, load_discussion_notes, resolved_issues
 
 ROOT = Path(__file__).resolve().parent / "site/html-multi"
 
@@ -811,6 +811,9 @@ reader_notes = json.loads((ROOT / 'reader-notes.json').read_text())
 assert reader_notes.get('schema_version') == 1 and reader_notes.get('repository') == REPOSITORY
 assert isinstance(reader_notes.get('notes'), list)
 expected_notes = {('issues', note['number']) for note in open_notes['notes']}
+for note in resolved_issues():
+    expected_notes.add(('issues', note['number']))
+    assert note in reader_notes['notes']
 expected_notes.update(('discussions', note['number']) for note in load_discussion_notes())
 actual_notes = [(note['kind'], note['number']) for note in reader_notes['notes']]
 assert len(actual_notes) == len(expected_notes) and set(actual_notes) == expected_notes

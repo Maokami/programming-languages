@@ -106,6 +106,7 @@ jobs:
           ref: main
           persist-credentials: false
       - id: plan
+        name: Plan checks and reconcile Issue answers from successful Pages deployments
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ needs.pr_event.outputs.number || inputs.pull_request }}

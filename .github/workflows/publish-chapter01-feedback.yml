@@ -1,3 +1,4 @@
+# Legacy one-shot Discussion import only. Issue answers for all units ship via pages.yml.
 name: Publish approved Chapter 1 feedback
 on:
   workflow_dispatch:

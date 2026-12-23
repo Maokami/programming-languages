@@ -419,3 +419,21 @@ class ClosingIssuesTests(unittest.TestCase):
         close.assert_called_once()
         self.assertEqual(close.call_args.args[1], '82')
         self.assertEqual(self.patches, [])
+
+    def test_publish_reads_public_answer_from_deployed_record(self):
+        for decision in ('change', 'no-change', 'no_change'):
+            deployed = dict(self.record, disposition=decision, target='ko/appendix-a7/#app-a7-p-new',
+                            public_question=dict(note_hash='a'*64, title='질문', excerpt='요지'),
+                            answer_ko='예를 들어 x는 3입니다. 그러면 x+4는 7입니다.', reason_ko='내부 기록')
+            content = base64.b64encode(json.dumps(deployed).encode())
+            pr = dict(self.pr, merged_at='2026-12-03')
+            with patch.object(actions, 'api', return_value={'content': content}), \
+                    patch.object(actions, 'notice_changed', return_value=False) as notice, \
+                    patch.object(actions, 'close_published_issue'):
+                actions.notify(pr, published=True, revision='a' * 40)
+            old, body = notice.call_args.args
+            self.assertNotIn(deployed['answer_ko'], old)
+            self.assertIn(deployed['answer_ko'], body)
+            self.assertNotIn(deployed['reason_ko'], body)
+            self.assertIn(deployed['target'], body)
+            self.assertIn(pr['html_url'], body)

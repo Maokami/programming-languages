@@ -31,15 +31,15 @@ jobs:
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id }}
           path: /tmp/reader-feedback-intake
-      - name: Check whether public open reader notes changed
+      - name: Check whether public questions or answers changed
         id: check
         env:
           GH_TOKEN: ${{ github.token }}
         run: >-
-          python3 scripts/sync_open_notes.py --check-event --revoke-stale-labels
+          python3 scripts/sync_open_notes.py --include-resolved --check-event --revoke-stale-labels
           --intake-snapshot /tmp/reader-feedback-intake/reader-feedback-intake.json
           --check-published https://maokami.github.io/programming-languages/open-notes.json
-      - name: Trigger Pages rebuild when open notes changed
+      - name: Trigger Pages rebuild when reader notes changed
         if: steps.check.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}

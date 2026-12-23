@@ -996,6 +996,8 @@ class OpenNotesSyncTests(unittest.TestCase):
         self.assertIn("-f reason=open-notes", sync_yml)
         self.assertIn("reason:", pages_yml)
         self.assertIn("github.event.inputs.reason != 'open-notes'", pages_yml)
+        self.assertIn("--include-resolved", sync_yml)
+        self.assertIn("--include-resolved", pages_yml)
         self.assertIn("--allow-api-failure", pages_yml)
         self.assertNotIn("--revoke-stale-labels", pages_yml)
         self.assertIn("add-labels:", rf_md)
@@ -1005,6 +1007,74 @@ class OpenNotesSyncTests(unittest.TestCase):
         self.assertIn("reader-feedback-intake", rf_md)
         self.assertIn("reader note: public", rf_lock)
         self.assertIn("reader-feedback-intake", rf_lock)
+
+
+class ResolvedIssueTests(unittest.TestCase):
+    def test_earlier_answer_moves_with_later_correction(self):
+        with TemporaryDirectory() as tmp:
+            reviews = Path(tmp)
+            for number, anchor in ((1, 'ch01-s2-p-old'), (2, 'ch01-s2-p-new'),
+                                   (3, 'ch01-s2-p-ed78e72e004e')):
+                key = str(number) * 64
+                record = dict(key=key, source_url=f'{review_index.REPO}/issues/{number}',
+                              disposition='change', contributor=None, target='chapter-01/#' + anchor)
+                if number == 2:
+                    record['previous_anchors'] = ['ch01-s2-p-old']
+                else:
+                    record.update(public_question=dict(note_hash='a'*64, title='Question', excerpt='Why?'),
+                                  answer_en='Take x = 1. Then x+4 is 5.')
+                (reviews / (key + '.json')).write_text(json.dumps(record))
+            page = ('<p id="ch01-s2-p-new" data-passage>New</p>'
+                    '<p id="ch01-s2-p-22f20afb9a33" data-passage>Published</p>')
+            page, _ = review_index.chapter_reviews(page, 1, directory=reviews)
+            page = review_index.chapter_open_notes(page, 1, reviews_directory=reviews)
+            self.assertIn('data-notes-for="ch01-s2-p-new"', page)
+            self.assertIn('data-notes-for="ch01-s2-p-22f20afb9a33"', page)
+            self.assertNotIn('data-notes-for="ch01-s2-p-old"', page)
+
+    def test_approved_no_change_in_appendix_and_withdrawal(self):
+        issue = sample_issue(701, state='closed')
+        issue['comments'].append({'author': {'login': 'github-actions', '__typename': 'Bot'},
+                                  'body': '<!-- reader-proposal: 702 -->'})
+        key = 'e' * 64
+        record = dict(key=key, source_url=issue['html_url'], contributor=None, disposition='no_change',
+                      target='appendix-a7/#app-a7-p-old', reason_ko='내부 기록',
+                      public_question=dict(note_hash=reader_feedback.note_content_hash(issue['title'], issue['body']),
+                                           title='A <question>', excerpt='Why?', quote='x < 3'),
+                      answer_en='Take x = 2. Then x < 3 holds.')
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            reviews = root / 'reviews'
+            reviews.mkdir()
+            path = reviews / (key + '.json')
+            path.write_text(json.dumps(record))
+            notes = root / 'open.json'
+            page = ('<p id="app-a7-p-new" data-passage>Text'
+                    '<span id="app-a7-p-old" data-current-passage="app-a7-p-new"></span></p>')
+
+            def render(row, ko=True):
+                snapshot = notes_sync.build_open_notes([row], reviews_directory=reviews, include_resolved=True)
+                self.assertEqual(snapshot['notes'], [])
+                notes.write_text(json.dumps(snapshot))
+                return review_index.chapter_open_notes(page, 'A7', ko, notes_path=notes, reviews_directory=reviews)
+
+            for state in ('closed', 'open'):
+                for ko in (False, True):
+                    built = render(dict(issue, state=state), ko)
+                    self.assertIn('data-notes-for="app-a7-p-new"', built)
+                    self.assertIn('완료됨' if ko else 'Resolved', built)
+                    self.assertIn('A &lt;question&gt;', built)
+                    self.assertIn('Then x &lt; 3 holds.', built)
+                    self.assertIn('/pull/702', built)
+                    self.assertNotIn('내부 기록', built)
+            for withdrawn in (dict(issue, title='Updated'), dict(issue, labels=[]), dict(issue, timeline_events=[]),
+                              dict(issue, labels=issue['labels'] + [{'name': 'invalid'}])):
+                self.assertEqual(render(withdrawn), page)
+            for invalid in (dict(answer_en=''), dict(answer_en='See PR.'), dict(disposition='needs-discussion'),
+                            dict(public_question=dict(record['public_question'], pr='bad'))):
+                path.write_text(json.dumps(dict(record, **invalid)))
+                with self.assertRaises(ValueError):
+                    review_index.load_records(reviews)
 
 
 if __name__ == "__main__":
