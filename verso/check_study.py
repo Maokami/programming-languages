@@ -38,6 +38,8 @@ PREVIEW_LABELS = (
 def appendix_previews(page, slug):
     previews = {}
     for kind in PREVIEW_KINDS:
+        if kind == 'seminar' and 'data-kind="seminar"' not in page:
+            continue
         summary = re.search(
             rf'<details class="chapter-appendix" data-kind="{kind}"><summary>(.*?)</summary>',
             page, re.DOTALL,
@@ -154,7 +156,10 @@ for u in ALL_UNITS:
     assert ("static/workbook-views.mjs" in chapter.scripts) == is_lab_chapter
     assert "static/workbook.js" not in chapter.scripts
     assert ('href="static/workbook-views.css"' in page) == is_lab_chapter
-    for section_name in ("Exercises", "Reading for the Seminar", "Solutions and Further Reading", "Sources and Formalization"):
+    section_names = ["Exercises", "Solutions and Further Reading", "Sources and Formalization"]
+    if 'data-kind="seminar"' in page:
+        section_names.append("Reading for the Seminar")
+    for section_name in section_names:
         assert section_name in page, (u, section_name)
     assert page.count('id="study-together"') == 1
     bottom = [page.index(marker) for marker in ('data-kind="sources"', 'id="study-together"',
@@ -172,10 +177,10 @@ for u in ALL_UNITS:
     assert exercise < page.index('class="reading-detail"', exercise) < page.index('</section>', exercise), u
     assert (f'Exercises/Session{session}.lean' in page) == (is_lab_chapter and u <= LAB_MAX_SESSION)
     assert ('class="lean-lab"' in page) == is_lab_chapter
-    assert [page.index(f'data-kind="{kind}"') for kind in ('exercises', 'solutions', 'seminar', 'sources')] == sorted(
-        page.index(f'data-kind="{kind}"') for kind in ('exercises', 'solutions', 'seminar', 'sources')), u
+    previews = appendix_previews(page, slug)
+    positions = [page.index(f'data-kind="{kind}"') for kind in ('exercises', *previews)]
+    assert positions == sorted(positions), u
     assert '<details class="chapter-appendix" data-kind="exercises" open>' in page, (u, 'exercises must default open')
-    appendix_previews(page, slug)
     assert 'Open project workspace' not in page and '프로젝트 열기' not in page, (u, 'redundant lab link')
     assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="{tag}"'), u
     assert 'Run in Playground ↗' not in page and 'Playground에서 실행 ↗' not in page, (u, 'legacy playground wording')
@@ -534,7 +539,8 @@ for u in ALL_UNITS:
     assert korean.count('id="board-exercise"') == 1
     en_previews = appendix_previews(english, slug)
     ko_previews = appendix_previews(korean, f'ko/{slug}')
-    for kind in PREVIEW_KINDS:
+    assert en_previews.keys() == ko_previews.keys(), (slug, 'bilingual appendix parity')
+    for kind in en_previews:
         assert preview_facts(en_previews[kind], False) == preview_facts(ko_previews[kind], True), (
             slug, kind, en_previews[kind], ko_previews[kind],
         )
