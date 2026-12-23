@@ -1,4 +1,4 @@
--- English SHA-256: 2f43aa5624de2bbd044db43edf96c4fd95392a98025dca1450f53c244c74a339
+-- English SHA-256: d52e0e3547b2eae68d424a7038371604a7a7a9e76366735b33d2d7e2118eb4bc
 -- Terminology SHA-256: b1e30f1f05d897dbcbf1f2b270ab8970affa38a0f863420f84b3272be8f793e4
 import PLBook.Disclosure
 
@@ -269,6 +269,10 @@ $$`p_{\mathsf N}=\{{*}\mathsf{Nat},\{0,\mathit{inc}\}\}\ \mathsf{as}\ \{\exists 
 
 1. ($`\Rightarrow`) 모든 $`Y\in\mathrm{FV}(T_2)`는 $`\Gamma,X`에 묶여 있다. $`Y\neq X`이므로 $`Y\in\mathrm{dom}(\Gamma)`이다.
 2. ($`\Leftarrow`) $`X\in\mathrm{FV}(T_2)`라면 $`\Gamma`에서의 정형성으로부터 $`X\in\mathrm{dom}(\Gamma)`가 나와 가정과 모순이다. $`\square`
+
+:::figureDiagram "ch26-existential-packages"
+그림 26.1. 카운터 패키지를 열어 자연수 결과를 돌려줄 수 있지만 숨긴 상태를 반환하면 탈출 조건을 위반한다.
+:::
 
 즉 탈출 조건은 정형성 불변식을, 그것이 깨질 수 있는 유일한 규칙에 적어 둔 것이다.
 

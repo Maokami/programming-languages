@@ -143,6 +143,10 @@ S-Arrow makes the codomain covariant and the domain contravariant. Read it as a 
   * read-only / write-only capability
 :::
 
+:::figureDiagram "ch24-subtyping-variance"
+Figure 24.1. Function inputs are contravariant and results are covariant. A covariant input admits a stuck projection.
+:::
+
 The rule of thumb: positions that produce values are covariant, positions that consume values are contravariant, and positions that do both are invariant.
 
 # Inversion, canonical forms and substitution

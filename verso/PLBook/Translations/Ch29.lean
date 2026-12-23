@@ -1,4 +1,4 @@
--- English SHA-256: d9dee6184e527b7aacb3173bf255f7bcd1466553b8415d4de6b1f33ce5dda158
+-- English SHA-256: 5e44f92ec1aa7c1667c9f434d17fb482c1711fec23a809e32316d43b98c7abc7
 -- Terminology SHA-256: 3fc3d2753ddce4a3013d8eeb7e1ce1ed4c3cde5028672139fe324f197fd5b0df
 import PLBook.Disclosure
 import PLBook.Lambda.Safety
@@ -315,6 +315,10 @@ $`l`을 위치라 하고, $`\mu_1=(\varnothing,l\mapsto 0)`, $`\Sigma_1=(\varnot
 6. *사용한 전제.* 빈 문맥: 1단계와 4단계(진행은 (i)에만 적용하고 (ii)나 (iii)에는 적용하지 않는다). 타입이 맞는 저장소: 2단계. 여기서 $`\mathrm{dom}(\mu_0)=\mathrm{dom}(\Sigma_0)` 덕분에 $`\Sigma_1`이 정의된다. 증가 $`\Sigma_0\subseteq\Sigma_1`과 저장소 약화: 2–3단계. $`\Sigma_1\ne\varnothing` 아래의 정준형: 4단계. 저장소 타입을 동반한 치환: 5단계.
 
 실행은 E-DerefLoc로 얻은 전제에 E-Pair1을 적용한 $`\{{!}l,l\}\mid\mu_1\to\{0,l\}\mid\mu_1`로 끝난다(연습문제 29.1). 그 지점의 진행에는 $`l`에 셀이 있어야 하는데, 타입이 맞는 저장소가 $`l\in\mathrm{dom}(\Sigma_1)=\mathrm{dom}(\mu_1)`을 보장한다.
+
+:::figureDiagram "ch29-safety-composition"
+그림 29.1. 예제의 첫 두 걸음에서 결과 타입이 보존되며, 저장소는 첫 걸음에서 확장되고 둘째 걸음에서는 그대로 유지된다.
+:::
 
 *예 29.6 (타입이 맞는 저장소를 뺄 때).* $`u'`을 빈 저장소에서 시작하자. 여전히 $`\varnothing\mid\Sigma_1\vdash u':\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`이지만, $`\mathrm{dom}(\varnothing)\ne\{l\}`이므로 $`\varnothing`는 $`\Sigma_1` 아래에서 타입이 맞지 않는다. E-CaseInr가 $`\{{!}l,l\}\mid\varnothing`을 준다. 이 구성은 값이 아니고 한 걸음도 갈 수 없다. E-Pair1에는 $`{!}l`의 걸음이 필요한데, E-DerefLoc는 $`l`에 셀이 있을 때에만 그것을 주고, E-Pair2에는 $`{!}l`이 값이어야 한다. 따라서 정리 29.2에서 저장소 전제 하나만 빼도 결론이 무너진다. 엔지니어링 용어로 말하면, 타입 검사기는 코드를 보증했지만 힙이 코드를 검사할 때 쓴 타입 환경과 맞지 않았다.
 

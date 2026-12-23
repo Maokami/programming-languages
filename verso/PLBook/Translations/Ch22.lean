@@ -1,4 +1,4 @@
--- English SHA-256: accee0e70d2848a5578a1e1b7a66bce6747fbf587c1467dd1ac8d42abd3727ea
+-- English SHA-256: e8a953bea349d0d1b9fe977483e9a1f114cdcc703deeb62c480637fcfa2cd8ff
 -- Terminology SHA-256: 8f09040a8363fe8df02b046b6e09b8c2c7a10dbe9cc1243e371db5bb0e227342
 import PLBook.Disclosure
 import PLBook.Lambda.Unify
@@ -414,6 +414,10 @@ tag := "ch22-s5-bidirectional"
 4. 전환. $`\Gamma\vdash t\Rightarrow A`이고 두 타입이 구문상 일치하면($`A=B`) $`\Gamma\vdash t\Leftarrow B`를 받아들인다.
 
 이제 $`\lambda x.x`를 $`\mathsf{Nat}\to\mathsf{Nat}`에 대해 검사하자. 람다 추상 규칙으로 문맥에 $`x{:}\mathsf{Nat}`을 넣는다. 변수 규칙으로 본체의 타입을 합성하면 $`\mathsf{Nat}`이므로 전환에 성공한다. 이번에는 같은 항만 놓고 $`\varnothing\vdash\lambda x.x\Rightarrow T`를 시도하자. 람다 추상에 적용할 합성 규칙이 없어 시작할 수 없다. 이 장 앞에서 배운 제약 알고리즘은 이 항의 타입을 $`X\to X`로 추론할 수 있다.
+
+:::figureDiagram "ch22-bidirectional-typing"
+그림 22.1. 합성은 항에서 타입을 얻고, 검사는 기대 타입을 항의 구성 요소에 전달한다.
+:::
 
 [23장](chapter-23/index.html)의 CT-LetGen은 `let` 우변의 제약을 $`\mathrm{unify}`로 푼 뒤 타입을 일반화하고, 쓰임마다 새로 인스턴스화한다.
 

@@ -1,5 +1,5 @@
--- English SHA-256: dee8ed364fce6a9a0e04ccc2b1edd2ef3404c774341ac2c21640e8cac483cbca
--- Terminology SHA-256: ed617719f835691920268a0cc9024bde266d54d1ab37d61bd80aab0bb3b0b562
+-- English SHA-256: 725b57c0cf67d5d86d0f82805ff6b4c543bd9e8554b12d06db1546ef2e0a191e
+-- Terminology SHA-256: e1a60b01ea0f922bf957bada5fb0fe05a8e9df2ee18dee261d441c7c561e417d
 import PLBook.Disclosure
 import PLBook.Lambda.Subtyping
 
@@ -143,6 +143,10 @@ S-Arrow는 공역을 공변으로, 정의역을 반변으로 만든다. 계약�
   * 공변 / 반변
   * 정의 24.18
   * 읽기 전용 / 쓰기 전용 권한
+:::
+
+:::figureDiagram "ch24-subtyping-variance"
+그림 24.1. 함수의 인자는 반변이고 결과는 공변이다. 인자에 공변성을 적용하면 멈춘 투영을 허용하게 된다.
 :::
 
 경험칙은 다음과 같다. 값을 만들어 내는 자리는 공변, 값을 소비하는 자리는 반변, 둘 다 하는 자리는 불변이다.

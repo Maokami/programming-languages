@@ -270,6 +270,10 @@ What the chapter does _not_ say. (1) Theorem 23.9 is sufficient, not necessary: 
 
 For example, generalizing $`r` in $`\mathsf{let}\ r=\mathsf{ref}\ (\lambda x.x)\ \mathsf{in}\ldots` would let one use store a Nat function and another read it as a Bool function.
 
+:::figureDiagram "ch23-let-polymorphism"
+Figure 23.1. The identity can be instantiated independently, but a reference would share one cell across instances.
+:::
+
 [Chapter 24](chapter-24/index.html) uses subtyping $`S<:T` and subsumption to give one value several types.
 
 # Exercises

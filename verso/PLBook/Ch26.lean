@@ -268,6 +268,10 @@ Now keep instead the invariant that every judgment $`\Gamma\vdash t:T` satisfies
 1. ($`\Rightarrow`) Every $`Y\in\mathrm{FV}(T_2)` is bound in $`\Gamma,X`; since $`Y\neq X`, $`Y\in\mathrm{dom}(\Gamma)`.
 2. ($`\Leftarrow`) If $`X\in\mathrm{FV}(T_2)`, well-formedness in $`\Gamma` would give $`X\in\mathrm{dom}(\Gamma)`, contradicting the hypothesis. $`\square`
 
+:::figureDiagram "ch26-existential-packages"
+Figure 26.1. Unpacking the counter allows a natural-number result, while returning the hidden state violates the escape condition.
+:::
+
 So the escape condition is the well-formedness invariant, written at the one rule that would otherwise break it.
 
 ## Type substitution and the safety table
