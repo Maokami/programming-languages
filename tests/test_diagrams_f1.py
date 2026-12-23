@@ -7,9 +7,10 @@
 Run after verify.sh: uv run tests/test_diagrams_f1.py --baseline OLD_HTML_MULTI
 """
 import argparse
+import json
 from pathlib import Path
 
-from test_diagrams_v2 import AUDIT, CSS, SITE, check_fonts, check_passages, serve
+from test_diagrams_v2 import AUDIT, CSS, SITE, check_fonts, passages, serve
 
 FIGURES = (
     ("ch03-determinism", ("σ₁ = σ₂", "σ′ = σ″")),
@@ -19,7 +20,7 @@ FIGURES = (
     ("ch07-information-order", ("⊥ ⊑ ⊥ ⊑ σ′", "σ′ ⊑ σ″    (σ′ ≠ σ″)")),
     ("ch08-denotational-imp", ("f_c₂†", "wₙ₊₁ = F(wₙ)")),
     ("ch09-operational-denotational", ("σ ⊢ c ⇓ σ′", "f_c(σ) = ⊥")),
-    ("ch10-hoare-triples", ("{Q[e/x]} x := e {Q}", "x + 3 = 8")),
+    ("ch10-hoare-triples", ("⊨ {Q[e/x]} x := e {Q}", "x + 3 = 8")),
     ("ch11-loop-invariant", ("I ∧ F_b", "2a = i(i + 1) ∧ F_b ⇏ Q")),
     ("ch12-weakest-preconditions", ("P ⇒ wlp(c₁; c₂, Q)", "∃σ′, σ ⊢ c ⇓ σ′")),
     ("ch13-hoare-sound-complete", ("⊢H {P} c {Q}", "⊨ {P} c {Q}")),
@@ -33,6 +34,24 @@ FIGURE = r"""([scope, prefix, korean, expected]) => {
     throw Error(scope + ': wrong caption');
   const svg = figure.querySelector('svg.dv2');
   if (svg.viewBox.baseVal.width !== 680) throw Error(scope + ': wrong v2 grid');
+  const arrows = [...svg.querySelectorAll('path[marker-end]')];
+  for (const arrow of arrows) {
+    const d = arrow.getAttribute('d') ?? '';
+    if ((d.match(/[Mm]/g) ?? []).length !== 1)
+      throw Error(scope + ': expected a single subpath for arrow ' + d);
+  }
+  if (scope === 'ch04-smallstep-paths') {
+    const endpoints = arrows.map(arrow => [
+      arrow.getPointAtLength(0), arrow.getPointAtLength(arrow.getTotalLength()),
+    ]);
+    // The bottom panel connects the facing edges of the two configuration chips.
+    const cycle = endpoints.filter(([start, end]) => start.y > 148 || end.y > 148);
+    const hasArrow = (fromX, toX, y) => cycle.some(([start, end]) =>
+      Math.abs(start.x - fromX) < 0.1 && Math.abs(start.y - y) < 0.1 &&
+      Math.abs(end.x - toX) < 0.1 && Math.abs(end.y - y) < 0.1);
+    if (cycle.length !== 2 || !hasArrow(264, 416, 253) || !hasArrow(416, 264, 265))
+      throw Error(scope + ': expected both directed cycle arrows at their chip edges');
+  }
   for (const node of svg.querySelectorAll('title, desc, text')) {
     if (/[가-힣]/.test(node.textContent) && !korean)
       throw Error(scope + ': Korean in the English SVG');
@@ -71,6 +90,23 @@ def check_figures_present() -> None:
             assert path.read_text().count(f'data-diagram="{scope}"') == 1, (path, scope)
 
 
+def check_baseline(baseline: Path) -> None:
+    assert baseline.resolve() != SITE.resolve(), "supply the pre-change baseline"
+    page_count = id_count = 0
+    for old in baseline.rglob("index.html"):
+        page_count += 1
+        ids = passages(old.read_text())
+        id_count += len(ids)
+        if ids:
+            relative = old.relative_to(baseline)
+            missing = ids - passages((SITE / relative).read_text())
+            assert not missing, (relative, missing)
+    assert page_count and id_count, ("empty baseline pages or passage IDs", page_count, id_count)
+    old_commit = json.loads((baseline / "release.json").read_text())["source_commit"]
+    new_commit = json.loads((SITE / "release.json").read_text())["source_commit"]
+    assert old_commit and old_commit not in ("unknown", new_commit), "supply a distinct baseline build"
+
+
 def audit(page, session, mode: str) -> dict:
     result = page.evaluate(AUDIT, mode)
     check_fonts(session)
@@ -89,9 +125,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--baseline", type=Path, required=True)
     args = parser.parse_args()
-    assert args.baseline.resolve() != SITE.resolve(), "supply the pre-change baseline"
     check_figures_present()
-    check_passages(args.baseline)
+    check_baseline(args.baseline)
 
     from playwright.sync_api import sync_playwright
 

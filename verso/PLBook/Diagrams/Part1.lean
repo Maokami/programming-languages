@@ -170,7 +170,7 @@ private def ch06ContextualEquiv (scope : String) (ko : Bool) : String :=
     panelCard 4 148 672 214 2 (if ko then "관찰을 x로 좁히면 접미 명령이 차이를 드러낸다" else "A suffix exposes what observing x alone hides") true ++
     mathLine 340 212 "C[·] = · ; x := y" ++
     formulaChip 130 254 180 "y := 1" ++ formulaChip 130 296 180 "y := 2" ++
-    curvedArrow scope "M220 254 H457 M220 296 H457" ++
+    curvedArrow scope "M220 254 H457" ++ curvedArrow scope "M220 296 H457" ++
     formulaChip 535 254 156 "x = 1" "negative" ++ formulaChip 535 296 156 "x = 2" "negative" ++
     verdict 340 335 340 false (if ko then "접미 문맥에서 관찰값이 다르다." else "The context distinguishes the results.") false)
 
@@ -226,7 +226,7 @@ private def ch10HoareTriples (scope : String) (ko : Bool) : String :=
     else "To guarantee the postcondition of a terminating assignment, substitute the right-hand expression for x in the postcondition."
   diagram scope 374 title desc (
     panelCard 4 4 672 188 1 (if ko then "정리 10.10 · 사후 조건에서 사전 조건으로" else "Theorem 10.10 · From postcondition to precondition") ++
-    mathLine 340 69 "{Q[e/x]} x := e {Q}" ++
+    mathLine 340 69 "⊨ {Q[e/x]} x := e {Q}" ++
     verdict 126 117 200 true "x + 3 = 8" ++ formulaChip 555 117 166 "x = 8" ++
     labeledArrow scope 472 226 125 96 (formula "Q[e/x]") ++
     prose 340 165 (if ko then "사전 조건이 성립하면 종료 상태에서 사후 조건이 성립한다." else "If the precondition holds, a terminating run satisfies the postcondition.") ++
@@ -242,7 +242,8 @@ private def ch11LoopInvariant (scope : String) (ko : Bool) : String :=
   diagram scope 356 title desc (
     panelCard 4 4 672 160 1 (if ko then "H-while · 보존과 탈출" else "H-while · Preservation and exit") ++
     formulaChip 113 106 128 "I" ++ formulaChip 340 106 160 "I ∧ T_b" ++ verdict 565 106 160 true "I ∧ F_b" ++
-    curvedArrow scope "M177 106 H260 M177 112 Q250 157 450 144 Q485 140 499 120" ++
+    curvedArrow scope "M177 106 H260" ++
+    curvedArrow scope "M177 112 Q250 157 450 144 Q485 140 499 120" ++
     curvedArrow scope "M340 92 C340 58 113 58 113 92" ++
     panelCard 4 176 672 176 2 (if ko then "연습문제 11.1 · 탈출 조건에 필요한 상계" else "Exercise 11.1 · The exit condition needs an upper bound") true ++
     mathLine 340 239 "b: i &lt; n     Q: 2a = n(n + 1)" ++
