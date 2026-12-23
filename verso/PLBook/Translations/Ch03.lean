@@ -1,4 +1,4 @@
--- English SHA-256: 780364e495a345254860d471d9092b67954d67de3784695e13fa8be5d1ae92e6
+-- English SHA-256: f0579337517a8e3e9cf250513d0cc8c92b0c87925ddeef0182aaf513e998960f
 -- Terminology SHA-256: ba71cb9aa498499c3a79b7131e9a77c65d128f68ab67f104b4858111bb34aa1f
 import PLBook.Disclosure
 import PLBook.IMP.Determinacy
@@ -59,7 +59,7 @@ file := "chapter-03"
 tag := "ch03-bridge"
 %%%
 
-*동기.* [1장 정리 1.7](chapter-01/index.html#ch01-s5)과 따름정리 1.8에 따르면 평가 규칙은 각 상태에서 식마다 값을 정확히 하나 주며, 그 값은 $`\mathrm{eval}(e,\sigma)$`로 계산한 정수다.
+*동기.* [1장 정리 1.7](chapter-01/index.html#ch01-s5)과 따름정리 1.8에 따르면 평가 규칙은 각 상태에서 식마다 값을 정확히 하나 주며, 그 값은 $`\mathrm{eval}(e,\sigma)`로 계산한 정수다.
 
 2장은 식 위에 명령을 세우고 $`\sigma\vdash c\Downarrow\sigma'`을 여섯 추론 규칙으로 정의했다([정의 2.3](chapter-02/index.html#ch02-s2)). 이 판단 뒤에는 함수가 없다. 이것은 _관계_, 곧 규칙에 대해 닫힌 가장 작은 세 쌍의 집합이다. 관계는 한 입력을 여러 출력과 잇기도 하고, 어떤 출력과도 잇지 않기도 한다. [2장 §2.4](chapter-02/index.html#ch02-s4)에서 이미 보았듯 $`\Omega=\mathsf{while\ true\ do\ skip}`은 어떤 상태도 아무것과 잇지 않는다. 이 장은 반대 방향의 질문을 던진다. 한 명령이 한 상태를 _서로 다른 두_ 최종 상태와 이을 수 있는가? 그럴 수 없음을 보이는 것은, 명령을 하나 고정할 때마다 $`\Downarrow`가 부분 함수의 그래프임을 보이는 것과 같다.
 
@@ -416,7 +416,7 @@ theorem PLBook.IMP.omegaNoRun (s t : PLBook.IMP.store) :
 tag := "ch03-next"
 %%%
 
-[4장](chapter-04/index.html#ch04-s1)에서는 잔여 명령과 현재 상태의 쌍인 구성 $`\langle c,\sigma\rangle$` 사이의 한 걸음 전이를 정의한다. 발산은 전이가 이어지는 [무한 경로](chapter-04/index.html#ch04-s3)로 나타낸다.
+[4장](chapter-04/index.html#ch04-s1)에서는 잔여 명령과 현재 상태의 쌍인 구성 $`\langle c,\sigma\rangle` 사이의 한 걸음 전이를 정의한다. 발산은 전이가 이어지는 [무한 경로](chapter-04/index.html#ch04-s3)로 나타낸다.
 
 # 연습문제
 %%%

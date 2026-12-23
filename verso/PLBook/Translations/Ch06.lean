@@ -1,4 +1,4 @@
--- English SHA-256: d08275582776b2c5eb202d05bafba1c21edf9cfe5a4d44381fa89310e171c4d3
+-- English SHA-256: e469f3eab4f50c364ef821f7bb571d08c51ca8f9cc01de7cac8119017e4994c0
 -- Terminology SHA-256: 6c906931a1aa981ee8956f9df9befaba9bc473f5b8423f12b6dc780eac2ec149
 import PLBook.Disclosure
 import PLBook.IMP.Equivalence
@@ -514,7 +514,7 @@ $$`\Phi(X)=\{(\sigma,\sigma)\mid B(b,\sigma)=\mathsf{false}\}\cup\{(\sigma,\sigm
 
 *예 6.20 (해가 너무 많다).* $`b`를 참, $`c`를 skip으로 두자. 그러면 $`\mathrm{Exec}(c)`는 항등 관계이고 _모든_ 관계 $`X`에 대해 $`\Phi(X)=X`이다. 모든 관계가 이 등식의 해이지만 $`\mathrm{Exec}(W)=\emptyset`은 그중 가장 작은 해이다. 등식만으로는 루프가 결정되지 않으며 실행은 최소 해를 고른다.
 
-[7장](chapter-07/index.html)에서는 명령을 상태 변환기 $`\Sigma\to\Sigma_\bot$`로 나타내고, 변환기가 주는 정보에 따라 순서를 정한다.
+[7장](chapter-07/index.html)에서는 명령을 상태 변환기 $`\Sigma\to\Sigma_\bot`로 나타내고, 변환기가 주는 정보에 따라 순서를 정한다.
 
 # 연습문제
 %%%

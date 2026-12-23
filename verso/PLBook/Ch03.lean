@@ -57,7 +57,7 @@ file := "chapter-03"
 tag := "ch03-bridge"
 %%%
 
-*Motivation.* By [Chapter 1, Theorem 1.7](chapter-01/index.html#ch01-s5) and Corollary 1.8, the evaluation rules give every expression exactly one value in each state, namely the integer computed by $`\mathrm{eval}(e,\sigma)$`.
+*Motivation.* By [Chapter 1, Theorem 1.7](chapter-01/index.html#ch01-s5) and Corollary 1.8, the evaluation rules give every expression exactly one value in each state, namely the integer computed by $`\mathrm{eval}(e,\sigma)`.
 
 Chapter 2 built commands on top of expressions and defined $`\sigma\vdash c\Downarrow\sigma'` by six inference rules ([Definition 2.3](chapter-02/index.html#ch02-s2)). No function stands behind this judgment. It is a _relation_: the least set of triples closed under the rules. A relation may link one input to several outputs, or to none. [Chapter 2, §2.4](chapter-02/index.html#ch02-s4) already showed that $`\Omega=\mathsf{while\ true\ do\ skip}` links every state to nothing. This chapter asks the opposite question: can a command link one state to _two different_ final states? Proving that it cannot is the same as proving that $`\Downarrow`, for each fixed command, is the graph of a partial function.
 
@@ -414,7 +414,7 @@ To test the distinction, compare `skip` with $`\Omega` at any state $`\sigma`. T
 tag := "ch03-next"
 %%%
 
-[Chapter 4](chapter-04/index.html#ch04-s1) introduces one-step transitions between configurations $`\langle c,\sigma\rangle$` of a residual command and its current state. This lets us describe divergence as an [infinite path](chapter-04/index.html#ch04-s3).
+[Chapter 4](chapter-04/index.html#ch04-s1) introduces one-step transitions between configurations $`\langle c,\sigma\rangle` of a residual command and its current state. This lets us describe divergence as an [infinite path](chapter-04/index.html#ch04-s3).
 
 # Exercises
 %%%

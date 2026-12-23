@@ -128,7 +128,7 @@ In Example 16.1, the code $`\lambda y.x` alone cannot tell us which value to use
 * An environment is _well formed_ if every closure in its range is well formed.
 * A pair $`(t,\rho)` is well formed if $`\mathrm{FV}(t)\subseteq\mathrm{dom}(\rho)` and $`\rho` is well formed.
 
-*Remark (shadowing).* Environments allow repeated names. A lookup takes the most recent binding, so extending $`\rho$` requires no freshness condition.
+*Remark (shadowing).* Environments allow repeated names. A lookup takes the most recent binding, so extending $`\rho` requires no freshness condition.
 
 # Evaluation contexts: generalizing sequence contexts
 %%%

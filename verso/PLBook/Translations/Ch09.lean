@@ -1,4 +1,4 @@
--- English SHA-256: c11da334d158817d4c5c16007793c90df88635cf75d2daf1f26e8ded2ba32b7f
+-- English SHA-256: 872ce0cf150710ea84294f3f3319b6aed15458f856aaf2cb76c8cd7188027fd9
 -- Terminology SHA-256: 89a6eebd8ef5620b5cde340971162cfc5f85c3aeb8947ab028710a56fd99edf2
 import PLBook.Disclosure
 import PLBook.IMP.Correspondence
@@ -13,7 +13,7 @@ file := "chapter-09"
 %%%
 
 :::chapterGuide
-*이 장에서.* 표시 $`f_c$`가 상태를 돌려줄 때와 [2장](chapter-02/index.html)의 큰걸음 규칙에서 그 결과를 유도할 때가 정확히 일치한다.
+*이 장에서.* 표시 $`f_c`가 상태를 돌려줄 때와 [2장](chapter-02/index.html)의 큰걸음 규칙에서 그 결과를 유도할 때가 정확히 일치한다.
 
 :::
 
@@ -388,7 +388,7 @@ theorem PLBook.IMP.threeSemanticsAgreement
 `executionIffDenotation`의 대칭형과 `PLBook.IMP.Paths`의 `terminatingEquivalence`를 하나로 묶는다. [Correspondence.lean에서 전체 증명 보기](lean/Correspondence.html#threeSemanticsAgreement)
 :::
 
-[10장](chapter-10/index.html)에서는 Hoare 삼중항 $`\{P\}\,c\,\{Q\}$`으로, 종료하는 실행의 결과가 요구 조건을 만족하게 하는 초기 상태를 묻는다.
+[10장](chapter-10/index.html)에서는 Hoare 삼중항 $`\{P\}\,c\,\{Q\}`으로, 종료하는 실행의 결과가 요구 조건을 만족하게 하는 초기 상태를 묻는다.
 
 # 연습문제
 %%%

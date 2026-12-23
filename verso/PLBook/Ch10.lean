@@ -321,7 +321,7 @@ Lemma 10.11 showed that, for assignment, there is a _best_ precondition: one tha
 
 $$`\mathrm{wlp}(c,Q)(\sigma)\quad\Longleftrightarrow\quad\forall\sigma'\in\Sigma,\ \sigma\vdash c\Downarrow\sigma'\Rightarrow Q(\sigma').`
 
-The assertion holds when every terminating execution of $`c$` from $`\sigma$` ends in a state satisfying $`Q$`. If no execution from $`\sigma$` terminates, it holds vacuously. Dijkstra calls this the weakest *liberal* precondition.
+The assertion holds when every terminating execution of $`c` from $`\sigma` ends in a state satisfying $`Q`. If no execution from $`\sigma` terminates, it holds vacuously. Dijkstra calls this the weakest *liberal* precondition.
 
 *Theorem 10.15 (Triples are implications into wlp).* For all assertions $`P,Q` and every command $`c`,
 

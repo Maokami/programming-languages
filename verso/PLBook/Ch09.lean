@@ -11,7 +11,7 @@ file := "chapter-09"
 %%%
 
 :::chapterGuide
-*In this chapter.* The denotation $`f_c$` returns a state exactly when the big-step rules of [Chapter 2](chapter-02/index.html) derive that result.
+*In this chapter.* The denotation $`f_c` returns a state exactly when the big-step rules of [Chapter 2](chapter-02/index.html) derive that result.
 
 :::
 
@@ -386,7 +386,7 @@ theorem PLBook.IMP.threeSemanticsAgreement
 Pairs the symmetric form of `executionIffDenotation` with `terminatingEquivalence` from `PLBook.IMP.Paths`. [View full proof in Correspondence.lean](lean/Correspondence.html#threeSemanticsAgreement)
 :::
 
-[Chapter 10](chapter-10/index.html) uses Hoare triples $`\{P\}\,c\,\{Q\}$` to ask which initial states guarantee the required result whenever execution terminates.
+[Chapter 10](chapter-10/index.html) uses Hoare triples $`\{P\}\,c\,\{Q\}` to ask which initial states guarantee the required result whenever execution terminates.
 
 # Exercises
 %%%

@@ -512,7 +512,7 @@ Then $`\mathrm{Exec}(W)=\Phi(\mathrm{Exec}(W))`.
 
 *Example 6.20 (Too many solutions).* Let $`b` be true and $`c` be skip. Then $`\mathrm{Exec}(c)` is the identity, and $`\Phi(X)=X` for _every_ relation $`X`. Every relation solves the equation, yet $`\mathrm{Exec}(W)=\emptyset`, the smallest one. The equation alone does not determine the loop; execution picks the least solution.
 
-[Chapter 7](chapter-07/index.html) represents commands by state transformers $`\Sigma\to\Sigma_\bot$` and orders these transformers by the information they provide.
+[Chapter 7](chapter-07/index.html) represents commands by state transformers $`\Sigma\to\Sigma_\bot` and orders these transformers by the information they provide.
 
 # Exercises
 %%%

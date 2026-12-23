@@ -1,4 +1,4 @@
--- English SHA-256: d40bd01b076a8937ec28fe2c71a6377bce93bed107a9cb0e169341971fce8d77
+-- English SHA-256: 27545665379913e791e9d8b722a5fc16e09bf70e635fd01742011134258df918
 -- Terminology SHA-256: 533cfd24f1dc7a313b37b1f5b2ec6cc2492a1d7fe67ddefe57858f6621d82dea
 import PLBook.Disclosure
 import PLBook.Lambda.CEK
@@ -130,7 +130,7 @@ $$`w ::= \langle \lambda x.t,\ \rho\rangle \qquad \rho ::= \varnothing \mid \rho
 * 환경은 그 치역에 있는 모든 클로저가 정형이면 _정형_이다.
 * 쌍 $`(t,\rho)`는 $`\mathrm{FV}(t)\subseteq\mathrm{dom}(\rho)`이고 $`\rho`가 정형이면 정형이다.
 
-*참고 (가리기).* 환경에서는 이름이 중복될 수 있다. 조회는 가장 최근에 추가한 바인딩을 고르므로 $`\rho$`를 확장할 때 새 이름을 요구하지 않는다.
+*참고 (가리기).* 환경에서는 이름이 중복될 수 있다. 조회는 가장 최근에 추가한 바인딩을 고르므로 $`\rho`를 확장할 때 새 이름을 요구하지 않는다.
 
 # 평가 문맥: 순차 합성 문맥의 일반화
 %%%

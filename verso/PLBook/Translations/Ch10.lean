@@ -1,4 +1,4 @@
--- English SHA-256: ccfd3f2cc7097c3ebe1145dfe5dbd38f9c0a20adf44162423d5a3d6fbf91afa2
+-- English SHA-256: c40e0458971df292ccfcc479b4680c1612e93002db334e935611cbfd76f897dc
 -- Terminology SHA-256: 1c45d24839f0da87919da9db795523c90abc89b9de4011d97d2a21ffeef2bbba
 import PLBook.Disclosure
 import PLBook.IMP.Hoare
@@ -323,7 +323,7 @@ tag := "ch10-s6"
 
 $$`\mathrm{wlp}(c,Q)(\sigma)\quad\Longleftrightarrow\quad\forall\sigma'\in\Sigma,\ \sigma\vdash c\Downarrow\sigma'\Rightarrow Q(\sigma').`
 
-$`\sigma$`에서 시작한 $`c$`의 모든 종료 실행이 $`Q$`를 만족하는 상태에서 끝나면 이 단언이 성립한다. $`\sigma$`에서 시작한 실행이 하나도 종료하지 않으면 공허하게 성립한다. Dijkstra는 이를 최약 *자유* 사전 조건이라 부른다.
+$`\sigma`에서 시작한 $`c`의 모든 종료 실행이 $`Q`를 만족하는 상태에서 끝나면 이 단언이 성립한다. $`\sigma`에서 시작한 실행이 하나도 종료하지 않으면 공허하게 성립한다. Dijkstra는 이를 최약 *자유* 사전 조건이라 부른다.
 
 *정리 10.15 (삼중항은 wlp로의 함의이다).* 모든 단언 $`P,Q`와 모든 명령 $`c`에 대해
 
