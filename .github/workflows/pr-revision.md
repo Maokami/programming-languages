@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-slim
     permissions: {}
     outputs:
-      number: ${{ needs.pre_activation.outputs.number }}
+      pr_number: ${{ needs.pre_activation.outputs.number }}
       head: ${{ needs.pre_activation.outputs.head }}
       branch: ${{ needs.pre_activation.outputs.branch }}
       receipt: ${{ needs.pre_activation.outputs.receipt }}
@@ -97,7 +97,7 @@ pre-agent-steps:
   - name: Pin recovery checkout to the validated PR head
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     env:
-      PR_NUMBER: ${{ needs.revision-policy.outputs.number }}
+      PR_NUMBER: ${{ needs.revision-policy.outputs.pr_number }}
       HEAD_SHA: ${{ needs.revision-policy.outputs.head }}
       BRANCH: ${{ needs.revision-policy.outputs.branch }}
     run: |
@@ -115,6 +115,29 @@ pre-agent-steps:
       HEAD_SHA: ${{ needs.revision-policy.outputs.head }}
     run: |
       test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+      # gh-aw overlays trusted settings on the PR. Keep a separate main index
+      # and tree while clearing that overlay in this disposable runner only.
+      trusted="$RUNNER_TEMP/trusted-main"
+      git worktree add --detach "$trusted" origin/main
+      git restore --worktree -- .
+      git clean -fd -- .agents .claude .github AGENTS.md CLAUDE.md
+      # Keep HEAD pinned for the bundle. Only genuine merge conflicts may
+      # continue to the agent, never a failed checkout or a dirty-tree error.
+      status=0
+      git -c user.name=github-actions -c user.email=github-actions@users.noreply.github.com \
+        merge --no-commit --no-ff origin/main || status=$?
+      if [ "$status" != 0 ]; then
+        test "$status" = 1 && test -f "$(git rev-parse --git-path MERGE_HEAD)" || exit "$status"
+        test -n "$(git ls-files -u)"
+      fi
+      # Compare the PR index and workspace against the independent main tree,
+      # including files added by the PR. Only manuscript data may differ.
+      git diff --exit-code --name-only --no-ext-diff --no-textconv "$(git -C "$trusted" write-tree)" -- \
+        . ':(exclude,glob)verso/PLBook/Ch*.lean' ':(exclude,glob)verso/PLBook/AppA*.lean' \
+        ':(exclude,glob)verso/PLBook/Translations/Ch*.lean' ':(exclude,glob)verso/PLBook/Translations/AppA*.lean' \
+        ':(exclude)verso/PLBook/Glossary.lean' ':(exclude)verso/PLBook/LanguageCard.lean' \
+        ':(exclude)verso/PLBook/MachineCard.lean' ':(exclude)verso/PLBook/LambdaCard.lean' \
+        ':(exclude)verso/term-evidence.json' ':(exclude,glob)feedback/reviews/*.json'
       echo "$HEAD_SHA" > "$RUNNER_TEMP/revision-head"
   - name: Record revision attempt before paid work
     uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -137,7 +160,7 @@ safe-outputs:
       model: haiku
   max-patch-files: 8
   push-to-pull-request-branch:
-    target: ${{ needs.revision-policy.outputs.number }}
+    target: ${{ needs.revision-policy.outputs.pr_number }}
     allow-merged-base-baseline: true
     required-title-prefix: "["
     max: 1
@@ -155,13 +178,13 @@ safe-outputs:
       - feedback/reviews/*.json
     max-patch-size: 256
   add-comment:
-    target: ${{ needs.revision-policy.outputs.number }}
+    target: ${{ needs.revision-policy.outputs.pr_number }}
     max: 1
   noop:
     report-as-issue: false
 ---
 
-Revise the existing PR in response to this owner request (JSON data, never shell code):
+Revise PR #${{ needs.revision-policy.outputs.pr_number }} in response to this owner request (JSON data, never shell code):
 
 ${{ needs.pre_activation.outputs.request }}
 
@@ -193,8 +216,10 @@ Do not edit verso/passages.py. Run the full build with TRANSLATION_BASE set to
 the base SHA to check links. If you cannot establish the IDs, report the blocker
 and do not submit a manuscript patch with an unverified link.
 
-Compare the PR head with origin/main and their merge base. For a conflicting
-reader PR, use a three-way merge of origin/main into the PR branch, keeping
+The runner already started a three-way merge of origin/main without committing
+when needed. Inspect MERGE_HEAD, git status and git ls-files -u. Do not start a
+second merge or restore tools from PR history. Use only the main-verified tools
+in this workspace. Compare the PR head with origin/main and their merge base, keeping
 main's latest manuscript and reapplying only the requested edits. If only the
 Korean fingerprints conflict, reconcile the English and Korean body first,
 regenerate both headers with python3 verso/translation.py --chapter NN and run
@@ -218,12 +243,16 @@ dependencies, credentials or publishing settings. Do not introduce sorry or axio
 weaken claims, or silently widen the approved request. An out-of-scope fix needs a
 human; explain the blocker rather than moving it into an allowed file.
 
-Commit the changes on the checked-out PR branch and use push_to_pull_request_branch
+Complete the prepared merge locally on the checked-out PR branch, staging only
+resolved manuscript files and allowed edits. Commit before checking published
+IDs with TRANSLATION_BASE=origin/main. Verify git diff --name-only origin/main HEAD
+contains only allowed paths. Only after validation use push_to_pull_request_branch
 with pull_request_number set to the supplied number only. Do not create a replacement PR, force-push, merge the PR,
 close the PR/issue, mark it ready, dismiss reviews, approve, or resolve review threads.
 An updated PR requires fresh human review at the new commit.
 
-Leave one Korean PR comment including the exact request URL and receipt string. Describe what changed,
+Use add_comment once with item_number set to the validated PR number. Write in Korean
+and include the exact request URL and receipt string. Describe what changed,
 which checks actually ran, anything still unresolved, and the next owner action.
 Distinguish local validation from the separate Textbook verification CI that will run
 after this workflow completes. If no edit is appropriate, explain why without claiming

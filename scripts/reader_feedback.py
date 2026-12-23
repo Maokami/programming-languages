@@ -194,14 +194,14 @@ MANUSCRIPT = re.compile(r'verso/PLBook/(?:Translations/)?(?:Ch(\d\d)|App(A[1-7])
 def feedback_unit(item):
     body = item.get('body') or ''
     sessions = re.findall(rf'(?im)^Session:\s*({UNIT})[ \t]*\r?$', body)
-    if sessions:
-        # The site app appends metadata after the reader's free text.
+    if sessions and reader_intake_bot(item.get('user') or {}):
+        # Only the site app appends authoritative metadata after the free text.
         return sessions[-1].upper()
-    links = re.findall(rf'(?i)/(?:chapter|appendix)-({UNIT})/', body)
-    if links:
-        return links[0].upper()
-    title = re.match(rf'(?i)^\[(?:Session|Appendix) ({UNIT})\]', item.get('title', ''))
-    return title[1].upper() if title else None
+    title = item.get('title') or ''
+    links = re.findall(rf'(?i)/(?:chapter|appendix)-({UNIT})/', title + '\n' + body)
+    tags = re.findall(rf'(?i)\[(?:Session|Appendix) ({UNIT})\]', title)
+    units = {value.upper() for value in sessions + links + tags}
+    return units.pop() if len(units) == 1 else None
 
 
 def snapshot(kind, item, comments):
@@ -434,7 +434,7 @@ def bounded_batch(items):
         if 'text_unavailable' in item:
             oversized.append(item)
             continue
-        if selected and item.get('unit') != selected[0].get('unit'):
+        if selected and (not item.get('unit') or item['unit'] != selected[0].get('unit')):
             continue  # One unit per proposal, chosen by the first readable item.
         candidate = json.dumps([*selected, item], ensure_ascii=False)
         if len(candidate.encode('utf-8')) > MAX_BATCH_BYTES:

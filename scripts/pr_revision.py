@@ -67,7 +67,7 @@ def valid_comment(post, number):
             and COMMAND.fullmatch((post.get('body') or '').strip()))
 
 
-def revision(pr, kind, ident, comments=None):
+def revision(pr, kind, ident, comments=None, reviews=None):
     number, head = pr['number'], pr['head']['sha']
     if kind == 'comment':
         post = api(f'{ROOT}/issues/comments/{ident}')
@@ -89,11 +89,17 @@ def revision(pr, kind, ident, comments=None):
                   if owner(p.get('user', {})) and (p.get('body') or '').strip()]
         if not body.strip() and not inline:
             return None
+    if reviews is None:
+        reviews = pages(f'{ROOT}/pulls/{number}/reviews')
+    approved = max((r['submitted_at'] for r in reviews if r.get('state') == 'APPROVED'
+                    and r.get('commit_id') == head and owner(r.get('user', {}))), default=None)
+    if approved and post['created_at' if kind == 'comment' else 'submitted_at'] <= approved:
+        return None
     receipt = f'pr-revision-{number}-{kind}-{ident}-{head}'
     if comments is None:
         comments = pages(f'{ROOT}/issues/{number}/comments')
-    if any(automation_author(c) and (post['html_url'] in (c.get('body') or '')
-                                    or receipt in (c.get('body') or '')) for c in comments):
+    answered = re.compile(rf"{re.escape(post['html_url'])}(?!\w)|(?<![\w-]){re.escape(receipt)}(?![\w-])")
+    if any(automation_author(c) and answered.search(c.get('body') or '') for c in comments):
         return None
     if claimed(receipt):
         return None
@@ -106,18 +112,11 @@ def recover(pr):
     comments = pages(f'{ROOT}/issues/{number}/comments')
     reviews = pages(f'{ROOT}/pulls/{number}/reviews')
     requests = [(c['created_at'], 'comment', c['id']) for c in comments if valid_comment(c, number)]
-    # GitHub lists reviews chronologically. A newer approval supersedes a
-    # change request even when the PR head has not moved.
-    for review in reversed(reviews):
-        if not owner(review.get('user', {})) or review.get('commit_id') != pr['head']['sha']:
-            continue
-        if review['state'] == 'APPROVED':
-            requests = [r for r in requests if r[0] > review['submitted_at']]
-            break
-        if review['state'] == 'CHANGES_REQUESTED':
-            requests.append((review['submitted_at'], 'review', review['id']))
+    requests.extend((r['submitted_at'], 'review', r['id']) for r in reviews
+                    if owner(r.get('user', {})) and r.get('commit_id') == pr['head']['sha']
+                    and r['state'] == 'CHANGES_REQUESTED')
     for _, kind, ident in sorted(requests, reverse=True):
-        if item := revision(pr, kind, ident, comments):
+        if item := revision(pr, kind, ident, comments, reviews):
             return item
     return None
 

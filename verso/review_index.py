@@ -1,4 +1,5 @@
 """Render accepted feedback records alongside their passages and in the contributions chapter."""
+import ast
 import html
 import json
 import os
@@ -208,10 +209,7 @@ def baseline_passages(base):
         return subprocess.check_output(['git', *args], cwd=VERSO.parent, text=True)
 
     ancestor = git('merge-base', base, 'HEAD').strip()
-    paths = set(git('diff', '--name-only', ancestor, 'HEAD', '--',
-                    'feedback/reviews', 'verso/PLBook').splitlines())
-    if not any(path.startswith('feedback/reviews/') for path in paths):
-        return {}
+    paths = set(git('diff', '--name-only', '--no-renames', ancestor, 'HEAD', '--', 'verso/PLBook').splitlines())
     changed = {unit: f'PLBook/{unit_module(unit)}.lean' for unit in ALL_UNITS
                if f'verso/PLBook/{unit_module(unit)}.lean' in paths}
     if not changed:
@@ -238,6 +236,16 @@ def baseline_passages(base):
         update_pages(site)
         result = {unit: set(passage_ids((site / unit_slug(unit) / 'index.html').read_text()))
                   for unit in changed}
+    # update_pages uses today's alias table. Include aliases that were
+    # published at the merge base even if the table itself has since changed.
+    # Read only the literal mapping, never import code from another revision.
+    source = ast.parse(git('show', f'{ancestor}:verso/passages.py'))
+    aliases = ast.literal_eval(next(node.value for node in source.body if isinstance(node, ast.Assign)
+                                    and isinstance(node.targets[0], ast.Name)
+                                    and node.targets[0].id == 'PUBLISHED_ALIASES'))
+    for ids in result.values():
+        for current in ids.intersection(aliases):
+            ids.update(aliases[current])
     for path in git('ls-tree', '-r', '--name-only', ancestor, '--', 'feedback/reviews').splitlines():
         if path.endswith('.json'):
             record = json.loads(git('show', f'{ancestor}:{path}'))
