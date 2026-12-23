@@ -20,6 +20,34 @@ file := "chapter-09"
 
 *Lean 4* · [Correspondence.lean](lean/Correspondence.html), [Denotation.lean](lean/Denotation.html) (5 declarations)
 
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * First use
+*
+  * [relational composition](glossary/index.html#term-relational-composition)
+  * $`R\mathbin{;}S`
+  * Join two relations at a common intermediate state.
+  * [Chapter 9](chapter-09/index.html#ch09-s2)
+*
+  * [nested induction](glossary/index.html#term-nested-induction)
+  * $`Q_W(n)`
+  * Inside the loop case, induct on the approximation stage.
+  * [Chapter 9](chapter-09/index.html#ch09-s3)
+*
+  * [partial function and its graph](glossary/index.html#term-partial-function-and-its-graph)
+  * $`\mathrm{graph}(g)`
+  * Keep the input–output pairs whose outputs are states.
+  * [Chapter 3](chapter-03/index.html#ch03-s3)
+*
+  * [denotation](glossary/index.html#term-denotation)
+  * $`f_c`
+  * The mathematical meaning of a command as a state transformer.
+  * [Chapter 1](chapter-01/index.html#ch01-s9)
+:::
+
 # Motivation: one loop, two accounts
 %%%
 tag := "ch09-s1"
@@ -59,6 +87,16 @@ Only states appear as second components; $`\bot` never does. Recall from [Chapte
 Sequencing is where the two accounts meet. The sequence rule for $`c_1;c_2` asks for an intermediate state; the meaning $`f_{c_1;c_2}=f_{c_2}^\dagger\circ f_{c_1}` ([Chapter 7, Definition 7.6](chapter-07/index.html#ch07-s2)) hides it inside the strict extension.
 
 *Example 9.3 (Sequencing through a strict extension).* Let $`x\ne y`, $`c_1=(x:=1)` and $`c_2=(y:=x+1)`. Then $`f_{c_1}(\sigma)=\sigma[x\mapsto1]=:\sigma_1` is a state, so $`f_{c_2}^\dagger(\sigma_1)=f_{c_2}(\sigma_1)=\sigma_1[y\mapsto2]`. If instead the prefix were $`\mathsf{while\ true\ do\ skip}`, its meaning is $`\bot` everywhere (§9.6), the strict extension returns $`\bot`, and there is no intermediate state at all.
+
+:::annotatedFormula
+*The state at the join*
+
+$$`h^\dagger(g(\sigma))=\sigma'\ \Longleftrightarrow\ \exists\sigma_1\in\Sigma,\ g(\sigma)=\sigma_1\ \land\ h(\sigma_1)=\sigma'`
+
+* $`g` runs the first part from $`\sigma`. A state result is the witness $`\sigma_1`.
+* $`h^\dagger` passes a state to $`h` and carries $`\bot` through unchanged. If the first part diverges, there is no witness.
+* From a derivation, supply the witness at the join. From a composed state result $`\sigma'`, recover it to build the two premises.
+:::
 
 *Lemma 9.4 (Intermediate state).* For state transformers $`g,h` and states $`\sigma,\sigma'`,
 
@@ -149,6 +187,10 @@ Combines `executionDenotes` (induction on the `cexec` derivation, using the fixe
   * Witness built
   * an outcome equation
   * a derivation tree
+*
+  * What gets smaller in the loop case
+  * The premise for the rest of $`W` has smaller derivation height.
+  * The body is a smaller command. The rest of $`W` uses stage $`n` in the step for $`n+1`.
 :::
 
 The placement of quantifiers is deliberate. In $`P(D)` nothing is quantified: each premise fixes its own states. In $`Q(c)` the states are quantified inside, because in the sequence case the induction hypothesis for $`c_2` is needed at the intermediate state, not at $`\sigma`—the same lesson as [Chapter 3’s determinacy proof](chapter-03/index.html#ch03-s2).
@@ -219,6 +261,8 @@ $$`Q_W(n)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ w_n(\sigma)=\sigma'\Rightarro
 3. *Conclude.* Apply $`Q_W(n)`, for the stage $`n` of step 1, at $`(\sigma,\sigma')`.
 
 The body hypothesis comes from a smaller command, the loop hypothesis from a smaller stage. This completes the proof of Theorem 9.6. $`\square`
+
+Check the indexing on Example 9.1. Starting at $`x=0`, the loop needs two body executions. At stage $`2`, the second execution leaves stage $`0`, which always returns $`\bot` without checking the guard. Starting at stage $`3` leaves stage $`1` after the second execution. That stage checks the guard, finds it false, and returns the final state. Counting body executions alone would predict a result one stage too early.
 
 # Scope: divergence, leastness, equivalence
 %%%

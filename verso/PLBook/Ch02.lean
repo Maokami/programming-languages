@@ -20,6 +20,44 @@ file := "chapter-02"
 
 *Lean 4* · [Determinacy.lean](lean/Determinacy.html) (4 declarations)
 
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * Where
+*
+  * [command](glossary/index.html#term-command)
+  * $`c,d`
+  * An instruction that runs in a state.
+  * [§2.1](chapter-02/index.html#ch02-s1)
+*
+  * [Boolean guard](glossary/index.html#term-guard)
+  * $`B(b,\sigma)`
+  * A test that reads the state and returns a Boolean.
+  * [§2.1](chapter-02/index.html#ch02-s1)
+*
+  * [execution judgment](glossary/index.html#term-execution-judgment)
+  * $`\sigma\vdash c\Downarrow\sigma'`
+  * The command finishes in the stated output state.
+  * [§2.2](chapter-02/index.html#ch02-s2)
+*
+  * [side condition](glossary/index.html#term-side-condition)
+  * $`B(b,\sigma)=\mathsf{true}`
+  * A test for applying a rule, checked by calculation.
+  * [§2.2](chapter-02/index.html#ch02-s2)
+*
+  * [derived rule](glossary/index.html#term-derived-rule)
+  * $`\mathsf{(IfTrue)},\mathsf{(IfFalse)}`
+  * A rule justified by the defining rules.
+  * [§2.2](chapter-02/index.html#ch02-s2)
+*
+  * [derivation height](glossary/index.html#term-height-of-a-derivation)
+  * $`h(D)`
+  * The number of edges on the longest path to a leaf.
+  * [§2.4](chapter-02/index.html#ch02-s4)
+:::
+
 In Chapter 1 we designed a small language of arithmetic expressions for a calculator. Suppose `x` holds 8. Ask the calculator for the value of `x + 3` twice. It answers 11 both times. An expression such as `(x + 4) - (y + 1)` can read several values from the state, but evaluating it leaves each value where it was.
 
 How would we add the integers from 1 through the value stored in `n` while keeping a running sum? Read `s := 0; i := 0; while i < n do (i := i + 1; s := s + i)` from left to right. Each time around the loop we store the next integer in `i`, then add it to `s`. When `n` is 3, the loop finishes with 3 at `i` and 6 at `s`. An arithmetic expression has no instruction for storing a new value or repeating a calculation. In an imperative language we can write such instructions. An instruction we execute is called a *command*.
@@ -66,6 +104,8 @@ B(\neg b,\sigma)&=\neg B(b,\sigma)\\
 B(b_1\land b_2,\sigma)&=B(b_1,\sigma)\land B(b_2,\sigma).
 \end{aligned}`
 
+Test `x = 0` twice with 1 stored at `x`. Both tests return false and `x` still holds 1. A guard in IMP can only read the state. The assignment `x := 0` changes the state, so it cannot occupy the guard position.
+
 *Definition 2.2 (Commands).* A command is a finite tree built by the following five forms:
 
 $$`c ::= \mathsf{skip}\mid x:=e\mid(c_1;c_2)\mid
@@ -109,9 +149,24 @@ $$`\frac{B(b,\sigma)=\mathsf{false}}{\sigma\vdash W\Downarrow\sigma}\ \mathsf{(W
 
 We refer to the six rules as the skip, assignment, sequence, conditional, loop exit and loop iteration rules, labelled (Skip), (Asgn), (Seq), (If), (WhileF) and (WhileT).
 
+:::annotatedFormula
+*Reading the loop iteration rule `(WhileT)`*
+
+$$`\frac{B(b,\sigma)=\mathsf{true}\quad \sigma\vdash c\Downarrow\sigma_1\quad \sigma_1\vdash W\Downarrow\sigma'}{\sigma\vdash W\Downarrow\sigma'}`
+
+* *Side condition.* Check $`B(b,\sigma)=\mathsf{true}` by calculation. It needs no subderivation.
+* *Body premise.* In $`\sigma\vdash c\Downarrow\sigma_1`, run the body once to obtain the intermediate state.
+* *Recursive premise.* In $`\sigma_1\vdash W\Downarrow\sigma'`, test the same loop’s guard again in the new state.
+* *Conclusion.* $`\sigma\vdash W\Downarrow\sigma'` connects the initial and final states of the whole loop.
+:::
+
 Start the loop from §2.1 at `x` equal to 0. Which rule applies after the first increment? At `x` equal to 1, `x < 2` is still true, so only the loop iteration rule fits.
 
 In the loop iteration rule, executing the body supplies $`\sigma_1`. The recursive premise tests the guard anew in $`\sigma_1`. The command in that premise is syntactically identical to the command at the root. A finite derivation may therefore have several nodes labelled with the same command.
+
+:::figureDiagram "ch02-bigstep-flow"
+Above, locate the $`\sigma_1` shared by the premises. Below, starting at 0 for `x` gives three guard tests and two runs of the body. Leaves have height 0, so the derivation has height 2 (§2.4).
+:::
 
 *Table 2.A (Expression evaluation versus big-step command execution).*
 
@@ -195,6 +250,14 @@ $$`\frac{\dfrac{}{\sigma\vdash x:=1\Downarrow\sigma_1}\qquad
 
 Reading upwards from the root recovers this very $`\sigma_1` as the state shared by the two premises.
 
+:::disclosure
+*Quick check.* If `x` starts at 8, does `y := x + 3` read 8 or 1?
+
+It reads 1 in $`\sigma_1`, the state left by the first assignment. Thus `y` gets 4.
+
+If you got 11, you started the second premise in the initial state $`\sigma`.
+:::
+
 *Lemma 2.6 (Sequence inversion).* For all commands $`c,d` and states $`\sigma,\sigma'`,
 
 $$`\sigma \vdash c\ \text{;}\ d \Downarrow \sigma'\Longleftrightarrow\exists \sigma_1 \in \Sigma,\; (\sigma \vdash c \Downarrow \sigma_1) \land (\sigma_1 \vdash d \Downarrow \sigma').`
@@ -245,6 +308,8 @@ Building the loop tree above took one iteration. What makes that search stop? To
 What would the tree look like for `while true do skip`? Checking the guard says to enter the body. Executing `skip` brings us back to exactly the state where we checked it. Draw one more level and the same unfinished loop appears again. In the tree just above, reaching 1 made `x < 1` false and justified an exit leaf. Here the guard always says to continue. To turn this observation into a proof, imagine someone hands us a finished tree and look at the part that claims to finish the remaining loop.
 
 The relation gives information about terminating executions.
+
+Does the absence of a finite tree mean that execution is stuck? A big-step judgment needs a final state, so a run that goes on forever also lacks a tree. The small steps of [Chapter 4](chapter-04/index.html#ch04-s1) reveal the difference. A stuck configuration has no next step despite unfinished work. The loop `while true do skip` always has another step.
 
 *Proposition 2.9 (Nontermination of $`\Omega`).* Write $`\Omega=\mathsf{while}\ \mathsf{true}\ \mathsf{do}\ \mathsf{skip}`. For all states $`\sigma,\sigma'\in\Sigma`, no finite derivation has conclusion $`\sigma\vdash\Omega\Downarrow\sigma'`.
 

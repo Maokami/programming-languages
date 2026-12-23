@@ -45,10 +45,11 @@
     if (restore) ref.focus({preventScroll: true});
   }
 
+  document.addEventListener('reader-dismiss', () => close());
+
   function open(ref, entry, pin) {
-    close();
-    // Let reader.js release its own focus, marker and layout state.
-    document.querySelector('.reader-note-marker[aria-expanded="true"]')?.click();
+    if (ref.closest('.picking-passage')) return;
+    document.dispatchEvent(new Event('reader-dismiss'));
     active = ref;
     pinned = pin;
     title.textContent = ko ? entry.ko + ' (' + entry.en + ')' : entry.en + ' (' + entry.ko + ')';

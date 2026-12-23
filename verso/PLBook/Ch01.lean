@@ -20,6 +20,44 @@ file := "chapter-01"
 
 *Lean 4* · [Arithmetic.lean](lean/Arithmetic.html) (4 theorems)
 
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * First use
+*
+  * [abstract syntax](glossary/index.html#term-abstract-syntax)
+  * —
+  * A tree with a constructor at each node.
+  * [Chapter 1](chapter-01/index.html#ch01-s1)
+*
+  * [arithmetic expression](glossary/index.html#term-arithmetic-expression)
+  * $`e`
+  * The input syntax for arithmetic evaluation.
+  * [IMP card](imp-card/index.html#imp-a1)
+*
+  * [IMP state](glossary/index.html#term-imp-state)
+  * $`\sigma`
+  * Supplies an integer for every variable name.
+  * [Chapter 1](chapter-01/index.html#ch01-s1)
+*
+  * [evaluation function](glossary/index.html#term-evaluation-function)
+  * $`\mathrm{eval}(e,\sigma)`
+  * Computes the integer value of an expression.
+  * [Chapter 1](chapter-01/index.html#ch01-s2)
+*
+  * [evaluation judgment](glossary/index.html#term-evaluation-judgment)
+  * $`\sigma\vdash e\Downarrow n`
+  * A claim established by a finite tree of rules.
+  * [Chapter 1](chapter-01/index.html#ch01-s4)
+*
+  * [structural induction](glossary/index.html#term-structural-induction)
+  * $`P(e)`
+  * Assume the property for immediate children and prove it for their parent.
+  * [Chapter 1](chapter-01/index.html#ch01-s1)
+:::
+
 Let us design a language for a calculator. It has integers, variables, addition, and subtraction. We can already write $`x+4`, then use that whole expression in another one, such as $`(x+4)-(y+1)`. We can keep doing this for as long as we like. How could we write a calculator that handles every expression we can build this way?
 
 Take the second expression with $`x=3` and $`y=1`. The sum on the left is $`7` and the sum on the right is $`2`, so the difference is $`5`. Suppose we replace $`x+4` with a longer expression. Finding its value may take more work, but the last step is still the same. Once we have the two values, we subtract the one on the right from the one on the left.
@@ -142,6 +180,16 @@ The claim that expression $`e` has value $`n` in state $`\sigma` is an *evaluati
 
 We write an inference rule with its premises above the line and its conclusion below. Once every premise is justified, so is the conclusion. A rule with no premises is an *axiom*. Four rules govern evaluation. Like $`n`, the letters $`n_1` and $`n_2` stand for integers.
 
+:::annotatedFormula
+*Reading an evaluation judgment*
+
+$$`\sigma\vdash e\Downarrow n`
+
+* $`\sigma` supplies the variable values. Both children of a sum read this same state.
+* $`e` is a piece of syntax, for example the tree $`x+4`.
+* $`n` is a proposed mathematical integer result. From $`\sigma(x)=3`, the rules justify $`7`.
+:::
+
 *Definition 1.5 (Evaluation judgment).* The judgment $`\sigma\vdash e\Downarrow n` holds exactly when it can be obtained by finitely many applications of the rules below, starting with rules that have no premises. Here $`\sigma` supplies the variable values, $`e` is the expression being evaluated, and $`n` is its proposed integer result. For example, when $`\sigma(x)=3`, the rules below yield $`\sigma\vdash x+4\Downarrow 7`.
 
 $$`\frac{}{\sigma\vdash n\Downarrow n}\qquad\frac{}{\sigma\vdash x\Downarrow\sigma(x)}`
@@ -213,6 +261,10 @@ Thus evaluation is an *inductively defined relation*: it contains exactly the ju
   * Main proof tool
   * structural induction on $`e`
   * inversion and induction on derivations
+*
+  * Try $`x+4` with $`\sigma(x)=3`
+  * Use the two child values in the addition equation to compute $`7`.
+  * Use the two child judgments as premises to derive $`\sigma\vdash x+4\Downarrow7`.
 :::
 
 Fix an expression and a state. Can we always derive at least one result? Could we ever derive two different results?
@@ -236,6 +288,8 @@ We name both directions relative to the evaluator: *soundness* says that every r
 * *Completeness (right to left).* We are given only the _expression_ $`e` and must _build_ a derivation. There is none yet to take apart, but $`e` can be taken apart: its outermost constructor says which rule goes at the root, and its children say what the premises are about. So we use structural induction on $`e`.
 
 *Induction on derivations* is structural induction for derivation trees, whose immediate subtrees are the premise derivations of the last rule. To prove $`\forall D,\ P(D)`, prove $`P(D)` when $`D` is a single axiom, and $`P(D_1)\land P(D_2)\Rightarrow P(D)` when $`D` ends with the addition or subtraction rule applied to $`D_1` and $`D_2`. Here $`P(D_1)` and $`P(D_2)` are the induction hypotheses.
+
+Quick check. For $`(x+4)-1`, which two expressions does the subtraction rule ask you to handle? They are $`x+4` and $`1`, the immediate children. The occurrence of $`x` is a child of the sum, handled when proving the sum case. The root is the current goal. Assuming it would assume what the induction step must prove.
 
 *Proof (from a derivation to a value).* By Definition 1.5, if $`\sigma\vdash e\Downarrow n` holds, there is a derivation $`D:\sigma\vdash e\Downarrow n`. It therefore suffices to prove the following property of every derivation. Here $`\coloneqq` means “is defined as” and $`\square` marks the end of a proof. For a derivation $`D:\sigma\vdash e\Downarrow n`, read $`\sigma`, $`e` and $`n` from its conclusion and define the property of $`D` by
 
