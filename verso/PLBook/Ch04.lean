@@ -11,11 +11,11 @@ file := "chapter-04"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 1 · operational semantics · small-step branch. [Chapters 2–3](chapter-02/index.html) gave the big-step style; [Chapter 5](chapter-05/index.html) proves that the two styles agree on terminating runs.
+*In this chapter.* Follow the state and the remaining command one step at a time.
 
 *Limit of Chapter 3.* A big-step judgment $`\sigma\vdash c\Downarrow\sigma'` records only finished runs. [Chapter 3’s determinacy theorem](chapter-03/index.html#ch03-s2) compares two _finished_ runs and is silent about a loop such as $`\Omega=\mathsf{while\ true\ do\ skip}`.
 
-*Next.* This chapter supplies single steps, finite paths, progress, determinacy of a step, and infinite paths. [Chapter 5](chapter-05/index.html) proves $`\sigma\vdash c\Downarrow\sigma'` if and only if $`\langle c,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`, and [Chapter 6](chapter-06/index.html) compares programs.
+*What to check.* Can a run stop before reaching `skip`, and can it have two different next steps?
 :::
 
 *Lean 4* · [Paths.lean](lean/Paths.html) (5 declarations; Theorems 4.19 and 4.21 are paper-only)
@@ -62,10 +62,6 @@ A *small-step semantics* (an *operational semantics* of individual steps) fills 
   * induction on derivations, inversion
   * structural induction on commands, induction on path length, closed sets for infinite paths
 :::
-
-The last two rows are the point of the chapter. In Part 2 the distinction between _stuck_ and _diverging_ becomes the content of type safety ([Chapter 17](chapter-17/index.html)).
-
-*Roadmap.* §4.1 defines configurations and the step relation. §4.2 joins steps into finite paths and defines termination. §4.3 proves that every unfinished IMP command has exactly one next step. §4.4 describes infinite runs, first by indexing them with natural numbers and then by step-closed sets, and proves that every IMP configuration either terminates or diverges, never both.
 
 # Configurations and the step relation
 %%%
@@ -317,7 +313,7 @@ Unfolding this recursion for $`S=\{p,p'\}` yields exactly the even/odd function 
 4. (Not both.) Let $`f` be an infinite path from $`p` and $`p=p_0\to\cdots\to p_n=\langle\mathsf{skip},\sigma'\rangle`. By induction on $`i\le n`, $`f(i)=p_i`: $`f(0)=p_0`, and Lemma 4.13 identifies $`f(i+1)` with $`p_{i+1}`.
 5. Then $`f(n)=\langle\mathsf{skip},\sigma'\rangle\to f(n+1)`, which no rule allows. $`\square`
 
-*Scope and bridge.* Step 4 uses determinacy essentially: in a nondeterministic language an infinite path can coexist with a terminating run from the same input. Step 2 uses progress essentially: with an `abort` command, failure to reach skip can mean a finite stuck run (Further problem). [Chapter 5](chapter-05/index.html) connects Definition 4.8 to the big-step semantics; by Theorem 4.21, absence of a big-step derivation for IMP will then mean exactly divergence.
+*Scope.* Step 4 uses determinacy essentially: in a nondeterministic language an infinite path can coexist with a terminating run from the same input. Step 2 uses progress essentially: with an `abort` command, failure to reach skip can mean a finite stuck run (Further problem).
 
 ## Nondeterminism and Concurrent Interleaving
 %%%
@@ -346,6 +342,8 @@ Can `(x := x + 1) ∥ (x := x + 1)` lose an increment? The assignment rule of De
 3. The right side executes `x := v + 1` using its saved zero and writes $`x=1` again.
 
 Running either side to completion before starting the other would give $`x=2`. Chapter 2 has no `∥` in its grammar. Its big-step judgment gives the final state of either thread run alone or of a fixed sequence of assignments. The small-step rules above generate the interleavings of the parallel command by choosing which thread steps next.
+
+[Chapter 5](chapter-05/index.html) proves that, for core IMP, reaching `skip` along a finite path gives exactly the same final state as a big-step execution.
 
 # Exercises
 %%%
@@ -400,20 +398,6 @@ Proof outline
 Use structural induction on the command with the property $`P(c)` from Lemma 4.12. Fix the input state $`\sigma` for the sequence. Applying $`P(c_1)` at $`\sigma` gives exactly the two cases above, so the proof needs only the left induction hypothesis.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch04-s5"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Mark command, state and arrow on Example 4.6, and review Table 4.A.
-
-*Joint proof · 30 minutes.* Prove the sequence cases of Lemmas 4.12 and 4.13, then work through Example 4.16 and Corollary 4.17 ([§4.4](chapter-04/index.html#ch04-s3)).
-
-*Proof review · 20 minutes.* Work through Exercise 4.8 and the Further problem to contrast stuck configurations with diverging runs.
-
-*Facilitator’s hint.* After one true loop step the residual command is a sequence. Consult the leftmost command before choosing the next rule.
 
 # Solutions and Further Reading
 %%%

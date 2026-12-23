@@ -663,7 +663,10 @@ async function checkChapterBottom(check) {
   const chapterSeven = location.pathname.includes('/chapter-07/');
   const hasLab = chapterOne || chapterSeven;
   check(Boolean(lab) === hasLab, 'Incorrect workbook availability');
-  const appendix = ['solutions', 'seminar', 'sources'].map(kind =>
+  const hasSeminar = Boolean(document.querySelector('.chapter-appendix[data-kind="seminar"]'));
+  check(hasSeminar === chapterOne, 'Incorrect seminar availability');
+  const appendixKinds = hasSeminar ? ['solutions', 'seminar', 'sources'] : ['solutions', 'sources'];
+  const appendix = appendixKinds.map(kind =>
     document.querySelector(`.chapter-appendix[data-kind="${kind}"]`));
   const study = document.querySelector('.study');
   const pager = document.querySelector('.chapter-pager');
@@ -694,7 +697,7 @@ async function checkChapterBottom(check) {
       : ['4 solutions · Further reading', '60 min · Joint proof', 'References · Lean · Arithmetic']),
     'Chapter 1 previews differ from the manuscript');
   } else if (chapterSeven) {
-    const expected = ['해답 6개 · 더 읽을거리', '60분 · 공동 증명', '참고 문헌 · Lean · Denotation'];
+    const expected = ['해답 6개 · 더 읽을거리', '참고 문헌 · Lean · Denotation'];
     check(previewText.every((value, index) => value === expected[index]),
       'Chapter 7 previews differ from the manuscript');
   }
