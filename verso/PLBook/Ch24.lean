@@ -13,12 +13,9 @@ file := "chapter-24"
 :::chapterGuide
 *In this chapter.* Introduce records, `Top`, the subtype relation $`S<:T`, and subsumption (`T-Sub`); determine the variance of functions, records, and references; prove preservation and progress under subsumption; and show soundness and completeness of algorithmic subtyping.
 
-*Limit of Chapters 17–23.* In Chapters 17–23 a term has the type its form dictates and `T-App` demands _equal_ types, so a function that reads only field $`x` rejects a record that also has a field $`y`.
-
-*Next.* [Chapter 25](chapter-25/index.html) shows why $`\mathsf{Ref}\ T` must be invariant; [Chapter 26](chapter-26/index.html) adds explicit universal and existential quantification; [Chapter 29](chapter-29/index.html) places subsumption in the Part 2 safety picture.
 :::
 
-We return to C.2–C.3 without products or sums and add records, Top, and T-Sub as a standalone extension (C.5′, Row 6). Let-generalization and mutable stores are outside this calculus; references appear as a preview of variance. Lean 4 checks one of eight results, algorithmic subtyping equivalence. The term safety argument stays on paper.
+We return to C.2–C.3 without products or sums and add records, Top, and T-Sub as a standalone extension (C.5′, Row 6). Let-generalization and mutable stores are outside this calculus. Lean 4 checks one of eight results, algorithmic subtyping equivalence. The term safety argument stays on paper.
 
 *Lean 4* · [Subtyping.lean](lean/Subtyping.html) (1 of 8 numbered lemmas/theorems checked in Lean: Theorem 24.20, including `SubA.refl`, `SubA.trans`, and equivalence with declarative subtyping for base types, `Top`, arrows, and distinct-label records; see [Sources and Formalization](chapter-24/index.html#ch24-notes)).
 
@@ -410,7 +407,7 @@ _What we proved._ Subsumption keeps type safety for functions, records and Top, 
 
 _What we did not prove._ Decidability for the full language with if (needs the join of Exercise 24.7 and meets for arrow domains), subtyping with polymorphism ($`F_{<:}`, for which full subtyping is known to be undecidable; see further reading) and recursive types ([Chapter 21](chapter-21/index.html) types are not related here).
 
-_Bridge._ [Chapter 25](chapter-25/index.html) types cells with store typings and uses exactly the invariance argued here. [Chapter 26](chapter-26/index.html) introduces $`\forall X.T`; bounded quantification $`\forall X{<:}U.T` is mentioned there only as a pointer. [Chapter 29](chapter-29/index.html) collects the safety table rows of Part 2 alongside T-Sub, T-Rcd and T-Proj.
+[Chapter 25](chapter-25/index.html) uses store typings to type mutable cells, whose read and write operations require the invariance argued here.
 
 # Exercises
 %%%
@@ -441,20 +438,6 @@ Proof outline
 Lemma 24.10(a): quantify $`T_1,T_2` inside $`P(D)` so S-Trans can apply $`P(D_2)` to discover $`U=U_1\to U_2` and then apply $`P(D_1)`. Theorem 24.14 (E-AppAbs): Lemma 24.11(a) gives $`T_{11}<:S_{11}` and $`\Gamma,x{:}S_{11}\vdash t_{12}:T_{12}`; T-Sub lifts $`v_2` from $`T_{11}` to $`S_{11}`; Lemma 24.13(b) substitutes. Theorem 24.20 step 4: split on $`T` and $`U`; arrow reverses the domain order ($`T_1<:U_1<:S_1`); record composes label lookups.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch24-seminar"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Definitions 24.5 and 24.8: write S-Arrow and S-RcdWidth on the board and check Example 24.9 (covariant domain gets stuck) and Examples 24.16–24.17 (covariant and contravariant Ref both get stuck).
-
-*Joint proof · 30 minutes.* Prove Lemma 24.10(a) and Lemma 24.11(a) on the board, then walk through steps 4–5 of Theorem 24.14 to see contravariance bridge $`T_{11}<:S_{11}`. Close with the arrow case of algorithmic transitivity (Theorem 24.20, step 4).
-
-*Proof review · 20 minutes.* Check how S-RcdPerm, S-RcdWidth and S-RcdDepth combine in step 1 of Theorem 24.20, and compare Table 24.B with `Subtyping.lean`. Lemmas 24.12–24.13 and the remaining cases of Theorem 24.15 are self-study.
-
-*Facilitator's hint.* Ask why plain structural induction on the typing derivation works for Theorem 24.14 here even though T-Sub changes the type: T-Sub leaves the term unchanged, so its premise is strictly smaller as a derivation.
 
 # Solutions and Further Reading
 %%%

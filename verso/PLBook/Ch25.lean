@@ -11,9 +11,6 @@ file := "chapter-25"
 :::chapterGuide
 *In this chapter.* Add mutable references to the typed language, type locations with a store typing $`\Sigma`, prove progress and preservation under store growth, and show why sharing forces both the value restriction and invariance of $`\mathsf{Ref}\ T`.
 
-*Limit of Chapters 17–24.* Every binding in Chapters 14–24 is immutable, and none of the typing rules can assign a type to a run-time store location created by allocation.
-
-*Next.* [Chapter 26](chapter-26/index.html) replaces implicit `let`-generalization with explicit System F quantifiers; [Chapter 27](chapter-27/index.html) adds non-local control and [Chapter 28](chapter-28/index.html) addresses explicit deallocation with linear and ownership types.
 :::
 
 Starting with the syntax-directed language behind Rows 1–5, we add mutable locations, a store $`\mu`, and its typing $`\Sigma` (C.6, Row 7). The safety proof excludes T-Sub. The value-restriction counterexample separately combines references with let-generalization. The eight results below are on paper, with zero results verified in Lean 4; safety of full inference with the value restriction is outside their scope.
@@ -25,8 +22,6 @@ Every binding in Chapters 14–24 is _immutable_. Once $`\mathsf{let}\ x=v` subs
 $$`\mathsf{let}\ r=\mathsf{ref}\ 0\ \mathsf{in}\ \mathsf{let}\ q=r\ \mathsf{in}\ (q\mathrel{:=}\mathsf{succ}\ 0;\ {!}r)`
 
 the write goes through $`q` and the read goes through $`r`, and the read returns $`\mathsf{succ}\ 0`. After its first step the program contains a _location_, and no typing rule of Chapters 17–24 gives a location a type.
-
-This chapter has three tasks. First, it types locations with a _store typing_ and proves that a step keeps the type, even a step that allocates. Second, it shows that sharing breaks two features we have already seen. The polymorphic let of [Chapter 23](chapter-23/index.html) would allow a write at one type and a read at another. Covariant subtyping of the kind studied in [Chapter 24](chapter-24/index.html) would allow a write at a supertype and a read at a subtype. Third, it gives the remedy for each failure: the _value restriction_ for polymorphism, and _invariance_ of $`\mathsf{Ref}\ T` for subtyping.
 
 # Locations and stores
 %%%
@@ -393,7 +388,9 @@ Both rows express one lesson of this chapter: _immutability is what licenses fle
 tag := "ch25-s4-scope"
 %%%
 
-Theorems 25.9–25.10 do not promise termination. The cyclic cell of §25.1 yields a well-typed program that never stops (see Solutions), which is recursion through the store. The theorems do not say that a store determines its store typing (Exercise 25.3). They say nothing about deallocation: with explicit `free`, a location could leave $`\mathrm{dom}(\mu)` while remaining in $`\Sigma`, and Lemma 25.8 would no longer give a defined cell. [Chapter 28](chapter-28/index.html) returns to that problem with linear and ownership types. Freshness is essential: dropping $`l\notin\mathrm{dom}(\mu)` breaks step 3 of the E-RefV case (Exercise 25.2). Finally, the value restriction is a remedy for implicit generalization. [Chapter 26](chapter-26/index.html) makes quantification explicit in System F, where $`\Lambda X.t` is itself a value and the same tension reappears in a cleaner form.
+Theorems 25.9–25.10 do not promise termination. The cyclic cell of §25.1 yields a well-typed program that never stops (see Solutions), which is recursion through the store. The theorems do not say that a store determines its store typing (Exercise 25.3). They say nothing about deallocation: with explicit `free`, a location could leave $`\mathrm{dom}(\mu)` while remaining in $`\Sigma`, and Lemma 25.8 would no longer give a defined cell. Freshness is essential: dropping $`l\notin\mathrm{dom}(\mu)` breaks step 3 of the E-RefV case (Exercise 25.2).
+
+[Chapter 26](chapter-26/index.html) makes quantification explicit in System F, where $`\Lambda X.t` is a value.
 
 # Exercises
 %%%
@@ -422,20 +419,6 @@ Proof outline
 Use $`Q(E)` with $`\Sigma` and $`T` quantified. Take $`\Sigma'=(\Sigma,l{:}T_1)`, which is defined because $`\mathrm{dom}(\mu)=\mathrm{dom}(\Sigma)`. Type $`l` by T-Loc. Retype the new value and every old cell by store weakening (Lemma 25.6).
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch25-s7"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Trace Example 25.2 with one row per location and one column per step, writing a store typing under each column. Type the cyclic cell with T-Loc.
-
-*Joint proof · 30 minutes.* At the board, present the E-RefV case of Theorem 25.10 in eight steps. Mark freshness (step 3) and the two uses of Lemma 25.6 (steps 6–7). Then present E-Assign1 and explain why $`T` is quantified inside $`Q`.
-
-*Review · 20 minutes.* Present Theorem 25.12 (the typing and the run) and Example 25.14. Fill in the comparison table on the board. Use Exercise 25.2 to test the allocation case.
-
-*Facilitator’s hint.* The location _as a term_ has type $`\mathsf{Ref}\ T_1`. The entry $`\Sigma(l)` records only the content type $`T_1`. Progress (Theorem 25.9), the remaining congruence cases, and the corollary are self-study.
 
 # Solutions and Further Reading
 %%%

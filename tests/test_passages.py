@@ -1,8 +1,11 @@
+import json
 import sys
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "verso"))
+import build_site
 import korean_site
 import passages
 
@@ -650,6 +653,43 @@ class PassageAnchorPreservationTests(unittest.TestCase):
             '<span id="ch37-s2-p-corollary-37-2" data-current-passage="ch37-s3-p-corollary-37-5"></span>',
             ch37,
         )
+
+    def test_historical_prefix_redirect_uses_removed_section_alias(self):
+        hint = 'ch29-s6-p-eacac603d293'
+        rewritten = 'ch23-s6-p-eacac603d293'
+        destination = 'ch23-s7-p-e89f5e4c1013'
+        passage_alias = 'ch23-s6-p-bcf786bbd699'
+        html = (
+            '<main><h2 id="ch23-s7">Solutions</h2>'
+            f'<p id="{destination}" data-passage>'
+            f'<span id="ch23-s6" data-current-passage="{destination}"></span>'
+            f'<span id="{passage_alias}" data-current-passage="{destination}"></span>'
+            'First solution.</p></main>'
+        )
+        with TemporaryDirectory() as directory:
+            stage = Path(directory)
+            for edition in ('', 'ko'):
+                page = stage / edition / 'chapter-23' / 'index.html'
+                page.parent.mkdir(parents=True)
+                page.write_text(html, encoding='utf-8')
+            build_site.write_historical_redirects(stage, {})
+            payload = (stage / 'static/historical-redirects-data.js').read_text(encoding='utf-8')
+            config = json.loads(
+                payload.removeprefix('globalThis.PL_HISTORICAL_REDIRECTS = ').strip().removesuffix(';')
+            )
+
+        sections = config['chapters']['chapter-29']['sections']
+        self.assertEqual(sections, ['ch23-s6', 'ch23-s7'])
+        for edition in ('', 'ko/'):
+            with self.subTest(edition=edition):
+                self.assertEqual(
+                    passages.resolve_historical_redirect(config, 'chapter-29', hint, is_korean=bool(edition)),
+                    f'{edition}chapter-23/#{rewritten}',
+                )
+                self.assertEqual(
+                    passages.resolve_historical_redirect(config, 'chapter-23', rewritten, is_korean=bool(edition)),
+                    f'{edition}chapter-23/#ch23-s6',
+                )
 
     def test_historical_url_redirect_resolution(self):
         translated = [f'chapter-{i:02}' for i in range(1, 38)]
