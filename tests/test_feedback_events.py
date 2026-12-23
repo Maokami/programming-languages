@@ -60,12 +60,17 @@ class FeedbackEventTests(unittest.TestCase):
         self.assertFalse(f.event_qualifies('discussion_comment', e))
 
     def test_bot_sender_and_bot_notifications_never_trigger(self):
-        e = self.issue('created')
-        e['sender'] = {'login': 'github-actions[bot]', 'type': 'Bot'}
-        self.assertFalse(f.event_qualifies('issue_comment', e))
-        e['sender'] = {'login': 'maintainer', 'type': 'User'}
-        e['comment']['user'] = {'login': 'github-actions[bot]', 'type': 'Bot'}
-        self.assertFalse(f.event_qualifies('issue_comment', e))
+        for login in ('chatgpt-codex-connector[bot]', 'github-actions[bot]', 'maokami-pl-textbook[bot]'):
+            with self.subTest(login=login):
+                bot = {'login': login, 'type': 'Bot'}
+                e = self.issue('created')
+                e['sender'] = bot
+                self.assertFalse(f.event_qualifies('issue_comment', e))
+                e['sender'] = {'login': 'maintainer', 'type': 'User'}
+                e['comment']['user'] = bot
+                self.assertFalse(f.event_qualifies('issue_comment', e))
+        self.assertTrue(f.event_qualifies('schedule', {}))
+        self.assertTrue(f.event_qualifies('workflow_dispatch', {}))
 
     def test_reader_intake_app_opened_and_labeled_events_reach_collection(self):
         for event in self.intake_events:

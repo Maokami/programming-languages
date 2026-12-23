@@ -2,7 +2,7 @@
 name: Seminar reading brief
 on:
   schedule:
-    - cron: "13 0 * * 4"
+    - cron: "weekly on thursday around 00:50"
   workflow_dispatch:
     inputs:
       session:

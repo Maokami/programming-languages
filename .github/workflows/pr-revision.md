@@ -20,16 +20,22 @@ on:
     issues: read
     actions: read
   steps:
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - id: source
+      if: >-
+        github.event_name == 'schedule' ||
+        (github.event.sender.type == 'User' && github.event.sender.login == github.repository_owner &&
+         ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+          (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+           github.event.comment.user.login == github.repository_owner && contains(github.event.comment.body, '/revise')) ||
+          (github.event_name == 'pull_request_review' && github.event.review.state == 'changes_requested' &&
+           github.event.review.user.login == github.repository_owner)))
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         ref: main
         persist-credentials: false
     - name: Validate owner request and live PR
       id: request
-      if: >-
-        github.event_name == 'schedule' ||
-        (github.event.sender.type == 'User' && github.event.sender.login == github.repository_owner &&
-        (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'))
+      if: steps.source.outcome == 'success'
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
@@ -82,12 +88,19 @@ permissions:
 engine:
   id: claude
   model: sonnet
-  args: ["--max-budget-usd", "2.00"]
+  args: ["--max-budget-usd", "3.00"]
 timeout-minutes: 25
 max-turns: 40
-max-ai-credits: 160
+max-ai-credits: 240
 concurrency:
-  group: pr-revision
+  group: >-
+    ${{ (github.event_name == 'schedule' ||
+    (github.event.sender.type == 'User' && github.event.sender.login == github.repository_owner &&
+     ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+       github.event.comment.user.login == github.repository_owner && contains(github.event.comment.body, '/revise')) ||
+      (github.event_name == 'pull_request_review' && github.event.review.state == 'changes_requested' &&
+       github.event.review.user.login == github.repository_owner)))) && 'pr-revision' || format('pr-revision-ignored-{0}', github.run_id) }}
   job-discriminator: ${{ github.run_id }}
   cancel-in-progress: false
 checkout:
@@ -176,7 +189,7 @@ safe-outputs:
       - verso/PLBook/Translations/AppA*.lean
       - verso/term-evidence.json
       - feedback/reviews/*.json
-    max-patch-size: 256
+    max-patch-size: 4096
   add-comment:
     target: ${{ needs.revision-policy.outputs.pr_number }}
     max: 1

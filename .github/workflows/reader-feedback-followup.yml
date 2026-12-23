@@ -43,7 +43,7 @@ concurrency:
 jobs:
   pr_event:
     # GitHub records, not the PR's own run, identify the pull request.
-    if: github.event_name == 'workflow_run' && github.event.workflow_run.path == '.github/workflows/pr-activity.yml' && github.event.workflow_run.event == 'pull_request'
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.path == '.github/workflows/pr-activity.yml' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -54,8 +54,6 @@ jobs:
     outputs:
       valid: ${{ steps.read.outputs.valid }}
       number: ${{ steps.read.outputs.number }}
-      same_repo: ${{ steps.read.outputs.same_repo }}
-      state_change: ${{ steps.read.outputs.state_change }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
@@ -65,17 +63,23 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_ID: ${{ github.event.workflow_run.id }}
+          PR_EVENT_SCOPE: feedback
         run: python3 scripts/pr_event.py
   plan:
     needs: pr_event
     # For PR activity, feedback_actions.py reads the pull request named by
-    # pr_event and decides from its current state, not from the event action.
+    # pr_event. Its eligibility check allows trusted proposal close events.
     if: >-
       !cancelled() &&
       (github.event_name != 'workflow_run' ||
         (github.event.workflow_run.path == '.github/workflows/pr-activity.yml' && needs.pr_event.outputs.valid == 'true') ||
         (github.event.workflow_run.path != '.github/workflows/pr-activity.yml' &&
           (github.event.workflow_run.path == '.github/workflows/reader-feedback.lock.yml' || github.event.workflow_run.path == '.github/workflows/pr-revision.lock.yml' || github.event.workflow_run.conclusion == 'success') &&
+          ((github.event.workflow_run.path != '.github/workflows/reader-feedback.lock.yml' &&
+            github.event.workflow_run.path != '.github/workflows/pr-revision.lock.yml') ||
+           (github.event.workflow_run.event != 'issue_comment' && github.event.workflow_run.event != 'pull_request_review') ||
+           github.event.workflow_run.conclusion != 'success' ||
+           (github.event.workflow_run.actor.type != 'Bot' && !endsWith(github.event.workflow_run.actor.login, '[bot]'))) &&
           github.event.workflow_run.head_repository.full_name == github.repository &&
           (github.event.workflow_run.head_branch == 'main' || github.event.workflow_run.path == '.github/workflows/pr-revision.lock.yml')))
     runs-on: ubuntu-latest

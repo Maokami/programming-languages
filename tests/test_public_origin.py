@@ -70,6 +70,18 @@ class PublicOriginWorkflowTests(unittest.TestCase):
         self.assertFalse(self.merge_gate(DEFAULT, path='.github/workflows/unrelated.yml'))
         self.assertFalse(self.merge_gate(DEFAULT, path=None))
 
+    def test_ignored_bot_comment_does_not_start_followup_planner(self):
+        plan = workflow('reader-feedback-followup.yml')['jobs']['plan']['if']
+        for path in ('.github/workflows/reader-feedback.lock.yml', '.github/workflows/pr-revision.lock.yml'):
+            run = producer('issue_comment', 'chatgpt-codex-connector[bot]', path=path)
+            run['actor']['type'] = 'Bot'
+            context = {'github': {'event_name': 'workflow_run', 'repository': REPO,
+                                  'event': {'workflow_run': run}}}
+            with self.subTest(path=path):
+                self.assertFalse(evaluate(plan, context))
+                run['conclusion'] = 'failure'
+                self.assertTrue(evaluate(plan, context))
+
     def test_failed_revision_followup_uses_its_path(self):
         run = producer('issue_comment', 'reader', name='Revision run title',
                        path='.github/workflows/pr-revision.lock.yml')

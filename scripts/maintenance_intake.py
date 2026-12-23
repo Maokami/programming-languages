@@ -106,19 +106,17 @@ def snapshot(dashboard):
         # would cause an otherwise unchanged queue to spend another AI budget.
         row['statuses'], row['checks'] = head_checks(pr['head']['sha'])
         items.append(row)
-    # Bounded context, explicitly described as such to the agent. Older linked
-    # PRs remain available through read tools when a source calls for them.
-    closed = api(f'repos/{REPO}/pulls?state=closed&sort=updated&direction=desc&per_page=20')
-    recent = [summarize(pr) | {'sha': pr['head']['sha']} for pr in closed]
-    data = {'open': sorted(items, key=lambda r: r['number']), 'recent_closed_prs': recent}
+    # Closing an open item changes this snapshot. Unrelated edits to old PRs do
+    # not spend another review budget. The agent can follow relevant links.
+    items.sort(key=lambda row: row['number'])
     refs = []
-    for row in data['open']:
+    for row in items:
         ref = {k: row[k] for k in ('kind', 'number', 'html_url')}
         if row['kind'] == 'pr':
             ref.update(head=row['sha'], draft=row['draft'],
                        textbook_verification=textbook_result(row['statuses'], row['checks']))
         refs.append(ref)
-    return digest(data), refs
+    return digest(items), refs
 
 
 def main():

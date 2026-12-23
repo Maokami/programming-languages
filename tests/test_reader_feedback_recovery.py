@@ -266,7 +266,8 @@ class WorkflowTests(unittest.TestCase):
         workflow = yaml.load((directory / 'pr-revision.lock.yml').read_text(), Loader=yaml.BaseLoader)
         self.assertIn('schedule', workflow['on'])
         self.assertIn('pr_number', workflow['on']['workflow_dispatch']['inputs'])
-        self.assertEqual(workflow['concurrency']['group'], 'pr-revision')
+        self.assertIn("&& 'pr-revision' || format('pr-revision-ignored-{0}', github.run_id)",
+                      workflow['concurrency']['group'])
         jobs = workflow['jobs']
         for job in ['agent', 'safe_outputs']:
             self.assertIn('revision-policy', jobs[job]['needs'])
@@ -286,7 +287,7 @@ class WorkflowTests(unittest.TestCase):
         self.assertNotIn('verso/passages.py', config['push_to_pull_request_branch']['allowed_files'])
         for name in ['pr-revision', 'reader-feedback']:
             source = (directory / f'{name}.md').read_text()
-            self.assertIn('max-ai-credits: 160', source)
+            self.assertIn('max-ai-credits: 240', source)
             self.assertNotIn('pull_request_target', source)
             self.assertNotIn('verso/passages.py', source.split('\n---\n')[0])
 

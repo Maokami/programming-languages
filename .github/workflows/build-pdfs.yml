@@ -4,25 +4,27 @@ on:
     branches: [main]
     paths:
       - 'verso/**'
+      - 'feedback/reviews/**'
+      - 'feedback/discussion-notes.json'
       - 'scripts/pages_lean.py'
+      - 'scripts/print_book.py'
       - 'tests/test_print_book.py'
       - '.github/workflows/build-pdfs.yml'
   pull_request:
     branches: [main]
     paths:
       - 'verso/**'
+      - 'feedback/reviews/**'
+      - 'feedback/discussion-notes.json'
       - 'scripts/pages_lean.py'
+      - 'scripts/print_book.py'
       - 'tests/test_print_book.py'
       - '.github/workflows/build-pdfs.yml'
-  workflow_run:
-    workflows: ["Merge reviewed Korean translation"]
-    types: [completed]
-    branches: [main]
   workflow_dispatch:
 
 concurrency:
   group: textbook-pdfs-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -30,11 +32,6 @@ permissions:
 jobs:
   build:
     name: Verify textbook PDFs
-    if: >-
-      github.event_name != 'workflow_run' ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.head_repository.full_name == github.repository &&
-       github.event.workflow_run.head_branch == 'main')
     outputs:
       source_commit: ${{ steps.source.outputs.sha }}
     runs-on: ubuntu-latest
@@ -43,7 +40,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
           persist-credentials: false
-          ref: ${{ github.event_name == 'workflow_run' && 'refs/heads/main' || github.sha }}
+          ref: ${{ github.sha }}
       - id: source
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9

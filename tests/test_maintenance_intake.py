@@ -67,7 +67,7 @@ class MaintenanceTests(unittest.TestCase):
                 return {'statuses': [status]}
             if '/check-runs?' in path:
                 return {'check_runs': []}
-            return []
+            self.fail(f'Unexpected API request for unrelated PR history: {path}')
         with patch.object(m, 'pages', side_effect=paginated), patch.object(m, 'api', side_effect=api):
             before, refs = m.snapshot(99)
             self.assertEqual([r['number'] for r in refs], [13, 24])

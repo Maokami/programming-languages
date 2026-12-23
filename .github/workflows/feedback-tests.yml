@@ -29,17 +29,29 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if git diff --quiet "$BASE_SHA"...HEAD -- verso feedback/reviews feedback/discussion-notes.json scripts/verify.sh scripts/check_reader_browser.py tests/reader-smoke.js reader-intake .github/workflows/pages.yml .github/workflows/feedback-tests.yml; then
+          if git diff --quiet "$BASE_SHA"...HEAD -- verso feedback/reviews feedback/discussion-notes.json scripts/verify.sh scripts/pages_lean.py scripts/check_reader_browser.py tests/reader-smoke.js reader-intake .github/workflows/pages.yml .github/workflows/feedback-tests.yml; then
             echo 'book=false' >> "$GITHUB_OUTPUT"
           else
             echo 'book=true' >> "$GITHUB_OUTPUT"
           fi
-      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.scope.outputs.book == 'true'
         with:
-          lake-package-directory: verso
-          auto-config: 'false'
-          build: 'false'
+          path: ~/.elan
+          key: pages-elan-v4.5.0-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verso/lean-toolchain') }}
+      - run: python3 scripts/pages_lean.py toolchain
+        if: steps.scope.outputs.book == 'true'
+      - run: echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+        if: steps.scope.outputs.book == 'true'
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.scope.outputs.book == 'true'
+        with:
+          path: verso/.lake
+          key: pages-lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verso/lean-toolchain', 'verso/lake-manifest.json') }}-${{ github.event.pull_request.head.sha || github.sha }}
+          restore-keys: |
+            pages-lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verso/lean-toolchain', 'verso/lake-manifest.json') }}-
+      - run: python3 scripts/pages_lean.py materialize
+        if: steps.scope.outputs.book == 'true'
       - run: gh extension install github/gh-aw --pin v1.2.2
         env:
           GH_TOKEN: ${{ github.token }}
