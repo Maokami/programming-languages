@@ -4,15 +4,23 @@
   "contributor": null,
   "disposition": "change",
   "reason_ko": "‘수학적 의미’와 ‘합성적으로 부여’를 모르겠다는 의견을 받아들였다. 표시적 의미론을 별도 문단으로 분리하고, ‘각 식에 수나 함수 같은 수학적 대상을 하나씩 대응시켜 의미로 삼고, 큰 식의 대상은 부분식들의 대상으로부터 만든다’는 짧은 문장들로 풀어 썼다. x+4에 대응하는 대상이 상태에서 정수로 가는 함수라는 예도 붙였다. 평가 등식과 정리는 바꾸지 않았다. #238·#240과 같은 문단이라 함께 고쳤다.",
-  "target": "ko/chapter-01/#ch01-s2-p-fd191a65ebcc",
+  "target": "ko/chapter-01/#ch01-s2-p-8d290af44f09",
   "sections": [
     "Session 01 §1.2 표시적 의미론 문단 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"
   ],
   "validation": [
     "접수 스냅샷의 Issue #239 본문(댓글 없음)과 영어·한국어 문단 대조",
     "표시적 의미론 설명을 용어집의 denotational semantics 설명과 대조",
-    "렌더링 본문을 재구성한 SHA-256이 기존 공개 주소 26be39c8c312를 재현함을 확인하고 같은 방법으로 새 주소를 계산",
-    "python3 verso/translation.py --check 01 통과",
-    "lake가 없어 Lean/Verso 전체 빌드, 렌더링, 링크 검사는 실행하지 않음"
-  ]
+    "lake build +PLBook 및 Verso 렌더에서 실제 공개 문단 주소 확인",
+    "python3 verso/translation.py --check 01 통과"
+  ],
+  "public_question": {
+    "note_hash": "6ce5d98a0078709d0fa7de7981a6a7b7b47d0c2df1820462ce0e534a5fbb9053",
+    "title": "표시적 의미론에서 수학적 의미를 합성적으로 준다는 것은 무슨 뜻인가요?",
+    "excerpt": "식에 어떤 수학적 대상을 대응시키고 부분식의 의미를 어떻게 결합하나요?",
+    "quote": "이렇게 구문에 수학적 의미를 합성적으로 부여하는 방식을 표시적 의미론(denotational semantics)이라고 한다. 여기서 의미는 상태에서 정수로 가는 함수다.",
+    "pr": 243
+  },
+  "answer_ko": "x+4에는 상태에서 x의 값을 읽어 4를 더하는 함수를 대응시킵니다. 예를 들어 x가 3인 상태를 이 함수에 넣으면 7이 나옵니다. 이 장에서 식의 수학적 의미는 이렇게 상태를 받아 정수를 돌려주는 함수이고, 덧셈식의 함수는 주어진 상태에서 두 부분식의 함수가 돌려주는 값을 더해서 만듭니다. 이렇게 구문에 수학적 대상을 대응시키고 부분의 의미로 전체의 의미를 정하는 방법이 표시적 의미론입니다.",
+  "answer_en": "For x+4, we assign a function that reads x from the state and adds 4. It returns 7, for example, when the state gives x the value 3. In this chapter an expression's mathematical meaning is a function from states to integers, and the function for a sum adds the two operand functions' results at the given state. Denotational semantics assigns mathematical objects to syntax in this way, building the meaning of a whole expression from the meanings of its parts."
 }

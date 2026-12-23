@@ -10,12 +10,16 @@ import os
 import re
 import subprocess
 import time
+import sys
 import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
 from approved_feedback import SOURCE as APPROVED_SOURCE
 from approved_feedback import approved_post
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'verso'))
+from reader_answers import disposition
 
 REPO = os.environ.get('GITHUB_REPOSITORY', 'Maokami/programming-languages')
 LEGACY_URL = 'https://github.com/Maokami/pl-semantics-seminar/'
@@ -293,7 +297,7 @@ def proposal_records(pr):
             except (subprocess.CalledProcessError, ValueError, RuntimeError):
                 contributor = None
         records.append({'key': match[1], 'kind': {'issues': 'issue', 'discussions': 'discussion'}[source[1]],
-                        'number': source[2], 'url': source_url, 'disposition': record.get('disposition'),
+                        'number': source[2], 'url': source_url, 'disposition': disposition(record),
                         'target': record.get('target'), 'contributor': contributor})
     return records
 

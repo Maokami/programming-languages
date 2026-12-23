@@ -4,6 +4,15 @@
   "contributor": null,
   "disposition": "change",
   "reason_ko": "합성성이 이해되지 않는다는 질문을 받아들였다. 기존 설명은 의미(함수)의 성질을 말하면서 예시는 한 상태의 값만 써서 연결이 약했다. ⟦x+4⟧(σ) = ⟦x⟧(σ) + ⟦4⟧(σ)처럼 부분식의 의미로 전체 의미를 계산하는 식을 보이고, x를 의미가 같은 x+0으로 바꿔도 전체 의미가 그대로라는 예를 합성성 용어 앞에 두었다. 영어 정본을 먼저 고치고 한국어 문단을 갱신했다. 평가 등식과 정리는 바꾸지 않았다. #199와 같은 문단이라 함께 고쳤고, 이전 문단 주소는 #199 기록에 보존했다.",
+  "public_question": {
+    "note_hash": "216581cf028730f063ccaa0afdbbfba52fa0b3298fe3727d7ff44c437bde9758",
+    "title": "합성성이 뭐지 이해가 안됩니다",
+    "excerpt": "부분식과 전체 식의 의미는 어떻게 이어지나요?",
+    "quote": "이 성질을 합성성(compositionality)이라고 한다.",
+    "pr": 220
+  },
+  "answer_ko": "x에 3이 들어 있다면 x+4는 3과 4를 더해 7이 됩니다. x를 x+0으로 바꿔도 어떤 상태에서든 두 식의 값은 같아서 (x+0)+4의 값도 x+4와 늘 같습니다. 이처럼 부분식의 의미와 그것들을 결합하는 방법만으로 전체 식의 의미를 정할 수 있다는 성질을 합성성이라고 합니다.",
+  "answer_en": "If x holds 3, x+4 adds 3 and 4 to give 7. Replacing x with x+0 preserves its value in every state, so (x+0)+4 always gives the same result as x+4. We call this compositionality because the meanings of the parts and the way we combine them determine the meaning of the whole.",
   "target": "ko/chapter-01/#ch01-s2-p-73f11eb68b23",
   "sections": [
     "Session 01 §1.2 평가의 의미·합성성·표시적 의미론 문단 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"

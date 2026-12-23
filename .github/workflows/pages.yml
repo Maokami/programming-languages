@@ -40,10 +40,10 @@ jobs:
           restore-keys: |
             pages-lake-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('verso/lean-toolchain', 'verso/lake-manifest.json') }}-
       - run: python3 scripts/pages_lean.py materialize
-      - name: Collect open reader notes for static build
+      - name: Collect open notes and approved answers for static build
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python3 scripts/sync_open_notes.py --output feedback/open-notes.json --allow-api-failure
+        run: python3 scripts/sync_open_notes.py --include-resolved --output feedback/open-notes.json --allow-api-failure
       - run: python3 verso/build_site.py
         env:
           READER_INTAKE_ENDPOINT: ${{ vars.READER_INTAKE_ENDPOINT }}

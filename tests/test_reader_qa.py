@@ -1,6 +1,7 @@
 import json
 import sys
 import unittest
+from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -51,7 +52,8 @@ class ReaderQATests(unittest.TestCase):
 
     def test_approved_legacy_questions_use_passages_and_static_index(self):
         page = '<main><p id="ch01-s1-p-14b00bae71aa" data-passage>Text</p><h2 id="ch01-s2">Section</h2><!-- approved-reader-questions --></main>'
-        built = chapter_open_notes(page, 1, ko=True)
+        with TemporaryDirectory() as reviews:
+            built = chapter_open_notes(page, 1, ko=True, reviews_directory=reviews)
         locations = ReaderLocations()
         locations.feed(built)
         self.assertIn('ch01-s1-p-14b00bae71aa', locations.anchors)
@@ -178,5 +180,24 @@ class ReaderQATests(unittest.TestCase):
             self.assertEqual(snapshot['schema_version'], 1)
             self.assertEqual(snapshot['repository'], 'Maokami/programming-languages')
             self.assertEqual([(note['kind'], note['number'], note['verifiedAnswer']['sourceCommentId'])
-                              for note in snapshot['notes']],
+                              for note in snapshot['notes'] if note['kind'] == 'discussions'],
                              [('discussions', 67, 20096245), ('discussions', 68, 20096246)])
+
+            resolved = {n['number']: n for n in snapshot['notes'] if n['status'] == 'resolved'}
+            self.assertTrue({157, 183, 192} <= resolved.keys())
+            chapter_one = {
+                198: ('ch01-s2-p-73f11eb68b23', 220),
+                199: ('ch01-s2-p-007063e3efd0', 220),
+                238: ('ch01-s2-p-73f11eb68b23', 243),
+                239: ('ch01-s2-p-8d290af44f09', 243),
+                240: ('ch01-s2-p-007063e3efd0', 243),
+            }
+            for number, (anchor, pr) in chapter_one.items():
+                note = resolved[number]
+                self.assertEqual(note['anchor'], anchor)
+                self.assertEqual(note['pr'], pr)
+                self.assertNotIn('reason_ko', note)
+                for ko in (True, False):
+                    card = review_index.render_note_item(note, ko)
+                    self.assertIn('완료됨' if ko else 'Resolved', card)
+                    self.assertIn(escape(note['answer_ko' if ko else 'answer_en']), card)
