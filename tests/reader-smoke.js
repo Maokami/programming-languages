@@ -8,6 +8,15 @@ window.addEventListener('load', async () => {
     void fetch('/__reader-smoke-result', {method: 'POST', body});
   }
   if (location.search === '?ui-pdf') return checkPrintedPage(check, report);
+  if (location.search === '?annotations') {
+    try {
+      await checkAnnotations(check);
+      report('passed');
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
   if (location.search.startsWith('?ui')) {
     try {
       report('passed', await checkReaderTools(check));
@@ -1233,4 +1242,42 @@ async function checkReaderTools(check) {
   menu.querySelector('button').click();
   check(document.querySelector('.reader-composer[open] blockquote:not([hidden])'), 'Composer missing quote');
   return {width};
+}
+
+async function checkAnnotations(check) {
+  const [old, moved] = document.querySelectorAll('main section > p[data-passage][id]:not(.lean-meta)');
+  const exactQuote = 'the original derivation';
+  const prefix = 'We will revisit ';
+  const suffix = ' after the exercise.';
+  old.textContent = 'Unrelated [' + exactQuote + ']!';
+  moved.textContent = prefix + exactQuote + suffix;
+  const key = 'pl-reader:annotations:v1';
+  const startOffset = prefix.length;
+  const endOffset = startOffset + exactQuote.length;
+  const now = new Date().toISOString();
+  const item = {id: 'reader-smoke', unitPath: 'chapter-01/', passageId: old.id, exactQuote, prefix, suffix,
+    startOffset, endOffset, color: 'amber', note: 'Review this derivation', createdAt: now, updatedAt: now};
+  const seeded = JSON.stringify({version: 1, items: [item]});
+  try {
+    localStorage.setItem(key, seeded);
+    window.dispatchEvent(new StorageEvent('storage', {key, newValue: seeded, storageArea: localStorage}));
+    const mark = moved.querySelector('mark.pl-user-highlight');
+    check(mark?.textContent === exactQuote && !old.querySelector('mark.pl-user-highlight'),
+      'Annotation did not follow the strongest context');
+    const range = document.createRange();
+    range.selectNodeContents(mark.firstChild);
+    const selection = getSelection();
+    selection.removeAllRanges();
+    selection.addRange(range);
+    document.dispatchEvent(new Event('selectionchange'));
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    const mint = document.querySelector('.pl-highlight-toolbar:not([hidden]) button[data-hl-color="mint"]');
+    check(mint, 'Annotation selection toolbar missing');
+    mint.click();
+    const {items} = JSON.parse(localStorage.getItem(key));
+    check(items.length === 1 && items[0].id === item.id && items[0].color === 'mint' && items[0].note === item.note,
+      'Identical selection did not update the restored annotation');
+  } finally {
+    localStorage.removeItem(key);
+  }
 }

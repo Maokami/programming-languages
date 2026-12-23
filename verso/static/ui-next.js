@@ -1,3 +1,842 @@
+// Personal annotations are local to this site's origin and shared by both editions.
+(() => {
+  const main = document.querySelector('main');
+  if (!main?.querySelector('.edition-switch')) return;
+  const ko = document.documentElement.lang === 'ko';
+  const t = (en, kr) => ko ? kr : en;
+  const slug = main.querySelector('.study')?.dataset.slug;
+  const unitPath = slug ? (ko ? 'ko/' : '') + slug + '/' : '';
+  const key = 'pl-reader:annotations:v1';
+  const colors = new Map([
+    ['amber', t('Amber', '노랑')], ['mint', t('Mint', '초록')],
+    ['sky', t('Sky', '파랑')], ['rose', t('Rose', '분홍')],
+  ]);
+  const name = t('Highlights & notes', '하이라이트·메모');
+  const closeLabel = t('Close', '닫기');
+  const noteLabel = t('Note', '메모');
+  const missingLabel = t('Source changed', '원문 변경됨');
+  const blocks = [...main.querySelectorAll('[data-passage][id]')];
+  const excluded = 'button,input,select,textarea,script,style,[contenteditable],.lean-lab,.monaco-editor,.cm-editor,.study,.reader-notes,.pl-note-badge,.permalink-widget,a[href^="#"].anchor, [data-current-passage]';
+  const make = (tag, textContent = '', className = '') =>
+    Object.assign(document.createElement(tag), {textContent, className});
+  function button(label, action, className) {
+    return Object.assign(make('button', label, className), {type: 'button', onclick: action});
+  }
+  function dialog(label, className) {
+    const node = make('dialog', '', className);
+    node.setAttribute('aria-label', label);
+    document.body.append(node);
+    return node;
+  }
+  function open(node, trigger) {
+    if (node.open) return;
+    document.dispatchEvent(new Event('reader-dismiss'));
+    node.showModal();
+    node.addEventListener('close', () => {
+      if (!document.querySelector('dialog[open]') && document.activeElement === document.body &&
+          trigger?.getClientRects().length) trigger.focus({preventScroll: true});
+    }, {once: true});
+  }
+  const status = make('div', '', 'pl-annotations-status');
+  status.setAttribute('role', 'status');
+  const toolbar = make('div', '', 'pl-highlight-toolbar');
+  toolbar.hidden = true;
+  toolbar.setAttribute('role', 'group');
+  toolbar.setAttribute('aria-label', name);
+  toolbar.setAttribute('aria-keyshortcuts', 'Alt+H');
+  document.body.append(toolbar, status);
+  const drawer = dialog(name, 'pl-annotation-dialog pl-annotation-drawer');
+  const editor = dialog(noteLabel, 'pl-annotation-dialog pl-note-editor');
+  let launch, selection, selected, positionFrame;
+  const count = make('span', '', 'pl-annotations-count');
+  const locations = new Map();
+
+  function unpack(payload) {
+    if (payload?.version !== 1 || !Array.isArray(payload.items)) throw new Error('Invalid backup');
+    return payload.items.map(item => {
+      const strings = ['id', 'unitPath', 'passageId', 'exactQuote', 'prefix', 'suffix', 'note',
+        'createdAt', 'updatedAt'];
+      if (!item || !strings.every(field => typeof item[field] === 'string') ||
+          !/^[a-zA-Z0-9_-]{1,128}$/.test(item.id) ||
+          !/^(?:ko\/)?(?:chapter-(?:0[1-9]|[12]\d|3[0-7])|appendix-a[1-7])\/$/.test(item.unitPath) ||
+          !item.passageId || !item.exactQuote || !(item.color === null || colors.has(item.color)) ||
+          !(item.color || item.note) || !Number.isFinite(Date.parse(item.createdAt)) ||
+          !Number.isFinite(Date.parse(item.updatedAt)) || !Number.isSafeInteger(item.startOffset) ||
+          item.startOffset < 0 || item.endOffset !== item.startOffset + item.exactQuote.length) {
+        throw new Error('Invalid annotation');
+      }
+      const {id, unitPath, passageId, startOffset, endOffset, exactQuote, prefix, suffix,
+        color, note, createdAt, updatedAt} = item;
+      return {id, unitPath, passageId, startOffset, endOffset, exactQuote, prefix, suffix,
+        color, note, createdAt, updatedAt,
+        order: Number.isSafeInteger(item.order) && item.order >= 0 ? item.order : Number.MAX_SAFE_INTEGER,
+        section: typeof item.section === 'string' ? item.section : '',
+        sectionId: typeof item.sectionId === 'string' ? item.sectionId : '',
+      };
+    });
+  }
+  function read() {
+    const value = localStorage.getItem(key);
+    return value === null ? [] : unpack(JSON.parse(value));
+  }
+  function notify(message) { status.textContent = message; }
+  let items = [];
+  try { items = read(); } catch {
+    notify(t('Personal annotations could not be read.', '개인 주석을 읽을 수 없습니다.'));
+  }
+  function update(change, feedback = notify) {
+    try {
+      const next = change(read());
+      if (next === null) {
+        feedback(t('This annotation was deleted in another tab.', '다른 탭에서 이 주석을 삭제했습니다.'));
+        return false;
+      }
+      localStorage.setItem(key, JSON.stringify({version: 1, items: next}));
+      items = next;
+    } catch {
+      feedback(t('Could not save on this device. Check available storage.', '기기에 저장할 수 없습니다. 저장 공간을 확인해 주세요.'));
+      return false;
+    }
+    notify('');
+    refresh();
+    return true;
+  }
+  window.addEventListener('storage', event => {
+    if (event.storageArea !== localStorage || (event.key !== key && event.key !== null)) return;
+    try {
+      items = read();
+      refresh();
+    } catch { notify(t('Personal annotations could not be synced.', '개인 주석을 동기화할 수 없습니다.')); }
+  });
+
+  // A formula contributes one TeX token. Wrapping that token keeps both KaTeX trees intact.
+  function projection(block) {
+    let text = '';
+    const parts = [];
+    function visit(node) {
+      const math = node.nodeType === Node.ELEMENT_NODE && node.matches('.katex,.math.inline,.math.display');
+      if (node.nodeType === Node.TEXT_NODE || math) {
+        const tex = math && (node.querySelector('annotation')?.textContent ?? node.textContent);
+        const value = math ? '$' + tex + '$' : node.textContent;
+        if (value) parts.push({node, math, start: text.length, end: text.length + value.length});
+        text += value;
+      } else if (node.nodeType === Node.ELEMENT_NODE && !node.matches(excluded) &&
+                 (node === block || !node.matches('[data-passage]'))) {
+        node.childNodes.forEach(visit);
+      }
+    }
+    visit(block);
+    return {text, parts};
+  }
+  function selectionAnchor(range, block) {
+    const {text, parts} = projection(block);
+    let start, end;
+    for (const part of parts) {
+      if (!range.intersectsNode(part.node)) continue;
+      const from = part.node === range.startContainer && !part.math ?
+        part.start + range.startOffset : part.start;
+      const to = part.node === range.endContainer && !part.math ?
+        part.start + range.endOffset : part.end;
+      if (from === to) continue;
+      start ??= from;
+      end = to;
+    }
+    return anchor(block, text, start, end);
+  }
+  function anchor(block, text, start, end) {
+    if (start === undefined || !text.slice(start, end).trim()) return null;
+    const now = new Date().toISOString();
+    const section = block.closest('section');
+    const heading = section?.querySelector(':scope > :is(h2,h3,h4,h5,h6), :scope > header :is(h2,h3,h4,h5,h6)');
+    return {id: crypto.randomUUID(), unitPath, passageId: block.id, order: blocks.indexOf(block),
+      section: heading?.textContent.replace(/🔗/g, '').trim() || '', sectionId: heading?.id || '',
+      startOffset: start, endOffset: end, exactQuote: text.slice(start, end),
+      prefix: text.slice(Math.max(0, start - 48), start), suffix: text.slice(end, end + 48),
+      color: null, note: '', createdAt: now, updatedAt: now};
+  }
+  function passage(id) {
+    const target = document.getElementById(id);
+    const current = target?.dataset.currentPassage;
+    return (current ? document.getElementById(current) : target)?.closest('[data-passage]');
+  }
+  function matches(item, block, project) {
+    const {text} = project(block);
+    const quote = item.exactQuote;
+    const candidates = [];
+    for (let index = text.indexOf(quote); index !== -1; index = text.indexOf(quote, index + 1)) {
+      const before = text.slice(Math.max(0, index - item.prefix.length), index);
+      const after = text.slice(index + quote.length, index + quote.length + item.suffix.length);
+      let score = 0;
+      // Count matching context nearest the quote, allowing additions at the edges.
+      while (score < before.length && before.at(-1 - score) === item.prefix.at(-1 - score)) score++;
+      for (let i = 0; i < after.length && after[i] === item.suffix[i]; i++) score++;
+      candidates.push({block, start: index, end: index + quote.length, score});
+    }
+    return candidates;
+  }
+  function best(candidates) {
+    candidates.sort((a, b) => b.score - a.score);
+    return candidates[0]?.score !== candidates[1]?.score ? candidates[0] : null;
+  }
+  const minimumQuoteLength = 8;
+  const minimumContextScore = 12;
+  function resolve(item, project) {
+    const target = passage(item.passageId);
+    const local = target ? matches(item, target, project) : [];
+    const exact = local.find(match => match.start === item.startOffset &&
+      match.score === item.prefix.length + item.suffix.length);
+    if (exact) return exact;
+    // A relocated quote needs independent support from its surrounding text.
+    if (item.exactQuote.trim().length >= minimumQuoteLength) {
+      const elsewhere = blocks.filter(block => block !== target).flatMap(block => matches(item, block, project));
+      const match = best([...local, ...elsewhere]);
+      if (match && match.score >= minimumContextScore) return match;
+    }
+    return {block: target, changed: true};
+  }
+
+  function sameRange(rows, anchor) {
+    return rows.find(row => {
+      if (row.unitPath !== anchor.unitPath || row.exactQuote !== anchor.exactQuote) return false;
+      const match = resolve(row, projection);
+      return !match.changed && match.block.id === anchor.passageId &&
+        match.start === anchor.startOffset && match.end === anchor.endOffset;
+    });
+  }
+
+  function saveSelection(rows, anchor, changes) {
+    const item = sameRange(rows, anchor) || anchor;
+    return [...rows.filter(row => row.id !== item.id),
+      {...item, ...changes, updatedAt: new Date().toISOString()}];
+  }
+
+  function mark(node, item) {
+    const el = make('mark', '', 'pl-user-highlight');
+    el.dataset.hlId = item.id;
+    el.dataset.hlColor = item.color;
+    node.before(el);
+    el.append(node);
+  }
+  function paint(ranges, parts) {
+    for (const {node, math, start, end} of parts) {
+      const overlaps = ranges.filter(range => range.start < end && range.end > start);
+      if (!overlaps.length) continue;
+      if (math) {
+        for (const {item} of overlaps) mark(node, item);
+        continue;
+      }
+      const boundaries = [...new Set([start, end, ...overlaps.flatMap(range =>
+        [Math.max(start, range.start), Math.min(end, range.end)])])].sort((a, b) => a - b);
+      let text = node;
+      for (let i = 1; i < boundaries.length; i++) {
+        const from = boundaries[i - 1], to = boundaries[i];
+        const tail = to < end ? text.splitText(to - from) : null;
+        for (const range of overlaps) if (range.start <= from && range.end >= to) mark(text, range.item);
+        text = tail;
+      }
+    }
+  }
+
+  const rail = make('aside', '', 'pl-note-rail');
+  rail.setAttribute('aria-label', t('Personal notes in view', '읽는 곳의 개인 메모'));
+  function updateRail() {
+    positionFrame = 0;
+    if (!rail.isConnected || !rail.parentElement.getClientRects().length || rail.contains(document.activeElement)) return;
+    const visible = items.filter(item => {
+      const block = locations.get(item.id)?.block;
+      if (!item.note || !block?.getClientRects().length) return false;
+      const rect = block.getBoundingClientRect();
+      return rect.bottom > 64 && rect.top < innerHeight;
+    });
+    const signature = JSON.stringify(visible.map(item => [item.id, item.note]));
+    if (rail.dataset.visible === signature) return;
+    rail.dataset.visible = signature;
+    rail.replaceChildren(...visible.map(item => {
+      const card = make('article', '', 'pl-note-card');
+      card.append(make('p', item.note), button(t('Edit note', '메모 편집'), event => edit(item, event.currentTarget)));
+      return card;
+    }));
+  }
+  function scheduleRail() {
+    if (!positionFrame) positionFrame = requestAnimationFrame(updateRail);
+  }
+  addEventListener('scroll', scheduleRail, {passive: true});
+  addEventListener('resize', scheduleRail, {passive: true});
+  document.addEventListener('toggle', scheduleRail, true);
+
+  function refresh() {
+    const parents = new Set();
+    for (const el of main.querySelectorAll('.pl-user-highlight')) {
+      parents.add(el.parentNode);
+      el.replaceWith(...el.childNodes);
+    }
+    for (const parent of parents) if (parent.isConnected) parent.normalize();
+    for (const badge of main.querySelectorAll('.pl-note-badge')) badge.remove();
+    locations.clear();
+    const cache = new Map();
+    function project(block) {
+      if (!cache.has(block)) cache.set(block, projection(block));
+      return cache.get(block);
+    }
+    const ranges = new Map();
+    for (const item of items.filter(item => item.unitPath === unitPath)) {
+      const match = resolve(item, project);
+      locations.set(item.id, match);
+      const {block, changed} = match;
+      if (block && item.note) {
+        const badge = button(t('Note', '메모'), event => edit(item, event.currentTarget), 'pl-note-badge');
+        block.after(badge);
+      }
+      if (!block || changed || !item.color) continue;
+      const existing = ranges.get(block) || [];
+      existing.push({...match, item});
+      ranges.set(block, existing);
+    }
+    for (const [block, highlights] of ranges) paint(highlights, project(block).parts);
+    count.textContent = '(' + items.length + ')';
+    scheduleRail();
+    if (drawer.open) renderList();
+    document.dispatchEvent(new Event('reader-annotations-change'));
+  }
+
+  function colorButtons(chosen, onSelect) {
+    const group = make('div', '', 'pl-highlight-colors');
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', t('Highlight color', '형광펜 색상'));
+    for (const [color, label] of colors) {
+      const control = button(label, () => onSelect(color));
+      control.dataset.hlColor = color;
+      control.setAttribute('aria-pressed', String(color === chosen));
+      group.append(control);
+    }
+    return group;
+  }
+  function hideToolbar() {
+    toolbar.hidden = true;
+    selection = selected = null;
+  }
+  function place(rect) {
+    toolbar.hidden = false;
+    const width = toolbar.offsetWidth, height = toolbar.offsetHeight;
+    const left = Math.min(rect.left, document.documentElement.clientWidth - width - 8);
+    let top = rect.top - height - 8;
+    if (top < 8) top = rect.bottom + 8;
+    toolbar.style.left = Math.max(8, left) + 'px';
+    toolbar.style.top = Math.max(8, Math.min(top, innerHeight - height - 8)) + 'px';
+  }
+  function cancelSelection() {
+    getSelection().removeAllRanges();
+    hideToolbar();
+  }
+  toolbar.addEventListener('pointerdown', event => {
+    if (event.target.closest('button')) event.preventDefault();
+  });
+  let selectionFrame = 0;
+  document.addEventListener('selectionchange', () => {
+    if (selectionFrame) return;
+    selectionFrame = requestAnimationFrame(() => {
+      selectionFrame = 0;
+      const current = getSelection();
+      if (current.isCollapsed) {
+        if (selection && !toolbar.contains(document.activeElement)) hideToolbar();
+        return;
+      }
+      if (document.querySelector('dialog[open]') || main.classList.contains('picking-passage')) return;
+      const range = current.getRangeAt(0);
+      const at = node => (node.parentElement?.closest(excluded) ? null :
+        (node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement)?.closest('[data-passage]'));
+      const start = at(range.startContainer), end = at(range.endContainer);
+      if (!start || !end || !blocks.includes(start) || !blocks.includes(end)) return hideToolbar();
+      const chosen = blocks.slice(blocks.indexOf(start), blocks.indexOf(end) + 1)
+        .map(block => selectionAnchor(range, block)).filter(Boolean);
+      if (!chosen.length) return hideToolbar();
+      selection = chosen;
+      selected = null;
+      toolbar.replaceChildren(colorButtons(null, color => {
+        cancelSelection();
+        update(previous => chosen.reduce((rows, item) => saveSelection(rows, item, {color}), previous));
+      }), button(noteLabel, () => {
+        cancelSelection();
+        edit(sameRange(items, chosen[0]) || {...chosen[0], color: 'amber'}, start, chosen.slice(1));
+      }));
+      place(range.getBoundingClientRect());
+    });
+  });
+
+  main.addEventListener('click', event => {
+    const el = event.target.closest('.pl-user-highlight');
+    if (!el || !getSelection().isCollapsed) return;
+    const item = items.find(row => row.id === el.dataset.hlId);
+    if (!item) return;
+    selected = el;
+    selection = null;
+    toolbar.replaceChildren(colorButtons(item.color, color => {
+      hideToolbar();
+      update(previous => previous.map(row => row.id === item.id ?
+        {...row, color, updatedAt: new Date().toISOString()} : row));
+    }), button(noteLabel, () => edit(item, el)), button(t('Copy quote', '인용 복사'), async () => {
+      try {
+        await navigator.clipboard.writeText(item.exactQuote);
+        notify(t('Quote copied.', '인용문을 복사했습니다.'));
+      } catch { notify(t('Could not copy the quote.', '인용문을 복사할 수 없습니다.')); }
+    }), button(t('Delete', '삭제'), () => {
+      hideToolbar();
+      update(previous => previous.filter(row => row.id !== item.id));
+    }));
+    place(el.getBoundingClientRect());
+  });
+  document.addEventListener('click', event => {
+    if (selected && !event.target.closest('.pl-user-highlight,.pl-highlight-toolbar')) hideToolbar();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !toolbar.hidden) hideToolbar();
+    if (event.altKey && event.key.toLowerCase() === 'h' && !toolbar.hidden) {
+      event.preventDefault();
+      toolbar.querySelector('button')?.focus();
+    }
+  });
+  document.addEventListener('reader-dismiss', hideToolbar);
+  addEventListener('scroll', () => {
+    if (selected) place(selected.getBoundingClientRect());
+    else if (selection && !getSelection().isCollapsed) place(getSelection().getRangeAt(0).getBoundingClientRect());
+  }, {passive: true});
+
+  function edit(item, trigger, extra = []) {
+    if (trigger?.matches('[data-passage]')) trigger.tabIndex = -1;
+    const existing = items.some(row => row.id === item.id);
+    let color = item.color;
+    const title = make('h2', t('Personal note', '개인 메모'));
+    const quote = make('blockquote', [item.exactQuote, ...extra.map(row => row.exactQuote)].join('\n'));
+    const field = make('textarea');
+    field.value = item.note;
+    field.rows = 5;
+    field.maxLength = 20000;
+    field.setAttribute('aria-label', noteLabel);
+    field.autofocus = true;
+    const message = make('p', '', 'pl-annotation-message');
+    message.setAttribute('role', 'status');
+    const feedback = text => { message.textContent = text; };
+    const actions = make('div', '', 'pl-annotation-actions');
+    const swatches = make('div');
+    function chooseColor(chosen) {
+      color = chosen;
+      swatches.replaceChildren(colorButtons(color, chooseColor));
+    }
+    if (item.color) chooseColor(item.color);
+    const commit = button(t('Save', '저장'), () => {
+      const note = field.value.trim();
+      if (!color && !note) {
+        feedback(t('Enter a note first.', '메모를 입력해 주세요.'));
+        return;
+      }
+      if (update(previous => {
+        const changes = {color, note};
+        let next;
+        if (existing) {
+          if (!previous.some(row => row.id === item.id)) return null;
+          next = previous.map(row => row.id === item.id ?
+            {...row, ...changes, updatedAt: new Date().toISOString()} : row);
+        } else {
+          next = saveSelection(previous, item, changes);
+        }
+        return extra.reduce((rows, row) => saveSelection(rows, row, {color: color || 'amber'}), next);
+      }, feedback)) editor.close();
+    });
+    actions.append(commit, button(closeLabel, () => editor.close()));
+    if (existing) {
+      actions.append(button(t('Delete', '삭제'), () => {
+        if (update(previous => previous.filter(row => row.id !== item.id), feedback)) editor.close();
+      }));
+    }
+    editor.replaceChildren(title, quote, field, swatches, message, actions);
+    open(editor, trigger);
+  }
+
+  function ordered() {
+    const chapter = row => Number(row.unitPath.match(/chapter-(\d+)/)?.[1] ||
+      37 + Number(row.unitPath.match(/appendix-a(\d)/)[1]));
+    return [...items].sort((a, b) => chapter(a) - chapter(b) ||
+      a.unitPath.localeCompare(b.unitPath) || a.order - b.order || a.startOffset - b.startOffset);
+  }
+  function link(item, navigate = false) {
+    const url = new URL(item.unitPath + 'index.html', document.baseURI);
+    const match = locations.get(item.id);
+    url.hash = match?.block?.id || (match?.changed && item.sectionId) || item.passageId;
+    if (navigate) url.searchParams.set('annotation', item.id);
+    return url.href;
+  }
+  function go(item) {
+    if (item.unitPath !== unitPath) {
+      location.href = link(item, true);
+      return;
+    }
+    const match = locations.get(item.id);
+    const block = match?.block || document.getElementById(item.sectionId) || main.querySelector('h1') || main;
+    if (match?.changed) notify(missingLabel);
+    for (let el = block; el; el = el.parentElement) if (el.localName === 'details') el.open = true;
+    history.replaceState(history.state, '', link(item));
+    const highlights = [...block.querySelectorAll('.pl-user-highlight')].filter(el => el.dataset.hlId === item.id);
+    const target = highlights[0] || block;
+    target.scrollIntoView({block: 'center'});
+    block.tabIndex = -1;
+    block.focus({preventScroll: true});
+    const animated = highlights.length ? highlights : [block];
+    for (const el of animated) {
+      el.classList.remove('pl-annotation-flash');
+      requestAnimationFrame(() => el.classList.add('pl-annotation-flash'));
+    }
+  }
+  function download(filename, content, type) {
+    const href = URL.createObjectURL(new Blob([content], {type}));
+    const a = Object.assign(make('a'), {href, download: filename});
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(href), 1000);
+  }
+  function markdown() {
+    let chapter, section;
+    const chunks = ['# ' + name];
+    const escape = text => text.replace(/[\\`*_{}[\]<>#+.!|]/g, '\\$&');
+    for (const item of ordered()) {
+      if (chapter !== item.unitPath) {
+        chapter = item.unitPath;
+        section = null;
+        chunks.push('## ' + chapter.replace(/\/$/, ''));
+      }
+      if (item.section && section !== item.section) {
+        section = item.section;
+        chunks.push('### ' + escape(section));
+      }
+      chunks.push(item.exactQuote.split('\n').map(line => '> ' + escape(line)).join('\n'));
+      if (item.note) chunks.push(escape(item.note));
+      chunks.push('[' + t('Open passage', '문단 열기') + '](<' + link(item) + '>)');
+    }
+    return chunks.join('\n\n') + '\n';
+  }
+
+  const filters = make('div', '', 'pl-annotation-actions');
+  const search = make('input');
+  search.type = 'search';
+  search.placeholder = t('Search notes and quotes', '메모와 인용문 검색');
+  search.setAttribute('aria-label', search.placeholder);
+  const colorFilter = make('select');
+  const noteFilter = make('select');
+  function options(select, label, rows) {
+    select.setAttribute('aria-label', label);
+    select.append(...rows.map(([value, label]) => Object.assign(make('option', label), {value})));
+  }
+  options(colorFilter, t('Filter by color', '색상 필터'), [['', t('All colors', '모든 색상')], ...colors]);
+  options(noteFilter, t('Filter by note', '메모 필터'), [
+    ['', t('All entries', '모든 항목')], ['yes', t('With notes', '메모 있음')], ['no', t('Without notes', '메모 없음')],
+  ]);
+  const list = make('ul', '', 'pl-annotation-list');
+  const message = make('p', '', 'pl-annotation-message');
+  message.setAttribute('role', 'status');
+  let all = !unitPath;
+  const currentTab = button(t('Current chapter', '현재 장'), () => setScope(false));
+  const allTab = button(t('Whole book', '전체 교재'), () => setScope(true));
+  currentTab.disabled = !unitPath;
+  function setScope(wholeBook) {
+    all = wholeBook;
+    currentTab.setAttribute('aria-pressed', String(!all));
+    allTab.setAttribute('aria-pressed', String(all));
+    renderList();
+  }
+  const normalize = text => text.normalize().toLowerCase().replace(/\s+/g, ' ').trim();
+  const includes = (entry, query) => normalize(entry.note + ' ' + entry.exactQuote).includes(query);
+  function renderList() {
+    const results = ordered().filter(item =>
+      (all || item.unitPath === unitPath) &&
+      (!colorFilter.value || item.color === colorFilter.value) &&
+      (!noteFilter.value || Boolean(item.note) === (noteFilter.value === 'yes')) &&
+      includes(item, normalize(search.value)));
+    message.textContent = results.length ? '' : t('No matching annotations.', '조건에 맞는 하이라이트·메모가 없습니다.');
+    list.replaceChildren(...results.map(item => {
+      const row = make('li');
+      const label = make('small', item.unitPath + (item.color ? ' · ' + colors.get(item.color) : ''));
+      const quote = make('a', item.exactQuote);
+      quote.href = link(item, true);
+      quote.onclick = event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        drawer.close();
+        go(item);
+      };
+      row.append(label, quote);
+      if (item.note) row.append(make('p', item.note));
+      if (locations.get(item.id)?.changed) row.append(make('span', missingLabel, 'pl-source-changed'));
+      row.append(button(t('Edit', '편집'), event => edit(item, event.currentTarget)));
+      return row;
+    }));
+  }
+  search.oninput = colorFilter.onchange = noteFilter.onchange = renderList;
+  filters.append(currentTab, allTab, search, colorFilter, noteFilter);
+  const actions = make('div', '', 'pl-annotation-actions');
+  const input = make('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.hidden = true;
+  const backupMessage = make('p', '', 'pl-annotation-message');
+  backupMessage.setAttribute('role', 'status');
+  input.onchange = async () => {
+    const file = input.files[0];
+    if (!file) return;
+    try {
+      const incoming = unpack(JSON.parse(await file.text()));
+      if (update(previous => {
+        const merged = new Map(previous.map(item => [item.id, item]));
+        for (const item of incoming) {
+          const old = merged.get(item.id);
+          if (!old || Date.parse(item.updatedAt) > Date.parse(old.updatedAt)) merged.set(item.id, item);
+        }
+        return [...merged.values()];
+      }, text => { backupMessage.textContent = text; })) {
+        backupMessage.textContent = t('Backup imported.', '백업을 가져왔습니다.');
+      }
+    } catch { backupMessage.textContent = t('Invalid annotation backup.', '올바른 하이라이트·메모 백업이 아닙니다.'); }
+    finally { input.value = ''; }
+  };
+  actions.append(
+    button(t('Export Markdown', 'Markdown 내보내기'), () => download('learning-notes.md', markdown(), 'text/markdown')),
+    button(t('Export JSON', 'JSON 내보내기'), () => download('learning-notes.json', JSON.stringify({version: 1, items}, null, 2), 'application/json')),
+    button(t('Import JSON', 'JSON 가져오기'), () => input.click()),
+    button(closeLabel, () => drawer.close()),
+  );
+  drawer.append(make('h2', t('My highlights & notes', '내 하이라이트·메모')), filters, actions, input, backupMessage, message, list);
+
+  function openDrawer() {
+    setScope(all);
+    open(drawer, launch);
+    search.focus();
+  }
+  window.readerAnnotations = {
+    mount(tools, lane) {
+      launch = button(name, openDrawer, 'pl-annotations-launch');
+      launch.setAttribute('aria-haspopup', 'dialog');
+      launch.append(' ', count);
+      tools.append(launch);
+      lane?.append(rail);
+      // Verso renders KaTeX in its earlier DOMContentLoaded listener.
+      document.addEventListener('DOMContentLoaded', () => {
+        refresh();
+        const url = new URL(location.href);
+        const item = items.find(row => row.id === url.searchParams.get('annotation') && row.unitPath === unitPath);
+        if (item) requestAnimationFrame(() => go(item));
+      }, {once: true});
+    },
+    note(block) {
+      const {text} = projection(block);
+      const item = anchor(block, text, 0, text.length);
+      if (item) edit(sameRange(items, item) || item, block);
+    },
+    commands(query) {
+      const title = t('Open my highlights & notes', '내 하이라이트·메모 열기');
+      const command = normalize(title + ' notes highlights 메모 형광펜').includes(query) ?
+        [{title, open: openDrawer}] : [];
+      if (!query) return command;
+      return [...command, ...ordered().filter(item => includes(item, query)).map(item => ({
+        title: noteLabel + ' · ' + (item.note || item.exactQuote).slice(0, 160),
+        href: link(item, true),
+        open: () => go(item),
+      }))];
+    },
+  };
+
+  const styles = document.createElement('style');
+  styles.textContent = `
+:root {
+  --pl-ink: #241b14;
+  --pl-amber: #ffdf83;
+  --pl-mint: #a7e8bc;
+  --pl-sky: #b6dcff;
+  --pl-rose: #ffc3d9;
+}
+:root[data-textbook-dark] {
+  --pl-ink: #fffaf2;
+  --pl-amber: #674d14;
+  --pl-mint: #23543b;
+  --pl-sky: #204d70;
+  --pl-rose: #722e50;
+}
+[data-hl-color="amber"] { --pl-swatch: var(--pl-amber); }
+[data-hl-color="mint"] { --pl-swatch: var(--pl-mint); }
+[data-hl-color="sky"] { --pl-swatch: var(--pl-sky); }
+[data-hl-color="rose"] { --pl-swatch: var(--pl-rose); }
+.pl-user-highlight,
+.pl-highlight-colors button[data-hl-color] {
+  background: var(--pl-swatch);
+  color: var(--pl-ink);
+}
+.pl-user-highlight {
+  border-radius: .16em;
+  cursor: pointer;
+  print-color-adjust: exact;
+}
+.pl-user-highlight :is(.katex, .term-ref) { color: inherit; }
+.pl-highlight-toolbar,
+.pl-annotation-dialog,
+.pl-note-card,
+.pl-annotations-status:not(:empty) {
+  background: var(--textbook-surface, Canvas);
+  color: var(--textbook-ink, CanvasText);
+  border: 1px solid var(--textbook-border, GrayText);
+  border-radius: .75rem;
+  box-shadow: 0 4px 18px #0003;
+  font: .9rem/1.45 system-ui, sans-serif;
+  box-sizing: border-box;
+}
+.pl-highlight-toolbar {
+  display: flex;
+  position: fixed;
+  z-index: 108;
+  width: max-content;
+  max-width: calc(100vw - 16px);
+  flex-wrap: wrap;
+  gap: .35rem;
+  padding: .45rem;
+}
+.pl-highlight-toolbar[hidden] { display: none; }
+.pl-highlight-colors,
+.pl-annotation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem;
+  align-items: center;
+}
+:is(.pl-highlight-toolbar, .pl-annotation-dialog, .pl-note-card) button,
+.pl-note-badge {
+  border: 1px solid var(--textbook-border, GrayText);
+  border-radius: .4rem;
+  padding: .32rem .55rem;
+  background: var(--textbook-raised, Canvas);
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.pl-note-badge { font: .76rem/1.3 system-ui, sans-serif; }
+.pl-annotations-count {
+  margin-inline-start: .2rem;
+  padding: .07em .3em;
+  border: 1px solid var(--textbook-border, GrayText);
+  border-radius: .7em;
+  font-variant-numeric: tabular-nums;
+}
+:is(.pl-highlight-toolbar, .pl-annotation-dialog, .pl-note-card) button:is(:hover, [aria-pressed="true"]) {
+  text-decoration: underline;
+  border-color: currentColor;
+}
+.pl-highlight-colors button[data-hl-color] {
+  background: var(--pl-swatch);
+  color: var(--pl-ink);
+}
+.pl-annotation-dialog {
+  width: min(32rem, calc(100% - 1rem));
+  max-height: calc(100dvh - 2rem);
+  padding: 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.pl-annotation-dialog::backdrop { background: #09171d66; }
+.pl-annotation-dialog h2 { margin: 0 0 .65rem; font-size: 1.25rem; }
+.pl-annotation-dialog :is(textarea, input[type="search"], select) {
+  max-width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+  color: inherit;
+  background: var(--textbook-raised, Canvas);
+  border: 1px solid var(--textbook-border, GrayText);
+  border-radius: .35rem;
+  padding: .4rem;
+}
+.pl-annotation-dialog textarea { width: 100%; margin: .55rem 0; resize: vertical; }
+.pl-note-editor blockquote {
+  margin: 0;
+  max-height: 8rem;
+  overflow: auto;
+  padding-inline-start: .7rem;
+  border-inline-start: 2px solid currentColor;
+  white-space: pre-wrap;
+}
+.pl-annotation-drawer {
+  inset: 0 0 0 auto;
+  margin: 0;
+  max-height: 100dvh;
+  height: 100dvh;
+}
+.pl-annotation-drawer .pl-annotation-actions + .pl-annotation-actions { margin-top: .65rem; }
+.pl-annotation-list { padding: 0; list-style: none; margin-bottom: 0; }
+.pl-annotation-list li {
+  display: grid;
+  gap: .35rem;
+  justify-items: start;
+  padding: .65rem 0;
+  border-top: 1px solid var(--textbook-border, GrayText);
+}
+.pl-annotation-list a { color: var(--textbook-link, LinkText); }
+.pl-annotation-list p, .pl-note-card p { white-space: pre-wrap; margin: 0; }
+.pl-note-card p {
+  max-height: 8em;
+  overflow: auto;
+  margin-bottom: .4rem;
+}
+.pl-note-card { padding: .55rem; box-shadow: none; }
+.pl-note-rail { display: grid; gap: .45rem; padding: .45rem; }
+.pl-note-rail:empty, .pl-annotation-message:empty { display: none; }
+.pl-source-changed { font-size: .8rem; border: 1px solid; border-radius: .3rem; padding: .1rem .35rem; }
+.pl-annotation-dialog, .pl-note-card { overflow-wrap: anywhere; }
+.pl-annotations-status:not(:empty) {
+  position: fixed;
+  z-index: 109;
+  inset: auto 1rem 1rem auto;
+  max-width: calc(100vw - 2rem);
+  padding: .5rem .75rem;
+  pointer-events: none;
+}
+.pl-annotation-flash { animation: pl-annotation-flash .55s ease-in-out 3 alternate; }
+@keyframes pl-annotation-flash {
+  from, to { outline: 2px solid transparent; }
+  50% { outline: 2px solid currentColor; }
+}
+@container main (min-width: 60rem) {
+  .pl-note-badge { display: none; }
+  .pl-note-rail {
+    grid-row: 2;
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    max-height: 45dvh;
+    overflow: auto;
+    background: var(--textbook-surface, Canvas);
+  }
+}
+@media (max-width: 40rem) {
+  .pl-note-editor {
+    inset: auto 0 0;
+    max-height: 82dvh;
+    margin: 0 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-annotation-flash { animation: none; outline: 2px solid currentColor; }
+}
+@media (forced-colors: active) {
+  .pl-user-highlight { outline: 1px solid currentColor; text-decoration: underline; }
+  .pl-highlight-colors button { border-color: ButtonText; }
+}
+@media print {
+  .pl-highlight-toolbar, .pl-annotation-dialog, .pl-note-badge,
+  .pl-annotations-status, .pl-note-rail, .pl-annotations-launch { display: none !important; }
+  .pl-user-highlight { background: var(--pl-swatch); color: #241b14; }
+  :root, :root[data-textbook-dark] {
+    --pl-amber: #ffedba;
+    --pl-mint: #d5f1dc;
+    --pl-sky: #d7e9f8;
+    --pl-rose: #fbdce7;
+  }
+}
+`;
+  document.head.append(styles);
+})();
+
 // Reader controls live outside the addressable manuscript.
 (() => {
   const root = document.documentElement;
@@ -8,6 +847,7 @@
   const lang = ko ? 'ko' : 'en';
   const t = (en, kr) => ko ? kr : en;
   const unit = main.querySelector('.study')?.dataset.slug;
+  const annotations = window.readerAnnotations;
   const element = (tag, textContent = '', className = '') =>
     Object.assign(document.createElement(tag), {textContent, className});
   const button = (text, className) => element('button', text, className);
@@ -53,7 +893,7 @@
     launch.setAttribute('aria-haspopup', 'dialog');
     tools.append(launch);
     const dialog = element('dialog', '', 'command-palette');
-    const title = t('Search chapters, terms, results and Lean', '장·절, 용어, 정의·정리, Lean 검색');
+    const title = t('Search the book and personal notes', '교재 및 개인 메모 검색');
     dialog.setAttribute('aria-label', title);
     const input = element('input');
     input.type = 'search';
@@ -83,23 +923,33 @@
       active.scrollIntoView({block:'nearest'});
     }
     function search() {
-      if (!rows) return;
       const query = normalize(input.value);
       const words = query.split(' ');
-      const found = rows.filter(row => words.every(word => row.text.includes(word)));
+      const found = (rows || []).filter(row => words.every(word => row.text.includes(word)));
       const rank = row => row.number === query || row.names.includes(query) ? 0 :
         row.names.some(name => name.startsWith(query)) ? 1 : 2;
       found.sort((a, b) => rank(a) - rank(b));
       list.replaceChildren();
       input.removeAttribute('aria-activedescendant');
-      status.textContent = found.length ? '' : t('No matches', '검색 결과가 없습니다');
-      for (const row of found.slice(0, 30)) {
-        const item = element('a', kinds[row.kind] + ' · ' + (row[lang] || row.en));
-        item.href = (ko && row.ko && row.kind !== 'lean' ? 'ko/' : '') + row.href;
+      const personal = annotations?.commands(query) || [];
+      const results = [...personal, ...found.map(row => ({
+        title: kinds[row.kind] + ' · ' + (row[lang] || row.en),
+        href: (ko && row.ko && row.kind !== 'lean' ? 'ko/' : '') + row.href,
+      }))];
+      status.textContent = results.length ? '' : t('No matches', '검색 결과가 없습니다');
+      for (const row of results.slice(0, 30)) {
+        const item = element('a', row.title);
+        item.href = row.href || '#';
         item.id = 'command-' + list.children.length;
         item.tabIndex = -1;
         item.setAttribute('role', 'option');
-        item.onclick = () => dialog.close();
+        item.onclick = event => {
+          dialog.close();
+          if (row.open) {
+            event.preventDefault();
+            row.open();
+          }
+        };
         list.append(item);
       }
       select(0);
@@ -123,6 +973,7 @@
       dialog.showModal();
       input.focus();
       input.select();
+      search();
       if (rows) return;
       status.textContent = t('Loading…', '불러오는 중…');
       try {
@@ -142,6 +993,7 @@
       (previous?.getClientRects().length && previous !== document.body ? previous : launch).focus({preventScroll:true});
     };
     input.oninput = search;
+    document.addEventListener('reader-annotations-change', () => { if (dialog.open) search(); });
     dialog.onkeydown = event => {
       if (event.isComposing) return;
       if (event.key === 'Escape') dialog.close();
@@ -313,7 +1165,16 @@
     copy.setAttribute('aria-label', copy.title);
     const hint = element('div');
     hint.setAttribute('role', 'status');
-    bar.append(ask, confused, copy, hint);
+    bar.append(ask, confused, copy);
+    if (annotations) {
+      const note = button(t('Note', '메모'), 'passage-note');
+      note.onclick = () => {
+        hide();
+        annotations.note(block);
+      };
+      bar.append(note);
+    }
+    bar.append(hint);
     document.body.append(bar);
     let block, timer, key;
     function hide() {
@@ -424,6 +1285,7 @@
   commandPalette();
   themeControl();
   readingPosition();
+  annotations?.mount(tools, main.querySelector('.context-lane'));
   if (unit) {
     previews();
     passageActions();

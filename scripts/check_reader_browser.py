@@ -264,6 +264,7 @@ def main():
             if alternate.is_file() and 'class="study"' in alternate.read_text():
                 pages.append(url.replace(CHAPTER, '/ko' + CHAPTER))
             checks = [(page, '1280,900') for page in pages]
+            checks.append((f'http://127.0.0.1:{server.server_port}{CHAPTER}?annotations', '1440,900'))
             checks[:0] = [(f'http://127.0.0.1:{server.server_port}{prefix}{SIDE_NOTES_CHAPTER}?{mode}', width)
                           for prefix in ('', '/ko') for mode, width in (
                               ('terms', '1280,900'), ('terms-dark', '390,844'), ('terms-print', '1280,900'))]
