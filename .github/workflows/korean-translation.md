@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ['verso/PLBook/Ch*.lean', 'verso/PLBook/Translations/**', 'verso/PLBook/Glossary.lean', 'verso/term-evidence.json']
   schedule:
-    - cron: "19 3 * * *"
+    - cron: "daily around 03:19"
   workflow_dispatch:
   permissions:
     contents: read
@@ -46,9 +46,9 @@ concurrency:
 engine:
   id: claude
   model: sonnet
-  args: ["--max-budget-usd", "2.00"]
+  args: ["--max-budget-usd", "2.50"]
 max-turns: 45
-max-ai-credits: 100
+max-ai-credits: 200
 timeout-minutes: 30
 network:
   allowed: [defaults, terms.tta.or.kr, docs.python.org, prl.korea.ac.kr, kwangkeunyi.snu.ac.kr]

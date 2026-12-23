@@ -1,5 +1,6 @@
 """Contracts at the Actions and Python boundaries for recovery."""
 import base64
+from fnmatch import fnmatchcase
 import json
 import os
 import re
@@ -27,6 +28,57 @@ import translation_intake as intake
 
 def workflow(name):
     return yaml.load((ROOT / '.github/workflows' / name).read_text(), Loader=yaml.BaseLoader)
+
+
+class OptimizationWorkflowTests(unittest.TestCase):
+    def test_generated_checkout_gates_precede_capacity_and_isolate_ignored_runs(self):
+        for name, required in (
+            ('reader-feedback', ('365092613', 'maokami-pl-reader-intake[bot]', "comment.user.type == 'User'")),
+            ('pr-revision', ("review.state == 'changes_requested'", "contains(github.event.comment.body, '/revise')")),
+        ):
+            with self.subTest(name=name):
+                compiled = workflow(f'{name}.lock.yml')
+                steps = compiled['jobs']['pre_activation']['steps']
+                checkout = next(step for step in steps if step.get('id') == 'source')
+                self.assertIn("github.event_name == 'schedule'", checkout['if'])
+                self.assertIn("github.event_name == 'workflow_dispatch'", checkout['if'])
+                for fragment in required:
+                    self.assertIn(fragment, checkout['if'])
+                    self.assertIn(fragment, compiled['concurrency']['group'])
+                self.assertIn(f'{name}-ignored-', compiled['concurrency']['group'])
+                guarded = 'capacity' if name == 'reader-feedback' else 'request'
+                step = next(step for step in steps if step.get('id') == guarded)
+                self.assertEqual(step['if'], "steps.source.outcome == 'success'")
+
+    def test_pdf_only_builds_from_path_filtered_sources_or_explicit_dispatch(self):
+        pdf = workflow('build-pdfs.yml')
+        self.assertEqual(set(pdf['on']), {'pull_request', 'push', 'workflow_dispatch'})
+        paths = pdf['on']['pull_request']['paths']
+        self.assertEqual(paths, pdf['on']['push']['paths'])
+        print_entrypoint = 'verso/print_book.py'
+        self.assertTrue((ROOT / print_entrypoint).is_file())
+        for event in ('pull_request', 'push'):
+            cfg = pdf['on'][event]
+            self.assertIn('main', cfg['branches'])
+            self.assertTrue(any(fnmatchcase(print_entrypoint, pattern) for pattern in cfg['paths']))
+            self.assertFalse(any(fnmatchcase('scripts/print_book.py', pattern) for pattern in cfg['paths']))
+        self.assertIn('.github/workflows/build-pdfs.yml', paths)
+        self.assertTrue({'docs/**', '.github/**', 'scripts/reader_feedback.py'}.isdisjoint(paths))
+        self.assertIn("github.event_name == 'pull_request'", pdf['concurrency']['cancel-in-progress'])
+        self.assertIn("github.event_name != 'pull_request'", pdf['jobs']['release']['if'])
+
+    def test_feedback_verification_shares_pages_cache_without_saving_from_prs(self):
+        def cache_steps(file, job):
+            return [s for s in workflow(file)['jobs'][job]['steps'] if 'actions/cache/restore@' in s.get('uses', '')]
+
+        feedback = cache_steps('feedback-tests.yml', 'test')
+        pages = cache_steps('pages.yml', 'book')
+        self.assertEqual(len(feedback), 2)
+        for test, publish in zip(feedback, pages):
+            self.assertEqual(test['with']['path'], publish['with']['path'])
+            self.assertEqual(test['with'].get('restore-keys'), publish['with'].get('restore-keys'))
+        steps = workflow('feedback-tests.yml')['jobs']['test']['steps']
+        self.assertFalse(any('actions/cache/save@' in s.get('uses', '') for s in steps))
 
 
 class DetectionModelTests(unittest.TestCase):
@@ -448,7 +500,8 @@ class WorkflowRecoveryTests(unittest.TestCase):
         self.assertEqual(refresh['on']['discussion_comment']['types'], ['created', 'edited', 'deleted'])
         self.assertIn('category_changed', refresh['on']['discussion']['types'])
         self.assertIn('deleted', refresh['on']['discussion']['types'])
-        self.assertNotIn('if', refresh['jobs']['refresh'])
+        self.assertIn("github.event.workflow_run.conclusion != 'cancelled'", refresh['jobs']['refresh']['if'])
+        self.assertEqual(job['if'], "github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'")
         self.assertEqual(refresh['jobs']['refresh']['permissions']['discussions'], 'read')
         self.assertEqual(refresh['on']['workflow_dispatch']['inputs']['dry_run']['default'], 'true')
         pages = workflow('pages.yml')
@@ -466,7 +519,7 @@ class WorkflowRecoveryTests(unittest.TestCase):
         self.assertEqual(inputs['published_sha']['type'], 'string')
         self.assertIn('Recover missing textbook verification', follow['run-name'])
         matrix = workflow('translation-merge.yml')['jobs']['follow_up']['strategy']['matrix']['workflow']
-        self.assertEqual(set(matrix), {'pages.yml', 'korean-translation.lock.yml', 'maintenance-triage.lock.yml'})
+        self.assertEqual(set(matrix), {'pages.yml', 'build-pdfs.yml', 'korean-translation.lock.yml', 'maintenance-triage.lock.yml'})
         self.assertEqual(follow['jobs']['plan']['permissions']['deployments'], 'read')
 
     def test_seminar_completion_wakes_maintenance_status(self):
@@ -478,7 +531,7 @@ class WorkflowRecoveryTests(unittest.TestCase):
             'issue_comment': {'types': ['created', 'edited', 'deleted']},
             'workflow_run': {
                 'workflows': ['PR activity', 'Publish textbook', 'Reader feedback checks and decisions', 'Feedback automation tests',
-                              'Continuous reader feedback', 'Continuous Korean translation', 'Continuous issue and PR triage',
+                              'Continuous issue and PR triage',
                               seminar],
                 'types': ['completed'],
             },

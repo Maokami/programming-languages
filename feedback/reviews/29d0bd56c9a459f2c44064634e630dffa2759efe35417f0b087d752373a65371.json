@@ -1,0 +1,16 @@
+{
+  "key": "29d0bd56c9a459f2c44064634e630dffa2759efe35417f0b087d752373a65371",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/227",
+  "contributor": null,
+  "disposition": "change",
+  "reason_ko": "§1.1 앞에 기호 표가 있는데 ∧와 ⇒의 읽는 법은 뒤 본문에만 있다는 지적을 받아들였다. 두 기호(⟹ 포함)를 영어·한국어 기호 표에 예시와 함께 옮기고 본문의 중복 설명을 지웠다.",
+  "target": "ko/chapter-01/#ch01-s1-p-986a45737407",
+  "sections": [
+    "Session 01 §1 기호 표와 귀납 원리 설명 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"
+  ],
+  "validation": [
+    "영어·한국어 기호 표와 설명 문단 수동 대조",
+    "python3 verso/translation.py --check 01 통과",
+    "Lean/Verso 빌드와 렌더링은 lake가 없어 실행하지 못함"
+  ]
+}
