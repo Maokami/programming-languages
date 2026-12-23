@@ -91,16 +91,17 @@ def unit_label_ko(unit):
 
 
 def units(ko=False):
-    parts = [(1, 7, "실행 규칙과 구조적 귀납", "")] if ko else PARTS
-    for first, last, korean, english in parts:
+    for first, last, korean, english in PARTS:
         members = APPENDIX_UNITS if is_appendix(first) else range(first, last + 1)
         yield first, last, korean, english, members
 
 
 @lru_cache(maxsize=None)
 def chapter_slug(n, ko=False):
-    folder = ROOT / ("PLBook/Ko" if ko else "PLBook")
-    source = (folder / f"{unit_module(n)}.lean").read_text()
+    # korean_site publishes the current translation under the canonical unit slug.
+    if ko:
+        return unit_slug(n)
+    source = (ROOT / "PLBook" / f"{unit_module(n)}.lean").read_text()
     return re.search(r'^file := "([^"]+)"$', source, re.M)[1]
 
 

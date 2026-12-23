@@ -28,6 +28,9 @@ DRAFT_DESCRIPTORS = {
     '/workbooks/session-01-ko.json',
     *(f'/workbooks/chapter-{n:02}-ko.json' for n in BOOK_WORKBOOK_NUMBERS),
 }
+UI_CHAPTERS = tuple(f'{prefix}/chapter-{n:02}/index.html'
+                    for prefix in ('', '/ko') for n in (2, 3, 4, 16))
+PDF_CHAPTERS = ('/chapter-02/index.html', '/chapter-20/index.html', '/appendix-a2/index.html')
 SIDE_NOTES_CHAPTER = '/chapter-03/index.html'
 SIDE_NOTES_ANCHOR = 'ch03-inversion-p-31b8013042be'
 TABLE_NOTE_ANCHOR = 'ch03-bridge-p-e300c57fcadb'
@@ -125,7 +128,7 @@ class ChapterHandler(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(json.dumps(descriptor).encode())
             return
-        if url.path in (CHAPTER, '/ko' + CHAPTER, SIDE_NOTES_CHAPTER, '/ko' + SIDE_NOTES_CHAPTER, NO_WORKBOOK_CHAPTER, *BOOK_WORKBOOK_CHAPTERS, *GLOSSARY_PAGES):
+        if url.path in (*UI_CHAPTERS, *PDF_CHAPTERS, CHAPTER, '/ko' + CHAPTER, SIDE_NOTES_CHAPTER, '/ko' + SIDE_NOTES_CHAPTER, NO_WORKBOOK_CHAPTER, *BOOK_WORKBOOK_CHAPTERS, *GLOSSARY_PAGES):
             script = (ROOT / 'tests/reader-smoke.js').read_text()
             page = (SITE / url.path.lstrip('/')).read_text()
             page = page.replace('</head>', '<link rel="icon" href="data:,"></head>')
@@ -134,7 +137,7 @@ class ChapterHandler(SimpleHTTPRequestHandler):
                 page = add_note_fixture(page, 'one-note', ko=url.path.startswith('/ko/'))
             if side_notes:
                 page = add_note_fixture(page, url.query, ko=url.path.startswith('/ko/'))
-            if url.query == 'inline' or (side_notes and url.query != 'no-js'):
+            if url.query == 'ui' or url.query == 'inline' or (side_notes and url.query != 'no-js'):
                 page = re.sub(r' data-intake-(?:endpoint|sitekey)="[^"]*"', '', page)
                 page = page.replace('class="study"', 'class="study" data-intake-endpoint="/mock-intake" data-intake-sitekey="mock-sitekey"')
                 mock = """<script>window.turnstile = {
@@ -227,11 +230,12 @@ class DevToolsPipe:
         self.request('Emulation.setDeviceMetricsOverride', {
             'width': width, 'height': height, 'deviceScaleFactor': 1, 'mobile': False,
         }, session_id)
-        if url.endswith('?terms-print'):
+        if url.endswith(('?terms-print', '?ui-print')):
             self.request('Emulation.setEmulatedMedia', {'media': 'print'}, session_id)
         navigation = self.request('Page.navigate', {'url': url}, session_id)
         if navigation.get('errorText'):
             raise RuntimeError(navigation['errorText'])
+        return session_id
 
 
 def main():
@@ -291,6 +295,13 @@ def main():
             ]
             checks.append((f'http://127.0.0.1:{server.server_port}/ko/chapter-10/index.html?terms-glossary',
                            '1280,900'))
+            checks[:0] = [
+                (f'http://127.0.0.1:{server.server_port}{path}?{mode}', width)
+                for path in UI_CHAPTERS
+                for mode, width in (('ui', '1440,900'), ('ui', '390,844'), ('ui-print', '1440,900'))
+            ]
+            checks += [(f'http://127.0.0.1:{server.server_port}{path}?ui-pdf', '1440,900')
+                       for path in PDF_CHAPTERS]
             for i, (page, width) in enumerate(checks):
                 viewport = [int(size) for size in width.split(',')]
                 with TemporaryFile() as errors, subprocess.Popen(
@@ -302,8 +313,15 @@ def main():
                     stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors,
                 ) as browser:
                     try:
-                        DevToolsPipe(browser).open_page(page, *viewport)
+                        pipe = DevToolsPipe(browser)
+                        session = pipe.open_page(page, *viewport)
                         report = json.loads(results.get(timeout=45))
+                        if report['result'] == 'print-ready':
+                            pdf = pipe.request('Page.printToPDF', {
+                                'preferCSSPageSize': True, 'transferMode': 'ReturnAsStream',
+                            }, session)
+                            pipe.request('IO.close', {'handle': pdf['stream']}, session)
+                            report = json.loads(results.get(timeout=45))
                     except (Empty, OSError, RuntimeError) as error:
                         errors.seek(0, 2)
                         errors.seek(max(0, errors.tell() - 3000))

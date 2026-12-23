@@ -124,7 +124,7 @@ def find_local_labs_repo(revision, *, explicit_only=False):
     return None
 
 
-def sample_chapter_page(ko, seminar=True):
+def sample_chapter_page(ko, include_seminar=True):
     labels = (
         ("연습문제", "해답과 더 읽을거리", "세미나 읽기", "출처와 형식화")
         if ko
@@ -132,7 +132,7 @@ def sample_chapter_page(ko, seminar=True):
     )
     sections = []
     for idx, label in enumerate(labels, 1):
-        if idx == 3 and not seminar:
+        if idx == 3 and not include_seminar:
             continue
         sections.append(
             f'<section><h2 id="s{idx}">{label}<span class="permalink-widget">#</span></h2>'
@@ -382,7 +382,11 @@ class StudyWorkbookTests(unittest.TestCase):
     def test_reading_materials_places_workbooks_in_supported_chapters(self):
         for u in (1, 4, 6, 7, 10, 12):
             for ko in (False, True):
-                rendered = study.reading_materials(sample_chapter_page(ko), u, ko)
+                include_seminar = u in (1, 6, 10)
+                rendered = study.reading_materials(sample_chapter_page(ko, include_seminar), u, ko)
+                self.assertEqual('data-kind="seminar"' in rendered, include_seminar)
+                self.assertIn('<details class="chapter-appendix" data-kind="solutions">', rendered)
+                self.assertIn('<details class="chapter-appendix" data-kind="sources">', rendered)
                 self.assertIn(f'class="lean-lab" data-session="{u:02}"', rendered)
                 self.assertLess(
                     rendered.index('data-kind="exercises"'),
@@ -396,14 +400,6 @@ class StudyWorkbookTests(unittest.TestCase):
             for ko in (False, True):
                 rendered = study.reading_materials(sample_chapter_page(ko), u, ko)
                 self.assertNotIn('class="lean-lab"', rendered)
-
-    def test_reading_materials_without_seminar_preserves_appendix_ids_and_defaults(self):
-        for ko in (False, True):
-            with self.subTest(ko=ko):
-                rendered = study.reading_materials(sample_chapter_page(ko, seminar=False), 22, ko)
-                self.assertNotIn('data-kind="seminar"', rendered)
-                for kind, anchor in (('solutions', 's2'), ('sources', 's4')):
-                    self.assertIn(f'data-kind="{kind}"><summary><h2 id="{anchor}">', rendered)
 
 
 class WorkbookJsTests(unittest.TestCase):

@@ -11,11 +11,11 @@ file := "chapter-11"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 1 · axiomatic semantics, second of three chapters ([Chapters 10–12](chapter-10/index.html)), moving from loop-free commands to loops.
+*In this chapter.* Use loop invariants to prove partial correctness.
 
 *Limit of Chapter 10.* [Chapter 10](chapter-10/index.html) handled skip, assignment, sequencing and conditionals exactly through substitution and the weakest liberal precondition $`\mathrm{wlp}`, but gave no closed formula for `while` because the number of iterations depends on the initial state.
 
-*Next.* This chapter introduces loop invariants, proves the Hoare proof system sound, and automates loop-free reasoning with a sound verification-condition generator; [Chapter 12](chapter-12/index.html) adds a variant $`\mu` for termination and total correctness, together with $`\mathrm{wp}`.
+*What to check.* Try an invariant that holds throughout a run but still leaves the exit value undetermined.
 :::
 
 *Lean 4* · [Hoare.lean](lean/Hoare.html) (5 declarations)
@@ -44,15 +44,6 @@ The run never visits this state, but the proposed invariant admits it. Add $`i\l
 1. it holds the first time the loop test is reached;
 2. it holds again after one more execution of the body;
 3. together with a false guard, it gives the required result.
-
-This chapter does four things:
-
-* It turns this argument into the while rule of Hoare logic and proves the logic sound (§§11.2–11.4).
-* It explains why $`\mathrm{wlp}(\mathsf{while}\ldots)` is a fixed point that has no closed form—the reason invariants are needed (§11.5).
-* It shows that once a programmer supplies the invariants, the rest of the proof is computed mechanically by a *verification-condition generator* (VCG) (§11.6).
-* It proves that VCG is sound (§11.6) and collects heuristics for finding invariant candidates (§11.7).
-
-On a first reading, match entry, preservation and exit in Example 11.3 to the three conditions in Example 11.12 of [§11.6](chapter-11/index.html#ch11-s6). Try finding a candidate yourself in [§11.7](chapter-11/index.html#ch11-s7). On a second reading, use [§11.5](chapter-11/index.html#ch11-s5) to see why $`\mathrm{wlp}` is the greatest fixed point and Theorem 11.11 to see why the generated conditions suffice.
 
 Recall from [Chapter 10, Definitions 10.4, 10.5 and 10.8](chapter-10/index.html#ch10-s3) that an *assertion* is a predicate on states, and that a Hoare triple $`\{P\}\,c\,\{Q\}` is valid, written $`\models\{P\}\,c\,\{Q\}`, when
 
@@ -423,7 +414,7 @@ VCG moves all the creativity into the invariant. The heuristics in Table 11.4 ar
   * parity in Example 11.13 below
   * strengthening breaks entry (VC0)
 *
-  * Abstract interpretation ([Appendix A.4–A.6](appendix-a4/index.html))
+  * Abstract interpretation
   * compute intervals or parities automatically
   * $`0\le i`
   * abstract domain cannot express $`2a=i(i+1)`
@@ -470,20 +461,6 @@ Proof outline
 In Theorem 11.6, the outer induction on the Hoare derivation $`H` proves $`V(H)\coloneqq\forall\sigma,\sigma',\ (P(\sigma)\land\sigma\vdash c\Downarrow\sigma')\Rightarrow Q(\sigma')`; in the while case, a nested induction on the height of $`D:\sigma\vdash W\Downarrow\sigma'` proves $`L(D)\coloneqq P(\sigma)\Rightarrow(P(\sigma')\land B(b,\sigma')=\mathsf{false})`. In Theorem 11.11, structural induction on $`C` with $`S(C)\coloneqq\forall Q,\ \mathrm{vc}(C,Q)\Rightarrow\vdash_{\mathrm H}\{\mathrm{pre}(C,Q)\}\,|C|\,\{Q\}` builds a Hoare derivation directly, and Theorem 11.6 supplies the semantic soundness afterwards.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch11-s10"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Execute the summation loop with $`n=3` and list $`i` and $`a` at each loop test. Write $`\mathrm{T}_b`, $`\mathrm{F}_b` (Definition 11.1) and Definition 11.2. Check preservation for one iteration, keeping the old and new values of $`i` in separate columns.
-
-*Joint proof · 30 minutes.* Write $`V(H)` and Table 11.1, then present the while case of Theorem 11.6 in full: $`V(H_1)`, $`L(D)`, loop exit, and loop iteration. Next write $`\mathrm{pre}` and $`\mathrm{vc}` (Table 11.3) and prove the sequence and while cases of Theorem 11.11, explaining why $`Q` must be quantified inside $`S(C)`.
-
-*Proof review · 20 minutes.* Use Exercise 11.3 to locate the step that fails under a wrong while rule. Work Exercise 11.1 on both Example 11.5 and Example 11.12, and compare Example 11.13 to distinguish reachability from inductiveness.
-
-*Facilitator’s hint.* In Theorem 11.6’s iteration step, ask which hypothesis covers the body and which covers the rest of the loop. In Example 11.12, line up VC0, VC1 and VC2 directly against lines 11, 4 and 6 of Example 11.5 so the seminar sees that VCG extracts the exact same obligations mechanically.
 
 # Solutions and Further Reading
 %%%

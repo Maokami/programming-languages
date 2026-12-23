@@ -20,6 +20,39 @@ file := "chapter-03"
 
 *Lean 4* · [Determinacy.lean](lean/Determinacy.html) (9 declarations; derivation induction is built into Lean)
 
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * First use
+*
+  * [inversion](glossary/index.html#term-inversion)
+  * —
+  * Recover premises by inspecting the possible last rules.
+  * [Chapter 1](chapter-01/index.html#ch01-s4)
+*
+  * [induction on derivations](glossary/index.html#term-induction-on-derivations)
+  * $`P(D)`
+  * Use the strictly smaller trees above the last rule.
+  * [Chapter 1](chapter-01/index.html#ch01-s5)
+*
+  * [command determinacy](glossary/index.html#term-command-determinacy)
+  * —
+  * A fixed command started in a fixed initial state has at most one final state.
+  * [Chapter 3](chapter-03/index.html#ch03-s2)
+*
+  * [partial function and its graph](glossary/index.html#term-partial-function-and-its-graph)
+  * —
+  * An input can have zero or one output.
+  * [Chapter 3](chapter-03/index.html#ch03-s3)
+*
+  * [totality](glossary/index.html#term-totality)
+  * —
+  * Every input has an output.
+  * [Chapter 1](chapter-01/index.html#ch01-s5)
+:::
+
 # Bridge: what Chapters 1–2 built, and the map of semantics
 %%%
 tag := "ch03-bridge"
@@ -120,6 +153,16 @@ $$`E:\quad\frac{\dfrac{}{\sigma\vdash x:=1\Downarrow\sigma_2}\qquad\dfrac{}{\sig
 Cover the top of $`E` and look only at its conclusion. Which rule could have placed a semicolon outermost? (Skip), (Asgn) and (If) conclude with commands of their own shapes, and both loop rules conclude with a while command. Only (Seq) fits. So even unseen, $`E` contains a tree for `x := 1` and a tree for `x := 2`, joined at some state. Uncover the conclusion of the left subtree: only (Asgn) fits, so its output is $`\sigma[x\mapsto1]`. Hence $`\sigma_1=\sigma_2=\sigma[x\mapsto1]`, and the right leaves give $`\sigma'=\sigma_1[x\mapsto2]=\sigma_2[x\mapsto2]=\sigma''`.
 
 This backward reading is *inversion* ([Chapter 1, §1.3](chapter-01/index.html#ch01-s4)). Applying a rule moves from premises to a conclusion; inversion moves from a derivable conclusion to the premises that must have produced it. In Chapter 1 it recovered how the parts of an expression were evaluated; here it recovers the state passed from one command to the next.
+
+:::annotatedFormula
+*Reading sequence inversion*
+
+$$`\sigma\vdash(c_1;c_2)\Downarrow\sigma'\ \Longrightarrow\ \exists\sigma_1,\ \sigma\vdash c_1\Downarrow\sigma_1\ \land\ \sigma_1\vdash c_2\Downarrow\sigma'`
+
+* Begin with a derivation of the judgment on the left. The outer semicolon picks the (Seq) rule.
+* $`\sigma_1` is the witness recovered from the last rule. It is the first command’s output and the second command’s input.
+* The two judgments on the right come with premise trees. They account for the same final state $`\sigma'` as the original tree.
+:::
 
 *Lemma 3.3 (Inversion for execution).* Let $`W=\mathsf{while}\ b\ \mathsf{do}\ c_1`.
 
@@ -235,6 +278,10 @@ $$`\frac{\begin{gathered}D_1:\sigma\vdash c_1\Downarrow\sigma_1\qquad D_2:\sigma
   * Determinacy
   * stalls at the loop
   * succeeds (Theorem 3.7)
+*
+  * Test case
+  * An expression $`e_1+e_2` gives hypotheses for $`e_1` and $`e_2`.
+  * The recursive premise of (WhileT) gives a hypothesis for a shorter run of the same $`W`.
 :::
 
 # Determinacy
@@ -344,6 +391,8 @@ Generalizing the command with `generalize hc : com.WHILE .TRUE .SKIP = c at h` l
 :::
 
 Why does one property hold and the other fail? Determinacy depends only on how the rules are shaped; totality depends on whether the rules can be applied finitely many times.
+
+To test the distinction, compare `skip` with $`\Omega` at any state $`\sigma`. The former has one final state, $`\sigma`. For the latter, any putative finite tree would have to end in (WhileT) and contain a smaller tree for the same judgment, so a shortest tree cannot exist. In both cases there is at most one result. Only `skip` has a result.
 
 *Table 3.D (Determinacy versus totality).*
 
