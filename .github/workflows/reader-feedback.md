@@ -8,7 +8,7 @@ on:
   issue_comment:
     types: [created, edited, deleted]
   schedule:
-    - cron: "37 0 * * *"
+    - cron: "daily around 00:00"
   workflow_dispatch:
     inputs:
       smoke_test:
@@ -22,12 +22,26 @@ on:
     discussions: read
     pull-requests: read
   steps:
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - id: source
+      if: >-
+        github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+        (!github.event.issue.pull_request && github.event.issue.state == 'open' &&
+         contains(github.event.issue.labels.*.name, 'textbook feedback') &&
+         (github.event_name != 'issues' || github.event.action != 'labeled' || github.event.label.name == 'textbook feedback') &&
+         ((github.event.sender.type == 'User' && !endsWith(github.event.sender.login, '[bot]') &&
+           (github.event_name != 'issue_comment' || (github.event.comment.user.type == 'User' && !endsWith(github.event.comment.user.login, '[bot]')))) ||
+          (github.event_name == 'issues' && (github.event.action == 'opened' || github.event.action == 'labeled') &&
+           github.event.sender.type == 'Bot' && github.event.sender.id == 365092613 &&
+           github.event.sender.login == 'maokami-pl-reader-intake[bot]' &&
+           github.event.issue.user.type == 'Bot' && github.event.issue.user.id == 365092613 &&
+           github.event.issue.user.login == 'maokami-pl-reader-intake[bot]')))
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         ref: main
         persist-credentials: false
     - name: Check review capacity
       id: capacity
+      if: steps.source.outcome == 'success'
       env:
         GH_TOKEN: ${{ github.token }}
         HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
@@ -80,12 +94,23 @@ permissions:
 engine:
   id: claude
   model: sonnet
-  args: ["--max-budget-usd", "2.00"]
+  args: ["--max-budget-usd", "3.00"]
 timeout-minutes: 20
 max-turns: 35
-max-ai-credits: 160
+max-ai-credits: 240
 concurrency:
-  group: reader-feedback
+  group: >-
+    ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' ||
+    (!github.event.issue.pull_request && github.event.issue.state == 'open' &&
+     contains(github.event.issue.labels.*.name, 'textbook feedback') &&
+     (github.event_name != 'issues' || github.event.action != 'labeled' || github.event.label.name == 'textbook feedback') &&
+     ((github.event.sender.type == 'User' && !endsWith(github.event.sender.login, '[bot]') &&
+       (github.event_name != 'issue_comment' || (github.event.comment.user.type == 'User' && !endsWith(github.event.comment.user.login, '[bot]')))) ||
+      (github.event_name == 'issues' && (github.event.action == 'opened' || github.event.action == 'labeled') &&
+       github.event.sender.type == 'Bot' && github.event.sender.id == 365092613 &&
+       github.event.sender.login == 'maokami-pl-reader-intake[bot]' &&
+       github.event.issue.user.type == 'Bot' && github.event.issue.user.id == 365092613 &&
+       github.event.issue.user.login == 'maokami-pl-reader-intake[bot]')))) && 'reader-feedback' || format('reader-feedback-ignored-{0}', github.run_id) }}
   job-discriminator: ${{ github.run_id }}
   cancel-in-progress: false
 tools:

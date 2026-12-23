@@ -11,6 +11,9 @@ import subprocess
 from datetime import datetime, timedelta
 from urllib.parse import quote
 
+from reader_feedback import trusted_proposal
+from translation_intake import trusted_translation
+
 BASE = 'main'
 PRODUCER = '.github/workflows/pr-activity.yml'
 STATE_EVENTS = {'closed', 'reopened', 'ready_for_review', 'convert_to_draft'}
@@ -191,7 +194,7 @@ def state_change(repo, run, pr):
     return False
 
 
-def outputs(repo, run_id):
+def outputs(repo, run_id, *, feedback_only=False):
     if not run_id.isdecimal():
         raise ValueError('RUN_ID must be a workflow run id')
     resolved, reason = resolve(repo, run_id)
@@ -199,6 +202,9 @@ def outputs(repo, run_id):
         print(f'::notice::{reason}. The scheduled reconcile covers missed follow-ups.')
         return {'valid': 'false', 'number': '', 'same_repo': 'false', 'state_change': 'false'}
     run, pr = resolved
+    if feedback_only:
+        eligible = trusted_proposal(pr) or trusted_translation(pr)
+        return {'valid': str(eligible).lower(), 'number': str(pr['number']) if eligible else ''}
     return {
         'valid': 'true',
         'number': str(pr['number']),
@@ -208,7 +214,8 @@ def outputs(repo, run_id):
 
 
 def main():
-    result = outputs(os.environ['GITHUB_REPOSITORY'], os.environ['RUN_ID'])
+    result = outputs(os.environ['GITHUB_REPOSITORY'], os.environ['RUN_ID'],
+                     feedback_only=os.environ.get('PR_EVENT_SCOPE') == 'feedback')
     with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
         for key, value in result.items():
             out.write(f'{key}={value}\n')

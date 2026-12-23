@@ -20,16 +20,22 @@ on:
     issues: read
     actions: read
   steps:
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - id: source
+      if: >-
+        github.event_name == 'schedule' ||
+        (github.event.sender.type == 'User' && github.event.sender.login == github.repository_owner &&
+         ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+          (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+           github.event.comment.user.login == github.repository_owner && contains(github.event.comment.body, '/revise')) ||
+          (github.event_name == 'pull_request_review' && github.event.review.state == 'changes_requested' &&
+           github.event.review.user.login == github.repository_owner)))
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         ref: main
         persist-credentials: false
     - name: Validate owner request and live PR
       id: request
-      if: >-
-        github.event_name == 'schedule' ||
-        (github.event.sender.type == 'User' && github.event.sender.login == github.repository_owner &&
-        (github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'))
+      if: steps.source.outcome == 'success'
       env:
         GH_TOKEN: ${{ github.token }}
       run: |
@@ -82,12 +88,19 @@ permissions:
 engine:
   id: claude
   model: sonnet
-  args: ["--max-budget-usd", "2.00"]
+  args: ["--max-budget-usd", "3.00"]
 timeout-minutes: 25
 max-turns: 40
-max-ai-credits: 160
+max-ai-credits: 240
 concurrency:
-  group: pr-revision
+  group: >-
+    ${{ (github.event_name == 'schedule' ||
+    (github.event.sender.type == 'User' && github.event.sender.login == github.repository_owner &&
+     ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+       github.event.comment.user.login == github.repository_owner && contains(github.event.comment.body, '/revise')) ||
+      (github.event_name == 'pull_request_review' && github.event.review.state == 'changes_requested' &&
+       github.event.review.user.login == github.repository_owner)))) && 'pr-revision' || format('pr-revision-ignored-{0}', github.run_id) }}
   job-discriminator: ${{ github.run_id }}
   cancel-in-progress: false
 checkout:
@@ -130,14 +143,18 @@ pre-agent-steps:
         test "$status" = 1 && test -f "$(git rev-parse --git-path MERGE_HEAD)" || exit "$status"
         test -n "$(git ls-files -u)"
       fi
-      # Compare the PR index and workspace against the independent main tree,
-      # including files added by the PR. Only manuscript data may differ.
-      git diff --exit-code --name-only --no-ext-diff --no-textconv "$(git -C "$trusted" write-tree)" -- \
-        . ':(exclude,glob)verso/PLBook/Ch*.lean' ':(exclude,glob)verso/PLBook/AppA*.lean' \
+      # Main may contribute tooling, but the PR and any conflict resolution
+      # must leave every non-manuscript path at its trusted version.
+      check_paths() {
+        git diff --exit-code --name-only --no-renames --no-ext-diff --no-textconv "$@" -- \
+          . ':(exclude,glob)verso/PLBook/Ch*.lean' ':(exclude,glob)verso/PLBook/AppA*.lean' \
         ':(exclude,glob)verso/PLBook/Translations/Ch*.lean' ':(exclude,glob)verso/PLBook/Translations/AppA*.lean' \
         ':(exclude)verso/PLBook/Glossary.lean' ':(exclude)verso/PLBook/LanguageCard.lean' \
         ':(exclude)verso/PLBook/MachineCard.lean' ':(exclude)verso/PLBook/LambdaCard.lean' \
         ':(exclude)verso/term-evidence.json' ':(exclude,glob)feedback/reviews/*.json'
+      }
+      check_paths "$(git merge-base "$HEAD_SHA" origin/main)" "$HEAD_SHA"
+      check_paths "$(git -C "$trusted" write-tree)"
       echo "$HEAD_SHA" > "$RUNNER_TEMP/revision-head"
   - name: Record revision attempt before paid work
     uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -154,6 +171,35 @@ tools:
     toolsets: [repos, issues, discussions, pull_requests]
 safe-outputs:
   needs: [revision-policy]
+  steps:
+    - name: Bind revision push to the approved PR head
+      if: contains(needs.agent.outputs.output_types, 'push_to_pull_request_branch')
+      env:
+        PR_NUMBER: ${{ needs.revision-policy.outputs.pr_number }}
+        REVISION_HEAD: ${{ needs.revision-policy.outputs.head }}
+        REVISION_BRANCH: ${{ needs.revision-policy.outputs.branch }}
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        set -euo pipefail
+        # This job checks out trusted main. The agent cannot change this hook
+        # or the expected SHA. gh-aw's lease also rejects a ref move in flight.
+        gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" |
+          jq -e --arg head "$REVISION_HEAD" --arg branch "$REVISION_BRANCH" --arg repo "$GITHUB_REPOSITORY" '
+            .state == "open" and .base.ref == "main" and .head.sha == $head and
+            .head.ref == $branch and .head.repo.full_name == $repo
+          ' >/dev/null
+        hooks="$RUNNER_TEMP/revision-hooks"
+        mkdir "$hooks"
+        printf '%s\n' '#!/usr/bin/env bash' \
+          'set -eu' \
+          'read -r local_ref local_oid remote_ref remote_oid' \
+          'test "$local_ref" = "refs/heads/$REVISION_BRANCH"' \
+          'test "$remote_ref" = "refs/heads/$REVISION_BRANCH"' \
+          'test "$remote_oid" = "$REVISION_HEAD"' \
+          '! read -r extra' > "$hooks/pre-push"
+        chmod +x "$hooks/pre-push"
+        git config --local core.hooksPath "$hooks"
+        printf '%s\n' "REVISION_HEAD=$REVISION_HEAD" "REVISION_BRANCH=$REVISION_BRANCH" >> "$GITHUB_ENV"
   threat-detection:
     engine:
       id: claude
@@ -161,7 +207,10 @@ safe-outputs:
   max-patch-files: 8
   push-to-pull-request-branch:
     target: ${{ needs.revision-policy.outputs.pr_number }}
-    allow-merged-base-baseline: true
+    # Preserve the real merge parent. The signed API flattens a merge and
+    # validates the whole preview patch against the old PR head.
+    patch-format: bundle
+    signed-commits: false
     required-title-prefix: "["
     max: 1
     fallback-as-pull-request: false
@@ -176,7 +225,7 @@ safe-outputs:
       - verso/PLBook/Translations/AppA*.lean
       - verso/term-evidence.json
       - feedback/reviews/*.json
-    max-patch-size: 256
+    max-patch-size: 4096
   add-comment:
     target: ${{ needs.revision-policy.outputs.pr_number }}
     max: 1
@@ -244,7 +293,8 @@ weaken claims, or silently widen the approved request. An out-of-scope fix needs
 human; explain the blocker rather than moving it into an allowed file.
 
 Complete the prepared merge locally on the checked-out PR branch, staging only
-resolved manuscript files and allowed edits. Commit before checking published
+resolved manuscript files and allowed edits. Preserve both parents of the prepared
+merge so the publisher can verify its exact trusted main baseline. Commit before checking published
 IDs with TRANSLATION_BASE=origin/main. Verify git diff --name-only origin/main HEAD
 contains only allowed paths. Only after validation use push_to_pull_request_branch
 with pull_request_number set to the supplied number only. Do not create a replacement PR, force-push, merge the PR,

@@ -11,7 +11,7 @@ on:
     types: [completed]
     branches: [main]
   schedule:
-    - cron: "17 1 * * *"
+    - cron: "daily around 01:45"
   workflow_dispatch:
   permissions:
     actions: read
@@ -20,12 +20,16 @@ on:
     pull-requests: read
     checks: read
   steps:
-    - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+    - id: source
+      if: >-
+        ${{ !((github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion != 'success' || github.event.workflow_run.head_repository.full_name != github.repository || github.event.workflow_run.head_branch != 'main' || (github.event.workflow_run.path != '.github/workflows/pages.yml' && github.event.workflow_run.path != '.github/workflows/reader-feedback-followup.yml') || (github.event.workflow_run.path == '.github/workflows/reader-feedback-followup.yml' && (startsWith(github.event.workflow_run.display_title, 'PR activity (') || startsWith(github.event.workflow_run.display_title, 'Reader feedback notices (public event)'))))) || (github.event_name == 'issue_comment' && (github.event.sender.type != 'User' || endsWith(github.actor, '[bot]') || github.event.comment.user.type == 'Bot' || endsWith(github.event.comment.user.login, '[bot]'))) || (github.event_name == 'issues' && (github.event.sender.type != 'User' || endsWith(github.actor, '[bot]')))) && github.event.issue.number != 27 }}
+      uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
       with:
         ref: main
         persist-credentials: false
     - name: Check review capacity
       id: capacity
+      if: steps.source.outcome == 'success'
       env:
         GH_TOKEN: ${{ github.token }}
         HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
@@ -59,10 +63,10 @@ checkout: false
 engine:
   id: claude
   model: sonnet
-  args: ["--max-budget-usd", "1.00"]
-timeout-minutes: 12
-max-turns: 24
-max-ai-credits: 60
+  args: ["--max-budget-usd", "2.00"]
+timeout-minutes: 15
+max-turns: 35
+max-ai-credits: 160
 concurrency:
   group: "${{ ((github.event_name == 'workflow_run' && (github.event.workflow_run.conclusion != 'success' || github.event.workflow_run.head_repository.full_name != github.repository || github.event.workflow_run.head_branch != 'main' || (github.event.workflow_run.path != '.github/workflows/pages.yml' && github.event.workflow_run.path != '.github/workflows/reader-feedback-followup.yml') || (github.event.workflow_run.path == '.github/workflows/reader-feedback-followup.yml' && (startsWith(github.event.workflow_run.display_title, 'PR activity (') || startsWith(github.event.workflow_run.display_title, 'Reader feedback notices (public event)'))))) || (github.event_name == 'issue_comment' && (github.event.sender.type != 'User' || endsWith(github.actor, '[bot]') || github.event.comment.user.type == 'Bot' || endsWith(github.event.comment.user.login, '[bot]'))) || (github.event_name == 'issues' && (github.event.sender.type != 'User' || endsWith(github.actor, '[bot]')))) && format('maintenance-triage-ignored-{0}', github.run_id) || 'maintenance-triage' }}"
   job-discriminator: ${{ github.run_id }}
@@ -110,8 +114,8 @@ Read those issues/PRs and all relevant comments/reviews. Read the dashboard and 
 comments first. At the top of your report link to the github-actions bot's
 "자동 현황 · AI 없이 갱신" comment if present. Explain that your recommendations
 are a dated review; the separate factual comment is updated even without AI capacity.
-Inspect up to the 20 most recently updated closed PRs as initial context; follow
-older source/PR links when needed. Do not claim an exhaustive history review.
+Read a closed PR only when an open item links to it or its decision affects an
+actionable recommendation. Use its current disposition and link as evidence.
 For PRs, inspect changed files and checks on the CURRENT head SHA. A successful
 build is not a mathematical or editorial approval. Identify unavailable evidence.
 The following operating guides were read by trusted intake code directly from

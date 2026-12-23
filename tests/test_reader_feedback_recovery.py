@@ -266,7 +266,8 @@ class WorkflowTests(unittest.TestCase):
         workflow = yaml.load((directory / 'pr-revision.lock.yml').read_text(), Loader=yaml.BaseLoader)
         self.assertIn('schedule', workflow['on'])
         self.assertIn('pr_number', workflow['on']['workflow_dispatch']['inputs'])
-        self.assertEqual(workflow['concurrency']['group'], 'pr-revision')
+        self.assertIn("&& 'pr-revision' || format('pr-revision-ignored-{0}', github.run_id)",
+                      workflow['concurrency']['group'])
         jobs = workflow['jobs']
         for job in ['agent', 'safe_outputs']:
             self.assertIn('revision-policy', jobs[job]['needs'])
@@ -283,10 +284,16 @@ class WorkflowTests(unittest.TestCase):
         for action in ['push_to_pull_request_branch', 'add_comment']:
             self.assertEqual(config[action]['target'], '${{ needs.revision-policy.outputs.pr_number }}')
             self.assertEqual(config[action]['max'], 1)
-        self.assertNotIn('verso/passages.py', config['push_to_pull_request_branch']['allowed_files'])
+        publisher = config['push_to_pull_request_branch']
+        self.assertNotIn('verso/passages.py', publisher['allowed_files'])
+        self.assertEqual(publisher['patch_format'], 'bundle')
+        self.assertIs(publisher['signed_commits'], False)
+        names = [step.get('name') for step in jobs['safe_outputs']['steps']]
+        self.assertLess(names.index('Checkout repository (gh-aw default)'), names.index('Bind revision push to the approved PR head'))
+        self.assertLess(names.index('Bind revision push to the approved PR head'), names.index('Process Safe Outputs'))
         for name in ['pr-revision', 'reader-feedback']:
             source = (directory / f'{name}.md').read_text()
-            self.assertIn('max-ai-credits: 160', source)
+            self.assertIn('max-ai-credits: 240', source)
             self.assertNotIn('pull_request_target', source)
             self.assertNotIn('verso/passages.py', source.split('\n---\n')[0])
 
@@ -356,7 +363,7 @@ class PinnedActionsTests(unittest.TestCase):
 
     def test_checkout_restore_merge_and_verify(self):
         steps = {s.get('name'): s.get('run') for s in self.jobs['agent']['steps']}
-        for case in ['clean', 'conflict', 'added-tool', 'changed-tool', 'current']:
+        for case in ['clean', 'conflict', 'added-tool', 'changed-tool', 'workflow', 'current']:
             conflict = case == 'conflict'
             with self.subTest(case=case), TemporaryDirectory() as tmp:
                 repo = Path(tmp) / 'repo'
@@ -395,6 +402,9 @@ class PinnedActionsTests(unittest.TestCase):
                     run('git', 'add', 'scripts/shadow.py')
                 if case == 'changed-tool':
                     (repo / tools[1]).write_text('raise SystemExit(17)\\n')
+                if case == 'workflow':
+                    # A PR-side workflow edit is invalid even if it converges to main.
+                    (repo / '.github/workflows/revision.yml').write_text('print("trusted")\n')
                 run('git', 'commit', '-am', 'reader proposal')
                 env['HEAD_SHA'] = run('git', 'rev-parse', 'HEAD')
                 run('git', 'update-ref', 'refs/remotes/origin/reader-194', 'HEAD')
@@ -412,7 +422,7 @@ class PinnedActionsTests(unittest.TestCase):
                 run('bash', '-eo', 'pipefail', '-c', steps['Pin recovery checkout to the validated PR head'])
                 self.assertNotEqual(run('git', 'status', '--porcelain'), '')
                 verify = ['bash', '-eo', 'pipefail', '-c', steps['Verify revision baseline']]
-                if case in ['added-tool', 'changed-tool']:
+                if case in ['added-tool', 'changed-tool', 'workflow']:
                     result = subprocess.run(verify, cwd=repo, env=env, text=True, capture_output=True)
                     self.assertNotEqual(result.returncode, 0)
                     self.assertFalse((Path(tmp) / 'revision-head').exists())
@@ -431,6 +441,129 @@ class PinnedActionsTests(unittest.TestCase):
                     run('git', 'commit', '-m', 'sync main')
                     self.assertEqual(run('git', 'diff', '--name-only', 'origin/main'), chapter)
                     self.assertEqual((repo / chapter).read_text(), 'requested\n')
+
+    def test_bundle_protection_and_exact_head_lease(self):
+        handler = next(step for step in self.jobs['safe_outputs']['steps'] if step.get('id') == 'process_safe_outputs')
+        config = json.loads(handler['env']['GH_AW_SAFE_OUTPUTS_HANDLER_CONFIG'])['push_to_pull_request_branch']
+        guard = next(step['run'] for step in self.jobs['safe_outputs']['steps']
+                     if step.get('name') == 'Bind revision push to the approved PR head')
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            repo, remote = root / 'repo', root / 'remote.git'
+            repo.mkdir()
+            def git(*args, **kwargs):
+                return subprocess.check_output(['git', *args], cwd=repo, text=True, **kwargs).strip()
+
+            git('init', '-q', '-b', 'main')
+            git('config', 'user.name', 'Test')
+            git('config', 'user.email', 'test@example.org')
+            chapter = repo / 'verso/PLBook/Ch04.lean'
+            chapter.parent.mkdir(parents=True)
+            chapter.write_text('common\n')
+            git('add', '.')
+            git('commit', '-qm', 'common')
+            git('switch', '-qc', 'reader-194')
+            chapter.write_text('proposal\n')
+            git('commit', '-qam', 'proposal')
+            old = git('rev-parse', 'HEAD')
+            git('switch', '-q', 'main')
+            workflow = repo / '.github/workflows/build-pdfs.yml'
+            workflow.parent.mkdir(parents=True)
+            workflow.write_text('name: From main\n')
+            for number in range(87):
+                (repo / f'trusted-{number}.txt').write_text('main change\n')
+            chapter.write_text('main\n')
+            git('add', '.')
+            git('commit', '-qm', 'main integration')
+            git('init', '-q', '--bare', str(remote))
+            git('remote', 'add', 'origin', str(remote))
+            git('push', '-q', 'origin', 'main', 'reader-194')
+            git('switch', '-q', 'reader-194')
+            with self.assertRaises(subprocess.CalledProcessError):
+                git('merge', '--no-commit', '--no-ff', 'main')
+            chapter.write_text('resolved revision\n')
+            git('commit', '-qam', 'preserve the reviewed branch and main parents')
+            candidate = git('rev-parse', 'HEAD')
+            bundle = root / 'revision.bundle'
+            git('bundle', 'create', str(bundle), 'reader-194', '^'+old, '^main')
+            git('reset', '--hard', old)
+            git('fetch', '-q', str(bundle), 'refs/heads/reader-194:refs/bundles/revision')
+            git('reset', '--hard', 'refs/bundles/revision')
+            self.assertEqual(git('rev-parse', 'HEAD'), candidate)
+
+            # Invoke the v1.2.2 validation functions against real Git objects.
+            # This is the same pre-apply patch and file-history policy as bundle publication.
+            check = """
+                require('./shim.cjs');
+                const assert = require('node:assert/strict');
+                const {spawnSync} = require('node:child_process');
+                const {resolveTrustedBaseTip, resolveBundleTrustedBase, getBundlePreApplyFiles,
+                       getBundleValidationBase} = require('./push_to_pull_request_branch.cjs');
+                const {checkFileProtection, checkFileProtectionPostApply} = require('./manifest_file_helpers.cjs');
+                const config = JSON.parse(process.env.POLICY);
+                const old = process.env.REVISION_HEAD;
+                function git(args, opts = {}) {
+                  return spawnSync('git', args, {cwd: process.env.TEST_REPO, encoding: 'utf8',
+                    env: {...process.env, ...opts.env}});
+                }
+                const exec = {
+                  execGitSyncResult: async (args, opts) => git(args, opts),
+                  getExecOutput: async (_, args, opts) => git(args, opts)
+                };
+                async function validate() {
+                  const tip = await resolveTrustedBaseTip(exec, {}, 'main');
+                  assert.equal(tip, git(['rev-parse', 'main']).stdout.trim());
+                  const base = await resolveBundleTrustedBase(exec, {}, old, 'HEAD', tip, {}, {}, false);
+                  assert.equal(base, tip);
+                  const {ref, conflictedFiles} = await getBundleValidationBase(exec, {}, old, 'HEAD', base);
+                  const files = await getBundlePreApplyFiles(exec, {}, ref, 'HEAD', conflictedFiles);
+                  const patch = git(['log', '--format=', '--patch', '--binary', '--no-ext-diff',
+                    '--no-textconv', '--diff-merges=remerge', 'HEAD', '--not', old, tip]).stdout;
+                  const history = git(['log', '--format=', '--name-only', '--no-renames',
+                    '--diff-merges=remerge', '-z', 'HEAD', '--not', old, tip]).stdout.split('\\0').filter(Boolean);
+                  const raw = git(['format-patch', '--stdout', old + '..HEAD']).stdout;
+                  assert.equal(checkFileProtection(raw, config).action, 'deny');
+                  assert.equal(checkFileProtection(patch, config).action, process.env.EXPECT);
+                  assert.equal(checkFileProtectionPostApply([...files, ...history], config).action, process.env.EXPECT);
+                  if (process.env.EXPECT === 'allow') assert.deepEqual(files, ['verso/PLBook/Ch04.lean']);
+                }
+                validate().catch(error => { console.error(error); process.exitCode = 1; });
+            """
+            response = root / 'pr.json'
+            response.write_text(json.dumps({'state': 'open', 'base': {'ref': 'main'},
+                                            'head': {'sha': old, 'ref': 'reader-194',
+                                                     'repo': {'full_name': feedback.REPO}}}))
+            gh = root / 'gh'
+            gh.write_text('#!/bin/sh\ncat "$PR_RESPONSE"\n')
+            gh.chmod(0o755)
+            env = os.environ | {'PATH': tmp + os.pathsep + os.environ['PATH'], 'PR_RESPONSE': str(response),
+                                'GITHUB_ENV': str(root / 'env'), 'RUNNER_TEMP': tmp, 'GITHUB_REPOSITORY': feedback.REPO,
+                                'REVISION_HEAD': old, 'REVISION_BRANCH': 'reader-194', 'PR_NUMBER': '194',
+                                'TEST_REPO': str(repo), 'POLICY': json.dumps(config)}
+            subprocess.run(['node', '-e', check], cwd=self.setup / 'js', env=env | {'EXPECT': 'allow'}, check=True)
+            workflow.write_text('name: Unapproved revision\n')
+            git('commit', '-qam', 'workflow edit from candidate')
+            subprocess.run(['node', '-e', check], cwd=self.setup / 'js', env=env | {'EXPECT': 'deny'}, check=True)
+            git('reset', '--hard', candidate)
+            subprocess.run(['bash', '-ec', guard], cwd=repo, env=env, check=True)
+            push = """
+                require('./shim.cjs');
+                const {spawnSync} = require('node:child_process');
+                global.exec = {getExecOutput: async (name, args, opts) => {
+                  const ret = spawnSync(name, args, {...opts, encoding: 'utf8'});
+                  return {exitCode: ret.status, stdout: ret.stdout, stderr: ret.stderr};
+                }};
+                require('./push_signed_commits.cjs').pushSignedCommits({
+                  branch: 'reader-194', cwd: process.env.TEST_REPO, currentRepo: process.env.GITHUB_REPOSITORY,
+                  signedCommits: false, requireExistingBranch: true
+                }).catch(error => { console.error(error); process.exitCode = 1; });
+            """
+            subprocess.run(['node', '-e', push], cwd=self.setup / 'js', env=env, check=True)
+            chapter.write_text('another edit\n')
+            git('commit', '-qam', 'would fast-forward the advanced PR')
+            stale = subprocess.run(['node', '-e', push], cwd=self.setup / 'js', env=env, capture_output=True)
+            self.assertNotEqual(stale.returncode, 0)
+            self.assertEqual(git('ls-remote', 'origin', 'refs/heads/reader-194').split()[0], candidate)
 
 
 class LinkTests(unittest.TestCase):

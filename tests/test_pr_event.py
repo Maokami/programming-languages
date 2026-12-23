@@ -80,6 +80,20 @@ def outputs(fake):
         return pr_event.outputs(REPO, '7')
 
 
+class FeedbackScopeTests(unittest.TestCase):
+    def test_foreign_pr_is_ignored_and_closed_reader_proposal_is_retained(self):
+        common = {'title': '[Reader feedback] Example', 'merged_at': None, 'state': 'closed'}
+        ordinary = pull(**common)
+        proposal = pull(**common, labels=[{'name': 'reader proposal'}],
+                        user={'login': 'maokami-pl-textbook[bot]'})
+        for pr, expected in ((ordinary, 'false'), (proposal, 'true')):
+            with self.subTest(expected=expected), patch.object(pr_event, 'resolve', return_value=((run(), pr), '')), \
+                 patch.object(pr_event, 'state_change') as lifecycle:
+                out = pr_event.outputs(REPO, '7', feedback_only=True)
+                self.assertEqual(out, {'valid': expected, 'number': '5' if expected == 'true' else ''})
+                lifecycle.assert_not_called()
+
+
 class PrEventTests(unittest.TestCase):
     def test_same_repository_pull_request(self):
         result = outputs(Fake(run(), [pull(created_at='2026-12-08T00:00:40Z')]))

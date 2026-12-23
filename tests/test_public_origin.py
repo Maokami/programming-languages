@@ -70,6 +70,27 @@ class PublicOriginWorkflowTests(unittest.TestCase):
         self.assertFalse(self.merge_gate(DEFAULT, path='.github/workflows/unrelated.yml'))
         self.assertFalse(self.merge_gate(DEFAULT, path=None))
 
+    def test_ai_followup_conclusions_and_origins(self):
+        plan = workflow('reader-feedback-followup.yml')['jobs']['plan']['if']
+        for path, event, actor in (
+            ('.github/workflows/reader-feedback.lock.yml', 'issue_comment',
+             {'type': 'Bot', 'login': 'chatgpt-codex-connector[bot]'}),
+            ('.github/workflows/pr-revision.lock.yml', 'pull_request_review',
+             {'type': 'Bot', 'login': 'github-actions[bot]'}),
+            ('.github/workflows/reader-feedback.lock.yml', 'issues',
+             {'type': 'Bot', 'login': 'maokami-pl-reader-intake[bot]', 'id': 365092613}),
+            ('.github/workflows/pr-revision.lock.yml', 'issue_comment',
+             {'type': 'User', 'login': OWNER}),
+        ):
+            for conclusion in ('success', 'failure', 'cancelled', 'skipped'):
+                run = producer(event, actor['login'], path=path) | {'actor': actor, 'conclusion': conclusion}
+                context = {'github': {'event_name': 'workflow_run', 'repository': REPO,
+                                      'event': {'workflow_run': run}}}
+                expected = conclusion == 'failure' or (conclusion == 'success' and
+                                                       (event == 'issues' or actor['type'] == 'User'))
+                with self.subTest(path=path, event=event, actor=actor['login'], conclusion=conclusion):
+                    self.assertEqual(bool(evaluate(plan, context)), expected)
+
     def test_failed_revision_followup_uses_its_path(self):
         run = producer('issue_comment', 'reader', name='Revision run title',
                        path='.github/workflows/pr-revision.lock.yml')
