@@ -187,6 +187,23 @@ def note_content_hash(title, body):
     return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode('utf-8')).hexdigest()
 
 
+UNIT = r'(?:0[1-9]|[12][0-9]|3[0-8]|A[1-7])'
+MANUSCRIPT = re.compile(r'verso/PLBook/(?:Translations/)?(?:Ch(\d\d)|App(A[1-7]))\.lean')
+
+
+def feedback_unit(item):
+    body = item.get('body') or ''
+    sessions = re.findall(rf'(?im)^Session:\s*({UNIT})[ \t]*\r?$', body)
+    if sessions:
+        # The site app appends metadata after the reader's free text.
+        return sessions[-1].upper()
+    links = re.findall(rf'(?i)/(?:chapter|appendix)-({UNIT})/', body)
+    if links:
+        return links[0].upper()
+    title = re.match(rf'(?i)^\[(?:Session|Appendix) ({UNIT})\]', item.get('title', ''))
+    return title[1].upper() if title else None
+
+
 def snapshot(kind, item, comments):
     # Do not hash updated_at: automation labels, status changes and notifications
     # must not cause the exact same reader text to be reviewed repeatedly.
@@ -194,7 +211,7 @@ def snapshot(kind, item, comments):
     data = {'kind': kind, 'number': item['number'], 'title': item['title'],
             'body': item.get('body') or '', 'comments': sorted(posts, key=lambda p: str(p['id']))}
     key = hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
-    return {'key': key, 'kind': kind, 'number': item['number'],
+    return {'key': key, 'kind': kind, 'number': item['number'], 'unit': feedback_unit(item),
             'url': item['html_url'], 'title': item['title'],
             'contributor': resolve_contributor(item),
             'note_hash': note_content_hash(item['title'], item.get('body') or '')}
@@ -348,7 +365,7 @@ def collect_candidates(*, include_text=False):
                 candidates.append({'kind': 'discussion', 'number': 1, 'key': key,
                                    'url': comment['url'], 'title': thread['title'],
                                    'contributor': resolve_contributor(comment),
-                                   'approved_file': 'feedback/submissions/chapter01-review.ko.md',
+                                   'unit': '01', 'approved_file': 'feedback/submissions/chapter01-review.ko.md',
                                    'file_sha256': revision})
     return candidates
 
@@ -361,25 +378,64 @@ def collect():
     return pending(collect_candidates(), review_proposals())
 
 
-def select_feedback(candidates, proposals):
-    outstanding = [pr for pr in proposals if pr.get('state') == 'open' and trusted_proposal(pr)]
+def busy_units(proposals):
+    busy: dict[str, set[int]] = {}
+    for pr in proposals:
+        if pr.get('state') != 'open' or pr.get('base', {}).get('ref', 'main') != 'main':
+            continue
+        number = pr['number']
+        files = pages(f'repos/{REPO}/pulls/{number}/files')
+        if len(files) >= 3000:
+            raise ValueError('Possibly truncated pull request file list')
+        units = set()
+        for change in files:
+            for path in (change['filename'], change.get('previous_filename', '')):
+                if match := MANUSCRIPT.fullmatch(path):
+                    units.add(match[1] or match[2])
+        if trusted_proposal(pr) and not units:
+            # A records-only proposal can still reserve a session.
+            units.update(re.findall(rf'\[Session ({UNIT})\]', pr.get('title', '')))
+            units.update('A' + n for n in re.findall(r'\[Appendix A\.([1-7])\]', pr.get('title', '')))
+            if not units:
+                units.update(record['target'].split('/#')[0].split('-')[-1].upper()
+                             for record in proposal_records(pr) if record['target'])
+        for unit in units:
+            busy.setdefault(unit, set()).add(number)
+    return busy
+
+
+def select_feedback(candidates, proposals, *, waiting=None):
     items = pending(candidates, proposals)
-    if outstanding:
-        if items:
-            return 'classification_only', items
-        if pending(candidates, [pr for pr in proposals if pr not in outstanding]):
+    if not items:
+        closed = [pr for pr in proposals if pr.get('state') != 'open']
+        if len(closed) != len(proposals) and pending(candidates, closed):
             return 'blocked_by_proposal', []
-    return ('proposal' if items else 'noop'), items
+        return 'noop', []
+    busy = busy_units(proposals)
+    ready = []
+    for item in items:
+        unit = item.get('unit')
+        blockers = busy.get(unit) if unit else set().union(*busy.values())
+        if blockers:
+            if waiting is not None:
+                waiting.append((item, sorted(blockers)))
+        else:
+            ready.append(item)
+    if not ready:
+        return 'chapter_busy', []
+    return 'proposal', ready
 
 
 def bounded_batch(items):
-    selected = []
+    selected: list[dict] = []
     oversized = []
     payload = '[]'
     for item in items:
         if 'text_unavailable' in item:
             oversized.append(item)
             continue
+        if selected and item.get('unit') != selected[0].get('unit'):
+            continue  # One unit per proposal, chosen by the first readable item.
         candidate = json.dumps([*selected, item], ensure_ascii=False)
         if len(candidate.encode('utf-8')) > MAX_BATCH_BYTES:
             # A readable item that only exceeds the remaining budget stays queued.
@@ -404,6 +460,7 @@ def main():
     items: list[dict] = []
     collected_at = None
     outstanding = False
+    waiting: list[tuple[dict, list[int]]] = []
     if smoke:
         mode = 'smoke'
     elif eligible:
@@ -413,28 +470,19 @@ def main():
                 time.sleep(min(120, max(0, int(os.environ.get('FEEDBACK_DEBOUNCE_SECONDS', '0')))))
             proposals = review_proposals()
             outstanding = any(pr.get('state') == 'open' and trusted_proposal(pr) for pr in proposals)
-            blocked = [] if outstanding else blocked_proposals()
+            blocked = blocked_proposals()
             if blocked:
                 mode = 'blocked_by_proposal'
             else:
                 collected_at = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
-                mode, items = select_feedback(collect_candidates(include_text=True), proposals)
+                mode, items = select_feedback(collect_candidates(include_text=True), proposals, waiting=waiting)
         except LOOKUP_ERRORS as exc:
             mode = 'incomplete'
             print(f'::warning::Feedback intake lookup failed ({type(exc).__name__}). Check API access and availability.')
-    if mode == 'classification_only' and len(items) > 1:
-        # Classification leaves the manuscript queue intact. Rotate batches
-        # while a PR is open. Advance one issue because the byte limit can
-        # reduce a batch to one issue regardless of the number of candidates.
-        start = (int(os.environ.get('GITHUB_RUN_NUMBER', '1')) - 1) % len(items)
-        items = items[start:] + items[:start]
-        if event_name in ('issues', 'issue_comment'):
-            issue_number = (event.get('issue') or {}).get('number')
-            items.sort(key=lambda item: not (item['kind'] == 'issue' and item['number'] == issue_number))
     items, payload, oversized = bounded_batch(items)
     if oversized and not items:
         mode = 'oversized'
-    run = mode in ('smoke', 'proposal', 'classification_only', 'incomplete')
+    run = mode in ('smoke', 'proposal', 'incomplete')
     if run and os.environ.get('HAS_KEY') == 'false':
         raise RuntimeError('ANTHROPIC_API_KEY is required for the feedback agent')
 
@@ -454,6 +502,10 @@ def main():
     if summary_path := os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(summary_path, 'a') as summary:
             print(f'Feedback intake: `{mode}` · {len(items)} selected revision(s)', file=summary)
+            for item, blockers in waiting:
+                refs = ', '.join(f'#{number}' for number in blockers)
+                print(f'chapter_busy · {item["kind"]} #{item["number"]} · '
+                      f'unit {item.get("unit") or "unknown"} · PR {refs}', file=summary)
             if oversized:
                 sources = ', '.join(f'{item["kind"]} #{item["number"]}' for item in oversized[:10])
                 print(f'Input limit exceeded; manual review needed for {len(oversized)} source(s). '
