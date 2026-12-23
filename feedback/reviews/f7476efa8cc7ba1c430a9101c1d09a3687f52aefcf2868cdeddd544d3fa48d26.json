@@ -1,0 +1,20 @@
+{
+  "key": "f7476efa8cc7ba1c430a9101c1d09a3687f52aefcf2868cdeddd544d3fa48d26",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/228",
+  "contributor": null,
+  "disposition": "change",
+  "reason_ko": "‘네 경우’가 무엇을 가리키는지, 귀납 성질이 네 개라는 뜻인지 헷갈린다는 질문을 받아들였다. 네 경우는 네 생성자에 대응하고 귀납 성질은 P 하나라는 점, 두 잎 경우는 P(n)과 P(x)를 증명하고 두 이항 경우는 P(e1)과 P(e2)를 가정해 P(e1+e2) 또는 P(e1-e2)를 증명하는 함의 전체라는 점을 영어·한국어 문단에 적었다. 귀납 원리 자체는 바꾸지 않았다.",
+  "target": "ko/chapter-01/#ch01-s1-p-986a45737407",
+  "sections": [
+    "Session 01 §1 구조적 귀납법의 네 경우 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"
+  ],
+  "validation": [
+    "영어·한국어 귀납 원리 수식과 설명 문단 수동 대조",
+    "python3 verso/translation.py --check 01 통과",
+    "passages.py의 ID 계산식을 적용해 수정 전 영어 문단에서 기존 ID b1df71082283이 재현됨을 확인하고 새 ID 986a45737407을 계산",
+    "Lean/Verso 빌드, TRANSLATION_BASE 링크 검사, 렌더링은 lake가 없어 실행하지 못함"
+  ],
+  "previous_anchors": [
+    "ch01-s1-p-b1df71082283"
+  ]
+}
