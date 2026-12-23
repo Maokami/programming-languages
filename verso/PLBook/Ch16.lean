@@ -20,6 +20,44 @@ file := "chapter-16"
 
 *Lean 4* · [CEK.lean](lean/CEK.html) (5 theorems: determinacy, well-formedness preservation, administrative measure, progress, and Example 16.13 trace; unloading and simulation proofs are paper-only)
 
+:::keyTerms
+*
+  * Term
+  * Symbol
+  * Meaning
+  * Where
+*
+  * [environment](glossary/index.html#term-environment)
+  * $`\rho[x\mapsto w]`
+  * A finite map recording values for variables.
+  * [§16.3](chapter-16/index.html#ch16-s3)
+*
+  * [closure](glossary/index.html#term-closure)
+  * $`\langle\lambda x.t,\rho\rangle`
+  * Function code paired with its environment at definition time.
+  * [§16.3](chapter-16/index.html#ch16-s3)
+*
+  * [evaluation context](glossary/index.html#term-evaluation-context)
+  * $`E[\square]`
+  * What surrounds the term currently being evaluated.
+  * [§16.4](chapter-16/index.html#ch16-s4)
+*
+  * [continuation](glossary/index.html#term-continuation)
+  * $`\kappa`
+  * A stack of pending operations, innermost first.
+  * [§16.5](chapter-16/index.html#ch16-s5)
+*
+  * [frame](glossary/index.html#term-frame)
+  * $`\mathsf{arg},\mathsf{fn}`
+  * One pending operation on the stack.
+  * [§16.5](chapter-16/index.html#ch16-s5)
+*
+  * [unloading](glossary/index.html#term-unloading)
+  * $`\lVert S\rVert`
+  * Recover a term by carrying out delayed substitutions and filling the hole.
+  * [§16.6](chapter-16/index.html#ch16-s6)
+:::
+
 # Motivation: what substitution hides
 %%%
 tag := "ch16-s1"
@@ -84,6 +122,8 @@ $$`w ::= \langle \lambda x.t,\ \rho\rangle \qquad \rho ::= \varnothing \mid \rho
 An environment is a finite map from variables to closures. In $`\rho[x\mapsto w]` the new binding _shadows_ any earlier binding of $`x`. We write $`\mathrm{dom}(\rho)` for the set of variables it binds and $`\rho(x)` for the last binding of $`x`.
 
 Because the definition is inductive, every closure is a _finite_ tree. This is what makes the structural recursion of Definition 16.14 well founded.
+
+In Example 16.1, the code $`\lambda y.x` alone cannot tell us which value to use for $`x`. Saving the environment when the function is created lets us look up $`x` there at call time, even if the caller has since rebound the name.
 
 *Definition 16.4 (Well-formedness).* We define well-formedness of closures and environments simultaneously, by induction on Definition 16.3.
 
@@ -179,6 +219,21 @@ $$`\begin{array}{lll}
 \langle\!\langle w,\mathsf{arg}(t_2,\rho,\kappa)\rangle\!\rangle & \Rightarrow \langle t_2,\rho,\mathsf{fn}(w,\kappa)\rangle & \textsf{M-Arg}\\
 \langle\!\langle w_2,\mathsf{fn}(\langle\lambda x.t_{12},\rho'\rangle,\kappa)\rangle\!\rangle & \Rightarrow \langle t_{12},\rho'[x\mapsto w_2],\kappa\rangle & \textsf{M-Call}
 \end{array}`
+
+:::figureDiagram "ch16-cek-machine"
+Follow the top frame from the return state. The `let` bindings and integer addition below the arrows are pseudocode for illustrating scope. Example 16.1 shows the same distinction with pure lambda terms.
+:::
+
+:::annotatedFormula
+*Entering the function body with `M-Call`*
+
+$$`\langle\!\langle w_2,\mathsf{fn}(\langle\lambda x.t_{12},\rho'\rangle,\kappa)\rangle\!\rangle \Rightarrow \langle t_{12},\rho'[x\mapsto w_2],\kappa\rangle`
+
+* $`w_2` is the argument value just computed. On this machine it too is a closure.
+* The function closure $`\langle\lambda x.t_{12},\rho'\rangle` taken from the frame carries the environment at definition time.
+* In $`\rho'[x\mapsto w_2]` the new parameter binding shadows any earlier binding of the same name.
+* $`\kappa` is the continuation left after popping the frame. The body returns its result to this same continuation.
+:::
 
 Three points about these rules:
 
@@ -291,12 +346,20 @@ theorem PLBook.CEK.example_t0_trace :
 The proof replays the exact 11 constructors of Table 16.B from `tmT0` to the final closure for `id`. [View full proof in CEK.lean](lean/CEK.html#example_t0_trace)
 :::
 
+:::disclosure
+*Quick check.* Does `M-Call` extend the caller’s environment or the closure’s $`\rho'`?
+
+It extends the closure’s $`\rho'`. From row 9 to row 10 of Table 16.B we bind $`y` in $`\rho_1`, so looking up $`x` in the body still yields $`c_{id}`.
+:::
+
 # Correctness: the closure interpretation
 %%%
 tag := "ch16-s6"
 %%%
 
 To compare a machine state with a term, we read the closure back as a term by performing all the delayed substitutions.
+
+Rows 10 and 11 of Table 16.B look different, yet both read back as $`\lambda z.z`. Lookup only reveals a value already recorded in the environment. Such an administrative step takes zero steps in the substitution semantics. By contrast, `M-Call` from row 9 to row 10 binds the argument to the parameter. Reading back reveals one reduction of a function application.
 
 *Definition 16.14 (Unloading).* By simultaneous structural recursion on Definition 16.3:
 

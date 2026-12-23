@@ -237,16 +237,16 @@ def chapter_pager(nav, ko):
 
 
 def reading_materials(page, number, ko):
-    # Keep the tags and passage IDs of the unnumbered sections when pairing
-    # exercises with their solutions. The seminar section is optional.
+    # Verso's supplementary sections are siblings. Keep their tags and passage
+    # IDs intact when pairing an exercise with its solutions.
     labels = (('연습문제', '해답과 더 읽을거리', '세미나 읽기', '출처와 형식화') if ko else
               ('Exercises', 'Solutions and Further Reading', 'Reading for the Seminar', 'Sources and Formalization'))
     kinds = dict(zip(labels, ('exercises', 'solutions', 'seminar', 'sources')))
     pattern = r'<section>\s*(<h2 id="[^"]+">\s*(' + '|'.join(map(re.escape, labels)) + r')<span class="permalink-widget.*?</h2>)(.*?)</section>'
     sections = list(re.finditer(pattern, page, re.S))
-    present = {match[2] for match in sections}
-    ordered = [label for label in labels if label in present]
-    if (not {labels[0], labels[1], labels[3]} <= present or len(sections) != len(present)
+    found = {m[2] for m in sections}
+    labels = tuple(label for label in labels if kinds[label] != 'seminar' or label in found)
+    if (found != set(labels) or len(sections) != len(labels)
             or any(page[a.end():b.start()].strip() for a, b in zip(sections, sections[1:]))):
         raise ValueError(f'Unexpected supplementary sections in chapter {number}')
     rendered = {}
@@ -266,14 +266,13 @@ def reading_materials(page, number, ko):
         opened = ' open' if kind == 'exercises' else ''
         rendered[label] = (f'<section><details class="chapter-appendix" data-kind="{kind}"{opened}>'
                            f'<summary>{heading}{preview}</summary>{body}</details></section>')
-    page = page[:sections[0].start()] + '\n'.join(rendered[label] for label in ordered) + page[sections[-1].end():]
-    # The chapter sidebar lists the same sections.
+    page = page[:sections[0].start()] + '\n'.join(rendered[label] for label in labels) + page[sections[-1].end():]
+    # The chapter sidebar lists the same rows.
     rows = re.compile(r'<tr class="unnumbered">(?:(?!</tr>).)*?>(%s)</a></td></tr>' % '|'.join(map(re.escape, labels)), re.S)
     matches = list(rows.finditer(page))
-    by_label = {m[1]: m[0] for m in matches}
-    if (len(matches) == len(present) and by_label.keys() == present
-            and not any(page[a.end():b.start()].strip() for a, b in zip(matches, matches[1:]))):
-        page = page[:matches[0].start()] + ''.join(by_label[label] for label in ordered) + page[matches[-1].end():]
+    if len(matches) == len(labels) and not any(page[a.end():b.start()].strip() for a, b in zip(matches, matches[1:])):
+        by_label = {m[1]: m[0] for m in matches}
+        page = page[:matches[0].start()] + ''.join(by_label[label] for label in labels) + page[matches[-1].end():]
     return page
 
 

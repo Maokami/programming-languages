@@ -156,7 +156,10 @@ for u in ALL_UNITS:
     assert ("static/workbook-views.mjs" in chapter.scripts) == is_lab_chapter
     assert "static/workbook.js" not in chapter.scripts
     assert ('href="static/workbook-views.css"' in page) == is_lab_chapter
-    for section_name in ("Exercises", "Solutions and Further Reading", "Sources and Formalization"):
+    section_names = ["Exercises", "Solutions and Further Reading", "Sources and Formalization"]
+    if 'data-kind="seminar"' in page:
+        section_names.append("Reading for the Seminar")
+    for section_name in section_names:
         assert section_name in page, (u, section_name)
     assert page.count('id="study-together"') == 1
     bottom = [page.index(marker) for marker in ('data-kind="sources"', 'id="study-together"',
@@ -174,14 +177,10 @@ for u in ALL_UNITS:
     assert exercise < page.index('class="reading-detail"', exercise) < page.index('</section>', exercise), u
     assert (f'Exercises/Session{session}.lean' in page) == (is_lab_chapter and u <= LAB_MAX_SESSION)
     assert ('class="lean-lab"' in page) == is_lab_chapter
-    kinds = ['exercises', 'solutions']
-    if 'data-kind="seminar"' in page:
-        kinds.append('seminar')
-    kinds.append('sources')
-    positions = [page.index(f'data-kind="{kind}"') for kind in kinds]
+    previews = appendix_previews(page, slug)
+    positions = [page.index(f'data-kind="{kind}"') for kind in ('exercises', *previews)]
     assert positions == sorted(positions), u
     assert '<details class="chapter-appendix" data-kind="exercises" open>' in page, (u, 'exercises must default open')
-    appendix_previews(page, slug)
     assert 'Open project workspace' not in page and '프로젝트 열기' not in page, (u, 'redundant lab link')
     assert page.index('<nav class="edition-switch"') > page.index(f'<h1 id="{tag}"'), u
     assert 'Run in Playground ↗' not in page and 'Playground에서 실행 ↗' not in page, (u, 'legacy playground wording')

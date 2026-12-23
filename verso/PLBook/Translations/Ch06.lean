@@ -1,5 +1,5 @@
--- English SHA-256: 89aa7928ee4a701cbbb03c09dcfe5b134503f91f263f2190b051996fadd9121f
--- Terminology SHA-256: 8cf45b3512a5b1b78da7973093f61af2ce0db7708da86d63c95506c6ffc725dc
+-- English SHA-256: 3eed0b89ef7608d406b5a198ccdc19c658673b03204874c19a96e1d7e1539b9e
+-- Terminology SHA-256: e533eb1927614136fae6514e163f239efd82cf7deba266abaa2749000567cdb9
 import PLBook.Disclosure
 import PLBook.IMP.Equivalence
 
@@ -21,6 +21,39 @@ file := "chapter-06"
 :::
 
 *Lean 4* · [Equivalence.lean](lean/Equivalence.html) (8개 정리; 보조정리 6.12, 정리 6.18, 따름정리 6.19는 종이 증명)
+
+:::keyTerms
+*
+  * 용어
+  * 기호
+  * 뜻
+  * 처음 나오는 곳
+*
+  * [프로그램 동치](glossary/index.html#term-program-equivalence)
+  * $`c\equiv d`
+  * 종료 실행을 허용하는 초기·최종 상태 쌍이 같다.
+  * [6장](chapter-06/index.html#ch06-s1)
+*
+  * [루프 펼침](glossary/index.html#term-loop-unfolding)
+  * $`W, U`
+  * 가드 검사 하나를 드러내고 본체 뒤에 원래 루프를 둔다.
+  * [6장](chapter-06/index.html#ch06-s2)
+*
+  * [명령 문맥](glossary/index.html#term-command-context)
+  * $`C[\ ]`
+  * 명령 자리에 구멍 하나가 있는 구문이다.
+  * [6장](chapter-06/index.html#ch06-s4)
+*
+  * [합동](glossary/index.html#term-congruence)
+  * —
+  * 문맥에서 동치인 명령으로 바꾸어도 동치가 유지된다.
+  * [6장](chapter-06/index.html#ch06-s4)
+*
+  * [관찰](glossary/index.html#term-observation)
+  * —
+  * 프로그램을 비교할 때 살펴보는 실행의 성질이다.
+  * [6장](chapter-06/index.html#ch06-s1)
+:::
 
 # 두 프로그램은 언제 같은가?
 %%%
@@ -100,11 +133,13 @@ $$`W=\mathsf{while}\ b\ \mathsf{do}\ c,\qquad U=\mathsf{if}\ b\ \mathsf{then}\ (
 
 $$`\frac{B(x<1,\sigma)=\mathsf{true}\qquad\dfrac{}{\sigma\vdash x:=x+1\Downarrow\sigma_1}\qquad\dfrac{B(x<1,\sigma_1)=\mathsf{false}}{\sigma_1\vdash W\Downarrow\sigma_1}}{\sigma\vdash W\Downarrow\sigma_1}`
 
-같은 두 부분 유도를 순차 합성 규칙과 참인 가드에 대한 파생 규칙으로 이으면 $`U`에 대한 유도가 된다.
+같은 두 부분 유도를 순차 합성 규칙으로 잇는다. 이어서 참인 가드에 대한 파생 규칙을 적용하면 $`U`의 유도를 얻는다.
 
 $$`\frac{B(x<1,\sigma)=\mathsf{true}\qquad\dfrac{\dfrac{}{\sigma\vdash x:=x+1\Downarrow\sigma_1}\qquad\dfrac{B(x<1,\sigma_1)=\mathsf{false}}{\sigma_1\vdash W\Downarrow\sigma_1}}{\sigma\vdash(x:=x+1;W)\Downarrow\sigma_1}}{\sigma\vdash U\Downarrow\sigma_1}`
 
 잎은 같고 잇는 규칙만 다르다. $`\sigma_1\vdash W\Downarrow\sigma_1`의 부분 유도는 두 트리에 그대로 들어 있다. 일반적인 증명도 이와 같은 재배열을 한다.
+
+거짓 분기도 확인하자. 예 6.5에서 $`x=1`로 시작하면 $`W`는 바로 끝나고 $`U`는 skip 분기를 택한다. 가드가 항상 참이고 본체가 skip이면 펼친 명령의 참 분기에도 원래의 발산 루프가 남는다. 그 분기를 skip 한 번으로 바꾸면 종료 실행이 새로 생긴다.
 
 $`U`에 대해 [2장 보조정리 2.4](chapter-02/index.html#ch02-s2)의 조건문 파생 규칙은 다음과 같다.
 
@@ -213,6 +248,16 @@ $$`\mathsf{while}\ x<10\ \mathsf{do}\ (y:=y+0;\ x:=x+1).`
 
 예 6.3에 따르면 $`y:=y+0\equiv\mathsf{skip}`이다. 이것을 루프 본체 안에서 바꾸어도 될까? 일반 원리가 필요하다. _부분 명령을 동치인 명령으로 바꾸면 전체도 동치인 명령이 된다._
 
+:::annotatedFormula
+*명령 구멍 채우기*
+
+$$`C=\square;\,d\qquad C[c]=c;\,d`
+
+* $`\square`는 명령을 넣을 자리 하나를 표시한다.
+* $`d`는 문맥이 정한다. 구멍을 채운 뒤에도 세미콜론 오른쪽에 남는다.
+* $`C[c]`는 완성된 명령이다. 동치인 명령 $`c'`을 넣으면 합동에 의해 $`C[c]\equiv C[c']`이 성립한다.
+:::
+
 *정의 6.10 (명령 문맥).* *명령 문맥*은 다음 문법으로 주어진다.
 
 $$`C::=\square\mid C;d\mid d;C\mid\mathsf{if}\ b\ \mathsf{then}\ C\ \mathsf{else}\ d\mid\mathsf{if}\ b\ \mathsf{then}\ d\ \mathsf{else}\ C\mid\mathsf{while}\ b\ \mathsf{do}\ C`
@@ -280,7 +325,7 @@ theorem PLBook.IMP.equivalentInElse (b : PLBook.IMP.bexp) (c d d' : PLBook.IMP.c
     PLBook.IMP.Equivalent (.IFTHENELSE b c d) (.IFTHENELSE b c d')
 ```
 
-각 보조정리는 `cexec_ifthenelse`를 역전하고 `beval s b`로 분기하여 해당하는 가지만 `eq`로 옮기고 다른 가지는 그대로 둔다. [equivalentInThen](lean/Equivalence.html#equivalentInThen) · [equivalentInElse](lean/Equivalence.html#equivalentInElse)
+각 보조정리는 `cexec_ifthenelse`를 역전한 뒤 `beval s b`의 값으로 경우를 나눈다. 해당하는 가지만 `eq`로 옮기고 다른 가지는 그대로 둔다. [equivalentInThen](lean/Equivalence.html#equivalentInThen) · [equivalentInElse](lean/Equivalence.html#equivalentInElse)
 :::
 
 *정리 6.15 (루프 본체 안에서의 교체).* $`c\equiv c'`, $`W=\mathsf{while}\ b\ \mathsf{do}\ c`, $`W'=\mathsf{while}\ b\ \mathsf{do}\ c'`이라 하자. 그러면 $`W\equiv W'`이다.
@@ -380,6 +425,29 @@ theorem PLBook.IMP.equivalentCongruence (C : PLBook.IMP.ccontext) {c c' : PLBook
 %%%
 tag := "ch06-s5"
 %%%
+
+재작성은 구문을 바꾸면서 관찰 결과를 보존할 수 있다. 관찰할 이름 $`r`을 고정하자. 각 명령 문맥의 구멍에 후보를 하나씩 넣고, 각 초기 상태에서 $`r`에 남을 수 있는 최종값의 집합을 비교한다. 큰걸음 동치는 최종 상태 전체를 비교한다. 정리 6.16에 따라 큰걸음 동치는 어느 문맥에 넣어도 유지되므로 관찰값의 집합도 같다. 역으로 $`\square;(r:=y)` 문맥들에서 관찰값이 같으면, 정리 6.18에 따라 각 이름 $`y`의 값을 $`r`을 통해 읽어 큰걸음 동치를 얻는다.
+
+*표 6.1 (루프를 펼쳐도 유지되는 성질).*
+
+:::table +header
+*
+  * 비교
+  * 판정 기준
+  * 루프를 한 번 펼친 결과
+*
+  * 구문 동일성
+  * 생성자 트리가 같다.
+  * 루프와 조건문의 가장 바깥 생성자가 다르다.
+*
+  * 큰걸음 동치
+  * 모든 입력에서 종료 실행이 잇는 상태 쌍이 같다.
+  * 참 분기는 본체와 원래 루프를 실행한다. 거짓 분기는 상태를 그대로 둔다.
+*
+  * 문맥 동치
+  * 모든 문맥과 초기 상태에서 고정한 이름 $`r`의 최종값 집합이 같다.
+  * 정리 6.16에 따라 루프를 펼쳐도 어느 문맥에서든 최종 상태 전체가 보존되므로 관찰값도 보존된다. 정리 6.18은 뒤에 대입을 붙인 문맥을 통해 역방향을 보인다.
+:::
 
 *표 6.C (동치, 합동, 관찰 동치).*
 

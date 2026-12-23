@@ -11,11 +11,11 @@ file := "chapter-12"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 1 · axiomatic semantics, third and final Hoare-logic chapter ([Chapters 10–12](chapter-10/index.html)), completing the axiomatic branch before the Part 1 summary.
+*In this chapter.* Prove that a loop terminates and meets its postcondition.
 
 *Limit of Chapter 11.* [Chapter 11](chapter-11/index.html)’s while rule proves partial correctness only, so a loop that never stops satisfies every postcondition vacuously.
 
-*Next.* This chapter adds a variant to the while rule, proves soundness for total correctness, pairs $`\mathrm{wlp}` with the terminating weakest precondition $`\mathrm{wp}`, and lays out the soundness and relative-completeness picture gathered across Part 1 in [Chapter 13](chapter-13/index.html).
+*Proof tool.* Show that a natural-number variant decreases on every iteration.
 :::
 
 *Lean 4* · [Hoare.lean](lean/Hoare.html) (5 declarations; Corollary 12.8 and Theorems 12.13–12.14 are paper-only)
@@ -420,7 +420,7 @@ tag := "ch12-s8"
 * *Variants into $`\mathbb N` suffice for IMP but can be inconvenient.* Some loops are naturally measured by pairs ordered lexicographically. Any *well-founded relation* works, with the same proof and strong induction replaced by well-founded induction (see Further reading).
 * *Determinacy is load-bearing.* It is needed in Exercise 12.1, in Lemma 12.11 and in the completeness variant of Theorem 12.13. With `choose`, total correctness needs “all runs terminate,” and the existential definition is wrong.
 * *Weakening the rule breaks soundness.* Replace $`<` by $`\le`, or replace the total premise by a partial one, and soundness fails (Exercises 12.3–12.4).
-* *Bridge.* Part 1 now has three semantics: operational ([Chapters 2–6](chapter-02/index.html)), denotational ([Chapters 7–9](chapter-07/index.html)), and axiomatic ([Chapters 10–12](chapter-10/index.html)). Each comes with a theorem connecting it to the big-step relation. [Chapter 13](chapter-13/index.html) assembles these correspondences, and [Appendix A.1–A.7](appendix-a1/index.html) turn them into compiler and analysis correctness.
+* [Chapter 13](chapter-13/index.html) puts Hoare soundness alongside the theorems relating big-step execution to paths and state transformers.
 
 # Exercises
 %%%
@@ -453,20 +453,6 @@ Proof outline
 Outer induction on the derivation $`H` of $`\vdash_{\mathrm{tot}}\{P\}\,c\,\{Q\}` proves $`V_{\mathrm{tot}}(H)\coloneqq\forall\sigma,\ P(\sigma)\Rightarrow\exists\sigma',\ (\sigma\vdash c\Downarrow\sigma'\land Q(\sigma'))`; each rule builds an execution with A.5 from the executions its premises supply. In the total while case, a nested strong induction on $`j\in\mathbb N` proves $`L(j)\coloneqq\forall\sigma,\ (P(\sigma)\land\mu(\sigma)=j)\Rightarrow\exists\sigma',\ (\sigma\vdash W\Downarrow\sigma'\land P(\sigma')\land B(b,\sigma')=\mathsf{false})`.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch12-s10"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Trace $`W_2` from $`x=1,y=2` and record $`\mu_2` at each loop test; record $`\max(\sigma(x),0)` alongside it and find where it fails to decrease. Put Definition 12.1 next to [Chapter 10, Definition 10.5](chapter-10/index.html#ch10-s3) (Table 12.1) and circle the quantifier that changed.
-
-*Joint proof · 30 minutes.* Write $`V_{\mathrm{tot}}(H)` and Table 12.2. Go briefly through the sequence and conditional cases, naming the rule of A.5 that builds the execution in each. Then present the total while case in full: $`V_{\mathrm{tot}}(H_j)`, $`L(j)` with its inner quantifier on $`\sigma`, step 6a, and steps 6b–6d, justifying where $`D_1` and $`D_2` come from. Finish by proving Lemma 12.11 and marking the step that uses determinacy.
-
-*Proof review · 20 minutes.* Weaken each termination condition of the total while rule as in Exercises 12.3 and 12.4 and locate the step of Theorem 12.7 that fails. Compare $`\mathrm{wlp}` and $`\mathrm{wp}` in Table 12.3 using Exercise 12.6, and review Table 12.4.
-
-*Facilitator’s hint.* A partial triple can be valid for a body with no final state. Ask where step 6b obtains $`\sigma_1`, and then ask why step 6c applies $`L(j')` at $`\sigma_1` rather than $`\sigma`.
 
 # Solutions and Further Reading
 %%%
