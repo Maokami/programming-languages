@@ -1,4 +1,4 @@
--- English SHA-256: cedb28a3ae41914b0f40e6b7fa778fe7095e955616585f431bc49efb6a436a3f
+-- English SHA-256: f40b82536e2d0d307c003856655d7080d98ddc9ff93be00cc9cf94a675c5247c
 -- Terminology SHA-256: 2acff7b0793020d5baf5b72f555056781e32ea6c8da15f3b24d0628364437672
 import PLBook.Disclosure
 import PLBook.IMP.Paths
@@ -345,7 +345,7 @@ $$`\begin{aligned}
 
 한쪽을 끝까지 실행한 뒤 다른 쪽을 시작하면 어느 순서로도 $`x=2`가 된다. 2장의 문법에는 `∥`가 없다. 큰걸음 판단은 스레드 하나를 따로 실행하거나 대입을 미리 정한 순서대로 실행했을 때의 최종 상태를 알려 준다. 위의 작은걸음 규칙으로는 매 단계에서 실행할 스레드를 골라 병렬 명령의 교차 실행을 구성한다.
 
-[5장](chapter-05/index.html)에서는 유한 경로를 따라 `skip`에 도달했을 때의 최종 상태가 큰걸음 실행의 최종 상태와 일치함을 증명한다.
+[5장](chapter-05/index.html)에서는 기본 IMP에서 유한 경로를 따라 `skip`에 도달했을 때의 최종 상태가 큰걸음 실행의 최종 상태와 일치함을 증명한다.
 
 # 연습문제
 %%%

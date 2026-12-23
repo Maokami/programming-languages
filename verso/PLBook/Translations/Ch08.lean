@@ -1,4 +1,4 @@
--- English SHA-256: b2e5c1332780777f1525a90472deb125974de4046f0327b9a2e7a3c58cc2e7c5
+-- English SHA-256: 295f01baecfa344aa4d092b08a3b752653622c8d4e1f9961917012d8152f1752
 -- Terminology SHA-256: aded2f703bc02bd323cfeacfac73d8c70c57c9350d42870e710d7df3bc848436
 import PLBook.Disclosure
 import PLBook.IMP.Denotation
@@ -17,7 +17,7 @@ file := "chapter-08"
 
 *7장의 한계.* [7장 정의 7.6](chapter-07/index.html#ch07-s2)은 `while`을 뺀 모든 명령에 상태 변환기 $`f_c`를 주지만, [6장](chapter-06/index.html#ch06-s6)의 루프 펼침 등식은 해를 여럿 가진다([예 7.20](chapter-07/index.html#ch07-s6)).
 
-*출발점.* [7장](chapter-07/index.html#ch07-s2)에서는 루프 없는 명령에 의미를 부여한다.
+*확인할 점.* 루프를 한 번 펼칠 때마다 반복을 몇 번까지 계산할 수 있는가?
 :::
 
 *Lean 4* · [Denotation.lean](lean/Denotation.html) (10개 선언)

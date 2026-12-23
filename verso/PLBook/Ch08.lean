@@ -15,7 +15,7 @@ file := "chapter-08"
 
 *Limit of Chapter 7.* [Chapter 7, Definition 7.6](chapter-07/index.html#ch07-s2) gives a state transformer $`f_c` to every command except `while`, and the loop-unfolding equation of [Chapter 6](chapter-06/index.html#ch06-s6) has many solutions ([Example 7.20](chapter-07/index.html#ch07-s6)).
 
-*Starting point.* [Chapter 7](chapter-07/index.html#ch07-s2) gives meanings to loop-free commands.
+*What to check.* How many loop iterations does each unfolding account for?
 :::
 
 *Lean 4* · [Denotation.lean](lean/Denotation.html) (10 declarations)

@@ -85,7 +85,9 @@ RETIRED_CHAPTER_REDIRECTS = {
 # Keep previously published anchors in Chapters 2, 3, 7-13, 26, and Appendix A
 # pointing to the same result after renumbering, while letting new links use the current ID.
 PUBLISHED_ALIASES = {
+    'ch04-interleaving-p-8b3096a71f62': ('ch04-interleaving-p-5323b7782f38',),
     'ch04-notes-p-9e0cec884b9d': (
+        'ch04-s5',
         'ch04-s5-p-354f64cc7956',
         'ch04-s5-p-a764625c2775',
         'ch04-s5-p-ca282014c556',
@@ -99,6 +101,7 @@ PUBLISHED_ALIASES = {
     ),
     'ch04-s3-p-cdd0a6f54d49': ('ch04-s3-p-d968db1ce928',),
     'ch05-notes-p-4621f8e82f42': (
+        'ch05-s8',
         'ch05-s8-p-216297c319c0',
         'ch05-s8-p-58dfa85316a2',
         'ch05-s8-p-6e67705b3416',
@@ -131,6 +134,7 @@ PUBLISHED_ALIASES = {
     ),
     'ch05-s6-p-4d8247098ec7': ('ch05-s6-p-3634f16a739b',),
     'ch07-notes-p-d15a4d496fb9': (
+        'ch07-s8',
         'ch07-s8-p-1be2626cb814',
         'ch07-s8-p-587fbfd626c8',
         'ch07-s8-p-9e69830ecf88',
@@ -159,18 +163,20 @@ PUBLISHED_ALIASES = {
     ),
     'ch07-s6-p-84f572514751': ('ch07-s6-p-fb70e1ea3ad0',),
     'ch08-notes-p-2e6204184682': (
+        'ch08-s9',
         'ch08-s9-p-3ce1d83f078d',
         'ch08-s9-p-4c30254ce406',
         'ch08-s9-p-61c08f69afc4',
         'ch08-s9-p-d8cf770c3e43',
     ),
-    'ch08-p-33999fae988b': ('ch08-p-3bfb8a6232af',),
+    'ch08-p-77bba678433a': ('ch08-p-33999fae988b', 'ch08-p-3bfb8a6232af'),
     'ch08-p-91f83ef95718': ('ch08-p-cf571fcb4e8c',),
     'ch08-s5-p-ccf5a5ca3c5c': ('ch08-s5-p-cdc89451fbb6',),
     'ch08-s6-p-259a9c771bcb': ('ch08-s6-p-34a3cd121b84',),
     'ch08-s7-p-7df62997a6b3': ('ch08-s7-p-45fa29639e22',),
     'ch08-s7-p-962a2534651c': ('ch08-s7-p-41ecd9945d04',),
     'ch11-notes-p-70d26dffd6a7': (
+        'ch11-s10',
         'ch11-s10-p-647b2dfc6f9b',
         'ch11-s10-p-87b2eb632804',
         'ch11-s10-p-92af83e09712',
@@ -188,6 +194,7 @@ PUBLISHED_ALIASES = {
     ),
     'ch11-s7-p-9e97fdaa8b3d': ('ch11-s7-p-92f7f71732b5',),
     'ch12-notes-p-bd55e4c842d1': (
+        'ch12-s10',
         'ch12-s10-p-160af14dbb55',
         'ch12-s10-p-35eca481373a',
         'ch12-s10-p-6044c3514f41',
@@ -197,6 +204,7 @@ PUBLISHED_ALIASES = {
     'ch12-p-812f8a0babaf': ('ch12-p-86e3ac685c53',),
     'ch12-s8-p-b4c357d25ff5': ('ch12-s8-p-799c12e127b6',),
     'ch13-notes-p-eef758f3abf3': (
+        'ch13-s8',
         'ch13-s8-p-172d24e668c4',
         'ch13-s8-p-4235a8cc0a54',
         'ch13-s8-p-470596b56232',

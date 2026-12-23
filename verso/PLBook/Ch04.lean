@@ -343,7 +343,7 @@ Can `(x := x + 1) ∥ (x := x + 1)` lose an increment? The assignment rule of De
 
 Running either side to completion before starting the other would give $`x=2`. Chapter 2 has no `∥` in its grammar. Its big-step judgment gives the final state of either thread run alone or of a fixed sequence of assignments. The small-step rules above generate the interleavings of the parallel command by choosing which thread steps next.
 
-[Chapter 5](chapter-05/index.html) proves that reaching `skip` along a finite path gives exactly the same final state as a big-step execution.
+[Chapter 5](chapter-05/index.html) proves that, for core IMP, reaching `skip` along a finite path gives exactly the same final state as a big-step execution.
 
 # Exercises
 %%%
