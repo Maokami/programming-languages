@@ -9,16 +9,14 @@ file := "chapter-34"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 3 (Logical relations, domain theory, PCF). This chapter builds on the function domains, least fixed points and Scott induction of [Chapter 33](chapter-33/index.html), and on the typed recursion `fix` of [Chapter 21](chapter-21/index.html).
+*In this chapter.* This chapter builds on the function domains, least fixed points and Scott induction of [Chapter 33](chapter-33/index.html), and on the typed recursion `fix` of [Chapter 21](chapter-21/index.html).
 
 *Goal.* Define the call-by-name recursive language PCF: its syntax, types, big-step evaluation and denotational meaning. Then prove that evaluation is sound: a term that evaluates to a value has the same meaning as that value.
-
-*Next.* [Chapters 35–36](chapter-35/index.html#ch35-s1) prove the converse at ground type, computational adequacy. This chapter shows why soundness alone cannot give it.
 :::
 
 *Lean 4* · Paper proof only (4 numbered results: Lemma 34.9, Lemma 34.10, Theorem 34.11, Corollary 34.12; see [Sources and Formalization](chapter-34/index.html#ch34-notes)).
 
-A recursive function can be run, and it can be given a meaning. Take the function $`K` of §34.1, which counts its argument down to zero and returns zero. Evaluating $`K\ \overline{1}` unfolds the recursive definition twice. To compute the meaning of $`K` at 1, we instead start from the function that knows no results and apply the recursive definition repeatedly. The approximation at stage 2 is the first that answers at input 1. A compiler engineer meets both computations daily: the interpreter runs the code, and an optimizer reasons about what the code _means_. If the two ever disagreed, a meaning-preserving rewrite could change the program’s output. This chapter defines both computations for PCF and proves that they never disagree on a terminating evaluation.
+A recursive function can be run, and it can be given a meaning. Take the function $`K` of §34.1, which counts its argument down to zero and returns zero. Evaluating $`K\ \overline{1}` unfolds the recursive definition twice. To compute the meaning of $`K` at 1, we instead start from the function that knows no results and apply the recursive definition repeatedly. The approximation at stage 2 is the first that answers at input 1.
 
 # PCF
 %%%
@@ -184,7 +182,7 @@ $$`\llbracket\mathsf{succ}\ t_1\rrbracket\rho=\begin{cases}n+1&\text{if }\llbrac
 
 $$`\llbracket\mathsf{iszero}\ t_1\rrbracket\rho=\begin{cases}\mathrm{tt}&\text{if }\llbracket t_1\rrbracket\rho=0\\\mathrm{ff}&\text{if }\llbracket t_1\rrbracket\rho=n+1\\\bot&\text{if }\llbracket t_1\rrbracket\rho=\bot\end{cases}\qquad\llbracket\mathsf{if}\ t_1\ \mathsf{then}\ t_2\ \mathsf{else}\ t_3\rrbracket\rho=\begin{cases}\llbracket t_2\rrbracket\rho&\text{if }\llbracket t_1\rrbracket\rho=\mathrm{tt}\\\llbracket t_3\rrbracket\rho&\text{if }\llbracket t_1\rrbracket\rho=\mathrm{ff}\\\bot&\text{if }\llbracket t_1\rrbracket\rho=\bot\end{cases}`
 
-For a closed term $`t`, write $`\llbracket t\rrbracket` for $`\llbracket t\rrbracket\rho_\varnothing`. The abstraction clause must give a continuous function, and the fix clause needs $`\llbracket t_1\rrbracket\rho` to be continuous so that Kleene’s construction of $`\mathrm{lfp}` (Chapter 33, Theorem 33.5) applies. The source proves, by induction on $`t`, that $`\llbracket t\rrbracket\rho` is continuous in each value $`\rho(x)`. We use this fact without proof and say so explicitly: it is the one well-definedness obligation this chapter does not discharge. Three further facts follow from the clauses by structural induction. First, $`\llbracket\overline{n}\rrbracket=n` for every $`n`. Second, $`\llbracket t\rrbracket\rho` depends only on the values of $`\rho` at the free variables of $`t`, so $`\llbracket t\rrbracket\rho=\llbracket t\rrbracket` when $`t` is closed. Third, Definition 34.8 is _compositional_: each clause depends on immediate subterms only through their meanings, so replacing any subterm by another of equal meaning preserves the meaning of the enclosing context (used in Chapter 37, Theorem 37.9).
+For a closed term $`t`, write $`\llbracket t\rrbracket` for $`\llbracket t\rrbracket\rho_\varnothing`. The abstraction clause must give a continuous function, and the fix clause needs $`\llbracket t_1\rrbracket\rho` to be continuous so that Kleene’s construction of $`\mathrm{lfp}` (Chapter 33, Theorem 33.5) applies. The source proves, by induction on $`t`, that $`\llbracket t\rrbracket\rho` is continuous in each value $`\rho(x)`. We use this fact without proof and say so explicitly: it is the one well-definedness obligation this chapter does not discharge. Three further facts follow from the clauses by structural induction. First, $`\llbracket\overline{n}\rrbracket=n` for every $`n`. Second, $`\llbracket t\rrbracket\rho` depends only on the values of $`\rho` at the free variables of $`t`, so $`\llbracket t\rrbracket\rho=\llbracket t\rrbracket` when $`t` is closed. Third, Definition 34.8 is _compositional_: each clause depends on immediate subterms only through their meanings, so replacing any subterm by another of equal meaning preserves the meaning of the enclosing context.
 
 ## The meaning of the countdown
 %%%
@@ -310,9 +308,9 @@ Theorem 34.11 runs in one direction only: _from evaluation to meaning_. The conv
 
 *Example 34.13 (The converse fails at function types).* The values $`\lambda x{:}\mathsf{Nat}.x` and $`\lambda x{:}\mathsf{Nat}.\mathsf{pred}\ (\mathsf{succ}\ x)` have the same meaning, the identity on $`\mathbb{N}_\bot` (check $`\bot`, $`0`, $`k+1` against Definition 34.8). But each evaluates only to itself. So “$`\llbracket t\rrbracket=\llbracket v\rrbracket` implies $`t\Downarrow v`” fails at type $`\mathsf{Nat}\to\mathsf{Nat}`.
 
-At ground type the converse is true: if $`\vdash t:\mathsf{Nat}` and $`\llbracket t\rrbracket=n`, then $`t\Downarrow\overline{n}`. This is *computational adequacy*. Why can soundness not prove it? Look at the induction we used. It runs over derivations, which exist only when evaluation already succeeded; it has nothing to induct on when we start from a meaning. A direct structural induction on $`t` breaks at application: to show $`t_1\ t_2\Downarrow\overline{n}` from $`\llbracket t_1\rrbracket(\llbracket t_2\rrbracket)=n` we need to know how $`t_1` _behaves on arguments_, and Example 34.13 shows that a function’s own evaluation tells us nothing about that. And the B-Fix case used only $`\mathrm{lfp}(f)=f(\mathrm{lfp}(f))`, never that $`\mathrm{lfp}` is _least_; adequacy must use leastness, since any non-least fixed point would assign $`\Omega` a number it never produces. [Chapters 35–36](chapter-35/index.html#ch35-s1) resolve all three issues with a type-indexed *formal approximation relation* $`\lhd_T` between meanings and closed terms — a logical relation in the sense of Chapters 30–31 — proved by Scott induction (Chapter 33) for $`\mathsf{fix}`.
+At ground type the converse is true: if $`\vdash t:\mathsf{Nat}` and $`\llbracket t\rrbracket=n`, then $`t\Downarrow\overline{n}`. This is *computational adequacy*. Why can soundness not prove it? Look at the induction we used. It runs over derivations, which exist only when evaluation already succeeded; it has nothing to induct on when we start from a meaning. A direct structural induction on $`t` breaks at application: to show $`t_1\ t_2\Downarrow\overline{n}` from $`\llbracket t_1\rrbracket(\llbracket t_2\rrbracket)=n` we need to know how $`t_1` _behaves on arguments_, and Example 34.13 shows that a function’s own evaluation tells us nothing about that. And the B-Fix case used only $`\mathrm{lfp}(f)=f(\mathrm{lfp}(f))`, never that $`\mathrm{lfp}` is _least_; adequacy must use leastness, since any non-least fixed point would assign $`\Omega` a number it never produces.
 
-*Table 34.2 (Soundness, computational adequacy, and full abstraction for PCF).*
+*Table 34.2 (Soundness and computational adequacy for PCF).*
 
 :::table +header
 *
@@ -329,15 +327,13 @@ At ground type the converse is true: if $`\vdash t:\mathsf{Nat}` and $`\llbracke
   * Computational adequacy
   * meaning $`\Rightarrow` evaluation, ground types
   * Yes
-  * Chapters 35–36
-*
-  * Full abstraction
-  * contextual equivalence $`\Leftrightarrow` equal meaning
-  * No (parallel or)
-  * Chapter 37
+  * Theorem 35.2 (statement)
+
 :::
 
 A second limitation is visible in the countdown itself: the theorem predicts the value of $`K\ \overline{1}`, but not at which stage of approximation it appears, nor how many B-Fix steps evaluation takes. Soundness is about values, not cost.
+
+[Chapter 35](chapter-35/index.html#ch35-s1) defines the formal approximation relation that connects a PCF meaning to the evaluation of a closed term.
 
 # Exercises
 %%%
@@ -353,7 +349,7 @@ number := false
 
 *34.4.* Replace B-App by a call-by-value rule with the three premises $`t_1\Downarrow\lambda x{:}T_{11}.t_{12}`, $`t_2\Downarrow v_2` and $`[x\mapsto v_2]t_{12}\Downarrow v`. Prove the new case of Theorem 34.11. Then find a closed term of type Nat whose meaning is a number but which has no evaluation under the new rule.
 
-*Further problem.* Write $`\mathsf{not}\ u` for $`\mathsf{if}\ u\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`. Let $`E=\mathsf{fix}\ (\lambda f{:}\mathsf{Nat}\to\mathsf{Bool}.\ \lambda x{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{not}\ (f\ (\mathsf{pred}\ x)))`, and let $`e_j` be the approximations of $`\llbracket E\rrbracket`. Prove by induction on $`j` that $`e_j(\bot)=\bot`, that $`e_j(k)` is $`\mathrm{tt}` for even $`k` and $`\mathrm{ff}` for odd $`k` when $`k<j`, and that $`e_j(k)=\bot` when $`k\ge j`. Then prove, without Chapters 35–36, that $`E\ \overline{n}\Downarrow\mathsf{true}` for even $`n` and $`E\ \overline{n}\Downarrow\mathsf{false}` for odd $`n`.
+*Further problem.* Write $`\mathsf{not}\ u` for $`\mathsf{if}\ u\ \mathsf{then}\ \mathsf{false}\ \mathsf{else}\ \mathsf{true}`. Let $`E=\mathsf{fix}\ (\lambda f{:}\mathsf{Nat}\to\mathsf{Bool}.\ \lambda x{:}\mathsf{Nat}.\ \mathsf{if}\ \mathsf{iszero}\ x\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{not}\ (f\ (\mathsf{pred}\ x)))`, and let $`e_j` be the approximations of $`\llbracket E\rrbracket`. Prove by induction on $`j` that $`e_j(\bot)=\bot`, that $`e_j(k)` is $`\mathrm{tt}` for even $`k` and $`\mathrm{ff}` for odd $`k` when $`k<j`, and that $`e_j(k)=\bot` when $`k\ge j`. Then prove, directly, that $`E\ \overline{n}\Downarrow\mathsf{true}` for even $`n` and $`E\ \overline{n}\Downarrow\mathsf{false}` for odd $`n`.
 
 ::::proofExercise
 B-Fix. First derive $`K\ \overline{1}\Downarrow 0` for the countdown $`K` (Example 34.6) and compute its approximations $`g_0,g_1,g_2` at the inputs 0 and 1 (§34.3). Then prove the B-Fix case of Theorem 34.11 and read it at line 4 of the derivation.
@@ -364,20 +360,6 @@ Proof outline
 Induct on the derivation $`D` of $`t\Downarrow v` with $`P(D)\coloneqq\llbracket t\rrbracket=\llbracket v\rrbracket`. In each case compute $`\llbracket t\rrbracket` by the clause of Definition 34.8 for the conclusion, and apply the induction hypotheses to the premises. B-App uses Lemma 34.10 (substitution). B-Fix uses the fixed-point equation $`f(\mathrm{lfp}(f))=\mathrm{lfp}(f)`.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch34-s7"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write the types of $`G` and $`K` (Example 34.3). Derive $`K\Downarrow H` (lines 1–4 of Example 34.6) and say why it assumes nothing about the termination of a call of $`K`. Write the clauses of Definition 34.8 for abstraction, application and $`\mathsf{fix}`. Read Table 34.1 aloud and predict the row for $`(\lambda y.0)\ \Omega`.
-
-*Joint proof · 30 minutes.* One person builds the derivation of $`K\ \overline{1}\Downarrow 0` from the inner guard outward. A second computes $`g_0,g_1,g_2` at inputs 0 and 1 from the three cases of $`F`. A third proves the B-Fix case of Theorem 34.11 on the board and reads it at line 4. These are the blackboard cases; the remaining cases of Lemma 34.9 and Theorem 34.11 are self-study.
-
-*Proof review · 20 minutes.* Prove the B-App case with Lemma 34.10. Use Exercise 34.4 to locate where call by name enters. Apply Corollary 34.12 to $`K\ \Omega`. Close with §34.5: name the three reasons soundness cannot prove adequacy.
-
-*Facilitator’s hint.* Count the unfoldings of $`K` separately from the evaluation of the arithmetic. The input 0 still needs one unfolding.
 
 # Solutions and Further Reading
 %%%

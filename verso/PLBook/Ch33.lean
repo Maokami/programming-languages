@@ -9,11 +9,9 @@ file := "chapter-33"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 3 (Logical relations, domain theory, PCF), right after the initial algebras and unique folds of [Chapter 32](chapter-32/index.html). This chapter returns to the flat information orders and least fixed points of [Chapters 7–8](chapter-07/index.html) and lifts them from IMP state transformers to arbitrary domains.
+*In this chapter.* We follow the initial algebras and unique folds of [Chapter 32](chapter-32/index.html). This chapter returns to the flat information orders and least fixed points of [Chapters 7–8](chapter-07/index.html) and lifts them from IMP state transformers to arbitrary domains.
 
 *Goal.* Define domains, continuous functions and function domains $`[D\to E]`, prove the least fixed-point theorem for every continuous function, and prove Scott (fixed-point) induction for admissible properties.
-
-*Next.* [Chapter 34](chapter-34/index.html) uses function domains and least fixed points to give a denotational meaning to the recursive programs of PCF, and [Chapters 35–36](chapter-35/index.html) use Scott induction to prove computational adequacy.
 :::
 
 *Lean 4* · Paper proof only (6 numbered results: Lemma 33.4, Theorem 33.5, Theorem 33.6, Lemma 33.8, Theorem 33.10, Lemma 33.11; see [Sources and Formalization](chapter-33/index.html#ch33-notes)).
@@ -31,7 +29,7 @@ $$`z(0)=0,\qquad z(k+1)=z(k)\qquad(k\in\mathbb N).`
 
 Read as a program, $`z` counts its argument down to zero and returns zero. A machine that may unfold the definition at most $`n` times answers at the inputs $`0,\ldots,n-1` and has no answer yet at the others. Each such partial answer is a function on all inputs, with $`\bot` where the answer is missing.
 
-[Chapter 8](chapter-08/index.html) met exactly this situation for one kind of object: the meaning of an IMP `while` loop was the least upper bound of approximations $`w_0, w_1, w_2,\ldots`, each a state transformer. [Chapter 32](chapter-32/index.html) met a different kind of recursion: a fold over a finite, inductively generated structure, whose meaning is pinned down uniquely by structural induction. The countdown $`z` is neither. Its arguments are natural numbers, which are inductive, but the _function_ $`z` is obtained as a limit of partial functions, and in [Chapter 34](chapter-34/index.html) the arguments themselves will be functions. This chapter asks three questions.
+[Chapter 8](chapter-08/index.html) met exactly this situation for one kind of object: the meaning of an IMP `while` loop was the least upper bound of approximations $`w_0, w_1, w_2,\ldots`, each a state transformer. [Chapter 32](chapter-32/index.html) met a different kind of recursion: a fold over a finite, inductively generated structure, whose meaning is pinned down uniquely by structural induction. The countdown $`z` is neither. Its arguments are natural numbers, which are inductive, but the _function_ $`z` is obtained as a limit of partial functions. Three questions follow.
 
 1. How are partial answers of higher type — functions — compared by definedness?
 2. Is the least upper bound of an increasing sequence of such functions again a function of the same kind?
@@ -309,11 +307,11 @@ tag := "ch33-s4"
 3. _Monotone is not continuous._ Let $`\mathbb N_\omega` be $`\mathbb N` in its usual order with a top $`\omega` added; it is a domain. Let $`u:\mathbb N_\omega\to\mathbb B_\bot` with $`u(k)=\bot` and $`u(\omega)=\mathrm{tt}`. Then $`u` is monotone, but $`u(\bigsqcup_k k)=\mathrm{tt}\ne\bot=\bigsqcup_k u(k)`. Without continuity of the $`g_n`, step 6 of Theorem 33.6 fails, and without continuity of $`f`, Theorem 33.5(b) fails: add $`\omega+1` above $`\omega` and let $`f(k)=k+1`, $`f(\omega)=f(\omega+1)=\omega+1`; then $`\bigsqcup_n f^n(0)=\omega` but $`f(\omega)=\omega+1`.
 4. _Leaving the function domain._ Change the first clause to $`F'(g)(\bot)=0`. Then $`F'(\bot)(\bot)=0` but $`F'(\bot)(1)=\bot`, so $`F'(\bot)` is not monotone. Lemma 33.8(a) is exactly the check that rules this out.
 
-*Useful rules for admissibility.* Since checking chain-closure by hand is the error-prone step, we record rules that are used in Chapters 35–36 (Cambridge notes §4.2). For continuous $`g,g':D\to E`, the properties $`g(d)\sqsubseteq g'(d)` and $`g(d)=g'(d)` are chain-closed in $`d`. Conjunctions (even infinite ones) of chain-closed properties are chain-closed. A property “$`Q_d(g(d))` for every $`d`” of $`g\in[D\to E]`, with each $`Q_d` chain-closed, is chain-closed because least upper bounds are pointwise — step 2 of Lemma 33.11 is this rule. Every property of a flat domain is chain-closed, because chains there reach their least upper bound.
+*Useful rules for admissibility* (Cambridge notes §4.2). For continuous $`g,g':D\to E`, the properties $`g(d)\sqsubseteq g'(d)` and $`g(d)=g'(d)` are chain-closed in $`d`. Conjunctions (even infinite ones) of chain-closed properties are chain-closed. A property “$`Q_d(g(d))` for every $`d`” of $`g\in[D\to E]`, with each $`Q_d` chain-closed, is chain-closed because least upper bounds are pointwise — step 2 of Lemma 33.11 is this rule. Every property of a flat domain is chain-closed, because chains there reach their least upper bound.
 
 *What the theorems do not say.* Theorem 33.10 proves properties of the _least_ fixed point only. For the identity $`I:\mathbb N_\bot\to\mathbb N_\bot` with $`I(d)=d`, the admissible property $`P(d)\coloneqq(d=\bot)` is preserved by $`I` and holds at $`\mathrm{lfp}(I)=\bot`, yet fails at every other fixed point $`0,1,2,\ldots` of $`I`. The theorem also says nothing about how many unfoldings an answer takes, and it concerns meanings rather than executions: whether $`\mathrm{lfp}` agrees with what a machine actually computes is a separate theorem.
 
-*Bridge to Chapter 34.* [Chapter 34](chapter-34/index.html) defines PCF, whose terms include higher-order recursive functions $`\mathsf{fix}\ (\lambda f.\,t)`. Their denotations live in function domains over function domains, and $`\mathsf{fix}` is interpreted by $`\mathrm{lfp}` of Theorem 33.5. Chapter 34 proves soundness (execution implies equal meaning); the converse direction, computational adequacy in [Chapters 35–36](chapter-35/index.html), defines a formal approximation relation by recursion on types and proves it closed under least upper bounds — that closure step is exactly an admissibility argument, and Scott induction then carries the relation to $`\mathsf{fix}`.
+[Chapter 34](chapter-34/index.html) interprets PCF’s recursion operator $`\mathsf{fix}` by taking the least fixed point in a function domain.
 
 # Exercises
 %%%
@@ -346,20 +344,6 @@ Hint for 33.4(b)
 
 Take $`P(h)\coloneqq\forall\sigma\,\forall\sigma',\ h(\sigma)=\sigma'\Rightarrow\sigma'(x)\ge2`. For chain-closure, a defined value of the limit at $`\sigma` is already a value of some stage, because outcomes form a flat domain.
 :::
-
-# Reading for the Seminar
-%%%
-tag := "ch33-s6"
-number := false
-%%%
-
-*Definitions · 10 minutes.* State the order direction aloud: the left side is less defined. Write the three clauses of $`F`. Fill the table of Example 33.1 for $`k=0,1,2` and stages 0–3, and read one row from left to right. Point to the row of Table 33.1 that says where continuity is required.
-
-*Joint proof · 30 minutes.* On the board: Theorem 33.10 in its six steps, writing $`Q(n)` and its induction hypothesis; then Lemma 33.11, with one person on $`P(\bot)`, one on chain-closure at a fixed input, one on preservation. Theorem 33.6 (steps 4–7) is assigned as self-study reading; the presenter only states where continuity of $`g_n` enters.
-
-*Proof review · 20 minutes.* Check the hypotheses of Theorem 33.10 for $`U` (Example 33.12, item 1), locate the failing one, and write both quantifier orders. Repeat with Exercise 33.2. Close by filling Table 33.2 from memory.
-
-*Facilitator’s hint.* For a claim about all inputs, fix one input first; the stage at which an answer appears may depend on it. Before applying chain-closure, name the chain it is applied to.
 
 # Solutions and Further Reading
 %%%

@@ -10,14 +10,11 @@ number := false
 %%%
 
 :::chapterGuide
-*In this appendix.* Appendix A · preservation track on static analysis for IMP (A.4–A.7), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
-
 *Prerequisites.* [Appendix A.4](appendix-a4/index.html) and [Chapter 6](chapter-06/index.html).
 
-*Next.* [Appendix A.6–A.7](appendix-a6/index.html) turn to backward liveness analysis and dead-assignment elimination; see `lean4-compiler-verification` for further verified optimizations.
 :::
 
-A compiler sees `z := x + 3` after a conditional whose two branches both set $`x` to 4, and replaces it by `z := 7`. The branches set $`y` to different values, so a read of $`y` there could not be replaced. Appendix A.4 explains which facts are known after the conditional: every state that reaches the suffix is described by the abstract state $`\{x\mapsto4\}`. This appendix defines the rewrite and proves that it is safe. On every terminating execution, the rewritten program ends in the same final state as the original.
+A compiler sees `z := x + 3` after a conditional whose two branches both set $`x` to 4, and replaces it by `z := 7`. The branches set $`y` to different values, so a read of $`y` there could not be replaced. Appendix A.4 explains which facts are known after the conditional: every state that reaches the suffix is described by the abstract state $`\{x\mapsto4\}`.
 
 # A.5.1 Rewriting expressions with known constants
 %%%
@@ -158,7 +155,7 @@ If $`\mathrm{cp}(A,b)` is the constant $`\mathsf{true}`, the transformed command
 3. Apply $`P(c_2)` at $`f^{\sharp}_{c_1}(A),\sigma_1,\sigma'` to step 2 and $`D_2`. This gives $`\sigma_1\vdash\mathrm{cp}(f^{\sharp}_{c_1}(A),c_2)\Downarrow\sigma'`.
 4. The sequence rule joins steps 1 and 3.
 
-Step 2 uses the original derivation $`D_1`, not the transformed one. Step 1 returns exactly the state $`\sigma_1`, so step 3 starts from the same state on both sides. In Appendix A.7 the transformed program may reach a different intermediate state, and the proof will need a relation between the two states.
+Step 2 uses the original derivation $`D_1`, not the transformed one. Step 1 returns exactly the state $`\sigma_1`, so step 3 starts from the same state on both sides.
 
 *Loop.* Suppose $`c=W=\mathsf{while}\ b\ \mathsf{do}\ c_1` (we write $`c_1` for the body because $`c` names the whole command). The hypothesis is $`P(c_1)`. Fix $`A,\sigma,\sigma'` with $`\sigma\in\gamma(A)` and $`D:\sigma\vdash W\Downarrow\sigma'`. We must show $`\sigma\vdash\mathrm{cp}(A,W)\Downarrow\sigma'`. Let $`X=f^{\sharp}_{W}(A)` and $`W'=\widehat{\mathsf{while}}(\mathrm{cp}(X,b),\mathrm{cp}(X,c_1))`, so $`\mathrm{cp}(A,W)=W'`. Appendix A.4, §A.4.2, gives the entry and preservation inclusions for the loop-head state:
 
@@ -182,6 +179,8 @@ This proves $`P(c)` for every command $`c`, which is Theorem A.5.4. $`\square`
 
 *Scope.* The theorem assumes a terminating execution of the original program. If the first command of a sequence diverges from $`\sigma`, no state reaches the second command, and the rewritten second command is never run from $`\sigma`. The theorem says nothing about such inputs. The premise $`\sigma\in\gamma(A)` cannot be dropped (Exercise A.5.2). The theorem gives one direction only: it does not say that a terminating execution of $`\mathrm{cp}(A,c)` comes from one of $`c` (Further problem).
 
+[Appendix A.6](appendix-a6/index.html) works backward from the observed outputs to find which inputs can affect them.
+
 # Exercises
 %%%
 tag := "app-a5-s4"
@@ -194,7 +193,7 @@ number := false
 
 *A.5.3.* A compiler keeps a single table while it walks through a program. At a conditional it processes the true branch, then the false branch, and continues after the conditional with the table left by the false branch. Find a program and an input on which this compiler changes the final state. Which step of the sequence case fails?
 
-*A.5.4.* Appendix A.7 removes assignments whose results are never read and proves only that final states agree on a set of observed variables. For `x := 1; y := 2` and the observed set $`\{y\}`, show that deleting the first assignment keeps the value of $`y` but not the final state. Why does the conclusion of Theorem A.5.4 give agreement on every observed set?
+*A.5.4.* For `x := 1; y := 2` and the observed set $`\{y\}`, show that deleting the first assignment keeps the value of $`y` but can change the final state. Why does the conclusion of Theorem A.5.4 give agreement on every observed set?
 
 *Further problem.* Let $`c` contain no loop, $`\sigma\in\gamma(A)` and $`\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'`. Prove $`\sigma\vdash c\Downarrow\sigma'`. First show by structural induction that every loop-free command has a terminating execution from every state. Then use Theorem A.5.4 and Chapter 3, Theorem 3.7. Which step fails when $`c` contains a loop?
 
@@ -207,20 +206,6 @@ Proof outline
 Structural induction on $`c` with $`P(c)\coloneqq\forall A,\sigma,\sigma',\ (\sigma\in\gamma(A)\land\sigma\vdash c\Downarrow\sigma')\Rightarrow\sigma\vdash\mathrm{cp}(A,c)\Downarrow\sigma'`. The abstract state is quantified inside $`P(c)`, because the sequence case applies the hypothesis for $`c_2` at $`f^{\sharp}_{c_1}(A)` and the loop case applies the hypothesis for the body at the loop-head state. Appendix A.4, Theorem A.4.8, shows that the abstract state used to rewrite the rest of the program describes the intermediate state of a sequence and the state after each iteration of a loop. The loop case adds an inner induction on the loop execution.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "app-a5-s5"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Compute both abstract branch results of the join example, their join, and the transformed program. Then rewrite the loop example once with the loop-head state and once with the entry state.
-
-*Joint proof · 30 minutes.* Prove the conditional case in five steps. Then prove the sequence case, writing separate lines for the transformed first command and for the fact that the intermediate state lies in $`\gamma(f^{\sharp}_{c_1}(A))`. Apply the hypothesis for $`c_2` only after obtaining both.
-
-*Proof review · 20 minutes.* Rewrite the loop guard with the entry state and run the loop case. Identify the step that can no longer be proved. Use Exercise A.5.3 to test the sequence case.
-
-*Facilitator’s hint.* Ask which abstract state was used to rewrite the code that is about to run. That abstract state must describe the concrete state at that point.
 
 # Solutions and Further Reading
 %%%

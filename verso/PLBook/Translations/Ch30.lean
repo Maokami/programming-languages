@@ -1,5 +1,5 @@
--- English SHA-256: 3a376c9f31a498c5ba5d0218fc3b68c23a8f71f0747521af04fb5b0172472709
--- Terminology SHA-256: 033e19d765b345cf04fcf03ecc3da3f78c755aa85a98a32bc7f3a840bc2d1443
+-- English SHA-256: e3640471452632c933d01fd079c2fc67b355de39d6e14b6d159a70ed2e1091e7
+-- Terminology SHA-256: 6469bac6cd8fe528c9827b35751bfe787a8afdf12eae4c3446c1a1919b007ba2
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -11,11 +11,9 @@ file := "chapter-30"
 %%%
 
 :::chapterGuide
-*이 장에서.* 3부(논리 관계, 영역 이론, PCF)가 여기서 시작된다. _논리 관계_—타입에 대한 구조적 재귀로 정의한 술어(이 장에서는 단항 술어)의 족을 세우고, 타입이 있는 모든 항이 이를 만족함을 증명하는 기법—를 다루는 첫 장이다.
+*이 장에서.* 단항 _논리 관계_는 구조적 재귀로 각 타입에 술어를 배정한다.
 
 *29장의 한계.* [29장](chapter-29/index.html)은 진행과 보존을 타입 안전성으로 모았다. 타입이 있는 닫힌 항은 결코 막히지 않는다. 그러나 타입 안전성은 평가가 언젠가 멈춘다고 말하지 _않는다_.
-
-*이어지는 내용.* [31장](chapter-31/index.html)은 단항 술어 $`R_T`를 항의 두 해석 사이의 이항 관계로 바꾸고, 같은 두 층 구조로 표현 독립성을 증명한다.
 :::
 
 *Lean 4* · 종이 증명만 (번호 붙은 결과 6개: 보조정리 30.9, 따름정리 30.10, 보조정리 30.11, 보조정리 30.13, 정리 30.14, 따름정리 30.15; [출처와 형식화](chapter-30/index.html#ch30-notes) 참조).
@@ -183,11 +181,11 @@ $`t\in R_{S\to T}`라 하자. $`t`가 무한히 축약될 가능성을 어떻게
 tag := "ch30-s5"
 %%%
 
-[36장, 정의 36.2](chapter-36/index.html#ch36-s1)의 계산적 적절성 증명에서와 마찬가지로, 타입 유도에 대한 귀납법은 자유 변수가 있는 람다 추상의 본체를 통과해야 한다. 그래서 열린 항에 대해 적절한 모든 치환 아래에서 성립하는 명제를 증명한다.
+람다 추상의 본체에는 자유 변수가 있을 수 있다. 따라서 타입 유도에 대한 귀납법에는 열린 항에 대해 적절한 모든 치환 아래에서 성립하는 명제가 필요하다.
 
 *정의 30.12 (환원 가능한 치환).* $`\Gamma=x_1{:}T_1,\ldots,x_k{:}T_k`라 하자. 각 $`i`에 대해 $`u_i\in R_{T_i}`인 (반드시 닫혀 있을 필요는 없는) 항의 목록 $`\gamma=u_1,\ldots,u_k`를 $`\Gamma`에 대한 *환원 가능한 치환*(reducible substitution)이라 하고 $`\gamma\models\Gamma`로 쓴다. $`\gamma`에 의한 동시 포획 회피 치환 $`[\vec x\mapsto\vec u]t`를 $`\gamma(t)`로, $`\Gamma,x{:}T_1`로의 확장을 $`\gamma,x{\mapsto}u`로 쓴다.
 
-$`u_i`에 자유 변수가 들어 있을 수 있으므로, 람다 추상 경우에서는 묶인 변수를 새 이름으로 바꿔야 한다. [C.1](lambda-card/index.html#lambda-c1)의 알파 동치 관례에 따라 $`x\notin\mathrm{dom}(\Gamma)\cup\bigcup_i\mathrm{FV}(u_i)`가 되도록 고르면 $`\gamma(\lambda x{:}T_1.s)=\lambda x{:}T_1.\gamma(s)`이고 $`[x\mapsto u](\gamma(s))=(\gamma,x{\mapsto}u)(s)`이다. (반면 [36장](chapter-36/index.html#ch36-s1)은 닫힌 항 $`u_i`만 쓰므로 변수 포획이 일어날 수 없다.)
+$`u_i`에 자유 변수가 들어 있을 수 있으므로, 람다 추상 경우에서는 묶인 변수를 새 이름으로 바꿔야 한다. [C.1](lambda-card/index.html#lambda-c1)의 알파 동치 관례에 따라 $`x\notin\mathrm{dom}(\Gamma)\cup\bigcup_i\mathrm{FV}(u_i)`가 되도록 고르면 $`\gamma(\lambda x{:}T_1.s)=\lambda x{:}T_1.\gamma(s)`이고 $`[x\mapsto u](\gamma(s))=(\gamma,x{\mapsto}u)(s)`이다.
 
 *보조정리 30.13 (기본 보조정리).* $`\Gamma\vdash t:T`이면 모든 환원 가능한 치환 $`\gamma\models\Gamma`에 대해 $`\gamma(t)\in R_T`이다.
 
@@ -306,7 +304,7 @@ tag := "ch30-s7"
 
 네 가지 경계가 정리 30.14의 범위를 긋고 확장 방향을 가리킨다.
 
-* *일반 재귀는 SN을 깨뜨린다.* [21장](chapter-21/index.html)의 연산자 $`\mathsf{fix}`는 모든 $`T\to T`에서 타입이 있고, $`\mathsf{fix}\,(\lambda x{:}T.x)`는 영원히 자기 자신으로 축약된다. 기본 보조정리는 T-Fix 경우에서 실패한다. $`f\in R_{T\to T}`로부터 $`\mathsf{fix}\,f\in R_T`를 얻어야 하는데, 이는 순환 논증이다(연습문제 30.8). [33–36장](chapter-33/index.html)은 종료 술어 대신 영역 원소로 색인한 _형식 근사_ 관계를 써서 이 문제에 답한다.
+* *일반 재귀는 SN을 깨뜨린다.* [21장](chapter-21/index.html)의 연산자 $`\mathsf{fix}`는 모든 $`T\to T`에서 타입이 있고, $`\mathsf{fix}\,(\lambda x{:}T.x)`는 영원히 자기 자신으로 축약된다. 기본 보조정리는 T-Fix 경우에서 실패한다. $`f\in R_{T\to T}`로부터 $`\mathsf{fix}\,f\in R_T`를 얻어야 하는데, 이는 순환 논증이다(연습문제 30.8).
 * *재귀 타입은 SN을 깨뜨린다.* 음의 재귀 타입 $`\mu X.X\to\mathsf{B}`([21장](chapter-21/index.html))가 있으면 예 30.1의 자기 적용 항 $`\delta`가 타입을 얻고, 정의 30.7은 더 이상 타입의 구조 위에서 정초되지 않는다.
 * *기저 타입과 곱 타입.* Bool과 Nat([C.2](lambda-card/index.html#lambda-c2))를 추가하려면 $`R_{\mathsf{Bool}}=R_{\mathsf{Nat}}=\mathrm{SN}`으로 둔다. 상수는 정규형이며, $`\mathsf{if}`, $`\mathsf{succ}`, $`\mathsf{pred}`, $`\mathsf{iszero}`에는 각각의 머리 확장 보조정리가 필요하다(연습문제 30.6). 이때 CR3가 유지되려면 중립성의 정의에서 _모든_ 도입 형식(람다 추상, 불리언, 수 항, 쌍)을 제외해야 한다. 곱 타입([C.4](lambda-card/index.html#lambda-c4))에는 $`R_{T_1\times T_2}=\{t\mid t.1\in R_{T_1}\text{ and }t.2\in R_{T_2}\}`로 둔다(연습문제 30.7).
 * *System F.* System F([26장](chapter-26/index.html))에서는 $`R_{\forall X.T}`를 _CR1–CR3를 만족하는 모든 항의 집합_(Girard의 환원 가능성 후보) 위에서 양화하면 System F의 강정규화를 얻는다. CR1–CR3를 한 묶음으로 이름 붙이는 이유가 바로 여기에 있다.
@@ -344,7 +342,7 @@ tag := "ch30-s7"
   * 관계된 환경의 쌍 $`\rho\mathrel{\mathcal R_\Gamma}\rho'`
 :::
 
-*31장으로 가는 다리.* [31장](chapter-31/index.html)은 논리 관계의 항수를 두 배로 늘린다. 항 하나의 강정규화를 시험하는 대신, 추상 카운터의 두 해석을 서로 관계 짓는다. 1차 준비 단계([31장, 보조정리 31.3](chapter-31/index.html#ch31-s1))만 보아도 같은 양화사 전략이 나타난다. $`Q(k)` 안에서 관계된 _모든_ 쌍을 양화하는 일은, 보조정리 30.13에서 $`P` 안에서 $`\gamma`를 양화한 것과 정확히 같은 역할을 한다.
+[31장](chapter-31/index.html)은 이항 논리 관계로 카운터의 두 구현을 비교한다.
 
 # 연습문제
 %%%
@@ -377,20 +375,6 @@ number := false
 보조정리 30.9의 $`T_1\to T_2` 경우: CR1에서는 $`t\in R_{T_1\to T_2}`를 변수 $`x\in R_{T_1}`($`T_1`의 CR3를 통한 따름정리 30.10)에 적용하고, $`T_2`의 CR1로 $`t\,x\in\mathrm{SN}`을 얻은 뒤, $`t`의 무한 축약을 R-App1로 올려 모순을 이끈다. CR3에서는 $`u\in R_{T_1}`을 고정하고($`T_1`의 CR1에 의해 $`u\in\mathrm{SN}`), $`\nu(u)`에 대한 안쪽 귀납으로 중립 항 $`n\,u`의 모든 축약 결과가 $`R_{T_2}`에 속함을 보이며, $`u\leadsto u'`일 때 $`T_1`의 CR2를 쓴다. 보조정리 30.13의 T-Abs 경우: $`x`를 새 변수로 바꾸고 $`u\in R_{T_1}`을 고정한 뒤, 본체의 귀납가정을 확장된 치환 $`\gamma,x{\mapsto}u`에 적용해 $`[x\mapsto u](\gamma(s))\in R_{T_2}`를 얻고, CR1으로 $`u\in\mathrm{SN}`임을 확인한 뒤 약한 머리 확장(보조정리 30.11)으로 마무리한다.
 :::
 ::::
-
-# 세미나 읽기
-%%%
-tag := "ch30-s9"
-number := false
-%%%
-
-*정의 · 10분.* 전체 β-축약의 네 규칙(정의 30.3), SN-Intro(정의 30.4), 중립 항(정의 30.6), 환원 가능성 술어 $`R_T`(정의 30.7)를 적는다. 칠판에 예 30.1을 보여 주어 단순한 SN이 왜 T-App에서 실패하는지 모두가 확인하게 한다.
-
-*공동 증명 · 30분.* 칠판에서 CR1과 CR3의 화살표 경우(보조정리 30.9의 4단계와 6–8단계)를 증명하며 동시 귀납과 $`\nu(u)`에 대한 안쪽 귀납을 짚는다. 이어서 보조정리 30.13(T-App과 T-Abs)을 증명하고 항등 치환으로 정리 30.14를 이끌어 낸다. 독학 범위: 보조정리 30.11(약한 머리 확장)과 연습문제 30.4.
-
-*증명 검토 · 20분.* 연습문제 30.5(보조정리 30.11에서 $`u\in\mathrm{SN}`이 왜 필요한지)와 연습문제 30.3(비타입 환원 가능성과 타입이 있는 닫힌 항 환원 가능성의 구별, 그리고 열린 변수가 왜 필요한지)을 함께 푼다. 표 30.3과 표 30.4로 마무리하며 [31장](chapter-31/index.html)으로 다리를 놓는다.
-
-*진행자 힌트.* 두 귀납을 칠판에서 시각적으로 분리해 두어라. _타입에 대한 재귀_가 $`R_T`를 정의하고 CR1–CR3를 증명하며, _타입 유도에 대한 귀납법_이 기본 보조정리를 증명한다.
 
 # 해답과 더 읽을거리
 %%%

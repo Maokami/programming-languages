@@ -1,5 +1,5 @@
--- English SHA-256: 7c923fd3e6e3a68761c3e4ab532b08961480ea7b1c1b6bafd0f0bef598bafd6b
--- Terminology SHA-256: 179d79ef89ca1797e31d17fe89959a30277776ca90e163eff5947dc2ae95b0c4
+-- English SHA-256: b76aed72ab2acd58d98fb51a8adcde3bccfb9cb46c4bb8a153f0ba7b1ddad43f
+-- Terminology SHA-256: b956aaea08e78f1c3699265e30f716d209ad65ed6174a6285c9759ee1f836507
 
 import PLBook.Disclosure
 
@@ -13,11 +13,7 @@ number := false
 %%%
 
 :::chapterGuide
-*이 부록에서.* 부록 A · IMP 스택 기계 컴파일러 보존 트랙(A.1–A.3)이다. [13장 §13.5](chapter-13/index.html#ch13-s5)에 요약되어 있다.
-
 *선수 지식.* [부록 A.1](appendix-a1/index.html)과 [스택 기계 카드 B.7](machine-card/index.html#machine-b7).
-
-*이어지는 내용.* [부록 A.3](appendix-a3/index.html)에서는 여기서 증명하는 가드의 계약을 써서 명령과 반복문을 컴파일한다. 더 깊은 컴파일러 패스는 `lean4-compiler-verification`에서 다룬다.
 :::
 
 부록 A.3에서는 반복문 $`\mathsf{while}\ x\le1\ \mathsf{do}\ x:=x+1`을 컴파일한다. 코드를 위치 $`0`에 놓아 보자. 검사 코드 $`[\mathsf{load}(x),\mathsf{push}(1),\mathsf{ble}(0,5)]`는 위치 0–2, 본체 $`[\mathsf{load}(x),\mathsf{push}(1),\mathsf{plus},\mathsf{setvar}(x)]`는 위치 3–6을 차지한다. 위치 7에는 $`\mathsf{branch}(-8)`을 놓는다. $`\sigma(x)=1`인 상태와 빈 스택에서 시작하자. 검사 코드의 첫 두 기계 명령어는 스택에 $`[1,1]`을 남긴다. $`1\le1`이므로 $`\mathsf{ble}(0,5)`는 두 정수를 꺼내고 본체 시작 위치 $`2+1+0=3`으로 간다. 본체는 $`x`의 값을 $`2`로 바꾸고 위치 7의 분기는 $`7+1-8=0`으로 돌아간다. 이번에는 첫 두 기계 명령어가 $`[1,2]`를 남긴다. $`2\le1`이 거짓이므로 실행은 반복문 바로 뒤 $`2+1+5=8`에서 이어진다. 검사 코드는 두 번 모두 시작할 때의 스택과 상태를 그대로 남겼다. 부록 A.3의 증명에는 분기가 몇 개이든 모든 가드에서 이 성질이 필요하다. 가드가 참이면 검사 코드 끝에 도달해야 하고, 거짓이면 그보다 기계 명령어 다섯 개만큼 더 뒤에 도달해야 하며, 어느 쪽도 스택과 상태를 바꾸어서는 안 된다. 이 부록에서는 이 요구를 계약으로 진술하고 컴파일러가 계약을 만족함을 증명한다.
@@ -138,6 +134,8 @@ P(b_2):\quad&\forall d_1',d_0',\mathit{pc}',\ \ \mathrm{at}(C,\mathit{pc}',\math
 
 이로써 모든 조건식 $`b`에 대해 $`P(b)`를 증명했다. 주어진 $`d_1,d_0,\mathit{pc}`에서 $`P(b)`를 적용하면 정리 A.2.2를 얻는다. $`\square`
 
+[부록 A.3](appendix-a3/index.html)은 가드의 계약을 써서 조건문과 반복문을 컴파일한 코드의 정당성을 증명한다.
+
 # 연습문제
 %%%
 tag := "app-a2-s4"
@@ -161,20 +159,6 @@ $`b_1\land b_2`에 대한 컴파일러 계약을 증명하라. $`b_1`에 대한 
 $`C`, $`\sigma`, $`S`를 고정한다. $`b`에 대한 구조적 귀납법으로 $`P(b)\coloneqq\forall d_1,d_0,\mathit{pc},\ \mathrm{at}(C,\mathit{pc},\mathrm{cbexp}(b,d_1,d_0))\Rightarrow C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{cbexp}(b,d_1,d_0)|+\mathrm{sel}(B(b,\sigma),d_1,d_0),S,\sigma\rangle`를 증명한다. 3장에서 최종 상태를 양화했듯 $`P(b)` 안에서 거리와 위치를 양화한다. 부정은 두 거리를 맞바꿔 귀납가정을 적용한다. 논리곱은 $`b_1`에 새 거리를, $`b_2`에 새 위치를 주어 적용한다. 상수에는 많아야 분기 하나가 필요하다. 비교에는 귀납가정 없이 따름정리 A.1.4를 두 번 적용한다.
 :::
 ::::
-
-# 세미나 읽기
-%%%
-tag := "app-a2-s5"
-number := false
-%%%
-
-*정의 · 10분.* $`\mathsf{branch}`와 $`\mathsf{ble}`의 규칙을 써 보라(B.4). 도입부 반복문의 코드 배치를 그리고 검사 코드의 두 출구를 표시하라. $`\mathrm{cbexp}((x\le1)\land\neg(y=0),0,5)`를 계산하고 $`\sigma(x)=0`이며 $`\sigma(y)=7`인 상태에서 실행하라.
-
-*함께 증명 · 30분.* 세 양화사를 포함한 $`P(b)`를 써 보라. 준비 연습으로 따름정리 A.1.4의 두 적용과 조건 분기 명령어 하나를 써서 비교의 경우를 증명하라. 이어서 $`P(b_1)`과 $`P(b_2)`를 쓰고 논리곱의 여섯 단계를 써라.
-
-*증명 검토 · 20분.* 상수와 부정의 경우를 증명하라. 연습문제 A.2.3으로 각 경우에 필요한 양화사를 찾아라. 연습문제 A.2.2의 코드를 실행하고 그 실행에서 정리가 보장하지 않는 것이 무엇인지 말하라.
-
-*진행자 힌트.* 논리곱 경우의 2단계에서는 $`b_1`의 코드를 어떤 거리로 컴파일했는지 묻는다. 5단계에서는 $`b_2`의 코드가 어느 위치에서 시작하는지 묻는다.
 
 # 해답과 더 읽을거리
 %%%

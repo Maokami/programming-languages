@@ -12,11 +12,9 @@ file := "chapter-32"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 3 (Logical relations, domain theory, PCF), returning to the arithmetic expressions of [Chapter 1](chapter-01/index.html) and the recursive types of [Chapter 21](chapter-21/index.html) after the logical relations of [Chapters 30–31](chapter-30/index.html).
+*In this chapter.* We return to the arithmetic expressions of [Chapter 1](chapter-01/index.html) and the recursive types of [Chapter 21](chapter-21/index.html) after the logical relations of [Chapters 30–31](chapter-30/index.html).
 
 *Goal.* Prove that four constructor equations determine exactly one function on expression trees (the _fold_), prove the fold fusion law, recast both as initiality of an $`F`-algebra for an endofunctor, and derive Lambek’s lemma.
-
-*Next.* [Chapter 33](chapter-33/index.html) replaces sets and initial algebras by complete partial orders and least fixed points, supplying the setting needed to give meaning to general recursion in PCF ([Chapters 34–36](chapter-34/index.html)).
 :::
 
 *Lean 4* · [Fold.lean](lean/Fold.html), [Algebra.lean](lean/Algebra.html) (3 of 6 numbered results checked: Theorem 32.4, Lemma 32.8, Lemma 32.13; Corollaries 32.5, 32.7 and Theorem 32.12 are paper proofs; see [Sources and Formalization](chapter-32/index.html#ch32-notes)).
@@ -32,11 +30,9 @@ These three choices determine a unique fold. Once two candidates agree on the ch
 
 Fix a state $`\sigma` with $`\sigma(x)=3`. The expression $`x+4` evaluates to seven. Its syntax tree has three nodes: a variable leaf, a literal leaf, and an addition at the root. Evaluation works from the leaves up. It looks up $`x`, reads the literal $`4`, and adds the two results at the root.
 
-A compiler engineer reads the same tree many other ways. A pretty-printer produces a string. A register allocator counts nodes. A dependency analysis collects free variables. A code generator emits a list of stack instructions ([Appendix A.1](appendix-a1/index.html#app-a1-s1)). Every one of these passes has the same shape. It chooses a result for each leaf, and it chooses how to combine two child results at each binary node.
+A compiler engineer reads the same tree many other ways. A pretty-printer produces a string. A register allocator counts nodes. A dependency analysis collects free variables. A code generator emits a list of stack instructions. Every one of these passes has the same shape. It chooses a result for each leaf, and it chooses how to combine two child results at each binary node.
 
 [Chapter 1, §1.2](chapter-01/index.html#ch01-s2) defined evaluation by four such equations and stated, without a general argument, that they determine a unique function. This chapter supplies that argument. It answers the following question: _if we choose new operations for the same constructors, how can we rule out a second function that satisfies the same equations?_
-
-The answer has two layers. The first is concrete. Structural induction proves existence and uniqueness for the four constructors of Chapter 1 (Theorem 32.4) and yields a fusion law (Lemma 32.8), both checked in [`Fold.lean`](lean/Fold.html). The second is categorical. The same argument works for _every_ inductive datatype once we describe one layer of the datatype by an endofunctor $`F`. The result is the notion of an _initial $`F`-algebra_, whose structure map is always a bijection (Lambek’s lemma, Lemma 32.13, checked in [`Algebra.lean`](lean/Algebra.html)). This general view explains three things: why `fold`/`unfold` appear for iso-recursive types in [Chapter 21](chapter-21/index.html#ch21), why some “datatypes” cannot exist, and how [Chapter 33](chapter-33/index.html#ch33)’s least fixed points generalize the same pattern.
 
 # Four operations on a set
 %%%
@@ -136,7 +132,7 @@ Uniqueness. Fix $`g:E\to A` satisfying the equations. We prove $`\forall e\in E.
 
 Since $`g(e)=h(e)` for every $`e`, function extensionality gives $`g=h`. $`\square`
 
-For the compiler proof in [Appendix A.1](appendix-a1/index.html#app-a1-s2), Theorem 32.4 is the result you need. You can skip to [Table 32.2](chapter-32/index.html#ch32-s4-p-8b5532938985) to compare structural induction on finite trees with Scott induction, then go straight to the appendix or [Chapter 33](chapter-33/index.html). For the categorical generalization, read on through [$`F`-algebras and initiality](chapter-32/index.html#ch32-s4) to Lambek’s lemma (Lemma 32.13).
+After the concrete fold in §32.3, you can go straight to [Chapter 33](chapter-33/index.html). [Table 32.2](chapter-32/index.html#ch32-s4-p-8b5532938985) compares structural induction with Scott induction.
 
 Here the functor $`F` describes one layer of a tree. In [Definition 33.7](chapter-33/index.html#ch33-s2), the countdown operator $`F` takes a candidate function $`g` to its next approximation $`F(g)`.
 
@@ -366,7 +362,7 @@ Theorem 32.4 says nothing about structures that are not finite trees. Three coun
 
 The third counterexample has a counterpart in types. Recursion through the left of an arrow, as in $`\mu X.\,X\to\mathbb Z`, is not polynomial, and in $`\mathbf{Set}` it suffers the same cardinality problem. Untyped lambda calculus needs exactly such a “type”, $`D\cong D\to D`.
 
-*Bridge to Chapter 33.* [Chapter 21](chapter-21/index.html#ch21)’s `fix` and PCF’s general recursion produce programs that may diverge. Their meanings cannot live in plain sets with total folds. [Chapter 33](chapter-33/index.html#ch33) moves to complete partial orders and continuous functions, where every continuous map has a least fixed point and Scott induction plays the role that the uniqueness of fold plays here. That move is what makes the denotational semantics of PCF ([Chapter 34](chapter-34/index.html)) and its computational adequacy proof ([Chapters 35–36](chapter-35/index.html)) possible.
+A recursive program may diverge. [Chapter 33](chapter-33/index.html#ch33) uses complete partial orders to represent partial answers and take their limits.
 
 # Exercises
 %%%
@@ -402,20 +398,6 @@ Part (a): chain $`g(\operatorname{add}(e_1,e_2))=P(g e_1,g e_2)=P(h e_1,h e_2)=h
 :::
 ::::
 
-# Reading for the Seminar
-%%%
-tag := "ch32-s7"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Draw the tree for $`x+4`. Fill in Table 32.1 for all three algebras, then rewrite one row as a single map $`F_E A\to A` (Example 32.11).
-
-*Joint proof · 30 minutes.* At the board, prove Theorem 32.4 (doing the addition case of uniqueness in full; the subtraction case is identical). Then prove Lemma 32.13 using only initiality—the one genuinely categorical proof in the chapter.
-
-*Proof review · 20 minutes.* Run Lemma 32.8 on $`x-4` with $`\sigma(x)=3`. Discuss Example 32.14, especially the powerset argument, and relate $`\mathrm{in}/\mathrm{out}` to `fold`/`unfold` of [Chapter 21](chapter-21/index.html).
-
-*Facilitator’s hint.* For uniqueness, keep the result set arbitrary and fix the competing function before starting the induction. Apply the competitor’s own equation first, and only then the child induction hypotheses. For Lambek’s lemma, insist on writing every square explicitly; skipping a square hides the only use of the functor laws.
-
 # Solutions and Further Reading
 %%%
 tag := "ch32-s8"
@@ -434,7 +416,7 @@ number := false
 
 *32.6.* $`\mathrm{foldr}\ z\ c=(\!|[z,c]|\!)`. Fusion: if $`\varphi(z)=z'` and $`\varphi(c(n,a))=c'(n,\varphi a)`, then $`\varphi\circ\mathrm{foldr}\ z\ c=\mathrm{foldr}\ z'\ c'`.
 
-*Compiler preview.* The expression compiler of [machine card B.6](machine-card/index.html#machine-b6) is a fold into lists of stack instructions. Leaves give $`[\mathsf{load}(x)]` and $`[\mathsf{push}(n)]`, and the root concatenates the children’s code and appends $`\mathsf{plus}`. [Appendix A.1](appendix-a1/index.html#app-a1-s1) proves it correct by comparing two folds through the uniqueness of Theorem 32.4.
+*A fold into machine code.* The expression compiler of [machine card B.6](machine-card/index.html#machine-b6) is a fold into lists of stack instructions. Leaves give $`[\mathsf{load}(x)]` and $`[\mathsf{push}(n)]`, and the root concatenates the children’s code and appends $`\mathsf{plus}`.
 
 *Further reading.* The organizer’s special lecture [S1 (initial algebras)](static/slides/s1/index.html#/15) presents the categorical formulation in slides. For compositional interpretation, see [Reynolds, §§1.1–1.2](https://www.cs.cmu.edu/~jcr/tpl-toc.html). Final coalgebras, the dual of this chapter that handles infinite and cyclic data, are an optional extension and are not needed later in the book.
 

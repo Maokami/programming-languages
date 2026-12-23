@@ -9,11 +9,9 @@ file := "chapter-36"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 3 (Logical relations, domain theory, PCF), directly after [Chapter 35](chapter-35/index.html), which stated computational adequacy and defined the formal approximation relation $`\lhd_T`.
+*In this chapter.* We use the formal approximation relation from [Chapter 35](chapter-35/index.html), $`\lhd_T`.
 
 *Goal.* Prove the fundamental theorem for $`\lhd_T` by induction on typing derivations, and derive computational adequacy for PCF from it.
-
-*Next.* [Chapter 37](chapter-37/index.html) uses adequacy to compare denotational and contextual equivalence, and asks the converse question of full abstraction (parallel or).
 :::
 
 *Lean 4* · Paper proof only (5 numbered results: Lemma 36.3, Lemma 36.4, Theorem 36.6, Theorem 36.7, Corollary 36.8; see [Sources and Formalization](chapter-36/index.html#ch36-notes)).
@@ -25,7 +23,7 @@ tag := "ch36-s0"
 
 Chapter 35 stated computational adequacy (Theorem 35.2): if $`t` is a closed PCF term with $`\vdash t:\mathsf{Nat}` and $`\llbracket t\rrbracket =n`, then $`t\Downarrow\overline{n}`, and similarly at $`\mathsf{Bool}`. It reduced this to one claim: $`\llbracket t\rrbracket \lhd_T t` for every closed term $`t` of every type $`T`. At $`\mathsf{Nat}`, Definition 35.6 unfolds $`\llbracket t\rrbracket \lhd_{\mathsf{Nat}} t` into exactly the adequacy statement.
 
-For a compiler engineer this is the familiar question “does the interpreter agree with the reference semantics?”, asked in the hard direction. Soundness (Theorem 34.11) says that whatever the evaluator produces, the mathematics predicts. Adequacy says that whatever the mathematics predicts at ground type, the evaluator actually produces. The second direction is harder because it must _construct_ an evaluation derivation, and for $`\mathsf{fix}` the derivation is built by unfolding a recursive definition an unknown number of times.
+Adequacy must construct an evaluation derivation. For $`\mathsf{fix}`, the number of unfoldings needed is unknown in advance.
 
 A naive proof by induction on the closed term $`t` fails at the first abstraction. To handle $`\lambda y{:}S.\,t_1` we must say something about the body $`t_1`, and $`t_1` has a free variable $`y`. The meaning $`\llbracket t_1\rrbracket ` needs an environment; the term $`t_1` needs a substitution to become closed. So the statement we prove by induction is about _open_ terms, with each free variable receiving a semantic element on the left of $`\lhd` and a closed term on the right, the two related. This is the same generalization as in the fundamental theorem of [Chapter 31](chapter-31/index.html), and the same move as [Chapter 3](chapter-03/index.html#ch03-s2)’s quantification over the final state inside the induction predicate.
 
@@ -337,7 +335,7 @@ tag := "ch36-s6"
 * _B-Fix is essential._ Removing B-Fix (the judgment $`\Downarrow^{-}` of §35.1) keeps every case of §36.4 but breaks step 6 of §36.5; $`K\,\overline{1}` then has meaning $`0` but no value (Exercise 36.4). Adequacy is a statement about the _pair_ (semantics, evaluator), not about the semantics alone.
 * _Not the converse._ Adequacy implies that semantic equality entails contextual equivalence, but not that contextually equivalent terms have equal meanings.
 
-*Bridge to Chapter 37.* Corollary 36.8 and the Further problem show that $`\llbracket t\rrbracket =\llbracket t'\rrbracket ` implies that $`t` and $`t'` agree in every ground observing context. [Chapter 37](chapter-37/index.html) asks whether the converse holds — whether the domain model has _only_ the distinctions programs can observe. The answer for PCF is no: the domain contains a parallel-or element that no PCF term defines, and it separates two terms that no PCF context can tell apart. That failure of full abstraction, and its repairs, close Part 3.
+[Chapter 37](chapter-37/index.html) uses adequacy to compare denotational equality with agreement in every ground observing context.
 
 # Exercises
 %%%
@@ -364,20 +362,6 @@ Proof outline
 Induction on the typing derivation, with $`P(\Gamma\vdash t:T)\coloneqq\forall\rho,\ \forall\vec{u},\ \rho\lhd_\Gamma\vec{u}\Rightarrow\llbracket t\rrbracket \rho\lhd_T[\vec{x}\mapsto\vec{u}]t`. Application instantiates the arrow clause of the operator’s hypothesis with the operand’s pair. Abstraction applies the body’s hypothesis to an extended pair and returns with Lemma 35.9. The fixed point applies Scott induction to the admissible set $`\mathcal{A}_w` of Lemma 36.4 and unfolds once with B-Fix and Lemma 35.9. Adequacy is the case of the empty context.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch36-s8"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write $`P` with its two inner quantifiers. Work Example 36.1 on the board and compare it with the application case.
-
-*Joint proof · 30 minutes.* The fixed-point case. Begin with Example 36.5: $`g_0,g_1,g_2\lhd K`. Then one person sets up $`f,h,w,\mathcal{A}` (steps 1–4), another applies the induction hypothesis and B-Fix (steps 5–6), a third applies Lemma 35.9 and Scott induction (steps 7–8).
-
-*Proof review · 20 minutes.* Derive Theorem 36.7 and apply it to $`K\,\overline{1}`. Locate the extended pair in the abstraction case. Use Exercise 36.4 to locate the one place B-Fix enters. Remaining cases (constants, pred, conditional) are self-study.
-
-*Facilitator’s hint.* The term $`w` never changes. Only the semantic element moves along the increasing chain.
 
 # Solutions and Further Reading
 %%%
