@@ -135,13 +135,15 @@ def queue_hold_reason(pending, blocker, facts):
     return ''
 
 
-def feedback_review_mode(open_prs, open_issues):
+def feedback_review_mode(open_prs, open_issues, *, waiting=None):
     try:
-        if any(trusted_proposal(pr) for pr in open_prs):
-            mode, _ = select_feedback(collect_candidates(), review_proposals())
-            return mode
         if any(blocked_proposal(issue) for issue in open_issues):
             return 'blocked_by_proposal'
+        has_feedback = any(label['name'] == 'textbook feedback'
+                           for issue in open_issues for label in issue.get('labels', []))
+        if has_feedback or any(trusted_proposal(pr) for pr in open_prs):
+            mode, _ = select_feedback(collect_candidates(), review_proposals(), waiting=waiting)
+            return mode
     except FEEDBACK_LOOKUP_ERRORS:
         return 'incomplete'
     return None
@@ -199,8 +201,12 @@ def snapshot():
         agent = next((j for j in jobs if j['name'] == 'agent'), None)
         runs.append({'id': run['id'], 'name': run['name'], 'status': run['status'], 'conclusion': run['conclusion'],
                      'agent': (agent.get('conclusion') or agent['status']) if agent else 'not-created'})
+    waiting: list[tuple[dict, list[int]]] = []
+    mode = feedback_review_mode(open_prs, open_issues, waiting=waiting)
     return {'questions': unanswered_questions(), 'translation_queue': len(pending),
-            'feedback_review_mode': feedback_review_mode(open_prs, open_issues), 'issues': sorted(issues, key=lambda i: i['number']),
+            'feedback_review_mode': mode,
+            'feedback_waiting': [(item['number'], blockers) for item, blockers in waiting],
+            'issues': sorted(issues, key=lambda i: i['number']),
             'prs': sorted(prs, key=lambda p: p['number']), 'recent_merged': merged, 'runs': runs}
 
 
@@ -230,13 +236,17 @@ def render(data, now):
         lines.append('| 없음 | 열린 항목 없음 |')
     feedback_mode = data.get('feedback_review_mode')
     feedback_status = {
-        'classification_only': '신규 입력은 공개 판정과 답변 초안 작성 가능 · 원고 제안 PR 대기',
+        'proposal': '충돌 없는 장의 독자 제안 가능',
+        'chapter_busy': '같은 장의 열린 PR 대기 · AI 작업 생략',
         'blocked_by_proposal': '기존 제안이 다루는 리비전 또는 PR 생성 복구 대기',
         'noop': '선택할 신규 리비전 없음',
         'incomplete': '대기열 조회 실패',
     }.get(feedback_mode)
     if feedback_status:
         lines += ['', f'독자 의견 대기열 · {feedback_status} (`{feedback_mode}`)']
+    for number, blockers in data.get('feedback_waiting', []):
+        refs = ', '.join(f'#{pr}' for pr in blockers)
+        lines.append(f'- #{number} · 같은 장의 PR {refs} 대기 (`chapter_busy`)')
     lines += ['', f'### 번역 대기열 · {data["translation_queue"]}장']
     for pr in data['prs']:
         if pr['translation']:
