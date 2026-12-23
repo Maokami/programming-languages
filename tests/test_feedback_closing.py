@@ -12,6 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import feedback_actions as actions
 import reader_feedback as feedback
+import sync_open_notes as notes
 
 
 MANAGED = '<!-- reader-closes:managed -->'
@@ -421,19 +422,42 @@ class ClosingIssuesTests(unittest.TestCase):
         self.assertEqual(self.patches, [])
 
     def test_publish_reads_public_answer_from_deployed_record(self):
+        title, issue_body = 'Question', 'Why?'
+        label = {'name': notes.PUBLIC_NOTE_LABEL}
+        issue = dict(html_url=self.record['source_url'], state='closed', title=title, body=issue_body,
+                     labels=[label, {'name': notes.FEEDBACK_LABEL}], timeline_events=[{
+                         '__typename': 'LabeledEvent', 'createdAt': '2026-12-01T01:00:00Z',
+                         'actor': {'login': 'Maokami', '__typename': 'User'}, 'label': label,
+                     }])
+        pr = dict(self.pr, merged_at='2026-12-03')
         for decision in ('change', 'no-change', 'no_change'):
             deployed = dict(self.record, disposition=decision, target='ko/appendix-a7/#app-a7-p-new',
-                            public_question=dict(note_hash='a'*64, title='질문', excerpt='요지'),
-                            answer_ko='예를 들어 x는 3입니다. 그러면 x+4는 7입니다.', reason_ko='내부 기록')
+                            public_question=dict(note_hash=feedback.note_content_hash(title, issue_body),
+                                                 title=title, excerpt='요지'),
+                            answer_ko='예를 들어 x는 3입니다. 그러면 x+4는 7입니다.',
+                            answer_en='Take x = 3. Then x+4 is 7.', reason_ko='내부 기록')
             content = base64.b64encode(json.dumps(deployed).encode())
-            pr = dict(self.pr, merged_at='2026-12-03')
-            with patch.object(actions, 'api', return_value={'content': content}), \
-                    patch.object(actions, 'notice_changed', return_value=False) as notice, \
-                    patch.object(actions, 'close_published_issue'):
-                actions.notify(pr, published=True, revision='a' * 40)
-            old, body = notice.call_args.args
-            self.assertNotIn(deployed['answer_ko'], old)
-            self.assertIn(deployed['answer_ko'], body)
-            self.assertNotIn(deployed['reason_ko'], body)
-            self.assertIn(deployed['target'], body)
-            self.assertIn(pr['html_url'], body)
+            for current, approved in ((issue, True), (dict(issue, labels=[]), False),
+                                      (dict(issue, title='New'), False), (dict(issue, body='New'), False),
+                                      (dict(issue, timeline_events=[]), False)):
+                with self.subTest(decision=decision, current=current), \
+                        patch.object(notes, 'fetch_open_feedback_issues', return_value=[]), \
+                        patch.object(notes, 'fetch_feedback_issues', return_value=[current]), \
+                        patch.object(actions, 'api', return_value={'content': content}), \
+                        patch.object(actions, 'close_published_issue'), \
+                        patch.object(actions.subprocess, 'run') as write:
+                    actions.notify(pr, published=True, revision='a' * 40)
+                    write.assert_called_once()
+                    command = write.call_args.args[0]
+                    self.assertEqual(command[2:], [self.api_root + '/issues/comments/7369176709',
+                                                   '--method', 'PATCH', '--input', '-'])
+                    body = json.loads(write.call_args.kwargs['input'])['body']
+                    self.assertEqual(deployed['answer_ko'] in body, approved)
+                    self.assertNotIn(deployed['reason_ko'], body)
+                    self.assertIn(deployed['target'], body)
+                    self.assertIn(pr['html_url'], body)
+                    with patch.object(actions, 'pages', return_value=[
+                        {'id': 1, 'user': {'login': 'github-actions[bot]'}, 'body': body},
+                    ]):
+                        actions.notify(pr, published=True, revision='a' * 40)
+                    write.assert_called_once()

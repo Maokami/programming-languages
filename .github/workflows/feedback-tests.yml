@@ -10,6 +10,7 @@ concurrency:
   cancel-in-progress: true
 permissions:
   contents: read
+  issues: read
 jobs:
   test:
     name: Textbook verification
@@ -69,6 +70,12 @@ jobs:
           printf 'PL_SEMANTICS_LABS_DIR=%s\nPL_WORKBOOK_REQUIRE_PINNED_LABS=1\n' "$labs_dir" >> "$GITHUB_ENV"
       - run: bash scripts/verify.sh --automation-only
         if: steps.scope.outputs.book == 'false'
+      - name: Check new public Issue review records
+        if: steps.scope.outputs.book == 'true' && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REVIEW_BASE: ${{ github.event.pull_request.base.sha }}
+        run: python3 scripts/sync_open_notes.py --validate-new-reviews "$REVIEW_BASE"
       - run: bash scripts/verify.sh
         env:
           TRANSLATION_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}

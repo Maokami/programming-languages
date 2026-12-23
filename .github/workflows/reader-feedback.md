@@ -258,7 +258,9 @@ title (without session prefix, max 120 characters), excerpt (a faithful question
 max 240), quote (optional short manuscript quote, max 500)}. Use only the approved
 title and body, never comments, personal data, URLs or intake metadata. Also include
 top-level answer_ko and answer_en, each a direct explanation in 2–4 short active
-sentences on one plain-text line (max 1600 characters, no links or mentions). Start
+sentences on one plain-text line (max 1600 characters, no links or mentions). The
+proposal check rejects a new resolved record for an Issue carrying
+`reader note: public` if any of these three fields is missing. Start
 with a concrete example and answer the reader's question. Keep reason_ko separate
 for audit. Use the reader's edition for target, including for no-change. Never add
 public_question for non-public or needs-discussion decisions. If a prior review of

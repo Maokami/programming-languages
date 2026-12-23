@@ -8,10 +8,16 @@ def disposition(record):
     return 'no-change' if value == 'no_change' else value
 
 
-def validate_question(record):
+PUBLIC_FIELDS = {'public_question', 'answer_ko', 'answer_en'}
+
+
+def validate_question(record, *, required=False):
     """Legacy reviews and non-public decisions have no question projection."""
-    if 'public_question' not in record:
+    present = PUBLIC_FIELDS & record.keys()
+    if not present and not required:
         return
+    if missing := PUBLIC_FIELDS - present:
+        raise ValueError(f'Missing public reader fields: {sorted(missing)}')
     question = record['public_question']
     if not isinstance(question, dict) or disposition(record) not in ('change', 'no-change'):
         raise ValueError('Only resolved Issues can have a public_question')
@@ -23,10 +29,7 @@ def validate_question(record):
         if key == 'quote' and key not in question:
             continue
         check_text(question.get(key), limit, key)
-    required = 'answer_ko' if record['target'].startswith('ko/') else 'answer_en'
     for key in ('answer_ko', 'answer_en'):
-        if key != required and key not in record:
-            continue
         answer = record.get(key)
         check_text(answer, 1600, key)
         if (answer == record.get('reason_ko') or not 2 <= len(re.findall(r'[.!?。！？]+(?=\s|$)', answer)) <= 4
@@ -41,4 +44,4 @@ def check_text(value, limit, key):
 
 
 def answer_text(record, ko):
-    return record.get('answer_ko' if ko else 'answer_en') or record['answer_en' if ko else 'answer_ko']
+    return record['answer_ko' if ko else 'answer_en']

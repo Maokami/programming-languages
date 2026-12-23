@@ -10,6 +10,7 @@ import time
 from collections import defaultdict
 from translation_intake import trusted_translation
 from reader_feedback import automation_author, api, iter_pages, pages, snapshot, trusted_proposal, blocked_proposals, proposal_records, discussion_comments, SOURCE, REPO
+import sync_open_notes
 from reader_answers import answer_text, disposition, validate_question
 
 BASE = 'main'
@@ -412,6 +413,7 @@ def notify(pr, published=False, revision=None):
         if refs is not None:
             sync_closing_block(pr, *refs)
     by_source, deployed_records = {}, []
+    issues_by_url = None
     for record in records:
         if published:
             # Read the record from the deployed commit, including later anchor repairs.
@@ -420,9 +422,16 @@ def notify(pr, published=False, revision=None):
             deployed = json.loads(base64.b64decode(result['content']))
             record = record | {'target': deployed.get('target'), 'disposition': disposition(deployed)}
             if (record['kind'] == 'issue' and deployed.get('source_url') == record['url']
-                    and deployed.get('key') == record['key'] and 'public_question' in deployed):
+                    and deployed.get('key') == record['key'] and 'public_question' in deployed
+                    and not deployed.get('smoke_test')):
                 validate_question(deployed)
-                record['reader_answer'] = answer_text(deployed, record['target'].startswith('ko/'))
+                if issues_by_url is None:
+                    issues = (sync_open_notes.fetch_open_feedback_issues()
+                              + sync_open_notes.fetch_feedback_issues('CLOSED', sync_open_notes.PUBLIC_NOTE_LABEL))
+                    issues_by_url = {issue['html_url']: issue for issue in issues}
+                issue = issues_by_url.get(record['url'])
+                if issue and sync_open_notes.resolution_is_public(issue, deployed['public_question']['note_hash']):
+                    record['reader_answer'] = answer_text(deployed, record['target'].startswith('ko/'))
         by_source[record['kind'], record['number']] = record
         deployed_records.append(record)
     for kind, number in sources(pr, records):

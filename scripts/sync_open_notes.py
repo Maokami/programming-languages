@@ -30,6 +30,7 @@ from reader_feedback import (
     note_content_hash,
     resolve_contributor,
 )
+from reader_answers import PUBLIC_FIELDS, disposition, validate_question
 
 ROOT = Path(__file__).resolve().parents[1]
 REVIEWS_DIR = ROOT / 'feedback/reviews'
@@ -378,6 +379,15 @@ def normalize_iso_timestamp(raw):
     return text
 
 
+def resolution_is_public(issue, note_hash):
+    if issue.get('state') not in ('open', 'closed') or 'pull_request' in issue:
+        return False
+    labels = issue_labels(issue)
+    title = issue.get('title') or ''
+    return (FEEDBACK_LABEL in labels and not labels & EXCLUDED_LABELS and not SYNTHETIC.search(title)
+            and approval_valid(issue) and note_hash == note_content_hash(title, issue.get('body') or ''))
+
+
 def approved_resolutions(issues, reviews_directory):
     """Bind GitHub visibility to the reviewed title and body, even after closure."""
     by_url = {issue.get('html_url'): issue for issue in issues
@@ -389,11 +399,7 @@ def approved_resolutions(issues, reviews_directory):
         issue = by_url.get(record.get('source_url'))
         if not question or not issue or record.get('smoke_test'):
             continue
-        labels = issue_labels(issue)
-        title = issue.get('title') or ''
-        if (FEEDBACK_LABEL not in labels or labels & EXCLUDED_LABELS or SYNTHETIC.search(title)
-                or not approval_valid(issue)
-                or question['note_hash'] != note_content_hash(title, issue.get('body') or '')):
+        if not resolution_is_public(issue, question['note_hash']):
             continue
         # The PR number isn't known when the proposal JSON is written. Only
         # trust a unique follow-up marker from repository automation.
@@ -749,9 +755,10 @@ def collect_open_notes(*, reviews_directory=REVIEWS_DIR, attempts=3, sleep=time.
     issues = None
     for attempt in range(1, max(1, attempts) + 1):
         try:
-            issues = fetch_open_feedback_issues()
+            fetched = fetch_open_feedback_issues()
             if include_resolved:
-                issues += fetch_feedback_issues('CLOSED', PUBLIC_NOTE_LABEL)
+                fetched = fetched + fetch_feedback_issues('CLOSED', PUBLIC_NOTE_LABEL)
+            issues = fetched
             break
         except API_FAILURE_ERRORS as exc:
             last_error = exc
@@ -768,6 +775,27 @@ def collect_open_notes(*, reviews_directory=REVIEWS_DIR, attempts=3, sleep=time.
             except (subprocess.CalledProcessError, OSError) as exc:
                 print(f'::warning::Failed to revoke stale "{PUBLIC_NOTE_LABEL}" label on issue #{number}: {exc}')
     return build_open_notes(issues, reviews_directory=reviews_directory, include_resolved=include_resolved)
+
+
+def validate_new_public_resolutions(base, reviews_directory=REVIEWS_DIR):
+    """Require a projection for new resolved records of already public Issues."""
+    paths = subprocess.check_output([
+        'git', 'diff', '--name-only', '-z', '--diff-filter=A', '--no-renames',
+        '--relative', f'{base}...HEAD', '--', '.',
+    ], cwd=reviews_directory, text=True)
+    for name in paths.split('\0'):
+        if not name.endswith('.json'):
+            continue
+        record = json.loads((reviews_directory / name).read_text(encoding='utf-8'))
+        if record.get('smoke_test'):
+            continue
+        validate_question(record)
+        source = re.fullmatch(rf'https://github\.com/{re.escape(REPO)}/issues/([1-9][0-9]*)',
+                              record['source_url'])
+        if (source and disposition(record) in ('change', 'no-change')
+                and not PUBLIC_FIELDS.intersection(record)):
+            issue = api(f'repos/{REPO}/issues/{source[1]}')
+            validate_question(record, required=PUBLIC_NOTE_LABEL in issue_labels(issue))
 
 
 def write_github_output(values):
@@ -793,7 +821,12 @@ def main(argv=None):
                         help='Remove stale reader note: public labels on unapproved or post-approval edited issues')
     parser.add_argument('--intake-snapshot', type=Path,
                         help='Path to the immutable reader-feedback intake snapshot artifact JSON for workflow_run')
+    parser.add_argument('--validate-new-reviews', metavar='BASE',
+                        help='Check newly added review records against current Issue labels')
     args = parser.parse_args(argv)
+    if args.validate_new_reviews:
+        validate_new_public_resolutions(args.validate_new_reviews)
+        return
 
     event_name = os.environ.get('GITHUB_EVENT_NAME', 'workflow_dispatch')
     event_path = os.environ.get('GITHUB_EVENT_PATH')

@@ -113,10 +113,10 @@ def load_records(directory=DIRECTORY):
         if not anchor.startswith(prefix):
             raise ValueError(f'Invalid feedback record {path}')
         record['disposition'] = disposition(record)
+        validate_question(record)
         if 'public_question' in record:
             if not ISSUE_URL.fullmatch(record['source_url']):
                 raise ValueError(f'Expected an Issue for {path}')
-            validate_question(record)
         if record.get('disposition') not in LABELS:
             raise ValueError(f'Invalid disposition in {path}')
         if 'contributor' not in record:
@@ -132,24 +132,61 @@ def load_records(directory=DIRECTORY):
             'source_number': int(source[2]),
             'contributor': contributor,
         })
-    # A later correction can move an earlier answer. Resolve one published
-    # hop before credits, cards and snapshots, independent of record ordering.
-    aliases = {old: current for current, previous in PUBLISHED_ALIASES.items() for old in previous}
-    for record in records:
-        previous = record.get('previous_anchors')
-        if isinstance(previous, list):
-            aliases.update((old, record['anchor']) for old in previous if isinstance(old, str))
-    for record in records:
-        if 'public_question' in record and record['anchor'] in aliases:
-            current = aliases[record['anchor']]
-            if current in aliases or not current.startswith(record['prefix']):
-                raise ValueError(f'Invalid passage alias for {record["path"]}')
-            record['anchor'] = current
-            record['target'] = record['target'].split('#')[0] + '#' + current
+    resolve_review_anchors(records)
     records.sort(key=lambda r: (
         unit_sort_key(r['unit']), 0 if r['source_kind'] == 'issues' else 1, r['source_number'], r['key']
     ))
     return records
+
+
+def resolve_review_anchors(records):
+    # Repeated declarations are compatible only when they lead to the same final passage.
+    published = {old: current for current, previous in PUBLISHED_ALIASES.items() for old in previous}
+    successors = defaultdict(set)
+    for old, current in published.items():
+        successors[old].add(current)
+    review_aliases = set()
+    for record in records:
+        previous = record.get('previous_anchors', [])
+        if not isinstance(previous, list) or (previous and record['disposition'] != 'change'):
+            raise ValueError(f'Invalid previous_anchors in {record["path"].name}')
+        prefix = re.escape(record['prefix'])
+        for old in previous:
+            if not isinstance(old, str) or not re.fullmatch(rf'{prefix}(?:-[a-z0-9]+)*-p-[a-z0-9-]+', old):
+                raise ValueError(f'Invalid passage alias {old}')
+            target = record['anchor']
+            if target in successors[old]:
+                raise ValueError(f'Duplicate passage alias {old}')
+            review_aliases.add(old)
+            successors[old].add(target)
+
+    @lru_cache(maxsize=None)
+    def final(anchor, trail=frozenset()):
+        if anchor in trail:
+            raise ValueError(f'Cyclic passage alias {anchor}')
+        targets = successors.get(anchor)
+        if not targets:
+            return anchor
+        ends = {final(target, trail | {anchor}) for target in targets}
+        if len(ends) != 1:
+            raise ValueError(f'Conflicting passage alias {anchor}')
+        return ends.pop()
+
+    # Static aliases normally come from update_pages. Reattach them here when
+    # their former passage was replaced by a review and no longer gets rendered.
+    aliases_by_target = defaultdict(list)
+    for old in sorted(review_aliases | {old for old, current in published.items() if current in review_aliases}):
+        aliases_by_target[final(old)].append(old)
+
+    for record in records:
+        anchor = record['anchor']
+        if anchor in review_aliases or 'public_question' in record:
+            current = final(anchor)
+            if not current.startswith(record['prefix']):
+                raise ValueError(f'Invalid passage alias for {record["path"]}')
+            record['anchor'] = current
+            record['target'] = record['target'].split('#')[0] + '#' + current
+        record['resolved_aliases'] = aliases_by_target.pop(record['anchor'], ())
 
 
 def has_addressable_target(page, anchor):
@@ -289,15 +326,13 @@ def chapter_reviews(page, number, ko=False, *, directory=DIRECTORY, inject_credi
         if record['unit'] != number:
             continue
         anchor = record['anchor']
-        prefix = record['prefix']
         if f'id="{anchor}"' not in page:
             raise ValueError(f'{record["path"].name}: missing target {anchor}')
-        aliases = record.get('previous_anchors', [])
-        if not isinstance(aliases, list) or (aliases and record['disposition'] != 'change'):
-            raise ValueError(f'Invalid previous_anchors in {record["path"].name}')
-        for old in aliases:
-            if (not isinstance(old, str) or not re.fullmatch(rf'{re.escape(prefix)}(?:-[a-z0-9]+)*-p-[a-z0-9-]+', old)
-                    or f'id="{old}"' in page):
+        for old in record['resolved_aliases']:
+            if f'id="{old}"' in page:
+                if (page.count(f'id="{old}"') == 1
+                        and f'<span id="{old}" data-current-passage="{anchor}"></span>' in page):
+                    continue
                 raise ValueError(f'Invalid or duplicate passage alias {old}')
             # Put the historical target inside the same paragraph (also works without JS).
             page = re.sub(r'(<(?:p|pre) id="' + anchor + r'"[^>]*>)',
