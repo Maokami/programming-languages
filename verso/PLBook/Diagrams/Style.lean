@@ -20,6 +20,11 @@ private def styles : String := r#"<style>
   --change:#bdebd9;
 }
 @media screen {
+  .pl-figure .dv2-scroll {
+    min-width:0;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch
+  }
+  .pl-figure .dv2-scroll:focus-visible {outline:2px solid var(--fig-accent);outline-offset:2px}
+  .pl-figure .dv2-scroll > svg.dv2 {min-width:560px}
   html[data-textbook-dark] .dv2 {
     --mint:#163f3b; --sand:#493327; --edge:#a5bec7; --change:#16534b;
   }
@@ -64,6 +69,9 @@ private def styles : String := r#"<style>
   .pl-trace-options > label:not(:has(:checked)) + div {display:none}
 }
 @media print {
+  .pl-figure .dv2-scroll, .pl-figure .dv2-scroll > svg.dv2 {
+    min-width:0;width:100%;overflow:visible
+  }
   .pl-figure .pl-trace {display:none}
   .dv2 {
     --paper:white; --mist:white; --ink:#101820; --teal:#123f38; --rust:#712c05;
@@ -83,10 +91,15 @@ private def styles : String := r#"<style>
 def diagram (scope : String) (height : Nat) (title desc body : String) (syntaxTree := false) : String :=
   let stem := if syntaxTree then scope ++ "-fig" else scope
   let classes := if syntaxTree then "syntax-diagram dv2" else "dv2"
+  s!"<div class=\"dv2-scroll\" role=\"region\" aria-labelledby=\"{stem}-title\">" ++
   s!"<svg class=\"{classes}\" viewBox=\"0 0 680 {height}\" role=\"img\" aria-labelledby=\"{stem}-title {stem}-desc\" xmlns=\"http://www.w3.org/2000/svg\">" ++
   s!"<title id=\"{stem}-title\">{title}</title><desc id=\"{stem}-desc\">{desc}</desc>" ++
   s!"<defs><marker id=\"{scope}-arrow\" markerUnits=\"userSpaceOnUse\" viewBox=\"0 0 10 10\" refX=\"10\" refY=\"5\" markerWidth=\"10\" markerHeight=\"10\" orient=\"auto\">" ++
-  r#"<path d="M0 0 L10 5 L0 10 L2 5 Z" class="tip"/></marker></defs>"# ++ styles ++ body ++ "</svg>"
+  r#"<path d="M0 0 L10 5 L0 10 L2 5 Z" class="tip"/></marker></defs>"# ++ styles ++ body ++ "</svg></div>"
+
+/-- A mathematical run inside a prose label uses the same face as code nodes. -/
+def formula (markup : String) : String :=
+  "<tspan class=\"formula\">" ++ markup ++ "</tspan>"
 
 -- Coordinates refer to the visual centre, including the 5-unit baseline offset.
 def labelAt (x y : Nat) (markup : String) (kind := "code") : String :=

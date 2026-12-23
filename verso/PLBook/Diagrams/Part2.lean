@@ -30,8 +30,8 @@ private def cekTrace (scope : String) (ko : Bool) : String :=
   traceChoices (scope ++ "-row") legend steps
 
 private def transitions (scope : String) (ko : Bool) : String :=
-  panelCard 4 4 672 314 1 (if ko then "연속의 맨 위 프레임이 다음 전이를 결정한다"
-    else "The top frame selects the next transition") ++
+  panelCard 4 4 672 314 1 (if ko then "반환 상태에서는 연속의 맨 위 프레임이 다음 전이를 결정한다"
+    else "In a Return state, the top continuation frame selects the next transition") ++
   labelAt 132 67 (if ko then "M-App · arg 쌓기" else "M-App · push arg") "good" ++
   curvedArrow scope "M76 112 V98 Q76 86 88 86 H176 Q188 86 188 98 V112" ++
   stateBox 132 146 184 68 "positive" ++
@@ -40,12 +40,12 @@ private def transitions (scope : String) (ko : Bool) : String :=
   stateBox 548 146 184 68 "positive" ++
   labelAt 548 133 "Return" "code key good" ++ labelAt 548 159 "⟨⟨w, κ⟩⟩" ++
   curvedArrow scope "M548 112 V86" ++
-  labelAt 548 67 (if ko then "κ = halt · 최종 값 w" else "κ = halt · final value w") "good" ++
+  labelAt 548 67 (formula "κ = halt" ++ (if ko then " · 최종 값 " else " · final value ") ++ formula "w") "good" ++
   curvedArrow scope "M494 180 V207 Q494 219 482 219 H198 Q186 219 186 207 V180" ++
   labelAt 340 202 (if ko then "M-Arg · arg를 fn으로 교체" else "M-Arg · replace arg with fn") "label" ++
   curvedArrow scope "M604 180 V253 Q604 265 592 265 H88 Q76 265 76 253 V180" ++
-  labelAt 340 247 (if ko then "M-Call · fn을 꺼내고 ρ′[x↦w₂]에서 본체 평가"
-    else "M-Call · pop fn and evaluate the body in ρ′[x↦w₂]") "good" ++
+  labelAt 340 247 (if ko then "M-Call · fn을 꺼내고 " ++ formula "ρ′[x↦w₂]" ++ "에서 본체 평가"
+    else "M-Call · pop fn and evaluate the body in " ++ formula "ρ′[x↦w₂]") "good" ++
   badgePill 340 292 366 "κ = arg(t₂, ρ) :: … :: halt" "soft" "code"
 
 private def closure (scope : String) (ko : Bool) : String :=
@@ -61,7 +61,7 @@ private def closure (scope : String) (ko : Bool) : String :=
   curvedArrow scope "M172 491 V514" ++
   labelAt 172 531 "M-Call · ρ′[y↦2]" "code good" ++
   edge "M508 491 V514" "divider" ++
-  labelAt 508 531 (if ko then "동적 유효 범위 · ρ[y↦2]" else "Dynamic scope · ρ[y↦2]") "bad" ++
+  labelAt 508 531 ((if ko then "동적 유효 범위 · " else "Dynamic scope · ") ++ formula "ρ[y↦2]") "bad" ++
   verdict 172 568 204 true "1 + 2 = 3" ++ verdict 508 568 204 false "99 + 2 = 101"
 
 private def cekMachine (scope : String) (ko : Bool) : String :=

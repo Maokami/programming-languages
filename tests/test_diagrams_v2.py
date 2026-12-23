@@ -12,6 +12,10 @@ import re
 import sys
 from hashlib import sha256
 from pathlib import Path
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from playwright.sync_api import CDPSession
 
 ROOT = Path(__file__).resolve().parents[1] / "verso"
 SITE = ROOT / "site/html-multi"
@@ -53,11 +57,28 @@ def check_passages(baseline: Path | None) -> None:
                 assert actual == digest, (lang, slug, "passage IDs changed", actual)
 
 
+def check_fonts(session: "CDPSession") -> None:
+    """Check the fonts Chromium actually used for glyphs in every SVG run."""
+    root = session.send("DOM.getDocument")["root"]["nodeId"]
+    nodes = session.send("DOM.querySelectorAll", {
+        "nodeId": root, "selector": "figure.pl-figure svg :is(text, tspan)",
+    })["nodeIds"]
+    assert nodes, "no SVG text nodes"
+    for node in nodes:
+        fonts = session.send("CSS.getPlatformFontsForNode", {"nodeId": node})["fonts"]
+        assert fonts and all(
+            font["familyName"] in {"Pretendard", "Pretendard Variable", "JuliaMono"}
+            for font in fonts
+        ), (session.send("DOM.getOuterHTML", {"nodeId": node})["outerHTML"], fonts)
+
+
 # Exercise the actual nested radio groups, including every possible loop start.
 TRACES = r"""() => {
-  const select = (group, i, size) => {
+  const ko = document.documentElement.lang === 'ko';
+  const select = (group, i, size, label) => {
     const buttons = [...group.querySelectorAll(':scope > label > input[type=radio]')];
     if (buttons.length !== size) throw Error('wrong step count ' + size);
+    if (buttons[i].parentNode.textContent.trim() !== String(label)) throw Error('wrong label ' + label);
     buttons[i].click();
     const visible = [...group.children].filter(el => el.matches('div') && el.getClientRects().length);
     if (visible.length !== 1 || visible[0] !== buttons[i].parentNode.nextElementSibling)
@@ -67,23 +88,46 @@ TRACES = r"""() => {
   const loop = document.querySelector('[data-diagram="ch02-bigstep-flow"] .pl-trace-options');
   if (document.querySelector('[data-diagram="ch02-bigstep-flow"]')) {
     for (let start=0; start<3; ++start) {
-      const block = select(loop, start, 3);
-      if (!block.firstChild.data.endsWith(String(2-start))) throw Error('wrong height');
+      const block = select(loop, start, 3, 'x = ' + start);
+      if (block.firstChild.data !== (ko ? '유도 높이 ' : 'Height ') + (2-start))
+        throw Error('wrong height');
       for (let x=start; x<=2; ++x) {
-        const test = select(block.querySelector('.pl-trace-options'), x-start, 3-start);
-        if (!test.textContent.startsWith(x+' < 2') || !test.textContent.includes(x===2?'WhileF':'WhileT'))
-          throw Error('wrong guard ' + x);
+        const test = select(block.querySelector('.pl-trace-options'), x-start, 3-start, x-start+1);
+        const body = x < 2 ? '(WhileT) · x := ' + x + ' + 1 → ' + (x+1) : '(WhileF) · x = ' + x;
+        const expected = x + ' < 2 → ' + (x < 2) + ' · ' + body;
+        if (test.innerText !== expected) throw Error('wrong guard ' + x + ': ' + test.innerText);
       }
     }
   }
   if (document.querySelector('[data-diagram="ch16-cek-machine"]')) {
     const rows = document.querySelector('[data-diagram="ch16-cek-machine"] .pl-trace-options');
-    const rules = ['App','App','Abs','Arg','Abs','Call','Abs','Arg','Abs','Call','Var'];
-    rules.forEach((rule,i) => {
-      if (!select(rows,i,12).innerText.includes('M-'+rule)) throw Error('wrong transition '+i);
+    // Table 16.B, before each transition. Only the calls at 5 and 9 substitute.
+    const evalMode = ko ? '평가' : 'Eval', ret = ko ? '반환' : 'Return';
+    const k1 = 'arg(d, ∅, halt)', argId = 'arg(id, ∅, κ₁)';
+    const expected = [
+      [evalMode, '(K id) d, ∅', 'halt', 'M-App'],
+      [evalMode, 'K id, ∅', k1, 'M-App'],
+      [evalMode, 'K, ∅', argId, 'M-Abs'],
+      [ret, 'c_K', argId, 'M-Arg'],
+      [evalMode, 'id, ∅', 'fn(c_K, κ₁)', 'M-Abs'],
+      [ret, 'c_id', 'fn(c_K, κ₁)', 'M-Call'],
+      [evalMode, 'λy.x, ρ₁', 'κ₁', 'M-Abs'],
+      [ret, 'c₁', k1, 'M-Arg'],
+      [evalMode, 'd, ∅', 'fn(c₁, halt)', 'M-Abs'],
+      [ret, 'c_d', 'fn(c₁, halt)', 'M-Call'],
+      [evalMode, 'x, ρ₁[y↦c_d]', 'halt', 'M-Var'],
+      [ret, 'c_id', 'halt', null],
+    ];
+    expected.forEach(([mode,control,stack,rule],i) => {
+      const row = select(rows, i, expected.length, i);
+      const count = Number(i === 5 || i === 9);
+      const steps = ko ? '치환 ' + count + '걸음' : 'Substitution steps: ' + count;
+      const action = rule ? rule + ' · ' + steps : (ko ? '종료' : 'Final');
+      const key = i < 6 ? 'κ₁ = ' + k1 : 'ρ₁ = [x↦c_id] · ' +
+        (i === 6 ? 'κ₁ = ' + k1 : 'c₁ = ⟨λy.x, ρ₁⟩');
+      if (row.innerText !== [mode + ' · ' + control, 'κ = ' + stack, action, key].join('\n'))
+        throw Error('wrong CEK row ' + i + ': ' + row.innerText);
     });
-    if (!/c_id.*κ = halt.*(Final|종료)/s.test(select(rows,11,12).innerText))
-      throw Error('wrong final state');
   }
 }"""
 
@@ -108,7 +152,9 @@ AUDIT = r"""async mode => {
                             a.top <= b.top && b.bottom <= a.bottom;
   const overlaps = (a,b) => a.left < b.right && b.left < a.right &&
                             a.top < b.bottom && b.top < a.bottom;
-  let minimum = Infinity;
+  const screen = mode !== 'print';
+  if (screen) check(document.documentElement.scrollWidth <= innerWidth, 'page overflow');
+  let minimum = Infinity, smallestPx = Infinity;
   const scopes = [];
   for (const figure of document.querySelectorAll('figure.pl-figure')) {
     const scope = figure.dataset.diagram;
@@ -127,7 +173,8 @@ AUDIT = r"""async mode => {
     const expected = {
       'ch01-syntax': ['(x - 4) + 1', 'x - (4 + 1)', '−1 + 1 = 0', '3 − 5 = −2'],
       'ch02-bigstep-flow': ['σ₁(x) = 1 → 1 + 3 = 4', '8 + 3 = 11', 'WhileT · h=2', 'h′ < h'],
-      'ch16-cek-machine': ['Eval', 'Return', 'ρ′ = [x↦1]', '1 + 2 = 3', '99 + 2 = 101'],
+      'ch16-cek-machine': [document.documentElement.lang === 'ko' ? '반환 상태에서' : 'In a Return state',
+                           'Eval', 'Return', 'ρ′ = [x↦1]', '1 + 2 = 3', '99 + 2 = 101'],
     };
     for (const value of expected[scope] || [])
       check(svg.textContent.includes(value), scope + ' missing ' + value);
@@ -135,7 +182,24 @@ AUDIT = r"""async mode => {
     const box = svg.viewBox.baseVal;
     const labels = [...svg.querySelectorAll('text')];
     check(bounds.width && labels.length, scope + ' empty');
-    check(bounds.left >= 0 && bounds.right <= innerWidth, scope + ' outside viewport');
+    const frame = svg.parentElement;
+    check(frame.getAttribute('aria-labelledby') === svg.querySelector('title').id, scope + ' frame title');
+    const viewport = frame.getBoundingClientRect();
+    check(contains(figure.getBoundingClientRect(), viewport), scope + ' frame outside figure');
+    check(viewport.left >= 0 && viewport.right <= innerWidth, scope + ' outside viewport');
+    if (screen && bounds.width > viewport.width) {
+      check(bounds.left >= viewport.left && bounds.top >= viewport.top && bounds.bottom <= viewport.bottom,
+            scope + ' clipped scroll area');
+      check(['auto','scroll'].includes(getComputedStyle(frame).overflowX), scope + ' cannot scroll');
+      // scrollLeft rounds to the nearest CSS pixel, unlike DOMRect.
+      frame.scrollLeft = frame.scrollWidth;
+      check(svg.getBoundingClientRect().right <= viewport.right + 0.5, scope + ' unreachable right edge');
+      frame.scrollLeft = 0;
+    } else {
+      check(contains(viewport,bounds), scope + ' clipped SVG');
+    }
+    if (figure.closest('.print-chapter'))
+      check(contains(document.body.getBoundingClientRect(), bounds), scope + ' outside A4 content');
     const seen = [];
     for (const family of ['JuliaMono', 'Pretendard Variable'])
       check([...document.fonts].some(f => f.family.replaceAll('"','') === family && f.status === 'loaded'),
@@ -146,8 +210,7 @@ AUDIT = r"""async mode => {
     const inverse = svg.getScreenCTM().inverse();
     for (const el of labels) {
       const rect = el.getBoundingClientRect(), name = scope + ' ' + el.textContent;
-      check(rect.width && rect.height && contains(bounds, rect) &&
-            contains(figure.getBoundingClientRect(), rect), 'clipped ' + name);
+      check(rect.width && rect.height && contains(bounds, rect), 'clipped ' + name);
       for (const x of [rect.left, rect.right]) for (const y of [rect.top, rect.bottom]) {
         const p = new DOMPoint(x,y).matrixTransform(inverse);
         check(p.x >= box.x && p.y >= box.y && p.x <= box.x+box.width &&
@@ -161,14 +224,21 @@ AUDIT = r"""async mode => {
       // Transform the sample into each shape's space without scrolling.
       // Scrolling here would invalidate every rectangle already recorded.
       for (const run of [el, ...el.querySelectorAll('tspan')]) {
+        const ctm = run.getScreenCTM();
+        const px = parseFloat(getComputedStyle(run).fontSize) * Math.hypot(ctm.a, ctm.b);
+        smallestPx = Math.min(smallestPx, px);
+        if (screen) check(px >= 10.5, 'small screen text ' + name + ' at ' + px + 'px');
         const r = run.getBoundingClientRect();
         const point = new DOMPoint(r.x+r.width/2, r.y+r.height/2);
         const bg = paint.find(n => n.isPointInFill(point.matrixTransform(n.getScreenCTM().inverse())));
         check(bg, 'missing background ' + name);
         for (const node of [run,bg]) {
           check(getComputedStyle(node).fillOpacity === '1', 'translucent paint ' + name);
-          for (let n=node; n!==svg; n=n.parentNode)
-            check(getComputedStyle(n).opacity === '1', 'translucent layer ' + name);
+          for (let n=node; n; n=n.parentElement) {
+            const style = getComputedStyle(n);
+            check(style.opacity === '1', 'translucent layer ' + name);
+            check(style.visibility === 'visible' && style.display !== 'none', 'hidden layer ' + name);
+          }
         }
         const fgL = luminance(getComputedStyle(run).fill), bgL = luminance(getComputedStyle(bg).fill);
         const ratio = (Math.max(fgL,bgL)+.05)/(Math.min(fgL,bgL)+.05);
@@ -183,7 +253,7 @@ AUDIT = r"""async mode => {
       check(!figure.querySelector('.pl-trace')?.getClientRects().length, 'printed trace');
   }
   check(scopes.length, 'no diagrams');
-  return {scopes, minimum};
+  return {scopes, minimum, smallestPx};
 }"""
 
 
@@ -203,6 +273,9 @@ def main() -> None:
     with serve(SITE) as base, sync_playwright() as api:
         browser = api.chromium.launch()
         page = browser.new_page()
+        session = page.context.new_cdp_session(page)
+        session.send("DOM.enable")
+        session.send("CSS.enable")
         page.route("**/*", lambda route: route.continue_()
                    if route.request.url.startswith(base + "/") else route.abort())
         for path in sorted(pages):
@@ -215,6 +288,7 @@ def main() -> None:
                                        forced_colors="active" if mode == "forced-colors" else "none")
                     print(path, width, mode, flush=True)
                     print(page.evaluate(AUDIT, mode))
+                    check_fonts(session)
                     if mode == "light":
                         page.evaluate(TRACES)
             # Also lay out just the figures at the book's A4 content width.
@@ -226,6 +300,7 @@ def main() -> None:
               document.body.replaceChildren(article);
             }""")
             print(path, "A4", page.evaluate(AUDIT, "print"))
+            check_fonts(session)
         browser.close()
 
 

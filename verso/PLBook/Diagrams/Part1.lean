@@ -23,7 +23,7 @@ private def ch01SyntaxSvg (scope : String) (ko : Bool) : String :=
     curvedArrow scope "M175 136 H368 Q388 136 400 120 T435 105 H478" ++
     labelAt 300 110 (if ko then "파싱" else "Parse") "good" ++
     labelAt 300 158 (if ko then "공백과 겉괄호는" else "Spaces and outer") "label" ++
-    labelAt 300 178 (if ko then "트리에 남지 않는다" else "parentheses disappear") "label" ++
+    labelAt 300 181 (if ko then "트리에 남지 않는다" else "parentheses disappear") "label" ++
     edge "M510 105 L446 172 M510 105 L574 172" ++
     opNode 510 105 "add" ++ leafNode 446 172 "var(x)" ++ leafNode 574 172 "lit(4)"
   let trees :=
@@ -86,7 +86,8 @@ private def loopTrees (scope : String) (ko : Bool) : String :=
   badgePill 224 456 176 "x=1 · WhileT · h=1" "soft" "code" ++
   badgePill 136 510 184 "x=0 · WhileT · h=2" ++
   verdict 169 560 296 true (if ko then "검사 3회 · 본체 2회 · 높이 2" else "3 tests · 2 iterations · height 2") false ++
-  panelCard 346 300 330 292 3 (if ko then "Ω의 유도는 어디서 끝날까?" else "Where could Ω stop?") true ++
+  panelCard 346 300 330 292 3 (if ko then formula "Ω" ++ "의 유도는 어디서 끝날까?"
+    else "Where could " ++ formula "Ω" ++ " stop?") true ++
   labelAt 511 366 "Ω = while true do skip" ++
   badgePill 511 403 260 "σ ⊢ Ω ⇓ σ′    (WhileT)    h" "soft" "code" ++
   curvedArrow scope "M511 417 V440" ++
