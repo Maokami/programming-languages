@@ -1,0 +1,18 @@
+{
+  "key": "c659ae6c415e7d6346319af24faeaa7abc75b148f3cea13097858f199fef9e0b",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/240",
+  "contributor": null,
+  "disposition": "change",
+  "reason_ko": "‘의미 = eval인가?’라는 질문을 받아들였다. eval은 식과 상태를 모두 받는 함수이고, 식 e의 의미 ⟦e⟧는 e를 고정한 함수 σ ↦ eval(e,σ)이므로 둘은 같지 않다. 기존 긴 문단 끝의 ‘여기서 의미는 상태에서 정수로 가는 함수다’와 ‘평가 함수는 그런 의미 부여의 하나’가 이 구분을 흐렸다. 식의 의미만 다루는 문단을 따로 두고 ‘eval과 식의 의미는 같은 것이 아니다’를 명시했다. 평가 등식과 정리는 바꾸지 않았다. #238·#239와 같은 문단이라 함께 고쳤다.",
+  "target": "ko/chapter-01/#ch01-s2-p-007063e3efd0",
+  "sections": [
+    "Session 01 §1.2 식의 의미 문단 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"
+  ],
+  "validation": [
+    "접수 스냅샷의 Issue #240 본문(댓글 없음)과 영어·한국어 문단 대조",
+    "eval과 ⟦e⟧의 구분이 같은 장의 평가 함수 정의와 일치함을 수동 확인",
+    "렌더링 본문을 재구성한 SHA-256이 기존 공개 주소 26be39c8c312를 재현함을 확인하고 같은 방법으로 새 주소를 계산",
+    "python3 verso/translation.py --check 01 통과",
+    "lake가 없어 Lean/Verso 전체 빌드, 렌더링, 링크 검사는 실행하지 않음"
+  ]
+}

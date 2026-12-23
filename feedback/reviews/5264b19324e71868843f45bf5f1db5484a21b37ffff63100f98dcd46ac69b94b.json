@@ -4,8 +4,8 @@
   "contributor": null,
   "disposition": "change",
   "reason_ko": "‘의미 = eval(…)인가’라는 질문을 받아들였다. eval(e,σ)는 한 상태에서의 정수 값이고, e의 의미는 e를 고정한 함수 σ ↦ eval(e,σ) 전체다. 기존 문단은 이 정의를 한 문장으로만 말하고 뒤의 예시는 한 상태의 값만 다뤄 둘을 혼동하기 쉬웠다. x+4가 상태에 따라 7 또는 12이지만 의미는 함수 σ ↦ σ(x)+4라는 예를 정의 앞에 두고, eval(식과 상태를 받음)과 ⟦e⟧(상태만 받음)를 구분했다. 영어 정본을 먼저 고치고 한국어 문단을 갱신했다. 평가 등식과 정리는 바꾸지 않았다. #198과 같은 문단이라 함께 고쳤다.",
-  "target": "ko/chapter-01/#ch01-s2-p-26be39c8c312",
-  "previous_anchors": ["ch01-s2-p-33e537c2a754"],
+  "target": "ko/chapter-01/#ch01-s2-p-007063e3efd0",
+  "previous_anchors": ["ch01-s2-p-33e537c2a754", "ch01-s2-p-26be39c8c312"],
   "sections": [
     "Session 01 §1.2 평가의 의미·합성성·표시적 의미론 문단 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"
   ],

@@ -1,0 +1,19 @@
+{
+  "key": "d78bfe44bb377efe706d3d86f8a64965881322b5469eb3f60c2822473927c220",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/238",
+  "contributor": null,
+  "disposition": "change",
+  "reason_ko": "‘합성성이 뭐죠?’라는 질문을 받아들였다. 기존 문단은 긴 설명 중간에 ‘이 성질’이라고만 해서 무엇을 가리키는지 찾기 어려웠다. 합성성을 별도 문단으로 분리했다. x+4의 의미를 x와 4의 의미로 계산하는 예(3+4=7)와 x를 x+0으로 바꾸는 예를 먼저 보인 뒤 용어를 붙이고, 뿌리의 생성자와 직접 부분식들의 의미가 전체 식의 의미를 정한다는 정의를 한 문장으로 적었다. 평가 등식과 정리는 바꾸지 않았다. #239·#240과 같은 문단이라 함께 고쳤다.",
+  "target": "ko/chapter-01/#ch01-s2-p-73f11eb68b23",
+  "sections": [
+    "Session 01 §1.2 합성성 문단 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"
+  ],
+  "validation": [
+    "접수 스냅샷의 Issue #238 본문(댓글 없음)과 영어·한국어 문단 대조",
+    "⟦x+4⟧의 분해식, 3+4=7, ⟦x+0⟧ = ⟦x⟧가 같은 장의 평가 등식에서 따름을 수동 확인",
+    "합성성 정의를 용어집의 compositionality 설명과 대조",
+    "렌더링 본문을 재구성한 SHA-256이 기존 공개 주소 26be39c8c312를 재현함을 확인하고 같은 방법으로 새 주소를 계산",
+    "python3 verso/translation.py --check 01 통과",
+    "lake가 없어 Lean/Verso 전체 빌드, 렌더링, 링크 검사는 실행하지 않음"
+  ]
+}

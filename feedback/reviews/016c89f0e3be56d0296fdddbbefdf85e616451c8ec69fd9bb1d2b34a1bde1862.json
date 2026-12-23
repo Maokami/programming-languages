@@ -1,0 +1,18 @@
+{
+  "key": "016c89f0e3be56d0296fdddbbefdf85e616451c8ec69fd9bb1d2b34a1bde1862",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/239",
+  "contributor": null,
+  "disposition": "change",
+  "reason_ko": "‘수학적 의미’와 ‘합성적으로 부여’를 모르겠다는 의견을 받아들였다. 표시적 의미론을 별도 문단으로 분리하고, ‘각 식에 수나 함수 같은 수학적 대상을 하나씩 대응시켜 의미로 삼고, 큰 식의 대상은 부분식들의 대상으로부터 만든다’는 짧은 문장들로 풀어 썼다. x+4에 대응하는 대상이 상태에서 정수로 가는 함수라는 예도 붙였다. 평가 등식과 정리는 바꾸지 않았다. #238·#240과 같은 문단이라 함께 고쳤다.",
+  "target": "ko/chapter-01/#ch01-s2-p-fd191a65ebcc",
+  "sections": [
+    "Session 01 §1.2 표시적 의미론 문단 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"
+  ],
+  "validation": [
+    "접수 스냅샷의 Issue #239 본문(댓글 없음)과 영어·한국어 문단 대조",
+    "표시적 의미론 설명을 용어집의 denotational semantics 설명과 대조",
+    "렌더링 본문을 재구성한 SHA-256이 기존 공개 주소 26be39c8c312를 재현함을 확인하고 같은 방법으로 새 주소를 계산",
+    "python3 verso/translation.py --check 01 통과",
+    "lake가 없어 Lean/Verso 전체 빌드, 렌더링, 링크 검사는 실행하지 않음"
+  ]
+}
