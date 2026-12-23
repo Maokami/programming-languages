@@ -1,4 +1,4 @@
--- English SHA-256: 68d8e9c232cab9ff44f237a334e4a902b74a74db1549fd2339a80cbcb8812c07
+-- English SHA-256: 3a28b435ec7503f93b6a09eac3826b7805a81acfe0503e5f706f5e6daad3c94a
 -- Terminology SHA-256: 2acff7b0793020d5baf5b72f555056781e32ea6c8da15f3b24d0628364437672
 import PLBook.Disclosure
 import PLBook.IMP.Paths
@@ -271,6 +271,8 @@ theorem PLBook.IMP.skipLoopInfinite (s : PLBook.IMP.store) :
 *따름정리 4.17 ($`\Omega`는 종료하지 않는다).* 모든 $`\sigma`에 대해 $`\langle\Omega,\sigma\rangle\to^*\langle\mathsf{skip},\sigma'\rangle`인 $`\sigma'`은 없다.
 
 *증명.*
+
+$`\sigma`를 고정하자. 예 4.16처럼 $`p=\langle\Omega,\sigma\rangle`, $`p'=\langle\mathsf{skip};\Omega,\sigma\rangle`로 두자.
 
 1. $`n`에 대한 귀납법으로 다음을 보인다: $`p\to^n q`이면 $`q\in\{p,p'\}`이다. $`n=0`이면 $`q=p`이다.
 2. $`n=j+1`이면 마지막 간선 바로 앞의 구성은 귀납가정에 의해 $`\{p,p'\}`에 속한다(경로를 접두 경로와 마지막 간선으로 나누어 귀납한다. 정의 4.5의 목록 꼴이 이를 허용한다). 보조정리 4.13에 의해 $`p`의 유일한 후속자는 $`p'`이고 $`p'`의 유일한 후속자는 $`p`이다.
