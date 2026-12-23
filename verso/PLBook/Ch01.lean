@@ -78,6 +78,10 @@ tag := "ch01-s1"
   * “for every”, “is in” (set membership)
   * $`\forall e\in E,\ P(e)`: for every expression $`e` in the set $`E`, $`P(e)` holds
 *
+  * $`\land`, $`\Rightarrow` (also $`\Longrightarrow`)
+  * “and”, “implies”
+  * $`P(e_1)\land P(e_2)\Rightarrow P(e_1+e_2)`: if $`P(e_1)` and $`P(e_2)` hold, then $`P(e_1+e_2)` holds
+*
   * $`\to`, $`\times`
   * function arrow, pair of inputs
   * $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`: takes an expression and a state, returns an integer
@@ -126,7 +130,7 @@ $$`\begin{aligned}
 &P(e_1)\land P(e_2)\Rightarrow P(e_1+e_2)\ \text{ and }\ P(e_1)\land P(e_2)\Rightarrow P(e_1-e_2)\ \text{ for all}\ e_1,e_2.
 \end{aligned}`
 
-Here $`\land` reads “and” and $`\Rightarrow` (also written $`\Longrightarrow`) reads “implies”. Why may the binary cases assume $`P(e_1)` and $`P(e_2)`? Take $`x+4`. The leaf cases give $`P(\operatorname{var}(x))` and $`P(\operatorname{lit}(4))`, and the addition case turns these into $`P(x+4)`. Every expression is built from its leaves in finitely many such steps, so the four cases reach every node. The induction hypotheses are the claims already obtained for the children.
+The four cases match the four constructors. They are not four different properties. There is one induction property $`P`, and we prove it for each form of expression. The two leaf cases prove $`P(n)` and $`P(x)`. Each binary case proves a whole implication. We assume $`P(e_1)` and $`P(e_2)`, then prove $`P(e_1+e_2)` or $`P(e_1-e_2)`. Why may we assume these two claims? Take $`x+4`. The leaf cases give $`P(\operatorname{var}(x))` and $`P(\operatorname{lit}(4))`, and the addition case turns these into $`P(x+4)`. Every expression is built from its leaves in finitely many such steps, so the four cases reach every node. The induction hypotheses are the claims already obtained for the children.
 
 *Definition 1.2 (States).* An IMP program starts in an initial state supplied as input. In our model this state assigns an integer to every variable name. Reading a variable before the program first assigns to it gives the value supplied by the initial state. Each state is a function defined on every name, that is, a *total function* $`\sigma:\mathrm{Name}\to\mathbb Z`. Write $`\Sigma` for the set of states. The update $`\sigma[x\mapsto n]` is the function whose value at $`x` is $`n` and whose value at each other name $`y` is $`\sigma(y)`. Equality of states means equality at every name.
 
@@ -139,7 +143,7 @@ An update builds a new state and leaves $`\sigma` unchanged: $`\sigma[x\mapsto 8
 tag := "ch01-s2"
 %%%
 
-*Definition 1.3 (Evaluation).* The evaluation function $`\mathrm{eval}` takes an expression and a state and returns an integer. The four equations below define it, one for each constructor. An integer literal has the value it represents. A variable has the value assigned to its name by the state. For a sum or a difference, evaluate both operands in the same state. For a sum, add their values. For a difference, subtract the right value from the left.
+*Definition 1.3 (Evaluation).* The evaluation function $`\mathrm{eval}` takes an expression and a state and returns an integer. The four equations below define it, one for each constructor. An integer literal has the value it represents. A variable has the value assigned to its name by the state. For a sum or a difference, evaluate both operands in the same state. For a sum, add their values. For a difference, subtract the right value from the left. These equations are for the arithmetic expressions of Definition 1.1, used in this book's IMP. Another language can have different expressions and values, so it needs its own equations. The method of giving one equation for each constructor is also widely used for other languages.
 
 $$`\begin{aligned}
 \mathrm{eval}(n,\sigma)&=n\\
