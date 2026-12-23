@@ -1,5 +1,6 @@
 """Contracts at the Actions and Python boundaries for recovery."""
 import base64
+from fnmatch import fnmatchcase
 import json
 import os
 import re
@@ -54,7 +55,14 @@ class OptimizationWorkflowTests(unittest.TestCase):
         self.assertEqual(set(pdf['on']), {'pull_request', 'push', 'workflow_dispatch'})
         paths = pdf['on']['pull_request']['paths']
         self.assertEqual(paths, pdf['on']['push']['paths'])
-        self.assertTrue({'verso/**', 'scripts/print_book.py', '.github/workflows/build-pdfs.yml'} <= set(paths))
+        print_entrypoint = 'verso/print_book.py'
+        self.assertTrue((ROOT / print_entrypoint).is_file())
+        for event in ('pull_request', 'push'):
+            cfg = pdf['on'][event]
+            self.assertIn('main', cfg['branches'])
+            self.assertTrue(any(fnmatchcase(print_entrypoint, pattern) for pattern in cfg['paths']))
+            self.assertFalse(any(fnmatchcase('scripts/print_book.py', pattern) for pattern in cfg['paths']))
+        self.assertIn('.github/workflows/build-pdfs.yml', paths)
         self.assertTrue({'docs/**', '.github/**', 'scripts/reader_feedback.py'}.isdisjoint(paths))
         self.assertIn("github.event_name == 'pull_request'", pdf['concurrency']['cancel-in-progress'])
         self.assertIn("github.event_name != 'pull_request'", pdf['jobs']['release']['if'])

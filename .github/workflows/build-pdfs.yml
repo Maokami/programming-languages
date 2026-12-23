@@ -7,7 +7,6 @@ on:
       - 'feedback/reviews/**'
       - 'feedback/discussion-notes.json'
       - 'scripts/pages_lean.py'
-      - 'scripts/print_book.py'
       - 'tests/test_print_book.py'
       - '.github/workflows/build-pdfs.yml'
   pull_request:
@@ -17,7 +16,6 @@ on:
       - 'feedback/reviews/**'
       - 'feedback/discussion-notes.json'
       - 'scripts/pages_lean.py'
-      - 'scripts/print_book.py'
       - 'tests/test_print_book.py'
       - '.github/workflows/build-pdfs.yml'
   workflow_dispatch:
