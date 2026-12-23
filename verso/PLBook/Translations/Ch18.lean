@@ -1,5 +1,5 @@
--- English SHA-256: 2b03daf6ad4a467c703a08a9d0cc681a89a432c17717c272d2d7bb399565ecd1
--- Terminology SHA-256: 14bebebaa71afb240f0e7876e56266d819e1bfc8154a7af03a81dae8d47e116b
+-- English SHA-256: 6e138fc7c331a6eb6899af78b64de1aae86a02cc683e3f87cd075b03bd2f6d3f
+-- Terminology SHA-256: 1d74314ab3bf5246a4cd036722f53b931016fab896a9d02dcab1a156ef1c9495
 import PLBook.Disclosure
 import PLBook.Lambda.STLC
 
@@ -18,7 +18,7 @@ file := "chapter-18"
 *17장의 한계.* [17장](chapter-17/index.html)의 불리언·자연수 언어에는 변수가 없으므로 문맥은 늘 비어 있고, 어떤 평가 규칙도 변수에 항을 치환하지 않는다.
 :::
 
-C.2 산술에 변수와 타입 있는 함수(C.3)를 더하고 열린 항의 타입 유도를 다룬다. Lean 4에서는 de Bruijn 인덱스로 바인더를 위치로 나타낸다.
+C.2 산술에 변수와 타입 있는 함수(C.3)를 더하고 열린 항의 타입 유도를 다룬다. Lean 4에서는 각 변수 노드에 붙은 de Bruijn 인덱스가 해당 바인더나 문맥 항목의 위치를 가리킨다.
 
 *Lean 4* · [STLC.lean](lean/STLC.html) (7개 중 6개 결과: 문맥 범위, 닫힘, 교환, 약화, 치환 보조정리, 닫힌 치환을 de Bruijn 표현으로 검증; 이름 있는 매개변수 이름 바꾸기는 종이 증명)
 

@@ -304,7 +304,7 @@ where a constructor without arguments uses $`\mathsf{Unit}`. Each constructor $`
   * partial functions
 :::
 
-For comparison, the call-by-name rule B-Fix is $`t_1\,(\mathsf{fix}\,t_1)\Downarrow v\ \Rightarrow\ \mathsf{fix}\,t_1\Downarrow v`. In call by name a function may discard an unevaluated argument (Exercise 21.6).
+For comparison, the call-by-name rule B-Fix is $`t_1\,(\mathsf{fix}\,t_1)\Downarrow v\ \Rightarrow\ \mathsf{fix}\,t_1\Downarrow v`. For B-App, if $`t_1\Downarrow\lambda x{:}T.t` and substituting the unevaluated operand gives $`[x\mapsto t_2]t\Downarrow v`, then $`t_1\,t_2\Downarrow v`, with each value converging to itself ($`v\Downarrow v`). In call by name a function may discard an unevaluated argument (Exercise 21.6).
 
 # Scope, counterexamples, and why termination disappears
 %%%

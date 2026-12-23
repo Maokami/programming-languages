@@ -1,4 +1,4 @@
--- English SHA-256: 8e55d30511184ae5b2f14ee1e1af03941344c619d8271c8861c67b69439476a5
+-- English SHA-256: 4182eca93fca84c76625298e134432bc40c884d2d6f66df293b4934e3975f03d
 -- Terminology SHA-256: ac89e28f9727b3b6c097a5247afa672d7d72e8e6bf529b06f71f02b0cc31afde
 import PLBook.Disclosure
 
@@ -306,7 +306,7 @@ $$`T=\mu X.\ S_1'+(S_2'+\cdots+S_n'),\qquad S_i'=S_i[T\mapsto X],`
   * 부분 함수
 :::
 
-비교를 위해 이름 호출 규칙 B-Fix를 쓰면 $`t_1\,(\mathsf{fix}\,t_1)\Downarrow v\ \Rightarrow\ \mathsf{fix}\,t_1\Downarrow v`이다. 이름 호출에서는 함수가 평가하지 않은 인자를 버릴 수 있다(연습문제 21.6).
+비교를 위해 이름 호출 규칙 B-Fix를 쓰면 $`t_1\,(\mathsf{fix}\,t_1)\Downarrow v\ \Rightarrow\ \mathsf{fix}\,t_1\Downarrow v`이다. B-App에서는 $`t_1\Downarrow\lambda x{:}T.t`이고 피연산자를 평가하지 않고 치환한 결과가 $`[x\mapsto t_2]t\Downarrow v`이면 $`t_1\,t_2\Downarrow v`이며, 각 값은 자기 자신으로 수렴한다($`v\Downarrow v`). 이름 호출에서는 함수가 평가하지 않은 인자를 버릴 수 있다(연습문제 21.6).
 
 # 범위, 반례, 그리고 종료성이 사라지는 이유
 %%%

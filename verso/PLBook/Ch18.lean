@@ -16,7 +16,7 @@ file := "chapter-18"
 *Limit of Chapter 17.* The Boolean and natural-number language of [Chapter 17](chapter-17/index.html) has no variables, so contexts stay empty and no evaluation rule substitutes a term for a variable.
 :::
 
-We add variables and typed functions (C.3) to the arithmetic of C.2 and work with open typing derivations. Lean 4 represents a binder by its position using de Bruijn indices.
+We add variables and typed functions (C.3) to the arithmetic of C.2 and work with open typing derivations. In Lean 4, each variable node carries a de Bruijn index that identifies its binder or context entry by position.
 
 *Lean 4* · [STLC.lean](lean/STLC.html) (6 of 7 results: context scoping, closedness, exchange, weakening, substitution lemma, and closed substitution in de Bruijn representation; named parameter renaming is paper-only)
 

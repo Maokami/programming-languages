@@ -125,7 +125,7 @@ PUBLISHED_ALIASES = {
     'ch17-s4-p-f3a86fb411d2': ('ch17-s4-p-dc9dfff6900c',),
     'ch17-s5-p-a73bb0a83e61': ('ch17-p-b92693c84bc2',),
     'ch17-s5-p-e904bd81998a': ('ch17-s5-p-7b549b1501de',),
-    'ch18-p-2ff8e9e34b1a': ('ch18-p-a623f34ac3f6',),
+    'ch18-p-04493a488003': ('ch18-p-2ff8e9e34b1a', 'ch18-p-a623f34ac3f6'),
     'ch18-p-5bc197b09485': ('ch18-p-2a44798b1049',),
     'ch18-s1-p-example-18-2': (
         'ch18-s6',
@@ -199,7 +199,7 @@ PUBLISHED_ALIASES = {
         'ch21-seminar-p-978e1f75eda8',
     ),
     'ch21-s6-p-8df97cb77c69': ('ch21-s6-p-ece14e22c759',),
-    'ch21-s7-p-03137fb4c470': ('ch21-s7-p-74f5ac32b750',),
+    'ch21-s7-p-5b4ec0398ec7': ('ch21-s7-p-03137fb4c470', 'ch21-s7-p-74f5ac32b750'),
     'ch21-s7-p-37d929378331': ('ch21-s7-p-4f0ad3e73100',),
     'ch21-s7-p-3b3d1f9f72ac': ('ch21-s7-p-4afda6762d89',),
     'ch21-s7-p-43ee020fa617': ('ch21-s7-p-cf0154be8cd8',),
