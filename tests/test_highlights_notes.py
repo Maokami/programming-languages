@@ -204,6 +204,159 @@ class HighlightsNotesTest(unittest.TestCase):
             )].every(e => e.getBoundingClientRect().width <= e.parentElement.clientWidth + 1)"""))
             self.page.evaluate("window.dispatchEvent(new Event('afterprint'))")
 
+    def test_slow_pointer_reaches_margin_actions(self):
+        actions = self.page.locator(".passage-actions")
+        center = """e => {
+            const rect = e.getBoundingClientRect();
+            return [rect.x + rect.width / 2, rect.y + rect.height / 2];
+        }"""
+
+        def approach(block):
+            self.page.mouse.move(0, 0)
+            start_x, start_y = block.evaluate("""e => {
+                const rect = e.getBoundingClientRect();
+                return [rect.right - 2, rect.top + Math.min(12, rect.height / 2)];
+            }""")
+            self.page.mouse.move(start_x, start_y)
+            actions.wait_for()
+            end_x, end_y = actions.get_by_role("button").first.evaluate(center)
+            for step in range(1, 9):
+                self.page.mouse.move(start_x + (end_x - start_x) * step / 8,
+                                     start_y + (end_y - start_y) * step / 8)
+                self.page.wait_for_timeout(60)
+            self.assertTrue(self.page.evaluate("""([x, y]) =>
+                !!document.elementFromPoint(x, y)?.closest('.passage-actions button')
+            """, [end_x, end_y]), "Passage actions vanished during the pointer crossing")
+            return end_x, end_y
+
+
+        for ko in (False, True):
+            for width, height in ((1440, 900), (1920, 1080)):
+                with self.subTest(ko=ko, width=width):
+                    self.page.set_viewport_size({"width": width, "height": height})
+                    self.chapter(1, ko=ko)
+                    block = self.page.locator("#ch01-p-84c821b70b69")
+                    block.evaluate("p => p.scrollIntoView({block: 'center'})")
+                    block.hover()
+                    actions.locator(".passage-note").click()
+                    self.edit_note("A note in the right margin")
+                    self.page.evaluate("document.activeElement.blur()")
+                    note = self.page.locator(".context-lane .pl-note-card button")
+                    note.wait_for()
+
+                    self.page.mouse.click(*approach(block))
+                    selection = self.page.locator(".study-selection")
+                    selection.wait_for()
+                    self.assertIn(block.get_attribute("id"), selection.locator("a").first.get_attribute("href"))
+                    self.page.keyboard.press("Escape")
+                    selection.wait_for(state="hidden")
+                    approach(block)
+                    note_point = note.evaluate(center)
+                    self.assertTrue(note.evaluate("""(e, [x, y]) =>
+                        e.contains(document.elementFromPoint(x, y))
+                    """, note_point))
+                    self.page.mouse.move(*note_point)
+                    actions.wait_for(state="hidden")
+                    self.page.mouse.click(*note_point)
+                    self.page.locator(EDITOR).wait_for()
+
+    def test_passage_action_keyboard_at_gutter_breakpoint(self):
+        self.chapter()
+        actions = self.page.locator(".passage-actions")
+        for width, in_gutter in ((927, False), (928, True)):
+            with self.subTest(width=width):
+                self.page.set_viewport_size({"width": width, "height": 900})
+                self.page.locator(".passage-launch").click()
+                self.assertEqual(actions.evaluate("e => e.classList.contains('in-gutter')"), in_gutter)
+                controls = actions.get_by_role("button").all()
+                self.assertEqual(len(controls), 4)
+                for index, control in enumerate(controls):
+                    if index:
+                        self.page.keyboard.press("Tab")
+                    self.assertTrue(control.evaluate("e => e === document.activeElement"))
+                self.page.keyboard.press("Escape")
+                self.assertFalse(actions.is_visible())
+                self.assertTrue(self.page.evaluate("document.activeElement.matches('[data-passage]')"))
+
+    def test_standalone_workbook_fits_with_saved_preview_and_reader_theme(self):
+        self.page.emulate_media(color_scheme="dark")
+        self.chapter(1, ko=True)
+        link = self.page.get_by_role("link", name="새 탭에서 실습 ↗")
+        workbook_url = link.evaluate("a => a.href")
+        source = "-- Saved solution\n" * 40
+        self.page.evaluate("""async ([url, source]) => {
+            const descriptorURL = new URL(new URL(url).searchParams.get('exercise'), location.origin);
+            const desc = await (await fetch(descriptorURL)).json();
+            const starter = await (await fetch(new URL(desc.starter, descriptorURL))).text();
+            const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(starter));
+            const hash = Array.from(new Uint8Array(bytes), byte => byte.toString(16).padStart(2, '0')).join('');
+            const { openDrafts } = await import('/static/workbook-drafts.mjs');
+            const storage = await openDrafts();
+            const exercise = [desc.book, desc.edition, desc.chapter, desc.exercise];
+            for (let i = 0; i < 12; i++) {
+                await storage.write([...exercise, 'earlier-' + i], null, hash, source);
+            }
+            await storage.write([...exercise, desc.revision], null, hash, source);
+        }""", [workbook_url, source])
+        theme = self.page.locator(".reader-theme")
+        theme.click()  # System dark -> explicit light before opening the new tab.
+        workbook = self.context.new_page()
+        workbook.set_default_timeout(5000)
+        workbook.emulate_media(color_scheme="dark")
+        workbook.route(re.compile(r"^https?://(?!127\.0\.0\.1:)"), lambda route: route.abort())
+        workbook.on("pageerror", lambda error: self.page_errors.append(str(error)))
+        frame = workbook.locator("iframe.workbook-frame")
+        history = workbook.get_by_text("저장한 풀이 및 이전 revision", exact=True)
+        preview = workbook.get_by_role("textbox", name="저장한 풀이 미리보기")
+
+        def assert_editor_fits(width, height, mode):
+            workbook.wait_for_function(
+                "mode => getComputedStyle(document.body).backgroundColor === mode",
+                arg="rgb(255, 255, 255)" if mode == "light" else "rgb(32, 42, 50)")
+            bottom, editor_height, document_width = frame.evaluate("""e => {
+                const rect = e.getBoundingClientRect();
+                return [rect.bottom, rect.height, document.documentElement.scrollWidth];
+            }""")
+            self.assertLessEqual(bottom, height + 1)
+            self.assertGreaterEqual(editor_height, 220)
+            self.assertEqual(document_width, width)
+
+        for width, height in ((390, 844), (1440, 900), (1920, 1080)):
+            with self.subTest(width=width):
+                workbook.set_viewport_size({"width": width, "height": height})
+                workbook.goto(workbook_url)
+                frame.wait_for()
+                self.assertIn("편집기에 연결하는 중", workbook.get_by_role("status").inner_text())
+                assert_editor_fits(width, height, "light")
+                if width > 390:
+                    self.assertTrue(workbook.locator("[data-workbook-fullscreen]").evaluate("""root => {
+                        const controls = root.querySelectorAll('strong, [role=status], section > a, summary');
+                        const rows = [...controls].map(e => e.getBoundingClientRect());
+                        return rows.length === 4 && Math.max(...rows.map(r => r.top)) <
+                            Math.min(...rows.map(r => r.bottom));
+                    }"""), "The desktop app bar should fit on one row")
+                history.click()
+                show_preview = workbook.get_by_role("button", name="미리보기", exact=True).first
+                show_preview.wait_for()
+                assert_editor_fits(width, height, "light")
+                self.assertTrue(workbook.locator("details > div").evaluate("""e =>
+                    e.scrollHeight > e.clientHeight && getComputedStyle(e).overflowY === 'auto'
+                """))
+                show_preview.click()
+                self.assertEqual(preview.input_value(), source)
+                self.assertTrue(preview.evaluate("e => e.scrollHeight > e.clientHeight"))
+                assert_editor_fits(width, height, "light")
+                theme.click()  # Explicit dark propagated via the browser's storage event.
+                assert_editor_fits(width, height, "dark")
+                theme.click()  # System dark, then the OS switches to light.
+                workbook.wait_for_function("document.documentElement.style.colorScheme === ''")
+                assert_editor_fits(width, height, "dark")
+                workbook.emulate_media(color_scheme="light")
+                assert_editor_fits(width, height, "light")
+                workbook.emulate_media(color_scheme="dark")
+                theme.click()  # Restore explicit light before the next viewport.
+                assert_editor_fits(width, height, "light")
+
     def test_workbook_layout_and_print(self):
         self.page.emulate_media(color_scheme="dark")
         self.page.set_viewport_size({"width": 1920, "height": 1080})

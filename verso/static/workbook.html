@@ -4,10 +4,21 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lean workbook</title>
+  <script>
+    // Honor an explicit reader theme, otherwise follow the OS.
+    function syncTheme() {
+      try {
+        const mode = JSON.parse(localStorage.getItem('pl-reader:theme'));
+        document.documentElement.style.colorScheme = ['light', 'dark'].includes(mode) ? mode : '';
+      } catch { /* System preference also works without storage. */ }
+    }
+    syncTheme();
+    addEventListener('storage', syncTheme);
+  </script>
   <link rel="stylesheet" href="workbook-views.css">
   <script type="module" src="workbook-views.mjs"></script>
 </head>
 <body class="workbook-fullscreen">
-  <main data-workbook-fullscreen></main>
+  <main data-workbook-fullscreen><strong>Lean</strong></main>
 </body>
 </html>

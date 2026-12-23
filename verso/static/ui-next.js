@@ -1194,11 +1194,19 @@
     bar.append(hint);
     document.body.append(bar);
     const wrapper = main.querySelector('.content-wrapper');
-    let block, timer, key, moving;
-    function hide() {
-      clearTimeout(timer);
+    let block, hoverTimer, leaveTimer, key, moving;
+    function cancelLeave() {
+      clearTimeout(leaveTimer);
+      leaveTimer = undefined;
+    }
+    function closeBar() {
+      cancelLeave();
       bar.hidden = true;
       block?.classList.remove('passage-active');
+    }
+    function hide() {
+      clearTimeout(hoverTimer);
+      closeBar();
     }
     function position() {
       if (bar.hidden) return;
@@ -1226,6 +1234,7 @@
     function show(target) {
       if (!target || main.classList.contains('picking-passage') || !getSelection().isCollapsed ||
           document.querySelector('dialog[open],.study-selection:not([hidden]),.reader-note-card:not([hidden]),.term-popover:not([hidden]),.xref-preview:not([hidden])')) return;
+      cancelLeave();
       block?.classList.remove('passage-active');
       block = target;
       block.classList.add('passage-active');
@@ -1236,19 +1245,45 @@
       position();
     }
     function later() {
-      clearTimeout(timer);
-      if (!bar.matches(':focus-within')) timer = setTimeout(hide, 250);
+      // Closing this bar must not cancel the next passage's pending hover.
+      if (leaveTimer === undefined && !bar.matches(':focus-within')) leaveTimer = setTimeout(closeBar, 250);
+    }
+    function trackPointer(event, target) {
+      if (bar.hidden || event.pointerType === 'touch') return;
+      if (block.contains(target) || bar.contains(target)) return cancelLeave();
+      if (bar.classList.contains('in-gutter') && target instanceof Element &&
+          !target.closest('[data-passage], .context-lane')) {
+        const passage = block.getBoundingClientRect();
+        const toolbar = bar.getBoundingClientRect();
+        const padding = 10;
+        const {clientX: x, clientY: y} = event;
+        // Keep hover across the gap while leaving the underlying page clickable.
+        if (x >= Math.min(passage.left, toolbar.left) - padding &&
+            x <= Math.max(passage.right, toolbar.right) + padding &&
+            y >= Math.min(passage.top, toolbar.top) - padding &&
+            y <= Math.max(passage.bottom, toolbar.bottom) + padding) return cancelLeave();
+      }
+      later();
     }
     main.addEventListener('pointerover', event => {
       const target = event.target.closest('[data-passage]');
       if (!target || bar.matches(':focus-within') || event.pointerType === 'touch' ||
           target.contains(event.relatedTarget)) return;
-      clearTimeout(timer);
-      timer = setTimeout(() => show(target), 300);
+      if (target === block && !bar.hidden) return cancelLeave();
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => show(target), 300);
     });
     main.addEventListener('pointerout', event => {
       const target = event.target.closest('[data-passage]');
-      if (target && !target.contains(event.relatedTarget)) later();
+      if (!target || target.contains(event.relatedTarget)) return;
+      clearTimeout(hoverTimer);
+      trackPointer(event, event.relatedTarget);
+    });
+    document.addEventListener('pointermove', event => {
+      if (bar.classList.contains('in-gutter')) trackPointer(event, event.target);
+    }, {passive:true});
+    document.addEventListener('pointerout', event => {
+      if (!event.relatedTarget) trackPointer(event, null);
     });
     main.addEventListener('focusin', event => {
       if (bar.contains(event.target)) return;
@@ -1259,8 +1294,9 @@
     main.addEventListener('focusout', event => {
       if (event.target === block && !bar.contains(event.relatedTarget)) hide();
     });
-    bar.onpointerenter = () => clearTimeout(timer);
-    bar.onpointerleave = later;
+    bar.onpointerenter = cancelLeave;
+    bar.onpointerleave = event => trackPointer(event, event.relatedTarget);
+    bar.addEventListener('focusin', cancelLeave);
     bar.addEventListener('focusout', event => { if (!moving && !bar.contains(event.relatedTarget)) hide(); });
     start.onclick = () => {
       const first = [...main.querySelectorAll('[data-passage]')].find(p => p.getClientRects().length &&
