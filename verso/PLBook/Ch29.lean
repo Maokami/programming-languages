@@ -11,11 +11,8 @@ file := "chapter-29"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 2 (Lambda calculus, type systems, control and effects), closing [Chapters 14–28](chapter-14/index.html): binding, evaluation strategies, the CEK machine, safety for Bool/Nat, functions, products and sums, `fix` and recursive types, inference, `let`-polymorphism, subtyping, references, System F, exceptions and CPS, and linear/ownership types.
-
 *Goal.* Restore every hidden premise of the Part 2 safety theorems, derive multi-step safety from progress and preservation once in full (verified in [`Safety.lean`](lean/Safety.html)), run one typed program through both theorems step by step, and list precisely what safety does not guarantee.
 
-*Next.* Each guarantee missing from safety becomes a question of Part 3: termination ([Chapter 30](chapter-30/index.html)), equivalence of implementations ([Chapter 31](chapter-31/index.html)), initial algebras and folds ([Chapter 32](chapter-32/index.html)), domains and PCF ([Chapters 33–34](chapter-33/index.html)), and computational adequacy and full abstraction ([Chapters 35–37](chapter-35/index.html)).
 :::
 
 The worked example uses the syntax-directed store language of Chapter 25 with products and sums. This chapter adds a common proof of path safety and a matrix of its premises. The rows compare separate contracts: subsumption, exceptional outcomes, and resource accounting each have their own conditions. Lean 4 checks one of three numbered theorems, the generic path result with instances for Chapters 17 and 19–20; the store results are on paper.
@@ -36,13 +33,6 @@ It has type $`\mathsf{Nat}\times\mathsf{Ref}\ \mathsf{Nat}`. Started in the empt
 Start with an empty store. The first step replaces `ref 0` with a fresh location $`\ell`, adds $`\ell\mapsto 0` to the store, and adds $`\ell{:}\mathsf{Nat}` to its typing. As you read the matrix, ask which rows justify that growth and what each row allows as a final state. In this run the final pair contains the number zero and the location itself.
 
 That sentence hides a great deal. The rows of the safety table behind it were proved in [Chapters 17](chapter-17/index.html), [19](chapter-19/index.html), [20](chapter-20/index.html), [23](chapter-23/index.html) and [25](chapter-25/index.html), each for its own language and each with premises hidden in its notation. Chapter 17 wrote $`\vdash t:T` for a language without variables. Chapters 19 and 20 used the same notation to mean “in the empty context”. Throughout Part 2, $`\vdash t:T` abbreviates $`\varnothing\mid\varnothing\vdash t:T` ([Lambda card, Judgments](lambda-card/index.html#lambda-judgments)). From Chapter 25 the store typing may be nonempty, and progress then also needs a well-typed store. [Chapters 21](chapter-21/index.html), [24](chapter-24/index.html), [27](chapter-27/index.html) and [28](chapter-28/index.html) changed the shape of the theorems themselves: a new value form, a subsumption rule, a third outcome `raise v`, and a resource discipline.
-
-An engineer who has shipped a compiler knows the failure mode. A pass is “proved correct”, and the bug lives in a precondition nobody wrote down: an invariant on the heap, a closedness assumption, a calling convention. This chapter writes every premise back. It does four things:
-
-1. It integrates Chapters 14–28 into one comparison matrix (§29.2).
-2. It restates progress, preservation and safety with all premises and proves safety from the other two (§29.3).
-3. It runs $`u` through both theorems, step by step, and shows what breaks when a premise is dropped (§29.4).
-4. It lists what safety does not say, and maps each gap to Part 3 (§29.5).
 
 # The Part 2 map in one matrix
 %%%
@@ -331,7 +321,7 @@ The run ends with $`\{{!}l,l\}\mid\mu_1\to\{0,l\}\mid\mu_1` by E-Pair1 above E-D
 tag := "ch29-s4"
 %%%
 
-Theorem 29.4 speaks about every _finite_ path from a typed configuration. Each configuration on the path is typed at $`T` under some store typing, and the last is a value or takes a step. If the path ends at a value $`v`, then $`\varnothing\mid\Sigma'\vdash v:T` and canonical forms give the shape of $`v`. The run of $`u` ends at $`\{0,l\}`: a pair (Row 3) of a numeric value (Row 1) and a location with $`\Sigma_1(l)=\mathsf{Nat}` (Row 7). Safety says nothing more. Each gap below is a counterexample to a stronger reading, and each points into Part 3.
+Theorem 29.4 speaks about every _finite_ path from a typed configuration. Each configuration on the path is typed at $`T` under some store typing, and the last is a value or takes a step. If the path ends at a value $`v`, then $`\varnothing\mid\Sigma'\vdash v:T` and canonical forms give the shape of $`v`. The run of $`u` ends at $`\{0,l\}`: a pair (Row 3) of a numeric value (Row 1) and a location with $`\Sigma_1(l)=\mathsf{Nat}` (Row 7). Safety says nothing more.
 
 *Example 29.7 (A typed program that never stops).* Let
 
@@ -339,109 +329,15 @@ $$`p=\mathsf{let}\ r=\mathsf{ref}\ (\lambda y{:}\mathsf{Unit}.y)\ \mathsf{in}\ (
 
 Then $`\vdash p:\mathsf{Unit}`, and the path from $`p\mid\varnothing` never ends (Landin’s knot: the store ties a recursive loop without `fix`). Every configuration after the first step is typed under $`\Sigma_p=(\varnothing,l{:}\mathsf{Unit}\to\mathsf{Unit})`, and each one steps, so safety is not contradicted. (The computation is in the Further problem.)
 
-* *Termination.* Safety rules out a stuck endpoint for every finite prefix; an infinite run satisfies that at every prefix. Example 29.7 does it with references; $`\mathsf{fix}\,(\lambda f{:}\mathsf{Unit}\to\mathsf{Unit}.f)\ \mathsf{unit}` does it with [Chapter 21](chapter-21/index.html). For the pure STLC of Chapters 19–20, without `fix` and without references, every closed typed term does reach a value—but that is a _different theorem_, strong normalization, and its proof cannot be a plain induction on typing derivations: the β-case substitutes into a body whose normalization the hypothesis does not cover. [Chapter 30](chapter-30/index.html) proves it by induction on types using unary logical relations.
-* *Which value, and whether two programs are interchangeable.* E-RefV may choose any fresh location, so $`u` may also end at $`\{0,l'\}` with $`l'\ne l`; the results differ by a renaming of locations ([Chapter 25, Further problem](chapter-25/index.html#ch25-s6)). Safety says nothing about uniqueness or about when two programs behave the same in every context. That is a _binary_ question, answered by [Chapter 31](chapter-31/index.html): two counter implementations hidden behind an existential type ([Chapter 26](chapter-26/index.html)) are related by a binary logical relation and cannot be distinguished by any client.
+* *Termination.* Safety rules out a stuck endpoint for every finite prefix; an infinite run satisfies that at every prefix. Example 29.7 does it with references; $`\mathsf{fix}\,(\lambda f{:}\mathsf{Unit}\to\mathsf{Unit}.f)\ \mathsf{unit}` does it with [Chapter 21](chapter-21/index.html). For the pure STLC of Chapters 19–20, without `fix` and without references, every closed typed term does reach a value—but that is a _different theorem_, strong normalization, and its proof cannot be a plain induction on typing derivations: the β-case substitutes into a body whose normalization the hypothesis does not cover.
+* *Which value, and whether two programs are interchangeable.* E-RefV may choose any fresh location, so $`u` may also end at $`\{0,l'\}` with $`l'\ne l`; the results differ by a renaming of locations ([Chapter 25, Further problem](chapter-25/index.html#ch25-s6)). Safety says nothing about uniqueness or about when two programs behave the same in every context. For example, comparing two implementations of an existential package ([Chapter 26](chapter-26/index.html)) requires a guarantee about what clients can observe.
 * *Untyped terms.* Safety assumes a typing. Without one a term may get stuck, as $`\mathsf{if}\ 0\ \mathsf{then}\ \mathsf{true}\ \mathsf{else}\ \mathsf{false}` does ([Chapter 17, §17.2](chapter-17/index.html#ch17-s1)), or may run well: $`\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ 0\ \mathsf{else}\ \mathsf{false}` has no type yet steps to $`0` ([Chapter 17, Exercise 17.3](chapter-17/index.html#ch17-exercises)). The type system is sound, not complete, with respect to “does not get stuck”.
 * *The inference form.* Theorems 29.2–29.3 concern the explicitly typed language, where T-Let generalizes nothing. Without the value restriction the inference form is not safe ([Chapter 25, Theorem 25.12](chapter-25/index.html#ch25-s4)). With it, this book does not prove the inference form safe; [Chapter 22](chapter-22/index.html) proves only that unification is sound and complete for declarative constraint typing.
 * *Other machines.* Safety is stated for the substitution semantics. For the untyped CBV core, [Chapter 16, Theorem 16.17](chapter-16/index.html#ch16-s6) (whose machine well-formedness, progress, and administrative-measure steps are checked in [`CEK.lean`](lean/CEK.html), while unloading and CBV equivalence are paper proofs) proves that the CEK machine agrees with CBV substitution, transferring safety from substitution to the machine for closed programs; extending the machine with stores or handlers requires extending that correspondence as well.
 * *Resources.* For [Chapter 28](chapter-28/index.html), “not stuck” does not by itself mean “no use after free”; the linear-context resource invariant must be carried separately.
-* *Meaning.* Safety is a purely syntactic fact about steps. It never says what a term of type $`\mathsf{Nat}\to\mathsf{Nat}` _denotes_. Part 1 answered this question for IMP by least fixed points ([Chapters 7–9](chapter-07/index.html)); for higher-order recursive programs Part 3 supplies initial algebras for data ([Chapter 32](chapter-32/index.html)), Scott domains and fixed-point induction for recursion ([Chapter 33](chapter-33/index.html)), a language to interpret (PCF, [Chapter 34](chapter-34/index.html)), and the theorem that meaning and execution agree on observable results—computational adequacy ([Chapters 35–36](chapter-35/index.html))—with full abstraction as the limit ([Chapter 37](chapter-37/index.html)).
+* *Meaning.* Safety is a purely syntactic fact about steps. It never says what a term of type $`\mathsf{Nat}\to\mathsf{Nat}` _denotes_. Part 1 answered this question for IMP by least fixed points ([Chapters 7–9](chapter-07/index.html)).
 
-*Table 29.4 (Gaps in type safety and where Part 3 answers them).*
-
-:::table +header
-*
-  * Gap in safety
-  * Counterexample here
-  * Part 3 answer
-  * Technique
-*
-  * Termination
-  * Example 29.7; `fix` ([Ch. 21](chapter-21/index.html))
-  * [Ch. 30](chapter-30/index.html): strong normalization
-  * Unary logical relation
-*
-  * Equivalence of programs
-  * $`\{0,l\}` vs $`\{0,l'\}`
-  * [Ch. 31](chapter-31/index.html): representation independence
-  * Binary logical relation
-*
-  * Meaning of data
-  * —
-  * [Ch. 32](chapter-32/index.html): initial algebras, fold
-  * Uniqueness of homomorphisms
-*
-  * Meaning of recursion
-  * `fix`, Landin’s knot
-  * [Ch. 33–34](chapter-33/index.html): domains, PCF
-  * Scott induction
-*
-  * Meaning vs execution
-  * —
-  * [Ch. 35–37](chapter-35/index.html): adequacy, full abstraction
-  * Formal approximation relation
-:::
-
-Table 29.5 previews the two kinds of logical relation so that the reader enters Part 3 knowing why arity separates termination from equivalence.
-
-*Table 29.5 (Unary versus binary logical relations).*
-
-:::table +header
-*
-  * Axis
-  * Unary logical relation ([Ch. 30](chapter-30/index.html))
-  * Binary logical relation ([Ch. 31](chapter-31/index.html))
-*
-  * Arity
-  * One term: $`t\in\mathcal{R}_T`
-  * Two terms: $`(t_1,t_2)\in\mathcal{R}_T`
-*
-  * Defined by
-  * Structural recursion on the type $`T`
-  * Structural recursion on the type $`T`
-*
-  * Target property
-  * Strong normalization
-  * Representation independence / equivalence
-*
-  * Gap of safety it fills
-  * Termination
-  * “Which value”, interchangeability
-:::
-
-Finally, Table 29.6 places Parts 1–3 into the book’s semantic triad.
-
-*Table 29.6 (The three branches of semantics across Parts 1–3).*
-
-:::table +header
-*
-  * Axis
-  * Operational
-  * Denotational
-  * Axiomatic
-*
-  * Key question
-  * How does it run?
-  * What does it mean?
-  * What does it satisfy?
-*
-  * Part 1 (IMP)
-  * [Ch. 2–6](chapter-02/index.html)
-  * [Ch. 7–9](chapter-07/index.html)
-  * [Ch. 10–12](chapter-10/index.html)
-*
-  * Part 2 ($`\lambda`)
-  * [Ch. 15–16](chapter-15/index.html), safety (this chapter)
-  * — (deferred)
-  * Types as lightweight specifications
-*
-  * Part 3
-  * PCF evaluation ([Ch. 34](chapter-34/index.html))
-  * Domains and adequacy ([Ch. 33–37](chapter-33/index.html))
-  * —
-:::
-
-Part 2 was almost entirely operational. Part 3 returns to meaning.
+[Chapter 30](chapter-30/index.html) begins Part 3 by proving strong normalization for the pure simply typed calculus using a unary logical relation.
 
 # Exercises
 %%%
@@ -468,20 +364,6 @@ Proof outline
 Part (a): no induction; apply each entry of the safety table in three moves—check its premises, name the rule that steps or the lemma that retypes, and read off the next term, store and store typing. Part (b): splitting off the _first_ step changes the starting configuration, so the induction property must quantify over the starting $`\Sigma` (as in `safety_invariant`): $`Q(t\mid\mu\to^{*}t'\mid\mu')\coloneqq\forall\Sigma.\ t\mid\mu\text{ typed under }\Sigma\Rightarrow\exists\Sigma'\supseteq\Sigma.\ t'\mid\mu'\text{ typed under }\Sigma'`.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch29-s6"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Write Theorems 29.2–29.3 and Definition 29.1. Underline the premises: a typing, the empty context, a well-typed store, a growing store typing. For each, name the chapter whose notation hid it. Point at Table 29.1 and place Chapters 16, 21, 24, 27, 28.
-
-*Joint proof · 30 minutes.* The presenter proves Theorem 29.4 on the board (steps 1–8, with $`P(n)` and the induction hypothesis written out), then runs $`u` through Example 29.5 with three columns: term, store, store typing. Participants name the row and entry at each step. On the board: the step case of Theorem 29.4 and steps 1–3 of Example 29.5. Self-study: steps 4–6 and Exercise 29.1.
-
-*Proof review · 20 minutes.* For each premise, give the example that fails without it (Example 29.6, Exercise 29.3). Close with Example 29.7 and Table 29.4: which Part 3 chapter answers which gap.
-
-*Facilitator’s hint.* Ask three questions at every step: which row, which entry, which store typing.
 
 # Solutions and Further Reading
 %%%

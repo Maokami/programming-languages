@@ -10,14 +10,10 @@ number := false
 %%%
 
 :::chapterGuide
-*In this appendix.* Appendix A · preservation track on static analysis for IMP (A.4–A.7), summarized in [Chapter 13, §13.5](chapter-13/index.html#ch13-s5).
-
 *Prerequisites.* [Chapters 2–6](chapter-02/index.html) (and [Chapter 7](chapter-07/index.html) for contrast with the information order).
-
-*Next.* [Appendix A.5](appendix-a5/index.html) uses the soundness theorem proved here to justify constant propagation; for deeper machine-checked analyses and optimizations, continue in `lean4-compiler-verification`.
 :::
 
-Consider the command `if y ≤ 0 then (x := 7; z := 0) else (x := 7; z := 1)`, run from a state about which nothing is known. Which branch runs depends on the value of $`y`, so a compiler cannot decide it. Still, every terminating run ends with 7 at $`x`. A following `w := x + 1` could therefore be compiled as `w := 8`. If the second branch assigned 8 to $`x`, the claim “$`x` is 7” would be false on some runs. This appendix makes “known” precise, computes the known facts for every command, and proves that they hold in every final state. Appendix A.5 uses these facts to rewrite programs.
+Consider the command `if y ≤ 0 then (x := 7; z := 0) else (x := 7; z := 1)`, run from a state about which nothing is known. Which branch runs depends on the value of $`y`, so a compiler cannot decide it. Still, every terminating run ends with 7 at $`x`. A following `w := x + 1` could therefore be compiled as `w := 8`. If the second branch assigned 8 to $`x`, the claim “$`x` is 7” would be false on some runs.
 
 # A.4.1 Abstract states
 %%%
@@ -155,6 +151,8 @@ Theorem A.4.8 speaks only about terminating executions, and it gives an inclusio
 
 Compare this with the [loop denotation in §8.3](chapter-08/index.html#ch08-s3). There an increasing chain in the information order determines the exact outcome at each input. Here $`\gamma(X)` is a *set* of concrete states. For soundness it suffices that it contain the entry states and remain closed under the body from states satisfying the guard. Including extra states can cost the analysis a constant, but preserves this guarantee.
 
+[Appendix A.5](appendix-a5/index.html) uses these guaranteed constants to rewrite programs while preserving their final states.
+
 # Exercises
 %%%
 tag := "app-a4-s4"
@@ -180,20 +178,6 @@ Proof outline
 Structural induction on $`c` with $`P(c)\coloneqq\forall\sigma,\sigma',A,\ (\sigma\vdash c\Downarrow\sigma'\land\sigma\in\gamma(A))\Rightarrow\sigma'\in\gamma(f^{\sharp}_{c}(A))`. The abstract state is quantified inside $`P(c)` because the sequence case applies the hypothesis for $`c_2` at $`f^{\sharp}_{c_1}(A)`. In the loop case, fix $`X=f^{\sharp}_{W}(A)` and prove $`\sigma\in\gamma(X)\Rightarrow\sigma'\in\gamma(X)` by a second induction on the loop execution, using Lemma A.4.7.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "app-a4-s5"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Read an abstract state as a list of equations that a state must satisfy. Compute the join in the opening example and the iterates $`X_0,X_1,X_2` of the loop example in §A.4.2.
-
-*Joint proof · 30 minutes.* Write $`P(c)` and the two hypotheses of the conditional case. Prove the case for all three values of $`B^{\sharp}(b,A)`. In step 6, consider both branches the run may have taken, and justify the passage to the join by the direction of the order.
-
-*Proof review · 20 minutes.* State the two inclusions the loop case needs and check them for the loop example. Use Exercise A.4.4 to see which inclusion fails when the loop transfer returns $`A`. Find a state described by a join that no run reaches, and check that it does not contradict Theorem A.4.8.
-
-*Facilitator’s hint.* Pick an entry of the join. Which two branch results had to agree on that name and that value?
 
 # Solutions and Further Reading
 %%%
