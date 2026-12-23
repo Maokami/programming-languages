@@ -87,6 +87,10 @@
   function update(change, feedback = notify) {
     try {
       const next = change(read());
+      if (next === null) {
+        feedback(t('This annotation was deleted in another tab.', '다른 탭에서 이 주석을 삭제했습니다.'));
+        return false;
+      }
       localStorage.setItem(key, JSON.stringify({version: 1, items: next}));
       items = next;
     } catch {
@@ -96,10 +100,6 @@
     notify('');
     refresh();
     return true;
-  }
-  function put(item, feedback) {
-    return update(previous => [...previous.filter(row => row.id !== item.id),
-      {...item, updatedAt: new Date().toISOString()}], feedback);
   }
   window.addEventListener('storage', event => {
     if (event.storageArea !== localStorage || (event.key !== key && event.key !== null)) return;
@@ -178,18 +178,36 @@
     candidates.sort((a, b) => b.score - a.score);
     return candidates[0]?.score !== candidates[1]?.score ? candidates[0] : null;
   }
+  const minimumQuoteLength = 8;
+  const minimumContextScore = 12;
   function resolve(item, project) {
     const target = passage(item.passageId);
-    if (target) {
-      const local = matches(item, target, project);
-      const exact = local.find(match => match.start === item.startOffset &&
-        match.score === item.prefix.length + item.suffix.length);
-      const match = exact || best(local);
-      if (match) return match;
+    const local = target ? matches(item, target, project) : [];
+    const exact = local.find(match => match.start === item.startOffset &&
+      match.score === item.prefix.length + item.suffix.length);
+    if (exact) return exact;
+    // A relocated quote needs independent support from its surrounding text.
+    if (item.exactQuote.trim().length >= minimumQuoteLength) {
+      const elsewhere = blocks.filter(block => block !== target).flatMap(block => matches(item, block, project));
+      const match = best([...local, ...elsewhere]);
+      if (match && match.score >= minimumContextScore) return match;
     }
-    const elsewhere = best(blocks.filter(block => block !== target).flatMap(block => matches(item, block, project)));
-    if (elsewhere && (item.exactQuote.length >= 20 || elsewhere.score >= 12)) return elsewhere;
     return {block: target, changed: true};
+  }
+
+  function sameRange(rows, anchor) {
+    return rows.find(row => {
+      if (row.unitPath !== anchor.unitPath || row.exactQuote !== anchor.exactQuote) return false;
+      const match = resolve(row, projection);
+      return !match.changed && match.block.id === anchor.passageId &&
+        match.start === anchor.startOffset && match.end === anchor.endOffset;
+    });
+  }
+
+  function saveSelection(rows, anchor, changes) {
+    const item = sameRange(rows, anchor) || anchor;
+    return [...rows.filter(row => row.id !== item.id),
+      {...item, ...changes, updatedAt: new Date().toISOString()}];
   }
 
   function mark(node, item) {
@@ -336,10 +354,10 @@
       selected = null;
       toolbar.replaceChildren(colorButtons(null, color => {
         cancelSelection();
-        update(previous => [...previous, ...chosen.map(item => ({...item, color}))]);
+        update(previous => chosen.reduce((rows, item) => saveSelection(rows, item, {color}), previous));
       }), button(noteLabel, () => {
         cancelSelection();
-        edit({...chosen[0], color: 'amber'}, start, chosen.slice(1));
+        edit(sameRange(items, chosen[0]) || {...chosen[0], color: 'amber'}, start, chosen.slice(1));
       }));
       place(range.getBoundingClientRect());
     });
@@ -354,7 +372,8 @@
     selection = null;
     toolbar.replaceChildren(colorButtons(item.color, color => {
       hideToolbar();
-      put({...item, color});
+      update(previous => previous.map(row => row.id === item.id ?
+        {...row, color, updatedAt: new Date().toISOString()} : row));
     }), button(noteLabel, () => edit(item, el)), button(t('Copy quote', '인용 복사'), async () => {
       try {
         await navigator.clipboard.writeText(item.exactQuote);
@@ -384,7 +403,8 @@
 
   function edit(item, trigger, extra = []) {
     if (trigger?.matches('[data-passage]')) trigger.tabIndex = -1;
-    let draft = {...item};
+    const existing = items.some(row => row.id === item.id);
+    let color = item.color;
     const title = make('h2', t('Personal note', '개인 메모'));
     const quote = make('blockquote', [item.exactQuote, ...extra.map(row => row.exactQuote)].join('\n'));
     const field = make('textarea');
@@ -398,23 +418,32 @@
     const feedback = text => { message.textContent = text; };
     const actions = make('div', '', 'pl-annotation-actions');
     const swatches = make('div');
-    function chooseColor(color) {
-      draft.color = color;
+    function chooseColor(chosen) {
+      color = chosen;
       swatches.replaceChildren(colorButtons(color, chooseColor));
     }
     if (item.color) chooseColor(item.color);
     const commit = button(t('Save', '저장'), () => {
       const note = field.value.trim();
-      if (!draft.color && !note) {
+      if (!color && !note) {
         feedback(t('Enter a note first.', '메모를 입력해 주세요.'));
         return;
       }
-      if (update(previous => [...previous.filter(row => row.id !== draft.id),
-        {...draft, note, updatedAt: new Date().toISOString()},
-        ...extra.map(row => ({...row, color: draft.color}))], feedback)) editor.close();
+      if (update(previous => {
+        const changes = {color, note};
+        let next;
+        if (existing) {
+          if (!previous.some(row => row.id === item.id)) return null;
+          next = previous.map(row => row.id === item.id ?
+            {...row, ...changes, updatedAt: new Date().toISOString()} : row);
+        } else {
+          next = saveSelection(previous, item, changes);
+        }
+        return extra.reduce((rows, row) => saveSelection(rows, row, {color: color || 'amber'}), next);
+      }, feedback)) editor.close();
     });
     actions.append(commit, button(closeLabel, () => editor.close()));
-    if (items.some(row => row.id === item.id)) {
+    if (existing) {
       actions.append(button(t('Delete', '삭제'), () => {
         if (update(previous => previous.filter(row => row.id !== item.id), feedback)) editor.close();
       }));
@@ -597,7 +626,7 @@
     note(block) {
       const {text} = projection(block);
       const item = anchor(block, text, 0, text.length);
-      if (item) edit(item, block);
+      if (item) edit(sameRange(items, item) || item, block);
     },
     commands(query) {
       const title = t('Open my highlights & notes', '내 하이라이트·메모 열기');

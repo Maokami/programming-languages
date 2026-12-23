@@ -219,6 +219,149 @@ class HighlightsNotesTest(unittest.TestCase):
         drawer.get_by_text(row["exactQuote"], exact=True).click()
         self.assertTrue(self.page.url.endswith("#revised"))
 
+    def test_deleted_note_cannot_be_saved_from_another_tab(self):
+        self.chapter()
+        self.select(self.prose())
+        self.page.locator(TOOL).get_by_role("button", name="Note").click()
+        self.edit_note("Saved before opening both editors")
+        secondary = self.context.new_page()
+        secondary.goto(self.page.url)
+        self.page.locator(MARK).first.click()
+        secondary.locator(MARK).first.click()
+        for page in (self.page, secondary):
+            page.locator(TOOL).get_by_role("button", name="Note").click()
+        secondary.locator(EDITOR).get_by_role("button", name="Delete").click()
+        self.page.locator(".pl-annotations-count").get_by_text("(0)", exact=True).wait_for()
+        self.edit_note("Stale edit")
+        self.assertEqual(self.records(), [])
+        self.page.locator(EDITOR).get_by_text("This annotation was deleted in another tab.").wait_for()
+        self.page.locator(EDITOR).get_by_role("button", name="Close").click()
+        self.select(self.prose())
+        self.page.locator(TOOL).get_by_role("button", name="Note").click()
+        self.edit_note("A new draft still saves")
+        self.assertEqual([row["note"] for row in self.records()], ["A new draft still saves"])
+
+    def fixture_passages(self, html):
+        def revise(route):
+            response = route.fetch()
+            source = response.text()
+            start = source.index(">", source.index("<main")) + 1
+            route.fulfill(response=response, body=source[:start] + html() + source[start:])
+
+        self.page.route("**/chapter-01/index.html", revise)
+
+    def test_revised_quote_requires_length_context_and_unique_best_match(self):
+        quote = "distinctive inference rule"
+        prefix = "Read the original "
+        suffix = " before the next step."
+        mode = "original"
+
+        def render():
+            if mode == "original":
+                return f'<p id="old-passage" data-passage>{prefix}{quote}{suffix}</p>'
+            old = (f'<span id="old-passage" data-current-passage="alias-passage"></span>'
+                   f'<p id="alias-passage" data-passage>Unrelated [{quote}]!</p>'
+                   if mode == "alias" else
+                   f'<p id="old-passage" data-passage>Unrelated [{quote}]!</p>')
+            if mode == "no-context":
+                return old + f'<p id="moved-passage" data-passage>Different [{quote}]?</p>'
+            if mode == "weak-context":
+                return old + f'<p id="moved-passage" data-passage>Different {quote}?</p>'
+            matching = f'{prefix}{quote}{suffix}'
+            if mode == "tie":
+                old = old.replace(f'Unrelated [{quote}]!', matching + " An addition.")
+                matching = "Added: " + matching
+            return old + f'<p id="moved-passage" data-passage>{matching}</p>'
+
+        self.fixture_passages(render)
+        self.chapter()
+        self.select_offsets(self.page.locator("#old-passage"), len(prefix), len(prefix) + len(quote))
+        self.page.locator(TOOL).get_by_role("button", name="Note").click()
+        self.edit_note("Preserve my original note")
+        original, = self.records()
+
+        for mode in ("moved", "alias", "short", "no-context", "weak-context", "tie"):
+            with self.subTest(revision=mode):
+                row = dict(original)
+                if mode == "short":
+                    # A unique occurrence with strong context, so only the length guard rejects it.
+                    row.update(exactQuote="rule", startOffset=original["endOffset"] - 4,
+                               prefix=prefix + quote[:-4])
+                if mode == "tie":
+                    # Both full contexts match, but neither matches the recorded offset.
+                    row.update(startOffset=row["startOffset"] + 2, endOffset=row["endOffset"] + 2)
+                self.page.evaluate("([key, row]) => localStorage.setItem(key, JSON.stringify({version: 1, items: [row]}))",
+                                   [KEY, row])
+                self.page.reload()
+                if mode in ("moved", "alias"):
+                    self.assertEqual(self.page.locator(MARK).all_text_contents(), [quote])
+                    self.assertEqual(self.page.locator(f"#moved-passage {MARK}").count(), 1)
+                else:
+                    self.assertEqual(self.page.locator(MARK).count(), 0)
+                    drawer = self.drawer()
+                    self.assertEqual(drawer.locator(".pl-source-changed").inner_text(), "Source changed")
+                    self.assertTrue(drawer.get_by_text(row["exactQuote"], exact=True).is_visible())
+                    self.assertTrue(drawer.get_by_text(original["note"], exact=True).is_visible())
+                self.assertEqual(self.records(), [row])
+
+    def select_offsets(self, block, start, end):
+        block.scroll_into_view_if_needed()
+        block.evaluate("""(block, [start, end]) => {
+            const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+            const range = document.createRange();
+            let offset = 0;
+            while (walker.nextNode()) {
+                const node = walker.currentNode;
+                const next = offset + node.length;
+                if (offset <= start && start < next) range.setStart(node, start - offset);
+                if (offset < end && end <= next) {
+                    range.setEnd(node, end - offset);
+                    break;
+                }
+                offset = next;
+            }
+            getSelection().removeAllRanges();
+            getSelection().addRange(range);
+        }""", [start, end])
+        self.page.locator(TOOL).wait_for()
+
+    def test_same_range_updates_note_and_color_without_merging_partial_overlap(self):
+        source = "One two three four five six seven eight nine ten."
+        self.fixture_passages(lambda: f'<p id="repeat-passage" data-passage>{source}</p>')
+        self.chapter()
+        block = self.page.locator("#repeat-passage")
+        self.select_offsets(block, 4, 18)
+        self.page.locator(TOOL).get_by_role("button", name="Note").click()
+        self.edit_note("Existing note")
+        existing, = self.records()
+
+        self.select_offsets(block, 4, 18)
+        self.page.locator(TOOL).get_by_role("button", name="Mint").click()
+        recolored, = self.records()
+        self.assertEqual((recolored["id"], recolored["color"], recolored["note"]),
+                         (existing["id"], "mint", "Existing note"))
+        self.assertEqual(block.locator(MARK).count(), 1)
+        self.select_offsets(block, 4, 18)
+        self.page.locator(TOOL).get_by_role("button", name="Note").click()
+        self.assertEqual(self.page.locator(EDITOR).get_by_role("textbox").input_value(), "Existing note")
+        self.edit_note("Updated note")
+        self.assertEqual([(row["id"], row["color"], row["note"]) for row in self.records()],
+                         [(existing["id"], "mint", "Updated note")])
+
+        self.select_offsets(block, 12, 25)
+        self.page.locator(TOOL).get_by_role("button", name="Sky").click()
+        self.page.reload()
+        self.assertEqual(block.text_content(), source)
+        self.assertEqual({row["color"]: (row["startOffset"], row["endOffset"]) for row in self.records()},
+                         {"mint": (4, 18), "sky": (12, 25)})
+        # Click the unshared part of the Sky annotation.
+        block.locator(f'{MARK}[data-hl-color="sky"]').last.click()
+        self.page.locator(TOOL).get_by_role("button", name="Delete").click()
+        remaining, = self.records()
+        self.assertEqual(remaining["id"], existing["id"])
+        self.assertEqual(block.locator(MARK).all_text_contents(), [source[4:18]])
+        self.assertEqual(block.text_content(), source)
+
     def test_drawer_palette_cross_chapter_and_backup(self):
         self.chapter()
         self.select(self.prose())
