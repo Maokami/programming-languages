@@ -299,6 +299,10 @@ This proves $`P(D)` for every derivation $`D`, and hence the theorem. $`\square`
 
 This recovers Example 34.5(2) without heights: a theorem about evaluations shows that a term has none.
 
+:::figureDiagram "ch34-pcf-soundness"
+Figure 34.1. Evaluation preserves denotation. At a function type, equal denotations may still come from different values.
+:::
+
 # Scope: soundness is not adequacy
 %%%
 tag := "ch34-s5"

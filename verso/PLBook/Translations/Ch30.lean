@@ -1,4 +1,4 @@
--- English SHA-256: e3640471452632c933d01fd079c2fc67b355de39d6e14b6d159a70ed2e1091e7
+-- English SHA-256: 858811451f3801123518c9d69453d0561820c09c452167b39168ab54ba0eced8
 -- Terminology SHA-256: 6469bac6cd8fe528c9827b35751bfe787a8afdf12eae4c3446c1a1919b007ba2
 import PLBook.Disclosure
 
@@ -295,6 +295,10 @@ tag := "ch30-s6"
   * 참조 ([25장](chapter-25/index.html)) 아래에서도 성립하는가?
   * 그렇다 ($`\Sigma`와 함께)
   * 아니다 (Landin의 매듭)
+:::
+
+:::figureDiagram "ch30-logical-relations"
+그림 30.1. 기본 보조정리와 CR1로 강정규화를 얻는다. 예 30.1은 강정규화만으로 적용을 처리할 수 없는 이유를 보여 준다.
 :::
 
 # 범위, 반례, 31장으로 가는 다리

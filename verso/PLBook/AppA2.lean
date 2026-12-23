@@ -80,6 +80,10 @@ In words, $`\mathrm{cbexp}(b,d_1,d_0)` meets the contract for $`b,d_1,d_0`. Appe
 
 The theorem says that the machine passes through the exit configuration. It does not say that every instruction of the block runs: in the first run above, positions 3–5 were skipped. Nor does it say what happens at the exit. That depends on the instruction found there, which belongs to the code around the block.
 
+:::figureDiagram "app-a2-branch-exits"
+Figure A.2.1. The guard selects one of two exits measured from the end of the block. Both paths preserve the stack and state.
+:::
+
 # A.2.3 Proof by structural induction
 %%%
 tag := "app-a2-s3"

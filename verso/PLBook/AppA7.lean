@@ -151,6 +151,10 @@ The hypothesis $`P(D_2)` concerns the same loop $`W`. Induction on command synta
 
 This proves $`P(D)` for every derivation $`D`. Given the premises of Theorem A.7.2, apply $`P(D)` to $`L` and $`\sigma''`. $`\square`
 
+:::figureDiagram "app-a7-dead-assignment"
+Figure A.7.1. Removing the final unused write to x preserves the observed z in both executions.
+:::
+
 # A.7.3 What the theorem does not say
 %%%
 tag := "app-a7-s3"

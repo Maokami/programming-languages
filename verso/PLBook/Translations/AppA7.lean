@@ -1,4 +1,4 @@
--- English SHA-256: 599a81498944a317204628ec78784bc355abc0ca4edd8104e40aeed8891637e6
+-- English SHA-256: 0e939132208281918ee98b1afcf8ad5ff48283950b73ac3f7b2b0ae824bc033a
 -- Terminology SHA-256: a47d07532c373563ed9d22016965b7e97f15d031c9257404e6dacf4c3efc60a3
 
 import PLBook.Disclosure
@@ -154,6 +154,10 @@ $`L`과 $`\sigma''`을 고정하고 $`H=\mathrm{live}(W,L)`로 놓은 뒤 $`\sig
 귀납가정 $`P(D_2)`는 같은 반복문 $`W`에 관한 것이다. 명령 구문에 대한 귀납법은 이 가정을 제공하지 못한다.
 
 이로써 모든 유도 $`D`에 대해 $`P(D)`가 증명된다. 정리 A.7.2의 전제가 주어지면 $`L`과 $`\sigma''`에 $`P(D)`를 적용한다. $`\square`
+
+:::figureDiagram "app-a7-dead-assignment"
+그림 A.7.1. 마지막에 쓰인 x 값이 관찰 대상에 없으므로 그 대입을 지워도 두 실행에서 관찰되는 z는 같다.
+:::
 
 # A.7.3 정리가 말하지 않는 것
 %%%

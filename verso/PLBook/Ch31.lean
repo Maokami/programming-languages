@@ -480,6 +480,10 @@ For $`t_{\mathrm h}`, Corollary 31.9 gives $`\llbracket t_{\mathrm h}\rrbracket_
 
 [Chapter 32](chapter-32/index.html#ch32) explains why constructor equations like those for $`\mathrm{obs}` determine a unique fold.
 
+:::figureDiagram "ch31-counter-representations"
+Figure 31.1. The natural and pair counters preserve their relation under increment and return the same count on read.
+:::
+
 # Exercises
 %%%
 tag := "ch31-s5"

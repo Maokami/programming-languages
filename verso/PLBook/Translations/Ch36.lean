@@ -1,4 +1,4 @@
--- English SHA-256: 11911c72f520fe5861ac762c132ac084a02b3b5fdd94d22c454213a3b63248a9
+-- English SHA-256: 7df23126706c690d3f72793e2707962b46e013fb0ed75cb9d408ea17c9916b72
 -- Terminology SHA-256: 9d1183ff98c10b33b166dbdce36ede1214a946c6821c836e1d05c1544afc71ea
 import PLBook.Disclosure
 
@@ -229,6 +229,10 @@ $`f=\llbracket t_1\rrbracket \rho`, $`h=t_1^{*}`, $`w=\mathsf{fix}\ h`로 쓰자
 이로써 귀납이 끝나고 정리 36.6이 증명된다. $`\square`
 
 5단계에서 항 $`w`는 두 번 나타난다. 한 번은 근사되는 항으로, 또 한 번은 $`h`에 주는 인자로 나타난다. 이것이 가능한 까닭은 $`\mathcal{A}`가 단 하나의 항 $`w`에 대한 집합이기 때문이다. 단계마다 항이 바뀔 수 있다면 보조정리 36.4를 적용할 수 없다. 6단계는 증명 전체에서 B-Fix를 쓰는 유일한 곳이며, §35.1에서 예고했듯 B-Fix를 쓰는 곳이 반드시 하나는 있어야 한다(연습문제 36.4).
+
+:::figureDiagram "ch36-adequacy-fixed-point"
+그림 36.1. 고정점 경우에는 의미 근사값만 바뀌고 닫힌 항은 고정된다.
+:::
 
 # 계산적 적절성
 %%%

@@ -1,5 +1,5 @@
--- English SHA-256: 693e0ae75c14aa01c9733f36249c931ccbdf08ae8175e81de6c245f401ed215a
--- Terminology SHA-256: a9f8a7ff70747dae237c99d9d09a321643c8561b388478dfed659e91a399fc05
+-- English SHA-256: a3b74fba05b295f34cef43f605b43e54b12065f38f5401044da62d2872b83b6e
+-- Terminology SHA-256: ce2e39b91a7ab67d95ed38373ebebe939a7a8e35854a256e8eb50329d23039e8
 import PLBook.Disclosure
 
 open Verso.Genre Manual
@@ -256,6 +256,10 @@ $$`P(g)\quad\coloneqq\quad\forall d\in\mathbb N_\bot,\ g(d)\sqsubseteq0.`
 4. 단계 1–2에 의해 $`P`는 허용 성질이다. 단계 3과 정리 33.10에서 $`P(\mathrm{lfp}(F))=P(z)`를 얻는다. $`\square`
 
 $`z(\bot)=\bot`, $`z(k)=0`이므로 보조정리 33.8(c)이 결과를 확인해 준다. 이 $`P`는 $`c_0`을 상수 $`0` 함수라 할 때 $`g\sqsubseteq c_0` 꼴이므로, $`F(c_0)\sqsubseteq c_0`에서 정리 33.5(c)로도 얻을 수 있다. 연습문제 33.4는 그런 꼴이 아닌 성질, 즉 Scott 귀납이 정말로 필요한 성질을 증명한다.
+
+:::figureDiagram "ch33-scott-induction"
+그림 33.1. Scott 귀납은 밑에서 시작해 근사 사슬을 따라 성질을 최소 고정점까지 옮긴다.
+:::
 
 ## 구조적·초기 대수 귀납 대 Scott 귀납
 %%%

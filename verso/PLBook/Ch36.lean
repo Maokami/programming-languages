@@ -228,6 +228,10 @@ This completes the induction and proves Theorem 36.6. $`\square`
 
 In step 5 the term $`w` appears twice: as the term being approximated and as the argument given to $`h`. This works because $`\mathcal{A}` is the set for the single term $`w`; if the term were allowed to change stage by stage, Lemma 36.4 would not apply. Step 6 is the only use of B-Fix in the whole proof, as §35.1 predicted there must be one (Exercise 36.4).
 
+:::figureDiagram "ch36-adequacy-fixed-point"
+Figure 36.1. In the fixed-point case the semantic approximant changes while the closed term stays fixed.
+:::
+
 # Computational adequacy
 %%%
 tag := "ch36-s5"

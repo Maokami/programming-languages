@@ -62,6 +62,10 @@ $$`\begin{aligned}
 
 A difference is handled in the same way. For guards use structural induction on $`b` with $`Q'(b)\coloneqq B(\mathrm{cp}(A,b),\sigma)=B(b,\sigma)`. The constants are unchanged. A comparison uses Lemma A.5.1 and the expression part. Negation and conjunction use Lemma A.5.1 and the hypotheses for their operands. $`\square`
 
+:::figureDiagram "app-a5-constant-propagation"
+Figure A.5.1. The propagated expression keeps its value in concrete states that satisfy the abstract state.
+:::
+
 # A.5.2 Rewriting commands
 %%%
 tag := "app-a5-s2"

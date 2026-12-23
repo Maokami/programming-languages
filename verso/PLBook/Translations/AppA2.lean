@@ -1,4 +1,4 @@
--- English SHA-256: b76aed72ab2acd58d98fb51a8adcde3bccfb9cb46c4bb8a153f0ba7b1ddad43f
+-- English SHA-256: b0076dc8c4f95babf4c561555b0ca6e39a0a0ff5db17de6bb79235991e181347
 -- Terminology SHA-256: b956aaea08e78f1c3699265e30f716d209ad65ed6174a6285c9759ee1f836507
 
 import PLBook.Disclosure
@@ -81,6 +81,10 @@ $$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K|+\mathrm{
 즉 $`\mathrm{cbexp}(b,d_1,d_0)`은 $`b,d_1,d_0`에 대한 계약을 만족한다. 부록 A.3에서는 거리 $`0`과 $`|K'|+1`로 이 정리를 적용한다. $`K'`은 반복문 본체 또는 조건문의 첫 갈래에 해당하는 코드다.
 
 정리는 기계가 출구의 구성을 거친다고 말한다. 블록의 모든 기계 명령어를 실행한다는 보장은 없다. 위 첫 실행에서는 위치 3–5를 건너뛰었다. 출구에서 이후에 일어나는 일은 블록을 둘러싼 코드, 곧 출구 위치에 놓인 기계 명령어에 달려 있다.
+
+:::figureDiagram "app-a2-branch-exits"
+그림 A.2.1. 조건식의 값이 블록 끝을 기준으로 한 두 출구 중 하나를 고른다. 두 경로 모두 스택과 상태를 보존한다.
+:::
 
 # A.2.3 구조적 귀납법을 이용한 증명
 %%%
