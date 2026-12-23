@@ -329,6 +329,10 @@ $$`\mathsf{case}\ \mathsf{unfold}\,[\mathsf{NL}]\,l\ \mathsf{of}\ \mathsf{inl}\ 
 
 Erase the `Cons` row. Which input has no branch? The `Nil` row covers only the left injection. To build a witness for the missing right injection, choose `0` for the natural number and `Nil` for the tail. This gives `Cons(0, Nil)`. An exhaustiveness check can reject the incomplete match before it gets stuck or raises a match failure at run time.
 
+:::figureDiagram "ch21-fix-patterns"
+Figure 21.1. One layer of recursive unfolding and constructor coverage for lists.
+:::
+
 Now put `_ ⇒ 0` first. The wildcard `_` accepts both tags. With the first matching row winning, neither later row can ever run. Exhaustiveness asks whether any input is left over after the last row. Redundancy asks whether a particular row accepts any input still left when we reach it.
 
 [Chapter 22](chapter-22/index.html) shows how to infer types from constraints instead of writing them all by hand.

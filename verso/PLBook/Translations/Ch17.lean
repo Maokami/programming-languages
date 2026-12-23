@@ -1,5 +1,5 @@
--- English SHA-256: 6adb9d8be91d4246de20da829c7746b7c085d74481def7ce2d3e229e5058efb9
--- Terminology SHA-256: b45462615988130191a7633d75c222caaf825aded00767dce3ec167176ee3d3f
+-- English SHA-256: 5c92761cf2c762e17dbfde2306e3aaf6e005871d83f929bc037dcc00a014ef73
+-- Terminology SHA-256: 805ed3166e6dd254d77153b18995ad6a2aa0a7b2ebc827b196f70dce7a4a98b6
 import PLBook.Disclosure
 import PLBook.Lambda.ArithSafety
 
@@ -310,6 +310,10 @@ $$`t_{\mathrm{run}}\to\mathsf{if}\ \mathsf{true}\ \mathsf{then}\ \mathsf{succ}\ 
 이 경로의 모든 항은 타입이 Nat이다. 앞의 두 항은 한 걸음 나아가고, 마지막 항은 값이다. 어느 지점에서도 평가가 막히지 않는다. *타입 안전성*은 바로 이 마지막 관찰 — _경로 위의 어떤 항도 막혀 있지 않다_ — 을 일반화한 것이며, 그 이상은 아니다.
 
 *정리 17.9 (타입 안전성).* 모든 항 $`t,t'`와 모든 타입 $`T`에 대해, $`\vdash t:T`이고 $`t\to^*t'`이면 $`t'`는 값이거나 $`t'\to t''`인 $`t''`가 존재한다. 동치로 말하면, 타입이 있는 항에서 도달 가능한 어떤 항도 막혀 있지 않다.
+
+:::figureDiagram "ch17-arithmetic-type-safety"
+그림 17.1. 산술식과 논리식의 진행과 보존.
+:::
 
 *증명 전략.* 보존이 경로를 따라 타입을 실어 나르고, 진행은 끝에서 한 번만 적용한다. 타입을 고정하고 경로 $`\pi:t\to^*t'`([A.6](imp-card/index.html#imp-a6))에 대해 귀납한다.
 

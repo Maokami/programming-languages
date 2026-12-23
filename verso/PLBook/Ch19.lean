@@ -296,6 +296,10 @@ tag := "ch19-s5"
 
 *Corollary 19.10 (Type safety).* For all terms $`t,t'` and every type $`T`: if $`\vdash t:T` and $`t\to^*t'`, then $`\vdash t':T`, and $`t'` is a value or there exists $`t''` with $`t'\to t''`.
 
+:::figureDiagram "ch19-stlc-type-safety"
+Figure 19.1. Progress and preservation at a function application.
+:::
+
 *Proof strategy.* The step relation is now iterated, so we induct on the number of steps $`n`. Preservation carries the type along the run, and progress is applied once, at the final term.
 
 *Proof.* Fix $`T`. We prove the following statement by induction on $`n\in\mathbb{N}`:
