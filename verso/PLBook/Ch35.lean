@@ -202,6 +202,10 @@ Read $`d\lhd_T t` as “$`d` formally approximates $`t`”. A pair $`(d,u)` with
 
 With this definition Theorem 35.2 will follow from one statement, proved in Chapter 36: $`\llbracket t\rrbracket\lhd_T t` for every closed well-typed $`t`. At $`\mathsf{Nat}`, unfolding Definition 35.6 for $`d=\llbracket t\rrbracket` is literally Theorem 35.2(1).
 
+:::figureDiagram "ch35-formal-approximation"
+Figure 35.1. The arrow clause sends every related input pair to a related output pair. One failing pair refutes the clause.
+:::
+
 ## The logical-relations ladder
 %%%
 tag := "ch35-s2-ladder"

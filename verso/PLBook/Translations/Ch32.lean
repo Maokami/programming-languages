@@ -1,4 +1,4 @@
--- English SHA-256: 62fc83abc6684945b4cc8396dad9b20948a54c28bc22d8ab9a003be20b466385
+-- English SHA-256: ea08fd84078c29f13f5e2c58a21531601f99796abbb2b229e5b47803afe6b5eb
 -- Terminology SHA-256: 2439bfa0994aed33ad9eb68d24d92a3327d171e6289c2a1a86548737ae7a8e3c
 import PLBook.Disclosure
 import PLBook.IMP.Fold
@@ -213,6 +213,10 @@ theorem PLBook.IMP.foldFusion {α : Type u} {β : Type v}
 :::
 
 예를 들어 고정된 상태 $`\sigma`에서의 평가는 함수 대수에서 고정 상태 대수 $`\mathbb Z`로 가는 준동형 $`q\mapsto q(\sigma)`를 준다. 융합에 의해 “함수로 접은 뒤 $`\sigma`에 적용하기”는 모든 트리에서 한꺼번에 “$`\sigma`에서의 조회를 써서 $`\mathbb Z`로 곧바로 접기”와 같다. $`\sigma(x)=3`일 때 $`x-4`에서 두 길은 모두 $`-1`을 준다. 컴파일러 작성자는 같은 보조정리로 트리 위의 연속된 두 패스를 하나로 합친다.
+
+:::figureDiagram "ch32-initial-algebra"
+그림 32.1. A로 가는 접기에 대수 준동형을 합성하면 B로 가는 접기가 된다.
+:::
 
 # 범주론적 일반화: $`F`-대수
 %%%

@@ -1,4 +1,4 @@
--- English SHA-256: 32aefea75e48e012a1a75e531bc1ca087a4c23d96bdf8f038d53ffc8fb9adcff
+-- English SHA-256: 6d6eb0dcb1ca4f6095cd35ca267eed5959c49fb43f1faef88b7199b010264c4b
 -- Terminology SHA-256: e555d92c35b85aa0952d9ac2a35f26bacb738f17dafb8453b507fcc42e763f6f
 
 import PLBook.Disclosure
@@ -63,6 +63,10 @@ $$`\begin{aligned}
 \end{aligned}`
 
 차도 같은 방식으로 다룬다. 가드에 대해서는 $`Q'(b)\coloneqq B(\mathrm{cp}(A,b),\sigma)=B(b,\sigma)`를 두고 $`b`에 대한 구조적 귀납법을 쓴다. 상수는 바뀌지 않는다. 비교식은 보조정리 A.5.1과 식에 대한 부분을 쓴다. 부정과 논리곱은 보조정리 A.5.1과 피연산자에 대한 귀납가정을 쓴다. $`\square`
+
+:::figureDiagram "app-a5-constant-propagation"
+그림 A.5.1. 추상 상태가 기술하는 구체 상태에서는 상수 전파 전후에 식의 값이 같다.
+:::
 
 # A.5.2 명령 다시 쓰기
 %%%

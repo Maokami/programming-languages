@@ -1,4 +1,4 @@
--- English SHA-256: 0bdb923cbfcc01870de47bb570aac1f1480e96b59a6fd9be5304c46f760f2814
+-- English SHA-256: d6764808e4479097742828e02be880ac038e50a69b8ce59a1024c6458ed6ab18
 -- Terminology SHA-256: c5ab1d25bc9e87acb193d8183d7773750ec1e254762b09d3772794ec888b37ed
 
 import PLBook.Disclosure
@@ -96,6 +96,10 @@ $$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|K|,\,S,\,\s
 $$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{ccom}(c)|,\,S,\,\sigma'\rangle.`
 
 즉 $`\mathrm{ccom}(c)`는 $`c`에 대한 계약을 만족한다. $`C`, $`\mathit{pc}`, $`S`에 대한 양화사는 전제 $`\sigma\vdash c\Downarrow\sigma'` 뒤에 온다. 따라서 그 전제의 유도에 대해 귀납할 때 세 양화사를 귀납 성질에 포함한다.
+
+:::figureDiagram "app-a3-command-contract"
+그림 A.3.1. 종료하는 원천 유도에 대응하는 기계 경로는 블록 끝에서 같은 최종 상태와 원래 스택을 얻는다.
+:::
 
 # A.3.3 유도에 대한 귀납법을 이용한 증명
 %%%

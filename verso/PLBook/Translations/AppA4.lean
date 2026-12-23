@@ -1,4 +1,4 @@
--- English SHA-256: e6f1b198a1e5d5c1a955dfc30a361a6b06fd0852b6f80ea7a6db607609bd6d0f
+-- English SHA-256: 2e6b3bf65a2f0479e62d040fa3f6b58b70c776cbd1668df22ccc99e7c7dc76a6
 -- Terminology SHA-256: f055f9fc29cb7cc0dc4672f1fa190c39412797dafeabf09950d5ccaf5ef905d4
 
 import PLBook.Disclosure
@@ -49,6 +49,10 @@ $`\sqsubseteq` 순서에서 위로 갈수록 구체 정보가 줄어든다. x가
 *보조정리 A.4.3 (순서, 이음, 구체화).* 모든 추상 상태 $`A,A'`에 대해 다음이 성립한다. (a) $`A\sqsubseteq A'`이면 $`\gamma(A)\subseteq\gamma(A')`이다. (b) $`A\sqsubseteq A\sqcup A'`이고 $`A'\sqsubseteq A\sqcup A'`이다. (c) $`A\sqsubseteq\{\}`이다.
 
 *증명.* (a) $`\sigma\in\gamma(A)`라 하고 $`x\mapsto n`을 $`A'`의 항목이라 하자. 이는 $`A`의 항목이기도 하므로 $`\sigma(x)=n`이다. (b) $`A\sqcup A'`의 모든 항목은 $`A`의 항목이자 $`A'`의 항목이다. (c) $`\{\}`에는 항목이 없다. $`\square`
+
+:::figureDiagram "app-a4-abstract-join"
+그림 A.4.1. 분기의 추상 상태를 합류하면 공통 항목만 남아 어느 분기에서도 도달하지 않은 상태를 허용할 수 있다.
+:::
 
 # A.4.2 추상 전이
 %%%

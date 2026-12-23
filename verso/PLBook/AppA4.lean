@@ -47,6 +47,10 @@ When you move up in $`\sqsubseteq`, you lose concrete information. Joining a bra
 
 *Proof.* (a) Let $`\sigma\in\gamma(A)` and let $`x\mapsto n` be an entry of $`A'`. It is an entry of $`A`, so $`\sigma(x)=n`. (b) Every entry of $`A\sqcup A'` is an entry of $`A` and of $`A'`. (c) $`\{\}` has no entries. $`\square`
 
+:::figureDiagram "app-a4-abstract-join"
+Figure A.4.1. Joining branch descriptions keeps their common entries and may allow states reached by neither branch.
+:::
+
 # A.4.2 Abstract transfer
 %%%
 tag := "app-a4-s2"

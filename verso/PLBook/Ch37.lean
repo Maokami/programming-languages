@@ -237,6 +237,10 @@ Part 2: Let each $`T_i\ f` test $`f` on $`(\mathrm{tt},\bot)`, $`(\bot,\mathrm{t
 
 These are pointers to further study. The core lesson stays in this chapter: _meaning equality is sound for observation, but need not be complete._
 
+:::figureDiagram "ch37-full-abstraction"
+Figure 37.1. Denotational equality implies contextual equivalence. Parallel or distinguishes meanings that PCF contexts cannot distinguish.
+:::
+
 # The whole book in one map
 %%%
 tag := "ch37-s6"

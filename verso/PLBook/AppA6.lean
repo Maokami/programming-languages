@@ -102,6 +102,10 @@ $$`\mathrm{live}(W,L)=\mathrm{iter}(F,D,20,\varnothing),\qquad F(X)=\mathrm{FV}(
 
 For the opening loop the iteration returns $`X_3` after four applications of $`F`, long before the fuel runs out. Its fallback set is $`D=\{g\}\cup\{g,x,y\}\cup\{z\}=\{g,x,y,z\}`. The number 20 is the course’s choice, and nothing below depends on it. Nothing guarantees that the test succeeds within the fuel either. If it does not, the iteration returns $`D` without any test.
 
+:::figureDiagram "app-a6-loop-liveness"
+Figure A.6.1. The loop head must cover the guard, the exit observation and the body’s input needs.
+:::
+
 # A.6.3 The three inclusions
 %%%
 tag := "app-a6-s3"

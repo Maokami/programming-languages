@@ -255,6 +255,10 @@ $$`P(g)\quad\coloneqq\quad\forall d\in\mathbb N_\bot,\ g(d)\sqsubseteq0.`
 
 Lemma 33.8(c) confirms the result, since $`z(\bot)=\bot` and $`z(k)=0`. This particular $`P` has the form $`g\sqsubseteq c_0` with $`c_0` the constant-$`0` function, so Theorem 33.5(c) would also give it from $`F(c_0)\sqsubseteq c_0`. Exercise 33.4 proves a property with no such form, where Scott induction is genuinely needed.
 
+:::figureDiagram "ch33-scott-induction"
+Figure 33.1. Scott induction carries a property from bottom through the approximation chain to the least fixed point.
+:::
+
 ## Structural/initial-algebra induction versus Scott induction
 %%%
 tag := "ch33-s3-table"

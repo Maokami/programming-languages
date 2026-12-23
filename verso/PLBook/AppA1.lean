@@ -118,6 +118,10 @@ Both $`g` and $`h` satisfy the four equations, so $`g=h`. Apply both sides to $`
 
 The theorem also shows that compiled code never runs out of operands, whatever stack it starts from. It constrains more than the top of the final stack. Suppose we tested compiled code only by reading the top value after a run from the empty stack. A faulty compiler whose code for a sum first discards the whole stack and then pushes the correct answer would pass every such test. A caller computing “the current result plus an older result” would then fail at its next $`\mathsf{plus}`. Theorem A.1.2 rules this out because it identifies $`g(e)` with $`h(e)` at every stack: the stack $`S` must remain below the value. Reversing the order of the two operand blocks would also pass many tests that use only addition, since integer addition is commutative. Subtraction and a nonempty stack below the operands expose these two kinds of error.
 
+:::figureDiagram "app-a1-stack-fold"
+Figure A.1.1. Compiling and running an expression gives the same stack as evaluating it and pushing its value.
+:::
+
 # A.1.3 From lists to positions
 %%%
 tag := "app-a1-s3"

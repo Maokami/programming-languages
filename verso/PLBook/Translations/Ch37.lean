@@ -1,4 +1,4 @@
--- English SHA-256: 492b4b5bfc0cd7b7ec5f4882373ae1db23b716adcd53e601c530c06c271d3856
+-- English SHA-256: 6103d3cfd3a04803470988ef7ff27c78e4afbf8c2d73fb2b507120db844e7758
 -- Terminology SHA-256: 13787f39569646585ad10161ec89bd397ff6ea66f196286159bde473a3676853
 import PLBook.Disclosure
 
@@ -238,6 +238,10 @@ $$`\mathrm{por}(\mathrm{tt})(e)=\mathrm{tt},\quad \mathrm{por}(d)(\mathrm{tt})=\
 * 다른 보완은 모델을 언어에 맞게 줄인다. 게임 의미론(Abramsky–Jagadeesan–Malacaria; Hyland–Ong, 1990년대)은 순차적 PCF의 완전 추상적 모델을 준다. Milner는 완전 추상적인 순서 외연적(order-extensional) 모델이 유일함을 보였지만, 그 실효적 표현에는 문제가 있다. Loader는 유한 PCF의 관찰 동치가 결정 불가능함을 증명했다.
 
 이들은 더 깊은 학습을 위한 길잡이다. 핵심 교훈은 이 장에 남는다. _의미의 같음은 관찰에 대해 건전하지만, 완전할 필요는 없다._
+
+:::figureDiagram "ch37-full-abstraction"
+그림 37.1. 의미의 같음은 문맥 동치를 함의한다. 병렬 논리합은 PCF 문맥으로 구별할 수 없는 두 항의 의미를 구별한다.
+:::
 
 # 책 전체를 한 장의 지도로
 %%%

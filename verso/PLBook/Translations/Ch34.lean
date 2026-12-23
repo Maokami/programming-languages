@@ -1,4 +1,4 @@
--- English SHA-256: 54bfa86a257d06714dd8cb210d41b9d54bee3ef75ea20ce6a007f0440dab0b26
+-- English SHA-256: 87a90dc4c80e74fcca38875eb9bf086d394f3420361934038d64267dc29ebd01
 -- Terminology SHA-256: a460755f49aa4c514de88de707da35f268b12b503b00046536090b2aab51c679
 import PLBook.Disclosure
 
@@ -300,6 +300,10 @@ $`\llbracket T\rrbracket` 위의 연속 함수 $`f=\llbracket t_1\rrbracket`로 
 4. $`\Omega`의 경우: $`\llbracket\Omega\rrbracket`는 $`\mathbb{N}_\bot` 위 항등 함수의 최소 고정점이며, 이는 $`\bot`이다. $`\square`
 
 이로써 예 34.5(2)를 높이 논증 없이 다시 얻는다. 평가에 관한 정리로 어떤 항에 평가가 없음을 보인 것이다.
+
+:::figureDiagram "ch34-pcf-soundness"
+그림 34.1. 평가는 의미를 보존한다. 함수 타입에서는 서로 다른 값이 같은 의미를 가질 수 있다.
+:::
 
 # 범위: 건전성은 적절성이 아니다
 %%%

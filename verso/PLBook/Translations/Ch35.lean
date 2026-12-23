@@ -1,4 +1,4 @@
--- English SHA-256: ef8f3c41b4ee125852a87656165b371a93658b834067e466992c3696ef16a8b4
+-- English SHA-256: 1a14f7c5e31d177813ac88552892505afb2d6cb63cf69ebea4901fa16df06637
 -- Terminology SHA-256: 24e79e001822245a958ad02223f84d08b0cb83cdecf975dc0a4a0fe4fda4cc20
 import PLBook.Disclosure
 
@@ -203,6 +203,10 @@ f\lhd_{T\to S}t\ &\iff\ \forall d\in\llbracket T\rrbracket ,\ \forall u\ \text{w
 $`d\lhd_T t`는 “$`d`가 $`t`를 형식적으로 근사한다”로 읽는다. $`d\lhd_T u`인 쌍 $`(d,u)`를 $`T`에서의 *관계된 쌍*(related pair)이라 한다. 화살표 절은 엄밀히 더 작은 타입 $`T`와 $`S`에서의 관계만 쓰므로 이 재귀는 정초되어 있다. 이는 Cambridge 강의 노트의 Definition 27이다.
 
 이 정의가 있으면 정리 35.2는 36장에서 증명할 하나의 명제, 곧 모든 닫힌 타입이 있는 항 $`t`에 대해 $`\llbracket t\rrbracket\lhd_T t`에서 따라 나온다. $`\mathsf{Nat}`에서 $`d=\llbracket t\rrbracket`로 정의 35.6을 펼치면 문자 그대로 정리 35.2(1)이 된다.
+
+:::figureDiagram "ch35-formal-approximation"
+그림 35.1. 화살표 절은 관계된 모든 인자 쌍에 대해 결과 쌍도 관계될 것을 요구한다. 어긋나는 인자 쌍 하나로 반박할 수 있다.
+:::
 
 ## 논리 관계의 사다리
 %%%

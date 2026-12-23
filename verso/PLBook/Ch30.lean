@@ -295,6 +295,10 @@ Table 30.2 summarizes the dependency chain of the strong normalization proof, an
   * no (Landin’s knot)
 :::
 
+:::figureDiagram "ch30-logical-relations"
+Figure 30.1. The fundamental lemma and CR1 give strong normalization. Example 30.1 shows why strong normalization alone cannot handle application.
+:::
+
 # Scope, counterexamples, and bridge to Chapter 31
 %%%
 tag := "ch30-s7"

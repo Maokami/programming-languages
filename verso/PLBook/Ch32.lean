@@ -212,6 +212,10 @@ Following the paper proof directly without a fresh induction: `hφ` verifies tha
 
 For instance, evaluation at a fixed state $`\sigma` gives the homomorphism $`q\mapsto q(\sigma)` from the function algebra to the fixed-state algebra $`\mathbb Z`. Fusion shows that “fold into functions, then apply to $`\sigma`” equals “fold directly into $`\mathbb Z` with lookup in $`\sigma`”, for every tree at once. On $`x-4` with $`\sigma(x)=3`, both routes give $`-1`. Compiler writers use the same lemma to merge two consecutive passes over a tree into one.
 
+:::figureDiagram "ch32-initial-algebra"
+Figure 32.1. The fold to B factors through the fold to A whenever the second map is an algebra homomorphism.
+:::
+
 # The categorical generalization: $`F`-algebras
 %%%
 tag := "ch32-s4"

@@ -93,6 +93,10 @@ $$`C\vdash\langle\mathit{pc},S,\sigma\rangle\to^*\langle\mathit{pc}+|\mathrm{cco
 
 In words, $`\mathrm{ccom}(c)` meets the contract for $`c`. The quantifiers over $`C`, $`\mathit{pc}` and $`S` come after the hypothesis $`\sigma\vdash c\Downarrow\sigma'`. In an induction on the derivation of that hypothesis, they therefore belong to the induction property.
 
+:::figureDiagram "app-a3-command-contract"
+Figure A.3.1. A terminating source derivation gives a path to the compiled block’s exit, with the same final state and the incoming stack.
+:::
+
 # A.3.3 Proof by induction on derivations
 %%%
 tag := "app-a3-s3"

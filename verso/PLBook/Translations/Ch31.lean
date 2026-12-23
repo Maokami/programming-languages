@@ -1,4 +1,4 @@
--- English SHA-256: 1a89a6d9a9c17f180877e9ad0304ced41ead5f369bcbae8db4d11ac414bad898
+-- English SHA-256: 885a72b863db08770765a5e249d08a3c922ebc1a30bf297d50375730f09caf89
 -- Terminology SHA-256: 1d78b871fa55028b2e7cb89c3706db5db0d30f727a58d4ec3f77983f3eb94b84
 import PLBook.Disclosure
 
@@ -481,6 +481,10 @@ $`t_{\mathrm h}`에 대해 따름정리 31.9는 양변을 계산하지 않고도
 4. *관계를 찾아야 한다.* 정리 31.8은 모든 $`R`에 대해 성립하지만, 따름정리에는 (i)–(iii)을 만족하는 $`R`이 필요하다. 타입 Nat인 어떤 클라이언트 본문이 $`\rho`와 $`\rho'`에서 다른 의미를 가지면, 그런 관계는 존재하지 않는다. $`\rho_{\mathrm Z}`를 $`\mathit{get}`이 항상 $`0`인 것만 빼고 $`\rho_{\mathrm P}`와 같게 두면, $`\mathit{get}\ (\mathit{tick}\ \mathit{start})`는 $`1` 대 $`0`을 뜻한다(연습문제 31.2).
 
 [32장](chapter-32/index.html#ch32)은 $`\mathrm{obs}`의 경우처럼 생성자 등식이 접기를 유일하게 정하는 이유를 설명한다.
+
+:::figureDiagram "ch31-counter-representations"
+그림 31.1. 자연수 카운터와 쌍 카운터는 증가할 때 관계를 보존하고, 읽을 때 같은 수를 돌려준다.
+:::
 
 # 연습문제
 %%%

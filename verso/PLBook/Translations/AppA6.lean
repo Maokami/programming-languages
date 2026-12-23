@@ -1,4 +1,4 @@
--- English SHA-256: 32b545a229cdd6d051f8a1bc1c7efae27172ad98bbe773555a37cfa2410f5cdd
+-- English SHA-256: 886c836bee351566d1842d2e89352fac5be09e81b17e7141a23ddb55f0cafaa7
 -- Terminology SHA-256: 4a2a350db15fabfa34fdc2a6308c1ba44d8b2762951002f531edc39d427d7283
 
 import PLBook.Disclosure
@@ -104,6 +104,10 @@ $`W=\mathsf{while}\ b\ \mathsf{do}\ c`에 대한 생존 전달 함수는 다음�
 $$`\mathrm{live}(W,L)=\mathrm{iter}(F,D,20,\varnothing),\qquad F(X)=\mathrm{FV}(b)\cup L\cup\mathrm{live}(c,X),\qquad D=\mathrm{RV}(W)\cup L.`
 
 도입부 반복문에서는 연료가 다 떨어지기 훨씬 전인 $`F`를 네 번 적용한 뒤에 반복이 $`X_3`을 돌려준다. 그 대체 집합은 $`D=\{g\}\cup\{g,x,y\}\cup\{z\}=\{g,x,y,z\}`이다. 20이라는 숫자는 강의의 선택일 뿐 아래의 어떤 내용도 이에 의존하지 않는다. 연료 안에 검사가 성공한다는 보장도 없다. 성공하지 못하면 반복은 검사 없이 $`D`를 돌려준다.
+
+:::figureDiagram "app-a6-loop-liveness"
+그림 A.6.1. 루프 머리의 집합은 가드, 종료 후 관찰, 본체 실행 전에 필요한 이름을 모두 포함해야 한다.
+:::
 
 # A.6.3 세 가지 포함 관계
 %%%
