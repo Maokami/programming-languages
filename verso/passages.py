@@ -92,7 +92,9 @@ PUBLISHED_ALIASES = {
         'ch01-s5-p-bf855eb9033c',
     ),
     'ch01-s4-p-364513b680df': ('ch01-s4-p-3b1fc268c50a',),
-    'ch01-s9-p-54955174eefa': (
+    'ch01-s9-p-15a0acf786e9': ('ch01-s9-p-494d4fa4b3e5',),
+    'ch01-s9-p-62eb1d43f00f': (
+        'ch01-s9-p-54955174eefa',
         'ch01-s8',
         'ch01-s8-p-0c644921f309',
         'ch01-s8-p-48c46ecfead7',
@@ -228,7 +230,7 @@ PUBLISHED_ALIASES = {
         'ch16-s10-p-8e3e8d025651',
         'ch16-s10-p-abce99a73486',
     ),
-    'ch16-s11-p-df71b5e8ee3a': ('ch16-s11-p-e9e6407843b7',),
+    'ch16-s11-p-dc9332b20bf5': ('ch16-s11-p-df71b5e8ee3a', 'ch16-s11-p-e9e6407843b7'),
     'ch16-s3-p-6749ceb6f6bb': ('ch16-s3-p-c43ced37100e',),
     'ch16-s5-p-19e636fb329d': ('ch16-s5-p-3279f69ad424',),
     'ch16-s8-p-41d07f199409': (

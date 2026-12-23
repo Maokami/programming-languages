@@ -501,9 +501,9 @@ tag := "ch01-s9"
 number := false
 %%%
 
-*Reading for the Seminar.* Deleting the variable axiom leaves a subset of the original derivations. Every remaining derivation therefore gives the evaluator’s result, by the forward implication of Theorem 1.7 for the original rules. But no remaining rule concludes a judgment about $`\operatorname{var}(x)`, although $`\operatorname{eval}\left( {\operatorname{var}(x),\sigma} \right) = \sigma(x)`. Thus completeness fails, while soundness is preserved.
+*Further reading · Counterexamples for the evaluation rules.* Deleting the variable axiom leaves a subset of the original derivations. Every remaining derivation therefore gives the evaluator’s result, by the forward implication of Theorem 1.7 for the original rules. But no remaining rule concludes a judgment about $`\operatorname{var}(x)`, although $`\operatorname{eval}\left( {\operatorname{var}(x),\sigma} \right) = \sigma(x)`. Thus completeness fails, while soundness is preserved.
 
-Adding the extra axiom preserves every original derivation. The reverse implication still holds. The new axiom derives $`\sigma \vdash \operatorname{lit}(0) \Downarrow 1`, while $`\operatorname{eval}\left( {\operatorname{lit}(0),\sigma} \right) = 0`. Thus soundness fails, while completeness is preserved, and the original literal axiom gives a second result for this same tree and state.
+Keep the original rules and add an axiom deriving $`\sigma \vdash \operatorname{lit}(0) \Downarrow 1` in every state. In that same state the original literal axiom still derives $`\sigma \vdash \operatorname{lit}(0) \Downarrow 0`, and the evaluator still returns $`\operatorname{eval}\left( {\operatorname{lit}(0),\sigma} \right) = 0`. The same tree and state now yield both 0 and 1. Completeness survives because every original derivation is still available, but soundness fails because 1 disagrees with the evaluator.
 
 *1.1.* The evaluation equations give $`\operatorname{eval}\left( {e,\sigma} \right) = 2 + \left( {4 + 5} \right) = 11`. The free-variable equations give $`\operatorname{FV}(e) = \left\{ x \right\} \cup \left( {\varnothing \cup \left\{ z \right\}} \right) = \left\{ {x,z} \right\}`. Since $`y \notin \operatorname{FV}(e)`, Corollary 1.11 gives $`\operatorname{eval}\left( {e,\sigma\left\lbrack {y\mapsto - 1} \right\rbrack} \right) = 11`.
 

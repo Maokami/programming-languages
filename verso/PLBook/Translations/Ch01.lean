@@ -1,4 +1,4 @@
--- English SHA-256: 49c40dbc83aa9c994d2bef25cc8881f7fac59456b560ab754a94e837ad8850eb
+-- English SHA-256: 1d837e5e772ab18796c7d96015b1e6af3eb27e1551c6e98a0568833d4dc42de4
 -- Terminology SHA-256: c622b17ab66f9f0871e5e2e9d086fb77c7a0e923da0babe6cf8734c0aafe4d0a
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
@@ -503,9 +503,9 @@ tag := "ch01-s9"
 number := false
 %%%
 
-*세미나 읽기.* 변수 공리를 없애면 원래 유도 중 일부만 남는다. 원래 규칙에 대한 정리 1.7의 정방향에 따라 남은 모든 유도의 결과는 평가 함수의 결과와 같다. 그러나 $`\operatorname{eval}\left( {\operatorname{var}(x),\sigma} \right) = \sigma(x)`인데도 이제는 $`\operatorname{var}(x)`에 관한 판단을 결론으로 삼는 규칙이 없다. 따라서 건전성은 유지되지만 완전성은 깨진다.
+*더 읽을거리 · 평가 규칙의 반례.* 변수 공리를 없애면 원래 유도 중 일부만 남는다. 원래 규칙에 대한 정리 1.7의 정방향에 따라 남은 모든 유도의 결과는 평가 함수의 결과와 같다. 그러나 $`\operatorname{eval}\left( {\operatorname{var}(x),\sigma} \right) = \sigma(x)`인데도 이제는 $`\operatorname{var}(x)`에 관한 판단을 결론으로 삼는 규칙이 없다. 따라서 건전성은 유지되지만 완전성은 깨진다.
 
-공리를 하나 추가해도 원래 유도는 모두 남으므로 역방향은 여전히 성립한다. 새 공리로 $`\sigma \vdash \operatorname{lit}(0) \Downarrow 1`을 유도할 수 있지만 $`\operatorname{eval}\left( {\operatorname{lit}(0),\sigma} \right) = 0`이다. 따라서 완전성은 유지되지만 건전성은 깨진다. 같은 트리와 상태에 원래의 리터럴 공리를 적용하면 두 번째 결과도 나온다.
+원래 규칙을 유지하면서 모든 상태에서 $`\sigma \vdash \operatorname{lit}(0) \Downarrow 1`을 유도하는 공리를 추가하자. 같은 상태에서 원래 리터럴 공리는 여전히 $`\sigma \vdash \operatorname{lit}(0) \Downarrow 0`을 유도하고, 평가 함수도 여전히 $`\operatorname{eval}\left( {\operatorname{lit}(0),\sigma} \right) = 0`을 준다. 이제 같은 트리와 상태에서 0과 1이 모두 유도된다. 원래 유도가 모두 남으므로 완전성은 유지되지만, 1은 평가 함수의 결과와 다르므로 건전성은 깨진다.
 
 *1.1.* 평가 등식에서 $`\operatorname{eval}\left( {e,\sigma} \right) = 2 + \left( {4 + 5} \right) = 11`을 얻고, 자유 변수의 등식에서 $`\operatorname{FV}(e) = \left\{ x \right\} \cup \left( {\varnothing \cup \left\{ z \right\}} \right) = \left\{ {x,z} \right\}`를 얻는다. $`y \notin \operatorname{FV}(e)`이므로 따름정리 1.11에 따라 $`\operatorname{eval}\left( {e,\sigma\left\lbrack {y\mapsto - 1} \right\rbrack} \right) = 11`이다.
 
