@@ -17,7 +17,7 @@ SHA = 'a' * 40
 PR = {'number': 62, 'state': 'open', 'user': {'login': 'github-actions[bot]'},
       'title': '[Reader feedback] [Session 01] Fix notation', 'labels': [{'name': 'reader proposal'}],
       'base': {'ref': r.BASE}, 'head': {'ref': 'feedback/fix', 'sha': SHA, 'repo': {'full_name': r.REPO}}}
-COMMENT = {'id': 9, 'user': OWNER, 'body': '/revise 기호를 구분해 주세요.',
+COMMENT = {'id': 9, 'created_at': '2026-12-22', 'updated_at': '2026-12-22', 'user': OWNER, 'body': '/revise 기호를 구분해 주세요.',
            'issue_url': f'https://api.github.com/repos/{r.REPO}/issues/62', 'html_url': 'https://github.com/request'}
 EVENT = {'sender': OWNER, 'action': 'created', 'issue': {'number': 62, 'pull_request': {}}, 'comment': COMMENT}
 # GitHub supplies a nonempty pull_request object on issue comments.
@@ -25,6 +25,12 @@ EVENT['issue']['pull_request'] = {'url': f'https://api.github.com/repos/{r.REPO}
 
 
 class RevisionTests(unittest.TestCase):
+    def setUp(self):
+        for name, value in [('claimed', False), ('pages', [])]:
+            mocked = patch.object(r, name, return_value=value)
+            mocked.start()
+            self.addCleanup(mocked.stop)
+
     def test_intake_before_installation_skips_but_installed_failures_surface(self):
         workflow = (Path(__file__).resolve().parents[1] / '.github/workflows/pr-revision.md').read_text()
         command = textwrap.dedent(workflow.split('      run: |\n', 1)[1].split('    - name:', 1)[0])
@@ -56,7 +62,7 @@ class RevisionTests(unittest.TestCase):
                 pr = copy.deepcopy(PR)
                 pr.update(title=title, labels=labels)
                 pr['head']['ref'] = branch
-                with patch.object(r, 'api', side_effect=[pr, COMMENT]):
+                with patch.object(r, 'api', side_effect=[pr, COMMENT, {'commit': {'committer': {'date': '2026-12-21'}}}]):
                     item = r.collect('issue_comment', EVENT)
                 self.assertIsNotNone(item)
                 self.assertEqual(item['branch'], branch)
@@ -86,7 +92,7 @@ class RevisionTests(unittest.TestCase):
             self.assertFalse(r.supported(candidate))
 
     def test_command_admitted_and_payload_is_data(self):
-        with patch.object(r, 'api', side_effect=[PR, COMMENT]):
+        with patch.object(r, 'api', side_effect=[PR, COMMENT, {'commit': {'committer': {'date': '2026-12-21'}}}]):
             item = r.collect('issue_comment', EVENT)
         self.assertEqual(item['head'], SHA)
         self.assertEqual(item['body'], '기호를 구분해 주세요.')
