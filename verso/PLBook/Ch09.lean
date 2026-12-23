@@ -11,11 +11,8 @@ file := "chapter-09"
 %%%
 
 :::chapterGuide
-*In this chapter.* Part 1 · denotational semantics, last of [Chapters 7–9](chapter-07/index.html): the bridge from the denotational meaning $`f_c` back to the big-step execution rules of [Chapter 2](chapter-02/index.html).
+*In this chapter.* The denotation $`f_c` returns a state exactly when the big-step rules of [Chapter 2](chapter-02/index.html) derive that result.
 
-*Limit of Chapters 7–8.* [Chapters 7–8](chapter-07/index.html) built $`f_c:\Sigma\to\Sigma_\bot`, with loops as least fixed points, but nothing yet says that $`f_c` agrees with the execution relation; [Chapter 5](chapter-05/index.html) related only big-step and small-step execution.
-
-*Next.* [Chapter 10](chapter-10/index.html) (Hoare logic) defines validity of triples through executions; Theorem 9.6 lets us read that definition equally through $`f_c`, which is the view behind weakest preconditions.
 :::
 
 *Lean 4* · [Correspondence.lean](lean/Correspondence.html), [Denotation.lean](lean/Denotation.html) (5 declarations)
@@ -53,7 +50,7 @@ file := "chapter-09"
 tag := "ch09-s1"
 %%%
 
-We now have two independent definitions of what a command does. [Chapter 2](chapter-02/index.html) gives inference rules: a judgment $`\sigma\vdash c\Downarrow\sigma'` holds when a finite derivation tree exists. [Chapters 7–8](chapter-07/index.html) give a function: $`f_c(\sigma)` is computed by structural recursion on $`c`, and a loop is the least fixed point of its unfolding operator. Nothing guarantees in advance that the two definitions describe the same language. A compiler writer recognizes the situation: a reference interpreter and an independently specified semantics must be proved to agree before either can be trusted as the specification of the other. This chapter proves that agreement.
+We compare the derivation trees of [Chapter 2](chapter-02/index.html) with the denotational semantics of [Chapters 7–8](chapter-07/index.html) on a loop that increments a variable twice.
 
 *Example 9.1 (One loop, two accounts).* Write $`W=\mathsf{while}\ x<2\ \mathsf{do}\ x:=x+1`. Let $`\sigma(x)=0`, $`\sigma_1=\sigma[x\mapsto1]` and $`\sigma'=\sigma_1[x\mapsto2]`. By [A.4](imp-card/index.html#imp-a4) the guard $`x<2` abbreviates $`\neg(2\le x)`; it is true at $`\sigma` and $`\sigma_1` and false at $`\sigma'`.
 
@@ -337,7 +334,7 @@ Part 1 now has three descriptions of a command and two proved bridges between th
   * Aspect
   * Big-Step ↔ Small-Step ([Chapter 5](chapter-05/index.html))
   * Big-Step ↔ Denotational (this chapter)
-  * Axiomatic ([Chapters 10–12](chapter-10/index.html))
+  * Axiomatic ([Chapter 10](chapter-10/index.html))
 *
   * Objects compared
   * derivation trees vs finite paths of configurations
@@ -362,7 +359,7 @@ Part 1 now has three descriptions of a command and two proved bridges between th
   * Nontermination
   * infinite paths ([Chapter 4](chapter-04/index.html))
   * $`f_c(\sigma)=\bot` (Corollary 9.7)
-  * invisible to partial correctness; total correctness in [Chapter 12](chapter-12/index.html)
+  * invisible to partial correctness
 *
   * What is lost
   * —
@@ -389,7 +386,7 @@ theorem PLBook.IMP.threeSemanticsAgreement
 Pairs the symmetric form of `executionIffDenotation` with `terminatingEquivalence` from `PLBook.IMP.Paths`. [View full proof in Correspondence.lean](lean/Correspondence.html#threeSemanticsAgreement)
 :::
 
-*Bridge to Chapter 10.* [Chapter 10](chapter-10/index.html) calls a triple $`\{P\}\,c\,\{Q\}` valid when every terminating execution from a state satisfying $`P` ends in a state satisfying $`Q`. By Theorem 9.6 this reads equally: for every $`\sigma` with $`P(\sigma)`, if $`f_c(\sigma)` is a state then $`Q` holds at it. In the second form the set of states from which $`c` cannot violate $`Q` is a single function of $`Q` computed from $`f_c`; this is the idea behind weakest preconditions (previewed in [Chapter 10](chapter-10/index.html#ch10-s6) and developed in [Chapter 12](chapter-12/index.html)). Hoare logic, however, will reason about $`c` without computing $`f_c` or building derivations—it is the third branch of the map.
+[Chapter 10](chapter-10/index.html) uses Hoare triples $`\{P\}\,c\,\{Q\}` to ask which initial states guarantee the required result whenever execution terminates.
 
 # Exercises
 %%%
@@ -418,20 +415,6 @@ Proof outline
 From derivations to meanings (§9.4): induction on the derivation $`D:\sigma\vdash c\Downarrow\sigma'` with $`P(D)\coloneqq(f_c(\sigma)=\sigma')`. From meanings to derivations (§9.5): structural induction on $`c` with $`Q(c)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ f_c(\sigma)=\sigma'\Rightarrow\sigma\vdash c\Downarrow\sigma'`. In the loop case a nested induction on the stage $`n` proves $`Q_W(n)\coloneqq\forall\sigma,\sigma'\in\Sigma,\ w_n(\sigma)=\sigma'\Rightarrow\sigma\vdash W\Downarrow\sigma'`.
 :::
 ::::
-
-# Reading for the Seminar
-%%%
-tag := "ch09-s9"
-number := false
-%%%
-
-*Definitions · 10 minutes.* Put Example 9.1 on the board: its three loop judgments and the outcomes $`w_1(\sigma')`, $`w_2(\sigma_1)`, $`w_3(\sigma)`. Write $`P(D)`, $`Q(c)` and $`Q_W(n)` side by side using Table 9.A, and mark what each induction runs over.
-
-*Joint proof · 30 minutes.* The presenter proves the loop iteration case of §9.4. A second participant then proves the sequence case of §9.5 with Lemma 9.4, applying $`Q(c_2)` at the intermediate state, and checks the loop case’s nested induction on $`n`.
-
-*Proof review · 20 minutes.* Run the nested induction of §9.5 on Example 9.1 (Exercise 9.2). Discuss Example 9.9 to pinpoint which direction fails if the identity is taken as the meaning of $`\mathsf{while}\ 0<x\ \mathsf{do\ skip}`, and review Corollary 9.8 and Table 9.B.
-
-*Facilitator’s hint.* Name the body result before naming the loop result. The body result comes from a smaller command. The loop result comes from a smaller derivation in §9.4 and from a smaller stage in §9.5.
 
 # Solutions and Further Reading
 %%%
