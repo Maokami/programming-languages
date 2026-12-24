@@ -367,3 +367,79 @@ if (location.protocol === 'file:') {
   }
   document.fonts?.ready?.then(scheduleLayout);
 })();
+
+// Local receipts bridge the time between intake and the next published edition.
+(() => {
+  const panel = document.querySelector('.study');
+  if (!panel) return;
+  const ko = document.documentElement.lang === 'ko';
+  const edition = ko ? 'ko' : 'en';
+  const {session} = panel.dataset;
+  const prefix = 'pl-receipt:' + edition + ':' + session + ':';
+  const issueRoot = 'https://github.com/Maokami/programming-languages/issues/';
+  const displayed = new Map();
+
+  function render(receipt) {
+    if (!receipt || receipt.session !== session || receipt.edition !== edition
+        || !Number.isSafeInteger(receipt.number) || receipt.number < 1
+        || receipt.url !== issueRoot + receipt.number) return;
+    const {number} = receipt;
+    if (document.querySelector('.reader-note-item[data-issue="' + number + '"]')) {
+      try { localStorage.removeItem(prefix + number); } catch {}
+      return;
+    }
+    if (displayed.has(number)) return;
+    let target = document.getElementById(receipt.anchor);
+    const aliases = new Set();
+    while (target?.dataset.currentPassage && !aliases.has(target)) {
+      aliases.add(target);
+      target = document.getElementById(target.dataset.currentPassage);
+    }
+    const anchor = target?.id || '';
+    let group = [...document.querySelectorAll('.reader-local-notes')]
+      .find(node => node.dataset.notesFor === anchor);
+    if (!group) {
+      group = document.createElement('div');
+      group.className = 'reader-notes reader-local-notes';
+      group.dataset.notesFor = anchor;
+      // For tabular passages, insert outside the scroll container.
+      (target?.closest('.table-scroll') || target || panel).after(group);
+    }
+    const card = document.createElement('div');
+    card.className = 'reader-local-receipt';
+    const link = document.createElement('a');
+    link.href = receipt.url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    const correction = receipt.mode === 'correction';
+    const label = ko ? (correction ? '내 정정 · 접수됨' : '내 질문 · 접수됨')
+      : (correction ? 'My correction · Received' : 'My question · Received');
+    link.textContent = label + ' (#' + number + ') ↗';
+    const summary = document.createElement('p');
+    summary.textContent = receipt.title || '';
+    card.append(link, summary);
+    group.append(card);
+    displayed.set(number, card);
+  }
+
+  function read(key) {
+    try { render(JSON.parse(localStorage.getItem(key))); } catch {}
+  }
+  document.addEventListener('reader-receipt', event => render(event.detail));
+  try {
+    for (const key of Object.keys(localStorage)) if (key.startsWith(prefix)) read(key);
+  } catch {}
+  window.addEventListener('storage', event => {
+    if (!event.key?.startsWith(prefix)) return;
+    if (event.newValue) read(event.key);
+    else {
+      const number = Number(event.key.slice(prefix.length));
+      const card = displayed.get(number);
+      if (!card) return;
+      const group = card.parentElement;
+      card.remove();
+      displayed.delete(number);
+      if (!group.children.length) group.remove();
+    }
+  });
+})();

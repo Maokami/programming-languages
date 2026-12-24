@@ -182,6 +182,10 @@ class FollowupConcurrencyTests(unittest.TestCase):
         self.assertEqual(self.group(github('workflow_dispatch', {'inputs': {}})), '99')
         publish = {'workflow_run': {'id': '5', 'name': 'Publish textbook', 'path': '.github/workflows/pages.yml'}}
         self.assertEqual(self.group(github('workflow_run', publish)), '5')
+        publish['workflow_run'].update(head_branch='main', conclusion='success', event='workflow_dispatch')
+        followup = {'inputs': {'published_sha': 'a' * 40}}
+        self.assertEqual(self.group(github('workflow_run', publish)), 'pages')
+        self.assertEqual(self.group(github('workflow_dispatch', followup)), 'pages')
 
 
 class EvaluatorTests(unittest.TestCase):

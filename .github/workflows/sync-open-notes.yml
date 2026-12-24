@@ -5,8 +5,11 @@ on:
   workflow_run:
     workflows: [Continuous reader feedback]
     types: [completed]
+  schedule:
+    - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
 concurrency:
+  # Serialize stamp writes. The sync can recover artifacts of replaced pending runs.
   group: sync-open-notes
   cancel-in-progress: false
 permissions:
@@ -15,6 +18,12 @@ permissions:
   actions: write
 jobs:
   sync:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.path == '.github/workflows/reader-feedback.lock.yml' &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.head_branch == 'main' &&
+       github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

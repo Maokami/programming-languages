@@ -730,6 +730,27 @@ class OpenNotesSyncTests(unittest.TestCase):
                 return subprocess.CompletedProcess(cmd, 0, "", "")
             raise AssertionError(f"Unexpected subprocess call: {cmd}")
 
+        # An unrelated no-op completion arrived before the matching run could stamp.
+        with TemporaryDirectory() as tmp, \
+                patch.object(notes_sync, "fetch_open_feedback_issues", return_value=[i400]), \
+                patch.object(notes_sync, "datetime", wraps=notes_sync.datetime) as clock, \
+                patch.object(notes_sync, "revoke_public_note_label") as revoke:
+            clock.now.return_value = notes_sync.parse_timestamp("2026-12-17T10:06:00Z")
+            pending = notes_sync.collect_open_notes(reviews_directory=Path(tmp), revoke_stale=True)
+            self.assertEqual(pending["notes"], [])
+            revoke.assert_not_called()
+            # A post-label edit invalidates immediately even within the grace period.
+            with patch.object(notes_sync, "fetch_open_feedback_issues", return_value=[
+                dict(i400, last_edited_at="2026-12-17T10:05:30Z"),
+            ]):
+                edited = notes_sync.collect_open_notes(reviews_directory=Path(tmp), revoke_stale=True)
+                self.assertEqual(edited["notes"], [])
+                revoke.assert_called_once_with(400)
+            revoke.reset_mock()
+            clock.now.return_value = notes_sync.parse_timestamp("2026-12-17T10:35:00Z")
+            notes_sync.collect_open_notes(reviews_directory=Path(tmp), revoke_stale=True)
+            revoke.assert_called_once_with(400)
+
         with TemporaryDirectory() as tmp, \
                 patch.object(notes_sync, "fetch_open_feedback_issues", return_value=[i400, i401, i402, i403, i405]), \
                 patch.object(notes_sync, "api", side_effect=fake_api), \
@@ -746,6 +767,7 @@ class OpenNotesSyncTests(unittest.TestCase):
         self.assertEqual(stamped[0][0], f"repos/{notes_sync.REPO}/issues/400/comments")
         self.assertIn(f"<!-- reader-note-approval: {h400} -->", stamped[0][1])
         self.assertIn("<!-- reader-note-run: 999 -->", stamped[0][1])
+        self.assertFalse(notes_sync.approval_valid(dict(i400, title="Edited after the stamp")))
         # All 4 unsafe issues (#401, #402, #403 hash-only, #405 out of scope) had labels revoked.
         self.assertEqual(sorted(revoked), [
             f"repos/{notes_sync.REPO}/issues/401/labels/reader%20note%3A%20public",
@@ -753,6 +775,34 @@ class OpenNotesSyncTests(unittest.TestCase):
             f"repos/{notes_sync.REPO}/issues/403/labels/reader%20note%3A%20public",
             f"repos/{notes_sync.REPO}/issues/405/labels/reader%20note%3A%20public",
         ])
+
+        # When the matching completion is absent, an unrelated sync can still
+        # find the approved run, without treating a fork's matching hash as proof.
+        pending_issue = dict(i400, comments=[])
+        trusted_run = dict(wf_event["workflow_run"], updated_at="2026-12-17T10:05:30Z")
+        fork_run = dict(trusted_run, id=998, head_repository={"full_name": "reader/fork"})
+        earlier_run = dict(trusted_run, id=997, updated_at="2026-12-17T10:04:30Z")
+        stamped.clear()
+        with TemporaryDirectory() as tmp, \
+                patch.object(notes_sync, "fetch_open_feedback_issues", return_value=[pending_issue]), \
+                patch.object(notes_sync, "datetime", wraps=notes_sync.datetime) as clock, \
+                patch.object(notes_sync, "api", side_effect=lambda path, payload=None:
+                             {"workflow_runs": [fork_run, earlier_run, trusted_run]}
+                             if "/runs?" in path else fake_api(path, payload)), \
+                patch.object(notes_sync.subprocess, "run") as download, \
+                patch.object(notes_sync, "revoke_public_note_label") as revoke:
+            clock.now.return_value = notes_sync.parse_timestamp("2026-12-17T10:06:00Z")
+
+            def write_intake(command, **kwargs):
+                self.assertEqual(command[:4], ["gh", "run", "download", "999"])
+                (Path(command[-1]) / "reader-feedback-intake.json").write_text(json.dumps(intake_snapshot))
+
+            download.side_effect = write_intake
+            result = notes_sync.collect_open_notes(reviews_directory=Path(tmp), revoke_stale=True,
+                                                   recover_approvals=True)
+            self.assertEqual([n["number"] for n in result["notes"]], [400])
+            self.assertEqual(len(stamped), 1)
+            revoke.assert_not_called()
 
         # Mismatched run_id in intake snapshot fails closed (stamps nothing and revokes unstamped bot labels).
         i400_fresh = sample_issue(
@@ -996,13 +1046,15 @@ class OpenNotesSyncTests(unittest.TestCase):
         self.assertIn("deleted", sync_yml)
         self.assertIn("transferred", sync_yml)
         self.assertIn("workflow_run:", sync_yml)
+        self.assertIn("schedule:", sync_yml)
+        self.assertTrue(notes_sync.event_qualifies("schedule", {}))
         self.assertIn("Continuous reader feedback", sync_yml)
         self.assertIn("reader-feedback-intake", sync_yml)
         self.assertIn("--intake-snapshot", sync_yml)
         self.assertIn("--revoke-stale-labels", sync_yml)
         self.assertIn("-f reason=open-notes", sync_yml)
         self.assertIn("reason:", pages_yml)
-        self.assertIn("github.event.inputs.reason != 'open-notes'", pages_yml)
+        self.assertNotIn("github.event.inputs.reason != 'open-notes'", pages_yml)
         self.assertIn("--include-resolved", sync_yml)
         self.assertIn("--include-resolved", pages_yml)
         self.assertIn("--allow-api-failure", pages_yml)

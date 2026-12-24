@@ -9,12 +9,13 @@ only approved review keys and optional PR numbers, never raw Issue text. All tex
 here and HTML-escaped again when rendered by Verso.
 """
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+from tempfile import TemporaryDirectory
 import time
 import unicodedata
 from urllib.error import URLError
@@ -53,6 +54,9 @@ MAX_TITLE_LENGTH = 120
 MAX_EXCERPT_LENGTH = 240
 MAX_GRAPHQL_PAGES = 100
 MAX_TIMELINE_PAGES = 20
+# A different issue event or no-op workflow can reach sync while the matching
+# intake artifact is still queued. Pending labels never qualify for display.
+APPROVAL_STAMP_GRACE = timedelta(minutes=30)
 
 FEEDBACK_ISSUES_QUERY = '''query($o:String!,$r:String!,$cursor:String,$state:IssueState!,$label:String!){
   repository(owner:$o,name:$r){
@@ -351,9 +355,25 @@ def approval_valid(issue):
     return True
 
 
+def pending_bot_approval(issue, now):
+    """Return the timestamp of a recent bot label that can still be bound to a review."""
+    labels = issue_labels(issue)
+    if (issue.get('state') != 'open' or 'pull_request' in issue
+            or not {FEEDBACK_LABEL, PUBLIC_NOTE_LABEL} <= labels or labels & EXCLUDED_LABELS
+            or SYNTHETIC.search(issue.get('title') or '') or approval_valid(issue)):
+        return None
+    approved_at, bot, edited_at, malformed = approval_state(issue)
+    if (bot and not malformed and approved_at is not None
+            and (edited_at is None or edited_at < approved_at)
+            and timedelta(0) <= now - approved_at < APPROVAL_STAMP_GRACE):
+        return approved_at
+    return None
+
+
 def stale_approved_issues(issues):
     """Return open textbook feedback issue numbers carrying an invalidated public-note label."""
     stale = []
+    now = datetime.now(timezone.utc)
     for issue in issues:
         if 'pull_request' in issue or issue.get('state') != 'open':
             continue
@@ -363,8 +383,9 @@ def stale_approved_issues(issues):
         if SYNTHETIC.search(issue.get('title') or ''):
             continue
         number = issue.get('number')
-        if isinstance(number, int) and number > 0 and not approval_valid(issue):
-            stale.append(number)
+        if not isinstance(number, int) or number <= 0 or approval_valid(issue) or pending_bot_approval(issue, now):
+            continue
+        stale.append(number)
     return sorted(set(stale))
 
 
@@ -472,7 +493,7 @@ def build_open_notes(issues, *, reviews_directory=REVIEWS_DIR, include_resolved=
 
 def event_qualifies(event_name, event):
     """Decide whether an Actions event can change the public open-notes snapshot."""
-    if event_name == 'workflow_dispatch':
+    if event_name in ('workflow_dispatch', 'schedule'):
         return True
     if event_name == 'workflow_run':
         run = event.get('workflow_run') or {}
@@ -698,7 +719,10 @@ def reconcile_workflow_run_approvals(issues, workflow_run, intake_snapshot):
     if snap_run_id != str(run_id):
         return
     collected_at = parse_timestamp(intake_snapshot.get('collected_at'))
-    cutoff = min(t for t in (run_started_at, collected_at) if t is not None)
+    if collected_at is None:
+        return
+    cutoff = min(run_started_at, collected_at)
+    completed_at = parse_timestamp(workflow_run.get('updated_at'))
     reviewed = {}
     for item in intake_snapshot.get('items') or ():
         if (isinstance(item, dict) and item.get('kind') == 'issue'
@@ -721,7 +745,7 @@ def reconcile_workflow_run_approvals(issues, workflow_run, intake_snapshot):
         approved_at, approved_by_bot, last_edit_at, malformed = approval_state(issue)
         if malformed or not approved_by_bot or approved_at is None:
             continue
-        if approved_at < run_started_at:
+        if approved_at < max(run_started_at, collected_at) or (completed_at and approved_at > completed_at):
             continue
         if last_edit_at is not None and (last_edit_at >= cutoff or last_edit_at >= approved_at):
             continue
@@ -738,6 +762,43 @@ def reconcile_workflow_run_approvals(issues, workflow_run, intake_snapshot):
             print(f'::warning::Failed to stamp approval on issue #{number}: {exc}')
 
 
+def recover_workflow_run_approvals(issues, checked_run_id=None):
+    """Recover trusted intake artifacts when a completion event was missed or coalesced."""
+    now = datetime.now(timezone.utc)
+    pending = [(issue, approved_at) for issue in issues
+               if (approved_at := pending_bot_approval(issue, now)) is not None]
+    if not pending:
+        return
+    workflow = Path(READER_FEEDBACK_WORKFLOW_PATH).name
+    try:
+        recent = api(f'repos/{REPO}/actions/workflows/{workflow}/runs?branch=main&status=success&per_page=50')
+    except API_FAILURE_ERRORS as exc:
+        print(f'::warning::Could not look up reader feedback intake runs: {exc}')
+        return
+    for run in recent.get('workflow_runs', ()):
+        run_id = run.get('id')
+        if (type(run_id) is not int or run_id <= 0 or run_id == checked_run_id
+                or not event_qualifies('workflow_run', {'workflow_run': run})):
+            continue
+        start = parse_timestamp(run.get('run_started_at'))
+        end = parse_timestamp(run.get('updated_at'))
+        if start is None or end is None:
+            continue
+        candidates = [issue for issue, approved_at in pending
+                      if start <= approved_at <= end and not approval_valid(issue)]
+        if not candidates:
+            continue
+        try:
+            with TemporaryDirectory() as directory:
+                subprocess.run(['gh', 'run', 'download', str(run_id), '--repo', REPO,
+                                '--name', 'reader-feedback-intake', '--dir', directory],
+                               check=True, capture_output=True, timeout=15)
+                snapshot = json.loads((Path(directory) / 'reader-feedback-intake.json').read_text(encoding='utf-8'))
+        except (subprocess.SubprocessError, OSError, ValueError):
+            continue
+        reconcile_workflow_run_approvals(candidates, run, snapshot)
+
+
 def revoke_public_note_label(number):
     encoded = quote(PUBLIC_NOTE_LABEL, safe='')
     cmd = ['gh', 'api', f'repos/{REPO}/issues/{number}/labels/{encoded}', '--method', 'DELETE']
@@ -750,7 +811,8 @@ def revoke_public_note_label(number):
 
 
 def collect_open_notes(*, reviews_directory=REVIEWS_DIR, attempts=3, sleep=time.sleep,
-                       revoke_stale=False, workflow_run=None, intake_snapshot=None, include_resolved=False):
+                       revoke_stale=False, workflow_run=None, intake_snapshot=None, include_resolved=False,
+                       recover_approvals=False):
     last_error = None
     issues = None
     for attempt in range(1, max(1, attempts) + 1):
@@ -768,6 +830,8 @@ def collect_open_notes(*, reviews_directory=REVIEWS_DIR, attempts=3, sleep=time.
         raise last_error
     if workflow_run is not None and intake_snapshot is not None:
         reconcile_workflow_run_approvals(issues, workflow_run, intake_snapshot)
+    if recover_approvals:
+        recover_workflow_run_approvals(issues, workflow_run.get('id') if workflow_run and intake_snapshot else None)
     if revoke_stale:
         for number in stale_approved_issues(issues):
             try:
@@ -852,6 +916,7 @@ def main(argv=None):
             revoke_stale=args.revoke_stale_labels,
             workflow_run=workflow_run,
             intake_snapshot=intake_snapshot,
+            recover_approvals=args.check_event and args.revoke_stale_labels,
         )
     except API_FAILURE_ERRORS as exc:
         if not args.allow_api_failure:

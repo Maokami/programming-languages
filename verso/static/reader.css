@@ -2230,3 +2230,17 @@ html[lang=ko] .syntax-figure figcaption {
   .term-ref--new { font-weight: 600; }
   .af-badge { background: white; border: 1pt solid #18202b; color: #18202b; }
 }
+
+.reader-local-receipt {
+  width: fit-content;
+  max-width: 100%;
+  margin-block: .35rem;
+  padding: .45rem .7rem;
+  box-sizing: border-box;
+  border: 1px solid var(--textbook-border, #a5bfb7);
+  border-radius: .45rem;
+  background: var(--textbook-surface, #edf5f2);
+  overflow-wrap: anywhere;
+}
+.reader-local-receipt a { color: var(--textbook-link, #23584c); font-weight: 650; }
+.reader-local-receipt p { margin: .15rem 0 0; }

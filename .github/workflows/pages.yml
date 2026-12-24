@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       reason:
-        description: Optional rebuild reason (e.g. open-notes skips post-publish proposal notifications)
+        description: Optional rebuild reason (e.g. open-notes)
         type: string
         default: ''
 concurrency:
@@ -118,7 +118,7 @@ jobs:
 
   chain:
     needs: verify
-    if: success() && github.actor == 'github-actions[bot]' && github.event.inputs.reason != 'open-notes'
+    if: success() && github.actor == 'github-actions[bot]'
     runs-on: ubuntu-latest
     permissions:
       actions: write

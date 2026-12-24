@@ -38,7 +38,17 @@ permissions:
 # one group (head repository and branch), so their notices and queue dispatch
 # run one after the other and the second sees what the first did.
 concurrency:
-  group: reader-feedback-followup-${{ github.event.workflow_run.path == '.github/workflows/pr-activity.yml' && format('pr-{0}:{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) || github.event.inputs.pr_head && format('pr-{0}', github.event.inputs.pr_head) || github.event.inputs.pull_request && format('pr-{0}', github.event.inputs.pull_request) || github.event.workflow_run.id || github.run_id }}
+  # The explicit dispatch and workflow_run can both report the same publication.
+  group: >-
+    reader-feedback-followup-${{
+      github.event.workflow_run.path == '.github/workflows/pr-activity.yml' &&
+      format('pr-{0}:{1}', github.event.workflow_run.head_repository.full_name, github.event.workflow_run.head_branch) ||
+      github.event.inputs.pr_head && format('pr-{0}', github.event.inputs.pr_head) ||
+      github.event.inputs.pull_request && format('pr-{0}', github.event.inputs.pull_request) ||
+      (github.event.workflow_run.path == '.github/workflows/pages.yml' &&
+       github.event.workflow_run.head_branch == 'main' && github.event.workflow_run.conclusion == 'success' ||
+       github.event.inputs.published_sha) && 'pages' ||
+      github.event.workflow_run.id || github.run_id }}
   cancel-in-progress: false
 jobs:
   pr_event:

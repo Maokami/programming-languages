@@ -113,7 +113,14 @@ window.addEventListener('load', async () => {
   const message = dialog.querySelector('textarea');
   const subject = dialog.querySelector('input[name=subject]');
   const credit = dialog.querySelector('input[name=credit]');
-  const close = () => dialog.querySelector('.cancel').click();
+  const close = () => {
+    if (!dialog.querySelector('.composer-receipt').hidden) {
+      dialog.querySelector('.acknowledge-receipt').click();
+      return;
+    }
+    dialog.querySelector('.cancel').click();
+    if (!dialog.querySelector('.composer-close-guard').hidden) dialog.querySelector('.save-draft').click();
+  };
   try {
     const expected = 'ch01-s4-p-example-1-2-equation-1';
     check(location.hash === '#' + expected && document.getElementById(expected).querySelector('code.math'),
@@ -229,9 +236,10 @@ window.addEventListener('load', async () => {
       let opened = 0;
       window.open = () => { opened++; };
       const form = dialog.querySelector('form');
-      const submit = dialog.querySelector('.primary');
+      const submit = dialog.querySelector('[type=submit]');
       const consent = form.elements.consent;
-      const status = dialog.querySelector('.intake-status');
+      const receipt = dialog.querySelector('.composer-receipt');
+      const received = number => !receipt.hidden && receipt.querySelector('h2').textContent.includes('#' + number);
       const enter = () => form.onsubmit(new Event('submit'));
       function fill(title) {
         subject.value = title;
@@ -251,6 +259,7 @@ window.addEventListener('load', async () => {
       check(requests.length === 0, 'An unconfirmed or closed draft was sent');
       const chapterDraft = 'pl-composer:' + (korean ? 'ko/' : '') + '01:question';
       sessionStorage.removeItem(chapterDraft + ':chapter');
+      localStorage.removeItem(chapterDraft + ':chapter');
       sessionStorage.setItem(chapterDraft, JSON.stringify({subject: 'Legacy question', text: 'Saved before the upgrade.'}));
       chapterQuestion.click();
       check(subject.value === 'Legacy question' && message.value, 'Legacy draft was not restored');
@@ -261,7 +270,7 @@ window.addEventListener('load', async () => {
       answer = () => Response.json({status: 'received', number: 240,
         url: 'https://github.com/Maokami/programming-languages/issues/240'});
       await enter();
-      check(status.querySelector('a')?.textContent === '#240', 'Legacy draft lacked its receipt');
+      check(received(240), 'Legacy draft lacked its receipt');
       close();
       chapterQuestion.click();
       check(!subject.value && !message.value, 'Submitted legacy draft was restored again');
@@ -286,7 +295,7 @@ window.addEventListener('load', async () => {
         answer = () => new Promise(resolve => { confirm = resolve; });
         const sending = enter();
         await enter();
-        check(requests.length === count + 1 && submit.disabled && !status.querySelector('a'), 'Duplicate or optimistic submit');
+        check(requests.length === count + 1 && submit.disabled && receipt.hidden, 'Duplicate or optimistic submit');
         check(requests.at(-1).anchor === expected && requests.at(-1).mode === mode &&
           requests.at(-1).edition === (korean ? 'ko' : 'en') && requests.at(-1).quote &&
           requests.at(-1).consent && requests.at(-1).title === 'Clarify the terminology' &&
@@ -295,7 +304,7 @@ window.addEventListener('load', async () => {
         confirm(Response.json({status: 'received', number: 241,
           url: 'https://github.com/Maokami/programming-languages/issues/241'}));
         await sending;
-        check(status.querySelector('a')?.textContent === '#241', 'Confirmed receipt did not display issue number');
+        check(received(241), 'Confirmed receipt did not display issue number');
         close();
         pick(equation);
         menu.children[action].click();
@@ -308,11 +317,11 @@ window.addEventListener('load', async () => {
       consent.click();
       answer = () => Response.json({status: 'not_sent', reason: 'limit'}, {status: 429});
       await enter();
-      check(!status.querySelector('a') && !subject.disabled && message.value, 'Explicit rejection did not retain an editable draft');
+      check(receipt.hidden && !subject.disabled && message.value, 'Explicit rejection did not retain an editable draft');
       answer = () => { throw new Error('lost response'); };
       await enter();
       const pendingId = requests.at(-1).id;
-      check(!status.querySelector('a') && subject.disabled && message.value, 'Unknown outcome did not preserve the request');
+      check(receipt.hidden && subject.disabled && message.value, 'Unknown outcome did not preserve the request');
       close();
       pick(equation);
       menu.children[2].click();
@@ -327,7 +336,7 @@ window.addEventListener('load', async () => {
       answer = () => Response.json({status: 'received', number: 242,
         url: 'https://github.com/Maokami/programming-languages/issues/242'});
       await enter();
-      check(requests.at(-1).id === pendingId && status.querySelector('a')?.textContent === '#242',
+      check(requests.at(-1).id === pendingId && received(242),
         'Recovered submission lost its original ID or receipt');
       close();
       const oldId = crypto.randomUUID();
@@ -354,7 +363,7 @@ window.addEventListener('load', async () => {
       await enter();
       check(requests.at(-1).id !== oldId && !requests.at(-1).retry && requests.at(-1).revision === currentRevision &&
         requests.at(-1).anchor === expected && requests.at(-1).quote && requests.at(-1).quote !== oldQuote &&
-        requests.at(-1).text === oldDraft.text && status.querySelector('a')?.textContent === '#243',
+        requests.at(-1).text === oldDraft.text && received(243),
         'Resubmission did not bind the restored draft to the current passage and revision');
       close();
       check(opened === 0 && location.href === originalLocation, 'Submitting feedback navigated away');
