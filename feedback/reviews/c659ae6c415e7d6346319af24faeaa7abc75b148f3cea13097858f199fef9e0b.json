@@ -1,0 +1,26 @@
+{
+  "key": "c659ae6c415e7d6346319af24faeaa7abc75b148f3cea13097858f199fef9e0b",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/240",
+  "contributor": null,
+  "disposition": "change",
+  "reason_ko": "‘의미 = eval인가?’라는 질문을 받아들였다. eval은 식과 상태를 모두 받는 함수이고, 식 e의 의미 ⟦e⟧는 e를 고정한 함수 σ ↦ eval(e,σ)이므로 둘은 같지 않다. 기존 긴 문단 끝의 ‘여기서 의미는 상태에서 정수로 가는 함수다’와 ‘평가 함수는 그런 의미 부여의 하나’가 이 구분을 흐렸다. 식의 의미만 다루는 문단을 따로 두고 ‘eval과 식의 의미는 같은 것이 아니다’를 명시했다. 평가 등식과 정리는 바꾸지 않았다. #238·#239와 같은 문단이라 함께 고쳤다.",
+  "target": "ko/chapter-01/#ch01-s2-p-007063e3efd0",
+  "sections": [
+    "Session 01 §1.2 식의 의미 문단 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"
+  ],
+  "validation": [
+    "접수 스냅샷의 Issue #240 본문(댓글 없음)과 영어·한국어 문단 대조",
+    "eval과 ⟦e⟧의 구분이 같은 장의 평가 함수 정의와 일치함을 수동 확인",
+    "lake build +PLBook 및 Verso 렌더에서 실제 공개 문단 주소 확인",
+    "python3 verso/translation.py --check 01 통과"
+  ],
+  "public_question": {
+    "note_hash": "801798f24e3ad21209961542dc06de130e75c0d002326e89c50ac6f903d8229e",
+    "title": "식의 의미와 평가 함수 eval은 어떻게 다른가요?",
+    "excerpt": "eval에 식을 하나 고정하면 식의 의미를 나타내는 함수가 어떻게 생기나요?",
+    "quote": "여기서 의미는 상태에서 정수로 가는 함수다.",
+    "pr": 243
+  },
+  "answer_ko": "x+4를 x가 3인 상태에서 평가하면 7이 나오고, x가 8인 상태에서 평가하면 12가 나옵니다. eval은 이처럼 식 e와 상태 σ를 둘 다 받아 정수 하나를 돌려줍니다. x+4를 첫 인자로 고정하면 상태만 받아 σ(x)+4를 돌려주는 함수가 되는데, 이 함수 전체가 바로 x+4의 의미입니다.",
+  "answer_en": "Evaluating x+4 gives 7 in a state where x is 3 and 12 in a state where x is 8. The evaluator eval takes both an expression e and a state σ and returns a single integer. Fix x+4 as its first argument and you get a function that takes only a state and returns σ(x)+4, which is the meaning of x+4."
+}

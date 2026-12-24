@@ -13,8 +13,11 @@
   },
   "answer_ko": "x가 3인 상태에서 x+4를 평가하면 7이고, x가 8인 상태에서는 12입니다. eval(e, σ)는 이렇게 특정 상태 σ에서 식 e가 내는 정수 하나입니다. 식 e의 의미 ⟦e⟧는 e를 고정한 뒤 어떤 상태를 넣어도 그때의 값을 돌려주는 함수 σ ↦ eval(e, σ)입니다. 그래서 ⟦x+4⟧는 7이나 12가 아니라 함수 σ ↦ σ(x)+4입니다.",
   "answer_en": "The expression x+4 gives 7 when x is 3 and 12 when x is 8. The result eval(e, σ) is one integer for a particular state σ. Fix e and let the state vary to get the meaning of e, the function ⟦e⟧ that maps each σ to eval(e, σ). For x+4 this function maps σ to σ(x)+4.",
-  "target": "ko/chapter-01/#ch01-s2-p-26be39c8c312",
-  "previous_anchors": ["ch01-s2-p-33e537c2a754"],
+  "target": "ko/chapter-01/#ch01-s2-p-007063e3efd0",
+  "previous_anchors": [
+    "ch01-s2-p-33e537c2a754",
+    "ch01-s2-p-26be39c8c312"
+  ],
   "sections": [
     "Session 01 §1.2 평가의 의미·합성성·표시적 의미론 문단 (verso/PLBook/Ch01.lean, verso/PLBook/Translations/Ch01.lean)"
   ],

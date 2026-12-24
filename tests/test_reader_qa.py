@@ -1,6 +1,7 @@
 import json
 import sys
 import unittest
+from html import escape
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
@@ -183,13 +184,20 @@ class ReaderQATests(unittest.TestCase):
                              [('discussions', 67, 20096245), ('discussions', 68, 20096246)])
 
             resolved = {n['number']: n for n in snapshot['notes'] if n['status'] == 'resolved'}
-            self.assertTrue({157, 183, 192, 198, 199} <= resolved.keys())
-            for number in (198, 199):
+            self.assertTrue({157, 183, 192} <= resolved.keys())
+            chapter_one = {
+                198: ('ch01-s2-p-73f11eb68b23', 220),
+                199: ('ch01-s2-p-007063e3efd0', 220),
+                238: ('ch01-s2-p-73f11eb68b23', 243),
+                239: ('ch01-s2-p-8d290af44f09', 243),
+                240: ('ch01-s2-p-007063e3efd0', 243),
+            }
+            for number, (anchor, pr) in chapter_one.items():
                 note = resolved[number]
-                self.assertEqual(note['anchor'], 'ch01-s2-p-26be39c8c312')
-                self.assertEqual(note['pr'], 220)
+                self.assertEqual(note['anchor'], anchor)
+                self.assertEqual(note['pr'], pr)
                 self.assertNotIn('reason_ko', note)
                 for ko in (True, False):
                     card = review_index.render_note_item(note, ko)
                     self.assertIn('완료됨' if ko else 'Resolved', card)
-                    self.assertIn(note['answer_ko' if ko else 'answer_en'], card)
+                    self.assertIn(escape(note['answer_ko' if ko else 'answer_en']), card)

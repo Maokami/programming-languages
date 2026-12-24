@@ -1,4 +1,4 @@
--- English SHA-256: e683046c7182e5456d77f53df1c010cab18bf0bb098d29ed9c91f4c993b1673f
+-- English SHA-256: 3bd95a5ec53c044908640f92137799d73722c8f1df6f1adc682f55c174880111
 -- Terminology SHA-256: c622b17ab66f9f0871e5e2e9d086fb77c7a0e923da0babe6cf8734c0aafe4d0a
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
@@ -158,7 +158,11 @@ $$`\begin{aligned}
 
 여기서 $`\mathrm{eval}:E\times\Sigma\to\mathbb Z`이다. 첫 번째 인자는 연구 대상인 언어, 곧 *대상 언어*(object language)의 구체 구문으로 쓴 트리다. 등식 자체는 *메타언어*(metalanguage), 곧 그 언어를 설명하는 데 쓰는 수학으로 쓴 것이다. 왼쪽 첫 번째 인자의 $`n`, $`x`, $`e_1+e_2`는 §1.1의 트리 $`\operatorname{lit}(n)`, $`\operatorname{var}(x)`, $`\operatorname{add}(e_1,e_2)`이며, Lean 형식화에서도 같은 생성자를 쓴다. 오른쪽에서 $`n`은 정수이고, $`\sigma(x)`의 $`x`는 이름이며, $`+`는 두 정수를 더한다.
 
-앞 절에서는 어떤 식을 만들 수 있는지 정의했다. 이제 평가로 각 식의 의미를 정의한다. $`x+4`를 보자. $`\sigma(x)=3`인 상태에서 값은 $`7`이고, $`\sigma(x)=8`인 상태에서는 $`12`다. $`x+4`의 의미는 이 두 숫자 가운데 어느 것도 아니다. 상태를 받아 그 상태에서의 값을 돌려주는 함수 $`\sigma\mapsto\sigma(x)+4` 전체가 의미다. 일반적으로는 식 $`e`를 하나 고정하고 함수 $`\sigma\mapsto\mathrm{eval}(e,\sigma)`를 $`e`의 의미라고 부른다. 이 함수를 $`\llbracket e\rrbracket`로 쓴다. 함수 $`\mathrm{eval}`은 식과 상태를 모두 받는다. 함수 $`\llbracket e\rrbracket`는 식이 이미 정해져 있어 상태만 받는다. 덧셈식의 의미는 두 피연산자의 의미만으로 계산되며, 뺄셈식도 마찬가지다. 예를 들면 $`\llbracket x+4\rrbracket(\sigma)=\llbracket x\rrbracket(\sigma)+\llbracket 4\rrbracket(\sigma)`다. 여기서 $`\llbracket x\rrbracket`는 $`x`의 값을 조회하고, $`\llbracket 4\rrbracket`는 어느 상태에서나 $`4`를 돌려준다. 따라서 $`x`를 의미가 같은 $`x+0`으로 바꿔도 전체 덧셈식의 의미는 그대로다. 이 성질을 *합성성*(compositionality)이라고 한다. 이렇게 구문에 수학적 의미를 합성적으로 부여하는 방식을 *표시적 의미론*(denotational semantics)이라고 한다. 여기서 의미는 상태에서 정수로 가는 함수다. 평가 함수는 그런 의미 부여의 하나이며, 표시적 의미론 전체를 가리키는 다른 이름이 아니다. §1.3의 표 1.1에서 이 함수를 평가 규칙과 직접 대조하고, 더 읽을거리 「구문과 의미」에서 표시 $`\llbracket e\rrbracket`의 표기를 자세히 다룬다.
+앞 절에서는 어떤 식을 만들 수 있는지 정의했다. 이제 평가로 각 식의 의미를 정의한다. $`x+4`를 보자. $`\sigma(x)=3`인 상태에서 값은 $`7`이고, $`\sigma(x)=8`인 상태에서는 $`12`다. $`x+4`의 의미는 이 두 숫자 가운데 어느 것도 아니다. 상태를 받아 그 상태에서의 값을 돌려주는 함수 $`\sigma\mapsto\sigma(x)+4` 전체가 의미다. 일반적으로는 식 $`e`를 하나 고정하고 함수 $`\sigma\mapsto\mathrm{eval}(e,\sigma)`를 $`e`의 의미라고 부른다. 이 함수를 $`\llbracket e\rrbracket`로 쓴다. 따라서 $`\mathrm{eval}`과 식의 의미는 같은 것이 아니다. 함수 $`\mathrm{eval}`은 식과 상태를 모두 받는다. 의미 $`\llbracket e\rrbracket`는 식 $`e` 하나에 딸린 것이며 상태만 받는다.
+
+덧셈식의 의미는 두 부분식의 의미로부터 계산할 수 있다. $`x+4`라면 상태 $`\sigma`에서 $`x`의 값과 $`4`의 값을 각각 구해 더한다. 곧 $`\llbracket x+4\rrbracket(\sigma)=\llbracket x\rrbracket(\sigma)+\llbracket 4\rrbracket(\sigma)`다. $`\sigma(x)=3`이면 $`3+4=7`이다. 이때는 각 부분이 무엇을 뜻하는지만 알면 되고, 어떻게 썼는지는 알 필요가 없다. 예를 들어 $`x`와 $`x+0`은 다르게 쓴 식이지만 의미가 같다. 그래서 $`x+4`의 $`x`를 $`x+0`으로 바꿔도 전체 덧셈식의 의미는 그대로다. 뺄셈식도 마찬가지다. 이 성질을 *합성성*(compositionality)이라고 한다. 곧 뿌리의 생성자와 직접 부분식들의 의미가 전체 식의 의미를 정한다.
+
+$`x+4`에는 상태에서 정수로 가는 함수를 대응시킨다. 이 함수는 $`x`의 값을 찾아 $`4`를 더한다. 일반적으로 각 식에 수학적 대상을 하나 대응시켜 그 식의 의미로 삼고, 그 대상을 부분식들의 의미로부터 만든다. 이렇게 구문에 의미를 주는 방법을 *표시적 의미론*(denotational semantics)이라고 한다. 평가 함수 $`\mathrm{eval}`은 이 방법의 한 예다. §1.3의 표 1.1에서 이 함수를 평가 규칙과 직접 대조하고, 더 읽을거리 「구문과 의미」에서 표기 $`\llbracket e\rrbracket`를 자세히 다룬다.
 
 각 등식은 식이 만들어진 방식을 따른다. 덧셈식과 뺄셈식에서 $`\mathrm{eval}`은 뿌리 바로 아래에 있는 두 부분 트리, 곧 *직접 자식*에 대해 자기 자신을 호출한다. 잎에서는 재귀 호출 없이 값을 돌려준다. 이렇게 함수를 정의하는 방법을 *구조적 재귀*(structural recursion)라고 한다. 호출할 때마다 트리가 작아지므로 유한한 식을 계산하다 보면 결국 값이 정해진 잎에 이른다. 따라서 네 등식은 유일한 전체 함수를 정한다.
 
