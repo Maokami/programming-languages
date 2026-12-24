@@ -2266,3 +2266,27 @@ main:not(:has(.study)) .reader-tools {
   .term-ref--new { font-weight: 600; }
   .af-badge { background: white; border: 1pt solid #18202b; color: #18202b; }
 }
+
+.reader-local-receipt {
+  width: fit-content;
+  max-width: 100%;
+  margin-block: .35rem;
+  padding: .45rem .7rem;
+  box-sizing: border-box;
+  border: 1px solid var(--textbook-border, #a5bfb7);
+  border-radius: .45rem;
+  background: var(--textbook-surface, #edf5f2);
+  overflow-wrap: anywhere;
+}
+.reader-local-receipt a { color: var(--textbook-link, #23584c); font-weight: 650; }
+.reader-local-receipt p { margin: .15rem 0 0; }
+.reader-local-receipt-close {
+  margin-inline-start: .35rem;
+  min-width: 24px;
+  min-height: 24px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: .35rem;
+  cursor: pointer;
+}

@@ -713,7 +713,9 @@ class OpenNotesSyncTests(unittest.TestCase):
         stamped = []
         revoked = []
 
-        def fake_api(path, payload=None):
+        def fake_api(path, payload=None, **kwargs):
+            if "/runs?" in path:
+                return {"workflow_runs": []}
             if path.endswith("/comments") and payload is not None:
                 stamped.append((path, payload["body"]))
                 return {
@@ -729,6 +731,28 @@ class OpenNotesSyncTests(unittest.TestCase):
                 revoked.append(cmd[2])
                 return subprocess.CompletedProcess(cmd, 0, "", "")
             raise AssertionError(f"Unexpected subprocess call: {cmd}")
+
+        # An unrelated no-op completion arrived before the matching run could stamp.
+        with TemporaryDirectory() as tmp, \
+                patch.object(notes_sync, "fetch_open_feedback_issues", return_value=[i400]), \
+                patch.object(notes_sync, "datetime", wraps=notes_sync.datetime) as clock, \
+                patch.object(notes_sync, "api", side_effect=fake_api), \
+                patch.object(notes_sync, "revoke_public_note_label") as revoke:
+            clock.now.return_value = notes_sync.parse_timestamp("2026-12-17T10:06:00Z")
+            pending = notes_sync.collect_open_notes(reviews_directory=Path(tmp), revoke_stale=True)
+            self.assertEqual(pending["notes"], [])
+            revoke.assert_not_called()
+            # A post-label edit invalidates immediately even within the grace period.
+            with patch.object(notes_sync, "fetch_open_feedback_issues", return_value=[
+                dict(i400, last_edited_at="2026-12-17T10:05:30Z"),
+            ]):
+                edited = notes_sync.collect_open_notes(reviews_directory=Path(tmp), revoke_stale=True)
+                self.assertEqual(edited["notes"], [])
+                revoke.assert_called_once_with(400)
+            revoke.reset_mock()
+            clock.now.return_value = notes_sync.parse_timestamp("2026-12-17T10:35:00Z")
+            notes_sync.collect_open_notes(reviews_directory=Path(tmp), revoke_stale=True)
+            revoke.assert_called_once_with(400)
 
         with TemporaryDirectory() as tmp, \
                 patch.object(notes_sync, "fetch_open_feedback_issues", return_value=[i400, i401, i402, i403, i405]), \
@@ -746,6 +770,7 @@ class OpenNotesSyncTests(unittest.TestCase):
         self.assertEqual(stamped[0][0], f"repos/{notes_sync.REPO}/issues/400/comments")
         self.assertIn(f"<!-- reader-note-approval: {h400} -->", stamped[0][1])
         self.assertIn("<!-- reader-note-run: 999 -->", stamped[0][1])
+        self.assertFalse(notes_sync.approval_valid(dict(i400, title="Edited after the stamp")))
         # All 4 unsafe issues (#401, #402, #403 hash-only, #405 out of scope) had labels revoked.
         self.assertEqual(sorted(revoked), [
             f"repos/{notes_sync.REPO}/issues/401/labels/reader%20note%3A%20public",
@@ -753,6 +778,42 @@ class OpenNotesSyncTests(unittest.TestCase):
             f"repos/{notes_sync.REPO}/issues/403/labels/reader%20note%3A%20public",
             f"repos/{notes_sync.REPO}/issues/405/labels/reader%20note%3A%20public",
         ])
+
+        # When the matching completion is absent, an unrelated sync can still
+        # find the approved run, without treating a fork's matching hash as proof.
+        pending_issue = dict(i400, comments=[])
+        trusted_run = dict(wf_event["workflow_run"], updated_at="2026-12-17T10:05:30Z")
+        fork_run = dict(trusted_run, id=998, head_repository={"full_name": "reader/fork"})
+        earlier_run = dict(trusted_run, id=997, updated_at="2026-12-17T10:04:30Z")
+        stamped.clear()
+        with TemporaryDirectory() as tmp, \
+                patch.object(notes_sync, "fetch_open_feedback_issues", return_value=[pending_issue]), \
+                patch.object(notes_sync, "datetime", wraps=notes_sync.datetime) as clock, \
+                patch.object(notes_sync, "api", side_effect=lambda path, payload=None, **kwargs:
+                             {"workflow_runs": [fork_run, earlier_run, trusted_run]}
+                             if "/runs?" in path else fake_api(path, payload)), \
+                patch.object(notes_sync.subprocess, "run") as download, \
+                patch.object(notes_sync, "revoke_public_note_label") as revoke:
+            # Scheduled delivery can also be late enough to miss the grace period.
+            clock.now.return_value = notes_sync.parse_timestamp("2026-12-17T11:00:00Z")
+            tmp_path = Path(tmp)
+            event_file, output_file = tmp_path / "event.json", tmp_path / "notes.json"
+            opened = {"action": "opened", "issue": {"title": "New question", "labels": []}}
+            self.assertFalse(notes_sync.event_qualifies("issues", opened))
+            event_file.write_text(json.dumps(opened))
+
+            def write_intake(command, **kwargs):
+                self.assertEqual(command[:4], ["gh", "run", "download", "999"])
+                (Path(command[-1]) / "reader-feedback-intake.json").write_text(json.dumps(intake_snapshot))
+
+            download.side_effect = write_intake
+            with patch.dict(notes_sync.os.environ, {"GITHUB_EVENT_NAME": "issues",
+                            "GITHUB_EVENT_PATH": str(event_file), "GITHUB_OUTPUT": str(tmp_path / "output")}):
+                notes_sync.main(["--check-event", "--revoke-stale-labels", "--output", str(output_file)])
+            result = json.loads(output_file.read_text())
+            self.assertEqual([n["number"] for n in result["notes"]], [400])
+            self.assertEqual(len(stamped), 1)
+            revoke.assert_not_called()
 
         # Mismatched run_id in intake snapshot fails closed (stamps nothing and revokes unstamped bot labels).
         i400_fresh = sample_issue(
@@ -817,6 +878,49 @@ class OpenNotesSyncTests(unittest.TestCase):
             self.assertIn(f"<!-- reader-note-approval: {h400} -->", patched[0][1])
             written = json.loads(snap_out.read_text(encoding="utf-8"))
             self.assertEqual([n["number"] for n in written["notes"]], [400])
+
+    def test_direct_intake_snapshot_rejects_missing_collection_or_label_outside_run(self):
+        issue = sample_issue(901, approved_at="2026-12-17T10:05:00Z", stamp_hash=None)
+        run = {"id": 999, "run_started_at": "2026-12-17T10:00:00Z", "updated_at": "2026-12-17T10:06:00Z"}
+        snapshot = {"run_id": "999", "collected_at": "2026-12-17T10:00:10Z",
+                    "items": [{"kind": "issue", "number": 901,
+                               "note_hash": reader_feedback.note_content_hash(issue["title"], issue["body"])}]}
+        for candidate_run, artifact in (
+            (dict(run, updated_at="2026-12-17T10:04:00Z"), snapshot),
+            (run, dict(snapshot, collected_at="2026-12-17T10:05:30Z")),
+            (run, dict(snapshot, collected_at=None)),
+        ):
+            with self.subTest(run=candidate_run, collected=artifact["collected_at"]), \
+                    patch.object(notes_sync, "stamp_public_note_approval") as stamp:
+                notes_sync.reconcile_workflow_run_approvals([issue], candidate_run, artifact)
+                stamp.assert_not_called()
+
+        with patch.object(notes_sync, "stamp_public_note_approval") as stamp:
+            notes_sync.reconcile_workflow_run_approvals([issue], run, snapshot)
+            stamp.assert_called_once()
+
+    def test_revoke_does_not_drop_unstamped_label_when_history_is_incomplete(self):
+        issue = sample_issue(901, approved_at="2026-12-17T10:05:00Z", stamp_hash=None)
+        run = {"id": 999, "path": notes_sync.READER_FEEDBACK_WORKFLOW_PATH, "head_branch": "main",
+               "head_repository": {"full_name": notes_sync.REPO}, "conclusion": "success",
+               "run_started_at": "2026-12-17T10:00:00Z", "updated_at": "2026-12-17T10:06:00Z"}
+        with patch.object(notes_sync, "fetch_open_feedback_issues", return_value=[issue]), \
+                patch.object(notes_sync, "datetime", wraps=notes_sync.datetime) as clock, \
+                patch.object(notes_sync, "revoke_public_note_label") as revoke:
+            clock.now.return_value = notes_sync.parse_timestamp("2026-12-17T11:00:00Z")
+            with patch.object(notes_sync, "api", side_effect=OSError("history unavailable")):
+                self.assertEqual(notes_sync.collect_open_notes(revoke_stale=True)["notes"], [])
+                revoke.assert_not_called()
+            with patch.object(notes_sync, "api", return_value={"workflow_runs": [run]}), \
+                    patch.object(notes_sync.subprocess, "run", side_effect=OSError("download unavailable")):
+                self.assertEqual(notes_sync.collect_open_notes(revoke_stale=True)["notes"], [])
+                revoke.assert_not_called()
+            with patch.object(notes_sync, "APPROVAL_HISTORY_PAGES", 2), \
+                    patch.object(notes_sync, "APPROVAL_HISTORY_PAGE_SIZE", 1), \
+                    patch.object(notes_sync, "api", return_value={"workflow_runs": [dict(run, id=0)]}) as history:
+                self.assertEqual(notes_sync.collect_open_notes(revoke_stale=True)["notes"], [])
+                self.assertEqual(history.call_count, 2)
+                revoke.assert_not_called()
 
     def test_graphql_collection_and_stale_label_revocation(self):
         import subprocess
@@ -996,13 +1100,17 @@ class OpenNotesSyncTests(unittest.TestCase):
         self.assertIn("deleted", sync_yml)
         self.assertIn("transferred", sync_yml)
         self.assertIn("workflow_run:", sync_yml)
+        self.assertNotIn("\nconcurrency:", sync_yml)
+        self.assertIn("\n    concurrency:", sync_yml)
+        self.assertIn("schedule:", sync_yml)
+        self.assertTrue(notes_sync.event_qualifies("schedule", {}))
         self.assertIn("Continuous reader feedback", sync_yml)
         self.assertIn("reader-feedback-intake", sync_yml)
         self.assertIn("--intake-snapshot", sync_yml)
         self.assertIn("--revoke-stale-labels", sync_yml)
         self.assertIn("-f reason=open-notes", sync_yml)
         self.assertIn("reason:", pages_yml)
-        self.assertIn("github.event.inputs.reason != 'open-notes'", pages_yml)
+        self.assertNotIn("github.event.inputs.reason != 'open-notes'", pages_yml)
         self.assertIn("--include-resolved", sync_yml)
         self.assertIn("--include-resolved", pages_yml)
         self.assertIn("--allow-api-failure", pages_yml)

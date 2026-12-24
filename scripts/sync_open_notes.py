@@ -9,12 +9,13 @@ only approved review keys and optional PR numbers, never raw Issue text. All tex
 here and HTML-escaped again when rendered by Verso.
 """
 import argparse
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 import json
 import os
 from pathlib import Path
 import re
 import subprocess
+from tempfile import TemporaryDirectory
 import time
 import unicodedata
 from urllib.error import URLError
@@ -53,6 +54,13 @@ MAX_TITLE_LENGTH = 120
 MAX_EXCERPT_LENGTH = 240
 MAX_GRAPHQL_PAGES = 100
 MAX_TIMELINE_PAGES = 20
+# A different issue event or no-op workflow can reach sync while the matching
+# intake artifact is still queued. Pending labels never qualify for display.
+APPROVAL_STAMP_GRACE = timedelta(minutes=30)
+# Match reader-feedback.md's intake artifact retention window.
+INTAKE_ARTIFACT_RETENTION = timedelta(days=3)
+APPROVAL_HISTORY_PAGE_SIZE = 50
+APPROVAL_HISTORY_PAGES = 4
 
 FEEDBACK_ISSUES_QUERY = '''query($o:String!,$r:String!,$cursor:String,$state:IssueState!,$label:String!){
   repository(owner:$o,name:$r){
@@ -351,9 +359,23 @@ def approval_valid(issue):
     return True
 
 
+def pending_bot_approval(issue):
+    """Return the timestamp of an unstamped bot label that can still be verified."""
+    labels = issue_labels(issue)
+    if (issue.get('state') != 'open' or 'pull_request' in issue
+            or not {FEEDBACK_LABEL, PUBLIC_NOTE_LABEL} <= labels or labels & EXCLUDED_LABELS
+            or SYNTHETIC.search(issue.get('title') or '') or approval_valid(issue)):
+        return None
+    approved_at, bot, edited_at, malformed = approval_state(issue)
+    if bot and not malformed and approved_at is not None and (edited_at is None or edited_at < approved_at):
+        return approved_at
+    return None
+
+
 def stale_approved_issues(issues):
     """Return open textbook feedback issue numbers carrying an invalidated public-note label."""
     stale = []
+    now = datetime.now(timezone.utc)
     for issue in issues:
         if 'pull_request' in issue or issue.get('state') != 'open':
             continue
@@ -363,8 +385,12 @@ def stale_approved_issues(issues):
         if SYNTHETIC.search(issue.get('title') or ''):
             continue
         number = issue.get('number')
-        if isinstance(number, int) and number > 0 and not approval_valid(issue):
-            stale.append(number)
+        if not isinstance(number, int) or number <= 0 or approval_valid(issue):
+            continue
+        pending_at = pending_bot_approval(issue)
+        if pending_at is not None and timedelta(0) <= now - pending_at < APPROVAL_STAMP_GRACE:
+            continue
+        stale.append(number)
     return sorted(set(stale))
 
 
@@ -472,7 +498,7 @@ def build_open_notes(issues, *, reviews_directory=REVIEWS_DIR, include_resolved=
 
 def event_qualifies(event_name, event):
     """Decide whether an Actions event can change the public open-notes snapshot."""
-    if event_name == 'workflow_dispatch':
+    if event_name in ('workflow_dispatch', 'schedule'):
         return True
     if event_name == 'workflow_run':
         run = event.get('workflow_run') or {}
@@ -689,16 +715,19 @@ def stamp_public_note_approval(issue, content_hash, run_id):
 def reconcile_workflow_run_approvals(issues, workflow_run, intake_snapshot):
     """Bind bot labels applied during a Continuous reader feedback run to its immutable intake snapshot."""
     if not isinstance(workflow_run, dict) or not isinstance(intake_snapshot, dict):
-        return
+        return set()
     run_id = workflow_run.get('id')
     run_started_at = parse_timestamp(workflow_run.get('run_started_at'))
     if not run_id or run_started_at is None:
-        return
+        return set()
     snap_run_id = str(intake_snapshot.get('run_id') or '').strip()
     if snap_run_id != str(run_id):
-        return
+        return set()
     collected_at = parse_timestamp(intake_snapshot.get('collected_at'))
-    cutoff = min(t for t in (run_started_at, collected_at) if t is not None)
+    if collected_at is None:
+        return set()
+    cutoff = min(run_started_at, collected_at)
+    completed_at = parse_timestamp(workflow_run.get('updated_at'))
     reviewed = {}
     for item in intake_snapshot.get('items') or ():
         if (isinstance(item, dict) and item.get('kind') == 'issue'
@@ -707,7 +736,8 @@ def reconcile_workflow_run_approvals(issues, workflow_run, intake_snapshot):
                 and re.fullmatch(r'[0-9a-f]{64}', item['note_hash'])):
             reviewed[item['number']] = item['note_hash']
     if not reviewed:
-        return
+        return set()
+    unconfirmed = set()
     for issue in issues:
         if 'pull_request' in issue or issue.get('state') != 'open':
             continue
@@ -721,7 +751,7 @@ def reconcile_workflow_run_approvals(issues, workflow_run, intake_snapshot):
         approved_at, approved_by_bot, last_edit_at, malformed = approval_state(issue)
         if malformed or not approved_by_bot or approved_at is None:
             continue
-        if approved_at < run_started_at:
+        if approved_at < max(run_started_at, collected_at) or (completed_at and approved_at > completed_at):
             continue
         if last_edit_at is not None and (last_edit_at >= cutoff or last_edit_at >= approved_at):
             continue
@@ -736,6 +766,67 @@ def reconcile_workflow_run_approvals(issues, workflow_run, intake_snapshot):
             stamp_public_note_approval(issue, current_hash, run_id)
         except API_FAILURE_ERRORS as exc:
             print(f'::warning::Failed to stamp approval on issue #{number}: {exc}')
+        if not approval_valid(issue):
+            unconfirmed.add(number)
+    return unconfirmed
+
+
+def recover_workflow_run_approvals(issues, checked_run_id=None):
+    """Recover replaced completions and return labels whose recovery must be retried."""
+    now = datetime.now(timezone.utc)
+    pending = [(issue, approved_at) for issue in issues
+               if (approved_at := pending_bot_approval(issue)) is not None
+               and timedelta(0) <= now - approved_at < INTAKE_ARTIFACT_RETENTION]
+    if not pending:
+        return set()
+    workflow = Path(READER_FEEDBACK_WORKFLOW_PATH).name
+    latest = max(approved_at for _, approved_at in pending)
+    created = quote('<=' + latest.isoformat(), safe='')
+    endpoint = f'repos/{REPO}/actions/workflows/{workflow}/runs?branch=main&status=success&created={created}'
+    unconfirmed = set()
+    for page in range(1, APPROVAL_HISTORY_PAGES + 1):
+        try:
+            result = api(f'{endpoint}&per_page={APPROVAL_HISTORY_PAGE_SIZE}&page={page}', timeout=15)
+            runs = result['workflow_runs']
+            if not isinstance(runs, list):
+                raise ValueError('Expected reader feedback workflow runs')
+        except (*API_FAILURE_ERRORS, subprocess.TimeoutExpired) as exc:
+            print(f'::warning::Could not look up reader feedback intake runs: {exc}')
+            return unconfirmed | {issue['number'] for issue, _ in pending}
+        unconfirmed.update(recover_approvals_from_runs(pending, runs, checked_run_id))
+        pending = [(issue, approved_at) for issue, approved_at in pending if not approval_valid(issue)]
+        if not pending or len(runs) < APPROVAL_HISTORY_PAGE_SIZE:
+            return unconfirmed
+    # A bounded scan is not proof that an unexpired review is absent.
+    return unconfirmed | {issue['number'] for issue, _ in pending}
+
+
+def recover_approvals_from_runs(pending, runs, checked_run_id):
+    unconfirmed = set()
+    for run in runs:
+        run_id = run.get('id')
+        if (type(run_id) is not int or run_id <= 0 or run_id == checked_run_id
+                or not event_qualifies('workflow_run', {'workflow_run': run})):
+            continue
+        start = parse_timestamp(run.get('run_started_at'))
+        end = parse_timestamp(run.get('updated_at'))
+        if start is None or end is None:
+            continue
+        candidates = [issue for issue, approved_at in pending
+                      if start <= approved_at <= end and not approval_valid(issue)]
+        if not candidates:
+            continue
+        try:
+            with TemporaryDirectory() as directory:
+                subprocess.run(['gh', 'run', 'download', str(run_id), '--repo', REPO,
+                                '--name', 'reader-feedback-intake', '--dir', directory],
+                               check=True, capture_output=True, timeout=15)
+                snapshot = json.loads((Path(directory) / 'reader-feedback-intake.json').read_text(encoding='utf-8'))
+        except (subprocess.SubprocessError, OSError, ValueError):
+            unconfirmed.update(issue['number'] for issue in candidates)
+            continue
+        unconfirmed.update(reconcile_workflow_run_approvals(candidates, run, snapshot))
+    return unconfirmed
 
 
 def revoke_public_note_label(number):
@@ -766,10 +857,16 @@ def collect_open_notes(*, reviews_directory=REVIEWS_DIR, attempts=3, sleep=time.
                 sleep(2 * attempt)
     if issues is None:
         raise last_error
+    unconfirmed = set()
     if workflow_run is not None and intake_snapshot is not None:
-        reconcile_workflow_run_approvals(issues, workflow_run, intake_snapshot)
+        unconfirmed.update(reconcile_workflow_run_approvals(issues, workflow_run, intake_snapshot))
     if revoke_stale:
+        unconfirmed.update(recover_workflow_run_approvals(
+            issues, workflow_run.get('id') if workflow_run and intake_snapshot else None,
+        ))
         for number in stale_approved_issues(issues):
+            if number in unconfirmed:
+                continue
             try:
                 revoke_public_note_label(number)
             except (subprocess.CalledProcessError, OSError) as exc:
@@ -832,13 +929,16 @@ def main(argv=None):
     event_path = os.environ.get('GITHUB_EVENT_PATH')
     event = json.loads(Path(event_path).read_text(encoding='utf-8')) if event_path else {}
 
-    if args.check_event:
-        if not event_qualifies(event_name, event):
+    eligible = event_qualifies(event_name, event)
+    if args.check_event and not eligible:
+        # Any issue event can replace a queued sync. A writing sync must
+        # reconcile the repository even when this issue alone changed nothing.
+        if event_name != 'issues' or not args.revoke_stale_labels:
             write_github_output({'changed': 'false', 'eligible': 'false'})
             print(json.dumps({'eligible': False, 'changed': False}))
             return
 
-    workflow_run = event.get('workflow_run') if event_name == 'workflow_run' else None
+    workflow_run = event.get('workflow_run') if event_name == 'workflow_run' and eligible else None
     intake_snapshot = None
     if workflow_run is not None and args.intake_snapshot and args.intake_snapshot.is_file():
         try:

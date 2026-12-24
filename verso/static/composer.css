@@ -49,3 +49,85 @@
   border:0;padding:.35rem 0;background:transparent;color:var(--ink);text-decoration:underline;text-underline-offset:.2em
 }
 .study .feedback-progress p {margin:.5rem 0}
+
+/* The fields scroll independently of the submission controls. */
+.reader-composer { padding: 0; overflow: hidden; }
+.reader-composer form { display: flex; flex-direction: column; max-height: calc(90dvh - 2px); }
+.reader-composer :is(.composer-fields, .composer-receipt) {
+  overflow: auto;
+  padding: clamp(1rem, 4vw, 1.6rem);
+}
+.reader-composer footer {
+  display: block;
+  flex: none;
+  max-height: 55dvh;
+  overflow: auto;
+  padding: .7rem clamp(1rem, 4vw, 1.6rem);
+  border-top: 1px solid var(--line);
+  background: var(--tint);
+}
+.reader-composer .composer-actions:not([hidden]) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: .5rem;
+}
+.reader-composer .composer-feedback { font-size: .9rem; }
+.reader-composer .composer-feedback p { margin: 0 0 .45rem; }
+.reader-composer .composer-feedback p:empty { display: none; }
+.reader-composer :is(.composer-close-guard, .composer-busy-close) { font-weight: 650; }
+.reader-composer .composer-close-guard strong { display: block; margin-bottom: .5rem; }
+.reader-composer .composer-progress {
+  height: .4rem;
+  margin-bottom: .4rem;
+  overflow: hidden;
+  border: 1px solid currentColor;
+  border-radius: 1rem;
+  color: var(--ink);
+}
+.reader-composer .composer-progress::before {
+  content: "";
+  display: block;
+  width: 35%;
+  height: 100%;
+  background: currentColor;
+  animation: composer-progress 1.25s ease-in-out infinite alternate;
+}
+.reader-composer .is-pending::before {
+  content: "";
+  display: inline-block;
+  width: .75em;
+  height: .75em;
+  margin-inline-end: .45em;
+  vertical-align: -.05em;
+  border: .15em solid currentColor;
+  border-inline-end-color: transparent;
+  border-radius: 50%;
+  animation: composer-spin .8s linear infinite;
+}
+.reader-composer .composer-receipt h2 { color: var(--ink); }
+.reader-draft-resume { margin-block: .5rem; }
+.reader-draft-resume:empty { display: none; }
+.reader-draft-resume button {
+  display: block;
+  margin-block: .35rem;
+  padding: .3rem .6rem;
+  color: inherit;
+  background: var(--tint);
+  border: 1px solid var(--line);
+  border-radius: .35rem;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+@keyframes composer-progress { to { transform: translateX(186%); } }
+@keyframes composer-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .reader-composer .composer-progress::before,
+  .reader-composer .is-pending::before { animation: none; }
+}
+@media (forced-colors: active) {
+  .reader-composer .composer-progress::before { forced-color-adjust: none; background: Highlight; }
+  .reader-composer .continue-draft { border-color: Highlight; }
+}

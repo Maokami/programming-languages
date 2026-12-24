@@ -54,7 +54,7 @@ class PagesWorkflowTests(unittest.TestCase):
         self.assertEqual(jobs['verify']['needs'], 'publish')
         self.assertEqual(jobs['chain']['needs'], 'verify')
         self.assertIn('success()', jobs['chain']['if'])
-        self.assertIn("github.event.inputs.reason != 'open-notes'", jobs['chain']['if'])
+        self.assertNotIn("github.event.inputs.reason", jobs['chain']['if'])
         self.assertIn("github.actor == 'github-actions[bot]'", jobs['chain']['if'])
         self.assertIn('.source_commit == $sha', jobs['verify']['steps'][0]['run'])
 

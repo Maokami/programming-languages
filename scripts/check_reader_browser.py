@@ -58,6 +58,7 @@ SMOKE_OPEN_NOTES = [
     },
 ]
 SIDE_NOTES_VARIANTS = ('one-note', 'multiple-notes', 'no-js', 'popover-fallback', 'table-note', 'unplaced-note')
+RECEIPT_EDITIONS = ('receipt-alias', 'receipt-published')
 
 # Stand in for lean4web so the workbook smoke can drive the real parent protocol offline.
 MOCK_WORKBOOK_EDITOR = """<!doctype html><meta charset="utf-8"><textarea></textarea><script>
@@ -118,6 +119,19 @@ class ChapterHandler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.query in RECEIPT_EDITIONS and url.path in (CHAPTER, '/ko' + CHAPTER):
+            language = 'ko' if url.path.startswith('/ko/') else 'en'
+            review = ('<li data-review-source="issues/990091">Published correction</li>'
+                      if url.query == 'receipt-published' else '')
+            page = f'''<!doctype html><html lang="{language}"><meta charset="utf-8">
+<main><p id="new-passage">Revised passage <span id="ch01-s4-p-example-1-2-equation-1"
+data-current-passage="new-passage"></span></p>{review}
+<aside class="study" data-session="01"></aside></main><script defer src="/static/reader.js"></script>'''
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.end_headers()
+            self.wfile.write(page.encode())
+            return
         if url.path == '/__mock-workbook-editor/':
             self.send_response(200)
             self.send_header('Content-Type', 'text/html; charset=utf-8')
@@ -153,6 +167,8 @@ class ChapterHandler(SimpleHTTPRequestHandler):
                   },
                   reset() { window.readerChallenge.callback('fresh-token'); }
                 };</script>"""
+                if url.query == 'inline':
+                    mock = mock.replace("options.callback('challenge-token');", "")
                 page = page.replace('</head>', f'{mock}</head>')
             if url.query == 'popover-fallback':
                 page = page.replace('</head>', '<script>delete HTMLElement.prototype.showPopover;</script></head>')

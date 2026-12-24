@@ -509,7 +509,7 @@ class WorkflowRecoveryTests(unittest.TestCase):
         self.assertEqual(pages['jobs']['chain']['needs'], 'verify')
         self.assertEqual(
             pages['jobs']['chain']['if'],
-            "success() && github.actor == 'github-actions[bot]' && github.event.inputs.reason != 'open-notes'",
+            "success() && github.actor == 'github-actions[bot]'",
         )
         self.assertEqual(pages['jobs']['chain']['permissions'], {'actions': 'write'})
         self.assertIn('published_sha=', pages['jobs']['chain']['steps'][0]['run'])
@@ -640,6 +640,25 @@ class WorkflowRecoveryTests(unittest.TestCase):
             with patch.dict(os.environ, {'GITHUB_EVENT_NAME': 'workflow_run', 'GITHUB_EVENT_PATH': str(event)}):
                 feedback.main()
                 reads.assert_not_called()
+
+    def test_verified_open_notes_rebuild_updates_merged_proposal_notification(self):
+        revision = 'a' * 40
+        proposal = {'base': {'ref': 'main'}, 'state': 'closed', 'merged_at': '2026-12-24T01:46:00Z',
+                    'merge_commit_sha': 'b' * 40}
+        with TemporaryDirectory() as tmp:
+            event = Path(tmp, 'event')
+            event.write_text(json.dumps({'inputs': {'published_sha': revision}}))
+            env = {'GITHUB_EVENT_NAME': 'workflow_dispatch', 'GITHUB_EVENT_PATH': str(event),
+                   'GITHUB_OUTPUT': str(Path(tmp, 'output')), 'PR_NUMBER': ''}
+            with patch.dict(os.environ, env), \
+                    patch.object(feedback, 'published_head', return_value=revision), \
+                    patch.object(feedback, 'pages', return_value=[proposal]), \
+                    patch.object(feedback, 'trusted_proposal', return_value=True), \
+                    patch.object(feedback, 'trusted_translation', return_value=False), \
+                    patch.object(feedback, 'api', return_value={'status': 'ahead'}), \
+                    patch.object(feedback, 'notify') as notify:
+                feedback.main()
+                notify.assert_called_once_with(proposal, published=True, revision=revision)
 
     def test_intake_skips_unrelated_files_and_holds_open_blocker(self):
         issue = {'user': {'login': 'github-actions[bot]'}, 'html_url': 'issue/6',
