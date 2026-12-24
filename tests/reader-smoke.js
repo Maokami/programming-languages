@@ -8,9 +8,10 @@ window.addEventListener('load', async () => {
     void fetch('/__reader-smoke-result', {method: 'POST', body});
   }
   if (location.search === '?ui-pdf') return checkPrintedPage(check, report);
-  if (location.search.startsWith('?column')) {
+  if (location.search === '?margin-markers' || location.search.startsWith('?column')) {
     try {
-      report('passed', measureChapterColumn(check));
+      const measure = location.search === '?margin-markers' ? measureMarginMarkers : measureChapterColumn;
+      report('passed', measure(check));
     } catch (error) {
       report(error.message);
     }
@@ -407,6 +408,22 @@ function measureContent(doc) {
   };
 }
 
+function measureMarginMarkers(check) {
+  const markers = [...document.querySelectorAll('.reader-notes .reader-note-marker')];
+  const side = markers.filter(marker => marker.closest('.reader-notes.is-side'));
+  check(markers.length > 0 && side.length === markers.length,
+    `Expected all markers in the margin, got ${side.length}/${markers.length}`);
+  const lane = document.querySelector('.context-lane');
+  check(lane && getComputedStyle(lane).position === 'fixed', 'Missing fixed chapter rail');
+  const bounds = lane.getBoundingClientRect();
+  const markerBounds = side.map(marker => marker.getBoundingClientRect());
+  check(bounds.width && markerBounds.every(rect => rect.width && rect.height),
+    'Chapter rail and margin markers must be visible');
+  const gap = Math.min(...markerBounds.map(rect => bounds.left - rect.right));
+  check(gap >= 0, `Margin marker overlaps the chapter rail by ${-gap}px`);
+  return {side: side.length, total: markers.length, gap};
+}
+
 function measureChapterColumn(check) {
   const chapter = document.querySelector('main .content-wrapper');
   const heading = chapter.querySelector('h1').getBoundingClientRect();
@@ -418,12 +435,17 @@ function measureChapterColumn(check) {
     + parseFloat(getComputedStyle(chapter).paddingLeft) + measureContent(document).width / 2;
   check(Math.abs(heading.width - width) <= 1 && Math.abs(heading.left + heading.width / 2 - center) <= 1,
     `Chapter title does not use the centered column: ${heading.left}, ${heading.width}`);
-  for (const block of chapter.querySelectorAll('.content-wrapper > *, section > *')) {
+  const exact = !print && [1440, 1920].includes(innerWidth)
+    && location.pathname.endsWith('/ko/chapter-01/index.html');
+  let maxDeviation = 0;
+  for (const block of chapter.querySelectorAll('.content-wrapper > :not(section), section > :not(section)')) {
     if (block.parentElement.closest('aside, details, figure, .math-block, .table-scroll, blockquote, .lean-lab')) continue;
     const {position, display} = getComputedStyle(block);
     const {left, right, width, height} = block.getBoundingClientRect();
     if (!width || !height || ['absolute', 'fixed'].includes(position) || display === 'inline') continue;
-    check(Math.abs(left - heading.left) <= 1 && Math.abs(right - heading.right) <= 1,
+    const deviation = Math.max(Math.abs(left - heading.left), Math.abs(right - heading.right));
+    maxDeviation = Math.max(maxDeviation, deviation);
+    check(deviation <= (exact ? 0 : 1),
       `${block.tagName} ${block.className} is outside the column: ${left}–${right}`);
   }
   for (const child of chapter.querySelectorAll('figure > figcaption, .math-block > .reader-credit')) {
@@ -443,6 +465,7 @@ function measureChapterColumn(check) {
     'blockquote', '.math-block', '.annotated-formula', 'figure', '.syntax-figure', '.pl-figure',
     '.table-scroll', '.math.display', 'pre', '.hl.lean.block', '.reader-notes', '.reading-detail',
     '.chapter-appendix', '.lean-lab', 'aside.study', '.prev-next-buttons', '.chapter-pager',
+    '.edition-switch', '.reader-credit', 'table',
   ]) {
     for (const block of chapter.querySelectorAll(selector)) {
       const parent = block.parentElement;
@@ -460,7 +483,7 @@ function measureChapterColumn(check) {
   }
   const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
   check(overflow <= 0, `Chapter viewport overflows by ${overflow}px`);
-  return {rows, overflow};
+  return {rows, overflow, maxDeviation};
 }
 
 function checkNoChapterDiscussion(check) {

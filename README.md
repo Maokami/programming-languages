@@ -34,7 +34,8 @@ Open **Reading for the Seminar** for the session agenda, outstanding questions
 and meeting briefs. Solutions and source notes have separate disclosures. Direct
 section links open the referenced material, and printing includes the chapter text.
 
-Use **Ask a question** to submit a GitHub Issue. Read approved notes under **Public reader questions** and use **Chapter discussion** for general comments.
+Use **Ask a question** or **Suggest a correction** to submit feedback through GitHub Issues.
+Read approved notes under **Public questions in this chapter** at the end of the chapter.
 Selecting a passage attaches the quote and section to a question or correction;
 the correction also records the manuscript revision. Comments may be in Korean
 or English. Saved passages are private to the current browser on each host.

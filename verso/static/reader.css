@@ -1900,9 +1900,9 @@ html[lang=ko] .syntax-figure figcaption {
 }
 main { --measure: clamp(48rem, 55vw, 55rem); }
 
-/* Align chapter-level blocks and let cards set their own inner spacing. */
+/* Keep section wrappers full width for margin notes and align their visible blocks. */
 main:has(.study) :is(.content-wrapper, section) > :is(
-  section, h1, h2, h3, h4, h5, h6, p, ol, ul, blockquote, figure, table, pre, .hl.lean.block,
+  h1, h2, h3, h4, h5, h6, p, ol, ul, blockquote, figure, table, pre, .hl.lean.block,
   .chapter-guide, .math-block, .math.display, .key-terms, .annotated-formula,
   .table-scroll, .reading-detail, .chapter-appendix, .lean-lab, .edition-switch,
   .reader-tools, .reader-resume, .reader-notes, .reader-credit, .prev-next-buttons, .study, .license-notice

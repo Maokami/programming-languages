@@ -288,6 +288,9 @@ def main():
                                '1440,900'))
             checks.append((f'http://127.0.0.1:{server.server_port}/ko{SIDE_NOTES_CHAPTER}?table-note', '1440,900'))
             checks.append((f'http://127.0.0.1:{server.server_port}/ko{SIDE_NOTES_CHAPTER}?unplaced-note', '1440,900'))
+            checks += [(f'http://127.0.0.1:{server.server_port}{path}?margin-markers', f'{width},900')
+                       for path in (CHAPTER, '/ko' + CHAPTER, '/ko/chapter-02/index.html')
+                       for width in (1680, 1920, 2560)]
             checks += [(f'http://127.0.0.1:{server.server_port}{prefix}/chapter-{number:02}/index.html?{mode}',
                         f'{width},900')
                        for prefix in ('', '/ko') for number in (1, 2, 16)
