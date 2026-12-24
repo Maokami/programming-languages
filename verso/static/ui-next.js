@@ -1158,8 +1158,8 @@
     bar.hidden = true;
     bar.setAttribute('role', 'group');
     bar.setAttribute('aria-label', start.textContent);
-    const ask = button(t('💬 Ask / correct', '💬 질문/정정'));
-    const confused = button(t('🤔 Confused', '🤔 헷갈려요'));
+    const ask = button(t('Ask / correct', '질문/정정'));
+    const confused = button(t('Confused', '헷갈려요'));
     const copy = button('¶');
     copy.title = t('Copy passage link', '문단 링크 복사');
     copy.setAttribute('aria-label', copy.title);
@@ -1174,25 +1174,67 @@
       };
       bar.append(note);
     }
+    const icons = [
+      'M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-6 4v-4a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2 M8 9h8 M8 13h5',
+      'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0 M9 9a3 3 0 1 1 5 2.2c-1 .8-2 1-2 2.8 M12 17v.2',
+      'M10 14l4-4 M8 12l-2 2a4 4 0 0 0 6 6l3-3 M16 12l2-2a4 4 0 0 0-6-6L9 7',
+      'M4 5h8 M4 5v15h15v-8 M9 15l1-4 8-8 3 3-8 8z M16 5l3 3',
+    ];
+    Array.from(bar.children).forEach((control, index) => {
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      const path = document.createElementNS(svg.namespaceURI, 'path');
+      path.setAttribute('d', icons[index]);
+      svg.setAttribute('viewBox', '0 0 24 24');
+      svg.setAttribute('aria-hidden', 'true');
+      svg.append(path);
+      control.title ||= control.textContent;
+      control.setAttribute('aria-label', control.title);
+      control.prepend(svg);
+    });
     bar.append(hint);
     document.body.append(bar);
-    let block, timer, key;
-    function hide() {
-      clearTimeout(timer);
+    const wrapper = main.querySelector('.content-wrapper');
+    let block, hoverTimer, leaveTimer, key, moving;
+    function cancelLeave() {
+      clearTimeout(leaveTimer);
+      leaveTimer = undefined;
+    }
+    function closeBar() {
+      cancelLeave();
       bar.hidden = true;
       block?.classList.remove('passage-active');
+    }
+    function hide() {
+      clearTimeout(hoverTimer);
+      closeBar();
     }
     function position() {
       if (bar.hidden) return;
       const rect = block.getBoundingClientRect();
       if (rect.bottom < 0 || rect.top > innerHeight) return hide();
-      bar.style.left = Math.max(6, Math.min(rect.right - bar.offsetWidth, root.clientWidth - bar.offsetWidth - 6)) + 'px';
-      bar.style.top = (rect.top > bar.offsetHeight + 52 ? rect.top - bar.offsetHeight :
-        Math.min(rect.bottom, innerHeight - bar.offsetHeight - 6)) + 'px';
+      const style = getComputedStyle(wrapper);
+      const gutter = !!style.getPropertyValue('--passage-gutter');
+      bar.classList.toggle('in-gutter', gutter);
+      // Keep controls outside the passage so quotes and selection offsets never include them.
+      const anchor = block.closest('.table-scroll') || block;
+      const focused = bar.querySelector(':focus');
+      moving = true;
+      if (gutter) {
+        if (bar.parentElement !== document.body) document.body.append(bar);
+        const right = wrapper.getBoundingClientRect().right;
+        bar.style.left = right - (parseFloat(style.paddingRight) + bar.offsetWidth) / 2 + 'px';
+        bar.style.top = Math.max(54, Math.min(rect.top, innerHeight - bar.offsetHeight - 6)) + 'px';
+      } else if (anchor.nextElementSibling !== bar) {
+        anchor.after(bar);
+      }
+      moving = false;
+      if (focused && document.activeElement !== focused) focused.focus({preventScroll:true});
     }
+    new ResizeObserver(position).observe(wrapper);
     function show(target) {
       if (!target || main.classList.contains('picking-passage') || !getSelection().isCollapsed ||
           document.querySelector('dialog[open],.study-selection:not([hidden]),.reader-note-card:not([hidden]),.term-popover:not([hidden]),.xref-preview:not([hidden])')) return;
+      cancelLeave();
       block?.classList.remove('passage-active');
       block = target;
       block.classList.add('passage-active');
@@ -1203,21 +1245,48 @@
       position();
     }
     function later() {
-      clearTimeout(timer);
-      if (!bar.matches(':focus-within')) timer = setTimeout(hide, 250);
+      // Closing this bar must not cancel the next passage's pending hover.
+      if (leaveTimer === undefined && !bar.matches(':focus-within')) leaveTimer = setTimeout(closeBar, 250);
+    }
+    function trackPointer(event, target) {
+      if (bar.hidden || event.pointerType === 'touch') return;
+      if (block.contains(target) || bar.contains(target)) return cancelLeave();
+      if (bar.classList.contains('in-gutter') && target instanceof Element &&
+          !target.closest('[data-passage], .context-lane')) {
+        const passage = block.getBoundingClientRect();
+        const toolbar = bar.getBoundingClientRect();
+        const padding = 10;
+        const {clientX: x, clientY: y} = event;
+        // Keep hover across the gap while leaving the underlying page clickable.
+        if (x >= Math.min(passage.left, toolbar.left) - padding &&
+            x <= Math.max(passage.right, toolbar.right) + padding &&
+            y >= Math.min(passage.top, toolbar.top) - padding &&
+            y <= Math.max(passage.bottom, toolbar.bottom) + padding) return cancelLeave();
+      }
+      later();
     }
     main.addEventListener('pointerover', event => {
       const target = event.target.closest('[data-passage]');
       if (!target || bar.matches(':focus-within') || event.pointerType === 'touch' ||
           target.contains(event.relatedTarget)) return;
-      clearTimeout(timer);
-      timer = setTimeout(() => show(target), 300);
+      if (target === block && !bar.hidden) return cancelLeave();
+      clearTimeout(hoverTimer);
+      hoverTimer = setTimeout(() => show(target), 300);
     });
     main.addEventListener('pointerout', event => {
       const target = event.target.closest('[data-passage]');
-      if (target && !target.contains(event.relatedTarget)) later();
+      if (!target || target.contains(event.relatedTarget)) return;
+      clearTimeout(hoverTimer);
+      trackPointer(event, event.relatedTarget);
+    });
+    document.addEventListener('pointermove', event => {
+      if (bar.classList.contains('in-gutter')) trackPointer(event, event.target);
+    }, {passive:true});
+    document.addEventListener('pointerout', event => {
+      if (!event.relatedTarget) trackPointer(event, null);
     });
     main.addEventListener('focusin', event => {
+      if (bar.contains(event.target)) return;
       const target = event.target.closest('[data-passage]');
       if (target && !event.target.closest('a,button,.term-ref')) show(target);
       else hide();
@@ -1225,9 +1294,10 @@
     main.addEventListener('focusout', event => {
       if (event.target === block && !bar.contains(event.relatedTarget)) hide();
     });
-    bar.onpointerenter = () => clearTimeout(timer);
-    bar.onpointerleave = later;
-    bar.addEventListener('focusout', event => { if (!bar.contains(event.relatedTarget)) hide(); });
+    bar.onpointerenter = cancelLeave;
+    bar.onpointerleave = event => trackPointer(event, event.relatedTarget);
+    bar.addEventListener('focusin', cancelLeave);
+    bar.addEventListener('focusout', event => { if (!moving && !bar.contains(event.relatedTarget)) hide(); });
     start.onclick = () => {
       const first = [...main.querySelectorAll('[data-passage]')].find(p => p.getClientRects().length &&
         p.getBoundingClientRect().bottom > 56);
@@ -1274,6 +1344,7 @@
           hint.replaceChildren(review);
         }
       }
+      hint.title = hint.textContent;
       position();
     };
     document.addEventListener('selectionchange', () => { if (!getSelection().isCollapsed) hide(); });

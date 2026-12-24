@@ -21,19 +21,14 @@ class Handler(SimpleHTTPRequestHandler):
         pass
 
 
-def check_width(page, width, ko):
-    actual, expected, overflow = page.evaluate("""measure => {
+def check_width(page, width):
+    actual, overflow = page.evaluate("""() => {
         const p = document.querySelector('main section > p[data-passage]:not(.lean-meta)');
-        const ref = document.createElement('span');
-        ref.style.cssText = 'position:absolute;visibility:hidden;left:0';
-        ref.style.font = getComputedStyle(p).font;
-        ref.style.width = measure;
-        document.body.append(ref);
-        const expected = ref.getBoundingClientRect().width;
-        ref.remove();
-        return [p.getBoundingClientRect().width, expected, document.documentElement.scrollWidth - innerWidth];
-    }""", '38em' if ko else '68ch')
-    assert abs(actual - (360 if width == 390 else expected)) < 1 and overflow <= 0, (actual, expected, overflow)
+        const root = document.documentElement;
+        return [p.getBoundingClientRect().width, root.scrollWidth - root.clientWidth];
+    }""")
+    low, high = (359, 361) if width == 390 else (760, 820)
+    assert low <= actual <= high and overflow == 0, (actual, overflow)
     return actual
 
 
@@ -41,7 +36,7 @@ def check_page(page, url, width, ko, chapter):
     page.goto(url, wait_until='domcontentloaded')
     page.wait_for_selector('main[data-reader-notes-ready]')
     page.evaluate('document.fonts.ready')
-    actual = check_width(page, width, ko)
+    actual = check_width(page, width)
     if chapter == 1:
         assert page.locator('#ch01-s2-p-33e537c2a754').get_attribute('data-current-passage') == ANCHOR
         if ko:
@@ -61,7 +56,7 @@ def check_page(page, url, width, ko, chapter):
         assert item.locator(f'a[href$="/issues/{number}"]').count() == 1
         assert item.locator(f'a[href$="/pull/{pr}"]').count() == 1
         assert block.locator('.reader-note-card').evaluate('el => el.scrollWidth <= el.clientWidth')
-        assert check_width(page, width, ko) == actual
+        assert check_width(page, width) == actual
         block.locator('.reader-note-close').click()
     print(url, width, actual, 'overflow=0', flush=True)
 
@@ -71,7 +66,7 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         browser = pw.chromium.launch()
         for width in (390, 1440):
-            page = browser.new_page(viewport=dict(width=width, height=900))
+            page = browser.new_page(viewport={'width': width, 'height': 900})
             page.set_default_timeout(6000)
             for prefix in ('ko/', ''):
                 for chapter in CASES:

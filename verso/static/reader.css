@@ -34,6 +34,15 @@
     background: #f5f7f9;
     color: #17212a;
   }
+  main .math.inline {
+    display: inline-block;
+    max-width: 100%;
+    padding-inline: .08em .28em;
+    box-sizing: border-box;
+    overflow-x: auto;
+    overflow-y: hidden;
+    vertical-align: middle;
+  }
   main section .math.display {
     padding-block: .18rem;
   }
@@ -488,15 +497,6 @@
   html[lang=ko] main section p,
   html[lang=ko] main section li {
     line-height: 1.68;
-  }
-  main .math.inline {
-    display: inline-block;
-    max-width: 100%;
-    padding-inline: .08em .28em;
-    box-sizing: border-box;
-    overflow-x: auto;
-    overflow-y: hidden;
-    vertical-align: middle;
   }
   .chapter-guide {
     padding: .72rem .85rem .72rem .92rem;
@@ -978,49 +978,91 @@ html[lang=ko] #toc .split-toc {
   gap: .4rem .75rem;
   max-inline-size: 100%;
 }
-.workbook-launch > button {
-  box-sizing: border-box;
-  font: 550 .88rem/1.35 system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-  padding: .44rem .9rem;
-  border: 1px solid #20554a;
-  border-radius: 4px;
-  background: #20554a;
-  color: #ffffff;
-  cursor: pointer;
-  min-block-size: 44px;
+@media screen {
+  .lean-lab:has([data-workbook-descriptor]) {
+    border-radius: .8rem;
+    border-inline-start-width: 1px;
+    background: var(--textbook-surface, #f6faf9);
+    font: .9rem/1.5 system-ui, sans-serif;
+    overflow-wrap: anywhere;
+  }
+  .lean-lab [data-workbook-descriptor] > section:not([hidden]) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+    margin-top: .75rem;
+    padding-top: .75rem;
+    border-top: 1px solid var(--textbook-border, #cfdfda);
+  }
+  .lean-lab :is(.workbook-launch, .workbook-actions) { gap: .45rem; }
+  .lean-lab [data-workbook-descriptor] :where(button, a, summary, .workbook-preview) {
+    box-sizing: border-box;
+    font: 550 .85rem/1.4 system-ui, sans-serif;
+    padding: .5rem .75rem;
+    border: 1px solid var(--textbook-border, #bdd2cc);
+    border-radius: .55rem;
+    background: var(--textbook-raised, white);
+    color: var(--textbook-link, #195246);
+    cursor: pointer;
+    text-decoration: none;
+    min-height: 2.375rem;
+    max-width: 100%;
+  }
+  .lean-lab .workbook-launch > :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+  }
+  .lean-lab [data-workbook-descriptor] .workbook-launch > button {
+    background: var(--textbook-link, #20554a);
+    color: var(--textbook-bg, white);
+    border-color: transparent;
+  }
+  .lean-lab [data-workbook-descriptor] :is(button:enabled, a, summary):hover {
+    border-color: currentColor;
+    box-shadow: inset 0 0 0 1px currentColor;
+  }
+  .lean-lab :focus-visible { outline: 2px solid var(--textbook-link, #20554a); outline-offset: 2px; }
+  .lean-lab button:disabled { opacity: .72; cursor: default; }
+  .lean-lab [role=status]:empty { display: none; }
+  .lean-lab [role=status] {
+    width: fit-content;
+    padding: .25rem .65rem;
+    margin: .75rem 0 0;
+    border-radius: .8rem;
+    background: var(--textbook-raised, #e2f2ec);
+    color: var(--textbook-link, #20554a);
+    font-size: .82rem;
+  }
+  .lean-lab details {
+    min-width: 0;
+    border: 1px solid var(--textbook-border, #bdd2cc);
+    border-radius: .55rem;
+  }
+  .lean-lab [data-workbook-descriptor] details summary {
+    background: transparent;
+    border: 0;
+  }
+  .lean-lab details[open] { width: 100%; }
+  .lean-lab details > div { padding: .5rem .75rem; }
+  .lean-lab [data-workbook-descriptor] .workbook-preview { font-family: monospace; cursor: text; }
+  .lean-lab iframe.workbook-frame {
+    height: clamp(32rem, 76dvh, 56rem);
+    margin-top: .25rem;
+    border-color: var(--textbook-border, #bdd2cc);
+    border-radius: .6rem;
+    background: var(--textbook-bg, #fff);
+  }
 }
-.workbook-launch > button:hover,
-.workbook-launch > button:focus-visible { background: #163e36; border-color: #163e36; }
-.workbook-launch > :focus-visible { outline: 2px solid #20554a; outline-offset: 2px; }
-.workbook-launch > a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 44px;
-  color: #1f4f46;
-  font-size: .88rem;
-  text-underline-offset: .18em;
+@media screen and (max-width: 700px) {
+  .workbook-intro { flex-direction: column; align-items: stretch; }
+  .workbook-launch { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+  .workbook-launch > button { grid-column: 1 / -1; }
+  .lean-lab [data-workbook-descriptor] :is(button, a, summary) { min-height: 44px; padding-inline: .5rem; }
+  .lean-lab iframe.workbook-frame { height: max(28rem, 72dvh); }
 }
-@media (max-width: 600px) {
-  .workbook-intro { flex-direction: column; align-items: flex-start; }
-  .workbook-launch { display: grid; grid-template-columns: repeat(2, auto); align-items: stretch; }
-  .workbook-launch > button { grid-column: 1 / -1; justify-self: start; }
-}
-.lean-lab [data-workbook-descriptor] .workbook-actions { margin: .5rem 0; }
-.lean-lab [data-workbook-descriptor] .workbook-actions button {
-  font: 500 .84rem/1.3 system-ui, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
-  padding: .32rem .7rem;
-  border: 1px solid #bdd0ca;
-  border-radius: 4px;
-  background: #ffffff;
-  color: #1b433b;
-  cursor: pointer;
-}
-.lean-lab [data-workbook-descriptor] .workbook-actions button:hover,
-.lean-lab [data-workbook-descriptor] .workbook-actions button:focus-visible {
-  background: #e9f2ef;
-  border-color: #20554a;
-}
-.lean-lab [data-workbook-descriptor] p[role="status"]:empty { display: none; }
 .lab-jump {
   display: flex;
   flex-wrap: wrap;
@@ -1862,28 +1904,35 @@ html[lang=ko] .syntax-figure figcaption {
 /* Use Verso's main container so resizing the left TOC also moves the right rail. */
 .context-lane { display: none; }
 @media screen {
-  main { --measure: 68ch; }
-  html[lang=ko] main { --measure: 38em; }
-  main section :is(p, ol, ul, blockquote):not(:has(.math.display, pre, table, figure), table *) {
+  main {
+    --measure: clamp(48rem, 55vw, 55rem);
+    --spread: 87rem;
+    --lane: 16rem;
+  }
+  main section > :is(h1, h2, h3, h4, p, ol, ul, blockquote, .math-block, .chapter-guide):not(:has(pre, table, figure)) {
     max-inline-size: min(100%, var(--measure));
+    margin-inline: auto;
     box-sizing: border-box;
   }
-  main section :is(.math-block, .chapter-guide):not(:has(.math.display, pre, table, figure)) {
-    max-inline-size: min(100%, var(--measure));
-  }
   main [data-passage] { overflow-wrap: anywhere; }
-  .passage-active { outline: 1px dotted var(--textbook-muted, #688078); outline-offset: 2px; }
+  .passage-active { background-color: color-mix(in srgb, var(--textbook-link, #20554a) 7%, transparent); }
+  @container main (min-width: 40rem) {
+    main > .content-wrapper:has(.study) {
+      /* Keep a clear strip between the widest block and the fixed chapter rail. */
+      --passage-gutter: 3.75rem;
+      padding-inline-end: var(--passage-gutter);
+    }
+  }
   @container main (min-width: 60rem) {
     main > .content-wrapper:has(.study) {
-      /* Center a 49rem reading area and a 17rem rail as a single spread. */
-      --outer: max(0px, (100% - 66rem) / 2);
-      margin-inline: var(--outer) calc(var(--outer) + 17rem);
+      --outer: max(0px, (100% - var(--spread)) / 2);
+      margin-inline: var(--outer) calc(var(--outer) + var(--lane));
     }
     .context-lane {
       display: grid;
       position: fixed;
       inset-block-start: calc(var(--verso-header-height) + 2rem);
-      inset-inline-end: max(1rem, (100cqi - 66rem) / 2 + 1rem);
+      inset-inline-end: max(1rem, (100cqi - var(--spread)) / 2 + 1rem);
       width: 15rem;
       max-height: calc(100dvh - var(--verso-header-height) - 4rem);
       overflow: auto;
@@ -1962,11 +2011,65 @@ html[lang=ko] .syntax-figure figcaption {
   overflow-wrap: anywhere;
 }
 .xref-preview strong { display: block; margin-bottom: .35rem; }
-.passage-actions { padding: .25rem; gap: .2rem; }
+@media screen {
+  .passage-actions:not([hidden]) {
+    gap: .2rem;
+    padding: .25rem;
+    border-radius: .8rem;
+    box-shadow: 0 .2rem .7rem rgb(0 0 0 / 10%);
+  }
+  .passage-actions.in-gutter {
+    width: 2.75rem;
+    max-height: calc(100dvh - 4rem);
+    overflow-y: auto;
+  }
+  .passage-actions.in-gutter button {
+    width: 100%;
+    height: 2.125rem;
+    padding: 0;
+    border-color: transparent;
+    font-size: 0;
+  }
+  .passage-actions svg { display: none; }
+  .passage-actions.in-gutter svg {
+    display: block;
+    width: 1.125rem;
+    margin: auto;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .passage-actions.in-gutter [role=status]:not(:empty) {
+    font-size: 0;
+    padding: 0;
+    text-align: center;
+    width: 100%;
+  }
+  .passage-actions.in-gutter [role=status] a::before,
+  .passage-actions.in-gutter [role=status]:not(:empty, :has(a))::before {
+    content: "↗";
+    font-size: 1rem;
+  }
+  .passage-actions.in-gutter [role=status]:not(:empty, :has(a))::before { content: "ⓘ"; }
+  .passage-actions:not(.in-gutter) {
+    position: static;
+    width: fit-content;
+    max-width: 100%;
+    margin: .45rem 0 .65rem auto;
+  }
+  .passage-actions:not(.in-gutter) button { min-height: 44px; min-width: 44px; }
+}
 .passage-actions [role=status]:empty { display: none; }
 .passage-actions [role=status] { padding-inline: .4rem; max-width: 12rem; overflow-wrap: anywhere; }
 @media (max-width: 700px) {
-  :is(.passage-actions, .reader-tools) button { min-height: 44px; min-width: 44px; }
+  .reader-tools button, .study-selection :is(a, button), .pl-highlight-toolbar button {
+    min-height: 44px;
+    min-width: 44px;
+    box-sizing: border-box;
+  }
+  .study-selection a { display: inline-flex; align-items: center; }
 }
 
 @media screen and (forced-colors: none) {
@@ -2024,7 +2127,8 @@ html[lang=ko] .syntax-figure figcaption {
   html[data-textbook-dark] :is(.reading-detail, .chapter-appendix) > summary::before {
     color: var(--textbook-muted);
   }
-  html[data-textbook-dark] :is(#toc a, a:any-link, .study button, .edition-switch a) { color: var(--textbook-link); }
+  html[data-textbook-dark] #toc a,
+  html[data-textbook-dark] :is(a:any-link, .study button, .edition-switch a) { color: var(--textbook-link); }
   html[data-textbook-dark] :is(.chapter-appendix, #board-exercise) .reading-detail > summary:hover,
   html[data-textbook-dark] :is(.edition-switch [aria-current], .edition-switch a:hover, summary:hover, #toc a:hover) {
     background: var(--textbook-raised);
@@ -2034,6 +2138,10 @@ html[lang=ko] .syntax-figure figcaption {
   html[data-textbook-dark] .lean-lab :is(h3, .lab-hint, .lab-status),
   html[data-textbook-dark] main .course-toc :is(h3, p, .toc-entry-title) { color: var(--textbook-ink); }
   html[data-textbook-dark] #toc .split-toc label.toggle-split-toc::before { background-color: currentColor; }
+  html[data-textbook-dark] .study-selection a:first-child {
+    color: var(--textbook-bg);
+    background: var(--textbook-link);
+  }
   html[data-textbook-dark] .katex { color: inherit; }
 }
 
@@ -2053,7 +2161,7 @@ html[lang=ko] .syntax-figure figcaption {
   html[lang=ko] body { line-height: 1.62; word-break: keep-all; }
   header, #toc, #toggle-toc-click, .split-toc, .toc-resize-handle, .reader-tools, .reader-resume, .edition-switch,
   .context-lane, .command-palette, .passage-actions, .xref-preview, .term-popover, .reader-notes, .reader-credit,
-  .prev-next-buttons, .chapter-pager, .permalink-widget, .study, .study-selection, .lean-lab, .workbook-launch,
+  .prev-next-buttons, .chapter-pager, .permalink-widget, .study, .study-selection, .lean-lab:not(:has(.workbook-intro)), .workbook-launch,
   .lean-card-actions, .seminar-links, .passage-status, .passage-moved, .reader-composer, .korean-search,
   #book-search, .chapter-appendix > summary::before { display: none !important; }
   .with-toc, main, .content-wrapper, main section {
@@ -2064,11 +2172,30 @@ html[lang=ko] .syntax-figure figcaption {
     padding: 0 !important;
     container-type: normal !important;
   }
+  .lean-lab [data-workbook-descriptor] > :not(.workbook-intro),
+  .lean-lab :is(iframe, button, a), .pl-annotation-dialog, .pl-highlight-toolbar { display: none !important; }
+  .lean-lab {
+    break-inside: avoid;
+    background: white;
+    color: inherit;
+    border: .75pt solid #64748b;
+    padding: .6rem .85rem;
+  }
+  .lean-lab h3 { color: inherit; }
+  main { overflow-wrap: anywhere; }
+  main .math.inline {
+    display: inline-block;
+    max-width: 100%;
+    box-sizing: border-box;
+    vertical-align: middle;
+  }
+  main .math.inline > .katex { display: inline-block; transform-origin: left center; }
   h1, h2, h3, h4 { break-after: avoid; }
   .chapter-guide, .key-terms, .math-block, .annotated-formula, .syntax-figure, .pl-figure,
   figure, tr, pre, blockquote, .math.display { break-inside: avoid; }
   p { orphans: 3; widows: 3; }
   pre, .hl.lean.block {
+    box-sizing: border-box;
     white-space: pre-wrap !important;
     overflow-wrap: anywhere !important;
     max-width: 100% !important;
@@ -2086,7 +2213,7 @@ html[lang=ko] .syntax-figure figcaption {
     min-width: 0;
     max-width: 100%;
   }
-  html.js :is(.math.display, .table-scroll) { overflow: clip; }
+  html.js :is(.math.display, .math.inline, .table-scroll) { overflow: clip; }
   .math.display > .katex-display {
     width: max-content;
     margin-inline: auto;
@@ -2094,6 +2221,8 @@ html[lang=ko] .syntax-figure figcaption {
   }
   .syntax-figure, .pl-figure { max-width: 100%; background: white; border: .7pt solid #cbd5e1; }
   .key-terms, .math-block, .annotated-formula, .syntax-figure, .pl-figure { print-color-adjust: exact; }
+  main :focus { outline: none !important; }
+  main a:any-link { color: inherit; }
   .reader-note-target-active, [data-passage]:target {
     background: none !important; box-shadow: none !important; outline: none !important;
   }

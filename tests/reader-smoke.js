@@ -625,8 +625,8 @@ async function checkSideNotes(check) {
     check(!block.classList.contains('is-side'), 'Marker did not fall back when the gutter was too narrow');
     for (const element of [root, controlRoot]) element.style.removeProperty('--verso-toc-user-width');
 
-    // Supply a genuine gutter without changing the shared content wrapper.
-    target.style.maxWidth = 'calc(100% - 100px)';
+    // Centered prose splits the spare width. Leave 100px on each side.
+    target.style.maxWidth = 'calc(100% - 200px)';
     await nextFrame();
     const markerRect = marker.getBoundingClientRect();
     check(block.classList.contains('is-side') && markerRect.width >= 44 && markerRect.height >= 44 &&
@@ -1101,15 +1101,7 @@ async function checkReaderTools(check) {
     return;
   }
   if (innerWidth === 1440) {
-    const reference = document.createElement('span');
-    reference.style.cssText = 'position:absolute;visibility:hidden';
-    reference.style.font = getComputedStyle(passage).font;
-    reference.style.width = root.lang === 'ko' ? '38em' : '68ch';
-    document.body.append(reference);
-    const expected = reference.getBoundingClientRect().width;
-    reference.remove();
-    check(width >= 520 && width <= 760 && Math.abs(width - expected) < .5,
-      'Prose width ' + width + ', expected ' + expected);
+    check(width >= 760 && width <= 820, 'Prose width ' + width);
   }
   check(root.scrollWidth <= innerWidth, 'Page overflow ' + (root.scrollWidth - innerWidth));
   const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -1233,6 +1225,11 @@ async function checkReaderTools(check) {
   passage.dispatchEvent(new PointerEvent('pointerover', {bubbles:true}));
   await wait(380);
   check(!bar.hidden && !bar.closest('[data-passage]') && before === passage.textContent, 'Passage bar');
+  const text = passage.getBoundingClientRect(), actions = bar.getBoundingClientRect();
+  check(text.width === width && root.scrollWidth === root.clientWidth, 'Passage layout shifted');
+  check(innerWidth === 390 ? actions.top >= text.bottom :
+    actions.left >= text.right && actions.right <= lane.getBoundingClientRect().left,
+    'Passage actions outside their gutter');
   bar.querySelector('[aria-pressed]').click();
   check(bar.querySelector('[aria-pressed=true]') && bar.querySelector('[role=status]').textContent,
     'Missing local hint');

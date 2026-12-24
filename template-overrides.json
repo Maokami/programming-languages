@@ -35,10 +35,20 @@
       "local_sha256": "62b2f8df1d23bc2c9d7ca301167027bbeb5f4f2a43cbf1f937c13ecf9c66a748",
       "reason": "Preserve PL's Playground and workbook styles from PRs #147 and #153."
     },
+    "verso/static/workbook-views.css": {
+      "base_sha256": "66def984f13d1dd6b6e4066286af45dab0e90a5b0048aa6ed619289d89ded36c",
+      "local_sha256": "1f070189b714d3a6ce47ac3ffd7c0bbbc8185ca4f668de3157891eb7a8689a00",
+      "reason": "Style the standalone PL workbook app bar and keep the editor within the viewport when saved work is expanded."
+    },
     "verso/static/workbook-views.mjs": {
       "base_sha256": "94630fdaf3603cec1d22547854fd88b222dbf2eb925afb0ede433e2ad90656d2",
       "local_sha256": "410bb020dbadc8e6a3e2ab92fc208cfb2eb0dfc74cccf7f477402c9e6cb31ba1",
       "reason": "Render the PL chapter workbook actions together and surface compatible local drafts before opening the editor. Mention the official Playground on timeout only when its link is available."
+    },
+    "verso/static/workbook.html": {
+      "base_sha256": "553f4a28dcb00b32de119dbd91d5b990bf05ad985fc01fbf28cd611eac34ba36",
+      "local_sha256": "8f4a61393c34e6b48d67b4cd2050afef35bd4a3f5b5b7fefa9c2354e83c4d110",
+      "reason": "Apply the PL reader theme preference and react to theme changes from other tabs in the standalone workbook."
     }
   },
   "schema_version": 1
