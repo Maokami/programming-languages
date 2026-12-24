@@ -808,6 +808,102 @@
     background: var(--textbook-surface, Canvas);
   }
 }
+@media screen {
+  html[data-context-lane-visible] #toc .split-toc:not(.book) { display: none; }
+  html[data-context-lane-visible] #toc .split-tocs { margin-top: .75rem; }
+  html[data-context-lane-visible] #toc .split-toc.book {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+  }
+  #toc .course-toc [aria-current="page"] {
+    font-weight: 600;
+    background: #eaf2ef;
+    color: #163d35;
+    border-inline-start: 2.5px solid #20554a;
+  }
+  html[data-textbook-dark] #toc .course-toc [aria-current="page"] {
+    background: var(--textbook-raised, #293641);
+    color: var(--textbook-ink, #e6edf3);
+    border-inline-start-color: var(--textbook-link, #9be3cb);
+  }
+  .context-lane strong {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+  }
+  .context-lane a.context-lane-top {
+    padding: .15rem .45rem;
+    border-inline-start: 0;
+    border: 1px solid var(--textbook-border, #d9e3e0);
+    border-radius: .35rem;
+    font-size: .78rem;
+    font-weight: 500;
+    color: var(--textbook-muted, #485967);
+    white-space: nowrap;
+    flex: none;
+  }
+  .context-lane a.context-lane-top:is(:hover, :focus-visible) {
+    border-color: currentColor;
+    color: var(--textbook-link, #175246);
+    background: var(--textbook-raised, #eff6f3);
+  }
+  .reader-resume {
+    display: flex;
+    align-items: center;
+    gap: .25rem;
+    width: fit-content;
+    max-width: 100%;
+    margin: .15rem 0 1rem;
+    padding: .2rem .3rem .2rem .75rem;
+    border: 1px solid var(--textbook-border, #c4d0cc);
+    border-radius: 999px;
+    background: var(--textbook-surface, #f5f9f8);
+    color: var(--textbook-link, #1b473e);
+    font: 500 .86rem/1.4 system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    box-sizing: border-box;
+  }
+  .reader-resume-link {
+    color: inherit;
+    text-decoration: none;
+    padding: .2rem .25rem .2rem 0;
+    overflow-wrap: anywhere;
+  }
+  .reader-resume-link:is(:hover, :focus-visible) { text-decoration: underline; }
+  .reader-resume-dismiss {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 1.7rem;
+    height: 1.7rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--textbook-muted, #526578);
+    font: 500 1.05rem/1 system-ui, sans-serif;
+    cursor: pointer;
+  }
+  .reader-resume-dismiss:is(:hover, :focus-visible) {
+    background: var(--textbook-raised, #e4f2ec);
+    color: var(--textbook-ink, #163d35);
+  }
+  html[data-textbook-dark] .reader-resume {
+    background: var(--textbook-surface, #202a32);
+    border-color: var(--textbook-border, #516471);
+    color: var(--textbook-link, #9be3cb);
+  }
+  html[data-textbook-dark] .reader-resume-dismiss { color: var(--textbook-muted, #abbac7); }
+  html[data-textbook-dark] .reader-resume-dismiss:is(:hover, :focus-visible) {
+    background: var(--textbook-raised, #293641);
+    color: var(--textbook-ink, #e6edf3);
+  }
+}
+@media (max-width: 700px) {
+  .reader-resume { border-radius: .75rem; }
+  .reader-resume-dismiss { min-width: 44px; min-height: 44px; }
+}
 @media (max-width: 40rem) {
   .pl-note-editor {
     inset: auto 0 0;
@@ -821,6 +917,8 @@
 @media (forced-colors: active) {
   .pl-user-highlight { outline: 1px solid currentColor; text-decoration: underline; }
   .pl-highlight-colors button { border-color: ButtonText; }
+  .reader-resume { border-color: ButtonText; }
+  #toc .course-toc [aria-current="page"] { border-inline-start-color: Highlight; }
 }
 @media print {
   .pl-highlight-toolbar, .pl-annotation-dialog, .pl-note-badge,
@@ -1013,22 +1111,84 @@
     });
   }
 
+  function formatResumeUnit(unitSlug) {
+    const chapter = unitSlug.match(/^chapter-(\d+)$/);
+    if (chapter) return ko ? Number(chapter[1]) + '장' : 'Session ' + Number(chapter[1]);
+    const appendix = unitSlug.match(/^appendix-a(\d+)$/);
+    if (appendix) return ko ? '부록 A.' + appendix[1] : 'Appendix A.' + appendix[1];
+    return '';
+  }
+
+  function formatResumeLabel(recent) {
+    const unitLabel = formatResumeUnit(recent.unit);
+    const sectionTitle = (typeof recent.title === 'string' ? recent.title : '')
+      .replace(/\u00a0/g, ' ')
+      .replace(/^§\s*/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    const target = sectionTitle ? (unitLabel ? unitLabel + ' · ' + sectionTitle : sectionTitle) : unitLabel;
+    return t('Continue reading: ', '이어 읽기: ') + target + ' →';
+  }
+
+  function mountCoverResume(key, recent) {
+    if (location.hash || !main.querySelector('.titlepage') || recent?.edition !== lang ||
+        !/^(chapter-\d+|appendix-a\d)$/.test(recent.unit) ||
+        typeof recent.sectionId !== 'string' || !recent.sectionId) return;
+    const resume = element('div', '', 'reader-resume');
+    const link = element('a', formatResumeLabel(recent), 'reader-resume-link');
+    link.href = (ko ? 'ko/' : '') + recent.unit + '/index.html#' + encodeURIComponent(recent.sectionId);
+    const dismiss = button('×', 'reader-resume-dismiss');
+    dismiss.type = 'button';
+    dismiss.title = t('Close', '닫기');
+    dismiss.setAttribute('aria-label', t('Dismiss continue reading', '이어 읽기 닫기'));
+    dismiss.onclick = () => {
+      const hadFocus = resume.contains(document.activeElement);
+      resume.remove();
+      try { localStorage.removeItem('pl-reader:' + key); } catch {}
+      if (hadFocus) tools.querySelector('button')?.focus({preventScroll: true});
+    };
+    resume.append(link, dismiss);
+    tools.after(resume);
+  }
+
+  function revealCurrentBookEntry() {
+    const toc = document.getElementById('toc');
+    const activeEntry = toc?.querySelector('.split-toc.book [aria-current="page"]');
+    if (!toc || !activeEntry || toc.clientHeight <= 0 || !activeEntry.getClientRects().length) return;
+    const tocRect = toc.getBoundingClientRect();
+    const entryRect = activeEntry.getBoundingClientRect();
+    if (entryRect.top < tocRect.top + 8 || entryRect.bottom > tocRect.bottom - 8) {
+      toc.scrollTop += (entryRect.top - tocRect.top) - (toc.clientHeight - entryRect.height) / 2;
+    }
+  }
+
   function readingPosition() {
     const key = 'recent:' + lang;
-    const recent = read(key);
-    if (!location.hash && recent?.edition === lang && /^(chapter-\d+|appendix-a\d)$/.test(recent.unit) &&
-        (unit === recent.unit || main.querySelector('.titlepage'))) {
-      const resume = element('a', t('Continue reading: §', '이어 읽기: §') + recent.title, 'reader-resume');
-      resume.href = (ko ? 'ko/' : '') + recent.unit + '/index.html#' + encodeURIComponent(recent.sectionId);
-      tools.after(resume);
+    mountCoverResume(key, read(key));
+    if (!unit) {
+      revealCurrentBookEntry();
+      return;
     }
-    if (!unit) return;
     const headings = [...main.querySelectorAll('h2[id],h3[id]')].filter(h => !h.closest('.study'));
-    if (!headings.length) return;
+    if (!headings.length) {
+      revealCurrentBookEntry();
+      return;
+    }
     const label = t('On this page', '이 장의 절');
     const lane = element('nav', '', 'context-lane');
     lane.setAttribute('aria-label', label);
-    lane.append(element('strong', label));
+    const header = element('strong');
+    header.append(element('span', label));
+    const topHeading = main.querySelector('h1[id]');
+    if (topHeading) {
+      const topLink = element('a', t('↑ Top', '↑ 맨 위'), 'context-lane-top');
+      topLink.href = new URL('#' + topHeading.id, location.href);
+      const topLabel = t('Back to top of chapter', '장 맨 위로 이동');
+      topLink.title = topLabel;
+      topLink.setAttribute('aria-label', topLabel);
+      header.append(topLink);
+    }
+    lane.append(header);
     const links = headings.map(h => {
       const link = element('a', h.textContent.replace(/🔗/g, '').trim(), h.localName);
       link.href = new URL('#' + h.id, location.href);
@@ -1036,6 +1196,19 @@
       return link;
     });
     main.append(lane);
+    function syncLaneVisibility() {
+      const visible = lane.isConnected && getComputedStyle(lane).display !== 'none';
+      root.toggleAttribute('data-context-lane-visible', visible);
+    }
+    syncLaneVisibility();
+    if (typeof ResizeObserver === 'function') {
+      const laneObserver = new ResizeObserver(syncLaneVisibility);
+      laneObserver.observe(main);
+      laneObserver.observe(lane);
+    }
+    window.addEventListener('resize', syncLaneVisibility, {passive: true});
+    matchMedia('print').addEventListener('change', syncLaneVisibility);
+    revealCurrentBookEntry();
     let active, frame, lastSaved;
     function update() {
       frame = 0;
