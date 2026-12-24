@@ -16,5 +16,14 @@
   ],
   "previous_anchors": [
     "ch01-s1-p-8edeecf81d80"
-  ]
+  ],
+  "public_question": {
+    "note_hash": "6f7b98eaafd1e19bdb1ae7040f58104ce3f1eb52c3a9fb4788ad5abbb89140f8",
+    "title": "구조적 귀납법에서 식을 만드는 순서는 잎에서 뿌리 쪽인가요?",
+    "excerpt": "앞의 잎과 연산을 세는 증명이 구조적 귀납법의 예인가요? 식 트리를 잎부터 쌓아 올리는 순서인가요?",
+    "quote": "이처럼 식을 만드는 순서를 따라 성질을 증명하는 방법",
+    "pr": 236
+  },
+  "answer_ko": "(x + 4) − 1에서는 먼저 x, 4, 1의 각 잎에서 잎 하나와 연산 0개를 셉니다. 다음으로 x + 4에서, 마지막으로 뺄셈이 뿌리인 전체 식에서 양쪽 부분식의 결과를 써서 잎이 연산보다 하나 더 많음을 보입니다. 앞의 증명은 이렇게 잎에서 뿌리로 올라가는 구조적 귀납법의 예이며, 뿌리 아래 두 부분 트리 중 어느 쪽을 먼저 확인해도 됩니다.",
+  "answer_en": "For (x + 4) − 1, start by counting one leaf and zero operations in each of x, 4, and 1. Then use the results for the children to show that leaves outnumber operations by one in x + 4 and finally in the whole subtraction. The preceding proof is an example of structural induction from the leaves to the root, and either subtree of a node can be checked first."
 }

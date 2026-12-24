@@ -16,5 +16,14 @@
   ],
   "previous_anchors": [
     "ch01-s1-p-42b3a805c8d9"
-  ]
+  ],
+  "public_question": {
+    "note_hash": "3af9666875bf73af64bde12e6e29694e3a40dd8ea948b6598b9fb00e236806e3",
+    "title": "‘가장 바깥쪽 생성자’는 잎 노드를 가리키나요?",
+    "excerpt": "식 트리에서 ‘가장 바깥쪽’이 가리키는 노드는 어디인가요?",
+    "quote": "가장 바깥쪽 생성자",
+    "pr": 236
+  },
+  "answer_ko": "(x + 4) − 1을 만들 때 마지막에 적용하는 sub가 트리의 뿌리를 만듭니다. ‘가장 바깥쪽 생성자’는 이렇게 뿌리를 만드는 생성자입니다. 식이 4 하나라면 그 잎이 곧 뿌리이므로 lit가 가장 바깥쪽 생성자입니다.",
+  "answer_en": "In (x + 4) − 1, the last constructor we apply is sub, which builds the root of the tree. The outermost constructor is the one that builds the root. In the expression 4, the only leaf is also the root, so lit is the outermost constructor."
 }

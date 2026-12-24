@@ -7,9 +7,17 @@ from threading import Thread
 from playwright.sync_api import sync_playwright
 
 SITE = Path(__file__).resolve().parents[1] / 'verso/site/html-multi'
-ANCHOR = 'ch01-s2-p-26be39c8c312'
+MEANING = 'ch01-s2-p-007063e3efd0'
 CASES = {
-    1: [(198, ANCHOR, 220, '합성성', 'x+0'), (199, ANCHOR, 220, 'eval', 'eval(e, σ)')],
+    1: [
+        (198, 'ch01-s2-p-73f11eb68b23', 220, '합성성', 'x+0'),
+        (199, MEANING, 220, 'eval', 'eval(e, σ)'),
+        (224, 'ch01-s1-p-caecf6d924db', 236, '가장 바깥쪽 생성자', '(x + 4) − 1'),
+        (225, 'ch01-s1-p-0c4d9a506f15', 236, '귀납적 정의', 'x + 4'),
+        (226, 'ch01-s1-p-71590f5c5d15', 236, '잎에서 뿌리', '(x + 4) − 1'),
+        (228, 'ch01-s1-p-986a45737407', 231, '네 경우', 'P(e₁) ∧ P(e₂)'),
+        (229, 'ch01-s2-p-definition-1-3', 231, '정의 1.3의 eval', 'eval(x + 4, σ) = 7'),
+    ],
     2: [(183, 'ch02-s1-p-748909535305', 184, 'c1;c2', 'y:=x+1')],
     3: [(157, 'ch03-inversion-p-af3b4c1804d4', 160, 'lean4', 'sequenceExecution')],
     4: [(192, 'ch04-progress-p-eec35696d674', 194, '증명 전략', 'x := 1')],
@@ -38,7 +46,8 @@ def check_page(page, url, width, ko, chapter):
     page.evaluate('document.fonts.ready')
     actual = check_width(page, width)
     if chapter == 1:
-        assert page.locator('#ch01-s2-p-33e537c2a754').get_attribute('data-current-passage') == ANCHOR
+        for alias in ('ch01-s2-p-33e537c2a754', 'ch01-s2-p-26be39c8c312'):
+            assert page.locator(f'#{alias}').get_attribute('data-current-passage') == MEANING
         if ko:
             legacy = page.locator('#reader-note-discussions-68')
             assert legacy.locator('.reader-note-badge').text_content() == '답변 완료'
