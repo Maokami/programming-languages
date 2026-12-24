@@ -177,7 +177,7 @@ class StudyWorkbookTests(unittest.TestCase):
             for ko in (False, True):
                 with self.subTest(unit=u, ko=ko):
                     widget = study.practice(u, ko)
-                    tools = study.chapter_tools(u, f"Title {u}", rev, "", ko, f"Title {u}", None)
+                    tools = study.chapter_tools(u, f"Title {u}", rev, "", ko, None)
                     if expected_lab:
                         session = f"{u:02}"
                         edition = "ko" if ko else "en"
@@ -262,7 +262,7 @@ class StudyWorkbookTests(unittest.TestCase):
         for bad in (-5, 0):
             for ko in (False, True):
                 self.assertEqual(study.practice(bad, ko), "")
-                tools = study.chapter_tools(bad, "Bad", "a" * 40, "", ko, "Bad", None)
+                tools = study.chapter_tools(bad, "Bad", "a" * 40, "", ko, None)
                 self.assertNotIn("static/workbook.js", tools)
                 self.assertNotIn("static/workbook-views.mjs", tools)
 

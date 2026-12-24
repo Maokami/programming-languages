@@ -8,6 +8,14 @@ window.addEventListener('load', async () => {
     void fetch('/__reader-smoke-result', {method: 'POST', body});
   }
   if (location.search === '?ui-pdf') return checkPrintedPage(check, report);
+  if (location.search.startsWith('?column')) {
+    try {
+      report('passed', measureChapterColumn(check));
+    } catch (error) {
+      report(error.message);
+    }
+    return;
+  }
   if (location.search === '?annotations') {
     try {
       await checkAnnotations(check);
@@ -96,7 +104,7 @@ window.addEventListener('load', async () => {
   }
   if (location.hash === '#chapter-discussion') {
     try {
-      await checkChapterDiscussionLink(check);
+      checkPublicQuestionsLink(check);
       report('passed');
     } catch (error) {
       report(error.message);
@@ -143,9 +151,8 @@ window.addEventListener('load', async () => {
     } else {
       check(alternate.hash === '#' + expected, 'Language switch lost the passage');
     }
-    const discussion = document.querySelector('.discussion-panel');
-    check(!discussion.open && !document.querySelector('.feedback-progress').open, 'Chapter footer should start compact');
-    check(!document.querySelector('.giscus script'), 'Comments requested before opening discussion');
+    check(!document.querySelector('.feedback-progress').open, 'Chapter footer should start compact');
+    checkNoChapterDiscussion(check);
     const proof = document.getElementById('ch01-s3').parentElement.querySelector('.reading-detail');
     const extra = document.getElementById('ch01-s4').parentElement.querySelector('.reading-detail');
     check(proof && !proof.open && extra && !extra.open, 'Optional arguments should start folded');
@@ -183,12 +190,12 @@ window.addEventListener('load', async () => {
     check(subject.value === 'First passage' && message.value === 'A question about the first passage', 'Returning to the original passage lost its draft');
     close();
     pick(blocks[0]);
-    menu.children[4].click();
+    menu.children[3].click();
     pick(blocks[0]);
-    menu.children[4].click();
+    menu.children[3].click();
     check(document.querySelectorAll('.saved div > p').length === 1, 'Duplicate bookmark');
     pick(blocks[1]);
-    menu.children[5].click();
+    menu.children[4].click();
     check(menu.hidden && document.activeElement === blocks[1], 'Close lost the reading position');
     // A real DOM range exercises the drag path, which does not use the picker.
     const range = document.createRange();
@@ -211,10 +218,6 @@ window.addEventListener('load', async () => {
     pick(equation);
     await menu.children[0].onclick(new Event('click'));
     check(clipboard.endsWith(publicPath + '#' + expected), 'Copy lost the edition or passage');
-    pick(equation);
-    await menu.children[3].onclick();
-    check(clipboard.startsWith('> ') && clipboard.includes(publicPath + '#' + expected)
-      && discussion.open && document.activeElement.id === 'chapter-discussion', 'Discussion quote did not carry its passage');
     const inline = Boolean(document.querySelector('.study').dataset.intakeEndpoint);
     if (inline) {
       const requests = [];
@@ -404,34 +407,65 @@ function measureContent(doc) {
   };
 }
 
-async function checkChapterDiscussionLink(check) {
-  const panel = document.querySelector('.discussion-panel');
-  function checkOpened(entry) {
-    const scripts = panel.querySelectorAll('.giscus script');
-    check(panel.open && scripts.length === 1, entry + ' did not open chapter discussion exactly once');
-    check(scripts[0].src === 'https://giscus.app/client.js' && scripts[0].dataset.category === 'General'
-      && scripts[0].dataset.term === '1', entry + ' loaded the wrong giscus thread');
+function measureChapterColumn(check) {
+  const chapter = document.querySelector('main .content-wrapper');
+  const heading = chapter.querySelector('h1').getBoundingClientRect();
+  const print = matchMedia('print').matches;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+  const width = Math.min(measureContent(document).width,
+    print ? Infinity : Math.max(48 * rem, Math.min(innerWidth * .55, 55 * rem)));
+  const center = chapter.getBoundingClientRect().left
+    + parseFloat(getComputedStyle(chapter).paddingLeft) + measureContent(document).width / 2;
+  check(Math.abs(heading.width - width) <= 1 && Math.abs(heading.left + heading.width / 2 - center) <= 1,
+    `Chapter title does not use the centered column: ${heading.left}, ${heading.width}`);
+  const rows = {};
+  for (const selector of [
+    'h1', '.reader-tools', '.chapter-guide', '.lean-meta', '.key-terms', 'p', 'ol', 'ul',
+    'blockquote', '.math-block', '.annotated-formula', 'figure', '.syntax-figure', '.pl-figure',
+    '.table-scroll', '.math.display', 'pre', '.hl.lean.block', '.reader-notes', '.reading-detail',
+    '.chapter-appendix', '.lean-lab', 'aside.study', '.prev-next-buttons', '.chapter-pager',
+  ]) {
+    for (const block of chapter.querySelectorAll(selector)) {
+      const parent = block.parentElement;
+      const chapterBlock = parent.matches('.content-wrapper, section') &&
+        !parent.closest('aside, details, figure, .lean-lab, .table-scroll, blockquote');
+      const appendixLab = block.matches('.lean-lab') && parent.matches('.chapter-appendix');
+      if (!chapterBlock && !appendixLab) continue;
+      const {left, right, width} = block.getBoundingClientRect();
+      if (!width) continue;
+      check(Math.abs(left - heading.left) <= 1 && Math.abs(right - heading.right) <= 1,
+        `${selector} is outside the chapter column: ${left}, ${width}; expected ${heading.left}, ${heading.width}`);
+      const row = rows[selector] ??= {left, width, count: 0};
+      row.count++;
+    }
   }
-  checkOpened('Initial fragment');
-  async function navigate(hash) {
-    const changed = new Promise(resolve => window.addEventListener('hashchange', resolve, {once: true}));
-    location.hash = hash;
-    await changed;
-  }
-  panel.open = false;
-  await navigate('#study-together');
-  check(!panel.open, 'An unrelated fragment opened chapter discussion');
-  await navigate('#chapter-discussion');
-  checkOpened('Changed fragment');
+  const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  check(overflow <= 0, `Chapter viewport overflows by ${overflow}px`);
+  return {rows, overflow};
+}
 
-  panel.open = false;
-  const link = document.createElement('a');
-  link.href = location.href;
-  link.textContent = 'Chapter discussion';
-  document.getElementById('study-together').after(link);
-  link.click();
-  checkOpened('Click on the current fragment');
-  link.remove();
+function checkNoChapterDiscussion(check) {
+  check(!document.querySelector('.discussion-panel, .giscus, script[src*="giscus.app"]'),
+    'Removed chapter discussion is still present');
+  check(document.querySelector('.study-selection').children.length === 5,
+    'Passage menu must offer only copy, question, correction, save and close');
+}
+
+function checkPublicQuestionsLink(check) {
+  checkNoChapterDiscussion(check);
+  const fragment = document.querySelector('.study #chapter-discussion');
+  check(fragment && fragment.getBoundingClientRect().top < innerHeight
+    && fragment.getBoundingClientRect().bottom >= 0, 'Legacy fragment did not navigate to public questions');
+  if (document.documentElement.lang === 'ko') {
+    const feed = fragment.querySelector('.chapter-questions');
+    check(feed?.querySelector('h3')?.textContent.startsWith('이 장의 공개 질문')
+      && [67, 68].every(number => feed.querySelector(`a[href$="/discussions/${number}"]`)),
+      'Historical public questions are missing');
+  }
+  for (const mode of ['question', 'correction']) {
+    check(document.querySelector(`.study-actions [data-compose="${mode}"]`),
+      'Missing issue entry point: ' + mode);
+  }
 }
 
 async function checkLegacyQuestion(check, number) {
@@ -453,8 +487,7 @@ async function checkLegacyQuestion(check, number) {
     'Accepted answer or source metadata missing');
   const answer = item.querySelector('.reader-note-answer');
   check(getComputedStyle(answer).borderTopStyle === 'solid', 'Accepted answer divider is missing');
-  check(!document.querySelector('.discussion-panel').open && !document.querySelector('.giscus script'),
-    'Legacy Q&A opened the General discussion');
+  checkNoChapterDiscussion(check);
   const width = measureContent(document).width;
   block.querySelector('.reader-note-close').click();
   check(card.hidden && width === measureContent(document).width, 'Closing the card changed the width');

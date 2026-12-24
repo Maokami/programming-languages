@@ -234,7 +234,7 @@ class DevToolsPipe:
         self.request('Emulation.setDeviceMetricsOverride', {
             'width': width, 'height': height, 'deviceScaleFactor': 1, 'mobile': False,
         }, session_id)
-        if url.endswith(('?terms-print', '?ui-print')):
+        if url.endswith(('?terms-print', '?ui-print', '?column-print')):
             self.request('Emulation.setEmulatedMedia', {'media': 'print'}, session_id)
         navigation = self.request('Page.navigate', {'url': url}, session_id)
         if navigation.get('errorText'):
@@ -288,6 +288,11 @@ def main():
                                '1440,900'))
             checks.append((f'http://127.0.0.1:{server.server_port}/ko{SIDE_NOTES_CHAPTER}?table-note', '1440,900'))
             checks.append((f'http://127.0.0.1:{server.server_port}/ko{SIDE_NOTES_CHAPTER}?unplaced-note', '1440,900'))
+            checks += [(f'http://127.0.0.1:{server.server_port}{prefix}/chapter-{number:02}/index.html?{mode}',
+                        f'{width},900')
+                       for prefix in ('', '/ko') for number in (1, 2, 16)
+                       for mode, width in [('column', width) for width in (390, 900, 1440, 1920)]
+                       + [('column-print', 658)]]
             checks += [(page.split('#', 1)[0] + '#chapter-discussion', '1280,900') for page in pages]
             legacy = f'http://127.0.0.1:{server.server_port}/ko{CHAPTER}?question='
             checks += [(legacy + '67#chapter-discussion', f'{width},900')

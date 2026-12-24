@@ -1,7 +1,7 @@
 (() => {
   const panel = document.querySelector('main .study');
   if (!panel) return;
-  const {session, thread} = panel.dataset;
+  const {session} = panel.dataset;
   const chapterSlug = panel.dataset.slug || ('chapter-' + session);
   const korean = document.documentElement.lang === 'ko';
   const t = (en, ko) => korean ? ko : en;
@@ -11,51 +11,10 @@
   url.searchParams.delete('question');
   url.searchParams.delete('note');
   const headings = [...main.querySelectorAll('h1[id],h2[id],h3[id]')].filter(h => !panel.contains(h));
-  const title = h => h.textContent.replace(/🔗/g, '').trim();
-  const tag = panel.dataset.tag || ('Session ' + session);
   const link = (text, href) => Object.assign(document.createElement('a'), {textContent: text, href});
   function sectionAt(node) {
     return headings.filter(h => h.contains(node) || (h.compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING)).pop() || headings[0];
   }
-  const discussion = panel.querySelector('.discussion-panel');
-  const comments = panel.querySelector('.comments');
-  function loadComments() {
-    const help = comments.querySelector('.discussion-help');
-    const number = thread;
-    const s = document.createElement('script');
-    s.src = 'https://giscus.app/client.js'; s.crossOrigin = 'anonymous'; s.async = true;
-    Object.assign(s.dataset, {repo:'Maokami/programming-languages', repoId:'R_kgDOV5jDyw',
-      category:'General', categoryId:'DIC_kwDOV5jDy84DMBZ9', mapping:number ? 'number' : 'specific',
-      term:number || tag + ' · ' + (panel.dataset.englishTitle || title(headings[0])), strict:'1', reactionsEnabled:'0',
-      inputPosition:'top',theme:document.documentElement.hasAttribute('data-textbook-dark') ? 'dark' : 'light',lang:korean ? 'ko' : 'en'});
-    s.onerror = () => help.append(t(' The embedded comments could not load. Use the GitHub link above.', ' 댓글창을 불러올 수 없습니다. 위의 GitHub 링크를 이용하세요.'));
-    comments.querySelector('.giscus').append(s);
-  }
-  let commentsStarted = false;
-  function showDiscussion() {
-    if (!discussion.open || document.documentElement.dataset.printExpand) return;
-    if (!commentsStarted) {
-      commentsStarted = true;
-      loadComments();
-    }
-  }
-  function revealChapterDiscussion() {
-    if (location.hash !== '#chapter-discussion' || new URLSearchParams(location.search).has('question')) return;
-    discussion.open = true;
-    showDiscussion();
-  }
-  discussion.addEventListener('toggle', showDiscussion);
-  showDiscussion();
-  revealChapterDiscussion();
-  window.addEventListener('hashchange', revealChapterDiscussion);
-  document.addEventListener('click', event => {
-    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-    // A link to the current fragment does not fire hashchange.
-    const anchor = event.target.closest('a[href]');
-    if (anchor?.href === location.href && (!anchor.target || anchor.target === '_self') &&
-        !anchor.hasAttribute('download')) revealChapterDiscussion();
-  });
-
   const key = 'pl-study-notes:' + edition + session;
   const saved = panel.querySelector('.saved div');
   let notes = [];
@@ -88,10 +47,9 @@
   const copy = link(korean ? '문단 링크 복사' : 'Copy passage link', '#');
   const ask = button(t('Ask a question', '질문 남기기'));
   const propose = button(t('Suggest a correction', '정정 제안'));
-  const discuss = button(korean ? '장 토론에 인용할 문장 복사' : 'Copy quote for chapter discussion');
   const save = button(korean ? '이 기기에 저장' : 'Save on this device');
   const close = button(korean ? '닫기' : 'Close');
-  menu.append(copy, ask, propose, discuss, save, close);
+  menu.append(copy, ask, propose, save, close);
   const status = document.createElement('div');
   status.className = 'passage-status';
   status.setAttribute('role', 'status');
@@ -115,16 +73,6 @@
     event.preventDefault();
     if (await write(copy.href)) { hide(); announce(t('Passage link copied.', '문단 링크를 복사했습니다.')); }
   };
-  discuss.onclick = async () => {
-    const text = markdownQuote(selected.quote) + '\n\n[' + tag + ' · passage](' + copy.href + ')';
-    if (!await write(text)) return;
-    hide();
-    discussion.open = true;
-    const destination = document.getElementById('chapter-discussion');
-    destination.focus({preventScroll:true});
-    comments.scrollIntoView({block:'center'});
-    announce(t('Quote and link copied. Paste them into your chapter comment.', '인용문과 링크를 복사했습니다. 장 토론의 댓글에 붙여 넣으세요.'));
-  };
   for (const [control, mode] of [[ask, 'question'], [propose, 'correction']]) {
     control.onclick = event => {
       event.preventDefault();
@@ -139,7 +87,6 @@
     announce(exists ? t('Already saved on this device.', '이미 이 기기에 저장한 문단입니다.') : t('Passage saved on this device.', '이 기기에 문단을 저장했습니다.'));
   };
   close.onclick = hide;
-  const markdownQuote = text => text.split('\n').map(line => '> ' + line).join('\n');
 
   function choose(block, quote) {
     status.textContent = '';

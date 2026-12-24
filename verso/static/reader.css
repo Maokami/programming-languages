@@ -1151,10 +1151,7 @@ html[lang=ko] #toc .split-toc {
 .study #chapter-discussion { scroll-margin-top: 4rem; padding-block: 0 .45rem; }
 .study .chapter-questions { padding: .25rem 0 .45rem; border-bottom: 0; }
 .study .chapter-questions h3 { font-size: .92rem; }
-.study .comments h3 { margin: 0; }
-.study .discussion-help { font-size: .92em; margin: .35rem 0 .85rem; }
 .study .question-body { white-space: pre-wrap; overflow-wrap: anywhere; margin: .75rem 0; padding: .6rem 1rem; border-inline-start: 3px solid #8495a3; }
-.study .giscus-frame { display: block; width: 100%; border: 0; }
 .study .question-feed small { margin-inline-start: .3rem; }
 .study .question-feed a[target="_blank"] { white-space: nowrap; }
 
@@ -1587,7 +1584,6 @@ main:not([data-reader-notes-ready]) .reader-note-close,
 .syntax-figure {
   margin: 1.2rem 0 1.35rem;
   padding: .85rem .95rem .78rem;
-  max-width: min(100%, 40rem);
   box-sizing: border-box;
   break-inside: avoid;
   border: 1px solid #d9e3e0;
@@ -1608,11 +1604,12 @@ main:not([data-reader-notes-ready]) .reader-note-close,
   --syn-paren: #b45309;
   --syn-divider: #cbd6dc;
 }
-.syntax-figure svg.syntax-diagram {
+.syntax-figure svg {
   display: block;
   width: 100%;
   max-width: 100%;
   height: auto;
+  margin-inline: auto;
 }
 .syntax-figure figcaption {
   margin-top: .65rem;
@@ -1901,15 +1898,29 @@ html[lang=ko] .syntax-figure figcaption {
   .term-ref { text-decoration-color: CanvasText; }
   .term-ref:focus-visible { outline: 2px solid Highlight; }
 }
+main { --measure: clamp(48rem, 55vw, 55rem); }
+
+/* Align chapter-level blocks and let cards set their own inner spacing. */
+main:has(.study) :is(.content-wrapper, section) > :is(
+  h1, h2, h3, h4, h5, h6, p, ol, ul, blockquote, figure, pre, .hl.lean.block,
+  .chapter-guide, .math-block, .math.display, .key-terms, .annotated-formula,
+  .table-scroll, .reading-detail, .chapter-appendix, .lean-lab,
+  .reader-tools, .reader-resume, .reader-notes, .reader-credit, .prev-next-buttons, .study, .license-notice
+):not(:where(.study *, .chapter-appendix *, .reading-detail *, .lean-lab *, .table-scroll *, figure *, blockquote *)) {
+  inline-size: 100%;
+  max-inline-size: min(100%, var(--measure));
+  margin-inline: auto;
+  box-sizing: border-box;
+}
+
 /* Use Verso's main container so resizing the left TOC also moves the right rail. */
 .context-lane { display: none; }
 @media screen {
   main {
-    --measure: clamp(48rem, 55vw, 55rem);
     --spread: 87rem;
     --lane: 16rem;
   }
-  main section > :is(h1, h2, h3, h4, p, ol, ul, blockquote, .math-block, .chapter-guide):not(:has(pre, table, figure)) {
+  main:not(:has(.study)) section > :is(h1, h2, h3, h4, p, ol, ul, blockquote, .math-block, .chapter-guide):not(:has(pre, table, figure)) {
     max-inline-size: min(100%, var(--measure));
     margin-inline: auto;
     box-sizing: border-box;
@@ -1963,7 +1974,13 @@ html[lang=ko] .syntax-figure figcaption {
   gap: .4rem;
   font: .84rem/1.4 system-ui, sans-serif;
 }
-.reader-tools { display: inline-flex; vertical-align: top; margin: .15rem 0 1rem .5rem; max-width: calc(100% - .5rem); }
+.reader-tools { margin-block: .15rem 1rem; }
+main:not(:has(.study)) .reader-tools {
+  display: inline-flex;
+  vertical-align: top;
+  margin-inline-start: .5rem;
+  max-width: calc(100% - .5rem);
+}
 .reader-tools label { display: inline-flex; align-items: center; gap: .2rem; }
 .reader-resume { display: block; margin-bottom: 1rem; }
 :is(.reader-tools, .command-palette, .passage-actions) button {
@@ -2182,7 +2199,7 @@ html[lang=ko] .syntax-figure figcaption {
     padding: .6rem .85rem;
   }
   .lean-lab h3 { color: inherit; }
-  main { overflow-wrap: anywhere; }
+  main { --measure: 100%; overflow-wrap: anywhere; }
   main .math.inline {
     display: inline-block;
     max-width: 100%;

@@ -134,7 +134,7 @@ for u in ALL_UNITS:
     assert all(anchor.startswith(tag) for anchor in chapter.passages), u
     assert page.count('class="passage-picker"') == 1
     assert page.count('id="chapter-discussion"') == 1 and '<details class="comments">' not in page
-    assert page.count('class="giscus"') == 1
+    assert 'class="discussion-panel"' not in page and 'class="giscus"' not in page
     assert "docs/reader-guide.ko.md" in page
     if u == 1:
         assert 'ch01-s1-p-definition-1-2' in chapter.passages
@@ -188,9 +188,6 @@ for u in ALL_UNITS:
         assert exercise < page.index('class="lean-lab"') < page.index('data-kind="solutions"'), u
         assert f'data-workbook-descriptor="../workbooks/{workbook_stem(u)}-en.json"' in page, (u, 'EN workbook descriptor')
         assert 'class="lab-start"' not in page and 'class="lab-new-tab-btn"' not in page, (u, 'legacy lab buttons')
-    thread = chapter.panels[0]["data-thread"]
-    if thread:
-        assert any(link.endswith("/discussions/" + thread) for link in chapter.links)
     for edition in ('', 'ko'):
         path = ROOT / edition / f'{slug}/index.html'
         if not path.exists():
@@ -560,10 +557,10 @@ for u in ALL_UNITS:
                 and '<title id="ch01-syntax-fig-title">구체 구문 문자열과 추상 구문 트리</title>' in korean), (
             'KO ch01 missing Korean syntax diagram title'
         )
-    assert en.panels[0]['data-thread'] == ko.panels[0]['data-thread']
+    assert 'class="discussion-panel"' not in korean and 'class="giscus"' not in korean
     assert en.panels[0]['data-revision'] == ko.panels[0]['data-revision']
     assert any(f'/PLBook/Translations/{module}.lean' in url for url in ko.links)
-print('Korean edition links, passage parity, source revisions and discussion mappings checked.')
+print('Korean edition links, passage parity, source revisions checked.')
 
 # Both language choices should open the same book UI, including when the sidebar is collapsed.
 for relative, alternate in [('index.html', 'ko/index.html'), ('ko/index.html', 'index.html')]:

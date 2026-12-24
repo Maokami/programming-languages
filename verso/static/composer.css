@@ -26,8 +26,6 @@
 .chapter-questions h3 {margin:0;font-size:1.05rem}
 .question-feed {font-size:.95em;margin:.4rem 0}.question-feed {padding:0;list-style:none}.question-feed li {margin:.4rem 0}
 .question-feed li a {color:inherit;overflow-wrap:anywhere}.question-feed small {white-space:nowrap}
-.study .comments {border:0;padding:1.25rem 0 .5rem}
-.study .giscus-frame {display:block;width:100%;border:0}
 .study .source-revision {font-family:monospace}
 
 .reader-composer .math-help {margin:.45rem 0;font-size:.9rem}
