@@ -164,6 +164,8 @@ For $`x+4`, we assign a function from states to integers. It looks up the value 
 
 Each equation follows the way the expression was built. At a sum or a difference, $`\mathrm{eval}` calls itself on the *immediate children* of the expression, the two subtrees directly below its root. At a leaf it returns a value without a recursive call. Defining a function in this way is called *structural recursion*. Each call is on a smaller tree, so on any finite expression the computation reaches leaves whose values are already determined. The four equations therefore determine a unique total function.
 
+For example, let $`\sigma(x)=3`. The equations force the value $`3` for $`x` and $`4` for $`4`, so the value of $`x+4` must be $`7`. The state $`\sigma` is also a total function, but the sentence about four equations refers to $`\mathrm{eval}`. Here *total* means that $`\mathrm{eval}` gives a value for every expression and state, and *unique* means that only one function satisfies all four equations.
+
 Structural recursion defines a value at a parent from the values at its children. Structural induction proves a property at a parent using the induction hypotheses for its children. Both follow the same constructors in the inductive definition.
 
 *Example 1.4.* If $`\sigma(x) = 3`, then
