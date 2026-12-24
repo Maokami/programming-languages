@@ -8,10 +8,6 @@ on:
   schedule:
     - cron: '7,22,37,52 * * * *'
   workflow_dispatch:
-concurrency:
-  # Serialize stamp writes. The sync can recover artifacts of replaced pending runs.
-  group: sync-open-notes
-  cancel-in-progress: false
 permissions:
   contents: read
   issues: write
@@ -24,6 +20,10 @@ jobs:
        github.event.workflow_run.head_repository.full_name == github.repository &&
        github.event.workflow_run.head_branch == 'main' &&
        github.event.workflow_run.conclusion == 'success')
+    concurrency:
+      # Skipped workflow_run jobs must never replace a waiting sync.
+      group: sync-open-notes
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

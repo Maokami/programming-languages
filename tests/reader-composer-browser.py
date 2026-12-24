@@ -9,19 +9,24 @@ ROOT = 'https://github.com/Maokami/programming-languages'
 
 
 def run(page, language, scheme):
-    server_note = False
+    edition_changed = False
+    server_record = ''
 
     def serve(route):
         path = route.request.url.rsplit('/', 1)[-1]
         if path in {'composer.js', 'reader.js', 'composer.css', 'reader.css'}:
             mime = 'text/javascript' if path.endswith('.js') else 'text/css'
             return route.fulfill(content_type=mime, body=(STATIC / path).read_text())
-        note = '<div class="reader-notes"><li class="reader-note-item" data-issue="901">Published answer</li></div>' if server_note else ''
+        passage = ('<p id="current" data-passage>New passage <span id="previous" data-current-passage="current"></span></p>'
+                   if edition_changed else '<p id="previous" data-passage>Original passage</p>')
+        note = {
+            'answer': '<div class="reader-note-item" data-issue="901">Published answer</div>',
+            'review': '<li data-review-source="issues/901">Published correction</li>',
+        }.get(server_record, '')
         return route.fulfill(content_type='text/html', body=f"""
             <html lang="{language}"><meta charset="utf-8">
             <link rel="stylesheet" href="/composer.css"><link rel="stylesheet" href="/reader.css">
-            <main><h1 id="chapter">Chapter</h1><p id="current" data-passage>Passage
-            <span id="previous" data-current-passage="current"></span></p>{note}
+            <main><h1 id="chapter">Chapter</h1>{passage}{note}
             <aside class="study" data-session="01" data-revision="test"
                    data-intake-endpoint="/intake" data-intake-sitekey="mock">
             <button data-compose="question">Compose</button></aside></main>
@@ -66,6 +71,7 @@ def run(page, language, scheme):
     page.reload()
     page.locator('.reader-draft-resume button').click()
     expect(dialog.locator('textarea')).to_have_value('Test question')
+    expect(dialog.locator('select')).to_have_value('previous')
     dialog.locator('[name=consent]').check()
     expect(dialog.locator('.composer-hint')).to_contain_text('자동 등록 방지' if language == 'ko' else 'verification')
     page.evaluate("window.challenge.callback('mock-token')")
@@ -78,7 +84,20 @@ def run(page, language, scheme):
     page.keyboard.press('Escape')
     expect(dialog).to_be_visible()
     assert len(requests) == 1
-    requests[0].fulfill(json={'status': 'received', 'number': 901, 'url': ROOT + '/issues/901'})
+    original = requests[0].request.post_data_json
+    requests[0].abort()
+    expect(progress).to_be_visible()  # Fresh verification is required for a retry.
+    dialog.locator('.dismiss').click()
+    guard = dialog.locator('.composer-close-guard')
+    expect(guard).to_contain_text('중복 등록될 수 있습니다' if language == 'ko' else 'duplicate submission')
+    dialog.locator('.discard-draft').click()
+    expect(dialog).to_be_visible()
+    dialog.locator('.save-draft').click()
+    page.locator('.reader-draft-resume button').click()
+    page.evaluate("window.challenge.callback('retry-token')")
+    submit.click()
+    assert requests[1].request.post_data_json['id'] == original['id']
+    requests[1].fulfill(json={'status': 'received', 'number': 901, 'url': ROOT + '/issues/901'})
     expect(dialog.locator('.composer-receipt')).to_be_visible()
     dialog.locator('.new-question').click()
     expect(dialog.locator('textarea')).to_have_value('')
@@ -86,12 +105,29 @@ def run(page, language, scheme):
     dialog.locator('.dismiss').click()
     dialog.locator('.discard-draft').click()
     expect(page.locator('.reader-draft-resume button')).to_have_count(0)
-    receipt = page.locator('#current + .reader-notes .reader-local-receipt')
+    receipt = page.locator('#previous + .reader-notes .reader-local-receipt')
     expect(receipt).to_be_visible()
     expect(receipt).to_contain_text('#901')
     page.reload()
     expect(receipt).to_be_visible()
-    server_note = True
+    key = f'pl-receipt:{language}:01:901'
+    saved = page.evaluate('key => localStorage.getItem(key)', key)
+    assert page.evaluate('value => JSON.parse(value).anchor', saved) == 'previous'
+    edition_changed = True
+    page.reload()
+    receipt = page.locator('#current + .reader-notes .reader-local-receipt')
+    expect(receipt).to_be_visible()
+    receipt.locator('button').click()
+    expect(receipt).to_have_count(0)
+    for server_record in ('answer', 'review'):
+        page.evaluate('([key, saved]) => localStorage.setItem(key, saved)', [key, saved])
+        page.reload()
+        expect(page.locator('.reader-local-receipt')).to_have_count(0)
+        assert page.evaluate('key => localStorage.getItem(key)', key) is None
+    server_record = ''
+    page.evaluate("""([key, saved]) => localStorage.setItem(key, JSON.stringify({
+      ...JSON.parse(saved), createdAt: new Date(Date.now() - 31 * 86400000).toISOString()
+    }))""", [key, saved])
     page.reload()
     expect(page.locator('.reader-local-receipt')).to_have_count(0)
     assert page.evaluate("Object.keys(localStorage).every(key => !key.startsWith('pl-receipt:'))")

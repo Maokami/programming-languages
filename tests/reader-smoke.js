@@ -239,6 +239,8 @@ window.addEventListener('load', async () => {
       const submit = dialog.querySelector('[type=submit]');
       const consent = form.elements.consent;
       const receipt = dialog.querySelector('.composer-receipt');
+      const progress = dialog.querySelector('[role=progressbar]');
+      const guard = dialog.querySelector('.composer-close-guard');
       const received = number => !receipt.hidden && receipt.querySelector('h2').textContent.includes('#' + number);
       const enter = () => form.onsubmit(new Event('submit'));
       function fill(title) {
@@ -254,8 +256,13 @@ window.addEventListener('load', async () => {
       check(!navigates && dialog.open && originalLocation === location.href,
         'Worker composer did not intercept the Question Issue link');
       fill('Chapter question');
+      check(submit.disabled && !progress.hidden && dialog.querySelector('.composer-hint').textContent,
+        'Delayed Turnstile did not show progress and the disabled-button reason');
       await enter();
-      close();
+      dialog.querySelector('.cancel').click();
+      check(dialog.open && !guard.hidden && guard.querySelector('strong').textContent.includes(
+        korean ? '전송되지 않았습니다' : 'has not been sent'), 'Closing an unsent draft skipped its warning');
+      guard.querySelector('.save-draft').click();
       check(requests.length === 0, 'An unconfirmed or closed draft was sent');
       const chapterDraft = 'pl-composer:' + (korean ? 'ko/' : '') + '01:question';
       sessionStorage.removeItem(chapterDraft + ':chapter');
@@ -264,6 +271,8 @@ window.addEventListener('load', async () => {
       chapterQuestion.click();
       check(subject.value === 'Legacy question' && message.value, 'Legacy draft was not restored');
       consent.click();
+      check(submit.disabled && !progress.hidden, 'Consent bypassed the pending Turnstile challenge');
+      window.readerChallenge.callback('challenge-token');
       answer = () => Response.json({status: 'blocked'}, {status: 503});
       await enter();
       check(!subject.disabled && message.value, 'Initial verification outage locked the draft');
@@ -296,21 +305,47 @@ window.addEventListener('load', async () => {
         const sending = enter();
         await enter();
         check(requests.length === count + 1 && submit.disabled && receipt.hidden, 'Duplicate or optimistic submit');
+        check(!progress.hidden && progress.getBoundingClientRect().bottom <= innerHeight,
+          'Sending progress was outside the viewport');
+        dialog.querySelector('.dismiss').click();
+        check(dialog.open && !dialog.querySelector('.composer-busy-close').hidden, 'Sending allowed the editor to close');
         check(requests.at(-1).anchor === expected && requests.at(-1).mode === mode &&
           requests.at(-1).edition === (korean ? 'ko' : 'en') && requests.at(-1).quote &&
           requests.at(-1).consent && requests.at(-1).title === 'Clarify the terminology' &&
           (mode === 'question' ? requests.at(-1).credit === '홍길동' : !('credit' in requests.at(-1))),
           'Passage, edition, credit or consent lost');
-        confirm(Response.json({status: 'received', number: 241,
-          url: 'https://github.com/Maokami/programming-languages/issues/241'}));
+        const number = mode === 'question' ? 990091 : 990092;
+        confirm(Response.json({status: 'received', number,
+          url: 'https://github.com/Maokami/programming-languages/issues/' + number}));
         await sending;
-        check(received(241), 'Confirmed receipt did not display issue number');
+        check(received(number), 'Confirmed receipt did not display issue number');
+        check(document.querySelector(`.reader-local-notes[data-notes-for="${expected}"] a[href$="/${number}"]`),
+          'The confirmed receipt was missing from the original passage');
         close();
         pick(equation);
         menu.children[action].click();
         check(!subject.value && !message.value, 'Confirmed draft was not cleared');
         close();
       }
+      const frame = document.createElement('iframe');
+      frame.hidden = true;
+      document.body.append(frame);
+      const loadEdition = async query => {
+        const loaded = new Promise(resolve => frame.addEventListener('load', resolve, {once: true}));
+        frame.src = location.pathname + '?' + query;
+        await loaded;
+        return frame.contentDocument;
+      };
+      const receiptKey = 'pl-receipt:' + (korean ? 'ko' : 'en') + ':01:990091';
+      check(JSON.parse(localStorage.getItem(receiptKey)).anchor === expected, 'Receipt lost its original ID on storage');
+      const revisedEdition = await loadEdition('receipt-alias');
+      check(revisedEdition.querySelector('#new-passage + .reader-local-notes a[href$="/990091"]'),
+        'Receipt anchor did not follow the new edition alias');
+      const publishedEdition = await loadEdition('receipt-published');
+      check(publishedEdition.querySelector('[data-review-source="issues/990091"]') &&
+        !publishedEdition.querySelector('.reader-local-receipt a[href$="/990091"]') && !localStorage.getItem(receiptKey),
+        'Published correction did not retire the local receipt');
+      frame.remove();
       pick(equation);
       menu.children[2].click();
       fill('Failure recovery');
@@ -322,7 +357,13 @@ window.addEventListener('load', async () => {
       await enter();
       const pendingId = requests.at(-1).id;
       check(receipt.hidden && subject.disabled && message.value, 'Unknown outcome did not preserve the request');
-      close();
+      dialog.dispatchEvent(new Event('cancel', {cancelable: true}));
+      check(!guard.hidden && guard.querySelector('strong').textContent.includes(
+        korean ? '중복 등록될 수 있습니다' : 'duplicate submission'), 'Unknown outcome was described as unsent');
+      guard.querySelector('.discard-draft').click();
+      check(dialog.open && JSON.parse(localStorage.getItem(chapterDraft.replace(':question', ':correction') + ':' + expected))
+        ?.attempt?.id === pendingId, 'One click discarded an uncertain submission ID');
+      guard.querySelector('.save-draft').click();
       pick(equation);
       menu.children[2].click();
       check(subject.value === 'Failure recovery', 'Pending draft was lost after closing');

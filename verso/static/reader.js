@@ -378,14 +378,31 @@ if (location.protocol === 'file:') {
   const prefix = 'pl-receipt:' + edition + ':' + session + ':';
   const issueRoot = 'https://github.com/Maokami/programming-languages/issues/';
   const displayed = new Map();
+  const receiptLifetime = 30 * 24 * 60 * 60 * 1000;
+
+  function hide(number) {
+    const card = displayed.get(number);
+    if (!card) return;
+    const group = card.parentElement;
+    card.remove();
+    displayed.delete(number);
+    if (!group.children.length) group.remove();
+  }
+
+  function discard(number) {
+    try { localStorage.removeItem(prefix + number); } catch {}
+    hide(number);
+  }
 
   function render(receipt) {
     if (!receipt || receipt.session !== session || receipt.edition !== edition
         || !Number.isSafeInteger(receipt.number) || receipt.number < 1
         || receipt.url !== issueRoot + receipt.number) return;
     const {number} = receipt;
-    if (document.querySelector('.reader-note-item[data-issue="' + number + '"]')) {
-      try { localStorage.removeItem(prefix + number); } catch {}
+    const created = Date.parse(receipt.createdAt);
+    if (!Number.isFinite(created) || Date.now() - created >= receiptLifetime ||
+        document.querySelector(`.reader-note-item[data-issue="${number}"], [data-review-source="issues/${number}"]`)) {
+      discard(number);
       return;
     }
     if (displayed.has(number)) return;
@@ -417,7 +434,20 @@ if (location.protocol === 'file:') {
     link.textContent = label + ' (#' + number + ') ↗';
     const summary = document.createElement('p');
     summary.textContent = receipt.title || '';
-    card.append(link, summary);
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.textContent = '×';
+    close.className = 'reader-local-receipt-close';
+    close.setAttribute('aria-label', ko ? '영수증 숨기기' : 'Hide receipt');
+    close.onclick = () => {
+      discard(number);
+      const destination = target || panel.querySelector('[data-compose]');
+      if (destination) {
+        if (destination.tabIndex < 0) destination.tabIndex = -1;
+        destination.focus({preventScroll: true});
+      }
+    };
+    card.append(link, close, summary);
     group.append(card);
     displayed.set(number, card);
   }
@@ -432,14 +462,6 @@ if (location.protocol === 'file:') {
   window.addEventListener('storage', event => {
     if (!event.key?.startsWith(prefix)) return;
     if (event.newValue) read(event.key);
-    else {
-      const number = Number(event.key.slice(prefix.length));
-      const card = displayed.get(number);
-      if (!card) return;
-      const group = card.parentElement;
-      card.remove();
-      displayed.delete(number);
-      if (!group.children.length) group.remove();
-    }
+    else hide(Number(event.key.slice(prefix.length)));
   });
 })();

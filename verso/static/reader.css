@@ -2244,3 +2244,13 @@ html[lang=ko] .syntax-figure figcaption {
 }
 .reader-local-receipt a { color: var(--textbook-link, #23584c); font-weight: 650; }
 .reader-local-receipt p { margin: .15rem 0 0; }
+.reader-local-receipt-close {
+  margin-inline-start: .35rem;
+  min-width: 24px;
+  min-height: 24px;
+  color: inherit;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: .35rem;
+  cursor: pointer;
+}

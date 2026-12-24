@@ -44,7 +44,7 @@
         <p class="composer-busy-close" role="alert" hidden>${t('Your question is being submitted. Please wait.', '현재 질문을 등록하는 중입니다. 잠시만 기다려 주세요.')}</p>
       </div>
       <div class="composer-close-guard" hidden>
-        <strong>${t('Your question has not been sent yet!', '아직 질문이 전송되지 않았습니다!')}</strong>
+        <strong></strong>
         <div class="composer-actions">
           <button type="button" class="primary continue-draft">${t('Keep writing', '계속 작성하기')}</button>
           <button type="button" class="save-draft">${t('Save draft and close', '임시 저장하고 닫기')}</button>
@@ -243,8 +243,6 @@
     currentSelection = selection;
     draftScope = scope;
     const draft = savedDraft ?? migrateDrafts().get(draftKey()) ?? {};
-    select.value = (draft.passage ? selection?.id : draft.section) || selection?.id || sections[0].id;
-    if (select.selectedIndex < 0) select.selectedIndex = 0;
     quoted = (hasDraft(draft) ? draft.quote : selection?.quote) || '';
     passage = hasDraft(draft) ? draft.passage : selection?.passage;
     if (passage && !draft.attempt) passage = document.getElementById(passage)?.dataset.currentPassage || passage;
@@ -262,6 +260,10 @@
     status.textContent = attempt ? pendingMessage : '';
     help.open = false;
     showQuote();
+    if (!passage) {
+      select.value = draft.section || selection?.id || sections[0].id;
+      if (select.selectedIndex < 0) select.selectedIndex = 0;
+    }
     quoteBox.scrollTop = 0;
     const question = mode === 'question';
     submit.textContent = t('Continue to GitHub Issue ↗', 'GitHub Issue에서 확인 ↗');
@@ -496,10 +498,23 @@
     if (target.href.length >= 7000) target.searchParams.delete('body');
     window.open(target.href, '_blank', 'noopener,noreferrer');
   };
+  const continueDraft = guard.querySelector('.continue-draft');
+  const saveDraft = guard.querySelector('.save-draft');
+  const discardDraft = guard.querySelector('.discard-draft');
+  let confirmDiscard = false;
   function setGuard(show) {
     guard.hidden = !show;
     submitActions.hidden = show;
-    if (show) guard.querySelector('.continue-draft').focus();
+    confirmDiscard = false;
+    if (!show) return;
+    guard.querySelector('strong').textContent = attempt
+      ? t('The result is still unknown. Deleting this draft may cause a duplicate submission.',
+        '접수 결과를 아직 확인하지 못했습니다. 초안을 지우면 중복 등록될 수 있습니다.')
+      : t('Your question has not been sent yet!', '아직 질문이 전송되지 않았습니다!');
+    continueDraft.textContent = attempt ? t('Check this submission again', '이 접수 다시 확인') : t('Keep writing', '계속 작성하기');
+    saveDraft.textContent = attempt ? t('Keep draft and close', '보관하고 닫기') : t('Save draft and close', '임시 저장하고 닫기');
+    discardDraft.textContent = t('Discard and close', '내용 지우고 닫기');
+    continueDraft.focus();
   }
   function requestClose() {
     if (busy) {
@@ -513,16 +528,25 @@
     dialog.close();
   }
   for (const button of dialog.querySelectorAll('.cancel,.dismiss')) button.onclick = requestClose;
-  guard.querySelector('.continue-draft').onclick = () => {
+  continueDraft.onclick = () => {
     setGuard(false);
-    (attempt ? consent : message).focus();
+    if (attempt && !submit.disabled) form.requestSubmit(submit);
+    else (attempt ? consent : message).focus();
   };
-  guard.querySelector('.save-draft').onclick = () => {
+  saveDraft.onclick = () => {
     if (storeDraft()) dialog.close();
     else status.textContent = t('This draft could not be saved. Keep the editor open to retain it.',
       '초안을 저장할 수 없습니다. 작성 내용을 보존하려면 창을 열어 두세요.');
   };
-  guard.querySelector('.discard-draft').onclick = () => { clearDraft(); dialog.close(); };
+  discardDraft.onclick = () => {
+    if (attempt && !confirmDiscard) {
+      confirmDiscard = true;
+      discardDraft.textContent = t('Discard despite duplicate risk', '중복 위험을 감수하고 지우기');
+      return;
+    }
+    clearDraft();
+    dialog.close();
+  };
   receipt.querySelector('.acknowledge-receipt').onclick = () => dialog.close();
   receipt.querySelector('.new-question').onclick = () => {
     const origin = focusOrigin;
