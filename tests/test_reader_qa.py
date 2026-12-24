@@ -33,22 +33,29 @@ class ReaderQATests(unittest.TestCase):
         for unit, intake in ((1, None), (1, ('https://example.com', 'sitekey')), ('A1', None)):
             for ko in (False, True):
                 with self.subTest(unit=unit, intake=intake, ko=ko):
-                    page = chapter_tools(unit, 'Chapter', 'a' * 40, '', ko, 'Chapter', intake)
+                    page = chapter_tools(unit, 'Chapter', 'a' * 40, '', ko, intake)
                     links = IssueLinks(page).links
                     self.assertEqual(set(links), {'question.md', 'correction.md'})
                     self.assertIn('Kind: question', links['question.md']['body'][0])
                     self.assertIn('Kind: correction', links['correction.md']['body'][0])
                     self.assertNotIn('/discussions/new', page)
 
-    def test_chapter_discussion_fragment_keeps_static_questions_accessible(self):
-        panel = chapter_tools(1, 'Syntax', 'a' * 40, '', True, 'Syntax', None)
-        page = chapter_open_notes(panel, 1, ko=True)
-        self.assertEqual(page.count('id="chapter-discussion"'), 1)
-        fragment = page.split('id="chapter-discussion"', 1)[1]
-        index, discussion = fragment.split('<details class="discussion-panel">', 1)
-        self.assertIn('href="https://github.com/Maokami/programming-languages/discussions/67"', index)
-        self.assertIn('href="https://github.com/Maokami/programming-languages/discussions/1"', discussion)
-        self.assertIn('class="giscus"', discussion)
+    def test_legacy_fragment_keeps_public_questions_without_giscus(self):
+        for ko in (False, True):
+            with self.subTest(ko=ko):
+                panel = chapter_tools(1, 'Syntax', 'a' * 40, '', ko, None)
+                page = chapter_open_notes(panel, 1, ko=ko)
+                self.assertEqual(page.count('id="chapter-discussion"'), 1)
+                fragment = page.split('id="chapter-discussion"', 1)[1]
+                self.assertNotIn('class="discussion-panel"', page)
+                self.assertNotIn('class="giscus"', page)
+                if ko:
+                    self.assertIn('class="chapter-questions"', fragment)
+                    for number in (67, 68):
+                        self.assertIn(f'href="https://github.com/Maokami/programming-languages/discussions/{number}"',
+                                      fragment)
+                self.assertIn('class="saved"', page)
+                self.assertIn('class="feedback-progress"', page)
 
     def test_approved_legacy_questions_use_passages_and_static_index(self):
         page = '<main><p id="ch01-s1-p-14b00bae71aa" data-passage>Text</p><h2 id="ch01-s2">Section</h2><!-- approved-reader-questions --></main>'

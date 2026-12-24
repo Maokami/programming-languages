@@ -14,7 +14,6 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 ROOT = Path(__file__).resolve().parent
-THREADS = json.loads((ROOT / "static/study-threads.json").read_text())
 LAB_REVISION = "d435b67527d49b5f9afb01ea7a48eca454ed5b4b"
 LAB_MAX_SESSION = 6
 # Bump the chapter workbook revision when changing a published starter.
@@ -276,21 +275,19 @@ def reading_materials(page, number, ko):
     return page
 
 
-def chapter_tools(number, title, revision, reviews, ko, thread_title, intake):
+def chapter_tools(number, title, revision, reviews, ko, intake):
     def label(en, kr):
         return kr if ko else en
 
     session = unit_session(number)
     slug = unit_slug(number)
     tag = unit_discussion_tag(number)
-    thread = THREADS.get(str(number))
     # The deployed reader-intake Worker currently validates numeric chapters (01-38) only.
     unit_intake = None if is_appendix(number) else intake
 
     def url(path, **fields):
         return html.escape(f'{REPO}/{path}?' + urlencode(fields), quote=True)
 
-    discussion = f'{REPO}/discussions/{thread}' if thread else url('discussions', discussions_q=tag)
     chapter_url = f'https://maokami.github.io/programming-languages/{"ko/" if ko else ""}{slug}/#{unit_tag(number)}'
 
     def issue_url(mode, prompt):
@@ -313,15 +310,12 @@ def chapter_tools(number, title, revision, reviews, ko, thread_title, intake):
     def compose(mode, text, href):
         return f'<a data-compose="{mode}" href="{href}">{text}</a>'
 
-    return f"""<aside class="study" lang="{label('en','ko')}" data-session="{session}" data-slug="{slug}" data-tag="{tag}" data-thread="{thread or ''}" data-revision="{revision}" data-english-title="{html.escape(thread_title, quote=True)}" aria-labelledby="study-together"{intake_attrs}>
+    return f"""<aside class="study" lang="{label('en','ko')}" data-session="{session}" data-slug="{slug}" data-tag="{tag}" data-revision="{revision}" aria-labelledby="study-together"{intake_attrs}>
 <h2 id="study-together" tabindex="-1">{label('Questions and feedback','질문과 의견')}</h2>
 <div class="study-actions">{compose('question', label('Ask a question','질문 남기기'), ask)}
 {compose('correction', label('Suggest a correction','정정 제안'), issue)}
 <button type="button" class="passage-picker" hidden>{label('Choose a passage','문단 선택')}</button></div>
-<div id="chapter-discussion" tabindex="-1"><!-- approved-reader-questions -->
-<details class="discussion-panel"><summary>{label('Chapter discussion','장 토론')}</summary>
-<div class="comments"><p class="discussion-help"><a href="{discussion}">{label('Comment on the chapter discussion ↗','장 토론에 댓글 쓰기 ↗')}</a></p>
-<div class="giscus"></div></div></details></div>
+<div id="chapter-discussion" tabindex="-1"><!-- approved-reader-questions --></div>
 <details class="saved" hidden><summary>{label('Saved passages','저장한 문단')}</summary><div></div></details>
 <div class="study-meta"><details class="feedback-progress"><summary>{label('Manuscript history','원고 이력')}</summary>
 {reviews}
@@ -337,9 +331,6 @@ def finish_chapters(site, names):
     for number, title in names.items():
         slug = f'{unit_slug(number)}/index.html'
         tag = unit_tag(number)
-        english = (site / slug).read_text()
-        heading = re.search(rf'<h1 id="{re.escape(tag)}">\s*(.*?)<span class="permalink-widget', english, re.S)
-        thread_title = html.unescape(heading[1].strip())
         for ko, path in ((False, site / slug), (True, site / 'ko' / slug)):
             if not path.exists():
                 continue
@@ -356,7 +347,7 @@ def finish_chapters(site, names):
             locations.feed(page[page.index('<main>'):page.index('</main>')])
             path.with_name('reader-location.json').write_text(
                 json.dumps({'revision': revision, 'anchors': locations.anchors}) + '\n', encoding='utf-8')
-            panel = chapter_tools(number, title, revision, reviews, ko, thread_title, intake)
+            panel = chapter_tools(number, title, revision, reviews, ko, intake)
             pager = chapter_pager(page[start:end], ko)
             path.write_text(chapter_open_notes(page[:start] + panel + pager + page[end:], number, ko))
     write_workbooks(site)
