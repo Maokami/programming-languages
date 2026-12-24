@@ -16,5 +16,14 @@
   ],
   "previous_anchors": [
     "ch01-s1-p-b1df71082283"
-  ]
+  ],
+  "public_question": {
+    "note_hash": "846c835a88d45deee6dad4b72962eafcd5ad58cd088c3d6ecbda93e20395ed94",
+    "title": "구조적 귀납법의 네 경우는 각각 무엇을 증명하나요?",
+    "excerpt": "P(n), P(x), P(e₁ + e₂), P(e₁ − e₂)는 서로 다른 귀납 성질인가요?",
+    "quote": "네 경우",
+    "pr": 231
+  },
+  "answer_ko": "x + 4의 잎에서 x와 4 각각에 대해 P를 증명한 뒤, 덧셈의 경우를 적용해 P(x + 4)를 얻습니다. 네 경우는 하나의 귀납 성질 P를 네 생성자에 대해 다루는 것으로, 잎에서는 모든 정수 n에 대해 P(n), 모든 이름 x에 대해 P(x)를 증명합니다. 이항의 두 경우에는 P(e₁) ∧ P(e₂) ⇒ P(e₁ + e₂)와 P(e₁) ∧ P(e₂) ⇒ P(e₁ − e₂)라는 함의 전체를 각각 증명합니다.",
+  "answer_en": "For x + 4, prove P for the leaves x and 4, then use the addition case to obtain P(x + 4). The four cases concern one induction property P and correspond to the four constructors: the leaf cases prove P(n) for every integer n and P(x) for every name x. The binary cases prove the full implications P(e₁) ∧ P(e₂) ⇒ P(e₁ + e₂) and P(e₁) ∧ P(e₂) ⇒ P(e₁ − e₂), respectively."
 }

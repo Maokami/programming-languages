@@ -13,5 +13,14 @@
     "python3 verso/translation.py --check 01 통과",
     "인용 문단의 ID 14b00bae71aa가 편집 전후 같음을 확인하고 새 문단 ID 0c4d9a506f15 계산",
     "lake가 없어 Lean/Verso 빌드, TRANSLATION_BASE 링크 검사, 렌더링은 실행하지 못함"
-  ]
+  ],
+  "public_question": {
+    "note_hash": "d4d70b44280d2022052097e372d98ed3f4de8e518afd87806b68c5b99b2884d3",
+    "title": "식의 귀납적 정의란 무엇인가요?",
+    "excerpt": "정의 1.1에서 무엇을 귀납적으로 정의하며, 그 정의로 어떤 식을 만들 수 있나요?",
+    "quote": "것은 귀납적 정의(inductive definition)다.",
+    "pr": 236
+  },
+  "answer_ko": "x와 4는 각각 변수와 정수 리터럴로 만든 잎입니다. 두 잎을 더해 x + 4를 만들고, 그 식에서 1을 빼면 (x + 4) − 1이 됩니다. 귀납적 정의는 이렇게 정수 리터럴과 변수를 출발점으로 삼아 덧셈과 뺄셈 규칙을 유한 번 적용해 얻는 트리 전체를 식으로 정합니다.",
+  "answer_en": "Start with x and 4, a variable leaf and an integer literal leaf. Join them by addition to get x + 4, then subtract 1 from that expression to get (x + 4) − 1. The inductive definition includes exactly the trees built from integer literals and variables by finitely many applications of the addition and subtraction rules."
 }
