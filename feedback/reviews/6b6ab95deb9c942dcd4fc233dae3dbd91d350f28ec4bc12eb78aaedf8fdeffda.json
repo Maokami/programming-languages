@@ -1,0 +1,22 @@
+{
+  "key": "6b6ab95deb9c942dcd4fc233dae3dbd91d350f28ec4bc12eb78aaedf8fdeffda",
+  "source_url": "https://github.com/Maokami/programming-languages/issues/237",
+  "contributor": null,
+  "disposition": "no-change",
+  "reason_ko": "현재 정의 1.3은 네 등식이 정의 1.1의 산술식, 곧 이 책의 IMP에 대한 것이며 다른 언어는 식의 모양과 값이 다를 수 있어 별도의 등식이 필요하다고 이미 설명한다(#229 검토에서 추가). 원고는 바꾸지 않는다.",
+  "target": "ko/chapter-01/#ch01-s2-p-definition-1-3",
+  "sections": [
+    "Session 01 §2 정의 1.3"
+  ],
+  "validation": [
+    "영어·한국어 정의 1.3 문단과 Issue #229 검토 기록 수동 대조"
+  ],
+  "public_question": {
+    "note_hash": "2030c0598338167cb9c17ae89b2626ad121ba2a1cdd8356f327b9036e3567bb6",
+    "title": "식과 상태를 받아 정수를 돌려주는 평가 함수는 범용 정의인가, IMP의 정의인가",
+    "excerpt": "식과 상태를 받아 정수를 돌려준다는 것이 평가 함수의 일반적인 정의인지, IMP의 정의인지 궁금하다.",
+    "quote": "eval은 식과 상태를 받아 정수를"
+  },
+  "answer_ko": "예를 들어 x+4와 σ(x)=3인 상태를 받아 7을 돌려주는 eval은 이 책의 IMP 산술식에 대한 정의입니다. 모든 언어에 그대로 쓰는 정의는 아닙니다. 다른 언어는 식의 모양과 값이 다를 수 있어서 그에 맞는 등식을 따로 정해야 합니다. 생성자마다 등식을 하나씩 주는 방법은 다른 언어에도 널리 씁니다.",
+  "answer_en": "For example, eval takes x+4 and a state with σ(x)=3 and returns 7, and it is defined for the IMP arithmetic expressions of this book. It is not one definition for every language. Another language can have different expressions and values, so it needs its own equations. The method of giving one equation for each constructor is widely used elsewhere too."
+}
