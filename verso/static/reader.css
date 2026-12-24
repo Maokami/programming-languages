@@ -1902,15 +1902,34 @@ main { --measure: clamp(48rem, 55vw, 55rem); }
 
 /* Align chapter-level blocks and let cards set their own inner spacing. */
 main:has(.study) :is(.content-wrapper, section) > :is(
-  h1, h2, h3, h4, h5, h6, p, ol, ul, blockquote, figure, pre, .hl.lean.block,
+  section, h1, h2, h3, h4, h5, h6, p, ol, ul, blockquote, figure, table, pre, .hl.lean.block,
   .chapter-guide, .math-block, .math.display, .key-terms, .annotated-formula,
-  .table-scroll, .reading-detail, .chapter-appendix, .lean-lab,
+  .table-scroll, .reading-detail, .chapter-appendix, .lean-lab, .edition-switch,
   .reader-tools, .reader-resume, .reader-notes, .reader-credit, .prev-next-buttons, .study, .license-notice
-):not(:where(.study *, .chapter-appendix *, .reading-detail *, .lean-lab *, .table-scroll *, figure *, blockquote *)) {
+):not(:where(.study *, .chapter-guide *, .math-block *, .key-terms *, .chapter-appendix *,
+             .reading-detail *, .lean-lab *, .table-scroll *, figure *, blockquote *)) {
   inline-size: 100%;
   max-inline-size: min(100%, var(--measure));
   margin-inline: auto;
   box-sizing: border-box;
+}
+
+main:has(.study) .edition-switch {
+  display: flex;
+  border: 0;
+  background: transparent;
+}
+main:has(.study) .edition-switch > :is(span, a) {
+  border: 1px solid #c4d0cc;
+}
+main:has(.study) .edition-switch > :first-child {
+  border-start-start-radius: 5px;
+  border-end-start-radius: 5px;
+}
+main:has(.study) .edition-switch > :last-child {
+  border-inline-start: 0;
+  border-start-end-radius: 5px;
+  border-end-end-radius: 5px;
 }
 
 /* Use Verso's main container so resizing the left TOC also moves the right rail. */

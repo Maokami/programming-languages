@@ -418,6 +418,25 @@ function measureChapterColumn(check) {
     + parseFloat(getComputedStyle(chapter).paddingLeft) + measureContent(document).width / 2;
   check(Math.abs(heading.width - width) <= 1 && Math.abs(heading.left + heading.width / 2 - center) <= 1,
     `Chapter title does not use the centered column: ${heading.left}, ${heading.width}`);
+  for (const block of chapter.querySelectorAll('.content-wrapper > *, section > *')) {
+    if (block.parentElement.closest('aside, details, figure, .math-block, .table-scroll, blockquote, .lean-lab')) continue;
+    const {position, display} = getComputedStyle(block);
+    const {left, right, width, height} = block.getBoundingClientRect();
+    if (!width || !height || ['absolute', 'fixed'].includes(position) || display === 'inline') continue;
+    check(Math.abs(left - heading.left) <= 1 && Math.abs(right - heading.right) <= 1,
+      `${block.tagName} ${block.className} is outside the column: ${left}–${right}`);
+  }
+  for (const child of chapter.querySelectorAll('figure > figcaption, .math-block > .reader-credit')) {
+    const rect = child.getBoundingClientRect();
+    if (!rect.width) continue;
+    const parent = child.parentElement;
+    const bounds = parent.getBoundingClientRect();
+    const style = getComputedStyle(parent);
+    const left = bounds.left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft);
+    const right = bounds.right - parseFloat(style.borderRightWidth) - parseFloat(style.paddingRight);
+    check(Math.abs(rect.left - left) <= 1 && Math.abs(rect.right - right) <= 1,
+      `${child.tagName} ${child.className} is outside the card content: ${rect.left}–${rect.right}`);
+  }
   const rows = {};
   for (const selector of [
     'h1', '.reader-tools', '.chapter-guide', '.lean-meta', '.key-terms', 'p', 'ol', 'ul',
