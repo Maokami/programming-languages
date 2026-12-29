@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
+tsc --noEmit -p tsconfig.json
+node ts/build.ts --check
 python3 -m unittest discover -s tests
-node --test tests/reader-intake.test.mjs tests/historical-redirects.test.mjs
+node --test tests/*.test.ts
 python3 verso/check_translation.py
 python3 verso/translation.py
 for asset in composer historical-redirects reader ui-next term-popover study study-math workbook korean-search lean-playground; do
@@ -11,6 +13,7 @@ done
 for module in workbook-drafts workbook-views; do
   node --check "verso/static/$module.mjs"
 done
+node --check "reader-intake/worker.mjs"
 python3 scripts/check_workflow_locks.py
 if [[ "${1:-}" == "--automation-only" ]]; then
   exit 0

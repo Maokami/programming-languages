@@ -4,14 +4,16 @@ import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import test from 'node:test';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 
-const ROOT = path.resolve(import.meta.dirname, '..');
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(HERE, '..');
 const SCRIPT_PATH = path.join(ROOT, 'verso/static/historical-redirects.js');
 const require = createRequire(import.meta.url);
-const { resolveHistoricalRedirect } = require(SCRIPT_PATH);
+const { resolveHistoricalRedirect } = require(SCRIPT_PATH) as HistoricalRedirectsApi;
 
-function loadConfigFromPython() {
+function loadConfigFromPython(): HistoricalRedirectConfig {
   const py = `
 import json, sys
 sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'verso'))})
@@ -42,7 +44,7 @@ target_sections = {
 }
 print(json.dumps(passages.historical_redirect_config(translated, target_sections)))
 `;
-  return JSON.parse(execFileSync('python3', ['-c', py], { encoding: 'utf-8' }));
+  return JSON.parse(execFileSync('python3', ['-c', py], { encoding: 'utf-8' })) as HistoricalRedirectConfig;
 }
 
 const CONFIG = loadConfigFromPython();
@@ -77,20 +79,26 @@ with TemporaryDirectory() as directory:
 `;
   const context = vm.createContext({});
   vm.runInContext(execFileSync('python3', ['-c', py], { encoding: 'utf-8' }), context);
-  const config = context.PL_HISTORICAL_REDIRECTS;
+  const config = context.PL_HISTORICAL_REDIRECTS as HistoricalRedirectConfig;
 
   for (const [slug, hash, destination] of [
     ['chapter-35', '#ch35-s7', 'chapter-34/#ch34-s7'],
     ['chapter-13', '#ch13-s7-p-dc9ad9ae7110', 'chapter-32/#ch32-s7-p-dc9ad9ae7110'],
-  ]) {
+  ] as const) {
     for (const edition of ['', 'ko/']) {
-      assert.equal(resolveHistoricalRedirect(config, {
-        slug, hash, isKorean: Boolean(edition), baseURI: BASE,
-      }), BASE + edition + destination);
+      assert.equal(
+        resolveHistoricalRedirect(config, {
+          slug,
+          hash,
+          isKorean: Boolean(edition),
+          baseURI: BASE,
+        }),
+        BASE + edition + destination,
+      );
     }
   }
   assert.equal(resolveHistoricalRedirect(config, { slug: 'chapter-35', hash: '#ch35-s99' }), null);
-  assert.ok(!config.chapters['chapter-35'].sections.includes('ch34-s7-p-obsolete'));
+  assert.ok(!config.chapters?.['chapter-35']?.sections?.includes('ch34-s7-p-obsolete'));
 });
 
 test('old Chapter 21 anchors on reused chapter-21 redirect to chapter-13', () => {
@@ -625,7 +633,7 @@ test('36-chapter, 34-chapter, 33-chapter, 32-chapter, and 31-chapter edition pas
     resolveHistoricalRedirect(CONFIG, {
       slug: 'chapter-18',
       hash: '#ch18-s2-p-lemma-18-2',
-      hasElement: id => id === 'ch18-s2-p-lemma-18-2',
+      hasElement: (id: string) => id === 'ch18-s2-p-lemma-18-2',
       pathname: '/programming-languages/chapter-18/',
       baseURI: BASE,
     }),
@@ -690,7 +698,7 @@ test('valid IDs on the current page are never redirected, and hashchange trigger
     resolveHistoricalRedirect(CONFIG, {
       slug: 'chapter-21',
       hash: '#ch21-s1-p-definition-21-1',
-      hasElement: id => id === 'ch21-s1-p-definition-21-1',
+      hasElement: (id: string) => id === 'ch21-s1-p-definition-21-1',
       pathname: '/programming-languages/chapter-21/',
       baseURI: BASE,
     }),
@@ -700,7 +708,7 @@ test('valid IDs on the current page are never redirected, and hashchange trigger
     resolveHistoricalRedirect(CONFIG, {
       slug: 'chapter-13',
       hash: '#ch13-s2-p-theorem-13-2',
-      hasElement: id => id === 'ch13-s2-p-theorem-13-2',
+      hasElement: (id: string) => id === 'ch13-s2-p-theorem-13-2',
       pathname: '/programming-languages/chapter-13/',
       baseURI: BASE,
     }),
@@ -709,28 +717,33 @@ test('valid IDs on the current page are never redirected, and hashchange trigger
 
   // Simulate browser load + hashchange on reused chapter-21.
   const source = readFileSync(SCRIPT_PATH, 'utf-8');
-  const listeners = {};
-  const replaced = [];
+  const listeners: Record<string, () => void> = {};
+  const replaced: string[] = [];
   const existing = new Set(['ch21', 'ch21-s1', 'ch21-s1-p-definition-21-1']);
   const loc = {
     href: BASE + 'chapter-21/#ch21-s1-p-definition-21-1',
     pathname: '/programming-languages/chapter-21/',
     protocol: 'https:',
     hash: '#ch21-s1-p-definition-21-1',
-    replace(url) { replaced.push(url); },
+    replace(url: string) {
+      replaced.push(url);
+    },
   };
-  const sandbox = {
+  const sandbox: Record<string, unknown> = {
     URL,
     PL_HISTORICAL_REDIRECTS: CONFIG,
     document: {
       documentElement: { lang: 'en' },
       baseURI: BASE,
-      getElementById: id => (existing.has(id) ? { id } : null),
-      querySelector: sel => (sel === 'main .study' ? { dataset: { slug: 'chapter-21' } } : null),
+      getElementById: (id: string) => (existing.has(id) ? { id } : null),
+      querySelector: (sel: string) =>
+        sel === 'main .study' ? { dataset: { slug: 'chapter-21' } } : null,
     },
     location: loc,
     window: {
-      addEventListener(type, fn) { listeners[type] = fn; },
+      addEventListener(type: string, fn: () => void) {
+        listeners[type] = fn;
+      },
     },
   };
   sandbox.globalThis = sandbox;

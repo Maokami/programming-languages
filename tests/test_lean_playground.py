@@ -453,6 +453,43 @@ class PlaygroundEnhancementTests(unittest.TestCase):
         self.assertIn("검증된 Lean 4 증명 소스", ko_out)
         self.assertNotIn("checked IMP proofs", en_out)
         self.assertNotIn("검증된 IMP 증명 소스", ko_out)
+        self.assertIn('class="lean-pdf-links"', en_out)
+        self.assertIn('class="lean-pdf-links"', ko_out)
+        for vol in ("book", "part1", "part2", "part3", "appendix-a"):
+            self.assertIn(f"releases/download/pdf-latest/pl-{vol}-en.pdf", en_out)
+            self.assertIn(f"releases/download/pdf-latest/pl-{vol}-ko.pdf", ko_out)
+
+    def test_home_banner_recognizes_ko_with_data_book_id(self):
+        ko_html = (
+            '<!doctype html><html lang="ko" data-book-id="programming-languages">'
+            '<head><base href="../"><title>Book</title></head>'
+            '<body><main><div class="titlepage"><h1>책</h1><p>서문</p></div>'
+            '<h2>차례</h2><div class="course-toc"><section><h3>1부</h3></section></div>'
+            '</main></body></html>'
+        )
+        ko_out = lean_playground.enhance_home_page(ko_html, None, "PLBook")
+        self.assertIn("PDF 다운로드:", ko_out)
+        self.assertIn("pl-book-ko.pdf", ko_out)
+
+    def test_lean_sources_and_playground_css_support_manual_dark_mode(self):
+        import lean_sources
+        import lean_sources_ui
+        pg_css = (ROOT / "verso/static/lean-playground.css").read_text(encoding="utf-8")
+        for selector in (".lean-toolbar", ".lean-target-badge", ".lean-env-banner", ".lean-card-actions"):
+            self.assertIn(f"html[data-textbook-dark] {selector}" if selector != ".lean-target-badge"
+                          else "html[data-textbook-dark] .lean-toolbar .lean-target-badge", pg_css)
+        self.assertNotIn("prefers-color-scheme: dark", pg_css)
+        for mod in (lean_sources, lean_sources_ui):
+            self.assertNotIn("prefers-color-scheme: dark", mod.SOURCE_CSS)
+            self.assertIn("@media screen and (forced-colors: none)", mod.SOURCE_CSS)
+        with TemporaryDirectory() as d:
+            site = Path(d)
+            lean_sources.write_lean_sources(site)
+            for html_page in (site / "lean/index.html", site / "lean/Arithmetic.html"):
+                text = html_page.read_text(encoding="utf-8")
+                self.assertIn("textbook-reader:theme", text)
+                self.assertIn("pl-reader:theme", text)
+                self.assertIn("data-textbook-dark", text)
 
     def test_target_highlight_css_and_js_present(self):
         css = (ROOT / "verso/static/lean-playground.css").read_text(encoding="utf-8")

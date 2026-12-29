@@ -15,8 +15,10 @@ CONFIG_FILE = ROOT / "lean-playground.json"
 REPO = "https://github.com/Maokami/programming-languages"
 REPO_BLOB_BASE = f"{REPO}/blob/main"
 REPO_RAW_BASE = "https://raw.githubusercontent.com/Maokami/programming-languages/main"
+PDF_RELEASE_BASE = f"{REPO}/releases/download/pdf-latest"
 CODESPACES_URL = "https://codespaces.new/Maokami/programming-languages?quickstart=1"
 DEFAULT_PROJECT = "PLBook"
+HTML_KO_RE = re.compile(r'<html\b[^>]*\blang="ko"')
 
 LEAN_HREF_RE = re.compile(r'href="(lean/([A-Za-z0-9_]+)\.html(?:#([^"]+))?)"')
 DETAIL_RE = re.compile(
@@ -240,7 +242,7 @@ def enhance_chapter_page(html_text, base_url, project, known_imp, inline_sources
     if "<main>" not in html_text:
         return html_text
 
-    ko = '<html lang="ko">' in html_text
+    ko = bool(HTML_KO_RE.search(html_text))
     changed = False
 
     if base_url:
@@ -362,7 +364,7 @@ def enhance_home_page(html_text, base_url, project):
     if toc_idx == -1:
         return html_text
 
-    ko = '<html lang="ko">' in html_text
+    ko = bool(HTML_KO_RE.search(html_text))
     aria = "Lean 4 실습 환경" if ko else "Lean 4 practice environment"
     summary = (
         "<strong>Lean 4 실습 환경:</strong> 검증된 Lean 4 증명 소스를 살펴보거나 브라우저에서 바로 Lean 4 작업 공간을 열 수 있습니다."
@@ -382,10 +384,35 @@ def enhance_home_page(html_text, base_url, project):
             f'<a class="lean-action-btn lean-playground-btn" href="{escape(pg, quote=True)}"'
             f' target="_blank" rel="noopener noreferrer">{"Lean 작업 공간 열기 ↗" if ko else "Open Lean workspace ↗"}</a>'
         )
+    edition = "ko" if ko else "en"
+    pdf_volumes = (
+        (
+            (f"pl-book-{edition}.pdf", "전체 교재"),
+            (f"pl-part1-{edition}.pdf", "1부"),
+            (f"pl-part2-{edition}.pdf", "2부"),
+            (f"pl-part3-{edition}.pdf", "3부"),
+            (f"pl-appendix-a-{edition}.pdf", "부록 A"),
+        )
+        if ko
+        else (
+            (f"pl-book-{edition}.pdf", "Full book"),
+            (f"pl-part1-{edition}.pdf", "Part 1"),
+            (f"pl-part2-{edition}.pdf", "Part 2"),
+            (f"pl-part3-{edition}.pdf", "Part 3"),
+            (f"pl-appendix-a-{edition}.pdf", "Appendix A"),
+        )
+    )
+    pdf_links = " · ".join(
+        f'<a href="{escape(f"{PDF_RELEASE_BASE}/{filename}", quote=True)}"'
+        f' target="_blank" rel="noopener noreferrer">{escape(label)}</a>'
+        for filename, label in pdf_volumes
+    )
+    pdf_heading = "PDF 다운로드:" if ko else "PDF downloads:"
     banner = (
         f'<aside class="lean-env-banner" aria-label="{escape(aria, quote=True)}">'
         f"<p>{summary}</p>"
         f'<div class="lean-env-actions">{"".join(buttons)}</div>'
+        f'<p class="lean-pdf-links"><strong>{pdf_heading}</strong> {pdf_links}</p>'
         "</aside>"
     )
     heading_match = re.search(

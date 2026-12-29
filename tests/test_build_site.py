@@ -94,6 +94,10 @@ class BuildSiteReleaseTests(unittest.TestCase):
                 site = root / "site" / "html-multi"
                 self.assertEqual(json.loads((site / "release.json").read_text()),
                                  {"source_commit": expected})
+                for page in (site / "index.html", site / "ko/chapter-01/index.html",
+                             site / "ko/chapter-01/waiting.html", site / "lean/Language.html",
+                             site / "static/workbook.html"):
+                    self.assertIn('data-book-id="programming-languages"', page.read_text())
                 for page in (site / "index.html", site / "ko/chapter-01/index.html"):
                     self.assertIn(
                         f'<meta name="book-source-commit" content="{expected}"></head>',
@@ -147,3 +151,16 @@ class LicenseAnchorTests(unittest.TestCase):
         readme = (Path(__file__).resolve().parents[1] / "README.md").read_text()
         anchor = unquote(README_LICENSE.split("#", 1)[1])
         self.assertIn(f"\n## {anchor}\n", readme)
+
+    def test_verify_typescript_and_appendix_intake(self):
+        import study
+
+        repo_root = Path(__file__).resolve().parents[1]
+        build_site.verify_typescript(repo_root, strict=True)
+
+        intake = ("https://pl-reader-intake.example.workers.dev/submit", "0x4AAAAAAA_test_sitekey")
+        for unit in (1, 37, "A1", "A7"):
+            for ko in (False, True):
+                panel = study.chapter_tools(unit, "Test Title", "a" * 40, "<p>none</p>", ko, intake)
+                self.assertIn(f'data-intake-endpoint="{intake[0]}"', panel)
+                self.assertIn(f'data-intake-sitekey="{intake[1]}"', panel)

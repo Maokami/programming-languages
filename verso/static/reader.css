@@ -2011,10 +2011,41 @@ main:not(:has(.study)) .reader-tools {
   border-radius: .35rem;
   cursor: pointer;
 }
-:is(.reader-tools, .command-palette, .passage-actions) button:is(:hover, [aria-pressed=true]),
+:is(.reader-tools, .command-palette, .passage-actions) button:is(:hover, [aria-pressed=true], [aria-expanded=true]),
 #command-results a:is(:hover, [aria-selected=true]) {
   background: var(--textbook-raised, #e4f2ec);
   border-color: currentColor;
+}
+.reader-pdf {
+  position: relative;
+  display: inline-flex;
+}
+.reader-pdf-menu {
+  position: fixed;
+  z-index: 25;
+  box-sizing: border-box;
+  min-width: 14.5rem;
+  max-width: calc(100vw - 16px);
+  padding: .38rem;
+  border: 1px solid var(--textbook-border, #c4d0cc);
+  border-radius: .65rem;
+  background: var(--textbook-surface, #fff);
+  color: var(--textbook-ink, #18202b);
+  box-shadow: 0 .5rem 2rem rgb(0 0 0 / 16%);
+}
+.reader-pdf-menu[hidden] { display: none; }
+.reader-pdf-menu a {
+  display: block;
+  padding: .44rem .6rem;
+  border-radius: .38rem;
+  color: var(--textbook-link, #20554a);
+  text-decoration: none;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.reader-pdf-menu a:is(:hover, :focus-visible) {
+  background: var(--textbook-raised, #e4f2ec);
+  text-decoration: underline;
 }
 .command-palette, .passage-actions, .xref-preview {
   box-sizing: border-box;
@@ -2122,14 +2153,25 @@ main:not(:has(.study)) .reader-tools {
     --verso-structure-color: var(--textbook-ink);
     --verso-toc-background-color: var(--textbook-surface);
     --verso-toc-border-color: var(--textbook-border);
+    --verso-burger-toc-hidden-color: var(--textbook-ink);
+    --verso-burger-toc-hidden-shadow-color: var(--textbook-bg);
+    --verso-burger-toc-visible-shadow-color: var(--textbook-bg);
     --verso-code-color: var(--textbook-ink);
     --verso-code-const-color: #aad7ff;
     --verso-code-keyword-color: #e2c4ff;
     --verso-code-var-color: #b0e4bd;
     --verso-selected-color: var(--textbook-raised);
     --verso-code-hover-bg-color: var(--textbook-raised);
+    --verso-code-info-hover-bg-color: #293f64;
+    --verso-code-warning-hover-bg-color: #55421f;
+    --verso-code-error-hover-bg-color: #58343d;
+    --verso-message-error-color: #ffb8bf;
     --verso-tooltip-color: var(--textbook-ink);
     --verso-tooltip-bg-color: var(--textbook-surface);
+    --verso-tooltip-border-color: var(--textbook-border);
+    --verso-tooltip-separator-color: var(--textbook-border);
+    --verso-tactic-state-color: var(--textbook-ink);
+    --verso-tactic-state-bg-color: var(--textbook-bg);
   }
   html[data-textbook-dark] :is(.study, .reader-composer) {
     --ink: var(--textbook-ink);
@@ -2195,7 +2237,7 @@ main:not(:has(.study)) .reader-tools {
     line-height: 1.52;
   }
   html[lang=ko] body { line-height: 1.62; word-break: keep-all; }
-  header, #toc, #toggle-toc-click, .split-toc, .toc-resize-handle, .reader-tools, .reader-resume, .edition-switch,
+  header, #toc, #toggle-toc-click, .split-toc, .toc-resize-handle, .reader-tools, .reader-pdf, .reader-pdf-menu, .reader-resume, .edition-switch,
   .context-lane, .command-palette, .passage-actions, .xref-preview, .term-popover, .reader-notes, .reader-credit,
   .prev-next-buttons, .chapter-pager, .permalink-widget, .study, .study-selection, .lean-lab:not(:has(.workbook-intro)), .workbook-launch,
   .lean-card-actions, .seminar-links, .passage-status, .passage-moved, .reader-composer, .korean-search,

@@ -4,7 +4,7 @@ on:
     branches: [main]
   push:
     branches: [main]
-    paths: ['scripts/**', 'tests/**', '.github/**', 'verso/study.py', 'verso/static/workbook.js', 'verso/workbooks/**']
+    paths: ['scripts/**', 'tests/**', 'ts/**', 'tsconfig.json', '.github/**', 'verso/study.py', 'verso/static/workbook.js', 'verso/workbooks/**']
 concurrency:
   group: textbook-verification-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
@@ -24,13 +24,14 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
-          node-version: '22'
+          node-version: '24'
+      - run: npm install -g typescript@5.8.3 esbuild@0.25.5
       - name: Determine book verification scope
         id: scope
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if git diff --quiet "$BASE_SHA"...HEAD -- verso feedback/reviews feedback/discussion-notes.json scripts/verify.sh scripts/pages_lean.py scripts/check_reader_browser.py tests/reader-smoke.js reader-intake .github/workflows/pages.yml .github/workflows/feedback-tests.yml; then
+          if git diff --quiet "$BASE_SHA"...HEAD -- ts tsconfig.json verso feedback/reviews feedback/discussion-notes.json scripts/verify.sh scripts/pages_lean.py scripts/check_reader_browser.py tests/reader-smoke.js reader-intake .github/workflows/pages.yml .github/workflows/feedback-tests.yml; then
             echo 'book=false' >> "$GITHUB_OUTPUT"
           else
             echo 'book=true' >> "$GITHUB_OUTPUT"

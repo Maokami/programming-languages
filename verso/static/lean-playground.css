@@ -154,6 +154,20 @@ html[lang=ko] .lean-env-banner p {
   gap: 0.45rem 0.6rem;
 }
 
+.lean-env-banner p.lean-pdf-links {
+  margin: 0.65rem 0 0;
+  padding-top: 0.55rem;
+  border-top: 1px solid #dfe7e4;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: #364752;
+}
+
+.lean-env-banner p.lean-pdf-links a {
+  color: #20554a;
+  text-underline-offset: 0.16em;
+}
+
 @media screen and (max-width: 768px) {
   .lean-env-banner {
     padding: 0.78rem 0.9rem;
@@ -180,6 +194,97 @@ html[lang=ko] .lean-env-banner p {
   outline: 2px solid #20554a;
   outline-offset: 2px;
   border-radius: 2px;
+}
+
+@media screen and (forced-colors: none) {
+  html[data-textbook-dark] .lean-toolbar {
+    background: var(--textbook-surface, #202a32);
+    border-color: var(--textbook-border, #516471);
+    color: var(--textbook-ink, #e6edf3);
+  }
+  html[data-textbook-dark] .lean-toolbar .lean-target-badge {
+    background: #493b18;
+    border-color: #c99a2e;
+    color: #fff3bb;
+  }
+  html[data-textbook-dark] .lean-action-btn,
+  html[data-textbook-dark] .lean-action-btn:visited {
+    background: var(--textbook-surface, #202a32);
+    border-color: var(--textbook-border, #516471);
+    color: var(--textbook-ink, #e6edf3);
+  }
+  html[data-textbook-dark] .lean-action-btn:hover,
+  html[data-textbook-dark] .lean-action-btn:focus-visible {
+    background: var(--textbook-raised, #293641);
+    border-color: var(--textbook-link, #9be3cb);
+    color: var(--textbook-link, #9be3cb);
+  }
+  html[data-textbook-dark] .lean-action-btn:focus-visible {
+    outline-color: var(--textbook-link, #9be3cb);
+  }
+  html[data-textbook-dark] .lean-action-btn.lean-playground-btn,
+  html[data-textbook-dark] .lean-action-btn.lean-playground-btn:visited {
+    background: #1f5a4d;
+    border-color: #83b5a8;
+    color: #f0fdf9;
+  }
+  html[data-textbook-dark] .lean-action-btn.lean-playground-btn:hover,
+  html[data-textbook-dark] .lean-action-btn.lean-playground-btn:focus-visible {
+    background: #286f60;
+    border-color: #9be3cb;
+    color: #ffffff;
+  }
+  html[data-textbook-dark] pre code span[id]:target,
+  html[data-textbook-dark] pre code span[id].lean-target-active {
+    background: #493b18;
+    color: #fff3bb;
+    outline-color: #d4a017;
+    border-inline-start-color: #f59e0b;
+    animation: lean-target-flash-dark 1.4s ease-out;
+  }
+  @keyframes lean-target-flash-dark {
+    0% {
+      background: #6b531c;
+    }
+    100% {
+      background: #493b18;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html[data-textbook-dark] pre code span[id]:target,
+    html[data-textbook-dark] pre code span[id].lean-target-active {
+      animation: none;
+    }
+  }
+  html[data-textbook-dark] .lean-card-actions {
+    border-top-color: var(--textbook-border, #516471);
+  }
+  html[data-textbook-dark] .lean-env-banner {
+    background: var(--textbook-surface, #202a32);
+    border-color: var(--textbook-border, #516471);
+    border-inline-start-color: #83b5a8;
+    color: var(--textbook-ink, #e6edf3);
+  }
+  html[data-textbook-dark] .lean-env-banner p > strong:first-child {
+    color: var(--textbook-link, #9be3cb);
+  }
+  html[data-textbook-dark] .lean-env-banner p.lean-pdf-links {
+    border-top-color: var(--textbook-border, #516471);
+    color: var(--textbook-muted, #abbac7);
+  }
+  html[data-textbook-dark] .lean-env-banner p.lean-pdf-links > strong:first-child {
+    color: var(--textbook-ink, #e6edf3);
+  }
+  html[data-textbook-dark] .lean-env-banner p.lean-pdf-links a {
+    color: var(--textbook-link, #9be3cb);
+  }
+  html[data-textbook-dark] .lean-env-links {
+    border-top-color: var(--textbook-border, #516471);
+    color: var(--textbook-muted, #abbac7);
+  }
+  html[data-textbook-dark] .lean-env-links a:focus-visible {
+    outline-color: var(--textbook-link, #9be3cb);
+  }
 }
 
 @media print {

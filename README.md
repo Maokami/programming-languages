@@ -8,6 +8,8 @@
 
 [공개 교재](https://maokami.github.io/programming-languages/) · [스터디원 이용 안내](docs/reader-guide.ko.md)
 
+PDF 다운로드(최신 릴리스): **한국어판** — [전체 교재](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-book-ko.pdf) · [1부](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part1-ko.pdf) · [2부](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part2-ko.pdf) · [3부](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part3-ko.pdf) · [부록 A](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-appendix-a-ko.pdf) / **English** — [Full book](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-book-en.pdf) · [Part 1](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part1-en.pdf) · [Part 2](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part2-en.pdf) · [Part 3](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part3-en.pdf) · [Appendix A](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-appendix-a-en.pdf)
+
 영어 38장을 기준으로 한국어 번역을 한 장씩 검토해 공개합니다. [한국어판 읽기와 번역 절차](docs/korean-translation.ko.md) [질문하기](https://github.com/Maokami/programming-languages/issues/new?template=question.md) · [정정 제안](https://github.com/Maokami/programming-languages/issues/new?template=correction.md) · [직접 PR로 고치기](docs/feedback-maintenance.ko.md#사람이-직접-고치는-경우)
 
 Actions나 Claude 사용량에 도달하면 [수동 검토·결제·재개 안내](docs/review-recovery.ko.md)를 이용하세요.
@@ -41,6 +43,7 @@ the correction also records the manuscript revision. Comments may be in Korean
 or English. Saved passages are private to the current browser on each host.
 
 [Textbook on GitHub Pages](https://maokami.github.io/programming-languages/) ·
+[PDF downloads (Full book)](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-book-en.pdf) ([Part 1](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part1-en.pdf) · [Part 2](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part2-en.pdf) · [Part 3](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part3-en.pdf) · [Appendix A](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-appendix-a-en.pdf)) ·
 [Reader discussions](https://github.com/Maokami/programming-languages/discussions)
 
 The Pages workflow rebuilds the English edition when book sources change on
@@ -89,7 +92,7 @@ decision, and publication is reported only after a successful GitHub Pages deplo
 ## 라이선스
 
 - **글** (영어 원고와 한국어판의 산문·수식·연습문제·그림, 용어집, 언어 카드, 특강 슬라이드의 내용, `docs/`·`feedback/`·`curriculum.typ`·`README.md`·`AGENTS.md`·`verso/*.md` 같은 문서, `verso/term-evidence.json`·`verso/static/study-threads.json` 같은 원고 데이터): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 전문은 [`LICENSE-CONTENT`](LICENSE-CONTENT)에 있다.
-- **코드** (원고의 모든 Lean 코드 블록, `verso/PLBook/IMP/`의 Lean 모듈, `verso/`의 Python·Lean 실행 파일과 Verso 확장(`PLBook/Disclosure.lean` 등), 직접 작성한 `verso/static/`의 JS·CSS, `scripts/`, `tests/`, `reader-intake/` Worker, `.github/`의 workflow와 gh-aw 원본, `style.typ`): [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). 전문은 [`LICENSE`](LICENSE)에 있다.
+- **코드** (원고의 모든 Lean 코드 블록, `verso/PLBook/IMP/`의 Lean 모듈, `verso/`의 Python·Lean 실행 파일과 Verso 확장(`PLBook/Disclosure.lean` 등), 직접 작성한 `ts/`의 TypeScript 원본과 `verso/static/`의 JS·CSS, `scripts/`, `tests/`, `reader-intake/` Worker, `.github/`의 workflow와 gh-aw 원본, `style.typ`): [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). 전문은 [`LICENSE`](LICENSE)에 있다.
 - **경계는 경로보다 구성 요소가 정한다.** `.lean` 원고 파일에는 글과 코드가 함께 있다. ```` ```lean ```` 블록은 연습문제 안에 있어도 Apache-2.0이고, 그 밖의 산문·수식은 CC BY 4.0이다. 원고 파일을 통째로 복제하거나 배포할 때는 두 고지를 함께 유지한다.
 - **제3자 자료**는 원래 라이선스를 유지하며, 위 두 라이선스가 적용되지 않는다.
   - `verso/PLBook/IMP/Language.lean`과 사이트의 `lean/Language.html`: [Leroy 컴파일러 검증 강좌의 Lean 포트](https://github.com/leanprover/LeroyCompilerVerificationCourse/tree/a2730e7f9228b9d7ecf4510f1f8652f2cae7ba01)에서 옮긴 정의. LGPL-2.1이며 전문은 [`verso/PLBook/IMP/LICENSE.md`](verso/PLBook/IMP/LICENSE.md)에 있다.

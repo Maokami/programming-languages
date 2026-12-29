@@ -1,245 +1,364 @@
-const SITE_ORIGIN = 'https://maokami.github.io';
-const API = 'https://api.github.com';
-const LABEL = 'textbook feedback';
-
-// Textbooks that share this Worker, its Turnstile widget and the Issues-only App.
-// A request names its book; requests without one come from the PL site. To add a
-// book, install the App on its repository and add one row (docs/reader-intake.ko.md).
-//   unit: request field and pattern of the chapter number; title: Issue title label.
-//   publicIssues: whether the reader may see the Issue URL (false for private repos).
-//   format: Issue body layout read by that repository's feedback automation.
-//   object: Durable Object name; it keeps receipts and quotas per book.
+"use strict";
+const SITE_ORIGIN = "https://maokami.github.io";
+const API = "https://api.github.com";
+const LABEL = "textbook feedback";
+const SHARED_CHAPTER_UNITS = /^(?:0[0-9]|[1-3][0-9]|[Aa][1-9]|appendix-[Aa][1-9]|workbook-[a-z0-9]+(?:-[a-z0-9]+)*)$/;
 export const BOOKS = {
-  'programming-languages': {
-    repository: 'Maokami/programming-languages', site: '/programming-languages',
-    unit: 'session', units: /^(0[1-9]|[12][0-9]|3[0-8])$/, title: 'Session',
-    publicIssues: true, format: 'notes', object: 'textbook',
+  "programming-languages": {
+    repository: "Maokami/programming-languages",
+    site: "/programming-languages",
+    unit: "session",
+    units: /^(?:0[1-9]|[12][0-9]|3[0-8]|[Aa][1-7]|appendix-[Aa][1-7])$/,
+    title: "Session",
+    publicIssues: true,
+    format: "notes",
+    object: "textbook"
   },
-  'lean4-compiler-verification': {
-    repository: 'Maokami/lean4-compiler-verification', site: '/lean4-compiler-verification',
-    unit: 'chapter', units: /^(?:0[0-9]|10)$/, title: 'Chapter', anchors: /^[^\s<>]{1,240}$/,
-    publicIssues: false, format: 'correction-template', object: 'lean4-compiler-verification',
+  "lean4-compiler-verification": {
+    repository: "Maokami/lean4-compiler-verification",
+    site: "/lean4-compiler-verification",
+    unit: "chapter",
+    units: /^(?:0[0-9]|10)$/,
+    title: "Chapter",
+    anchors: /^[^\s<>]{1,240}$/,
+    publicIssues: true,
+    format: "correction-template",
+    object: "lean4-compiler-verification"
   },
-  'pl-deep-book': {
-    repository: 'Maokami/pl-deep-book', site: '/pl-deep-book',
-    unit: 'chapter', units: /^(?:w0[1-8]|m2-[1-4]|m3-[1-6]|m4-[1-5]|m5-[1-6]|m[67]-[1-3]|m8-[12]|tb-[1-6])$/,
-    title: 'Chapter', publicIssues: true, format: 'notes', object: 'pl-deep-book',
+  "pl-deep-book": {
+    repository: "Maokami/pl-deep-book",
+    site: "/pl-deep-book",
+    unit: "chapter",
+    units: /^(?:w0[1-8]|m2-[1-4]|m3-[1-6]|m4-[1-5]|m5-[1-6]|m[67]-[1-3]|m8-[12]|tb-[1-6]|workbook-[a-z0-9]+(?:-[a-z0-9]+)*)$/,
+    title: "Chapter",
+    publicIssues: true,
+    format: "notes",
+    object: "pl-deep-book"
   },
-  'lean4-dependent-types': {
-    repository: 'Maokami/lean4-dependent-types', site: '/lean4-dependent-types',
-    unit: 'chapter', units: /^(0[1-9]|1[01])$/, title: 'Chapter',
-    publicIssues: true, format: 'notes', object: 'lean4-dependent-types',
+  "lean4-dependent-types": {
+    repository: "Maokami/lean4-dependent-types",
+    site: "/lean4-dependent-types",
+    unit: "chapter",
+    units: /^(0[1-9]|1[01])$/,
+    title: "Chapter",
+    publicIssues: true,
+    format: "notes",
+    object: "lean4-dependent-types"
   },
+  "vliw-compiler-book": {
+    repository: "Maokami/vliw-compiler-book",
+    site: "/vliw-compiler-book",
+    unit: "chapter",
+    units: SHARED_CHAPTER_UNITS,
+    title: "Chapter",
+    anchors: /^[^\s<>]{1,240}$/,
+    publicIssues: true,
+    format: "notes",
+    object: "vliw-compiler-book"
+  },
+  "ctic-lean": {
+    repository: "Maokami/ctic-lean",
+    site: "/ctic-lean",
+    unit: "chapter",
+    units: SHARED_CHAPTER_UNITS,
+    title: "Chapter",
+    anchors: /^[^\s<>]{1,240}$/,
+    publicIssues: true,
+    format: "notes",
+    object: "ctic-lean"
+  }
 };
-const DEFAULT_BOOK = 'programming-languages';
-const issuesAPI = book => API + '/repos/' + BOOKS[book].repository + '/issues';
-const issueURL = book => 'https://github.com/' + BOOKS[book].repository + '/issues/';
+const DEFAULT_BOOK = "programming-languages";
+const issuesAPI = (book) => API + "/repos/" + BOOKS[book].repository + "/issues";
+const issueURL = (book) => "https://github.com/" + BOOKS[book].repository + "/issues/";
 const MAX_BYTES = 32 * 1024;
 const MAX_CREDIT_LENGTH = 40;
-const MINUTE = 60_000;
+const MINUTE = 6e4;
 const DAY = 24 * 60 * MINUTE;
 const CREDIT_LINK = /:\/\/|\bwww\.|\b(?:mailto|javascript|data):|\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.(?:com|org|net|io|dev|kr|edu|gov|co|me|ai|app|gg|xyz|info|biz|tv|cc|uk|jp|de|fr|cn|page|site|link|ly|to|sh|ac|or|re|go|ne)\b/i;
 const CREDIT_AUTOLINK = /(?:^|[\s(\[{'".,:;!?/])#\d+\b/;
-
+const APPENDIX_UNIT = /^(?:appendix-)?[Aa]([1-9])$/;
 export function sanitizeCredit(raw) {
-  if (raw === undefined || raw === null) return '';
-  if (typeof raw !== 'string') return null;
+  if (raw === void 0 || raw === null) return "";
+  if (typeof raw !== "string") return null;
   if ([...raw.trim()].length > MAX_CREDIT_LENGTH) return null;
-  if (raw.includes('@') || CREDIT_LINK.test(raw) || CREDIT_AUTOLINK.test(raw)) return null;
-  const cleaned = raw
-    .replace(/[\r\n\t]+/g, ' ')
-    .replace(/[\p{Cc}\p{Cf}]/gu, '')
-    .replace(/[<>[\]`*_~\\|!#]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+  if (raw.includes("@") || CREDIT_LINK.test(raw) || CREDIT_AUTOLINK.test(raw)) return null;
+  const cleaned = raw.replace(/[\r\n\t]+/g, " ").replace(/[\p{Cc}\p{Cf}]/gu, "").replace(/[<>[\]`*_~\\|!#]/g, "").replace(/\s+/g, " ").trim();
   if ([...cleaned].length > MAX_CREDIT_LENGTH) return null;
   if (CREDIT_LINK.test(cleaned) || CREDIT_AUTOLINK.test(cleaned)) return null;
   return cleaned;
 }
-
-function result(status, code, detail = {}) {
-  return Response.json({status, ...detail}, {status: code});
+function canonicalUnit(rawUnit) {
+  const appendix = APPENDIX_UNIT.exec(rawUnit);
+  if (appendix) return "A" + appendix[1];
+  return rawUnit;
 }
-const blocked = code => result('blocked', code);
-const unsent = (code, reason) => result('not_sent', code, {reason});
-const unknown = () => result('unknown', 503);
-const received = (book, number) => result('received', 200,
-  BOOKS[book].publicIssues ? {number, url: issueURL(book) + number} : {number});
-
+function unitDirectorySlug(unit) {
+  const appendix = APPENDIX_UNIT.exec(unit);
+  if (appendix) return "appendix-a" + appendix[1];
+  if (unit.startsWith("workbook-") || unit.startsWith("chapter-")) return unit;
+  return "chapter-" + unit;
+}
+function unitTitleTag(config, unit) {
+  const appendix = APPENDIX_UNIT.exec(unit);
+  if (appendix) return "Appendix A." + appendix[1];
+  return config.title + " " + unit;
+}
+function result(status, code, detail = {}) {
+  return Response.json({ status, ...detail }, { status: code });
+}
+const blocked = (code) => result("blocked", code);
+const unsent = (code, reason) => result("not_sent", code, { reason });
+const unknown = () => result("unknown", 503);
+const received = (book, number) => result(
+  "received",
+  200,
+  BOOKS[book].publicIssues ? { number, url: issueURL(book) + number } : { number }
+);
 async function readSubmission(request) {
-  if (request.headers.get('Content-Type') !== 'application/json' || !request.body) return null;
+  if (request.headers.get("Content-Type") !== "application/json" || !request.body) return null;
   const reader = request.body.getReader();
-  const decoder = new TextDecoder('utf-8', {fatal: true});
+  const decoder = new TextDecoder("utf-8", { fatal: true });
   let bytes = 0;
-  let json = '';
+  let json = "";
   try {
-    for (;;) {
-      const {value, done} = await reader.read();
+    for (; ; ) {
+      const { value, done } = await reader.read();
       if (done) break;
       bytes += value.byteLength;
       if (bytes > MAX_BYTES) {
-        void reader.cancel().catch(() => {});
+        void reader.cancel().catch(() => {
+        });
         return null;
       }
-      json += decoder.decode(value, {stream: true});
+      json += decoder.decode(value, { stream: true });
     }
-    return JSON.parse(json + decoder.decode());
+    const parsed = JSON.parse(json + decoder.decode());
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : null;
   } catch {
     return null;
   }
 }
-
 function normalize(input) {
   if (!input || input.consent !== true) return null;
   const book = input.book ?? DEFAULT_BOOK;
-  if (typeof book !== 'string' || !Object.hasOwn(BOOKS, book)) return null;
+  if (typeof book !== "string" || !Object.hasOwn(BOOKS, book)) return null;
   const config = BOOKS[book];
-  const unit = input[config.unit];
-  const {id, mode, edition, anchor, revision, title, text, quote, token} = input;
-  if (typeof id !== 'string' || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id)
-      || !['question', 'correction'].includes(mode) || !['en', 'ko'].includes(edition)
-      || typeof unit !== 'string' || !config.units.test(unit)
-      || typeof anchor !== 'string' || !anchor || anchor.length > 240
-      || (config.anchors && !config.anchors.test(anchor))
-      || typeof revision !== 'string' || !/^[a-f0-9]{40}$/.test(revision)
-      || typeof title !== 'string' || !title.trim() || /[\r\n]/.test(title) || [...title.trim()].length > 120
-      || typeof text !== 'string' || !text.trim() || text.length > 4000
-      || typeof quote !== 'string' || quote.length > 1500
-      || typeof token !== 'string' || !token || token.length > 2048) return null;
+  const rawUnit = input[config.unit];
+  const { id, mode, edition, anchor, revision, title, text, quote, token } = input;
+  if (typeof id !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id) || mode !== "question" && mode !== "correction" || edition !== "en" && edition !== "ko" || typeof rawUnit !== "string" || !config.units.test(rawUnit) || typeof anchor !== "string" || !anchor || anchor.length > 240 || config.anchors && !config.anchors.test(anchor) || typeof revision !== "string" || !/^[a-f0-9]{40}$/.test(revision) || typeof title !== "string" || !title.trim() || /[\r\n]/.test(title) || [...title.trim()].length > 120 || typeof text !== "string" || !text.trim() || text.length > 4e3 || typeof quote !== "string" || quote.length > 1500 || typeof token !== "string" || !token || token.length > 2048) {
+    return null;
+  }
   const credit = sanitizeCredit(input.credit);
   if (credit === null) return null;
-  // The PL book keeps its original submission shape so existing receipts still match.
-  const located = book === DEFAULT_BOOK ? {session: unit} : {book, unit};
-  return {id, mode, edition, ...located, anchor, revision, title: title.trim(), text: text.trim(), quote,
-    ...(credit ? {credit} : {})};
+  const unit = canonicalUnit(rawUnit);
+  const located = book === DEFAULT_BOOK ? { session: unit } : { book, unit };
+  return {
+    id,
+    mode,
+    edition,
+    ...located,
+    anchor,
+    revision,
+    title: title.trim(),
+    text: text.trim(),
+    quote,
+    ...credit ? { credit } : {}
+  };
 }
-
 async function verifyChallenge(fetcher, secret, token, ip) {
-  const response = await fetcher('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-    method: 'POST', redirect: 'manual', signal: AbortSignal.timeout(6000),
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({secret, response: token, remoteip: ip}),
+  const response = await fetcher("https://challenges.cloudflare.com/turnstile/v0/siteverify", {
+    method: "POST",
+    redirect: "manual",
+    signal: AbortSignal.timeout(6e3),
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ secret, response: token, remoteip: ip })
   });
   if (!response.ok) return false;
   const answer = await response.json();
-  return answer.success === true && answer.hostname === 'maokami.github.io' && answer.action === 'reader-feedback';
+  return answer.success === true && answer.hostname === "maokami.github.io" && answer.action === "reader-feedback";
 }
-
 export default {
   async fetch(request, env, _context, fetcher = fetch) {
     const url = new URL(request.url);
-    if (url.pathname !== '/submit') return blocked(404);
-    if (request.headers.get('Origin') !== SITE_ORIGIN) return blocked(403);
-    const headers = {'Access-Control-Allow-Origin': SITE_ORIGIN, 'Cache-Control': 'no-store'};
-    if (request.method === 'OPTIONS') {
-      return new Response(null, {status: 204, headers: {...headers,
-        'Access-Control-Allow-Methods': 'POST', 'Access-Control-Allow-Headers': 'Content-Type',
-        'Access-Control-Max-Age': '600'}});
+    if (url.pathname !== "/submit") return blocked(404);
+    if (request.headers.get("Origin") !== SITE_ORIGIN) return blocked(403);
+    const headers = {
+      "Access-Control-Allow-Origin": SITE_ORIGIN,
+      "Cache-Control": "no-store"
+    };
+    if (request.method === "OPTIONS") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          ...headers,
+          "Access-Control-Allow-Methods": "POST",
+          "Access-Control-Allow-Headers": "Content-Type",
+          "Access-Control-Max-Age": "600"
+        }
+      });
     }
     async function submit() {
-      if (request.method !== 'POST') return blocked(405);
-      const ip = request.headers.get('CF-Connecting-IP');
+      if (request.method !== "POST") return blocked(405);
+      const ip = request.headers.get("CF-Connecting-IP");
       if (!ip) return blocked(403);
-      if (!(await env.INTAKE_RATE.limit({key: ip})).success) return blocked(429);
+      if (!(await env.INTAKE_RATE.limit({ key: ip })).success) return blocked(429);
       const input = await readSubmission(request);
       const submission = normalize(input);
-      if (!submission) return blocked(400);
+      if (!submission || !input) return blocked(400);
       if (!env.TURNSTILE_SECRET) return blocked(503);
       try {
-        if (!(await verifyChallenge(fetcher, env.TURNSTILE_SECRET, input.token, ip))) return blocked(403);
+        if (!await verifyChallenge(
+          fetcher,
+          env.TURNSTILE_SECRET,
+          input.token,
+          ip
+        )) {
+          return blocked(403);
+        }
       } catch {
         return blocked(503);
       }
-      return env.INTAKE.getByName(BOOKS[submission.book ?? DEFAULT_BOOK].object).fetch(new Request('https://intake.internal/', {
-        method: 'POST', body: JSON.stringify({...submission, retry: input.retry === true}),
-      }));
+      return env.INTAKE.getByName(BOOKS[submission.book ?? DEFAULT_BOOK].object).fetch(
+        new Request("https://intake.internal/", {
+          method: "POST",
+          body: JSON.stringify({ ...submission, retry: input.retry === true })
+        })
+      );
     }
-    // A response lost between the object and the Worker may follow an Issue write.
     let response;
-    try { response = await submit(); } catch { response = unknown(); }
-    return new Response(response.body, {status: response.status, headers: {...Object.fromEntries(response.headers), ...headers}});
-  },
+    try {
+      response = await submit();
+    } catch {
+      response = unknown();
+    }
+    return new Response(response.body, {
+      status: response.status,
+      headers: { ...Object.fromEntries(response.headers.entries()), ...headers }
+    });
+  }
 };
-
 function base64url(bytes) {
-  return btoa(String.fromCharCode(...bytes)).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/, '');
+  return btoa(String.fromCharCode(...bytes)).replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/, "");
 }
 const encoder = new TextEncoder();
 async function digest(value) {
-  return base64url(new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(value))));
+  return base64url(
+    new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(value)))
+  );
 }
-
 function github(token, options) {
   return {
-    redirect: 'manual', signal: AbortSignal.timeout(8000), ...options,
+    redirect: "manual",
+    signal: AbortSignal.timeout(8e3),
+    ...options,
     headers: {
-      Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28', 'User-Agent': 'pl-reader-intake',
-      'Content-Type': 'application/json',
-    },
+      Authorization: "Bearer " + token,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+      "User-Agent": "pl-reader-intake",
+      "Content-Type": "application/json"
+    }
   };
 }
-
 async function installationToken(env, fetcher, book = DEFAULT_BOOK) {
-  if (!env.GITHUB_APP_CLIENT_ID || !/^[0-9]+$/.test(env.GITHUB_INSTALLATION_ID ?? '')) throw new Error();
-  const pem = env.GITHUB_APP_PRIVATE_KEY.match(/^\s*-----BEGIN PRIVATE KEY-----([\s\S]+)-----END PRIVATE KEY-----\s*$/);
+  if (!env.GITHUB_APP_CLIENT_ID || !/^[0-9]+$/.test(env.GITHUB_INSTALLATION_ID ?? "")) {
+    throw new Error();
+  }
+  const pem = (env.GITHUB_APP_PRIVATE_KEY ?? "").match(
+    /^\s*-----BEGIN PRIVATE KEY-----([\s\S]+)-----END PRIVATE KEY-----\s*$/
+  );
   if (!pem) throw new Error();
-  const key = await crypto.subtle.importKey('pkcs8', Uint8Array.from(atob(pem[1]), c => c.charCodeAt(0)),
-    {name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256'}, false, ['sign']);
-  const now = Math.floor(Date.now() / 1000);
-  const claims = {iat: now - 60, exp: now + 540, iss: env.GITHUB_APP_CLIENT_ID};
-  const unsigned = [JSON.stringify({alg: 'RS256', typ: 'JWT'}), JSON.stringify(claims)]
-    .map(value => base64url(encoder.encode(value))).join('.');
-  const signature = await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, encoder.encode(unsigned));
-  const response = await fetcher(API + '/app/installations/' + env.GITHUB_INSTALLATION_ID + '/access_tokens',
-    github(unsigned + '.' + base64url(new Uint8Array(signature)), {
-      method: 'POST', body: // Narrow every token to the one book's repository and Issues.
-      JSON.stringify({repositories: [BOOKS[book].repository.split('/')[1]], permissions: {issues: 'write'}}),
-    }));
+  const key = await crypto.subtle.importKey(
+    "pkcs8",
+    Uint8Array.from(atob(pem[1]), (c) => c.charCodeAt(0)),
+    { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const now = Math.floor(Date.now() / 1e3);
+  const claims = { iat: now - 60, exp: now + 540, iss: env.GITHUB_APP_CLIENT_ID };
+  const unsigned = [JSON.stringify({ alg: "RS256", typ: "JWT" }), JSON.stringify(claims)].map((value) => base64url(encoder.encode(value))).join(".");
+  const signature = await crypto.subtle.sign(
+    "RSASSA-PKCS1-v1_5",
+    key,
+    encoder.encode(unsigned)
+  );
+  const response = await fetcher(
+    API + "/app/installations/" + env.GITHUB_INSTALLATION_ID + "/access_tokens",
+    github(unsigned + "." + base64url(new Uint8Array(signature)), {
+      method: "POST",
+      // Narrow every token to the one book's repository and Issues.
+      body: JSON.stringify({
+        repositories: [BOOKS[book].repository.split("/")[1]],
+        permissions: { issues: "write" }
+      })
+    })
+  );
   if (response.status !== 201) throw new Error();
   const credentials = await response.json();
   if (!credentials.token) throw new Error();
   return credentials.token;
 }
-
-const bookOf = submission => submission.book ?? DEFAULT_BOOK;
-const unitOf = submission => submission.unit ?? submission.session;
-
+const bookOf = (submission) => submission.book ?? DEFAULT_BOOK;
+const unitOf = (submission) => (submission.unit ?? submission.session) || "";
 function chapterURL(submission) {
   const site = SITE_ORIGIN + BOOKS[bookOf(submission)].site;
-  return new URL(site + (submission.edition === 'ko' ? '/ko' : '') + '/chapter-' + unitOf(submission) + '/');
+  const slug = unitDirectorySlug(unitOf(submission));
+  return new URL(site + (submission.edition === "ko" ? "/ko" : "") + "/" + slug + "/");
 }
-
 function issuePayload(submission, marker) {
   const location = chapterURL(submission);
   location.hash = submission.anchor;
-  const {text, quote, edition, anchor, revision, mode, title, credit} = submission;
+  const { text, quote, edition, anchor, revision, mode, title, credit } = submission;
   const config = BOOKS[bookOf(submission)];
-  const unit = unitOf(submission);
-  const quoted = quote && '> ' + quote.replaceAll('\n', '\n> ');
-  const creditLine = credit ? 'Credit: ' + credit : '';
-  const body = config.format === 'correction-template'
+  const unit = canonicalUnit(unitOf(submission));
+  const quoted = quote ? "> " + quote.replaceAll("\n", "\n> ") : "";
+  const creditLine = credit ? "Credit: " + credit : "";
+  const body = config.format === "correction-template" ? (
     // Follows that repository's .github/ISSUE_TEMPLATE/correction.md and ends with
     // fixed lines its reader-feedback intake parses.
-    ? ['## 본문 위치', location.href, quoted,
-      mode === 'question' ? '## 질문' : '## 수정 제안과 근거', text,
-      '## 확인한 커밋', revision,
-      'Chapter: ' + unit, 'Edition: ' + edition, 'Passage: ' + anchor,
-      'Book-Source-Commit: ' + revision, 'Kind: ' + mode, creditLine, marker]
-    : [text, quoted, location.href,
-      'Session: ' + unit, 'Edition: ' + edition, 'Revision: ' + revision, 'Kind: ' + mode, creditLine, marker];
+    [
+      "## 본문 위치",
+      location.href,
+      quoted,
+      mode === "question" ? "## 질문" : "## 수정 제안과 근거",
+      text,
+      "## 확인한 커밋",
+      revision,
+      "Chapter: " + unit,
+      "Edition: " + edition,
+      "Passage: " + anchor,
+      "Book-Source-Commit: " + revision,
+      "Kind: " + mode,
+      creditLine,
+      marker
+    ]
+  ) : [
+    text,
+    quoted,
+    location.href,
+    "Session: " + unit,
+    "Edition: " + edition,
+    "Revision: " + revision,
+    "Kind: " + mode,
+    creditLine,
+    marker
+  ];
   return {
-    title: '[' + config.title + ' ' + unit + '] ' + title,
-    body: body.filter(Boolean).join('\n\n'),
-    labels: [LABEL],
+    title: "[" + unitTitleTag(config, unit) + "] " + title,
+    body: body.filter(Boolean).join("\n\n"),
+    labels: [LABEL]
   };
 }
-
-const declined = new Set([400, 401, 403, 404, 410, 422, 429]);
-// Positive numbers are GitHub receipts. Null reserves a write that may have happened.
+const declined = /* @__PURE__ */ new Set([400, 401, 403, 404, 410, 422, 429]);
 const LOCATION_REJECTED = 0;
-
 export class ReaderIntake {
+  storage;
+  sql;
+  env;
+  fetcher;
+  authorize;
   constructor(state, env, fetcher = fetch.bind(globalThis), authorize = installationToken) {
     this.storage = state.storage;
     this.sql = state.storage.sql;
@@ -251,19 +370,23 @@ export class ReaderIntake {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS quota
       (kind TEXT PRIMARY KEY, bucket INTEGER NOT NULL, count INTEGER NOT NULL)`);
   }
-
   takeQuota(kind, duration, limit) {
     const bucket = Math.floor(Date.now() / duration);
-    return this.sql.exec(`
+    return this.sql.exec(
+      `
       INSERT INTO quota VALUES (?, ?, 1)
       ON CONFLICT(kind) DO UPDATE SET bucket = excluded.bucket,
       count = CASE WHEN quota.bucket = excluded.bucket THEN quota.count + 1 ELSE 1 END
       WHERE quota.bucket != excluded.bucket OR quota.count < ?
-      RETURNING count`, kind, bucket, limit).toArray().length > 0;
+      RETURNING count`,
+      kind,
+      bucket,
+      limit
+    ).toArray().length > 0;
   }
-
   takeSubmissionQuota(now) {
-    return this.sql.exec(`
+    return this.sql.exec(
+      `
       WITH limits(kind, bucket, maximum) AS (VALUES ('minute', ?, 5), ('daily', ?, 40))
       INSERT INTO quota
       SELECT kind, bucket, 1 FROM limits
@@ -272,87 +395,98 @@ export class ReaderIntake {
       )
       ON CONFLICT(kind) DO UPDATE SET bucket = excluded.bucket,
       count = CASE WHEN quota.bucket = excluded.bucket THEN quota.count + 1 ELSE 1 END
-      RETURNING kind`, Math.floor(now / MINUTE), Math.floor(now / DAY)).toArray().length > 0;
+      RETURNING kind`,
+      Math.floor(now / MINUTE),
+      Math.floor(now / DAY)
+    ).toArray().length > 0;
   }
-
   confirmed(book, issue, marker) {
-    return issue && Number.isSafeInteger(issue.number) && issue.number > 0
-      && issue.html_url === issueURL(book) + issue.number && !issue.pull_request
-      && issue.user?.login === this.env.GITHUB_APP_SLUG + '[bot]' && issue.user?.type === 'Bot'
-      && issue.labels?.some(label => label.name === LABEL)
-      && issue.body?.endsWith('\n\n' + marker);
+    return Boolean(
+      issue && typeof issue.number === "number" && Number.isSafeInteger(issue.number) && issue.number > 0 && issue.html_url === issueURL(book) + issue.number && !issue.pull_request && issue.user?.login === (this.env.GITHUB_APP_SLUG ?? "") + "[bot]" && issue.user?.type === "Bot" && issue.labels?.some((label) => label.name === LABEL) && issue.body?.endsWith("\n\n" + marker)
+    );
   }
-
   async recover(book, row, id, marker) {
-    if (!this.takeQuota('lookup', DAY, 120)) return unknown();
+    if (!this.takeQuota("lookup", DAY, 120)) return unknown();
     const token = await this.authorize(this.env, this.fetcher, book);
     const since = new Date(row.started - MINUTE).toISOString();
-    const url = issuesAPI(book) + '?state=all&sort=created&direction=desc&per_page=100&since=' + encodeURIComponent(since);
+    const url = issuesAPI(book) + "?state=all&sort=created&direction=desc&per_page=100&since=" + encodeURIComponent(since);
     const response = await this.fetcher(url, github(token));
     if (!response.ok) return unknown();
-    const issue = (await response.json()).find(item => this.confirmed(book, item, marker));
-    // Absence (including out-of-page results) never authorizes another create.
+    const items = await response.json();
+    const issue = items.find((item) => this.confirmed(book, item, marker));
     if (!issue) return unknown();
-    this.sql.exec('UPDATE submissions SET number = ? WHERE id = ?', issue.number, id);
+    this.sql.exec("UPDATE submissions SET number = ? WHERE id = ?", issue.number, id);
     return received(book, issue.number);
   }
-
   rejectLocation(id) {
-    // Keep the rejection so a late copy of this request cannot create an Issue.
-    this.sql.exec('UPDATE submissions SET number = ? WHERE id = ?', LOCATION_REJECTED, id);
-    return unsent(422, 'location');
+    this.sql.exec("UPDATE submissions SET number = ? WHERE id = ?", LOCATION_REJECTED, id);
+    return unsent(422, "location");
   }
-
   async fetch(request) {
-    const {id, retry, ...submission} = await request.json();
+    const payload = await request.json();
+    const { id, retry, ...submission } = payload;
     const book = bookOf(submission);
     const fingerprint = await digest(JSON.stringify(submission));
-    const marker = '<!-- reader-intake: ' + await digest(id + ':' + fingerprint) + ' -->';
+    const marker = "<!-- reader-intake: " + await digest(id + ":" + fingerprint) + " -->";
     try {
-      const [row] = this.sql.exec('SELECT * FROM submissions WHERE id = ?', id).toArray();
+      const [row] = this.sql.exec("SELECT * FROM submissions WHERE id = ?", id).toArray();
       if (row) {
-        if (row.fingerprint !== fingerprint) return result('conflict', 409);
-        if (row.number === LOCATION_REJECTED) return unsent(422, 'location');
+        if (row.fingerprint !== fingerprint) return result("conflict", 409);
+        if (row.number === LOCATION_REJECTED) return unsent(422, "location");
         return row.number ? received(book, row.number) : await this.recover(book, row, id, marker);
       }
-      // An earlier request can still be waiting at Siteverify when a recheck arrives.
       const declinedAttempt = (code, reason) => retry ? unknown() : unsent(code, reason);
       const started = Date.now();
-      // Keep the lookup, quota check and reservation synchronous in the same object.
-      if (!this.takeSubmissionQuota(started)) return declinedAttempt(429, 'limit');
-      this.sql.exec('INSERT INTO submissions (id, fingerprint, started) VALUES (?, ?, ?)', id, fingerprint, started);
+      if (!this.takeSubmissionQuota(started)) return declinedAttempt(429, "limit");
+      this.sql.exec(
+        "INSERT INTO submissions (id, fingerprint, started) VALUES (?, ?, ?)",
+        id,
+        fingerprint,
+        started
+      );
       const reject = (code, reason) => {
-        this.sql.exec('DELETE FROM submissions WHERE id = ?', id);
+        this.sql.exec("DELETE FROM submissions WHERE id = ?", id);
         return declinedAttempt(code, reason);
       };
       let token;
       try {
-        const location = await this.fetcher(new URL('reader-location.json', chapterURL(submission)), {
-          cache: 'no-store', redirect: 'manual', signal: AbortSignal.timeout(6000),
-        });
+        const location = await this.fetcher(
+          new URL("reader-location.json", chapterURL(submission)),
+          {
+            cache: "no-store",
+            redirect: "manual",
+            signal: AbortSignal.timeout(6e3)
+          }
+        );
         if (location.status === 404) return this.rejectLocation(id);
-        if (!location.ok) return reject(503, 'location-unavailable');
-        const {revision, anchors} = await location.json();
-        if (revision !== submission.revision || !anchors.includes(submission.anchor)) return this.rejectLocation(id);
-        if (!this.env.GITHUB_APP_SLUG) return reject(503, 'github');
+        if (!location.ok) return reject(503, "location-unavailable");
+        const { revision, anchors } = await location.json();
+        if (revision !== submission.revision || !Array.isArray(anchors) || !anchors.includes(submission.anchor)) {
+          return this.rejectLocation(id);
+        }
+        if (!this.env.GITHUB_APP_SLUG) return reject(503, "github");
         token = await this.authorize(this.env, this.fetcher, book);
       } catch {
-        return reject(503, 'service');
+        return reject(503, "service");
       }
-      // The reservation must be durable before GitHub can create an Issue.
       await this.storage.sync();
-      const response = await this.fetcher(issuesAPI(book), github(token, {
-        method: 'POST', body: JSON.stringify(issuePayload(submission, marker)),
-      }));
+      const response = await this.fetcher(
+        issuesAPI(book),
+        github(token, {
+          method: "POST",
+          body: JSON.stringify(issuePayload(submission, marker))
+        })
+      );
       if (declined.has(response.status)) {
-        const limit = response.status === 429 || (response.status === 403
-          && (response.headers.get('Retry-After') || response.headers.get('X-RateLimit-Remaining') === '0'));
-        return reject(limit ? 429 : 503, limit ? 'limit' : 'github');
+        const limit = response.status === 429 || response.status === 403 && Boolean(
+          response.headers.get("Retry-After") || response.headers.get("X-RateLimit-Remaining") === "0"
+        );
+        return reject(limit ? 429 : 503, limit ? "limit" : "github");
       }
       if (response.status !== 201) return unknown();
       const issue = await response.json();
       if (!this.confirmed(book, issue, marker)) return unknown();
-      this.sql.exec('UPDATE submissions SET number = ? WHERE id = ?', issue.number, id);
+      this.sql.exec("UPDATE submissions SET number = ? WHERE id = ?", issue.number, id);
       return received(book, issue.number);
     } catch {
       return unknown();
