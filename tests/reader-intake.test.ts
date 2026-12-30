@@ -1191,11 +1191,11 @@ test('credit works across shared books without breaking requests that omit credi
     /\n\nKind: correction\n\nCredit: 홍길동\n\n<!-- reader-intake: [\w-]{43} -->$/,
   );
 
-  // pl-deep-book non-numeric chapter slugs resolve directly without `chapter-` prefix.
+  // pl-deep-book chapter slugs resolve to `chapter-<id>` while workbook-* stays `workbook-<id>`.
   const deep = setup({
     book: 'pl-deep-book',
     manifest: (url) =>
-      url.pathname === '/pl-deep-book/ko/w01/reader-location.json'
+      url.pathname === '/pl-deep-book/ko/chapter-w01/reader-location.json'
         ? Response.json({ revision, anchors: ['p-w01-1'] })
         : new Response(null, { status: 404 }),
   });
@@ -1206,7 +1206,7 @@ test('credit works across shared books without breaking requests that omit credi
     chapter: 'w01',
   });
   assert.equal(deepRes.status, 200);
-  assert.ok(deep.calls.includes('/pl-deep-book/ko/w01/reader-location.json'));
+  assert.ok(deep.calls.includes('/pl-deep-book/ko/chapter-w01/reader-location.json'));
 
   // ctic-lean Korean-at-root session paths resolve without `/ko/` or `chapter-`.
   const ctic = setup({

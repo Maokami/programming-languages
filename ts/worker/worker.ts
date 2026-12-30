@@ -195,9 +195,12 @@ function canonicalUnit(rawUnit: string): string {
   return rawUnit;
 }
 
-function unitDirectorySlug(unit: string): string {
+function unitDirectorySlug(book: string, unit: string): string {
   const appendix = APPENDIX_UNIT.exec(unit);
   if (appendix) return 'appendix-a' + appendix[1];
+  if (book === 'pl-deep-book') {
+    return unit.startsWith('workbook-') || unit.startsWith('chapter-') ? unit : 'chapter-' + unit;
+  }
   if (/^\d+$/.test(unit)) return 'chapter-' + unit;
   return unit;
 }
@@ -484,10 +487,11 @@ const unitOf = (submission: StoredSubmissionPayload): string =>
   (submission.unit ?? submission.session) || '';
 
 function chapterURL(submission: StoredSubmissionPayload): URL {
-  const config = BOOKS[bookOf(submission)];
+  const book = bookOf(submission);
+  const config = BOOKS[book];
   const raw = unitOf(submission);
   const site = SITE_ORIGIN + config.site;
-  const slug = unitDirectorySlug(raw);
+  const slug = unitDirectorySlug(book, raw);
   const isLegacyNumbered = /^(?:\d+|[Aa][1-9]|appendix-[Aa][1-9])$/.test(raw);
   const prefix =
     submission.edition === 'ko' && !(config.koAtRoot && !isLegacyNumbered) ? '/ko' : '';

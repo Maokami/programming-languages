@@ -96,9 +96,12 @@ function canonicalUnit(rawUnit) {
   if (appendix) return "A" + appendix[1];
   return rawUnit;
 }
-function unitDirectorySlug(unit) {
+function unitDirectorySlug(book, unit) {
   const appendix = APPENDIX_UNIT.exec(unit);
   if (appendix) return "appendix-a" + appendix[1];
+  if (book === "pl-deep-book") {
+    return unit.startsWith("workbook-") || unit.startsWith("chapter-") ? unit : "chapter-" + unit;
+  }
   if (/^\d+$/.test(unit)) return "chapter-" + unit;
   return unit;
 }
@@ -306,10 +309,11 @@ async function installationToken(env, fetcher, book = DEFAULT_BOOK) {
 const bookOf = (submission) => submission.book ?? DEFAULT_BOOK;
 const unitOf = (submission) => (submission.unit ?? submission.session) || "";
 function chapterURL(submission) {
-  const config = BOOKS[bookOf(submission)];
+  const book = bookOf(submission);
+  const config = BOOKS[book];
   const raw = unitOf(submission);
   const site = SITE_ORIGIN + config.site;
-  const slug = unitDirectorySlug(raw);
+  const slug = unitDirectorySlug(book, raw);
   const isLegacyNumbered = /^(?:\d+|[Aa][1-9]|appendix-[Aa][1-9])$/.test(raw);
   const prefix = submission.edition === "ko" && !(config.koAtRoot && !isLegacyNumbered) ? "/ko" : "";
   return new URL(site + prefix + "/" + slug + "/");
