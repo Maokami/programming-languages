@@ -32,6 +32,7 @@ on:
       if: steps.source.outcome == 'success'
       env:
         GH_TOKEN: ${{ github.token }}
+        ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         HAS_KEY: ${{ secrets.ANTHROPIC_API_KEY != '' }}
         TEXTBOOK_AI_MODE: ${{ vars.TEXTBOOK_AI_MODE }}
       run: python3 scripts/review_capacity.py maintenance-triage

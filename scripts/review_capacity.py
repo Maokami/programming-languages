@@ -1,10 +1,22 @@
 """Choose automated or manual review before starting a metered agent."""
+import json
 import os
+import re
 import subprocess
+import urllib.error
+import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from reader_feedback import LOOKUP_ERRORS, REPO, api, collect
+from reader_feedback import (
+    LOOKUP_ERRORS,
+    REPO,
+    api,
+    collect,
+    event_qualifies,
+    reader_post,
+    snapshot,
+)
 
 GUIDE = f'https://github.com/{REPO}/blob/main/docs/review-recovery.ko.md'
 FAILURE_HOLD_WINDOW = timedelta(hours=24)
@@ -18,6 +30,12 @@ DAILY_HISTORY_LOOKBACK = timedelta(days=1)
 CLAUDE_EXECUTION_STEP = 'Execute Claude Code CLI'
 HISTORY_UNAVAILABLE = ('Actions run history is unavailable. '
                        'Check GitHub status, API rate limits and actions:read access.')
+ANTHROPIC_MODELS_URL = 'https://api.anthropic.com/v1/models?limit=1'
+ANTHROPIC_KEY_REJECTED = (
+    'Anthropic API key rejected (HTTP 401/403). Rotate ANTHROPIC_API_KEY in repository secrets.'
+)
+REVIEWS_DIR = Path(__file__).resolve().parents[1] / 'feedback/reviews'
+RUN_ISSUE_RE = re.compile(r'(?:^|\s)#([1-9][0-9]*)\b')
 AGENT_CHECKS = """query($ids: [ID!]!) {
   nodes(ids: $ids) {
     ... on CheckSuite {
@@ -33,6 +51,52 @@ AGENT_CHECKS = """query($ids: [ID!]!) {
 
 def actions_timestamp(value: str) -> datetime:
     return datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+
+def validate_anthropic_api_key(raw_key: str) -> str | None:
+    """Preflight ANTHROPIC_API_KEY without ever printing or echoing secret characters."""
+    key = raw_key.strip()
+    if not key:
+        return 'Anthropic API key is empty or whitespace-only. Rotate ANTHROPIC_API_KEY in repository secrets.'
+    if any(ch.isspace() for ch in key) or not key.isascii():
+        return ('Anthropic API key contains whitespace or non-ASCII characters. '
+                'Rotate ANTHROPIC_API_KEY in repository secrets.')
+    if key.startswith('sk-ant-oat'):
+        return ('ANTHROPIC_API_KEY contains a Claude OAuth token (sk-ant-oat...) instead of '
+                'an API key (sk-ant-api...). Rotate ANTHROPIC_API_KEY in repository secrets.')
+    req = urllib.request.Request(
+        ANTHROPIC_MODELS_URL,
+        headers={
+            'x-api-key': key,
+            'anthropic-version': '2023-06-01',
+            'Accept': 'application/json',
+            'User-Agent': 'pl-textbook-capacity-preflight/1.0',
+        },
+        method='GET',
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            status = int(getattr(resp, 'status', 200))
+            if status in (401, 403):
+                return ANTHROPIC_KEY_REJECTED
+            if 200 <= status < 300:
+                return None
+            return f'Anthropic API preflight returned unexpected HTTP {status}.'
+    except urllib.error.HTTPError as exc:
+        code = int(exc.code)
+        try:
+            exc.close()
+        except Exception:
+            pass
+        if code in (401, 403):
+            return ANTHROPIC_KEY_REJECTED
+        if code == 400:
+            return ('Anthropic API preflight rejected request (HTTP 400). '
+                    'Check Anthropic Console billing and API key status.')
+        return f'Anthropic API preflight unavailable (HTTP {code}). Automatic review will retry on the next run.'
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return ('Anthropic API preflight unavailable (network timeout or connection error). '
+                'Automatic review will retry on the next run.')
 
 
 def infra_start_failure(run_id, *, read=None):
@@ -64,6 +128,89 @@ def recent_failure_hold(workflow: str, head_sha: str, now: datetime, *, read=Non
         if len(runs) < 50:
             return None
         page += 1
+
+
+def _read_issue_pages(path: str, read) -> list[dict]:
+    sep = '&' if '?' in path else '?'
+    items: list[dict] = []
+    page = 1
+    while True:
+        batch = read(f'{path}{sep}per_page=100&page={page}')
+        if not isinstance(batch, list):
+            raise ValueError('Expected GitHub API list response')
+        items.extend(batch)
+        if len(batch) < 100:
+            return items
+        page += 1
+
+
+def _failed_run_issue_number(failed_run: dict) -> int | None:
+    explicit = failed_run.get('issue_number')
+    if isinstance(explicit, int) and explicit > 0:
+        return explicit
+    match = RUN_ISSUE_RE.search(failed_run.get('display_title') or '')
+    return int(match[1]) if match else None
+
+
+def reader_feedback_unblocks_hold(failed_run: dict, env, read) -> bool:
+    """Allow new or updated reader feedback to proceed without retrying an identical failed snapshot."""
+    event_name = env.get('GITHUB_EVENT_NAME')
+    if event_name not in ('issues', 'issue_comment', 'schedule'):
+        return False
+    failed_at = actions_timestamp(failed_run['created_at'])
+    event_path = env.get('GITHUB_EVENT_PATH')
+    if event_name in ('issues', 'issue_comment') and event_path:
+        path = Path(event_path)
+        if path.is_file():
+            event = json.loads(path.read_text(encoding='utf-8'))
+            if not event_qualifies(event_name, event):
+                return False
+            issue = event.get('issue') or {}
+            current_number = issue.get('number')
+            prior_number = _failed_run_issue_number(failed_run)
+            if (isinstance(current_number, int) and prior_number is not None
+                    and current_number != prior_number):
+                return True
+            if event_name == 'issue_comment':
+                comment = event.get('comment') or {}
+                activity_raw = comment.get('updated_at') or comment.get('created_at')
+            elif event.get('action') == 'opened':
+                activity_raw = issue.get('created_at')
+            else:
+                activity_raw = issue.get('updated_at') or issue.get('created_at')
+            if activity_raw and actions_timestamp(activity_raw) > failed_at:
+                return True
+
+    reviewed = (
+        {p.stem for p in REVIEWS_DIR.glob('*.json') if re.fullmatch(r'[0-9a-f]{64}', p.stem)}
+        if REVIEWS_DIR.is_dir() else set()
+    )
+    since_iso = failed_at.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    open_issues = _read_issue_pages(
+        f'repos/{REPO}/issues?state=open&labels=textbook%20feedback&since={since_iso}',
+        read,
+    )
+    for issue in open_issues:
+        if 'pull_request' in issue or issue.get('state', 'open') != 'open':
+            continue
+        created_raw = issue.get('created_at')
+        created_after = bool(created_raw) and actions_timestamp(created_raw) > failed_at
+        comment_count = int(issue.get('comments') or 0)
+        if not created_after and comment_count == 0:
+            continue
+        comments = (
+            _read_issue_pages(f'repos/{REPO}/issues/{int(issue["number"])}/comments', read)
+            if comment_count > 0 else []
+        )
+        newer_comment = any(
+            reader_post(c, 'issue', issue['number'])
+            and bool(c.get('updated_at') or c.get('created_at'))
+            and actions_timestamp(c.get('updated_at') or c['created_at']) > failed_at
+            for c in comments
+        )
+        if (created_after or newer_comment) and snapshot('issue', issue, comments)['key'] not in reviewed:
+            return True
+    return False
 
 
 def human_dispatch(event: str | None, actor: str) -> bool:
@@ -172,8 +319,15 @@ def hold_reason(workflow, env, now):
     mode = env.get('TEXTBOOK_AI_MODE', '') or 'auto'
     if mode != 'auto':
         return f'TEXTBOOK_AI_MODE={mode}. Use the manual review queue.'
-    if env.get('HAS_KEY') != 'true':
+    raw_key = env.get('ANTHROPIC_PREFLIGHT_KEY')
+    if raw_key is None:
+        raw_key = env.get('ANTHROPIC_API_KEY')
+    if env.get('HAS_KEY') != 'true' and not (raw_key and raw_key.strip()):
         return 'No Claude API credential is configured.'
+    if raw_key is not None:
+        key_reason = validate_anthropic_api_key(raw_key)
+        if key_reason is not None:
+            return key_reason
     if workflow == 'pr-revision':
         return None  # Each admitted request is an explicit owner retry, not a timer.
     limit = DAILY_AUTOMATIC_RUN_LIMITS.get(workflow)
@@ -189,7 +343,9 @@ def hold_reason(workflow, env, now):
         failure = recent_failure_hold(workflow, env['GITHUB_SHA'], now, read=read)
         if failure is not None:
             run, _ = failure
-            return f'This workflow failed on this revision during the past 24 hours ({run["html_url"]}).'
+            if not (workflow == 'reader-feedback'
+                    and reader_feedback_unblocks_hold(run, env, read)):
+                return f'This workflow failed on this revision during the past 24 hours ({run["html_url"]}).'
         if limit:
             midnight = now.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
             if automatic_retry:
@@ -200,7 +356,7 @@ def hold_reason(workflow, env, now):
                 return f'UTC daily automatic run limit ({limit}) reached. Automatic review can resume after 00:00 UTC.'
     except subprocess.CalledProcessError:
         return HISTORY_UNAVAILABLE
-    except (KeyError, TypeError, ValueError):
+    except (KeyError, TypeError, ValueError, OSError):
         if limit is None:
             raise
         return HISTORY_UNAVAILABLE

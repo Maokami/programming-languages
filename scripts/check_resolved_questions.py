@@ -17,6 +17,9 @@ CASES = {
         (226, 'ch01-s1-p-71590f5c5d15', 236, '잎에서 뿌리', '(x + 4) − 1'),
         (228, 'ch01-s1-p-986a45737407', 231, '네 경우', 'P(e₁) ∧ P(e₂)'),
         (229, 'ch01-s2-p-definition-1-3', 231, '정의 1.3의 eval', 'eval(x + 4, σ) = 7'),
+        (251, 'ch01-s4-p-definition-1-5', None, '평가 판단과 평가', 'σ ⊢ x + 4 ⇓ 7'),
+        (253, 'ch01-s4-p-46dcd06e152f', None, '뿌리 판단', 'σ ⊢ x + 4 ⇓ 7'),
+        (254, 'ch01-s4-p-18148d203d08', None, '판단과 추론', 'σ ⊢ x + 4 ⇓ 7'),
     ],
     2: [(183, 'ch02-s1-p-748909535305', 184, 'c1;c2', 'y:=x+1')],
     3: [(157, 'ch03-inversion-p-af3b4c1804d4', 160, 'lean4', 'sequenceExecution')],
@@ -63,7 +66,8 @@ def check_page(page, url, width, ko, chapter):
         assert item.locator('.reader-note-answer strong').inner_text() == ('답변' if ko else 'Answer')
         assert example in item.locator('.reader-note-answer').inner_text()
         assert item.locator(f'a[href$="/issues/{number}"]').count() == 1
-        assert item.locator(f'a[href$="/pull/{pr}"]').count() == 1
+        if pr is not None:
+            assert item.locator(f'a[href$="/pull/{pr}"]').count() == 1
         assert block.locator('.reader-note-card').evaluate('el => el.scrollWidth <= el.clientWidth')
         assert check_width(page, width) == actual
         block.locator('.reader-note-close').click()
