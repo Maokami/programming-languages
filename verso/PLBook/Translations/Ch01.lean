@@ -1,4 +1,4 @@
--- English SHA-256: 0b04c64bafb346c6027850aea27c666e396b0cf512b145e62862994a0e5ddf39
+-- English SHA-256: 821f9d710ac475fed59cc365fdb8211f0da7ca03886cc9dacdd70d6c0af78301
 -- Terminology SHA-256: c622b17ab66f9f0871e5e2e9d086fb77c7a0e923da0babe6cf8734c0aafe4d0a
 import PLBook.Disclosure
 import PLBook.IMP.Arithmetic
@@ -189,7 +189,7 @@ tag := "ch01-s4"
 
 상태에서 $`x`의 값이 $`3`이라고 하자. $`x`의 값은 $`3`이다. 리터럴 $`4`의 값은 $`4`다. 두 값을 더하면 $`x+4`의 값은 $`7`이다. 이미 성립한 주장으로부터 어떤 결론을 얻을 수 있을까? 이를 정하는 규칙을 *추론 규칙*(inference rule)이라고 한다. 이러한 규칙들을 이용하면 평가 함수를 호출하지 않고도 어떤 식이 어떤 값으로 평가되는지를 정의할 수 있다. 어떤 주장은 다른 주장 없이 곧바로 얻을 수 있고, 어떤 주장은 앞서 얻은 주장들을 결합해 얻는다. 이번 절에서는 이 방법으로 식의 평가 관계를 정의한다. 앞 절의 평가 함수와 같은 결과를 주는지는 다음 절에서 증명한다. 식의 집합은 생성자를 유한 번 적용해 정의했고, 평가 관계는 추론 규칙을 유한 번 적용해 정의한다.
 
-“상태 $`\sigma`에서 식 $`e`의 값은 $`n`이다”라는 주장을 *평가 판단*이라 하고 $`\sigma \vdash e \Downarrow n`으로 쓴다. $`\sigma\vdash x+4\Downarrow7`도, $`\sigma\vdash x+4\Downarrow8`도 이렇게 쓸 수 있다. 아래 규칙은 이 가운데 어떤 판단에 증명이 있는지를 정한다.
+“상태 $`\sigma`에서 식 $`e`의 값은 $`n`이다”라는 주장을 *평가 판단*이라 하고 $`\sigma \vdash e \Downarrow n`으로 쓴다. *판단*(judgment)은 값을 찾아가는 과정이 아니라 주장 한 줄이므로, $`\sigma\vdash x+4\Downarrow7`과 $`\sigma\vdash x+4\Downarrow8`을 모두 적어 볼 수 있다. 반면 *추론 규칙*은 전제 판단들에서 결론 판단을 얻는 일반 법칙이고, 예 1.6 뒤에서 정의하는 *유도*(derivation)는 규칙 적용을 쌓아 한 판단을 증명한 트리 전체다. 아래 규칙은 이 가운데 어떤 판단에 증명이 있는지를 정한다.
 
 추론 규칙은 가로선 위에 전제를, 아래에 결론을 적어 나타낸다. 모든 전제를 정당화하면 결론도 정당화된다. 전제가 없는 규칙을 *공리*(axiom)라고 한다. 평가에는 규칙 네 개를 쓴다. $`n`과 마찬가지로 $`n_1`과 $`n_2`도 정수를 나타낸다.
 
@@ -203,7 +203,7 @@ $$`\sigma\vdash e\Downarrow n`
 * $`n`은 결과로 제시한 수학적 정수다. $`\sigma(x)=3`이면 규칙으로 결과 $`7`을 얻는다.
 :::
 
-*정의 1.5 (평가 판단).* $`\sigma\vdash e\Downarrow n`이 성립한다는 것은 전제가 없는 규칙에서 출발해 아래 규칙들을 유한 번 적용하여 이 판단을 얻을 수 있다는 뜻이다. 여기서 $`\sigma`는 변수 값을 담은 상태, $`e`는 평가할 식, $`n`은 그 결과로 제시한 정수다. 예를 들어 $`\sigma(x)=3`이면 아래 규칙들로 $`\sigma\vdash x+4\Downarrow 7`을 얻는다.
+*정의 1.5 (평가 판단).* $`\sigma\vdash e\Downarrow n`이 성립한다는 것은 전제가 없는 규칙에서 출발해 아래 규칙들을 유한 번 적용하여 이 판단을 얻을 수 있다는 뜻이다. 여기서 $`\sigma`는 변수 값을 담은 상태, $`e`는 평가할 식, $`n`은 그 결과로 제시한 정수다. 곧 *평가*(evaluation)는 식과 상태에 결과 정수를 대응시키는 계산이나 관계 전체(정의 1.3의 함수 $`\mathrm{eval}` 또는 이 절의 평가 관계)를 가리키고, *평가 판단*은 특정 세쌍 $`(\sigma,e,n)`이 그 관계에 속한다고 단언하는 형식적 문장이다. 예를 들어 $`\sigma(x)=3`이면 아래 규칙들로 $`\sigma\vdash x+4\Downarrow 7`을 얻으며, 이는 $`\mathrm{eval}(x+4,\sigma)=7`과 같은 결과를 나타낸다.
 
 $$`\frac{}{\sigma\vdash n\Downarrow n}\qquad\frac{}{\sigma\vdash x\Downarrow\sigma(x)}`
 
@@ -222,7 +222,7 @@ $$`\frac{\sigma\vdash e_1\Downarrow n_1\quad \sigma\vdash e_2\Downarrow n_2}{\si
 
 $$`\dfrac{\dfrac{\vphantom{\sigma}}{\sigma \vdash x \Downarrow 3}\qquad\dfrac{\vphantom{\sigma}}{\sigma \vdash 4 \Downarrow 4}}{\sigma \vdash x+4 \Downarrow 7}`
 
-*운영적 의미론*(operational semantics)은 실행이 어떻게 진행되는지를 기술한다. 여기서는 네 추론 규칙으로 평가 관계를 정의한다. 각 판단은 $`x+4`의 뿌리 판단처럼 식 전체의 결과를 나타내므로 이 형식을 *큰걸음 운영적 의미론*(big-step operational semantics)이라고 한다. 운영적 의미론과 표시적 의미론은 모두 함수나 관계를 쓸 수 있으며, 더 읽을거리 「구문과 의미」에서 이를 예시한다.
+*운영적 의미론*(operational semantics)은 실행이 어떻게 진행되는지를 기술한다. 여기서는 네 추론 규칙으로 평가 관계를 정의한다. 전제를 가로선 위에 적으므로 이 트리는 아래에서 위로 자란다. 가로선 위에 아무것도 없는 맨 위의 공리 결론들($`\sigma\vdash x\Downarrow 3`과 $`\sigma\vdash 4\Downarrow 4`)이 잎이고, 맨 아래에 놓인 최종 목표 결론($`\sigma\vdash x+4\Downarrow 7`)이 트리의 *뿌리 판단*(root judgment)이다. 각 판단은 $`x+4`의 뿌리 판단처럼 식 전체의 최종 결과를 한 번에 나타내므로 이 형식을 *큰걸음 운영적 의미론*(big-step operational semantics)이라고 한다. 운영적 의미론과 표시적 의미론은 모두 함수나 관계를 쓸 수 있으며, 더 읽을거리 「구문과 의미」에서 이를 예시한다.
 
 $`8`도 정당화할 수 있을까? 트리를 만드는 과정을 거꾸로 읽어 보자. 이런 방식으로 만들어진 어떤 트리의 결론이 $`\sigma\vdash x+4\Downarrow n`라고 하자.
 

@@ -187,7 +187,7 @@ The previous section defined a function that takes an expression and a state and
 
 Suppose the value of $`x` in the state is $`3`. If we know that $`x` has value $`3` and that $`4` has value $`4`, we obtain a new fact: $`x+4` has value $`7`. A rule that says which new claims we may obtain from claims already established is an *inference rule*. With such rules we can define which expression evaluates to which value without calling the evaluation function. Some claims are obtained at once, with no other claims needed. Others are obtained by combining claims obtained earlier. In this section we define an evaluation relation in this way. Whether it agrees with the evaluation function of the previous section is proved in the next section. As the set of expressions was defined by applying constructors finitely many times, the evaluation relation is defined by applying rules finitely many times.
 
-The claim that expression $`e` has value $`n` in state $`\sigma` is an *evaluation judgment*, written $`\sigma \vdash e \Downarrow n`. We can write down both $`\sigma\vdash x+4\Downarrow7` and $`\sigma\vdash x+4\Downarrow8`. The rules below specify which of these judgments have proofs.
+The claim that expression $`e` has value $`n` in state $`\sigma` is an *evaluation judgment*, written $`\sigma \vdash e \Downarrow n`. A *judgment* is a single claim, not the process of finding a value: we can state both $`\sigma\vdash x+4\Downarrow7` and $`\sigma\vdash x+4\Downarrow8`. An *inference rule* is a general step from premise judgments to a conclusion judgment, and a *derivation* (introduced after Example 1.6) is a complete tree of rule steps that proves one judgment. The rules below specify which judgments have such proofs.
 
 We write an inference rule with its premises above the line and its conclusion below. Once every premise is justified, so is the conclusion. A rule with no premises is an *axiom*. Four rules govern evaluation. Like $`n`, the letters $`n_1` and $`n_2` stand for integers.
 
@@ -201,7 +201,7 @@ $$`\sigma\vdash e\Downarrow n`
 * $`n` is a proposed mathematical integer result. From $`\sigma(x)=3`, the rules justify $`7`.
 :::
 
-*Definition 1.5 (Evaluation judgment).* The judgment $`\sigma\vdash e\Downarrow n` holds exactly when it can be obtained by finitely many applications of the rules below, starting with rules that have no premises. Here $`\sigma` supplies the variable values, $`e` is the expression being evaluated, and $`n` is its proposed integer result. For example, when $`\sigma(x)=3`, the rules below yield $`\sigma\vdash x+4\Downarrow 7`.
+*Definition 1.5 (Evaluation judgment).* The judgment $`\sigma\vdash e\Downarrow n` holds exactly when it can be obtained by finitely many applications of the rules below, starting with rules that have no premises. Here $`\sigma` supplies the variable values, $`e` is the expression being evaluated, and $`n` is its proposed integer result. Thus *evaluation* pairs expressions and states with integer values (by the function $`\mathrm{eval}` of Definition 1.3 or by the relation defined here), while an *evaluation judgment* is a formal statement asserting one triple $`(\sigma,e,n)` belongs to that relation. For example, when $`\sigma(x)=3`, the rules below yield $`\sigma\vdash x+4\Downarrow 7`, matching $`\mathrm{eval}(x+4,\sigma)=7`.
 
 $$`\frac{}{\sigma\vdash n\Downarrow n}\qquad\frac{}{\sigma\vdash x\Downarrow\sigma(x)}`
 
@@ -220,7 +220,7 @@ Writing each conclusion under the judgments that justify its premises gives a tr
 
 $$`\dfrac{\dfrac{\vphantom{\sigma}}{\sigma \vdash x \Downarrow 3}\qquad\dfrac{\vphantom{\sigma}}{\sigma \vdash 4 \Downarrow 4}}{\sigma \vdash x+4 \Downarrow 7}`
 
-*Operational semantics* describes how execution proceeds. Here we use four inference rules to define the evaluation relation. Each judgment gives the result of a whole expression, as the root does for $`x+4`, so this form is called *big-step operational semantics*. Both operational and denotational semantics can use functions or relations, as the further reading “Syntax and meaning” illustrates.
+*Operational semantics* describes how execution proceeds. Here we use four inference rules to define the evaluation relation. Because premises sit above each horizontal bar, the tree grows upward: the axiom conclusions at the top ($`\sigma\vdash x\Downarrow 3` and $`\sigma\vdash 4\Downarrow 4`, with nothing above their bars) are the leaves, and the target conclusion at the very bottom ($`\sigma\vdash x+4\Downarrow 7`) is the *root judgment*. Each judgment gives the final result of a whole expression, as this root judgment does for $`x+4`, so this form is called *big-step operational semantics*. Both operational and denotational semantics can use functions or relations, as the further reading “Syntax and meaning” illustrates.
 
 Could $`8` be justified? Read the construction backwards. Suppose any tree built in this way ends with $`\sigma\vdash x+4\Downarrow n`.
 

@@ -455,6 +455,8 @@ class PlaygroundEnhancementTests(unittest.TestCase):
         self.assertNotIn("검증된 IMP 증명 소스", ko_out)
         self.assertIn('class="lean-pdf-links"', en_out)
         self.assertIn('class="lean-pdf-links"', ko_out)
+        self.assertIn("https://maokami.github.io/", en_out)
+        self.assertIn("https://maokami.github.io/", ko_out)
         for vol in ("book", "part1", "part2", "part3", "appendix-a"):
             self.assertIn(f"releases/download/pdf-latest/pl-{vol}-en.pdf", en_out)
             self.assertIn(f"releases/download/pdf-latest/pl-{vol}-ko.pdf", ko_out)

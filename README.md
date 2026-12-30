@@ -6,7 +6,7 @@
 
 각 장은 예제에서 시작한다. 증명을 직접 구성하는 문제와 힌트는 장 끝 연습문제에, 정리별 출처는 ‘Sources and Formalization’에 있다. 세 언어 카드에는 정의와 규칙을, 영어–한국어 용어집에는 토론에 쓸 대응어와 처음 정의한 절을 모았다. [교재 원고](verso/PLBook.lean) · [용어집](verso/PLBook/Glossary.lean)
 
-[공개 교재](https://maokami.github.io/programming-languages/) · [스터디원 이용 안내](docs/reader-guide.ko.md)
+[공개 교재](https://maokami.github.io/programming-languages/) · [스터디원 이용 안내](docs/reader-guide.ko.md) · [교재 시리즈 포털](https://maokami.github.io/)
 
 PDF 다운로드(최신 릴리스): **한국어판** — [전체 교재](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-book-ko.pdf) · [1부](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part1-ko.pdf) · [2부](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part2-ko.pdf) · [3부](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part3-ko.pdf) · [부록 A](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-appendix-a-ko.pdf) / **English** — [Full book](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-book-en.pdf) · [Part 1](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part1-en.pdf) · [Part 2](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part2-en.pdf) · [Part 3](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part3-en.pdf) · [Appendix A](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-appendix-a-en.pdf)
 
@@ -43,6 +43,7 @@ the correction also records the manuscript revision. Comments may be in Korean
 or English. Saved passages are private to the current browser on each host.
 
 [Textbook on GitHub Pages](https://maokami.github.io/programming-languages/) ·
+[Textbook Series Portal](https://maokami.github.io/) ·
 [PDF downloads (Full book)](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-book-en.pdf) ([Part 1](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part1-en.pdf) · [Part 2](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part2-en.pdf) · [Part 3](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-part3-en.pdf) · [Appendix A](https://github.com/Maokami/programming-languages/releases/download/pdf-latest/pl-appendix-a-en.pdf)) ·
 [Reader discussions](https://github.com/Maokami/programming-languages/discussions)
 

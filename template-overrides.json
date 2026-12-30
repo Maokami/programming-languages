@@ -6,62 +6,62 @@
       "reason": "Preserve the Programming Languages workspace name and the IMP opening file from PL PR #136."
     },
     ".devcontainer/setup.sh": {
-      "base_sha256": "b975201cdda1fcc0931b02e488d33274c3374645a9b784b2bfcbc59eedbdc5ec",
+      "base_sha256": "e5f6f8715b90cf2b526bef38ce99cf071824196f28ca7a5e4f27d14ee18e2e36",
       "local_sha256": "8b6807d77a9e9e980a2576290f1be78841ac0870c0fc80c11e76266d9dff8921",
       "reason": "Preserve PL PR #136's IMP-only workspace build targets."
     },
-    ".github/ISSUE_TEMPLATE/correction.md": {
-      "base_sha256": "d6a28c37a2efb2b2b5f86962276d632e4985160ceac60dc0b4f517c491496571",
-      "local_sha256": "864c28f9cf18467c2b44f6e4bf5577e730330c860ba723f4220e48fea0f6c60c",
-      "reason": "Owner decision (2026-12): state the contribution terms shared by the textbooks (CC BY 4.0 text, Apache-2.0 code, agreed on submission)."
-    },
-    ".github/pull_request_template.md": {
-      "base_sha256": "b565ac4ac616a46ec769090f1e98055ce70f571c3db44026e7e8ccc713c371f2",
-      "local_sha256": "5430400b173675449e38fda4760d9b36757b52c2408631e493b3e24ff7cf09c6",
-      "reason": "Owner decision (2026-12): state the contribution terms shared by the textbooks (CC BY 4.0 text, Apache-2.0 code, agreed on submission)."
+    ".github/ISSUE_TEMPLATE/question.md": {
+      "base_sha256": "fe9d7470d4e99629ba18fc5fbb62d59ae7e57ac2ced24861134862060d853846",
+      "local_sha256": "259d0fc998be2fed820600dc5e2a2f472a58a20e6333f221fcc6715777dea82a",
+      "reason": "Name Appendix A1\u2013A7 explicitly in the Chapter/Appendix prompt for PL readers."
     },
     "verso/lean_playground.py": {
-      "base_sha256": "4227dbd4e4eb3ff328c7b4a022389768d6724059c4a00bc8c570bb6d04c7a2b8",
-      "local_sha256": "bba035bff2e5758f6fda28d8280001c70ea76a5da9ece89aced61dfdd4e7d78b",
-      "reason": "Preserve PL workbook, Playground, and bilingual homepage PDF links."
+      "base_sha256": "c12559ec7f473feee5ffe0dd60bf81015b8c91ce088bab60eae1c43d2e4fee70",
+      "local_sha256": "6a7c108cc89f771173a00fed24249e921fcadc3e34379844944c03ab5b4db6c9",
+      "reason": "Preserve PL workbook, Playground, bilingual homepage PDF links, and series portal link."
     },
     "verso/lean_sources_ui.py": {
-      "base_sha256": "8ca2d32f25111e5b80a5daa1fb42014f8098925702074177c7277030159539e6",
+      "base_sha256": "df63baf5c54898a069c67c8187d990e693652f17e40868acd9fd50c935677c05",
       "local_sha256": "0631060f70d109e2ed6183cb9d5848c53facfe03b8b34cbef29e6d56a4581299",
       "reason": "Enable 3-mode manual dark theme and theme-sync bootstrap across static Lean source pages."
     },
     "verso/polish.py": {
-      "base_sha256": "980fcdfdbe7270d971061d8c37981e7bc80df8037697c5f2d5e46a0cee105737",
+      "base_sha256": "e77394847bf2d5a3d2e56e9f6185fd5c585a94fddf3b2997124ab1ecc3697d8d",
       "local_sha256": "7fa183cc78698eb6cc026c5db1dfe37f62e9cd45a3c4f2898f354865262e95ee",
       "reason": "Preserve PL's English and Korean chapter presentation from PRs #135 and #147."
     },
     "verso/static/lean-playground.css": {
-      "base_sha256": "284333a869cce126bbb8362febe77874c7f3e546a6c5a1bb42118b7d3c592462",
+      "base_sha256": "0cb37db558b8e8498e31498c55d4a585d6e93fbab6c444ef20e362eb46816f35",
       "local_sha256": "03383c7750eb0d15cebb4c432802a74fbea5b4a638a264c2985c9eed0d224402",
       "reason": "Preserve PL Playground styles and 3-mode manual dark theme overrides."
     },
     "verso/static/lean-playground.js": {
-      "base_sha256": "2ed13713a51f2c561f018f82f30360645011f74d89d7c4878fcdf131d4718275",
+      "base_sha256": "619a5120435ae9ce95fd15f5a4e182740e4ffc397488fb528efccdf1d3c5d066",
       "local_sha256": "97f3e6e8133222cf739178881b87588ac8788e9d1b317d6e122ca553babd1005",
       "reason": "Compile strict TypeScript source ts/static/lean-playground.ts via esbuild."
     },
+    "verso/static/textbook-ui.css": {
+      "base_sha256": "4a6d9427eb8ad4b19220681d9f6a23233b69f5cfed5c33ac2f5f199944a6cd89",
+      "local_sha256": "e7f7942df69eccf140ca287309f6ea7eb113b124a730bd800f3f6e8a494a7655",
+      "reason": "Preserve PL's split textbook-ui.css + ui-next.css stylesheet architecture."
+    },
     "verso/static/workbook-drafts.mjs": {
-      "base_sha256": "adb3d063d1d7266f841c6445f04329a582222def0c985046fc12edc0e3153ccb",
+      "base_sha256": "03af52643e79f97327e68baf628402da6499503a0f7f44329c52367cfc2104fa",
       "local_sha256": "34a838ddc33258ac59ef9de87b728b56080e2b417b1075b420ec22a3d675d210",
       "reason": "Compile strict TypeScript source ts/static/workbook-drafts.ts via esbuild."
     },
     "verso/static/workbook-views.css": {
-      "base_sha256": "66def984f13d1dd6b6e4066286af45dab0e90a5b0048aa6ed619289d89ded36c",
+      "base_sha256": "7c589bc68f496638db1d4bea923aa091d6dae2328ea26ec59c19a1688bbc745c",
       "local_sha256": "1f070189b714d3a6ce47ac3ffd7c0bbbc8185ca4f668de3157891eb7a8689a00",
       "reason": "Style the standalone PL workbook app bar and keep the editor within the viewport when saved work is expanded."
     },
     "verso/static/workbook-views.mjs": {
-      "base_sha256": "94630fdaf3603cec1d22547854fd88b222dbf2eb925afb0ede433e2ad90656d2",
+      "base_sha256": "492297869b441906a53233a1e062736c1e54cdf1bd790aa76f0be426c80e7adb",
       "local_sha256": "f36bb98033ec7affd2e32dea3bbf2712e870434ba4aa4928eb49ec1f0ef8d79f",
       "reason": "Compile strict TypeScript source ts/static/workbook-views.ts with textbook-reader:theme sync and numeric DOMException guard."
     },
     "verso/static/workbook.html": {
-      "base_sha256": "553f4a28dcb00b32de119dbd91d5b990bf05ad985fc01fbf28cd611eac34ba36",
+      "base_sha256": "970c546ff1bf8c70fd3e97ffc6853b670698bd7033e3b3dfad21cac67efb85a5",
       "local_sha256": "d802ece5643418839c9277f2f35484f93c401e4ee9fc338a161e5aaf3c5557e3",
       "reason": "Apply textbook-reader:theme with transparent pl-reader:theme migration in standalone workbook."
     }

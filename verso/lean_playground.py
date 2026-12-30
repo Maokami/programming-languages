@@ -17,6 +17,7 @@ REPO_BLOB_BASE = f"{REPO}/blob/main"
 REPO_RAW_BASE = "https://raw.githubusercontent.com/Maokami/programming-languages/main"
 PDF_RELEASE_BASE = f"{REPO}/releases/download/pdf-latest"
 CODESPACES_URL = "https://codespaces.new/Maokami/programming-languages?quickstart=1"
+SERIES_PORTAL_URL = "https://maokami.github.io/"
 DEFAULT_PROJECT = "PLBook"
 HTML_KO_RE = re.compile(r'<html\b[^>]*\blang="ko"')
 
@@ -408,11 +409,15 @@ def enhance_home_page(html_text, base_url, project):
         for filename, label in pdf_volumes
     )
     pdf_heading = "PDF 다운로드:" if ko else "PDF downloads:"
+    series_heading = "교재 시리즈:" if ko else "Series:"
+    series_label = "전체 교재 포털 ↗" if ko else "All textbooks ↗"
     banner = (
         f'<aside class="lean-env-banner" aria-label="{escape(aria, quote=True)}">'
         f"<p>{summary}</p>"
         f'<div class="lean-env-actions">{"".join(buttons)}</div>'
-        f'<p class="lean-pdf-links"><strong>{pdf_heading}</strong> {pdf_links}</p>'
+        f'<p class="lean-pdf-links"><strong>{pdf_heading}</strong> {pdf_links}'
+        f' &nbsp;·&nbsp; <strong>{series_heading}</strong> '
+        f'<a href="{escape(SERIES_PORTAL_URL, quote=True)}" target="_blank" rel="noopener noreferrer">{escape(series_label)}</a></p>'
         "</aside>"
     )
     heading_match = re.search(
