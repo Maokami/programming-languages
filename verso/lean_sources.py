@@ -375,7 +375,65 @@ code span:target {
     font-size: 0.84rem;
   }
 }
+
+@media screen and (forced-colors: none) {
+  html[data-textbook-dark] {
+    color-scheme: dark;
+    --lean-ink: #e6edf3;
+    --lean-muted: #abbac7;
+    --lean-accent: #9be3cb;
+    --lean-accent-dark: #c2f3e2;
+    --lean-border: #516471;
+    --lean-surface: #202a32;
+    --lean-canvas: #151a20;
+    --lean-hover: #293641;
+    --textbook-bg: #151a20;
+    --textbook-ink: #e6edf3;
+    --textbook-muted: #abbac7;
+    --textbook-link: #9be3cb;
+    --textbook-surface: #202a32;
+    --textbook-raised: #293641;
+    --textbook-border: #516471;
+  }
+  :where(html[data-textbook-dark]) body { background: var(--lean-canvas); color: var(--lean-ink); }
+  :where(html[data-textbook-dark]) :is(.lean-header, .lean-edition-pill, .lean-module-meta .lean-ch-pill, pre, .lean-row-playground) {
+    background: var(--lean-surface);
+    border-color: var(--lean-border);
+    color: var(--lean-ink);
+  }
+  :where(html[data-textbook-dark]) :is(.lean-nav .lean-brand, .lean-nav a, .lean-module-link:visited, .lean-module-link, h1) {
+    color: var(--lean-ink);
+  }
+  :where(html[data-textbook-dark]) :is(.lean-intro, .lean-module-desc, .license-notice) { color: var(--lean-muted); }
+  :where(html[data-textbook-dark]) :is(.lean-group h2, .lean-row-playground:visited) { color: var(--lean-accent); }
+  :where(html[data-textbook-dark]) :is(.lean-group h2, .lean-module-row, .lean-module-row:last-child, .license-notice) {
+    border-color: var(--lean-border);
+  }
+  :where(html[data-textbook-dark]) :is(.lean-module-row:hover, .lean-edition-pill:hover, .lean-edition-pill:focus-visible,
+      .lean-module-meta a.lean-ch-pill:hover, .lean-module-meta a.lean-ch-pill:focus-visible,
+      .lean-row-playground:hover, .lean-row-playground:focus-visible) {
+    background: var(--lean-hover);
+    color: var(--lean-accent);
+  }
+  :where(html[data-textbook-dark]) code span:target { color: #fff3bb; background: #493b18; }
+}
 """.lstrip()
+
+THEME_BOOTSTRAP_SCRIPT = (
+    "<script>(() => {"
+    "const d=matchMedia('(prefers-color-scheme: dark)'),f=matchMedia('(forced-colors: active)');"
+    "function r(){"
+    "const b=document.documentElement.dataset.bookId||'programming-languages';"
+    "const k=(b==='programming-languages'?'pl':b)+'-reader:theme';"
+    "for(const n of['textbook-reader:theme',k,'pl-reader:theme']){"
+    "try{const v=localStorage.getItem(n);if(v!==null){const m=JSON.parse(v);"
+    "if(m==='light'||m==='dark'||m==='system')return m;}}catch{}}"
+    "return'system';}"
+    "function s(){const m=r();"
+    "document.documentElement.toggleAttribute('data-textbook-dark',!f.matches&&(m==='dark'||(m==='system'&&d.matches)));}"
+    "s();d.addEventListener('change',s);f.addEventListener('change',s);addEventListener('storage',s);"
+    "})();</script>"
+)
 
 
 def document(title, content, *, is_index=False, heading_html=None):
@@ -388,7 +446,7 @@ def document(title, content, *, is_index=False, heading_html=None):
     page_title = "Lean 4 sources · Programming Languages" if is_index else f"{escape(title)} · Lean sources"
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{page_title}</title><link rel="stylesheet" href="source.css"></head>
+<title>{page_title}</title>{THEME_BOOTSTRAP_SCRIPT}<link rel="stylesheet" href="source.css"></head>
 <body><header class="lean-header"><div class="lean-header-inner">
 <nav class="lean-nav" aria-label="Breadcrumb"><a class="lean-brand" href="../index.html">Programming Languages</a><span class="lean-sep" aria-hidden="true">/</span>{trail}</nav>
 <div class="lean-editions" aria-label="Return to textbook"><a class="lean-edition-pill" href="../index.html">← English book</a><a class="lean-edition-pill" lang="ko" href="../ko/index.html">← 한국어판 목차</a></div>

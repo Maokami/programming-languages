@@ -4,6 +4,7 @@ from html import escape
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -25,6 +26,8 @@ from term_popovers import annotate_first_terms
 from ui_enhancements import enhance_reader
 
 ROOT = Path(__file__).resolve().parent
+BOOK_ID = "programming-languages"
+HTML_OPEN_RE = re.compile(r"<html\b(?![^>]*\bdata-book-id=)([^>]*)>")
 LICENSE_URL = ("https://github.com/Maokami/programming-languages/blob/main/"
                "README.md#%EB%9D%BC%EC%9D%B4%EC%84%A0%EC%8A%A4")
 NOTICES = "static/THIRD-PARTY-NOTICES.txt"
@@ -191,7 +194,27 @@ def source_commit():
     return "unknown"
 
 
+def verify_typescript(repo_root=None, *, strict=False):
+    base = Path(repo_root) if repo_root is not None else ROOT.parent
+    ts_build = base / "ts" / "build.ts"
+    tsconfig = base / "tsconfig.json"
+    if not ts_build.is_file() or not tsconfig.is_file():
+        return
+    missing = [tool for tool in ("node", "tsc", "esbuild") if shutil.which(tool) is None]
+    if missing:
+        if strict or os.environ.get("REQUIRE_TS_TOOLCHAIN") == "1":
+            raise RuntimeError(f"Missing TypeScript build tools: {', '.join(missing)}")
+        print(
+            f"Note: skipping TypeScript rebuild check ({', '.join(missing)} not in PATH); using checked-in static bundles",
+            file=sys.stderr,
+        )
+        return
+    subprocess.run(["tsc", "--noEmit", "-p", str(tsconfig)], cwd=base, check=True)
+    subprocess.run(["node", str(ts_build), "--check"], cwd=base, check=True)
+
+
 def build():
+    verify_typescript()
     commit = source_commit()
     site = ROOT / "site"
     site.mkdir(exist_ok=True)
@@ -228,6 +251,7 @@ def build():
         meta = f'<meta name="book-source-commit" content="{commit}">'
         for page in stage.rglob("*.html"):
             html = page.read_text(encoding="utf-8")
+            html = HTML_OPEN_RE.sub(rf'<html\1 data-book-id="{BOOK_ID}">', html, count=1)
             if "</head>" in html:
                 head_tags = meta + (JS_CLASS_SCRIPT if READER_SCRIPT in html and JS_CLASS_SCRIPT not in html else "")
                 html = html.replace("</head>", f"{head_tags}</head>", 1)

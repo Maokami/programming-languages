@@ -167,6 +167,10 @@ jobs:
           fetch-depth: 0
           ref: ${{ matrix.sha }}
           persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24'
+      - run: npm install -g typescript@5.8.3 esbuild@0.25.5
       - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee
         with:
           lake-package-directory: verso

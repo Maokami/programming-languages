@@ -339,7 +339,7 @@ code span:target {
   }
 }
 
-@media screen and (prefers-color-scheme: dark) {
+@media screen and (forced-colors: none) {
   html[data-textbook-dark] {
     color-scheme: dark;
     --lean-ink: #e6edf3;
@@ -350,6 +350,13 @@ code span:target {
     --lean-surface: #202a32;
     --lean-canvas: #151a20;
     --lean-hover: #293641;
+    --textbook-bg: #151a20;
+    --textbook-ink: #e6edf3;
+    --textbook-muted: #abbac7;
+    --textbook-link: #9be3cb;
+    --textbook-surface: #202a32;
+    --textbook-raised: #293641;
+    --textbook-border: #516471;
   }
   :where(html[data-textbook-dark]) body { background: var(--lean-canvas); }
   :where(html[data-textbook-dark]) :is(.lean-header, .lean-edition-pill, .lean-module-meta .lean-ch-pill, pre, .lean-row-playground) {
@@ -402,6 +409,23 @@ def discover_lean_modules(book_dir, lean_module=LEAN_MODULE, source_dirs=None, e
     return modules, titles
 
 
+THEME_BOOTSTRAP_SCRIPT = (
+    "<script>(() => {"
+    "const d=matchMedia('(prefers-color-scheme: dark)'),f=matchMedia('(forced-colors: active)');"
+    "function r(){"
+    "const b=document.documentElement.dataset.bookId||'programming-languages';"
+    "const k=(b==='programming-languages'?'pl':b)+'-reader:theme';"
+    "for(const n of['textbook-reader:theme',k,'pl-reader:theme']){"
+    "try{const v=localStorage.getItem(n);if(v!==null){const m=JSON.parse(v);"
+    "if(m==='light'||m==='dark'||m==='system')return m;}}catch{}}"
+    "return'system';}"
+    "function s(){const m=r();"
+    "document.documentElement.toggleAttribute('data-textbook-dark',!f.matches&&(m==='dark'||(m==='system'&&d.matches)));}"
+    "s();d.addEventListener('change',s);f.addEventListener('change',s);addEventListener('storage',s);"
+    "})();</script>"
+)
+
+
 def render_document(title, content, *, book_title=LEAN_MODULE, is_index=False, heading_html=None):
     trail = (
         '<span class="lean-current">Lean 4 sources</span>'
@@ -412,7 +436,7 @@ def render_document(title, content, *, book_title=LEAN_MODULE, is_index=False, h
     page_title = f"Lean 4 sources · {escape(book_title)}" if is_index else f"{escape(title)} · Lean sources"
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{page_title}</title><link rel="stylesheet" href="source.css"></head>
+<title>{page_title}</title>{THEME_BOOTSTRAP_SCRIPT}<link rel="stylesheet" href="source.css"></head>
 <body><header class="lean-header"><div class="lean-header-inner">
 <nav class="lean-nav" aria-label="Breadcrumb"><a class="lean-brand" href="../index.html">{escape(book_title)}</a><span class="lean-sep" aria-hidden="true">/</span>{trail}</nav>
 <div class="lean-editions" aria-label="Return to textbook"><a class="lean-edition-pill" href="../index.html">← English book</a><a class="lean-edition-pill" lang="ko" href="../ko/index.html">← 한국어판 목차</a></div>

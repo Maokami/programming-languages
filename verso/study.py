@@ -282,8 +282,7 @@ def chapter_tools(number, title, revision, reviews, ko, intake):
     session = unit_session(number)
     slug = unit_slug(number)
     tag = unit_discussion_tag(number)
-    # The deployed reader-intake Worker currently validates numeric chapters (01-38) only.
-    unit_intake = None if is_appendix(number) else intake
+    unit_intake = intake
 
     def url(path, **fields):
         return html.escape(f'{REPO}/{path}?' + urlencode(fields), quote=True)

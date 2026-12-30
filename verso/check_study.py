@@ -527,7 +527,7 @@ for u in ALL_UNITS:
     korean = (ROOT / 'ko' / slug / 'index.html').read_text()
     assert f'href="ko/{slug}/index.html">한국어</a>' in english
     assert f'href="{slug}/index.html">English</a>' in korean
-    assert '<html lang="ko">' in korean and '<base href="../../">' in korean
+    assert '<html lang="ko" data-book-id="programming-languages">' in korean and '<base href="../../">' in korean
     en, ko = Chapter(), Chapter()
     en.feed(english)
     ko.feed(korean)
@@ -706,7 +706,7 @@ for card_slug, _, _, _ in REFERENCE_CARDS:
     ko_path = ROOT / 'ko' / card_slug / 'index.html'
     assert en_path.is_file() and ko_path.is_file(), (en_path, ko_path)
     en_page, ko_page = en_path.read_text(), ko_path.read_text()
-    assert '<html lang="ko">' in ko_page and '<base href="../../">' in ko_page, card_slug
+    assert '<html lang="ko" data-book-id="programming-languages">' in ko_page and '<base href="../../">' in ko_page, card_slug
     assert f'href="ko/{card_slug}/index.html"' in en_page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], card_slug
     assert f'href="{card_slug}/index.html"' in ko_page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], card_slug
     en_parser, ko_parser = Chapter(), Chapter()
@@ -795,7 +795,7 @@ for rel, lang, base, title, alternate in (
     ('ko/contributions/index.html', 'ko', '../../', '독자 기여', 'contributions/index.html'),
 ):
     page = (ROOT / rel).read_text()
-    assert f'<html lang="{lang}">' in page and f'<base href="{base}">' in page, rel
+    assert f'<html lang="{lang}" data-book-id="programming-languages">' in page and f'<base href="{base}">' in page, rel
     assert f'<h1 id="contributions">{title}</h1>' in page, rel
     assert f'href="{alternate}"' in page.split('class="edition-switch"', 1)[1].split('</nav>', 1)[0], rel
     assert 'class="contributions-table"' in page and '@Maokami' in page, rel
