@@ -55,19 +55,19 @@ def actions_timestamp(value: str) -> datetime:
 
 def validate_anthropic_api_key(raw_key: str) -> str | None:
     """Preflight ANTHROPIC_API_KEY without ever printing or echoing secret characters."""
-    key = raw_key.strip()
-    if not key:
+    if not raw_key or not raw_key.strip():
         return 'Anthropic API key is empty or whitespace-only. Rotate ANTHROPIC_API_KEY in repository secrets.'
-    if any(ch.isspace() for ch in key) or not key.isascii():
+    if (not raw_key.isascii()
+            or any(ch.isspace() or ord(ch) < 32 or ord(ch) == 127 for ch in raw_key)):
         return ('Anthropic API key contains whitespace or non-ASCII characters. '
                 'Rotate ANTHROPIC_API_KEY in repository secrets.')
-    if key.startswith('sk-ant-oat'):
+    if raw_key.startswith('sk-ant-oat'):
         return ('ANTHROPIC_API_KEY contains a Claude OAuth token (sk-ant-oat...) instead of '
                 'an API key (sk-ant-api...). Rotate ANTHROPIC_API_KEY in repository secrets.')
     req = urllib.request.Request(
         ANTHROPIC_MODELS_URL,
         headers={
-            'x-api-key': key,
+            'x-api-key': raw_key,
             'anthropic-version': '2023-06-01',
             'Accept': 'application/json',
             'User-Agent': 'pl-textbook-capacity-preflight/1.0',
@@ -320,11 +320,11 @@ def hold_reason(workflow, env, now):
     if mode != 'auto':
         return f'TEXTBOOK_AI_MODE={mode}. Use the manual review queue.'
     raw_key = env.get('ANTHROPIC_PREFLIGHT_KEY')
-    if raw_key is None:
+    if not raw_key:
         raw_key = env.get('ANTHROPIC_API_KEY')
-    if env.get('HAS_KEY') != 'true' and not (raw_key and raw_key.strip()):
+    if env.get('HAS_KEY') != 'true' and not raw_key:
         return 'No Claude API credential is configured.'
-    if raw_key is not None:
+    if raw_key:
         key_reason = validate_anthropic_api_key(raw_key)
         if key_reason is not None:
             return key_reason

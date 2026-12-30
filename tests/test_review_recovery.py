@@ -158,16 +158,31 @@ class RecoveryTests(unittest.TestCase):
             urlopen.assert_not_called()
             gh_api.assert_not_called()
 
-            # 2. Whitespace-only or multi-line corrupted secret fails fast with zero network calls.
-            for bad in ('   ', 'bad\ntokenval123', '키-non-ascii'):
-                msg = capacity.hold_reason(
-                    'reader-feedback',
-                    {'HAS_KEY': 'true', 'ANTHROPIC_API_KEY': bad, 'GITHUB_SHA': 'head'},
-                    now,
-                )
-                self.assertTrue(msg)
-                self.assertNotIn('tokenval123', msg)
-                self.assertNotIn('키', msg)
+            # 2. Whitespace-only, leading/trailing ASCII or Unicode whitespace, or non-ASCII corrupted
+            #    secrets fail fast BEFORE .strip() with zero network calls and zero secret leakage.
+            for bad in (
+                '   ',
+                '\u2003',
+                'bad\ntokenval123',
+                '키-non-ascii',
+                f' {valid_secret}',
+                f'{valid_secret} ',
+                f'{valid_secret}\n',
+                f'\u2003{valid_secret}',
+                f'{valid_secret}\u2003',
+                f'\ufeff{valid_secret}',
+            ):
+                with self.subTest(bad_len=len(bad)):
+                    msg = capacity.hold_reason(
+                        'reader-feedback',
+                        {'HAS_KEY': 'true', 'ANTHROPIC_API_KEY': bad, 'GITHUB_SHA': 'head'},
+                        now,
+                    )
+                    self.assertTrue(msg)
+                    self.assertNotIn('tokenval123', msg)
+                    self.assertNotIn('키', msg)
+                    self.assertNotIn(valid_secret, msg)
+                    self.assertNotIn('VVVV', msg)
             urlopen.assert_not_called()
 
             # 3. HTTP 401 and 403 from GET /v1/models return ready=false with clear rotation message.
