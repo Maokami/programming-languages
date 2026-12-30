@@ -145,7 +145,7 @@ function setup({
         new RegExp(
           '^/' +
             target.site +
-            '/(ko/)?(?:chapter-[A-Za-z0-9-]+|appendix-a[1-9]|workbook-[a-z0-9-]+)/reader-location\\.json$',
+            '/(ko/)?(?:chapter-[A-Za-z0-9-]+|appendix-a[1-9]|workbook-[a-z0-9-]+|[A-Za-z0-9-]+(?:/[A-Za-z0-9-]+)*)/reader-location\\.json$',
         ),
       );
       if (manifest) return manifest(url);
@@ -1190,4 +1190,51 @@ test('credit works across shared books without breaking requests that omit credi
     dt.issues[0].body,
     /\n\nKind: correction\n\nCredit: 홍길동\n\n<!-- reader-intake: [\w-]{43} -->$/,
   );
+
+  // pl-deep-book non-numeric chapter slugs resolve directly without `chapter-` prefix.
+  const deep = setup({
+    book: 'pl-deep-book',
+    manifest: (url) =>
+      url.pathname === '/pl-deep-book/ko/w01/reader-location.json'
+        ? Response.json({ revision, anchors: ['p-w01-1'] })
+        : new Response(null, { status: 404 }),
+  });
+  const { session: _plSession, ...deepBase } = submission({ anchor: 'p-w01-1', edition: 'ko' });
+  const deepRes = await deep.post({
+    ...deepBase,
+    book: 'pl-deep-book',
+    chapter: 'w01',
+  });
+  assert.equal(deepRes.status, 200);
+  assert.ok(deep.calls.includes('/pl-deep-book/ko/w01/reader-location.json'));
+
+  // ctic-lean Korean-at-root session paths resolve without `/ko/` or `chapter-`.
+  const ctic = setup({
+    book: 'ctic-lean',
+    manifest: (url) =>
+      url.pathname === '/ctic-lean/ch1/naturality/reader-location.json' ||
+      url.pathname === '/ctic-lean/pl/prelim/reader-location.json'
+        ? Response.json({ revision, anchors: ['p-ch1-naturality-1', 'p-prelim-1'] })
+        : new Response(null, { status: 404 }),
+  });
+  const cticRes = await ctic.post({
+    ...submission({
+      session: 'ch1/naturality',
+      anchor: 'p-ch1-naturality-1',
+      edition: 'ko',
+    }),
+    book: 'ctic-lean',
+  });
+  assert.equal(cticRes.status, 200);
+  assert.ok(ctic.calls.includes('/ctic-lean/ch1/naturality/reader-location.json'));
+  const cticPlRes = await ctic.post({
+    ...submission({
+      session: 'pl/prelim',
+      anchor: 'p-prelim-1',
+      edition: 'ko',
+    }),
+    book: 'ctic-lean',
+  });
+  assert.equal(cticPlRes.status, 200);
+  assert.ok(ctic.calls.includes('/ctic-lean/pl/prelim/reader-location.json'));
 });

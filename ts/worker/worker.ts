@@ -12,10 +12,13 @@ export interface BookConfig {
   readonly publicIssues: boolean;
   readonly format: 'notes' | 'correction-template';
   readonly object: string;
+  readonly koAtRoot?: boolean;
 }
 
-const SHARED_CHAPTER_UNITS =
-  /^(?:0[0-9]|[1-3][0-9]|[Aa][1-9]|appendix-[Aa][1-9]|workbook-[a-z0-9]+(?:-[a-z0-9]+)*)$/;
+const VLIW_CHAPTER_UNITS =
+  /^(?:ch(?:0[1-9]|1[0-5])|ap[AB]|cheatsheet|0[0-9]|[1-3][0-9]|[Aa][1-9]|appendix-[Aa][1-9]|workbook-[a-z0-9]+(?:-[a-z0-9]+)*)$/;
+const CTIC_SESSION_UNITS =
+  /^(?:0[0-9]|[1-3][0-9]|[Aa][1-9]|appendix-[Aa][1-9]|workbook-[a-z0-9]+(?:-[a-z0-9]+)*|(?:pl\/)?[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*(?:\/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)*)$/;
 
 // Textbooks that share this Worker, its Turnstile widget and the Issues-only App.
 // A request names its book; requests without one come from the PL site. To add a
@@ -71,23 +74,25 @@ export const BOOKS: Readonly<Record<string, BookConfig>> = {
     repository: 'Maokami/vliw-compiler-book',
     site: '/vliw-compiler-book',
     unit: 'chapter',
-    units: SHARED_CHAPTER_UNITS,
+    units: VLIW_CHAPTER_UNITS,
     title: 'Chapter',
     anchors: /^[^\s<>]{1,240}$/,
     publicIssues: true,
     format: 'notes',
     object: 'vliw-compiler-book',
+    koAtRoot: true,
   },
   'ctic-lean': {
     repository: 'Maokami/ctic-lean',
     site: '/ctic-lean',
     unit: 'chapter',
-    units: SHARED_CHAPTER_UNITS,
+    units: CTIC_SESSION_UNITS,
     title: 'Chapter',
     anchors: /^[^\s<>]{1,240}$/,
     publicIssues: true,
     format: 'notes',
     object: 'ctic-lean',
+    koAtRoot: true,
   },
 };
 
@@ -193,8 +198,8 @@ function canonicalUnit(rawUnit: string): string {
 function unitDirectorySlug(unit: string): string {
   const appendix = APPENDIX_UNIT.exec(unit);
   if (appendix) return 'appendix-a' + appendix[1];
-  if (unit.startsWith('workbook-') || unit.startsWith('chapter-')) return unit;
-  return 'chapter-' + unit;
+  if (/^\d+$/.test(unit)) return 'chapter-' + unit;
+  return unit;
 }
 
 function unitTitleTag(config: BookConfig, unit: string): string {
@@ -247,7 +252,9 @@ function normalize(input: Record<string, unknown> | null): NormalizedSubmission 
   const book = input.book ?? DEFAULT_BOOK;
   if (typeof book !== 'string' || !Object.hasOwn(BOOKS, book)) return null;
   const config = BOOKS[book];
-  const rawUnit = input[config.unit];
+  const rawUnit =
+    input[config.unit] ??
+    (book === 'ctic-lean' ? input.session : undefined);
   const { id, mode, edition, anchor, revision, title, text, quote, token } = input;
   if (
     typeof id !== 'string' ||
@@ -477,9 +484,14 @@ const unitOf = (submission: StoredSubmissionPayload): string =>
   (submission.unit ?? submission.session) || '';
 
 function chapterURL(submission: StoredSubmissionPayload): URL {
-  const site = SITE_ORIGIN + BOOKS[bookOf(submission)].site;
-  const slug = unitDirectorySlug(unitOf(submission));
-  return new URL(site + (submission.edition === 'ko' ? '/ko' : '') + '/' + slug + '/');
+  const config = BOOKS[bookOf(submission)];
+  const raw = unitOf(submission);
+  const site = SITE_ORIGIN + config.site;
+  const slug = unitDirectorySlug(raw);
+  const isLegacyNumbered = /^(?:\d+|[Aa][1-9]|appendix-[Aa][1-9])$/.test(raw);
+  const prefix =
+    submission.edition === 'ko' && !(config.koAtRoot && !isLegacyNumbered) ? '/ko' : '';
+  return new URL(site + prefix + '/' + slug + '/');
 }
 
 function issuePayload(

@@ -2,7 +2,8 @@
 const SITE_ORIGIN = "https://maokami.github.io";
 const API = "https://api.github.com";
 const LABEL = "textbook feedback";
-const SHARED_CHAPTER_UNITS = /^(?:0[0-9]|[1-3][0-9]|[Aa][1-9]|appendix-[Aa][1-9]|workbook-[a-z0-9]+(?:-[a-z0-9]+)*)$/;
+const VLIW_CHAPTER_UNITS = /^(?:ch(?:0[1-9]|1[0-5])|ap[AB]|cheatsheet|0[0-9]|[1-3][0-9]|[Aa][1-9]|appendix-[Aa][1-9]|workbook-[a-z0-9]+(?:-[a-z0-9]+)*)$/;
+const CTIC_SESSION_UNITS = /^(?:0[0-9]|[1-3][0-9]|[Aa][1-9]|appendix-[Aa][1-9]|workbook-[a-z0-9]+(?:-[a-z0-9]+)*|(?:pl\/)?[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*(?:\/[A-Za-z0-9]+(?:-[A-Za-z0-9]+)*)*)$/;
 export const BOOKS = {
   "programming-languages": {
     repository: "Maokami/programming-languages",
@@ -49,23 +50,25 @@ export const BOOKS = {
     repository: "Maokami/vliw-compiler-book",
     site: "/vliw-compiler-book",
     unit: "chapter",
-    units: SHARED_CHAPTER_UNITS,
+    units: VLIW_CHAPTER_UNITS,
     title: "Chapter",
     anchors: /^[^\s<>]{1,240}$/,
     publicIssues: true,
     format: "notes",
-    object: "vliw-compiler-book"
+    object: "vliw-compiler-book",
+    koAtRoot: true
   },
   "ctic-lean": {
     repository: "Maokami/ctic-lean",
     site: "/ctic-lean",
     unit: "chapter",
-    units: SHARED_CHAPTER_UNITS,
+    units: CTIC_SESSION_UNITS,
     title: "Chapter",
     anchors: /^[^\s<>]{1,240}$/,
     publicIssues: true,
     format: "notes",
-    object: "ctic-lean"
+    object: "ctic-lean",
+    koAtRoot: true
   }
 };
 const DEFAULT_BOOK = "programming-languages";
@@ -96,8 +99,8 @@ function canonicalUnit(rawUnit) {
 function unitDirectorySlug(unit) {
   const appendix = APPENDIX_UNIT.exec(unit);
   if (appendix) return "appendix-a" + appendix[1];
-  if (unit.startsWith("workbook-") || unit.startsWith("chapter-")) return unit;
-  return "chapter-" + unit;
+  if (/^\d+$/.test(unit)) return "chapter-" + unit;
+  return unit;
 }
 function unitTitleTag(config, unit) {
   const appendix = APPENDIX_UNIT.exec(unit);
@@ -144,7 +147,7 @@ function normalize(input) {
   const book = input.book ?? DEFAULT_BOOK;
   if (typeof book !== "string" || !Object.hasOwn(BOOKS, book)) return null;
   const config = BOOKS[book];
-  const rawUnit = input[config.unit];
+  const rawUnit = input[config.unit] ?? (book === "ctic-lean" ? input.session : void 0);
   const { id, mode, edition, anchor, revision, title, text, quote, token } = input;
   if (typeof id !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(id) || mode !== "question" && mode !== "correction" || edition !== "en" && edition !== "ko" || typeof rawUnit !== "string" || !config.units.test(rawUnit) || typeof anchor !== "string" || !anchor || anchor.length > 240 || config.anchors && !config.anchors.test(anchor) || typeof revision !== "string" || !/^[a-f0-9]{40}$/.test(revision) || typeof title !== "string" || !title.trim() || /[\r\n]/.test(title) || [...title.trim()].length > 120 || typeof text !== "string" || !text.trim() || text.length > 4e3 || typeof quote !== "string" || quote.length > 1500 || typeof token !== "string" || !token || token.length > 2048) {
     return null;
@@ -303,9 +306,13 @@ async function installationToken(env, fetcher, book = DEFAULT_BOOK) {
 const bookOf = (submission) => submission.book ?? DEFAULT_BOOK;
 const unitOf = (submission) => (submission.unit ?? submission.session) || "";
 function chapterURL(submission) {
-  const site = SITE_ORIGIN + BOOKS[bookOf(submission)].site;
-  const slug = unitDirectorySlug(unitOf(submission));
-  return new URL(site + (submission.edition === "ko" ? "/ko" : "") + "/" + slug + "/");
+  const config = BOOKS[bookOf(submission)];
+  const raw = unitOf(submission);
+  const site = SITE_ORIGIN + config.site;
+  const slug = unitDirectorySlug(raw);
+  const isLegacyNumbered = /^(?:\d+|[Aa][1-9]|appendix-[Aa][1-9])$/.test(raw);
+  const prefix = submission.edition === "ko" && !(config.koAtRoot && !isLegacyNumbered) ? "/ko" : "";
+  return new URL(site + prefix + "/" + slug + "/");
 }
 function issuePayload(submission, marker) {
   const location = chapterURL(submission);
