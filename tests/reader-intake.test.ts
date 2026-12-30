@@ -237,7 +237,7 @@ function setup({
   };
 }
 
-test('BOOKS registry configures all 6 textbooks with public issue URLs', () => {
+test('BOOKS registry configures all 6 textbooks with public vs private issue visibility', () => {
   assert.deepEqual(Object.keys(BOOKS).sort(), [
     'ctic-lean',
     'lean4-compiler-verification',
@@ -247,7 +247,7 @@ test('BOOKS registry configures all 6 textbooks with public issue URLs', () => {
     'vliw-compiler-book',
   ]);
   for (const [bookId, cfg] of Object.entries(BOOKS)) {
-    assert.equal(cfg.publicIssues, true, bookId);
+    assert.equal(cfg.publicIssues, bookId !== 'ctic-lean', bookId);
     assert.equal(cfg.site, '/' + bookId, bookId);
   }
 });
@@ -785,11 +785,16 @@ test('vliw-compiler-book and ctic-lean file into their own repositories and Dura
 
     const res = await post({ ...base, book, chapter: '02', edition: 'ko' });
     assert.equal(res.status, 200, book);
-    assert.deepEqual(await res.json(), {
-      status: 'received',
-      number: 1,
-      url: `https://github.com/Maokami/${book}/issues/1`,
-    });
+    assert.deepEqual(
+      await res.json(),
+      book === 'ctic-lean'
+        ? { status: 'received', number: 1 }
+        : {
+            status: 'received',
+            number: 1,
+            url: `https://github.com/Maokami/${book}/issues/1`,
+          },
+    );
     assert.deepEqual(doNames, [book]);
     assert.ok(calls.includes(`/${book}/ko/chapter-02/reader-location.json`));
     assert.equal(issues[0].title, '[Chapter 02] 표기 정정');

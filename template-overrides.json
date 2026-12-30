@@ -57,8 +57,8 @@
     },
     "verso/static/workbook-views.mjs": {
       "base_sha256": "94630fdaf3603cec1d22547854fd88b222dbf2eb925afb0ede433e2ad90656d2",
-      "local_sha256": "5ce607dc7036a8b1c19ff02b2268c43ac252410dbf5a42310a2c587e64e0f1d5",
-      "reason": "Compile strict TypeScript source ts/static/workbook-views.ts with textbook-reader:theme sync."
+      "local_sha256": "f36bb98033ec7affd2e32dea3bbf2712e870434ba4aa4928eb49ec1f0ef8d79f",
+      "reason": "Compile strict TypeScript source ts/static/workbook-views.ts with textbook-reader:theme sync and numeric DOMException guard."
     },
     "verso/static/workbook.html": {
       "base_sha256": "553f4a28dcb00b32de119dbd91d5b990bf05ad985fc01fbf28cd611eac34ba36",

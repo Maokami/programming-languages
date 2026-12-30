@@ -462,9 +462,13 @@ async function mount({
   }
 
   function failed(error: unknown): void {
-    const err = error as { code?: string; name?: string } | null;
+    const err = error as { code?: unknown; name?: string } | null;
     if (err?.code === 'conflict') issue = 'conflict';
-    else if (err?.name === 'QuotaExceededError' || err?.code?.endsWith('-limit')) issue = 'limit';
+    else if (
+      err?.name === 'QuotaExceededError' ||
+      (typeof err?.code === 'string' && err.code.endsWith('-limit'))
+    )
+      issue = 'limit';
     else issue = 'storage';
   }
 

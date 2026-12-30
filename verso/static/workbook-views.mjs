@@ -351,7 +351,8 @@ async function mount({
   function failed(error) {
     const err = error;
     if (err?.code === "conflict") issue = "conflict";
-    else if (err?.name === "QuotaExceededError" || err?.code?.endsWith("-limit")) issue = "limit";
+    else if (err?.name === "QuotaExceededError" || typeof err?.code === "string" && err.code.endsWith("-limit"))
+      issue = "limit";
     else issue = "storage";
   }
   async function persist() {

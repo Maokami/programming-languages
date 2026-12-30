@@ -65,7 +65,7 @@ export const BOOKS = {
     units: CTIC_SESSION_UNITS,
     title: "Chapter",
     anchors: /^[^\s<>]{1,240}$/,
-    publicIssues: true,
+    publicIssues: false,
     format: "notes",
     object: "ctic-lean",
     koAtRoot: true
